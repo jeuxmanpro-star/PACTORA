@@ -131,8 +131,8 @@ echo "Concurrent refund cap assertions passed."
 # the 30,000 XOF invoice; only one may commit.
 payment_invoice_id="$(psql -v ON_ERROR_STOP=1 -Atq <<SQL
 set role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false) as claim_sub \\gset
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false) as claims \\gset
 select public.create_sales_document_with_lines(
   '$organization_id',
   null,
@@ -153,8 +153,8 @@ fi
 
 psql -v ON_ERROR_STOP=1 -q <<SQL
 set role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false) as claim_sub \\gset
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false) as claims \\gset
 update public.sales_documents set status = 'sent'
 where id = '$payment_invoice_id' and organization_id = '$organization_id';
 SQL
@@ -162,8 +162,8 @@ SQL
 create_payment() {
   psql -v ON_ERROR_STOP=1 -Atq <<SQL
 set role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false) as claim_sub \\gset
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false) as claims \\gset
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency,
   payment_date, method, recorded_by
