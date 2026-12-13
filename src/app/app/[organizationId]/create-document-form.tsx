@@ -7,7 +7,7 @@ type Line = { description: string; quantity: string; unitPrice: string; taxRate:
 const initialState: SalesDocumentActionState = {};
 const today = new Date().toISOString().slice(0, 10);
 
-export function CreateSalesDocumentForm({ organizationId }: { organizationId: string }) {
+export function CreateSalesDocumentForm({ organizationId, contacts }: { organizationId: string; contacts: { id: string; display_name: string; kind: string }[] }) {
   const [lines, setLines] = useState<Line[]>([{ description: "", quantity: "1", unitPrice: "0", taxRate: "0" }]);
   const [state, action, pending] = useActionState(createSalesDocumentAction, initialState);
   const linesPayload = useMemo(() => JSON.stringify(lines.map((line) => ({
