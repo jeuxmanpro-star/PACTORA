@@ -342,6 +342,32 @@ select 1 / case when count(*) = 1
   then 1 else 0 end
 from public.sales_document_lines where sales_document_id = :'converted_invoice_id';
 
+-- A rejected quote remains historical and cannot be converted.
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'commercial_contact_id', 'AUTO', 'quote', 'XOF',
+  current_date, current_date + 14, null,
+  '[{"description":"Declined service","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as rejected_quote_id \gset
+update public.sales_documents set status = 'sent' where id = :'rejected_quote_id';
+update public.sales_documents set status = 'rejected' where id = :'rejected_quote_id';
+
+do $test$
+begin
+  begin
+    perform public.convert_accepted_quote_to_invoice(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.sales_documents where document_type = 'quote' and status = 'rejected' and issue_date = current_date),
+      current_date,
+      null
+    );
+    raise exception 'Rejected quote was unexpectedly converted';
+  exception when check_violation then
+    null;
+  end;
+end;
+$test$;
+
 -- The source quote cannot be converted twice.
 do $test$
 begin
@@ -404,10 +430,10 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
-select 1 / case when count(*) = 3 then 1 else 0 end
+select 1 / case when count(*) = 4 then 1 else 0 end
 from public.audit_logs
 where action = 'sales_document.created'
-  and entity_id in (:'quote_id', :'invoice_id', :'converted_invoice_id')
+  and entity_id in (:'quote_id', :'invoice_id', :'converted_invoice_id', :'rejected_quote_id')
   and metadata ->> 'document_number' ~ '^(DEV|FAC)-[0-9]{4}-[0-9]{5}$';
 
 select 1 / case when count(*) = 1 then 1 else 0 end
