@@ -25,14 +25,12 @@ type Invitation = {
   expires_at: string;
 };
 
-function MemberAccessForm({ organizationId, member, canManage }: {
+function MemberAccessForm({ organizationId, member }: {
   organizationId: string;
   member: Member;
-  canManage: boolean;
 }) {
   const [state, action, pending] = useActionState(updateOrganizationMemberAction, {} as TeamActionState);
   const protectedRole = member.role === "owner" || member.role === "admin";
-  const isSelf = !canManage;
 
   return (
     <div className="team-member-access">
@@ -41,7 +39,7 @@ function MemberAccessForm({ organizationId, member, canManage }: {
         <input type="hidden" name="userId" value={member.user_id} />
         <label>
           <span className="sr-only">Rôle de {member.display_name ?? "ce membre"}</span>
-          <select name="role" defaultValue={member.role} disabled={protectedRole || isSelf}>
+          <select name="role" defaultValue={member.role} disabled={protectedRole}>
             <option value="owner" disabled>Propriétaire</option>
             <option value="admin" disabled>Administrateur</option>
             <option value="manager">Gestionnaire</option>
@@ -56,7 +54,7 @@ function MemberAccessForm({ organizationId, member, canManage }: {
             <option value="suspended">Suspendu</option>
           </select>
         </label>
-        <button type="submit" disabled={pending || protectedRole || isSelf}>
+        <button type="submit" disabled={pending || protectedRole}>
           {pending ? "…" : "Appliquer"}
         </button>
       </form>
@@ -134,7 +132,7 @@ export function OrganizationTeamPanel({
                 <small>{member.role === "owner" ? "Propriétaire" : member.role === "admin" ? "Administrateur" : member.role === "manager" ? "Gestionnaire" : member.role === "viewer" ? "Lecteur" : "Membre"} · {member.status === "active" ? "Actif" : member.status === "suspended" ? "Suspendu" : "Invitation en attente"}</small>
                 <small>Depuis le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(member.joined_at))}</small>
               </div>
-              <MemberAccessForm organizationId={organizationId} member={member} canManage={member.role !== "owner" && member.role !== "admin"} />
+              <MemberAccessForm organizationId={organizationId} member={member} />
             </article>
           ))}
         </div>
