@@ -1,0 +1,22 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { uploadDocumentAction, type UploadDocumentState } from "./actions";
+
+const initialState: UploadDocumentState = {};
+
+export function UploadDocumentForm({ organizationId }: { organizationId: string }) {
+  const [state, action, pending] = useActionState(uploadDocumentAction, initialState);
+  return <form action={action} className="sales-form" encType="multipart/form-data">
+    <input type="hidden" name="organizationId" value={organizationId} />
+    <div className="sales-form-grid">
+      <label>Titre du document<input name="title" minLength={1} maxLength={200} required placeholder="Ex. Contrat fournisseur" /></label>
+      <label>Type<select name="documentType" defaultValue="other"><option value="quote">Devis</option><option value="invoice">Facture</option><option value="receipt">Reçu</option><option value="contract">Contrat</option><option value="purchase_order">Bon de commande</option><option value="delivery_note">Bon de livraison</option><option value="identity">Pièce d'identité</option><option value="other">Autre</option></select></label>
+    </div>
+    <label>Fichier (PDF, image, Office ou texte · 50 Mio maximum)<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.pptx,.txt" required /></label>
+    {state.error && <p className="auth-error" role="alert">{state.error}</p>}
+    {state.success && <div className="auth-success" role="status"><p>{state.success}</p>{state.documentId && <Link href={`/app/${organizationId}/files/${state.documentId}`}>Ouvrir le document ↗</Link>}</div>}
+    <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Téléversement sécurisé…" : "Ajouter au coffre privé"}</button>
+  </form>;
+}
