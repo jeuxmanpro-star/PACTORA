@@ -65,3 +65,12 @@ Before production:
 - Add malware scanning and operational alerting before accepting untrusted files at scale.
 
 The branch includes a user-facing private upload vault, authenticated signed-download route, commercial document numbering, and PostgreSQL migration/security integration tests. The upload action archives incomplete records on failure, but orphan cleanup, malware scanning, SHA-256 calculation, live Supabase staging validation and production deployment are still required.
+
+
+## Credit notes and cash refunds
+
+A credit note is a commercial adjustment linked to one issued invoice through `credited_invoice_id`. It is not a negative payment and does not rewrite the original invoice or payment history. Credit notes use the AVO numbering prefix and are created as drafts by a manager. The database serializes creation on the source invoice and reserves the amount of all non-void credit notes (including drafts), preventing aggregate credits from exceeding the original invoice total. Tenant and currency are validated together. The generic document-creation RPC cannot create an unlinked credit note.
+
+A refund is a separate append-only `sales_refunds` cash-out ledger. It is manager-only, locks the source invoice, and cannot cumulatively exceed cash payments actually received. A refund may optionally be allocated to an issued credit note; allocations against that note cannot exceed its issued amount. Refunds do not delete, mutate or reverse payment rows. Credit-note creation and refund recording both generate audit events.
+
+Current scope: credit-note creation and refund recording are database workflows with tenant-scoped foreign keys, RLS and PostgreSQL integration assertions. The UI for preparing/issuing credit notes, recording refunds, showing net receivable balances and handling payment-provider reversals remains to be implemented. Tax/accounting treatment must be configured for the applicable jurisdiction before production use.
