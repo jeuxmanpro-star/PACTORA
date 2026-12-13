@@ -9,7 +9,9 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
-    ignores: [".next/**", "node_modules/**", "coverage/**"],
+    ignores: [".next/**", "node_modules/**", "coverage/**",
+      // Pinned third-party Liquid Glass sources are preserved verbatim upstream.
+      "src/components/liquid-glass/**"],
   },
 ];
 
