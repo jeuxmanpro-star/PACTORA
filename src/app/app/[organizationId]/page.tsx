@@ -48,7 +48,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     return { key, label: monthDate.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""), count };
   });
   const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
-  const activityMax = Math.max(1, ...monthlyActivity.map((month) => month.count));
 
   const { data: documents, error: documentsError } = await supabase
     .from("sales_documents")
@@ -103,10 +102,10 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
         <div className="workspace-section-heading">
           <div><p className="eyebrow">SIGNATURE D’ACTIVITÉ · 06 MOIS</p><h2 id="pactora-pulse-title">Le rythme de votre activité</h2></div>
-          <div className="pulse-total"><strong>{activityTotal}</strong><span>documents créés</span></div>
+          <div className="pulse-total"><strong>{(activityRows?.length ?? 0) >= 1000 ? "1 000+" : activityTotal}</strong><span>documents sur 6 mois</span></div>
         </div>
         {activityError ? <p className="auth-error">Les données d’activité ne sont pas disponibles.</p> : (
-          <ActivitySignatureChart months={monthlyActivity} total={activityTotal} />
+          <ActivitySignatureChart months={monthlyActivity} total={activityTotal} sampled={(activityRows?.length ?? 0) >= 1000} />
         )}
       </section>
       <section className="workspace-section">
