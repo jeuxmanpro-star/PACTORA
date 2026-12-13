@@ -52,6 +52,28 @@ if (!collaborationFile) {
   }
 }
 
+
+const settingsFile = files.find((file) => file.startsWith("20261213000600_organization_settings"));
+if (!settingsFile) {
+  errors.push("Missing organization settings migration (20261213000600).");
+} else {
+  const source = readFileSync(join(directory, settingsFile), "utf8").toLowerCase();
+  const contracts = [
+    ["add column legal_name text", "organization legal identity field"],
+    ["add column currency_code text not null default 'xof'", "organization currency default"],
+    ["add column timezone text not null default 'africa/ouagadougou'", "organization time zone default"],
+    ["create or replace function public.update_organization_settings", "organization settings RPC"],
+    ["not public.is_org_admin(target_organization_id)", "administrator-only settings mutation"],
+    ["pg_catalog.pg_timezone_names", "database-validated IANA time zone"],
+    ["organization.settings_updated", "settings audit event"],
+    ["changed_fields", "audit metadata limited to changed field names"],
+    ["revoke all on function public.update_organization_settings(uuid, jsonb) from public", "public execution revoked for settings RPC"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(`${settingsFile}: missing settings security contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
