@@ -16,6 +16,8 @@ All monetary values are integer minor units with an ISO 4217 currency code. For 
 
 ## Invariants and release gates
 - Document numbers are unique per organization.
-- Totals must equal subtotal + tax; line calculations must be computed and verified by trusted server logic before persistence.
+- Line subtotal, tax and total are derived by a PostgreSQL trigger using decimal numeric arithmetic and per-line half-up rounding; clients cannot write those monetary columns.
+- Header subtotal, tax and total are recomputed from persisted lines in a SECURITY DEFINER trigger; direct client insert/update privileges exclude all aggregate amount columns.
+- Line mutations are limited to draft documents. The application must still validate tax policy, rounding jurisdiction, payment settlement and audit events before production.
 - A payment is a record of an event, not a mutable balance. Outstanding balance is derived from posted payments and must be reconciled by a trusted transaction.
 - This migration has not been applied to a live database. PostgreSQL integration, RLS role-matrix tests, transaction-safe numbering, tax rounding, audit event writes and legal review remain release gates.
