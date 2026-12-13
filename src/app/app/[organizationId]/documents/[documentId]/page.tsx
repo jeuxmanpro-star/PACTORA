@@ -4,6 +4,7 @@ import { signOutAction } from "@/app/auth/actions";
 import { formatMinorAmount } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { IssueDocumentForm, RecordPaymentForm } from "../document-actions";
+import { PrintDocumentButton } from "../print-button";
 
 export default async function SalesDocumentDetailPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -27,7 +28,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
   const remaining = total > paid ? total - paid : 0n;
 
   return <main className="workspace-shell">
-    <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></header>
+    <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><div className="workspace-header-actions"><PrintDocumentButton /><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></div></header>
     <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · émis le {document.issue_date}</p></section>
     <section className="workspace-section">
       <div className="document-detail-summary">
