@@ -12,6 +12,12 @@ describe("presentAuditEvent", () => {
     ["sales_document.created", "commercial", "Document commercial créé"],
     ["sales_document.status_changed", "commercial", "Statut commercial modifié"],
     ["payment.recorded", "commercial", "Paiement enregistré"],
+    ["organization.invitation_created", "team", "Invitation créée"],
+    ["organization.invitation_accepted", "team", "Invitation acceptée"],
+    ["organization.invitation_revoked", "team", "Invitation révoquée"],
+    ["organization.member_role_changed", "team", "Rôle d’un membre modifié"],
+    ["organization.member_suspended", "team", "Accès d’un membre suspendu"],
+    ["organization.member_reactivated", "team", "Accès d’un membre réactivé"],
   ] as const)("maps %s to its stable presentation", (action, category, title) => {
     const result = presentAuditEvent(action, "business_contact");
     expect(result.category).toBe(category);
