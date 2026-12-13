@@ -200,9 +200,11 @@ end;
 $test$;
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.sales_documents where document_number like 'DEV-' || extract(year from current_date)::int || '-%';
+reset role;
 select 1 / case when count(*) = 1 and min(last_issued) = 1 then 1 else 0 end
 from public.sales_document_sequences
 where document_type = 'quote' and document_year = extract(year from current_date)::int;
+set role authenticated;
 
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
