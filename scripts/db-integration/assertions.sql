@@ -30,7 +30,7 @@ do $$
 begin
   begin
     perform public.update_organization_settings(
-      current_setting('pactora.test.org_a')::uuid,
+      (select id from public.organizations where slug = 'pactora-test-org'),
       '{"name":"Unauthorized rename","country_code":"BF","currency_code":"XOF","timezone":"Africa/Ouagadougou","locale":"fr-FR"}'::jsonb
     );
     raise exception 'Viewer unexpectedly changed organization settings';
@@ -40,7 +40,7 @@ begin
 
   begin
     insert into public.documents (organization_id, title, created_by)
-    values (current_setting('pactora.test.org_a')::uuid, 'Viewer must not create', auth.uid());
+    values ((select id from public.organizations where slug = 'pactora-test-org'), 'Viewer must not create', auth.uid());
     raise exception 'Viewer unexpectedly created a document';
   exception when insufficient_privilege then
     null;
@@ -119,7 +119,7 @@ do $$
 begin
   begin
     insert into public.audit_logs (organization_id, action, entity_type)
-    values (current_setting('pactora.test.org_a')::uuid, 'forged.event', 'test');
+    values ((select id from public.organizations where slug = 'pactora-test-org'), 'forged.event', 'test');
     raise exception 'Authenticated user unexpectedly wrote an audit event';
   exception when insufficient_privilege then
     null;
