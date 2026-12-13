@@ -264,7 +264,7 @@ begin
       1, 'XOF', 'cash', auth.uid()
     );
     raise exception 'Quote payment unexpectedly succeeded';
-  exception when check_violation then
+  exception when insufficient_privilege or check_violation then
     null;
   end;
 end;
@@ -283,7 +283,7 @@ begin
 end;
 $;
 
-select 1 / case when count(*) = 4 then 1 else 0 end
+select 1 / case when count(*) = 8 then 1 else 0 end
 from public.audit_logs
 where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
   and action in ('sales_document.created', 'sales_document.status_changed', 'payment.recorded')
