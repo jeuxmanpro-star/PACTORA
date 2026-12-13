@@ -1,0 +1,57 @@
+# Documents domain — initial contract
+
+## Purpose
+
+The Documents module is the first operational domain built on top of PACTORA workspaces. It stores document metadata separately from private binary objects and preserves every uploaded revision as an immutable version.
+
+## Data model
+
+- `documents`: organization-scoped record, title, type, status, creator and timestamps.
+- `document_versions`: immutable version number, private storage path, original filename, declared MIME type, byte size, optional SHA-256 digest, creator and timestamp.
+- `audit_logs`: security and business events are appended by trusted server operations. Client users cannot write audit rows directly.
+
+A document is never made public by this model. Public sharing, external signing and expiring download links require separate, explicitly authorized workflows and must not be inferred from a document's existence.
+
+## Private object key
+
+The private bucket is `pactora-private-documents`. Object keys follow:
+
+```text
+<organization_uuid>/<document_uuid>/<version_uuid>/<sanitized-filename>
+```
+
+The first two path segments bind an upload to an existing document and tenant. The version row is registered only after the object exists. A download is permitted only after that version row exists and the requester is still an active member of the organization.
+
+## Upload lifecycle
+
+1. Authenticate the user and resolve the active organization membership on the server.
+2. Create a document metadata row; never accept an organization ID as proof of authorization.
+3. Generate a version UUID and upload to the private bucket using the tenant/document/version key.
+4. Validate file size, allowed MIME type, filename, and compute SHA-256 on a trusted server boundary where possible.
+5. Insert the immutable version row only after confirming the uploaded object exists.
+6. Append a server-side audit event with identifiers and metadata, never file contents or secrets.
+7. On failure after upload, keep the object inaccessible and run a privileged cleanup/reconciliation job; do not grant client-wide delete access.
+
+## Authorization rules
+
+- Active organization members can read documents and registered versions in that organization.
+- Active members can create documents and add versions to active documents.
+- The document creator, an organization owner/admin, or an active manager can update document metadata and archive it.
+- Archived documents are not returned by the normal active-document query and their object download policy is disabled.
+- Version rows and storage objects are not mutable/deletable by ordinary client roles.
+- Cross-organization reads, writes and storage access must fail even if a caller knows a UUID or object key.
+
+## Initial file limits
+
+The private bucket enforces a 50 MiB maximum and a MIME allowlist for PDF, common images, Office Open XML documents and plain text. These are baseline controls, not a substitute for malware scanning, content sniffing, archive-bomb protection or server-side validation.
+
+## Release gates
+
+Before production:
+- Apply the migrations to an isolated Supabase project and run PostgreSQL integration tests.
+- Test cross-tenant access, suspended memberships, archived documents, forged paths, unregistered uploads, version tampering and MIME/size boundaries.
+- Verify that storage policies work with the exact Supabase Storage version and SQL role grants.
+- Implement server-side audit events, upload orchestration, signed download handling and cleanup reconciliation.
+- Add malware scanning and operational alerting before accepting untrusted files at scale.
+
+This migration establishes the database/storage policy foundation only. It does not yet provide a user-facing upload interface or claim production readiness.
