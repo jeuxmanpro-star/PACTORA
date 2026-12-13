@@ -11,13 +11,19 @@ type WorkspaceShellProps = {
   active?: "overview" | "files" | "contacts";
 };
 
+function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" }) {
+  if (name === "overview") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5a1 1 0 0 1-1 1h-5.2v-7h-4.6v7H4.5a1 1 0 0 1-1-1V10Z" /></svg>;
+  if (name === "files") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5v12H5z" /><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7" /></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20c.5-3.6 2.7-5.4 6.2-5.4s5.7 1.8 6.2 5.4M16 5.3a3.2 3.2 0 0 1 0 6.2M17.2 14.7c2.3.7 3.6 2.4 4 5.3" /></svg>;
+}
+
 export function WorkspaceShell({ children, organizationId, organizationName, active = "overview" }: WorkspaceShellProps) {
   const base = organizationId ? `/app/${organizationId}` : "/app";
   const navigation = [
-    { label: "Vue d’ensemble", href: base, key: "overview", icon: "⌂" },
+    { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
     ...(organizationId ? [
-      { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "▤" },
-      { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "◉" },
+      { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
+      { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
     ] : []),
   ];
 
@@ -29,7 +35,7 @@ export function WorkspaceShell({ children, organizationId, organizationName, act
         <nav className="workspace-navigation" aria-label="Navigation principale">
           {navigation.map((item) => (
             <Link key={item.key} href={item.href} className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"} aria-current={active === item.key ? "page" : undefined}>
-              <span aria-hidden="true">{item.icon}</span>{item.label}
+              <span className="workspace-nav-icon"><WorkspaceNavIcon name={item.icon} /></span>{item.label}
             </Link>
           ))}
         </nav>
