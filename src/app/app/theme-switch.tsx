@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 
 type Theme = "light" | "dark";
 
@@ -35,7 +36,8 @@ export function ThemeSwitch() {
   }
 
   return (
-    <button className="workspace-theme-switch" type="button" onClick={toggleTheme} aria-label={theme === "light" ? "Activer le mode sombre" : "Activer le mode clair"} aria-pressed={theme === "dark"}>
+    <button className="workspace-theme-switch" data-glass-host type="button" onClick={toggleTheme} aria-label={theme === "light" ? "Activer le mode sombre" : "Activer le mode clair"} aria-pressed={theme === "dark"}>
+      <GlassLayer material="clear" tint={0.18} blur={7} swell={true} pull={false} optics={{ borderColor: "rgba(255,255,255,.72)", borderAlpha: 0.28, refraction: 0.85 }} />
       <span aria-hidden="true">{theme === "light" ? "◐" : "☼"}</span>
       {theme === "light" ? "Mode sombre" : "Mode clair"}
     </button>
