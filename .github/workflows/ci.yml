@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Typecheck, lint and unit tests
+    name: Build and quality checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -32,3 +32,5 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
+      - name: Production build
+        run: npm run build
