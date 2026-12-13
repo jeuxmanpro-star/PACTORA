@@ -58,12 +58,28 @@ create index document_versions_document_idx
 alter table public.documents enable row level security;
 alter table public.document_versions enable row level security;
 
-grant select, insert, update on public.documents to authenticated;
+grant select, insert on public.documents to authenticated;
+grant update (title, document_type, status, description, archived_at) on public.documents to authenticated;
 grant select, insert on public.document_versions to authenticated;
+
+create or replace function public.set_document_updated_by()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $
+begin
+  new.updated_by := auth.uid();
+  return new;
+end;
+$;
 
 create trigger documents_set_updated_at
 before update on public.documents
 for each row execute function public.set_updated_at();
+
+create trigger documents_set_updated_by
+before update on public.documents
+for each row execute function public.set_document_updated_by();
 
 create policy "documents_select_active_org_members"
 on public.documents for select to authenticated
@@ -124,12 +140,7 @@ with check (
       and d.status = 'active'
   )
   and storage_path = organization_id::text || '/' || document_id::text || '/' || id::text || '/' || split_part(storage_path, '/', 4)
-  and exists (
-    select 1 from storage.objects o
-    where o.bucket_id = 'pactora-private-documents'
-      and o.name = document_versions.storage_path
-  )
-);
+ );
 
 -- Create the bucket as private. File-size and MIME restrictions are enforced here
 -- as an additional boundary; the application must validate them before upload too.
