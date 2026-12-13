@@ -218,3 +218,14 @@ h2 { margin-bottom: 0; font-family: Manrope, sans-serif; font-size: clamp(28px, 
 .file-card p { margin: 0; color: var(--muted); font-size: 10px; }
 .file-open { margin-left: auto; color: var(--red); font-size: 11px; font-weight: 700; white-space: nowrap; }
 @media (max-width: 560px) { .workspace-header-actions { width: 100%; } .workspace-header-actions .quiet-button { flex: 1; text-align: center; } .file-card { align-items: flex-start; } .file-open { font-size: 10px; } }
+
+@media print {
+  @page { size: A4; margin: 18mm; }
+  body { background: #fff !important; color: #111 !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .workspace-shell { max-width: none; padding: 0; }
+  .workspace-topbar, .workspace-create, .payment-entry-section, .payment-ledger-section, .print-button { display: none !important; }
+  .workspace-intro { padding: 15px 0 25px; border-bottom: 1px solid #ddd; }
+  .workspace-section { padding: 20px 0; }
+  .document-detail-summary > div, .detail-line { break-inside: avoid; background: #fff; }
+  .document-totals { break-inside: avoid; }
+}
