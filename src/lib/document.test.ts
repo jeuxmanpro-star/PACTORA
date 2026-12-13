@@ -74,6 +74,11 @@ describe("document file signatures", () => {
     expect(hasExpectedDocumentSignature("image/png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
     expect(hasExpectedDocumentSignature("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff]))).toBe(true);
   });
+  it("recognizes the expected Office package markers", () => {
+    const docx = new TextEncoder().encode("PK\\u0003\\u0004[Content_Types].xml word/document.xml");
+    expect(hasExpectedDocumentSignature("application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx)).toBe(true);
+    expect(hasExpectedDocumentSignature("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx)).toBe(false);
+  });
   it("rejects MIME spoofing and invalid UTF-8 text", () => {
     expect(hasExpectedDocumentSignature("application/pdf", new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toBe(false);
     expect(hasExpectedDocumentSignature("text/plain", new Uint8Array([0xff, 0xfe, 0xfd]))).toBe(false);
