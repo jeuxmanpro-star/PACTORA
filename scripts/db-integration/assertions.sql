@@ -198,7 +198,7 @@ begin
   end;
 end;
 $test$;
-select 1 / case when count(*) = 0 then 1 else 0 end
+select 1 / case when count(*) = 1 then 1 else 0 end
 from public.sales_documents where document_number like 'DEV-' || extract(year from current_date)::int || '-%';
 
 select public.create_sales_document_with_lines(
@@ -274,7 +274,8 @@ from public.sales_documents where id = :'invoice_id';
 do $test$
 begin
   begin
-    update public.sales_documents set status = 'sent' where id = :'invoice_id';
+    update public.sales_documents set status = 'sent'
+    where document_type = 'invoice' and issue_date = current_date;
     raise exception 'Paid invoice unexpectedly moved backwards';
   exception when check_violation then
     null;
@@ -290,7 +291,8 @@ begin
       organization_id, sales_document_id, amount_minor, currency, method, recorded_by
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'quote_id', 1, 'XOF', 'cash', auth.uid()
+      (select id from public.sales_documents where document_type = 'quote' and issue_date = current_date),
+      1, 'XOF', 'cash', auth.uid()
     );
     raise exception 'Quote payment unexpectedly succeeded';
   exception when check_violation then
