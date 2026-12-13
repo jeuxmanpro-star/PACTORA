@@ -10,7 +10,7 @@ function buildCurve(points: { x: number; y: number }[]) {
   }, "");
 }
 
-export function ActivitySignatureChart({ months, total, sampled = false }: { months: ActivityMonth[]; total: number; sampled?: boolean }) {
+export function ActivitySignatureChart({ months, total }: { months: ActivityMonth[]; total: number }) {
   const maximum = Math.max(1, ...months.map((month) => month.count));
   const points = months.map((month, index) => ({
     ...month,
@@ -26,7 +26,7 @@ export function ActivitySignatureChart({ months, total, sampled = false }: { mon
     <div className="pactora-pulse-chart">
       <div className="pulse-chart-summary">
         <span><i className="pulse-live-mark" /> Documents créés par mois</span>
-        <span>{sampled ? "Échantillon · 1 000 derniers documents" : "Fenêtre glissante · 6 mois"}</span>
+        <span>Fenêtre glissante · 6 mois</span>
       </div>
       {total === 0 ? (
         <div className="pulse-chart-empty">
@@ -41,13 +41,17 @@ export function ActivitySignatureChart({ months, total, sampled = false }: { mon
             <svg className="pulse-chart-svg" viewBox="0 0 640 166" role="img" aria-label={months.map((month) => `${month.label} : ${month.count} document(s)`).join(", ")}>
               <defs>
                 <linearGradient id="pactora-pulse-fill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="var(--pulse-line)" stopOpacity=".22" />
-                  <stop offset="100%" stopColor="var(--pulse-line)" stopOpacity="0" />
+                  <stop offset="0%" stopColor="var(--pulse-start)" stopOpacity=".22" />
+                  <stop offset="100%" stopColor="var(--pulse-end)" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="pactora-pulse-stroke" x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0%" stopColor="var(--pulse-start)" />
+                  <stop offset="100%" stopColor="var(--pulse-end)" />
                 </linearGradient>
               </defs>
               <path className="pulse-chart-gridline" d="M42 40H597 M42 86H597 M42 132H597" />
               <path className="pulse-chart-area" d={area} />
-              <path className="pulse-chart-line" d={curve} />
+              <path className="pulse-chart-line" d={curve} stroke="url(#pactora-pulse-stroke)" />
               {points.map((point) => (
                 <g key={point.key}>
                   <circle className="pulse-chart-point-halo" cx={point.x} cy={point.y} r="8" />
@@ -63,7 +67,7 @@ export function ActivitySignatureChart({ months, total, sampled = false }: { mon
           </div>
         </>
       )}
-      <div className="pulse-chart-footnote"><span>{sampled ? "ÉCHANTILLON DES 1 000 DERNIERS" : "DONNÉES DE VOTRE ESPACE"}</span><span>{total} document(s) observé(s)</span></div>
+      <div className="pulse-chart-footnote"><span>DONNÉES COMPLÈTES DE VOTRE ESPACE</span><span>{total} document(s) observé(s)</span></div>
     </div>
   );
 }
