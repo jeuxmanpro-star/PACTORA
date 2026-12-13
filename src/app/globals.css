@@ -515,3 +515,78 @@ html[data-theme="dark"] .pactora-pulse-chart { --pulse-line: #a0b59f; background
   .pulse-chart-canvas { padding-left: 23px; }
   .pulse-chart-months { margin-left: 23px; }
 }
+
+
+/* PACTORA brand expression — neutral surfaces, restrained violet/blue accents */
+:root {
+  --ink: #17191d;
+  --muted: #707681;
+  --line: #e7e9ee;
+  --paper: #fafafb;
+  --red: #343943;
+  --red-dark: #20232a;
+  --soft-red: #f0f1f4;
+  --brand-violet: #6848d8;
+  --brand-blue: #2868d8;
+  --brand-violet-soft: rgba(104,72,216,.085);
+  --brand-blue-soft: rgba(40,104,216,.075);
+}
+.workspace-frame {
+  --workspace-bg: #f7f8fa;
+  --workspace-panel: #ffffff;
+  --workspace-ink: #17191d;
+  --workspace-muted: #707681;
+  --workspace-line: #e7e9ee;
+  --workspace-accent: #6848d8;
+}
+.workspace-nav-link {
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.workspace-nav-link:hover {
+  color: var(--brand-violet);
+  background: var(--brand-violet-soft);
+}
+.workspace-nav-link.is-active {
+  color: var(--brand-violet);
+  background: var(--brand-violet-soft);
+  box-shadow: inset 2px 0 0 var(--brand-violet);
+}
+.workspace-content input:focus,
+.workspace-content select:focus,
+.workspace-content textarea:focus,
+.auth-form input:focus,
+.workspace-form input:focus {
+  border-color: rgba(104,72,216,.62);
+  box-shadow: 0 0 0 3px var(--brand-violet-soft);
+}
+.pactora-pulse-chart {
+  --pulse-line: #6848d8;
+  --pulse-start: #754de2;
+  --pulse-end: #2868d8;
+  background: linear-gradient(145deg, rgba(104,72,216,.035), rgba(40,104,216,.025) 62%, transparent);
+}
+.pulse-chart-line { stroke: url(#pactora-pulse-stroke); }
+.pulse-chart-live-mark { background: var(--pulse-start); }
+html[data-theme="dark"] .workspace-frame {
+  --workspace-bg: #17191d;
+  --workspace-panel: #20232a;
+  --workspace-ink: #f3f4f6;
+  --workspace-muted: #a3a9b4;
+  --workspace-line: #343943;
+  --workspace-accent: #9b86f0;
+}
+html[data-theme="dark"] .workspace-nav-link:hover,
+html[data-theme="dark"] .workspace-nav-link.is-active {
+  color: #b6a7ff;
+  background: rgba(155,134,240,.12);
+  box-shadow: inset 2px 0 0 #9b86f0;
+}
+html[data-theme="dark"] .pactora-pulse-chart {
+  --pulse-line: #a995ff;
+  --pulse-start: #b29aff;
+  --pulse-end: #6d9cf3;
+  background: linear-gradient(145deg, rgba(155,134,240,.085), rgba(65,115,205,.045) 62%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-link { transition: none; }
+}
