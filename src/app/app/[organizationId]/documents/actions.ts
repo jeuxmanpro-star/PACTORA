@@ -29,6 +29,29 @@ export async function issueSalesDocumentAction(_previous: DocumentActionState, f
 }
 
 
+export async function acceptSalesQuoteAction(_previous: DocumentActionState, formData: FormData): Promise<DocumentActionState> {
+  const parsed = identifiers.safeParse({ organizationId: formData.get("organizationId"), documentId: formData.get("documentId") });
+  if (!parsed.success) return { error: "Devis invalide." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data, error } = await supabase.from("sales_documents")
+    .update({ status: "accepted" })
+    .eq("id", parsed.data.documentId)
+    .eq("organization_id", parsed.data.organizationId)
+    .eq("document_type", "quote")
+    .eq("status", "sent")
+    .select("id")
+    .maybeSingle();
+  if (error || !data) return { error: "Acceptation impossible. Vérifiez que le devis a été émis et que votre rôle permet cette action." };
+
+  revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
+  revalidatePath(`/app/${parsed.data.organizationId}`);
+  return { success: "Acceptation du devis enregistrée. Vous pouvez maintenant préparer la facture." };
+}
+
 const quoteConversionSchema = z.object({
   organizationId: z.string().uuid(),
   documentId: z.string().uuid(),
