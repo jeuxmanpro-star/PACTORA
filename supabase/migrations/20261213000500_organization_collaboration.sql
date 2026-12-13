@@ -272,7 +272,7 @@ begin
 end;
 $$;
 
-create or replace function public.revoke_org_invitation(target_invitation_id uuid)
+create or replace function public.revoke_org_invitation(target_organization_id uuid, target_invitation_id uuid)
 returns void
 language plpgsql
 security definer
@@ -287,7 +287,8 @@ begin
   end if;
   select * into invitation from public.organization_invitations
   where id = target_invitation_id for update;
-  if not found or not public.is_org_admin(invitation.organization_id) then
+  if not found or invitation.organization_id <> target_organization_id
+     or not public.is_org_admin(target_organization_id) then
     raise exception 'Invitation not found or administrator access required' using errcode = '42501';
   end if;
   if invitation.status <> 'pending' then
@@ -307,11 +308,11 @@ $$;
 revoke all on function public.create_org_invitation(uuid, text, text, text) from public;
 revoke all on function public.accept_org_invitation(text) from public;
 revoke all on function public.update_org_member(uuid, uuid, text, text) from public;
-revoke all on function public.revoke_org_invitation(uuid) from public;
+revoke all on function public.revoke_org_invitation(uuid, uuid) from public;
 grant execute on function public.create_org_invitation(uuid, text, text, text) to authenticated;
 grant execute on function public.accept_org_invitation(text) to authenticated;
 grant execute on function public.update_org_member(uuid, uuid, text, text) to authenticated;
-grant execute on function public.revoke_org_invitation(uuid) to authenticated;
+grant execute on function public.revoke_org_invitation(uuid, uuid) to authenticated;
 
 
 -- Role-aware write boundary: viewers can read but cannot create or mutate operational data.
