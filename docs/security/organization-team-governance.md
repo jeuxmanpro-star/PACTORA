@@ -36,6 +36,23 @@ The product does not send invitation email automatically yet. An administrator c
 - Membership and invitation changes are written to the append-only organization audit stream.
 - Profile display names are visible only to authenticated users who share an active organization with that profile.
 
+## Role permission matrix
+
+| Capability | Owner / Admin | Manager | Member | Viewer |
+|---|---:|---:|---:|---:|
+| Read organization data | Yes | Yes | Yes | Yes |
+| Invite / revoke invitations | Yes | No | No | No |
+| Change member roles / suspend members | Yes | No | No | No |
+| Create contacts | Yes | Yes | Yes | No |
+| Update / archive contacts | Yes | Yes | No | No |
+| Create and upload documents | Yes | Yes | Yes | No |
+| Edit own private document metadata | Yes | Yes | Yes | No |
+| Issue sales documents | Yes | Yes | No | No |
+| Record invoice payments | Yes | Yes | No | No |
+| Read audit activity | Yes | No | No | No |
+
+The role-aware `can_edit_org` helper allows active owner/admin/manager/member roles and excludes viewers. The existing `can_manage_org` helper remains restricted to owner/admin/manager. A database trigger also protects the SECURITY DEFINER sales-document creation RPC, so a viewer cannot bypass the direct-insert RLS policy by calling the RPC.
+
 ## Database boundaries
 
 The migration creates `organization_invitations`, a unique pending-invitation index, RLS read policy for administrators, and SECURITY DEFINER RPCs with pinned search paths:
