@@ -31,7 +31,12 @@ The test applies all migrations and checks:
 - Private Storage object visibility only after a matching document version is registered.
 - Authenticated clients cannot write directly to the append-only audit log.
 - Automatic per-organization/year/type document numbering, including rollback of a failed allocation.
+- Credit-note creation linked to an issued invoice, AVO numbering, draft reservations and the aggregate credit ceiling.
+- Rejection of credit notes that exceed the source invoice value or are created through the generic unlinked-document RPC.
+- Refund eligibility, cumulative cash-refund ceiling, credit-note allocation ceiling and append-only behavior.
+- Rejection of payment amounts above the net receivable after issued credit notes.
 - Two independent PostgreSQL sessions creating documents concurrently without duplicate generated numbers.
+- Two independent PostgreSQL sessions posting individually valid refunds where only one can succeed without exceeding the cash received.
 
 ## Limits
 
@@ -49,4 +54,4 @@ The integration suite also creates a customer, quote and invoice through the ato
 - Denial of direct client updates to calculated aggregate totals.
 - Audit events for document creation, status changes and payment entries.
 
-Payment ledger scenarios are sequential; concurrent payment posting still needs a dedicated two-session race test before relying on the payment row-locking strategy under production load. The numbering race test uses two independent `psql` sessions and verifies distinct document numbers and the final counter value.
+Credit-note and payment-ledger assertions are sequential. Refund concurrency is tested with two independent `psql` sessions: both requests are individually valid, but their combined amount exceeds the remaining cash, so the invoice-row lock must allow exactly one. Concurrent payment posting still needs its own dedicated two-session race test before relying on that path under production load. The numbering race test separately verifies distinct document numbers and the final counter value.
