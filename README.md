@@ -6,33 +6,31 @@ PACTORA is a multi-tenant business and personal operations platform connecting d
 
 ## Product direction
 
-The platform is being built around a shared workspace and a reliable record of business activity:
+The platform is built around shared workspaces and a reliable record of business activity:
 
 1. Identity, organizations, memberships and role-based access.
-2. Documents, private files, versions and audit history.
+2. Private documents, files, immutable versions and audit history.
 3. Customers, quotes, invoices and payment records.
 4. Contracts, obligations, deadlines, deliverables and evidence.
 5. Signature workflows with jurisdiction-aware provider integrations.
 6. Automation and AI assistance under explicit human control.
 
-## Engineering principles
-
-- Tenant isolation is enforced server-side; a browser-supplied tenant ID is never proof of authorization.
-- Private files remain private by default.
-- Sensitive mutations are attributable and auditable.
-- Financial and signature states are explicit, validated transitions.
-- External integrations are isolated behind provider interfaces.
-- No secrets, production credentials or personal data are committed to this repository.
-
 ## Current implementation
 
-- Next.js App Router + TypeScript application shell.
-- Initial modular-monolith and tenant-isolation architecture decisions.
-- Supabase/PostgreSQL workspace schema for profiles, organizations, memberships and audit events.
-- Initial organization-creation RPC and row-level security policies.
-- CI workflow for typechecking, linting and unit tests.
+- Next.js 15 / React 19 / TypeScript application with responsive French landing and workspace interfaces.
+- Supabase SSR authentication: email/password sign-up/sign-in, email confirmation callback, session refresh and sign-out.
+- Organization onboarding with RLS-backed membership and atomic owner creation.
+- Private document vault with bounded uploads, MIME/signature checks, immutable versions and short-lived signed downloads.
+- Commercial workspace with customer/supplier records, multi-line quote/invoice drafts, database-calculated totals, document issuance and invoice payment recording.
+- Append-only audit events for organization, document, contact, status and payment events.
+- Currency-aware amount formatting, print/save-as-PDF layout, Zod validation and unit tests.
+- GitHub Actions checks for migration safety, TypeScript, lint, unit tests and production build.
 
-This is an early engineering foundation, not a production-ready SaaS release. Authentication screens, operational modules, provider integrations, deployment configuration and end-to-end security validation remain to be implemented.
+## Important status
+
+The feature work currently lives on `foundation/pactora-platform-foundation` and is proposed in [PR #1](https://github.com/jeuxmanpro-star/PACTORA/pull/1). The `main` branch has not been changed.
+
+This branch contains usable application flows when connected to a correctly configured Supabase project. It is **not yet a production-ready SaaS**. Migrations have not been applied to a live project; PostgreSQL/Storage integration tests, end-to-end tests, malware scanning, PDF legal validation, monitoring, backups and deployment remain release gates.
 
 ## Local development
 
@@ -41,5 +39,8 @@ See [docs/development/setup.md](docs/development/setup.md).
 ## Project documentation
 
 - [Initial product scope](docs/product/initial-scope.md)
+- [Commercial domain](docs/product/commercial-domain.md)
+- [Documents domain](docs/product/documents-domain.md)
+- [Authentication and workspaces](docs/security/authentication-and-workspaces.md)
 - [Architecture decisions](docs/architecture/)
-- [Initial threat model](docs/security/threat-model.md)
+- [Threat model](docs/security/threat-model.md)
