@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorkspaceShell } from "./workspace-shell"
 import { redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -18,11 +19,7 @@ export default async function WorkspaceHomePage() {
     .order("created_at", { ascending: true });
 
   return (
-    <main className="workspace-shell">
-      <header className="workspace-topbar">
-        <Link className="auth-brand" href="/"><span className="wordmark-mark">P</span> PACTORA</Link>
-        <form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form>
-      </header>
+    <WorkspaceShell><main className="workspace-content">
       <section className="workspace-intro">
         <p className="eyebrow">ESPACE DE TRAVAIL</p>
         <h1>Bonjour{authData.user.user_metadata.full_name ? `, ${String(authData.user.user_metadata.full_name).split(" ")[0]}` : ""}.</h1>
@@ -53,6 +50,6 @@ export default async function WorkspaceHomePage() {
         <p className="eyebrow">PROCHAINS MODULES</p>
         <div><span>Documents privés</span><span>Gestion commerciale</span><span>Contrats & engagements</span><span>Signatures</span></div>
       </section>
-    </main>
+    </main></WorkspaceShell>
   );
 }
