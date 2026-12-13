@@ -11,6 +11,7 @@ export function CreateContactForm({ organizationId }: { organizationId: string }
   async function saveContact() {
     const form = formRef.current;
     if (!form) throw new Error("Le formulaire est indisponible.");
+    if (!form.reportValidity()) { setState({ error: "Vérifiez les champs obligatoires." }); throw new Error("Vérifiez les champs obligatoires."); }
     const result = await createContactAction({}, new FormData(form));
     setState(result);
     if (result.error) throw new Error(result.error);
