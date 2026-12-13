@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Accepter une invitation | PACTORA",
   robots: { index: false, follow: false },
+  referrer: "no-referrer",
 };
 
 export default async function AcceptInvitationPage({
