@@ -396,11 +396,8 @@ alter table public.sales_payments enable row level security;
 grant select, insert on public.business_contacts to authenticated;
 grant update (kind, display_name, email, phone, tax_identifier, address, notes, archived_at) on public.business_contacts to authenticated;
 grant select on public.sales_documents to authenticated;
-grant insert (organization_id, contact_id, document_number, document_type, status, issue_date, due_date, currency, notes, created_by) on public.sales_documents to authenticated;
 grant update (contact_id, status, issue_date, due_date, notes, archived_at) on public.sales_documents to authenticated;
 grant select on public.sales_document_lines to authenticated;
-grant insert (organization_id, sales_document_id, position, description, quantity, unit_price_minor, tax_rate) on public.sales_document_lines to authenticated;
-grant update (position, description, quantity, unit_price_minor, tax_rate) on public.sales_document_lines to authenticated;
 grant select, insert on public.sales_payments to authenticated;
 
 create policy business_contacts_select_members on public.business_contacts
@@ -421,24 +418,6 @@ with check (public.can_manage_org(organization_id));
 
 create policy sales_document_lines_select_members on public.sales_document_lines
 for select to authenticated using (public.is_org_member(organization_id));
-create policy sales_document_lines_insert_members on public.sales_document_lines
-for insert to authenticated with check (
-  public.is_org_member(organization_id)
-  and exists (
-    select 1 from public.sales_documents d
-    where d.id = sales_document_id and d.organization_id = sales_document_lines.organization_id and d.status = 'draft'
-  )
-);
-create policy sales_document_lines_update_managers on public.sales_document_lines
-for update to authenticated using (
-  public.can_manage_org(organization_id)
-  and exists (
-    select 1 from public.sales_documents d
-    where d.id = sales_document_id and d.organization_id = sales_document_lines.organization_id and d.status = 'draft'
-  )
-)
-with check (public.can_manage_org(organization_id));
-
 create policy sales_payments_select_members on public.sales_payments
 for select to authenticated using (public.is_org_member(organization_id));
 create policy sales_payments_insert_members on public.sales_payments
