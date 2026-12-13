@@ -60,7 +60,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
               <div><h3>{document.document_number}</h3><p>{document.document_type.replaceAll("_", " ")} · {document.issue_date}</p></div>
               <span className={`document-status status-${document.status}`}>{document.status}</span>
               <strong>{formatMinorAmount(BigInt(String(document.total_minor)), document.currency)}</strong>
-            </article>
+            </Link>
           ))}</div>
         ) : <div className="workspace-empty"><h3>Aucun document pour le moment.</h3><p>Créez votre premier devis ou votre première facture avec le formulaire ci-dessus.</p></div>}
       </section>
