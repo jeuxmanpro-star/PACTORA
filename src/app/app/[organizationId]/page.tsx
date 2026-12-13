@@ -35,7 +35,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .eq("organization_id", organizationId)
     .gte("created_at", activityStart.toISOString())
     .order("created_at", { ascending: true })
-    .limit(500);
+    .limit(1000);
 
   const monthlyActivity = Array.from({ length: 6 }, (_, index) => {
     const monthDate = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
@@ -107,7 +107,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         </div>
         {activityError ? <p className="auth-error">Les données d’activité ne sont pas disponibles.</p> : (
           <div className="pactora-pulse-chart">
-            <div className="pulse-chart-summary"><span>Évolution mensuelle</span><span>Source : vos documents</span></div>
+            <div className="pulse-chart-summary"><span>Évolution mensuelle</span><span>{(activityRows?.length ?? 0) >= 1000 ? "Échantillon : 1 000 derniers documents" : "Source : vos documents"}</span></div>
             <svg className="pulse-chart-svg" viewBox="0 0 600 140" role="img" aria-label={monthlyActivity.map((month) => `${month.label} : ${month.count} documents`).join(", ")}>
               <path className="pulse-chart-gridline" d="M30 30H570 M30 70H570 M30 110H570" />
               <polyline className="pulse-chart-line" points={activityPoints} />
