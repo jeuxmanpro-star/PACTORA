@@ -452,3 +452,26 @@ html[data-theme="dark"] .workspace-content input,html[data-theme="dark"] .worksp
 .contact-archive-form { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--workspace-line); }.contact-archive-form p { margin: 0; color: var(--workspace-muted); font-size: 9px; line-height: 1.5; }.contact-archive-button { flex: 0 0 auto; padding: 9px 12px; border: 1px solid rgba(169,75,66,.25); border-radius: 7px; background: rgba(169,75,66,.06); color: #a34e46; cursor: pointer; font: inherit; font-size: 9px; font-weight: 700; }
 html[data-theme="dark"] .contact-edit-form input,html[data-theme="dark"] .contact-edit-form select,html[data-theme="dark"] .contact-edit-form textarea { border-color: var(--workspace-line); background: #1d201d; color: var(--workspace-ink); }
 @media (max-width: 520px) { .workspace-content .contact-card-managed { grid-template-columns: 34px minmax(0,1fr); }.contact-management { grid-column: 1 / -1; }.contact-archive-form { align-items: flex-start; flex-direction: column; } }
+
+
+/* PACTORA signature — operational activity chart */
+.workspace-nav-icon { display: grid; width: 19px; height: 19px; flex: 0 0 19px; place-items: center; }
+.workspace-nav-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; }
+.pactora-pulse-section { overflow: hidden; }
+.pulse-total { display: flex; align-items: baseline; gap: 8px; color: var(--workspace-muted); }
+.pulse-total strong { color: var(--workspace-ink); font-family: var(--font-manrope), sans-serif; font-size: 27px; font-weight: 650; letter-spacing: -.06em; }
+.pulse-total span { font-size: 10px; }
+.pactora-pulse-chart { margin-top: 12px; padding: 16px 18px 12px; border: 1px solid var(--workspace-line); border-radius: 12px; background: linear-gradient(145deg, rgba(117,133,121,.075), rgba(166,110,88,.035) 72%, transparent); }
+.pulse-chart-summary { display: flex; justify-content: space-between; gap: 12px; color: var(--workspace-muted); font-size: 9px; letter-spacing: .025em; }
+.pulse-chart-svg { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; }
+.pulse-chart-gridline { fill: none; stroke: var(--workspace-line); stroke-width: 1; stroke-dasharray: 3 6; }
+.pulse-chart-line { fill: none; stroke: var(--workspace-accent); stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pulse-chart-point { fill: var(--workspace-panel); stroke: var(--workspace-accent); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.pulse-chart-months { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 8px; margin-top: -2px; }
+.pulse-chart-months > div { display: grid; gap: 3px; justify-items: center; }
+.pulse-chart-months strong { color: var(--workspace-ink); font-size: 11px; font-variant-numeric: tabular-nums; }
+.pulse-chart-months span { color: var(--workspace-muted); font-size: 9px; text-transform: capitalize; }
+html[data-theme="dark"] .pactora-pulse-chart { background: linear-gradient(145deg, rgba(164,178,165,.09), rgba(166,110,88,.045) 72%, transparent); }
+@media (max-width: 520px) {
+ .pactora-pulse-chart { padding: 13px 10px 10px; }.pulse-chart-summary { font-size: 8px; }.pulse-chart-months { gap: 3px; }
+}
