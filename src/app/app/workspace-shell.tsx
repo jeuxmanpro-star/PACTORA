@@ -8,8 +8,9 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity";
+  active?: "overview" | "files" | "contacts" | "activity" | "team";
   canViewAudit?: boolean;
+  canManageTeam?: boolean;
 };
 
 function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | "activity" }) {
@@ -19,7 +20,7 @@ function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | 
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" /><path d="M3.5 3.8v4.7h4.7M12 7v5l3.2 2" /></svg>;
 }
 
-export function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false }: WorkspaceShellProps) {
+export function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false, canManageTeam = false }: WorkspaceShellProps) {
   const base = organizationId ? `/app/${organizationId}` : "/app";
   const navigation = [
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
@@ -27,6 +28,7 @@ export function WorkspaceShell({ children, organizationId, organizationName, act
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
       { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
       ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
+      ...(canManageTeam ? [{ label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "contacts" as const }] : []),
     ] : []),
   ];
 
