@@ -32,7 +32,8 @@ export function CreateContactForm({ organizationId }: { organizationId: string }
       {state.success && <p className="auth-success" role="status">{state.success}</p>}
       <GlassActionButton
         material="tinted"
-        className="bg-[#6848d8] text-white"
+        className="pactora-action-button relative bg-[#6848d8] text-white"
+        resetAfter={2200}
         pendingLabel="Enregistrement"
         successLabel="Contact enregistré"
         errorLabel="Réessayer"
