@@ -8,6 +8,7 @@ import {
   documentTitleSchema,
   documentTypeSchema,
   documentUploadMetadataSchema,
+  hasExpectedDocumentSignature,
 } from "@/lib/document";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -29,6 +30,11 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
     byteSize: file.size,
   });
   if (!metadata.success) return { error: "Format de fichier non autorisé ou fichier invalide." };
+
+  const signatureBytes = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+  if (!hasExpectedDocumentSignature(metadata.data.mimeType, signatureBytes)) {
+    return { error: "Le contenu du fichier ne correspond pas à son type déclaré." };
+  }
 
   const supabase = await createSupabaseServerClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
