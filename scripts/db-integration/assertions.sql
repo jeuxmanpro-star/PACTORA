@@ -403,7 +403,7 @@ do $test$
 begin
   begin
     update public.sales_documents set notes = 'Tampered after conversion'
-    where document_type = 'quote' and issue_date = current_date;
+    where document_type = 'quote' and status = 'accepted' and issue_date = current_date;
     raise exception 'Converted quote terms unexpectedly changed';
   exception when check_violation then
     null;
