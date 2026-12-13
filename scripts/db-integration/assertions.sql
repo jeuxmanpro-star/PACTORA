@@ -45,6 +45,23 @@ begin
   exception when insufficient_privilege then
     null;
   end;
+
+  begin
+    perform public.create_sales_document_with_lines(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      null,
+      'VIEWER-SALES-DENIED',
+      'quote',
+      'XOF',
+      current_date,
+      null,
+      null,
+      '[{"description":"Viewer line","quantity":1,"unit_price_minor":100,"tax_rate":0}]'::jsonb
+    );
+    raise exception 'Viewer unexpectedly created a sales document';
+  exception when insufficient_privilege then
+    null;
+  end;
 end;
 $test$;
 
@@ -136,7 +153,7 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 select public.update_org_member(
   (select id from public.organizations where slug = 'pactora-test-org'),
   '20000000-0000-4000-8000-000000000002',
-  'manager',
+  'member',
   'active'
 );
 
@@ -207,7 +224,23 @@ select public.create_sales_document_with_lines(
   current_date + 14,
   null,
   '[{"description":"Service B","quantity":2.5,"unit_price_minor":10000,"tax_rate":20}]'::jsonb
-) as invoice_id \gset
+ ) as invoice_id \gset
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'manager',
+  'active'
+);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 
 update public.sales_documents set status = 'sent'
 where id = :'invoice_id';
