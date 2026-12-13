@@ -40,7 +40,7 @@ export default async function WorkspaceHomePage() {
                   <span className="organization-mark">{organization.name.slice(0, 1).toUpperCase()}</span>
                   <div><h3>{organization.name}</h3><p>/{organization.slug}</p></div>
                   <span className="organization-role">Organisation</span>
-                </article>
+                </Link>
               ))}
             </div>
           ) : (
