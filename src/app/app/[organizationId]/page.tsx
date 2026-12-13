@@ -30,23 +30,29 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const activityStart = new Date();
   activityStart.setMonth(activityStart.getMonth() - 5, 1);
   activityStart.setHours(0, 0, 0, 0);
-  const { data: activityRows, error: activityError } = await supabase
-    .from("sales_documents")
-    .select("created_at")
-    .eq("organization_id", organizationId)
-    .gte("created_at", activityStart.toISOString())
-    .order("created_at", { ascending: true })
-    .limit(1000);
-
-  const monthlyActivity = Array.from({ length: 6 }, (_, index) => {
-    const monthDate = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
-    const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, "0")}`;
-    const count = (activityRows ?? []).filter((row) => {
-      const createdAt = new Date(row.created_at);
-      return createdAt.getFullYear() === monthDate.getFullYear() && createdAt.getMonth() === monthDate.getMonth();
-    }).length;
-    return { key, label: monthDate.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""), count };
-  });
+  const monthlyActivityResults = await Promise.all(
+    Array.from({ length: 6 }, async (_, index) => {
+      const monthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
+      const nextMonthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index + 1, 1);
+      const key = `${monthStart.getFullYear()}-${String(monthStart.getMonth() + 1).padStart(2, "0")}`;
+      const [{ count, error }] = await Promise.all([
+        supabase
+          .from("sales_documents")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", organizationId)
+          .gte("created_at", monthStart.toISOString())
+          .lt("created_at", nextMonthStart.toISOString()),
+      ]);
+      return {
+        key,
+        label: monthStart.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
+        count: count ?? 0,
+        error,
+      };
+    }),
+  );
+  const activityError = monthlyActivityResults.find((month) => month.error)?.error ?? null;
+  const monthlyActivity = monthlyActivityResults.map(({ key, label, count }) => ({ key, label, count }));
   const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
 
   const { data: documents, error: documentsError } = await supabase
@@ -102,10 +108,10 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
         <div className="workspace-section-heading">
           <div><p className="eyebrow">SIGNATURE D’ACTIVITÉ · 06 MOIS</p><h2 id="pactora-pulse-title">Le rythme de votre activité</h2></div>
-          <div className="pulse-total"><strong>{(activityRows?.length ?? 0) >= 1000 ? "1 000+" : activityTotal}</strong><span>documents sur 6 mois</span></div>
+          <div className="pulse-total"><strong>{activityTotal}</strong><span>documents sur 6 mois</span></div>
         </div>
         {activityError ? <p className="auth-error">Les données d’activité ne sont pas disponibles.</p> : (
-          <ActivitySignatureChart months={monthlyActivity} total={activityTotal} sampled={(activityRows?.length ?? 0) >= 1000} />
+          <ActivitySignatureChart months={monthlyActivity} total={activityTotal} />
         )}
       </section>
       <section className="workspace-section">
