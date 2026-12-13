@@ -592,3 +592,45 @@ html[data-theme="dark"] .pactora-pulse-chart {
 @media (prefers-reduced-motion: reduce) {
   .workspace-nav-link { transition: none; }
 }
+
+
+/* PACTORA action feedback: a restrained, brand-coloured success burst around real outcomes */
+.pactora-action-button[data-state="success"]::before,
+.pactora-action-button[data-state="success"]::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+.pactora-action-button[data-state="success"]::before {
+  top: 50%;
+  right: -3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #b7a6ff;
+  box-shadow: -24px -17px 0 -1px #8d73ed, -41px 8px 0 -1px #75a0ed, -12px 21px 0 -1px #b7a6ff, 13px -22px 0 -1px #75a0ed, 31px 12px 0 -1px #8d73ed;
+  animation: pactora-success-sparks .72s cubic-bezier(.16,1,.3,1) both;
+}
+.pactora-action-button[data-state="success"]::after {
+  inset: -8px -12px;
+  border: 1px solid rgba(104,72,216,.42);
+  border-radius: 999px;
+  animation: pactora-success-ring .62s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes pactora-success-sparks {
+  0% { opacity: 0; transform: translate(0,0) scale(.25) rotate(-18deg); }
+  28% { opacity: 1; }
+  100% { opacity: 0; transform: translate(3px,-3px) scale(1.25) rotate(16deg); }
+}
+@keyframes pactora-success-ring {
+  0% { opacity: .8; transform: scale(.94); }
+  100% { opacity: 0; transform: scale(1.13); }
+}
+html[data-theme="dark"] .pactora-action-button[data-state="success"]::after {
+  border-color: rgba(177,157,255,.62);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pactora-action-button[data-state="success"]::before,
+  .pactora-action-button[data-state="success"]::after { animation: none; opacity: 0; }
+}
