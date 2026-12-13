@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { invitationTokenSchema } from "@/lib/team";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface InvitationAcceptState { error?: string; }
@@ -12,7 +12,7 @@ export async function acceptInvitationAction(
   _previous: InvitationAcceptState,
   formData: FormData,
 ): Promise<InvitationAcceptState> {
-  const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/).safeParse(formData.get("token"));
+  const token = invitationTokenSchema.safeParse(formData.get("token"));
   if (!token.success) return { error: "Ce lien d’invitation est invalide." };
   let supabase;
   try {
