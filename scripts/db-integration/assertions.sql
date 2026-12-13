@@ -374,7 +374,7 @@ begin
   begin
     perform public.convert_accepted_quote_to_invoice(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.sales_documents where document_type = 'quote' and issue_date = current_date),
+      (select id from public.sales_documents where document_type = 'quote' and status = 'accepted' and issue_date = current_date),
       current_date,
       null
     );
