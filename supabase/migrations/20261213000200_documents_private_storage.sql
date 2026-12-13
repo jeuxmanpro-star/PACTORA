@@ -145,7 +145,7 @@ with check (
 create or replace function public.audit_document_version_insert()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
   values (
@@ -158,12 +158,12 @@ begin
   );
   return new;
 end;
-$;
+$$;
 
 create or replace function public.audit_document_update()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
   values (
@@ -176,7 +176,7 @@ begin
   );
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.audit_document_version_insert() from public;
 revoke all on function public.audit_document_update() from public;
