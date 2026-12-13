@@ -179,7 +179,7 @@ for each row execute function public.sync_sales_document_totals();
 create or replace function public.validate_sales_document_status_transition()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   paid_amount bigint;
   has_lines boolean;
@@ -220,7 +220,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 revoke all on function public.validate_sales_document_status_transition() from public;
 create trigger sales_documents_validate_status
 before update of status on public.sales_documents
