@@ -13,7 +13,6 @@ const lineSchema = z.object({
 const documentSchema = z.object({
   organizationId: z.string().uuid(),
   contactId: z.string().uuid().optional(),
-  documentNumber: z.string().trim().min(1).max(80),
   documentType: z.enum(["quote", "invoice", "proforma", "credit_note", "purchase_order", "delivery_note"]),
   issueDate: z.iso.date(),
   dueDate: z.iso.date().optional(),
@@ -36,7 +35,6 @@ export async function createSalesDocumentAction(_previous: SalesDocumentActionSt
   const parsed = documentSchema.safeParse({
     organizationId: formData.get("organizationId"),
     contactId: formData.get("contactId") || undefined,
-    documentNumber: formData.get("documentNumber"),
     documentType: formData.get("documentType"),
     issueDate: formData.get("issueDate"),
     dueDate: formData.get("dueDate") || undefined,
@@ -53,7 +51,7 @@ export async function createSalesDocumentAction(_previous: SalesDocumentActionSt
   const { data, error } = await supabase.rpc("create_sales_document_with_lines", {
     target_organization_id: parsed.data.organizationId,
     target_contact_id: parsed.data.contactId ?? null,
-    target_document_number: parsed.data.documentNumber,
+    target_document_number: "AUTO",
     target_document_type: parsed.data.documentType,
     target_currency: parsed.data.currency,
     target_issue_date: parsed.data.issueDate,
@@ -62,7 +60,7 @@ export async function createSalesDocumentAction(_previous: SalesDocumentActionSt
     target_lines: parsed.data.lines,
   });
   if (error) {
-    if (error.code === "23505") return { error: "Ce numéro de document existe déjà dans cet espace." };
+    if (error.code === "23505") return { error: "Un numéro de document identique existe déjà. Réessayez." };
     if (error.code === "42501") return { error: "Vous n'avez pas accès à cette organisation." };
     return { error: "Le document n'a pas pu être créé. Vérifiez les migrations et les données saisies." };
   }
