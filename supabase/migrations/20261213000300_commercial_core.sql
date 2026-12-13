@@ -122,19 +122,19 @@ create index sales_payments_document_idx on public.sales_payments (sales_documen
 create or replace function public.calculate_sales_document_line()
 returns trigger language plpgsql
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   new.line_subtotal_minor := round(new.quantity * new.unit_price_minor)::bigint;
   new.line_tax_minor := round(new.line_subtotal_minor * new.tax_rate / 100)::bigint;
   new.line_total_minor := new.line_subtotal_minor + new.line_tax_minor;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.refresh_sales_document_totals(target_document_id uuid)
 returns void language sql security definer
 set search_path = pg_catalog, public
-as $
+as $$
   update public.sales_documents d
   set subtotal_minor = totals.subtotal_minor,
       tax_minor = totals.tax_minor,
@@ -146,12 +146,12 @@ as $
     where l.sales_document_id = target_document_id
   ) totals
   where d.id = target_document_id;
-$;
+$$;
 
 create or replace function public.sync_sales_document_totals()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   if tg_op = 'DELETE' then
     perform public.refresh_sales_document_totals(old.sales_document_id);
@@ -163,7 +163,7 @@ begin
   perform public.refresh_sales_document_totals(new.sales_document_id);
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.refresh_sales_document_totals(uuid) from public;
 revoke all on function public.sync_sales_document_totals() from public;
