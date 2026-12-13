@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/auth/actions";
 import { PactoraMark } from "@/app/pactora-mark";
+import { ThemeSwitch } from "./theme-switch";
 
 type WorkspaceShellProps = {
   children: ReactNode;
@@ -41,6 +42,7 @@ export function WorkspaceShell({ children, organizationId, organizationName, act
         <header className="workspace-globalbar">
           <div className="workspace-breadcrumb"><span>PACTORA</span><span>/</span><strong>{organizationName ?? "Mes espaces"}</strong></div>
           <div className="workspace-global-actions">
+            <ThemeSwitch />
             <span className="workspace-secure-label"><i /> Espace sécurisé</span>
             <form action={signOutAction}><button className="workspace-signout" type="submit">Déconnexion <span aria-hidden="true">↗</span></button></form>
           </div>
