@@ -70,7 +70,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   if old.document_type = 'credit_note' and new.status is distinct from old.status then
     if new.status not in ('sent', 'void') then
@@ -85,7 +85,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.guard_credit_note_status() from public;
 create trigger sales_documents_guard_credit_note_status
 before update of status on public.sales_documents
