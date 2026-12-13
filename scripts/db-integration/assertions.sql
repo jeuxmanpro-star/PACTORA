@@ -361,6 +361,19 @@ begin
 end;
 $test$;
 
+-- The source quote's commercial terms are frozen after conversion.
+do $test$
+begin
+  begin
+    update public.sales_documents set notes = 'Tampered after conversion'
+    where document_type = 'quote' and issue_date = current_date;
+    raise exception 'Converted quote terms unexpectedly changed';
+  exception when check_violation then
+    null;
+  end;
+end;
+$test$;
+
 -- Clients cannot alter database-calculated aggregate totals directly.
 do $test$
 begin
