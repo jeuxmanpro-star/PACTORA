@@ -58,3 +58,32 @@ export function buildDocumentStoragePath(input: {
 
   return `${organizationId}/${documentId}/${versionId}/${filename}`;
 }
+
+export function hasExpectedDocumentSignature(mimeType: string, bytes: Uint8Array): boolean {
+  const startsWith = (...signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
+  switch (mimeType) {
+    case "application/pdf":
+      return startsWith(0x25, 0x50, 0x44, 0x46, 0x2d);
+    case "image/jpeg":
+      return startsWith(0xff, 0xd8, 0xff);
+    case "image/png":
+      return startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    case "image/webp":
+      return startsWith(0x52, 0x49, 0x46, 0x46)
+        && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+    case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+    case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+    case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
+      return startsWith(0x50, 0x4b, 0x03, 0x04);
+    case "text/plain":
+      if (bytes.length === 0 || bytes.includes(0)) return false;
+      try {
+        new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        return true;
+      } catch {
+        return false;
+      }
+    default:
+      return false;
+  }
+}
