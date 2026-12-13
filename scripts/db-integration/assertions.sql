@@ -252,6 +252,19 @@ $;
 select 1 / case when count(*) = 2 then 1 else 0 end
 from public.sales_payments where sales_document_id = :'invoice_id';
 
+-- A paid invoice cannot move backwards to a draft/sent state.
+do $
+begin
+  begin
+    update public.sales_documents set status = 'sent'
+    where document_number = 'INVOICE-INTEGRATION-001';
+    raise exception 'Paid invoice unexpectedly moved backwards';
+  exception when check_violation then
+    null;
+  end;
+end;
+$;
+
 -- A quote cannot receive a payment even when the actor is a manager.
 do $
 begin
