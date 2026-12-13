@@ -1,0 +1,55 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { signOutAction } from "@/app/auth/actions";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { CreateSalesDocumentForm } from "./create-document-form";
+
+export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
+  const { organizationId } = await params;
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); }
+  catch { redirect("/auth/sign-in"); }
+  const { data: authData } = await supabase.auth.getUser();
+  if (!authData.user) redirect("/auth/sign-in");
+
+  const { data: organization, error: organizationError } = await supabase
+    .from("organizations").select("id, name, slug").eq("id", organizationId).maybeSingle();
+  if (organizationError || !organization) notFound();
+
+  const { data: documents, error: documentsError } = await supabase
+    .from("sales_documents")
+    .select("id, document_number, document_type, status, issue_date, total_minor, currency")
+    .eq("organization_id", organizationId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  return (
+    <main className="workspace-shell">
+      <header className="workspace-topbar">
+        <Link className="auth-brand" href="/app"><span className="wordmark-mark">P</span> PACTORA</Link>
+        <form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form>
+      </header>
+      <section className="workspace-intro">
+        <p className="eyebrow">ORGANISATION / {organization.slug.toUpperCase()}</p>
+        <h1>{organization.name}</h1>
+        <p>Gérez les documents et les opérations de cet espace.</p>
+      </section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><Link className="quiet-button" href="/app">Tous les espaces</Link></div>
+        <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} /></div>
+      </section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div><span>{documents?.length ?? 0} affiché(s)</span></div>
+        {documentsError ? <p className="auth-error">Impossible de charger les documents. Vérifiez que la migration commerciale est appliquée.</p> : documents && documents.length ? (
+          <div className="sales-document-list">{documents.map((document) => (
+            <article className="sales-document-card" key={document.id}>
+              <div><h3>{document.document_number}</h3><p>{document.document_type.replaceAll("_", " ")} · {document.issue_date}</p></div>
+              <span className={`document-status status-${document.status}`}>{document.status}</span>
+              <strong>{new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(document.total_minor)} {document.currency}</strong>
+            </article>
+          ))}</div>
+        ) : <div className="workspace-empty"><h3>Aucun document pour le moment.</h3><p>Créez votre premier devis ou votre première facture avec le formulaire ci-dessus.</p></div>}
+      </section>
+    </main>
+  );
+}
