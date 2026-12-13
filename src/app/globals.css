@@ -717,3 +717,79 @@ html[data-theme="dark"] .audit-label-documents { color: #9bb5e8; }
 @media (prefers-reduced-motion: reduce) {
   .audit-page * { scroll-behavior: auto !important; }
 }
+
+
+/* Organization collaboration — team governance, invitation links and access controls. */
+.team-page { max-width: 1120px; }
+.team-panel-stack { display: grid; gap: 18px; }
+.team-panel-stack .workspace-section { margin-top: 0; }
+.team-invite-form { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(210px,.8fr) auto; align-items: end; gap: 12px; }
+.team-invite-form label { display: grid; gap: 7px; color: var(--workspace-muted); font-size: 10px; font-weight: 650; }
+.team-invite-form input,
+.team-invite-form select,
+.team-member-form select {
+  min-width: 0; min-height: 41px; padding: 9px 11px;
+  border: 1px solid var(--workspace-line); border-radius: 8px;
+  background: var(--workspace-panel); color: var(--workspace-ink);
+  font: inherit; font-size: 11px;
+}
+.team-invite-form button,
+.team-member-form button,
+.team-revoke-form button {
+  min-height: 41px; padding: 9px 15px; border: 1px solid #6848d8;
+  border-radius: 8px; background: #6848d8; color: white;
+  font: inherit; font-size: 10px; font-weight: 700; cursor: pointer;
+}
+.team-invite-form button:disabled,
+.team-member-form button:disabled,
+.team-revoke-form button:disabled { opacity: .5; cursor: not-allowed; }
+.team-invite-result { display: grid; gap: 7px; margin-top: 15px; padding: 14px; border: 1px solid rgba(93,155,122,.28); border-radius: 9px; background: rgba(93,155,122,.06); }
+.team-invite-result strong { color: var(--workspace-ink); font-size: 11px; }
+.team-invite-result a { overflow-wrap: anywhere; color: #6848d8; font-size: 10px; }
+.team-invite-result small { color: var(--workspace-muted); font-size: 9px; line-height: 1.6; }
+.team-member-list,.team-invitation-list { display: grid; gap: 0; }
+.team-member-card,.team-invitation-card { display: grid; grid-template-columns: 38px minmax(130px,1fr) minmax(280px,auto); align-items: center; gap: 13px; padding: 14px 0; border-top: 1px solid var(--workspace-line); }
+.team-member-card:first-child,.team-invitation-card:first-child { border-top: 0; }
+.team-member-identity,.team-invitation-card > div { display: grid; min-width: 0; gap: 4px; }
+.team-member-identity strong,.team-invitation-card strong { overflow-wrap: anywhere; color: var(--workspace-ink); font-size: 11px; font-weight: 700; }
+.team-member-identity small,.team-invitation-card small { color: var(--workspace-muted); font-size: 9px; }
+.team-member-access { display: grid; justify-items: end; gap: 5px; }
+.team-member-form { display: flex; align-items: center; gap: 6px; }
+.team-member-form select { min-height: 34px; padding: 6px 8px; font-size: 9px; }
+.team-member-form button,.team-revoke-form button { min-height: 34px; padding: 6px 10px; font-size: 9px; }
+.team-member-form button:disabled { border-color: var(--workspace-line); background: rgba(130,130,130,.12); color: var(--workspace-muted); }
+.team-protected-note { color: var(--workspace-muted); font-size: 8px; }
+.team-governance-note { margin: 13px 0 0; color: var(--workspace-muted); font-size: 9px; line-height: 1.7; }
+.team-invitation-card { grid-template-columns: minmax(0,1fr) auto; }
+.team-revoke-form { display: flex; align-items: center; gap: 8px; }
+.team-revoke-form button { border-color: var(--workspace-line); background: transparent; color: var(--workspace-muted); }
+.team-revoke-form .auth-error,.team-revoke-form .auth-success { font-size: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.invite-accept-card { max-width: 510px; }
+.invite-current-email { margin: 18px 0; color: var(--workspace-muted); font-size: 11px; }
+.invite-current-email strong { color: var(--workspace-ink); }
+.invite-accept-form > p { color: var(--workspace-muted); font-size: 11px; line-height: 1.7; }
+.invite-signin-note { display: grid; gap: 12px; margin-top: 20px; }
+.invite-signin-note p { color: var(--workspace-muted); font-size: 11px; line-height: 1.7; }
+.invite-auth-link { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; border-radius: 8px; background: #6848d8; color: white; font-size: 11px; font-weight: 700; text-decoration: none; }
+.invite-auth-secondary { color: var(--workspace-muted); font-size: 10px; text-align: center; }
+.team-page :focus-visible,.invite-accept-card :focus-visible { outline: 2px solid #6848d8; outline-offset: 3px; }
+html[data-theme="dark"] .team-invite-form input,
+html[data-theme="dark"] .team-invite-form select,
+html[data-theme="dark"] .team-member-form select { color-scheme: dark; }
+@media (max-width: 820px) {
+  .team-invite-form { grid-template-columns: 1fr 1fr; }
+  .team-invite-form button { grid-column: 1 / -1; }
+  .team-member-card { grid-template-columns: 38px minmax(0,1fr); }
+  .team-member-access { grid-column: 2; justify-items: start; }
+}
+@media (max-width: 520px) {
+  .team-page .workspace-content .workspace-section { padding: 17px; }
+  .team-invite-form { grid-template-columns: 1fr; }
+  .team-invite-form button { grid-column: auto; }
+  .team-member-form { flex-wrap: wrap; }
+  .team-member-form label { flex: 1 1 110px; }
+  .team-member-form select { width: 100%; }
+  .team-invitation-card { grid-template-columns: 1fr; gap: 10px; }
+  .team-revoke-form { justify-content: flex-start; }
+}
