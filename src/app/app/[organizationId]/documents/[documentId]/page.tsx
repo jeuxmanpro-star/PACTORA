@@ -3,7 +3,15 @@ import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { formatMinorAmount } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { AcceptQuoteForm, ConvertQuoteForm, IssueDocumentForm, RecordPaymentForm, RejectQuoteForm } from "../document-actions";
+import {
+  AcceptQuoteForm,
+  ConvertQuoteForm,
+  CreateCreditNoteForm,
+  IssueDocumentForm,
+  RecordPaymentForm,
+  RecordRefundForm,
+  RejectQuoteForm,
+} from "../document-actions";
 import { PrintDocumentButton } from "../print-button";
 
 export default async function SalesDocumentDetailPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
@@ -14,7 +22,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
   if (!auth.user) redirect("/auth/sign-in");
 
   const { data: document, error } = await supabase.from("sales_documents")
-    .select("id, organization_id, document_number, document_type, status, source_document_id, issue_date, due_date, currency, subtotal_minor, tax_minor, total_minor, notes")
+    .select("id, organization_id, document_number, document_type, status, source_document_id, credited_invoice_id, issue_date, due_date, currency, subtotal_minor, tax_minor, total_minor, notes")
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (error || !document) notFound();
 
@@ -26,34 +34,80 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
   ]);
   const canManageOperations = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
   const canCreateDocuments = membership?.status === "active" && ["owner", "admin", "manager", "member"].includes(membership.role);
-  const { data: sourceDocument } = document.source_document_id
-    ? await supabase.from("sales_documents").select("id, document_number").eq("id", document.source_document_id).eq("organization_id", organizationId).maybeSingle()
+
+  const sourceId = document.source_document_id ?? document.credited_invoice_id;
+  const { data: sourceDocument } = sourceId
+    ? await supabase.from("sales_documents").select("id, document_number, document_type").eq("id", sourceId).eq("organization_id", organizationId).maybeSingle()
     : { data: null };
+
+  const [{ data: creditNotes }, { data: refunds }] = document.document_type === "invoice"
+    ? await Promise.all([
+        supabase.from("sales_documents").select("id, document_number, status, total_minor, currency").eq("credited_invoice_id", documentId).eq("organization_id", organizationId).neq("status", "void").order("created_at", { ascending: false }),
+        canManageOperations
+          ? supabase.from("sales_refunds").select("id, amount_minor, currency, refund_date, method, reference, credit_note_id, notes, created_at").eq("sales_document_id", documentId).order("refund_date", { ascending: false })
+          : Promise.resolve({ data: [] }),
+      ])
+    : [{ data: [] }, { data: [] }];
+
   const paid = (payments ?? []).reduce((sum, payment) => sum + BigInt(String(payment.amount_minor)), 0n);
+  const refunded = (refunds ?? []).reduce((sum, refund) => sum + BigInt(String(refund.amount_minor)), 0n);
   const total = BigInt(String(document.total_minor));
-  const remaining = total > paid ? total - paid : 0n;
+  const issuedCreditTotal = (creditNotes ?? [])
+    .filter((credit) => credit.status === "sent")
+    .reduce((sum, credit) => sum + BigInt(String(credit.total_minor)), 0n);
+  const reservedCreditTotal = (creditNotes ?? [])
+    .reduce((sum, credit) => sum + BigInt(String(credit.total_minor)), 0n);
+  const netCashReceived = paid - refunded;
+  const netReceivable = total > issuedCreditTotal + netCashReceived
+    ? total - issuedCreditTotal - netCashReceived
+    : 0n;
+  const cashRefundable = paid > refunded ? paid - refunded : 0n;
+  const displayBalance = document.document_type === "invoice" ? netReceivable : (total > paid ? total - paid : 0n);
+
+  const refundOptions = (creditNotes ?? [])
+    .filter((credit) => credit.status === "sent")
+    .map((credit) => {
+      const allocated = (refunds ?? [])
+        .filter((refund) => refund.credit_note_id === credit.id)
+        .reduce((sum, refund) => sum + BigInt(String(refund.amount_minor)), 0n);
+      const creditTotal = BigInt(String(credit.total_minor));
+      return {
+        id: credit.id,
+        document_number: credit.document_number,
+        remaining_minor: (creditTotal > allocated ? creditTotal - allocated : 0n).toString(),
+      };
+    });
 
   return <main className="workspace-shell">
     <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><div className="workspace-header-actions"><PrintDocumentButton /><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></div></header>
-    <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · émis le {document.issue_date}</p></section>
+    <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · date {document.issue_date}</p></section>
     <section className="workspace-section">
       <div className="document-detail-summary">
         <div><span className="eyebrow">STATUT</span><strong className={`document-status status-${document.status}`}>{document.status}</strong></div>
         <div><span className="eyebrow">TOTAL</span><strong>{formatMinorAmount(total, document.currency)}</strong></div>
-        <div><span className="eyebrow">DÉJÀ REÇU</span><strong>{formatMinorAmount(paid, document.currency)}</strong></div>
-        <div><span className="eyebrow">SOLDE</span><strong>{formatMinorAmount(remaining, document.currency)}</strong></div>
+        <div><span className="eyebrow">{document.document_type === "invoice" ? "ENCAISSÉ NET" : "DÉJÀ REÇU"}</span><strong>{formatMinorAmount(document.document_type === "invoice" ? netCashReceived : paid, document.currency)}</strong></div>
+        <div><span className="eyebrow">{document.document_type === "invoice" ? "RESTE À RECEVOIR" : "SOLDE"}</span><strong>{formatMinorAmount(displayBalance, document.currency)}</strong></div>
       </div>
+      {document.document_type === "invoice" && <div className="document-detail-summary finance-adjustment-summary">
+        <div><span className="eyebrow">AVOIRS ÉMIS</span><strong>{formatMinorAmount(issuedCreditTotal, document.currency)}</strong></div>
+        <div><span className="eyebrow">AVOIRS RÉSERVÉS</span><strong>{formatMinorAmount(reservedCreditTotal, document.currency)}</strong></div>
+        <div><span className="eyebrow">REMBOURSÉ</span><strong>{formatMinorAmount(refunded, document.currency)}</strong></div>
+        <div><span className="eyebrow">REMBOURSABLE</span><strong>{formatMinorAmount(cashRefundable, document.currency)}</strong></div>
+      </div>}
       <h2 className="detail-section-title">Lignes du document</h2>
       <div className="detail-lines">{(lines ?? []).map((line) => <div className="detail-line" key={line.id}><div><strong>{line.description}</strong><span>{line.quantity} × {formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency)} · taxe {line.tax_rate}%</span></div><strong>{formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency)}</strong></div>)}</div>
       <div className="document-totals"><p><span>Sous-total</span><strong>{formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}</strong></p><p><span>Taxes</span><strong>{formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}</strong></p><p className="grand-total"><span>Total</span><strong>{formatMinorAmount(total, document.currency)}</strong></p></div>
-      {sourceDocument && <p className="document-notes">Facture créée à partir du devis <Link href={`/app/${organizationId}/documents/${sourceDocument.id}`}>{sourceDocument.document_number}</Link>.</p>}
+      {sourceDocument && <p className="document-notes">{document.document_type === "credit_note" ? "Avoir rattaché à la facture " : "Document issu de "} <Link href={`/app/${organizationId}/documents/${sourceDocument.id}`}>{sourceDocument.document_number}</Link>.</p>}
       {document.notes && <p className="document-notes">{document.notes}</p>}
-      {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>Prêt à émettre ?</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
+      {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>{document.document_type === "credit_note" ? "Émettre cet avoir ?" : "Prêt à émettre ?"}</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
     </section>
     {document.status === "draft" && !canManageOperations && <p className="team-governance-note">Votre rôle permet de préparer des documents, mais leur émission est réservée aux gestionnaires et administrateurs.</p>}
     {document.document_type === "quote" && document.status === "sent" && canManageOperations && <section className="workspace-section quote-conversion-section"><p className="eyebrow">RÉPONSE DU CLIENT</p><h2 className="detail-section-title">Enregistrer la réponse reçue</h2><p className="auth-copy">Enregistrez l&apos;acceptation ou le refus communiqué par le client. Ces actions ne constituent pas une signature électronique.</p><div className="workspace-create quote-response-actions"><AcceptQuoteForm organizationId={organizationId} documentId={documentId} /><RejectQuoteForm organizationId={organizationId} documentId={documentId} /></div></section>}
     {document.document_type === "quote" && document.status === "accepted" && canCreateDocuments && <section className="workspace-section quote-conversion-section"><p className="eyebrow">SUITE COMMERCIALE</p><h2 className="detail-section-title">Créer une facture à partir du devis</h2><p className="auth-copy">Les lignes et les montants seront repris dans une nouvelle facture brouillon. Le devis accepté restera conservé et lié à cette facture.</p><div className="workspace-create"><ConvertQuoteForm organizationId={organizationId} documentId={documentId} /></div></section>}
-    {canManageOperations && document.document_type === "invoice" && ["sent", "accepted", "partially_paid", "overdue"].includes(document.status) && remaining > 0n && <section className="workspace-section payment-entry-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} /></div></section>}
+    {document.document_type === "invoice" && canManageOperations && ["sent", "accepted", "partially_paid", "paid", "overdue"].includes(document.status) && <section className="workspace-section credit-note-section"><p className="eyebrow">AJUSTEMENT COMMERCIAL</p><h2 className="detail-section-title">Avoirs associés</h2><p className="auth-copy">Un avoir émis réduit le montant commercial à recevoir. Un avoir brouillon réserve déjà une partie du plafond disponible.</p>{creditNotes && creditNotes.length > 0 ? <div className="sales-document-list">{creditNotes.map((credit) => <article className="sales-document-card" key={credit.id}><div><h3><Link href={`/app/${organizationId}/documents/${credit.id}`}>{credit.document_number}</Link></h3><p>{credit.status} · {formatMinorAmount(BigInt(String(credit.total_minor)), credit.currency)}</p></div><span>{credit.status === "sent" ? "Émis" : "Réservé"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun avoir associé à cette facture.</p></div>}<div className="workspace-create"><h3>Créer un avoir</h3><CreateCreditNoteForm organizationId={organizationId} invoiceId={documentId} /></div></section>}
+    {document.document_type === "invoice" && canManageOperations && ["sent", "accepted", "partially_paid", "overdue"].includes(document.status) && displayBalance > 0n && <section className="workspace-section payment-entry-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} /></div></section>}
+    {document.document_type === "invoice" && canManageOperations && cashRefundable > 0n && <section className="workspace-section refund-entry-section"><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2 className="detail-section-title">Enregistrer un remboursement</h2><div className="workspace-create"><RecordRefundForm organizationId={organizationId} invoiceId={documentId} currency={document.currency} availableMinor={cashRefundable.toString()} creditNotes={refundOptions} /></div></section>}
     <section className="workspace-section payment-ledger-section"><p className="eyebrow">JOURNAL DES ENCAISSEMENTS</p><h2 className="detail-section-title">Paiements reçus</h2>{payments && payments.length ? <div className="sales-document-list">{payments.map((payment) => <article className="sales-document-card" key={payment.id}><div><h3>{formatMinorAmount(BigInt(String(payment.amount_minor)), payment.currency)}</h3><p>{payment.payment_date} · {payment.method.replaceAll("_", " ")}</p></div><span>{payment.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun paiement enregistré.</p></div>}</section>
+    {document.document_type === "invoice" && canManageOperations && <section className="workspace-section refund-ledger-section"><p className="eyebrow">JOURNAL DES REMBOURSEMENTS</p><h2 className="detail-section-title">Remboursements enregistrés</h2>{refunds && refunds.length ? <div className="sales-document-list">{refunds.map((refund) => <article className="sales-document-card" key={refund.id}><div><h3>{formatMinorAmount(BigInt(String(refund.amount_minor)), refund.currency)}</h3><p>{refund.refund_date} · {refund.method.replaceAll("_", " ")}</p>{refund.credit_note_id && <p>Avoir associé : {(creditNotes ?? []).find((credit) => credit.id === refund.credit_note_id)?.document_number ?? "Avoir"}</p>}</div><span>{refund.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun remboursement enregistré.</p></div>}</section>}
   </main>;
 }
