@@ -810,3 +810,27 @@ html[data-theme="dark"] .team-member-form select { color-scheme: dark; }
   .team-invitation-card { grid-template-columns: 1fr; gap: 10px; }
   .team-revoke-form { justify-content: flex-start; }
 }
+
+
+/* Credit notes and refunds — dense finance controls, opaque and readable. */
+.finance-adjustment-summary { margin-top: -20px; }
+.credit-note-lines { display: grid; gap: 12px; grid-column: 1 / -1; }
+.credit-note-line { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 7px; }
+.credit-note-line legend { padding: 0 6px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.credit-note-line-grid { display: grid; grid-template-columns: .7fr 1.3fr .7fr; gap: 12px; }
+.payment-form textarea { min-height: 76px; padding: 10px 12px; border: 1px solid #dfe1e5; border-radius: 5px; background: white; color: var(--ink); font: inherit; font-size: 13px; resize: vertical; }
+.credit-note-form > button.quiet-button { justify-self: start; }
+.credit-note-form > a { color: var(--brand-violet, #6848d8); font-size: 11px; font-weight: 700; text-decoration: underline; }
+.credit-note-section .sales-document-card a { color: var(--ink); text-decoration: none; }
+.credit-note-section .sales-document-card a:hover { color: var(--brand-violet, #6848d8); }
+.refund-ledger-section .sales-document-card p + p { margin-top: 5px; }
+.refund-form .auth-copy { grid-column: 1 / -1; }
+.credit-note-form :focus-visible, .refund-form :focus-visible { outline: 2px solid var(--brand-violet, #6848d8); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .finance-adjustment-summary { margin-top: -18px; }
+  .credit-note-line-grid { grid-template-columns: 1fr; }
+  .credit-note-line { padding: 12px; }
+}
+@media print {
+  .credit-note-section, .refund-entry-section, .refund-ledger-section { display: none !important; }
+}
