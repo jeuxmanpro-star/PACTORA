@@ -442,4 +442,110 @@ where action = 'sales_document.converted_from_quote'
   and entity_id = :'converted_invoice_id'
   and metadata ->> 'source_quote_id' = :'quote_id';
 
+
+-- Credit notes reserve invoice value and are not negative cash payments.
+select public.create_credit_note_from_invoice(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'invoice_id', current_date, 'Partial service credit',
+  '[{"description":"Service adjustment","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as credit_note_id \gset
+
+select 1 / case when count(*) = 1
+  and min(document_type) = 'credit_note'
+  and min(status) = 'draft'
+  and min(credited_invoice_id::text) = :'invoice_id'
+  and min(document_number) ~ '^AVO-[0-9]{4}-[0-9]{5}$'
+  and min(total_minor) = 5000
+  then 1 else 0 end
+from public.sales_documents where id = :'credit_note_id';
+
+-- The generic RPC cannot create an unlinked credit note.
+do $test$
+begin
+  begin
+    perform public.create_sales_document_with_lines(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      null, 'AUTO', 'credit_note', 'XOF', current_date, null, null,
+      '[{"description":"Unlinked credit","quantity":1,"unit_price_minor":1,"tax_rate":0}]'::jsonb
+    );
+    raise exception 'Unlinked credit note unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Credit-note reservations cannot exceed the source invoice total.
+do $test$
+begin
+  begin
+    perform public.create_credit_note_from_invoice(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'invoice_id', current_date, 'Excess credit',
+      '[{"description":"Excess adjustment","quantity":1,"unit_price_minor":25001,"tax_rate":0}]'::jsonb
+    );
+    raise exception 'Over-credit unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+update public.sales_documents set status = 'sent' where id = :'credit_note_id';
+
+insert into public.sales_refunds (
+  organization_id, sales_document_id, credit_note_id,
+  amount_minor, currency, method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'invoice_id', :'credit_note_id', 4000, 'XOF', 'mobile_money', auth.uid()
+);
+
+select 1 / case when count(*) = 1 and sum(amount_minor) = 4000 then 1 else 0 end
+from public.sales_refunds where sales_document_id = :'invoice_id';
+
+-- Refunds allocated to a credit note cannot exceed that note's issued amount.
+do $test$
+begin
+  begin
+    insert into public.sales_refunds (
+      organization_id, sales_document_id, credit_note_id,
+      amount_minor, currency, method, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'invoice_id', :'credit_note_id', 1001, 'XOF', 'cash', auth.uid()
+    );
+    raise exception 'Refund exceeded linked credit note amount';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Unallocated refunds still cannot exceed cash actually received.
+do $test$
+begin
+  begin
+    insert into public.sales_refunds (
+      organization_id, sales_document_id, amount_minor,
+      currency, method, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'invoice_id', 26001, 'XOF', 'bank_transfer', auth.uid()
+    );
+    raise exception 'Refund exceeded received cash';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Refund ledger rows are append-only.
+do $test$
+begin
+  begin
+    update public.sales_refunds set notes = 'tampered'
+    where sales_document_id = :'invoice_id';
+    raise exception 'Refund update unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
 \echo 'Database integration assertions passed.'
