@@ -8,22 +8,25 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts";
+  active?: "overview" | "files" | "contacts" | "activity";
+  canViewAudit?: boolean;
 };
 
-function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" }) {
+function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | "activity" }) {
   if (name === "overview") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5a1 1 0 0 1-1 1h-5.2v-7h-4.6v7H4.5a1 1 0 0 1-1-1V10Z" /></svg>;
   if (name === "files") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5v12H5z" /><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7" /></svg>;
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20c.5-3.6 2.7-5.4 6.2-5.4s5.7 1.8 6.2 5.4M16 5.3a3.2 3.2 0 0 1 0 6.2M17.2 14.7c2.3.7 3.6 2.4 4 5.3" /></svg>;
+  if (name === "contacts") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20c.5-3.6 2.7-5.4 6.2-5.4s5.7 1.8 6.2 5.4M16 5.3a3.2 3.2 0 0 1 0 6.2M17.2 14.7c2.3.7 3.6 2.4 4 5.3" /></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" /><path d="M3.5 3.8v4.7h4.7M12 7v5l3.2 2" /></svg>;
 }
 
-export function WorkspaceShell({ children, organizationId, organizationName, active = "overview" }: WorkspaceShellProps) {
+export function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false }: WorkspaceShellProps) {
   const base = organizationId ? `/app/${organizationId}` : "/app";
   const navigation = [
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
     ...(organizationId ? [
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
       { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
+      ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
     ] : []),
   ];
 
