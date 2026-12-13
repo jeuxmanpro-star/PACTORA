@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { OrganizationTeamPanel } from "./organization-team-panel";
+import { OrganizationTeamPanel } from "../organization-team-panel";
 
 export const dynamic = "force-dynamic";
 
