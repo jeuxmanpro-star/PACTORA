@@ -45,3 +45,27 @@ Le mode clair utilise Paper/Surface/Ink. Le mode sombre utilise Night et des sur
 ## Architecture de marque
 
 Le monogramme P est un SVG autonome, utilisable dans l'en-tête, l'écran de connexion et comme favicon après déclinaison. Le wordmark reste en texte HTML afin de préserver l'accessibilité et la netteté.
+
+
+## Graphiques et visualisation des données
+
+Les visualisations PACTORA doivent être des instruments de lecture, jamais des décorations.
+
+- Chaque graphique doit être alimenté par des données réelles et identifiables (période, source, unité, périmètre). Aucun jeu de données fictif dans les espaces opérationnels.
+- Les séries temporelles privilégient une ligne fine, des repères discrets et des points de mesure précis. Les surfaces et gradients restent secondaires.
+- Les montants utilisent les règles de devise du document source ; les volumes affichent explicitement leur unité.
+- Les états sans données sont conçus comme des invitations à démarrer, sans courbe artificielle ni chiffres de démonstration.
+- Les graphiques doivent rester lisibles sur mobile, en thème clair et sombre, et proposer une description accessible aux lecteurs d’écran.
+- Les couleurs ne sont jamais le seul moyen de distinguer les séries ou les états.
+
+## Iconographie PACTORA
+
+- Les icônes de navigation sont des tracés SVG propriétaires, construits sur une grille 24 × 24, avec une épaisseur cohérente et des extrémités arrondies.
+- Les icônes sont monochromes et héritent de la couleur du contexte ; aucune mosaïque d'emojis ou de glyphes Unicode comme substitut d'icônes métier.
+- Les pictogrammes métier doivent être conçus par famille (documents, tiers, trésorerie, contrats, signatures, automatisations) et conserver une géométrie commune.
+- Toute icône interactive possède un libellé accessible, un état de focus visible et une zone d'action adaptée au tactile.
+- Les symboles propriétaires complètent le monogramme P sans le concurrencer.
+
+## Composants et états
+
+Les composants métier partagent des règles d'espacement, de rayon, de densité, de focus et de feedback. Les formulaires distinguent validation locale, erreur serveur, succès confirmé et état de chargement. Les menus flottants et dialogues utilisent le verre contextuel ; les tableaux, montants et formulaires restent opaques pour préserver la précision.
