@@ -49,7 +49,7 @@ function MemberAccessForm({ organizationId, member }: {
         </label>
         <label>
           <span className="sr-only">État de {member.display_name ?? "ce membre"}</span>
-          <select name="status" defaultValue={member.status} disabled={protectedRole || isSelf}>
+          <select name="status" defaultValue={member.status} disabled={protectedRole}>
             <option value="active">Actif</option>
             <option value="suspended">Suspendu</option>
           </select>
