@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { formatMinorAmount } from "@/lib/money";
 import { acceptSalesQuoteAction, convertAcceptedQuoteAction, createCreditNoteAction, issueSalesDocumentAction, recordSalesPaymentAction, recordSalesRefundAction, rejectSalesQuoteAction, type DocumentActionState } from "./actions";
 
 const initialState: DocumentActionState = {};
@@ -133,13 +134,13 @@ export function RecordRefundForm({ organizationId, invoiceId, currency, availabl
   return <form action={action} className="payment-form refund-form">
     <input type="hidden" name="organizationId" value={organizationId} />
     <input type="hidden" name="invoiceId" value={invoiceId} />
-    <label>Montant remboursé ({currency})<input name="amountMinor" type="number" min="1" max={maxAmount} step="1" required /></label>
+    <label>Montant remboursé (unité mineure de {currency})<input name="amountMinor" type="number" min="1" max={maxAmount} step="1" required /></label>
     <label>Date du remboursement<input name="refundDate" type="date" defaultValue={today} required /></label>
     <label>Moyen de remboursement<select name="method" defaultValue="mobile_money"><option value="mobile_money">Mobile money</option><option value="cash">Espèces</option><option value="bank_transfer">Virement bancaire</option><option value="card">Carte</option><option value="cheque">Chèque</option><option value="other">Autre</option></select></label>
-    <label>Avoir associé (facultatif)<select name="creditNoteId" defaultValue=""><option value="">Aucun avoir associé</option>{creditNotes.filter((note) => Number(note.remaining_minor) > 0).map((note) => <option value={note.id} key={note.id}>{note.document_number} · disponible {note.remaining_minor} {currency}</option>)}</select></label>
+    <label>Avoir associé (facultatif)<select name="creditNoteId" defaultValue=""><option value="">Aucun avoir associé</option>{creditNotes.filter((note) => Number(note.remaining_minor) > 0).map((note) => <option value={note.id} key={note.id}>{note.document_number} · disponible {formatMinorAmount(BigInt(note.remaining_minor), currency)}</option>)}</select></label>
     <label>Référence (facultatif)<input name="reference" maxLength={160} /></label>
     <label>Notes (facultatif)<textarea name="notes" rows={2} maxLength={2000} /></label>
-    <p className="auth-copy">Disponible en espèces à restituer : {availableMinor} {currency}. Le serveur revérifie ce plafond au moment de l'enregistrement.</p>
+    <p className="auth-copy">Plafond de remboursement lié aux encaissements : {formatMinorAmount(BigInt(availableMinor), currency)}. Le serveur revérifie ce plafond au moment de l'enregistrement.</p>
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
     <button className="sales-submit" type="submit" disabled={pending || maxAmount <= 0}>{pending ? "Enregistrement…" : "Enregistrer le remboursement"}</button>
