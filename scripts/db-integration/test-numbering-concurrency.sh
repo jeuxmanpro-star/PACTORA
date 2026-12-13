@@ -125,3 +125,88 @@ then 1 else 0 end;
 SQL
 
 echo "Concurrent refund cap assertions passed."
+
+# Payment concurrency: two independent sessions cannot collectively collect
+# more than the invoice total. Each 20,000 XOF attempt is valid alone against
+# the 30,000 XOF invoice; only one may commit.
+payment_invoice_id="$(psql -v ON_ERROR_STOP=1 -Atq <<SQL
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.create_sales_document_with_lines(
+  '$organization_id',
+  null,
+  'AUTO',
+  'invoice',
+  'XOF',
+  current_date,
+  null,
+  'Concurrent payment race fixture',
+  '[{"description":"Concurrent payment test","quantity":1,"unit_price_minor":30000,"tax_rate":0}]'::jsonb
+);
+SQL
+)"
+if [[ -z "$payment_invoice_id" ]]; then
+  echo "Concurrent payment invoice fixture could not be created." >&2
+  exit 1
+fi
+
+psql -v ON_ERROR_STOP=1 -q <<SQL
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+update public.sales_documents set status = 'sent'
+where id = '$payment_invoice_id' and organization_id = '$organization_id';
+SQL
+
+create_payment() {
+  psql -v ON_ERROR_STOP=1 -Atq <<SQL
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency,
+  payment_date, method, recorded_by
+) values (
+  '$organization_id', '$payment_invoice_id', 20000, 'XOF',
+  current_date, 'mobile_money', auth.uid()
+);
+SQL
+}
+
+if create_payment >"$tmp_dir/payment-first.out" 2>&1; then
+  echo "accepted" >"$tmp_dir/payment-first.result"
+else
+  echo "rejected" >"$tmp_dir/payment-first.result"
+fi &
+payment_first_pid=$!
+
+if create_payment >"$tmp_dir/payment-second.out" 2>&1; then
+  echo "accepted" >"$tmp_dir/payment-second.result"
+else
+  echo "rejected" >"$tmp_dir/payment-second.result"
+fi &
+payment_second_pid=$!
+
+wait "$payment_first_pid"
+wait "$payment_second_pid"
+
+accepted_payments="$(awk '$0 == "accepted" { count++ } END { print count + 0 }' "$tmp_dir"/payment-*.result)"
+if [[ "$accepted_payments" -ne 1 ]]; then
+  echo "Expected exactly one concurrent payment to be accepted; got $accepted_payments." >&2
+  cat "$tmp_dir"/payment-*.out >&2
+  exit 1
+fi
+
+psql -v ON_ERROR_STOP=1 <<SQL
+select 1 / case when
+  (select count(*) = 1 and sum(amount_minor) = 20000
+   from public.sales_payments where sales_document_id = '$payment_invoice_id')
+  and
+  (select status = 'partially_paid'
+   from public.sales_documents where id = '$payment_invoice_id')
+then 1 else 0 end;
+SQL
+
+echo "Concurrent payment cap assertions passed."
+
