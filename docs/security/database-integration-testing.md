@@ -30,6 +30,8 @@ The test applies all migrations and checks:
 - Promotion to member and successful member document creation.
 - Private Storage object visibility only after a matching document version is registered.
 - Authenticated clients cannot write directly to the append-only audit log.
+- Automatic per-organization/year/type document numbering, including rollback of a failed allocation.
+- Two independent PostgreSQL sessions creating documents concurrently without duplicate generated numbers.
 
 ## Limits
 
@@ -47,4 +49,4 @@ The integration suite also creates a customer, quote and invoice through the ato
 - Denial of direct client updates to calculated aggregate totals.
 - Audit events for document creation, status changes and payment entries.
 
-The test exercises sequential payment posting. It does not constitute a concurrent two-session race test; the row-locking strategy still requires a dedicated concurrency test before relying on it under production load.
+Payment ledger scenarios are sequential; concurrent payment posting still needs a dedicated two-session race test before relying on the payment row-locking strategy under production load. The numbering race test uses two independent `psql` sessions and verifies distinct document numbers and the final counter value.
