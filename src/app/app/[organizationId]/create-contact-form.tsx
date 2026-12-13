@@ -1,14 +1,24 @@
 "use client";
 
-import { useActionState } from "react";
+import { useRef, useState } from "react";
+import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
 import { createContactAction, type ContactActionState } from "./contact-actions";
 
-const initialState: ContactActionState = {};
-
 export function CreateContactForm({ organizationId }: { organizationId: string }) {
-  const [state, action, pending] = useActionState(createContactAction, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, setState] = useState<ContactActionState>({});
+
+  async function saveContact() {
+    const form = formRef.current;
+    if (!form) throw new Error("Le formulaire est indisponible.");
+    const result = await createContactAction({}, new FormData(form));
+    setState(result);
+    if (result.error) throw new Error(result.error);
+    form.reset();
+  }
+
   return (
-    <form action={action} className="contact-form">
+    <form ref={formRef} className="contact-form" onSubmit={(event) => event.preventDefault()}>
       <input type="hidden" name="organizationId" value={organizationId} />
       <div className="sales-form-grid">
         <label>Type<select name="kind" defaultValue="customer"><option value="customer">Client</option><option value="supplier">Fournisseur</option><option value="both">Client et fournisseur</option></select></label>
@@ -20,7 +30,16 @@ export function CreateContactForm({ organizationId }: { organizationId: string }
       </div>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {state.success && <p className="auth-success" role="status">{state.success}</p>}
-      <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer le contact"}</button>
+      <GlassActionButton
+        material="tinted"
+        className="bg-[#6848d8] text-white"
+        pendingLabel="Enregistrement"
+        successLabel="Contact enregistré"
+        errorLabel="Réessayer"
+        onAction={saveContact}
+      >
+        Enregistrer le contact
+      </GlassActionButton>
     </form>
   );
 }
