@@ -10,7 +10,7 @@ function buildCurve(points: { x: number; y: number }[]) {
   }, "");
 }
 
-export function ActivitySignatureChart({ months, total }: { months: ActivityMonth[]; total: number }) {
+export function ActivitySignatureChart({ months, total, sampled = false }: { months: ActivityMonth[]; total: number; sampled?: boolean }) {
   const maximum = Math.max(1, ...months.map((month) => month.count));
   const points = months.map((month, index) => ({
     ...month,
@@ -26,7 +26,7 @@ export function ActivitySignatureChart({ months, total }: { months: ActivityMont
     <div className="pactora-pulse-chart">
       <div className="pulse-chart-summary">
         <span><i className="pulse-live-mark" /> Documents créés par mois</span>
-        <span>Fenêtre glissante · 6 mois</span>
+        <span>{sampled ? "Échantillon · 1 000 derniers documents" : "Fenêtre glissante · 6 mois"}</span>
       </div>
       {total === 0 ? (
         <div className="pulse-chart-empty">
@@ -63,7 +63,7 @@ export function ActivitySignatureChart({ months, total }: { months: ActivityMont
           </div>
         </>
       )}
-      <div className="pulse-chart-footnote"><span>DONNÉES DE VOTRE ESPACE</span><span>{total} document(s) au total</span></div>
+      <div className="pulse-chart-footnote"><span>{sampled ? "ÉCHANTILLON DES 1 000 DERNIERS" : "DONNÉES DE VOTRE ESPACE"}</span><span>{total} document(s) observé(s)</span></div>
     </div>
   );
 }
