@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PactoraMark } from "@/app/pactora-mark";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { AcceptInvitationForm } from "./accept-invitation-form";
+import { AcceptInvitationForm } from "../accept-invitation-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
