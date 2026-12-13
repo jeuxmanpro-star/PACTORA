@@ -24,6 +24,7 @@ export function ContactManagementForms({ organizationId, contact }: { organizati
   async function saveChanges() {
     const form = updateFormRef.current;
     if (!form) throw new Error("Le formulaire est indisponible.");
+    if (!form.reportValidity()) { setUpdateState({ error: "Vérifiez les champs obligatoires." }); throw new Error("Vérifiez les champs obligatoires."); }
     const result = await updateContactAction({}, new FormData(form));
     setUpdateState(result);
     if (result.error) throw new Error(result.error);
@@ -32,6 +33,7 @@ export function ContactManagementForms({ organizationId, contact }: { organizati
   async function archiveContact() {
     const form = archiveFormRef.current;
     if (!form) throw new Error("La demande d'archivage est indisponible.");
+    if (!form.reportValidity()) { setArchiveState({ error: "La demande est invalide." }); throw new Error("La demande est invalide."); }
     const result = await archiveContactAction({}, new FormData(form));
     setArchiveState(result);
     if (result.error) throw new Error(result.error);
