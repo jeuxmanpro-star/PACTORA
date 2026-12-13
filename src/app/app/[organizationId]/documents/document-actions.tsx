@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { acceptSalesQuoteAction, convertAcceptedQuoteAction, issueSalesDocumentAction, recordSalesPaymentAction, type DocumentActionState } from "./actions";
+import { acceptSalesQuoteAction, convertAcceptedQuoteAction, issueSalesDocumentAction, rejectSalesQuoteAction, recordSalesPaymentAction, type DocumentActionState } from "./actions";
 
 const initialState: DocumentActionState = {};
 const today = new Date().toISOString().slice(0, 10);
@@ -61,5 +61,17 @@ export function AcceptQuoteForm({ organizationId, documentId }: { organizationId
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
     <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Validation…" : "Enregistrer l'acceptation du devis"}</button>
+  </form>;
+}
+
+
+export function RejectQuoteForm({ organizationId, documentId }: { organizationId: string; documentId: string }) {
+  const [state, action, pending] = useActionState(rejectSalesQuoteAction, initialState);
+  return <form action={action} className="inline-action-form">
+    <input type="hidden" name="organizationId" value={organizationId} />
+    <input type="hidden" name="documentId" value={documentId} />
+    {state.error && <p className="auth-error" role="alert">{state.error}</p>}
+    {state.success && <p className="auth-success" role="status">{state.success}</p>}
+    <button className="quiet-button quote-reject-button" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer le refus"}</button>
   </form>;
 }
