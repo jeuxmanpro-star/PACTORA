@@ -1,6 +1,6 @@
 export function currencyFractionDigits(currency: string): number {
   try {
-    return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 0;
   } catch {
     throw new RangeError("Devise ISO 4217 invalide.");
   }
