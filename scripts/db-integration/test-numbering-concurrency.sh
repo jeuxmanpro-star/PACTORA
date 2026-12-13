@@ -110,7 +110,7 @@ refund_second_pid=$!
 wait "$refund_first_pid"
 wait "$refund_second_pid"
 
-accepted_refunds="$(grep -h -c '^accepted$' "$tmp_dir"/refund-*.result | awk '{sum += $1} END {print sum + 0}')"
+accepted_refunds="$(awk '$0 == "accepted" { count++ } END { print count + 0 }' "$tmp_dir"/refund-*.result)"
 if [[ "$accepted_refunds" -ne 1 ]]; then
   echo "Expected exactly one concurrent refund to be accepted; got $accepted_refunds." >&2
   cat "$tmp_dir"/refund-*.out >&2
