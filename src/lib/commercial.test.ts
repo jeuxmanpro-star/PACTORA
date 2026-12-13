@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactSchema, salesDocumentSchema, salesPaymentSchema } from "./commercial";
+import { calculateSalesTotals, contactSchema, salesDocumentSchema, salesPaymentSchema } from "./commercial";
 
 describe("commercial domain validation", () => {
   it("normalizes a valid customer contact", () => {
@@ -19,5 +19,25 @@ describe("commercial domain validation", () => {
   });
   it("rejects zero-value payments", () => {
     expect(salesPaymentSchema.safeParse({ amountMinor: 0, currency: "XOF", paymentDate: "2026-12-13", method: "mobile_money" }).success).toBe(false);
+  });
+});
+
+describe("exact commercial calculations", () => {
+  it("calculates quantities, line tax and totals using integer arithmetic", () => {
+    const result = calculateSalesTotals([
+      { description: "Prestation", quantityMilli: 1500, unitPriceMinor: 1000, taxRateBasisPoints: 1800 },
+      { description: "Transport", quantityMilli: 1000, unitPriceMinor: 500, taxRateBasisPoints: 0 },
+    ]);
+    expect(result.subtotalMinor).toBe(2000);
+    expect(result.taxMinor).toBe(270);
+    expect(result.totalMinor).toBe(2270);
+  });
+  it("rounds half up at the smallest currency unit", () => {
+    const result = calculateSalesTotals([{ description: "Item", quantityMilli: 1, unitPriceMinor: 500, taxRateBasisPoints: 0 }]);
+    expect(result.subtotalMinor).toBe(1);
+  });
+  it("rejects empty documents and unsafe amounts", () => {
+    expect(() => calculateSalesTotals([])).toThrow();
+    expect(() => calculateSalesTotals([{ description: "Huge", quantityMilli: 1_000_000_000, unitPriceMinor: Number.MAX_SAFE_INTEGER, taxRateBasisPoints: 0 }])).toThrow(RangeError);
   });
 });
