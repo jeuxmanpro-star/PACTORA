@@ -17,7 +17,7 @@ export default function HomePage() {
           <span className="wordmark-mark">P</span>
           <span>PACTORA</span>
         </Link>
-        <span className="topbar-note">WORKSPACE PLATFORM</span>
+        <nav className="landing-nav"><Link href="/auth/sign-in">Connexion</Link><Link className="landing-signup" href="/auth/sign-up">Créer un compte <span aria-hidden="true">↗</span></Link></nav>
       </header>
 
       <section className="hero">
@@ -28,7 +28,7 @@ export default function HomePage() {
           structuré, sécurisé et conçu pour évoluer avec votre activité.
         </p>
         <div className="hero-actions">
-          <a className="primary-link" href="#modules">Explorer la plateforme <span aria-hidden="true">↗</span></a>
+          <Link className="primary-link" href="/auth/sign-up">Commencer avec PACTORA <span aria-hidden="true">↗</span></Link>
           <span className="hero-caption">Une base solide. Des opérations maîtrisées.</span>
         </div>
         <div className="hero-index" aria-hidden="true">P / 001</div>
