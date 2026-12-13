@@ -39,6 +39,63 @@ export const salesPaymentSchema = z.object({
   reference: z.string().trim().max(160).optional(),
   notes: z.string().trim().max(2000).optional(),
 });
+
+export const salesLineInputSchema = z.object({
+  description: z.string().trim().min(1).max(500),
+  quantityMilli: z.number().int().positive().max(1_000_000_000),
+  unitPriceMinor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  taxRateBasisPoints: z.number().int().min(0).max(10_000),
+});
+
 export type ContactInput = z.infer<typeof contactSchema>;
 export type SalesDocumentInput = z.infer<typeof salesDocumentSchema>;
 export type SalesPaymentInput = z.infer<typeof salesPaymentSchema>;
+export type SalesLineInput = z.infer<typeof salesLineInputSchema>;
+
+export interface CalculatedSalesLine extends SalesLineInput {
+  subtotalMinor: number;
+  taxMinor: number;
+  totalMinor: number;
+}
+
+export interface CalculatedSalesTotals {
+  lines: CalculatedSalesLine[];
+  subtotalMinor: number;
+  taxMinor: number;
+  totalMinor: number;
+}
+
+function roundHalfUp(numerator: bigint, denominator: bigint): bigint {
+  return (numerator + denominator / 2n) / denominator;
+}
+
+function safeNumber(value: bigint): number {
+  if (value > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError("Le montant dépasse la précision entière sûre.");
+  }
+  return Number(value);
+}
+
+/** Exact integer arithmetic: quantity is in thousandths and tax in basis points. */
+export function calculateSalesTotals(input: SalesLineInput[]): CalculatedSalesTotals {
+  if (input.length === 0) throw new Error("Un document doit contenir au moins une ligne.");
+  const lines = input.map((raw) => {
+    const line = salesLineInputSchema.parse(raw);
+    const subtotal = roundHalfUp(BigInt(line.quantityMilli) * BigInt(line.unitPriceMinor), 1000n);
+    const tax = roundHalfUp(subtotal * BigInt(line.taxRateBasisPoints), 10_000n);
+    return {
+      ...line,
+      subtotalMinor: safeNumber(subtotal),
+      taxMinor: safeNumber(tax),
+      totalMinor: safeNumber(subtotal + tax),
+    };
+  });
+  const subtotal = lines.reduce((sum, line) => sum + BigInt(line.subtotalMinor), 0n);
+  const tax = lines.reduce((sum, line) => sum + BigInt(line.taxMinor), 0n);
+  return {
+    lines,
+    subtotalMinor: safeNumber(subtotal),
+    taxMinor: safeNumber(tax),
+    totalMinor: safeNumber(subtotal + tax),
+  };
+}
