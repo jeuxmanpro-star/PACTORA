@@ -44,7 +44,22 @@ export async function updateOrganizationSettingsAction(
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Reconnectez-vous pour modifier les paramètres." };
 
-  const { organizationId, ...settings } = parsed.data;
+  const { organizationId } = parsed.data;
+  const settings = {
+    name: parsed.data.name,
+    legal_name: parsed.data.legalName,
+    contact_email: parsed.data.contactEmail,
+    contact_phone: parsed.data.contactPhone,
+    address_line1: parsed.data.addressLine1,
+    address_line2: parsed.data.addressLine2,
+    city: parsed.data.city,
+    region: parsed.data.region,
+    postal_code: parsed.data.postalCode,
+    country_code: parsed.data.countryCode,
+    currency_code: parsed.data.currencyCode,
+    timezone: parsed.data.timezone,
+    locale: parsed.data.locale,
+  };
   const { error } = await supabase.rpc("update_organization_settings", {
     target_organization_id: organizationId,
     settings,
