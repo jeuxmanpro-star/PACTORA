@@ -1,0 +1,48 @@
+export type AuditCategory = "documents" | "commercial" | "team" | "system";
+export type AuditTone = "neutral" | "positive" | "warning";
+
+export interface AuditEventPresentation {
+  title: string;
+  description: string;
+  category: AuditCategory;
+  tone: AuditTone;
+}
+
+/**
+ * Maps persisted audit action keys to intentionally minimal UI copy.
+ * Metadata is not accepted here: audit payloads can contain personal or
+ * commercially sensitive values and must not be rendered wholesale.
+ */
+export function presentAuditEvent(action: string, entityType: string): AuditEventPresentation {
+  switch (action) {
+    case "organization.created":
+      return { title: "Espace créé", description: "L’organisation a été initialisée.", category: "team", tone: "positive" };
+    case "document.version_uploaded":
+      return { title: "Version documentaire ajoutée", description: "Une nouvelle version a été déposée dans le coffre privé.", category: "documents", tone: "positive" };
+    case "document.archived":
+      return { title: "Document archivé", description: "Un document du coffre a été archivé.", category: "documents", tone: "warning" };
+    case "document.updated":
+      return { title: "Document modifié", description: "Les informations d’un document ont été mises à jour.", category: "documents", tone: "neutral" };
+    case "contact.created":
+      return { title: "Contact créé", description: "Un client ou fournisseur a été ajouté au répertoire.", category: "commercial", tone: "positive" };
+    case "contact.updated":
+      return { title: "Contact modifié", description: "Les informations d’un contact ont été mises à jour.", category: "commercial", tone: "neutral" };
+    case "contact.archived":
+      return { title: "Contact archivé", description: "Un contact a été retiré du répertoire actif.", category: "commercial", tone: "warning" };
+    case "contact.restored":
+      return { title: "Contact restauré", description: "Un contact a retrouvé sa place dans le répertoire actif.", category: "commercial", tone: "positive" };
+    case "sales_document.created":
+      return { title: "Document commercial créé", description: "Un devis, une facture ou un autre document commercial a été préparé.", category: "commercial", tone: "positive" };
+    case "sales_document.status_changed":
+      return { title: "Statut commercial modifié", description: "Le cycle de vie d’un document commercial a évolué.", category: "commercial", tone: "neutral" };
+    case "payment.recorded":
+      return { title: "Paiement enregistré", description: "Un encaissement a été ajouté au journal des paiements.", category: "commercial", tone: "positive" };
+    default:
+      return {
+        title: "Activité enregistrée",
+        description: entityType ? `Une opération concernant ${entityType.replaceAll("_", " ")} a été journalisée.` : "Une opération a été journalisée.",
+        category: "system",
+        tone: "neutral",
+      };
+  }
+}
