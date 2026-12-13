@@ -99,7 +99,7 @@ export function CreateCreditNoteForm({ organizationId, invoiceId }: { organizati
     <input type="hidden" name="organizationId" value={organizationId} />
     <input type="hidden" name="invoiceId" value={invoiceId} />
     <input type="hidden" name="lines" value={serialized} />
-    <label>Date de l'avoir<input name="issueDate" type="date" defaultValue={today} required /></label>
+    <label>Date de l&apos;avoir<input name="issueDate" type="date" defaultValue={today} required /></label>
     <div className="credit-note-lines">
       {lines.map((line, index) => <fieldset className="credit-note-line" key={index}>
         <legend>Ligne {index + 1}</legend>
@@ -114,11 +114,11 @@ export function CreateCreditNoteForm({ organizationId, invoiceId }: { organizati
     </div>
     <button className="quiet-button" type="button" disabled={lines.length >= 100} onClick={() => setLines((current) => [...current, { description: "", quantity: "1", unitPriceMinor: "", taxRate: "0" }])}>+ Ajouter une ligne</button>
     <label>Motif / notes (facultatif)<textarea name="notes" rows={3} maxLength={10000} /></label>
-    <p className="auth-copy">L'avoir est créé en brouillon. Son montant est réservé sur la facture ; il ne réduit le solde commercial qu'après émission.</p>
+    <p className="auth-copy">L&apos;avoir est créé en brouillon. Son montant est réservé sur la facture ; il ne réduit le solde commercial qu&apos;après émission.</p>
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
-    {state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir l'avoir brouillon ↗</Link>}
-    <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Création…" : "Créer l'avoir brouillon"}</button>
+    {state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir l&apos;avoir brouillon ↗</Link>}
+    <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Création…" : "Créer l&apos;avoir brouillon"}</button>
   </form>;
 }
 
@@ -140,7 +140,7 @@ export function RecordRefundForm({ organizationId, invoiceId, currency, availabl
     <label>Avoir associé (facultatif)<select name="creditNoteId" defaultValue=""><option value="">Aucun avoir associé</option>{creditNotes.filter((note) => Number(note.remaining_minor) > 0).map((note) => <option value={note.id} key={note.id}>{note.document_number} · disponible {formatMinorAmount(BigInt(note.remaining_minor), currency)}</option>)}</select></label>
     <label>Référence (facultatif)<input name="reference" maxLength={160} /></label>
     <label>Notes (facultatif)<textarea name="notes" rows={2} maxLength={2000} /></label>
-    <p className="auth-copy">Plafond de remboursement lié aux encaissements : {formatMinorAmount(BigInt(availableMinor), currency)}. Le serveur revérifie ce plafond au moment de l'enregistrement.</p>
+    <p className="auth-copy">Plafond de remboursement lié aux encaissements : {formatMinorAmount(BigInt(availableMinor), currency)}. Le serveur revérifie ce plafond au moment de l&apos;enregistrement.</p>
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
     <button className="sales-submit" type="submit" disabled={pending || maxAmount <= 0}>{pending ? "Enregistrement…" : "Enregistrer le remboursement"}</button>
