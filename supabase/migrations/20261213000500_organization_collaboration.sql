@@ -83,7 +83,7 @@ begin
   if not public.is_org_admin(target_organization_id) then
     raise exception 'Organization administrator required' using errcode = '42501';
   end if;
-  if target_role not in ('manager', 'member', 'viewer') then
+  if target_role is null or target_role not in ('manager', 'member', 'viewer') then
     raise exception 'Invalid invitation role' using errcode = '22023';
   end if;
   if normalized_email is null or char_length(normalized_email) not between 3 and 254
@@ -229,8 +229,8 @@ begin
   if target_user_id = actor_id then
     raise exception 'Administrators cannot change their own membership here' using errcode = '42501';
   end if;
-  if next_role not in ('manager', 'member', 'viewer')
-     or next_status not in ('active', 'suspended') then
+  if next_role is null or next_role not in ('manager', 'member', 'viewer')
+     or next_status is null or next_status not in ('active', 'suspended') then
     raise exception 'Invalid membership role or status' using errcode = '22023';
   end if;
 
