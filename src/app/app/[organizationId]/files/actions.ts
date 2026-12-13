@@ -31,7 +31,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
   });
   if (!metadata.success) return { error: "Format de fichier non autorisé ou fichier invalide." };
 
-  const signatureBytes = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+  const signatureBytes = new Uint8Array(await file.slice(0, metadata.data.mimeType === "text/plain" ? file.size : 512).arrayBuffer());
   if (!hasExpectedDocumentSignature(metadata.data.mimeType, signatureBytes)) {
     return { error: "Le contenu du fichier ne correspond pas à son type déclaré." };
   }
