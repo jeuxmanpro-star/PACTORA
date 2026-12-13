@@ -36,7 +36,7 @@ export default async function WorkspaceHomePage() {
           {organizations && organizations.length > 0 ? (
             <div className="organization-list">
               {organizations.map((organization) => (
-                <article className="organization-card" key={organization.id}>
+                <Link className="organization-card" key={organization.id} href={`/app/${organization.id}`}>
                   <span className="organization-mark">{organization.name.slice(0, 1).toUpperCase()}</span>
                   <div><h3>{organization.name}</h3><p>/{organization.slug}</p></div>
                   <span className="organization-role">Organisation</span>
