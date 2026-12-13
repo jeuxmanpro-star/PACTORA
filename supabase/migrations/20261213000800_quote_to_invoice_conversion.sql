@@ -61,13 +61,21 @@ set search_path = pg_catalog, public
 as $$
 begin
   if old.document_type = 'quote'
-     and new.status is distinct from old.status
      and exists (
        select 1 from public.sales_documents invoice
        where invoice.source_document_id = old.id
          and invoice.organization_id = old.organization_id
+     )
+     and (
+       new.status is distinct from old.status
+       or new.contact_id is distinct from old.contact_id
+       or new.issue_date is distinct from old.issue_date
+       or new.due_date is distinct from old.due_date
+       or new.currency is distinct from old.currency
+       or new.notes is distinct from old.notes
+       or new.archived_at is distinct from old.archived_at
      ) then
-    raise exception 'An accepted quote linked to an invoice cannot change status'
+    raise exception 'A quote linked to an invoice is immutable'
       using errcode = '23514';
   end if;
   return new;
@@ -76,7 +84,7 @@ $$;
 revoke all on function public.guard_converted_quote_status() from public;
 
 create trigger sales_documents_guard_converted_quote_status
-before update of status on public.sales_documents
+before update of status, contact_id, issue_date, due_date, currency, notes, archived_at on public.sales_documents
 for each row execute function public.guard_converted_quote_status();
 
 create or replace function public.convert_accepted_quote_to_invoice(
