@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createSalesDocumentAction, type SalesDocumentActionState } from "./actions";
 
@@ -47,7 +48,7 @@ export function CreateSalesDocumentForm({ organizationId, contacts }: { organiza
       </div>
       <label className="sales-notes-label">Notes<textarea name="notes" rows={3} maxLength={10000} placeholder="Conditions, précisions ou modalités…" /></label>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
-      {state.success && <p className="auth-success" role="status">{state.success}</p>}
+      {state.success && <div className="auth-success" role="status"><p>{state.success}</p>{state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir le document créé ↗</Link>}</div>}
       <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer le brouillon"}</button>
     </form>
   );
