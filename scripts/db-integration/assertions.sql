@@ -578,7 +578,7 @@ select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   null, 'AUTO', 'invoice', 'XOF', current_date, null, 'Net receivable test',
   '[{"description":"Net balance invoice","quantity":1,"unit_price_minor":25000,"tax_rate":0}]'::jsonb
-) as net_invoice_id \\gset
+) as net_invoice_id \gset
 
 update public.sales_documents set status = 'sent'
 where id = :'net_invoice_id';
@@ -595,7 +595,7 @@ select public.create_credit_note_from_invoice(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'net_invoice_id', current_date, 'Issued credit changes receivable',
   '[{"description":"Credit adjustment","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
-) as net_credit_note_id \\gset
+) as net_credit_note_id \gset
 
 update public.sales_documents set status = 'sent'
 where id = :'net_credit_note_id';
@@ -609,7 +609,7 @@ begin
       payment_date, method, recorded_by
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00002'),
+      (select id from public.sales_documents where notes = 'Net receivable test' and document_type = 'invoice'),
       10001, 'XOF', current_date, 'cash', auth.uid()
     );
     raise exception 'Payment exceeded the net receivable after an issued credit note';
