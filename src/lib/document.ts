@@ -59,6 +59,18 @@ export function buildDocumentStoragePath(input: {
   return `${organizationId}/${documentId}/${versionId}/${filename}`;
 }
 
+function containsAscii(bytes: Uint8Array, value: string): boolean {
+  const needle = new TextEncoder().encode(value);
+  for (let start = 0; start <= bytes.length - needle.length; start += 1) {
+    let matches = true;
+    for (let offset = 0; offset < needle.length; offset += 1) {
+      if (bytes[start + offset] !== needle[offset]) { matches = false; break; }
+    }
+    if (matches) return true;
+  }
+  return false;
+}
+
 export function hasExpectedDocumentSignature(mimeType: string, bytes: Uint8Array): boolean {
   const startsWith = (...signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
   switch (mimeType) {
@@ -72,9 +84,17 @@ export function hasExpectedDocumentSignature(mimeType: string, bytes: Uint8Array
       return startsWith(0x52, 0x49, 0x46, 0x46)
         && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
     case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+      return startsWith(0x50, 0x4b, 0x03, 0x04)
+        && containsAscii(bytes, "[Content_Types].xml")
+        && containsAscii(bytes, "word/document.xml");
     case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+      return startsWith(0x50, 0x4b, 0x03, 0x04)
+        && containsAscii(bytes, "[Content_Types].xml")
+        && containsAscii(bytes, "xl/workbook.xml");
     case "application/vnd.openxmlformats-officedocument.presentationml.presentation":
-      return startsWith(0x50, 0x4b, 0x03, 0x04);
+      return startsWith(0x50, 0x4b, 0x03, 0x04)
+        && containsAscii(bytes, "[Content_Types].xml")
+        && containsAscii(bytes, "ppt/presentation.xml");
     case "text/plain":
       if (bytes.length === 0 || bytes.includes(0)) return false;
       try {
