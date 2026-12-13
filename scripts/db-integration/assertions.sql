@@ -548,4 +548,28 @@ begin
 end;
 $test$;
 
+-- A credit note with a recorded cash refund cannot be voided retroactively.
+do $test$
+begin
+  begin
+    update public.sales_documents set status = 'void'
+    where document_type = 'credit_note'
+      and credited_invoice_id = (
+        select id from public.sales_documents
+        where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'
+      );
+    raise exception 'Refunded credit note unexpectedly voided';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+select 1 / case when count(*) = 1 and min(status) = 'sent' then 1 else 0 end
+from public.sales_documents
+where document_type = 'credit_note'
+  and credited_invoice_id = (
+    select id from public.sales_documents
+    where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'
+  );
+
 \echo 'Database integration assertions passed.'
