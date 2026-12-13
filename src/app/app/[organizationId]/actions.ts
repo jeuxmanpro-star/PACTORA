@@ -12,6 +12,7 @@ const lineSchema = z.object({
 });
 const documentSchema = z.object({
   organizationId: z.string().uuid(),
+  contactId: z.string().uuid().optional(),
   documentNumber: z.string().trim().min(1).max(80),
   documentType: z.enum(["quote", "invoice", "proforma", "credit_note", "purchase_order", "delivery_note"]),
   issueDate: z.iso.date(),
@@ -34,6 +35,7 @@ export async function createSalesDocumentAction(_previous: SalesDocumentActionSt
 
   const parsed = documentSchema.safeParse({
     organizationId: formData.get("organizationId"),
+    contactId: formData.get("contactId") || undefined,
     documentNumber: formData.get("documentNumber"),
     documentType: formData.get("documentType"),
     issueDate: formData.get("issueDate"),
@@ -50,7 +52,7 @@ export async function createSalesDocumentAction(_previous: SalesDocumentActionSt
 
   const { data, error } = await supabase.rpc("create_sales_document_with_lines", {
     target_organization_id: parsed.data.organizationId,
-    target_contact_id: null,
+    target_contact_id: parsed.data.contactId ?? null,
     target_document_number: parsed.data.documentNumber,
     target_document_type: parsed.data.documentType,
     target_currency: parsed.data.currency,
