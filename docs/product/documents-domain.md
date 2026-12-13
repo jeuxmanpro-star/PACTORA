@@ -18,6 +18,10 @@ Commercial documents use organization-scoped counters separated by document type
 
 The counter table has RLS enabled and no direct authenticated grants or policies. A failed document transaction rolls back its number allocation. CI covers rollback and two-session concurrent number allocation. The sequence is monotonic per organization/type/year; voided or deleted historical numbers are not recycled.
 
+## Quote acceptance and invoice conversion
+
+An emitted quote can be marked accepted by an active organization manager after the business has received the customer's acceptance through its chosen channel. This internal status update is an operational record, not a customer signature or proof of a qualified electronic signature. An accepted quote can be converted once into a draft invoice. The conversion copies its contact, line descriptions, quantities, unit prices, tax rates and notes, allocates a new invoice number, and stores a tenant-scoped source-document link. The source quote and invoice remain separate records; the source quote cannot be converted twice or have its status changed after conversion. The invoice remains a draft until a manager explicitly issues it.
+
 ## Private object key
 
 The private bucket is `pactora-private-documents`. Object keys follow:
