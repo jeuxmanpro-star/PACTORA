@@ -18,11 +18,13 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (error || !document) notFound();
 
-  const [{ data: lines }, { data: payments }, { data: organization }] = await Promise.all([
+  const [{ data: lines }, { data: payments }, { data: organization }, { data: membership }] = await Promise.all([
     supabase.from("sales_document_lines").select("id, position, description, quantity, unit_price_minor, tax_rate, line_subtotal_minor, line_tax_minor, line_total_minor").eq("sales_document_id", documentId).order("position"),
     supabase.from("sales_payments").select("id, amount_minor, currency, payment_date, method, reference, created_at").eq("sales_document_id", documentId).order("payment_date", { ascending: false }),
     supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
+    supabase.from("organization_memberships").select("role, status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
   ]);
+  const canManageOperations = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
   const paid = (payments ?? []).reduce((sum, payment) => sum + BigInt(String(payment.amount_minor)), 0n);
   const total = BigInt(String(document.total_minor));
   const remaining = total > paid ? total - paid : 0n;
@@ -41,9 +43,10 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       <div className="detail-lines">{(lines ?? []).map((line) => <div className="detail-line" key={line.id}><div><strong>{line.description}</strong><span>{line.quantity} × {formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency)} · taxe {line.tax_rate}%</span></div><strong>{formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency)}</strong></div>)}</div>
       <div className="document-totals"><p><span>Sous-total</span><strong>{formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}</strong></p><p><span>Taxes</span><strong>{formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}</strong></p><p className="grand-total"><span>Total</span><strong>{formatMinorAmount(total, document.currency)}</strong></p></div>
       {document.notes && <p className="document-notes">{document.notes}</p>}
-      {document.status === "draft" && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>Prêt à émettre ?</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
+      {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>Prêt à émettre ?</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
     </section>
-    {document.document_type === "invoice" && ["sent", "accepted", "partially_paid", "overdue"].includes(document.status) && remaining > 0n && <section className="workspace-section payment-entry-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} /></div></section>}
+    {document.status === "draft" && !canManageOperations && <p className="team-governance-note">Votre rôle permet de préparer des documents, mais leur émission est réservée aux gestionnaires et administrateurs.</p>}
+    {canManageOperations && document.document_type === "invoice" && ["sent", "accepted", "partially_paid", "overdue"].includes(document.status) && remaining > 0n && <section className="workspace-section payment-entry-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} /></div></section>}
     <section className="workspace-section payment-ledger-section"><p className="eyebrow">JOURNAL DES ENCAISSEMENTS</p><h2 className="detail-section-title">Paiements reçus</h2>{payments && payments.length ? <div className="sales-document-list">{payments.map((payment) => <article className="sales-document-card" key={payment.id}><div><h3>{formatMinorAmount(BigInt(String(payment.amount_minor)), payment.currency)}</h3><p>{payment.payment_date} · {payment.method.replaceAll("_", " ")}</p></div><span>{payment.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun paiement enregistré.</p></div>}</section>
   </main>;
 }
