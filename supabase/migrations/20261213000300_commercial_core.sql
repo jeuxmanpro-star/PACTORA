@@ -230,7 +230,7 @@ for each row execute function public.validate_sales_document_status_transition()
 create or replace function public.validate_sales_payment_insert()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   document_total bigint;
   document_status text;
@@ -260,12 +260,12 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.update_sales_document_payment_status()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   document_total bigint;
   paid_total numeric;
@@ -295,7 +295,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.validate_sales_payment_insert() from public;
 revoke all on function public.update_sales_document_payment_status() from public;
