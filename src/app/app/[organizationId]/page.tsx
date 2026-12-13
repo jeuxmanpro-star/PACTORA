@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorkspaceShell } from "@/app/app/workspace-shell"
 import { PactoraMark } from "@/app/pactora-mark";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
@@ -34,22 +35,18 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .limit(10);
 
   return (
-    <main className="workspace-shell">
-      <header className="workspace-topbar">
-        <Link className="auth-brand" href="/app"><PactoraMark size={34} /> PACTORA</Link>
-        <form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form>
-      </header>
+    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview"><main className="workspace-content">
       <section className="workspace-intro">
         <p className="eyebrow">ORGANISATION / {organization.slug.toUpperCase()}</p>
         <h1>{organization.name}</h1>
         <p>Gérez les documents et les opérations de cet espace.</p>
       </section>
-      <section className="workspace-section">
+      <section className="workspace-section" id="contacts">
         <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contacts?.length ?? 0} contact(s)</span></div>
         {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <div className="contact-list">{(contacts ?? []).map((contact) => <article className="contact-card" key={contact.id}><span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span><div><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p></div></article>)}</div>}
         <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div>
       </section>
-      <section className="workspace-section">
+      <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
         <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} contacts={contacts ?? []} /></div>
       </section>
@@ -65,6 +62,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           ))}</div>
         ) : <div className="workspace-empty"><h3>Aucun document pour le moment.</h3><p>Créez votre premier devis ou votre première facture avec le formulaire ci-dessus.</p></div>}
       </section>
-    </main>
+    </main></WorkspaceShell>
   );
 }
