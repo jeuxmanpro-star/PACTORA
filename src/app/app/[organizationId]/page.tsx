@@ -64,7 +64,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
               <form action={archiveContactAction} className="contact-archive-form">
                 <input type="hidden" name="organizationId" value={organizationId} />
                 <input type="hidden" name="contactId" value={contact.id} />
-                <p>L'archivage masque ce contact des nouvelles opérations sans supprimer son historique.</p>
+                <p>L&apos;archivage masque ce contact des nouvelles opérations sans supprimer son historique.</p>
                 <button className="contact-archive-button" type="submit">Archiver ce contact</button>
               </form>
             </details>
