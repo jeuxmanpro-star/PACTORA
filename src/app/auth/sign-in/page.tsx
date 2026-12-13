@@ -24,7 +24,7 @@ export default function SignInPage() {
           <button type="submit" disabled={pending}>{pending ? "Connexion…" : "Se connecter"}</button>
         </form>
         <p className="auth-switch">Pas encore de compte ? <Link href="/auth/sign-up">Créer un compte</Link></p>
-        <Link className="auth-back" href="/">← Retour à l'accueil</Link>
+        <Link className="auth-back" href="/">← Retour à l&apos;accueil</Link>
       </section>
     </main>
   );
