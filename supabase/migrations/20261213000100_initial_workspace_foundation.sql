@@ -75,6 +75,34 @@ create trigger organizations_set_updated_at
 before update on public.organizations
 for each row execute function public.set_updated_at();
 
+-- Create a minimal profile when a Supabase Auth account is created.
+create or replace function public.handle_new_user_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  candidate_name text;
+begin
+  candidate_name := nullif(left(trim(coalesce(
+    new.raw_user_meta_data ->> 'full_name',
+    new.raw_user_meta_data ->> 'name',
+    ''
+  )), 120), '');
+
+  insert into public.profiles (user_id, display_name)
+  values (new.id, candidate_name)
+  on conflict (user_id) do nothing;
+
+  return new;
+end;
+$;
+
+create trigger on_auth_user_created_profile
+after insert on auth.users
+for each row execute function public.handle_new_user_profile();
+
 -- SECURITY DEFINER helpers avoid recursive RLS evaluation on memberships.
 create or replace function public.is_org_member(target_org_id uuid)
 returns boolean
@@ -118,6 +146,13 @@ alter table public.profiles enable row level security;
 alter table public.organizations enable row level security;
 alter table public.organization_memberships enable row level security;
 alter table public.audit_logs enable row level security;
+
+
+-- Explicit API privileges complement row-level security policies.
+grant select, insert, update on public.profiles to authenticated;
+grant select, update on public.organizations to authenticated;
+grant select on public.organization_memberships to authenticated;
+grant select on public.audit_logs to authenticated;
 
 create policy "profiles_select_self"
 on public.profiles for select to authenticated
