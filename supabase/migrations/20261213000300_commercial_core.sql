@@ -1,0 +1,162 @@
+-- PACTORA commercial core: contacts, quotes/invoices, line items and immutable payments.
+-- Apply after 20261213000100_initial_workspace_foundation.sql.
+
+create or replace function public.can_manage_org(target_org_id uuid)
+returns boolean language sql stable security definer
+set search_path = pg_catalog, public
+as $$
+  select exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id = target_org_id and m.user_id = auth.uid()
+      and m.status = 'active' and m.role in ('owner', 'admin', 'manager')
+  );
+$$;
+revoke all on function public.can_manage_org(uuid) from public;
+grant execute on function public.can_manage_org(uuid) to authenticated;
+
+create table public.business_contacts (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  kind text not null,
+  display_name text not null,
+  email text,
+  phone text,
+  tax_identifier text,
+  address text,
+  notes text,
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  archived_at timestamptz,
+  constraint business_contacts_kind check (kind in ('customer', 'supplier', 'both')),
+  constraint business_contacts_name check (char_length(trim(display_name)) between 2 and 180),
+  constraint business_contacts_email check (email is null or char_length(email) <= 254),
+  constraint business_contacts_phone check (phone is null or char_length(phone) <= 40),
+  constraint business_contacts_tax_identifier check (tax_identifier is null or char_length(tax_identifier) <= 80),
+  constraint business_contacts_notes check (notes is null or char_length(notes) <= 5000)
+);
+create unique index business_contacts_id_org_unique on public.business_contacts (id, organization_id);
+create index business_contacts_org_kind_idx on public.business_contacts (organization_id, kind) where archived_at is null;
+create index business_contacts_org_name_idx on public.business_contacts (organization_id, lower(display_name));
+
+create table public.sales_documents (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  contact_id uuid,
+  document_number text not null,
+  document_type text not null,
+  status text not null default 'draft',
+  issue_date date not null default current_date,
+  due_date date,
+  currency char(3) not null default 'XOF',
+  subtotal_minor bigint not null default 0,
+  tax_minor bigint not null default 0,
+  total_minor bigint not null default 0,
+  notes text,
+  created_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  archived_at timestamptz,
+  constraint sales_documents_contact_org_fk foreign key (contact_id, organization_id)
+    references public.business_contacts(id, organization_id) on delete restrict,
+  constraint sales_documents_number_unique unique (organization_id, document_number),
+  constraint sales_documents_type check (document_type in ('quote', 'invoice', 'proforma', 'credit_note', 'purchase_order', 'delivery_note')),
+  constraint sales_documents_status check (status in ('draft', 'sent', 'accepted', 'rejected', 'partially_paid', 'paid', 'overdue', 'void')),
+  constraint sales_documents_currency check (currency ~ '^[A-Z]{3}$'),
+  constraint sales_documents_amounts check (subtotal_minor >= 0 and tax_minor >= 0 and total_minor >= 0 and total_minor = subtotal_minor + tax_minor),
+  constraint sales_documents_dates check (due_date is null or due_date >= issue_date),
+  constraint sales_documents_notes check (notes is null or char_length(notes) <= 10000)
+);
+create index sales_documents_org_date_idx on public.sales_documents (organization_id, issue_date desc);
+create index sales_documents_contact_idx on public.sales_documents (organization_id, contact_id);
+
+create table public.sales_document_lines (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  sales_document_id uuid not null,
+  position integer not null,
+  description text not null,
+  quantity numeric(14,3) not null,
+  unit_price_minor bigint not null,
+  tax_rate numeric(6,3) not null default 0,
+  line_total_minor bigint not null,
+  created_at timestamptz not null default now(),
+  constraint sales_document_lines_document_org_fk foreign key (sales_document_id, organization_id)
+    references public.sales_documents(id, organization_id) on delete restrict,
+  constraint sales_document_lines_position unique (sales_document_id, position),
+  constraint sales_document_lines_position_positive check (position > 0),
+  constraint sales_document_lines_description check (char_length(trim(description)) between 1 and 500),
+  constraint sales_document_lines_quantity check (quantity > 0),
+  constraint sales_document_lines_price check (unit_price_minor >= 0 and line_total_minor >= 0),
+  constraint sales_document_lines_tax check (tax_rate between 0 and 100)
+);
+create index sales_document_lines_parent_idx on public.sales_document_lines (sales_document_id, position);
+
+create table public.sales_payments (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete restrict,
+  sales_document_id uuid not null,
+  amount_minor bigint not null,
+  currency char(3) not null,
+  payment_date date not null default current_date,
+  method text not null,
+  reference text,
+  notes text,
+  recorded_by uuid not null references auth.users(id) on delete restrict,
+  created_at timestamptz not null default now(),
+  constraint sales_payments_document_org_fk foreign key (sales_document_id, organization_id)
+    references public.sales_documents(id, organization_id) on delete restrict,
+  constraint sales_payments_amount check (amount_minor > 0),
+  constraint sales_payments_currency check (currency ~ '^[A-Z]{3}$'),
+  constraint sales_payments_method check (method in ('cash', 'bank_transfer', 'mobile_money', 'card', 'cheque', 'other')),
+  constraint sales_payments_reference check (reference is null or char_length(reference) <= 160),
+  constraint sales_payments_notes check (notes is null or char_length(notes) <= 2000)
+);
+create index sales_payments_document_idx on public.sales_payments (sales_document_id, payment_date desc);
+
+create trigger business_contacts_set_updated_at before update on public.business_contacts
+for each row execute function public.set_updated_at();
+create trigger sales_documents_set_updated_at before update on public.sales_documents
+for each row execute function public.set_updated_at();
+
+alter table public.business_contacts enable row level security;
+alter table public.sales_documents enable row level security;
+alter table public.sales_document_lines enable row level security;
+alter table public.sales_payments enable row level security;
+
+grant select, insert, update on public.business_contacts to authenticated;
+grant select, insert, update on public.sales_documents to authenticated;
+grant select, insert, update on public.sales_document_lines to authenticated;
+grant select, insert on public.sales_payments to authenticated;
+
+create policy business_contacts_select_members on public.business_contacts
+for select to authenticated using (public.is_org_member(organization_id));
+create policy business_contacts_insert_members on public.business_contacts
+for insert to authenticated with check (public.is_org_member(organization_id) and created_by = auth.uid());
+create policy business_contacts_update_managers on public.business_contacts
+for update to authenticated using (public.can_manage_org(organization_id))
+with check (public.can_manage_org(organization_id));
+
+create policy sales_documents_select_members on public.sales_documents
+for select to authenticated using (public.is_org_member(organization_id));
+create policy sales_documents_insert_members on public.sales_documents
+for insert to authenticated with check (public.is_org_member(organization_id) and created_by = auth.uid());
+create policy sales_documents_update_managers on public.sales_documents
+for update to authenticated using (public.can_manage_org(organization_id))
+with check (public.can_manage_org(organization_id));
+
+create policy sales_document_lines_select_members on public.sales_document_lines
+for select to authenticated using (public.is_org_member(organization_id));
+create policy sales_document_lines_insert_members on public.sales_document_lines
+for insert to authenticated with check (public.is_org_member(organization_id));
+create policy sales_document_lines_update_managers on public.sales_document_lines
+for update to authenticated using (public.can_manage_org(organization_id))
+with check (public.can_manage_org(organization_id));
+
+create policy sales_payments_select_members on public.sales_payments
+for select to authenticated using (public.is_org_member(organization_id));
+create policy sales_payments_insert_members on public.sales_payments
+for insert to authenticated with check (public.is_org_member(organization_id) and recorded_by = auth.uid());
+
+-- Payments are append-only for authenticated clients. No client DELETE policies are defined.
+-- Archive/void states preserve history; no client DELETE grants are provided.
