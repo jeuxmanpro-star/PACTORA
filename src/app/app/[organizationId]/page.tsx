@@ -69,7 +69,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .limit(10);
 
   return (
-    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit}><main className="workspace-content">
+    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit} canManageTeam={canViewAudit}><main className="workspace-content">
       <section className="workspace-intro">
         <p className="eyebrow">ORGANISATION / {organization.slug.toUpperCase()}</p>
         <h1>{organization.name}</h1>
