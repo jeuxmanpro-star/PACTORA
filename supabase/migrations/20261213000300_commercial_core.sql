@@ -90,8 +90,8 @@ create table public.sales_document_lines (
   constraint sales_document_lines_position unique (sales_document_id, position),
   constraint sales_document_lines_position_positive check (position > 0),
   constraint sales_document_lines_description check (char_length(trim(description)) between 1 and 500),
-  constraint sales_document_lines_quantity check (quantity > 0),
-  constraint sales_document_lines_price check (unit_price_minor >= 0 and line_subtotal_minor >= 0 and line_tax_minor >= 0 and line_total_minor = line_subtotal_minor + line_tax_minor),
+  constraint sales_document_lines_quantity check (quantity > 0 and quantity <= 1000000),
+  constraint sales_document_lines_price check (unit_price_minor between 0 and 9007199254740991 and line_subtotal_minor >= 0 and line_tax_minor >= 0 and line_total_minor = line_subtotal_minor + line_tax_minor),
   constraint sales_document_lines_tax check (tax_rate between 0 and 100)
 );
 create index sales_document_lines_parent_idx on public.sales_document_lines (sales_document_id, position);
