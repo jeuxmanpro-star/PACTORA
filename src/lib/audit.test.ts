@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { presentAuditEvent } from "./audit";
+
+describe("presentAuditEvent", () => {
+  it.each([
+    ["organization.created", "team", "Espace créé"],
+    ["document.version_uploaded", "documents", "Version documentaire ajoutée"],
+    ["document.archived", "documents", "Document archivé"],
+    ["contact.created", "commercial", "Contact créé"],
+    ["contact.archived", "commercial", "Contact archivé"],
+    ["contact.restored", "commercial", "Contact restauré"],
+    ["sales_document.created", "commercial", "Document commercial créé"],
+    ["sales_document.status_changed", "commercial", "Statut commercial modifié"],
+    ["payment.recorded", "commercial", "Paiement enregistré"],
+  ] as const)("maps %s to its stable presentation", (action, category, title) => {
+    const result = presentAuditEvent(action, "business_contact");
+    expect(result.category).toBe(category);
+    expect(result.title).toBe(title);
+    expect(result.description.length).toBeGreaterThan(0);
+  });
+
+  it("uses a neutral fallback for future event keys", () => {
+    expect(presentAuditEvent("future.event", "custom_entity")).toEqual({
+      title: "Activité enregistrée",
+      description: "Une opération concernant custom entity a été journalisée.",
+      category: "system",
+      tone: "neutral",
+    });
+  });
+
+  it("does not accept or expose event metadata", () => {
+    const result = presentAuditEvent("payment.recorded", "sales_payment");
+    expect(result).not.toHaveProperty("metadata");
+    expect(result).not.toHaveProperty("actor_user_id");
+  });
+});
