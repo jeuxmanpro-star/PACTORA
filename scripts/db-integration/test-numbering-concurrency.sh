@@ -40,19 +40,19 @@ wait "$second_pid"
 
 psql -v ON_ERROR_STOP=1 <<SQL
 select 1 / case when
-  (select count(*) = 3
+  (select count(*) = 4
    from public.sales_documents
    where organization_id = '$organization_id'
      and document_type = 'quote'
      and document_number like 'DEV-' || extract(year from current_date)::int || '-%')
   and
-  (select count(distinct document_number) = 3
+  (select count(distinct document_number) = 4
    from public.sales_documents
    where organization_id = '$organization_id'
      and document_type = 'quote'
      and document_number like 'DEV-' || extract(year from current_date)::int || '-%')
   and
-  (select last_issued = 3
+  (select last_issued = 4
    from public.sales_document_sequences
    where organization_id = '$organization_id'
      and document_type = 'quote'
