@@ -56,7 +56,8 @@ export function ContactManagementForms({ organizationId, contact }: { organizati
         {updateState.success && <p className="auth-success" role="status">{updateState.success}</p>}
         <GlassActionButton
           material="tinted"
-          className="bg-[#6848d8] text-white"
+          className="pactora-action-button relative bg-[#6848d8] text-white"
+          resetAfter={2200}
           pendingLabel="Enregistrement"
           successLabel="Modifications enregistrées"
           errorLabel="Réessayer"
@@ -72,7 +73,8 @@ export function ContactManagementForms({ organizationId, contact }: { organizati
         {archiveState.error && <p className="auth-error" role="alert">{archiveState.error}</p>}
         <GlassActionButton
           material="tinted"
-          className="bg-[#343943] text-white"
+          className="pactora-action-button relative bg-[#343943] text-white"
+          resetAfter={2200}
           pendingLabel="Archivage"
           successLabel="Contact archivé"
           errorLabel="Réessayer"
