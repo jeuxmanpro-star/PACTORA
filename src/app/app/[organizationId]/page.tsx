@@ -27,7 +27,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const canManageOperations = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
 
   const { data: organization, error: organizationError } = await supabase
-    .from("organizations").select("id, name, slug").eq("id", organizationId).maybeSingle();
+    .from("organizations").select("id, name, slug, currency_code, timezone, locale").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
   const { data: contacts, error: contactsError } = await supabase
@@ -36,6 +36,9 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .eq("organization_id", organizationId)
     .is("archived_at", null)
     .order("display_name", { ascending: true });
+
+  const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
 
   const activityStart = new Date();
   activityStart.setMonth(activityStart.getMonth() - 5, 1);
@@ -53,7 +56,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         .lt("created_at", nextMonthStart.toISOString());
       return {
         key,
-        label: monthStart.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
+        label: monthStart.toLocaleDateString(organization.locale, { month: "short" }).replace(".", ""),
         count: count ?? 0,
         error,
       };
@@ -90,7 +93,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       </section>
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
-        {canEditOperations ? <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} contacts={contacts ?? []} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
+        {canEditOperations ? <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} contacts={contacts ?? []} currencyCode={organization.currency_code} today={today} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
       <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
         <div className="workspace-section-heading">
