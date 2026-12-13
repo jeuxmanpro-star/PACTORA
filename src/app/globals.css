@@ -475,3 +475,43 @@ html[data-theme="dark"] .pactora-pulse-chart { background: linear-gradient(145de
 @media (max-width: 520px) {
  .pactora-pulse-chart { padding: 13px 10px 10px; }.pulse-chart-summary { font-size: 8px; }.pulse-chart-months { gap: 3px; }
 }
+
+
+/* PACTORA Activity Signature — a data-first, quiet editorial chart */
+.pactora-pulse-section { overflow: hidden; }
+.pactora-pulse-section .workspace-section-heading { align-items: flex-end; }
+.pulse-total { display: grid; justify-items: end; gap: 3px; }
+.pulse-total strong { color: var(--workspace-ink); font-family: Manrope,sans-serif; font-size: 28px; font-weight: 650; letter-spacing: -.06em; line-height: 1; font-variant-numeric: tabular-nums; }
+.pulse-total span { color: var(--workspace-muted); font-size: 9px; }
+.pactora-pulse-chart { --pulse-line: #788d7d; margin-top: 4px; padding: 17px 18px 13px; border: 1px solid var(--workspace-line); border-radius: 11px; background: linear-gradient(145deg,rgba(120,141,125,.055),rgba(255,255,255,.18) 62%); }
+.pulse-chart-summary,.pulse-chart-footnote { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--workspace-muted); font-size: 9px; }
+.pulse-chart-summary > span:first-child { display: inline-flex; align-items: center; gap: 8px; color: var(--workspace-ink); font-weight: 650; }
+.pulse-live-mark { width: 7px; height: 7px; border-radius: 50%; background: var(--pulse-line); box-shadow: 0 0 0 3px rgba(120,141,125,.13); }
+.pulse-chart-canvas { position: relative; margin-top: 13px; padding-left: 28px; }
+.pulse-y-axis { position: absolute; inset: 9px auto 19px 0; display: flex; flex-direction: column; justify-content: space-between; color: var(--workspace-muted); font-size: 8px; font-variant-numeric: tabular-nums; }
+.pulse-chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pulse-chart-gridline { fill: none; stroke: var(--workspace-line); stroke-width: 1; stroke-dasharray: 3 6; }
+.pulse-chart-area { fill: url(#pactora-pulse-fill); }
+.pulse-chart-line { fill: none; stroke: var(--pulse-line); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.pulse-chart-point-halo { fill: var(--workspace-panel); stroke: var(--pulse-line); stroke-width: 1.5; opacity: .55; }
+.pulse-chart-point { fill: var(--pulse-line); stroke: var(--workspace-panel); stroke-width: 1.5; }
+.pulse-chart-months { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 0; margin: -1px 0 15px 28px; }
+.pulse-chart-months > div { display: grid; justify-items: center; gap: 5px; }
+.pulse-chart-months strong { color: var(--workspace-ink); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pulse-chart-months span { color: var(--workspace-muted); font-size: 8px; text-transform: capitalize; }
+.pulse-chart-footnote { padding-top: 11px; border-top: 1px solid var(--workspace-line); font-size: 7px; letter-spacing: .07em; }
+.pulse-chart-footnote span:first-child { color: var(--pulse-line); font-weight: 750; }
+.pulse-chart-empty { display: grid; justify-items: center; gap: 9px; min-height: 170px; align-content: center; text-align: center; }
+.pulse-empty-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--workspace-line); border-radius: 12px; background: rgba(120,141,125,.09); color: var(--pulse-line); font-size: 20px; }
+.pulse-chart-empty strong { color: var(--workspace-ink); font-size: 12px; }
+.pulse-chart-empty p { max-width: 390px; margin: 0; color: var(--workspace-muted); font-size: 10px; line-height: 1.6; }
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="dark"] .pactora-pulse-chart { --pulse-line: #a0b59f; background: linear-gradient(145deg,rgba(160,181,159,.08),rgba(255,255,255,.012) 65%); }
+@media (max-width: 520px) {
+  .pactora-pulse-section .workspace-section-heading { align-items: flex-start; }
+  .pulse-total { justify-items: start; }
+  .pactora-pulse-chart { padding: 13px 10px 11px; }
+  .pulse-chart-summary { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .pulse-chart-canvas { padding-left: 23px; }
+  .pulse-chart-months { margin-left: 23px; }
+}
