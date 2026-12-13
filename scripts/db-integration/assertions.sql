@@ -26,7 +26,7 @@ select public.accept_org_invitation(encode(public.digest('integration-test-invit
 select public.create_organization('Second Test Org', 'second-test-org') as org_b \gset
 
 -- A viewer cannot change organization settings or create documents.
-do $$
+do $test$
 begin
   begin
     perform public.update_organization_settings(
@@ -46,7 +46,7 @@ begin
     null;
   end;
 end;
-$$;
+$test$;
 
 -- The outsider cannot read the first or second organization through RLS.
 reset role;
@@ -115,7 +115,7 @@ where bucket_id = 'pactora-private-documents'
   and name = :'org_a' || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf';
 
 -- The client cannot write to the append-only audit log directly.
-do $$
+do $test$
 begin
   begin
     insert into public.audit_logs (organization_id, action, entity_type)
@@ -125,7 +125,7 @@ begin
     null;
   end;
 end;
-$$;
+$test$;
 
 
 -- Commercial ledger: database-derived totals, invoice-only payments and immutable aggregates.
@@ -161,7 +161,7 @@ select public.create_sales_document_with_lines(
   current_date,
   current_date + 14,
   null,
-  '[{"description":"Service A","quantity":2.5,"unit_price_minor":10000,"tax_rate":20}]'::jsonb
+  '[{"description":"Service A","quantity":2.5,"unit_price_minor":10000,"tax_rate":20,"line_subtotal_minor":999999,"line_total_minor":999999}]'::jsonb
 ) as quote_id \gset
 
 select 1 / case when count(*) = 1
@@ -174,7 +174,7 @@ from public.sales_documents
 where id = :'quote_id';
 
 -- A failed line insert must roll back the document header and audit event atomically.
-do $
+do $test$
 begin
   begin
     perform public.create_sales_document_with_lines(
@@ -193,7 +193,7 @@ begin
     null;
   end;
 end;
-$;
+$test$;
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.sales_documents where document_number = 'QUOTE-INTEGRATION-ROLLBACK';
 
@@ -223,7 +223,7 @@ select 1 / case when count(*) = 1 and min(status) = 'partially_paid' then 1 else
 from public.sales_documents where id = :'invoice_id';
 
 -- Reject an amount one minor unit above the outstanding balance before posting the valid remainder.
-do $
+do $test$
 begin
   begin
     insert into public.sales_payments (
@@ -238,7 +238,7 @@ begin
     null;
   end;
 end;
-$;
+$test$;
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.sales_payments where sales_document_id = :'invoice_id';
 
@@ -253,7 +253,7 @@ select 1 / case when count(*) = 1 and min(status) = 'paid' then 1 else 0 end
 from public.sales_documents where id = :'invoice_id';
 
 -- A paid invoice cannot move backwards to a draft/sent state.
-do $
+do $test$
 begin
   begin
     update public.sales_documents set status = 'sent'
@@ -263,10 +263,10 @@ begin
     null;
   end;
 end;
-$;
+$test$;
 
 -- A quote cannot receive a payment even when the actor is a manager.
-do $
+do $test$
 begin
   begin
     insert into public.sales_payments (
@@ -281,10 +281,10 @@ begin
     null;
   end;
 end;
-$;
+$test$;
 
 -- A manager cannot alter database-calculated aggregate totals directly.
-do $
+do $test$
 begin
   begin
     update public.sales_documents set total_minor = 1
@@ -294,7 +294,7 @@ begin
     null;
   end;
 end;
-$;
+$test$;
 
 select 1 / case when count(*) = 8 then 1 else 0 end
 from public.audit_logs
