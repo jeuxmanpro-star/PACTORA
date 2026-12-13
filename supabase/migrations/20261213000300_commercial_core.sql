@@ -226,6 +226,31 @@ create trigger sales_documents_validate_status
 before update of status on public.sales_documents
 for each row execute function public.validate_sales_document_status_transition();
 
+create or replace function public.audit_sales_document_status_change()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if new.status is distinct from old.status then
+    insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+    values (
+      new.organization_id,
+      auth.uid(),
+      'sales_document.status_changed',
+      'sales_document',
+      new.id,
+      jsonb_build_object('from', old.status, 'to', new.status)
+    );
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.audit_sales_document_status_change() from public;
+create trigger sales_documents_audit_status_change
+after update of status on public.sales_documents
+for each row execute function public.audit_sales_document_status_change();
+
+
 -- Serialize payment posting per document and prevent cumulative overpayment.
 create or replace function public.validate_sales_payment_insert()
 returns trigger language plpgsql security definer
