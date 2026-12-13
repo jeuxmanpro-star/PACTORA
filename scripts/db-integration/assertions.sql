@@ -200,6 +200,17 @@ end;
 $test$;
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.sales_documents where document_number like 'DEV-' || extract(year from current_date)::int || '-%';
+do $test$
+begin
+  begin
+    perform count(*) from public.sales_document_sequences;
+    raise exception 'Authenticated user unexpectedly read private numbering counters';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
 reset role;
 select 1 / case when count(*) = 1 and min(last_issued) = 1 then 1 else 0 end
 from public.sales_document_sequences
