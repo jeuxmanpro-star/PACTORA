@@ -30,6 +30,8 @@
     "eslint": "^9.39.1",
     "eslint-config-next": "^15.5.7",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.15"
+    "vitest": "^4.0.15",
+    "tailwindcss": "^4.1.17",
+    "@tailwindcss/postcss": "^4.1.17"
   }
 }
