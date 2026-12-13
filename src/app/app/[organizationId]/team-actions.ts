@@ -2,18 +2,14 @@
 
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { normalizeInvitationEmail, teamInvitationRevokeSchema, teamInvitationSchema, teamMemberUpdateSchema } from "@/lib/team";
 
 export interface TeamActionState {
   error?: string;
   success?: string;
   invitationUrl?: string;
 }
-
-const organizationIdSchema = z.string().uuid();
-const emailSchema = z.string().trim().email().max(254);
-const roleSchema = z.enum(["manager", "member", "viewer"]);
 
 function invitationBaseUrl(): string | null {
   const configured = process.env.NEXT_PUBLIC_APP_URL;
@@ -31,12 +27,12 @@ export async function createOrganizationInvitationAction(
   _previous: TeamActionState,
   formData: FormData,
 ): Promise<TeamActionState> {
-  const organizationId = organizationIdSchema.safeParse(formData.get("organizationId"));
-  const email = emailSchema.safeParse(formData.get("email"));
-  const role = roleSchema.safeParse(formData.get("role"));
-  if (!organizationId.success || !email.success || !role.success) {
-    return { error: "Vérifiez l’organisation, l’adresse e-mail et le rôle choisi." };
-  }
+  const parsed = teamInvitationSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    email: formData.get("email"),
+    role: formData.get("role"),
+  });
+  if (!parsed.success) return { error: "Vérifiez l’organisation, l’adresse e-mail et le rôle choisi." };
   const baseUrl = invitationBaseUrl();
   if (!baseUrl) return { error: "Configurez NEXT_PUBLIC_APP_URL en HTTPS avant de générer des invitations." };
 
@@ -52,9 +48,9 @@ export async function createOrganizationInvitationAction(
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const { data, error } = await supabase.rpc("create_org_invitation", {
-    target_organization_id: organizationId.data,
-    target_email: email.data.toLowerCase(),
-    target_role: role.data,
+    target_organization_id: parsed.data.organizationId,
+    target_email: normalizeInvitationEmail(parsed.data.email),
+    target_role: parsed.data.role,
     target_token_hash: tokenHash,
   });
   if (error) {
@@ -66,7 +62,7 @@ export async function createOrganizationInvitationAction(
 
   const invitationUrl = new URL("/invite/accept", baseUrl);
   invitationUrl.searchParams.set("token", token);
-  revalidatePath(`/app/${organizationId.data}/team`);
+  revalidatePath(`/app/${parsed.data.organizationId}/team`);
   return {
     success: "Invitation créée. Transmettez ce lien à la personne concernée ; il expire dans 7 jours.",
     invitationUrl: invitationUrl.toString(),
@@ -77,29 +73,29 @@ export async function updateOrganizationMemberAction(
   _previous: TeamActionState,
   formData: FormData,
 ): Promise<TeamActionState> {
-  const organizationId = organizationIdSchema.safeParse(formData.get("organizationId"));
-  const userId = z.string().uuid().safeParse(formData.get("userId"));
-  const role = roleSchema.safeParse(formData.get("role"));
-  const status = z.enum(["active", "suspended"]).safeParse(formData.get("status"));
-  if (!organizationId.success || !userId.success || !role.success || !status.success) {
-    return { error: "Les paramètres de membre sont invalides." };
-  }
+  const parsed = teamMemberUpdateSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    userId: formData.get("userId"),
+    role: formData.get("role"),
+    status: formData.get("status"),
+  });
+  if (!parsed.success) return { error: "Les paramètres de membre sont invalides." };
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Reconnectez-vous pour modifier les accès." };
   const { error } = await supabase.rpc("update_org_member", {
-    target_organization_id: organizationId.data,
-    target_user_id: userId.data,
-    next_role: role.data,
-    next_status: status.data,
+    target_organization_id: parsed.data.organizationId,
+    target_user_id: parsed.data.userId,
+    next_role: parsed.data.role,
+    next_status: parsed.data.status,
   });
   if (error) {
     if (error.code === "42501") return { error: "Action refusée : vous ne pouvez pas modifier votre propre accès ni les rôles propriétaire/administrateur." };
     if (error.code === "P0002") return { error: "Ce membre n’existe plus dans cet espace." };
     return { error: "La modification des accès a échoué." };
   }
-  revalidatePath(`/app/${organizationId.data}/team`);
-  revalidatePath(`/app/${organizationId.data}`);
+  revalidatePath(`/app/${parsed.data.organizationId}/team`);
+  revalidatePath(`/app/${parsed.data.organizationId}`);
   return { success: "Les accès du membre ont été mis à jour." };
 }
 
@@ -107,13 +103,15 @@ export async function revokeOrganizationInvitationAction(
   _previous: TeamActionState,
   formData: FormData,
 ): Promise<TeamActionState> {
-  const organizationId = organizationIdSchema.safeParse(formData.get("organizationId"));
-  const invitationId = z.string().uuid().safeParse(formData.get("invitationId"));
-  if (!organizationId.success || !invitationId.success) return { error: "Invitation invalide." };
+  const parsed = teamInvitationRevokeSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    invitationId: formData.get("invitationId"),
+  });
+  if (!parsed.success) return { error: "Invitation invalide." };
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Reconnectez-vous pour révoquer cette invitation." };
-  const { error } = await supabase.rpc("revoke_org_invitation", { target_invitation_id: invitationId.data });
+  const { error } = await supabase.rpc("revoke_org_invitation", { target_invitation_id: parsed.data.invitationId });
   if (error) return { error: "Impossible de révoquer cette invitation. Elle a peut-être déjà été utilisée." };
   revalidatePath(`/app/${organizationId.data}/team`);
   return { success: "Invitation révoquée." };
