@@ -204,8 +204,8 @@ begin
     end if;
   end if;
 
-  if new.status in ('partially_paid', 'paid') and new.document_type <> 'invoice' then
-    raise exception 'Only invoices can be marked as paid' using errcode = '23514';
+  if new.status in ('partially_paid', 'paid', 'overdue') and new.document_type <> 'invoice' then
+    raise exception 'Only invoices can enter payment-related statuses' using errcode = '23514';
   end if;
 
   if new.status in ('partially_paid', 'paid', 'overdue') then
