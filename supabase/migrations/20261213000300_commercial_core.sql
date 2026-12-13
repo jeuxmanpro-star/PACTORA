@@ -226,7 +226,7 @@ for update to authenticated using (
   public.can_manage_org(organization_id)
   and exists (
     select 1 from public.sales_documents d
-    where d.id = sales_document_id and d.organization_id = organization_id and d.status = 'draft'
+    where d.id = sales_document_id and d.organization_id = sales_document_lines.organization_id and d.status = 'draft'
   )
 )
 with check (public.can_manage_org(organization_id));
