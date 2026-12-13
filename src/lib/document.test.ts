@@ -75,7 +75,7 @@ describe("document file signatures", () => {
     expect(hasExpectedDocumentSignature("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff]))).toBe(true);
   });
   it("recognizes the expected Office package markers", () => {
-    const docx = new TextEncoder().encode("PK\\u0003\\u0004[Content_Types].xml word/document.xml");
+    const docx = new TextEncoder().encode("PK\u0003\u0004[Content_Types].xml word/document.xml");
     expect(hasExpectedDocumentSignature("application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx)).toBe(true);
     expect(hasExpectedDocumentSignature("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx)).toBe(false);
   });
