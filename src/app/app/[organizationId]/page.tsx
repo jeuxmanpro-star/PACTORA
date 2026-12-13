@@ -35,14 +35,12 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       const monthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
       const nextMonthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index + 1, 1);
       const key = `${monthStart.getFullYear()}-${String(monthStart.getMonth() + 1).padStart(2, "0")}`;
-      const [{ count, error }] = await Promise.all([
-        supabase
-          .from("sales_documents")
-          .select("id", { count: "exact", head: true })
-          .eq("organization_id", organizationId)
-          .gte("created_at", monthStart.toISOString())
-          .lt("created_at", nextMonthStart.toISOString()),
-      ]);
+      const { count, error } = await supabase
+        .from("sales_documents")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId)
+        .gte("created_at", monthStart.toISOString())
+        .lt("created_at", nextMonthStart.toISOString());
       return {
         key,
         label: monthStart.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""),
