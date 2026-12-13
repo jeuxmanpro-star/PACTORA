@@ -87,7 +87,7 @@ insert into public.sales_refunds (
   organization_id, sales_document_id, amount_minor, currency,
   refund_date, method, recorded_by
 ) values (
-  '$organization_id', '$invoice_id', 11000, 'XOF',
+  '$organization_id', '$invoice_id', 14000, 'XOF',
   current_date, 'mobile_money', auth.uid()
 );
 SQL
@@ -119,7 +119,7 @@ fi
 
 psql -v ON_ERROR_STOP=1 <<SQL
 select 1 / case when
-  (select count(*) = 2 and sum(amount_minor) = 15000
+  (select count(*) = 2 and sum(amount_minor) = 18000
    from public.sales_refunds where sales_document_id = '$invoice_id')
 then 1 else 0 end;
 SQL
