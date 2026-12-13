@@ -23,6 +23,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .eq("user_id", authData.user.id)
     .maybeSingle();
   const canViewAudit = membership?.status === "active" && ["owner", "admin"].includes(membership.role);
+  const canEditOperations = membership?.status === "active" && membership.role !== "viewer";
+  const canManageOperations = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
 
   const { data: organization, error: organizationError } = await supabase
     .from("organizations").select("id, name, slug").eq("id", organizationId).maybeSingle();
@@ -81,14 +83,14 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           <article className="contact-card contact-card-managed" key={contact.id}>
             <span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span>
             <div className="contact-card-summary"><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p><small>{contact.email || contact.phone || "Aucune coordonnée"}</small></div>
-            <ContactManagementForms organizationId={organizationId} contact={contact} />
+            {canManageOperations && <ContactManagementForms organizationId={organizationId} contact={contact} />}
           </article>
         ))}</div>}
-        <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div>
+        {canEditOperations ? <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation des contacts, mais pas leur création ou leur modification.</p>}
       </section>
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
-        <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} contacts={contacts ?? []} /></div>
+        {canEditOperations ? <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} contacts={contacts ?? []} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
       <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
         <div className="workspace-section-heading">
