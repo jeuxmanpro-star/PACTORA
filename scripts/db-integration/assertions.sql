@@ -200,6 +200,9 @@ end;
 $test$;
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.sales_documents where document_number like 'DEV-' || extract(year from current_date)::int || '-%';
+select 1 / case when count(*) = 1 and min(last_issued) = 1 then 1 else 0 end
+from public.sales_document_sequences
+where document_type = 'quote' and document_year = extract(year from current_date)::int;
 
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
@@ -250,7 +253,8 @@ begin
       organization_id, sales_document_id, amount_minor, currency, method, recorded_by
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'invoice_id', 20001, 'XOF', 'cash', auth.uid()
+      (select id from public.sales_documents where document_type = 'invoice' and issue_date = current_date),
+      20001, 'XOF', 'cash', auth.uid()
     );
     raise exception 'Overpayment unexpectedly succeeded';
   exception when check_violation then
@@ -305,7 +309,8 @@ $test$;
 do $test$
 begin
   begin
-    update public.sales_documents set total_minor = 1 where id = :'invoice_id';
+    update public.sales_documents set total_minor = 1
+    where document_type = 'invoice' and issue_date = current_date;
     raise exception 'Direct aggregate total update unexpectedly succeeded';
   exception when insufficient_privilege then
     null;
