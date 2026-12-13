@@ -186,7 +186,8 @@ alter table public.sales_documents enable row level security;
 alter table public.sales_document_lines enable row level security;
 alter table public.sales_payments enable row level security;
 
-grant select, insert, update on public.business_contacts to authenticated;
+grant select, insert on public.business_contacts to authenticated;
+grant update (kind, display_name, email, phone, tax_identifier, address, notes, archived_at) on public.business_contacts to authenticated;
 grant select on public.sales_documents to authenticated;
 grant insert (organization_id, contact_id, document_number, document_type, status, issue_date, due_date, currency, notes, created_by) on public.sales_documents to authenticated;
 grant update (contact_id, status, issue_date, due_date, notes, archived_at) on public.sales_documents to authenticated;
