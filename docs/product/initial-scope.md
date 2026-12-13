@@ -17,7 +17,7 @@ A single workspace should connect the records an organization creates to the wor
 | Domain | Core capability | Initial priority |
 | --- | --- | --- |
 | Identity & workspace | Accounts, organizations, memberships, roles | P0 |
-| Documents | Metadata, private files, versions, templates | P0 |
+| Documents | Metadata, private files, immutable versions, templates | P0 |
 | Commercial | Customers, quotes, invoices, payment records | P1 |
 | Agreements | Contracts, obligations, deadlines, evidence | P1 |
 | Signatures | Signer journeys, consent, evidence, provider adapters | P2 |
