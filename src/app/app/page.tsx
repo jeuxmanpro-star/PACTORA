@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { WorkspaceShell } from "./workspace-shell"
 import { redirect } from "next/navigation";
-import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateWorkspaceForm } from "./create-workspace-form";
 
