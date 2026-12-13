@@ -383,6 +383,52 @@ $$;
 revoke all on function public.create_sales_document_with_lines(uuid, uuid, text, text, varchar, date, date, text, jsonb) from public;
 grant execute on function public.create_sales_document_with_lines(uuid, uuid, text, text, varchar, date, date, text, jsonb) to authenticated;
 
+create or replace function public.audit_business_contact_change()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    new.organization_id,
+    auth.uid(),
+    case when tg_op = 'INSERT' then 'contact.created' else 'contact.updated' end,
+    'business_contact',
+    new.id,
+    jsonb_build_object('kind', new.kind, 'display_name', new.display_name)
+  );
+  return new;
+end;
+$;
+
+create or replace function public.audit_sales_payment_insert()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    new.organization_id,
+    auth.uid(),
+    'payment.recorded',
+    'sales_payment',
+    new.id,
+    jsonb_build_object('sales_document_id', new.sales_document_id, 'amount_minor', new.amount_minor, 'currency', new.currency, 'method', new.method)
+  );
+  return new;
+end;
+$;
+
+revoke all on function public.audit_business_contact_change() from public;
+revoke all on function public.audit_sales_payment_insert() from public;
+
+create trigger business_contacts_audit_change
+after insert or update on public.business_contacts
+for each row execute function public.audit_business_contact_change();
+create trigger sales_payments_audit_insert
+after insert on public.sales_payments
+for each row execute function public.audit_sales_payment_insert();
+
 create trigger business_contacts_set_updated_at before update on public.business_contacts
 for each row execute function public.set_updated_at();
 create trigger sales_documents_set_updated_at before update on public.sales_documents
