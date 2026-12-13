@@ -39,7 +39,7 @@ export function CreateSalesDocumentForm({ organizationId, contacts }: { organiza
           <div className="sales-line" key={index}>
             <label className="line-description">Désignation<input value={line.description} onChange={(event) => updateLine(index, "description", event.target.value)} placeholder="Prestation, produit…" required maxLength={500} /></label>
             <label>Quantité<input type="number" min="0.001" step="0.001" value={line.quantity} onChange={(event) => updateLine(index, "quantity", event.target.value)} required /></label>
-            <label>Prix unitaire (FCFA)<input type="number" min="0" step="1" value={line.unitPrice} onChange={(event) => updateLine(index, "unitPrice", event.target.value)} required /></label>
+            <label>Prix unitaire (unité mineure)<input type="number" min="0" step="1" value={line.unitPrice} onChange={(event) => updateLine(index, "unitPrice", event.target.value)} required /></label>
             <label>Taxe %<input type="number" min="0" max="100" step="0.001" value={line.taxRate} onChange={(event) => updateLine(index, "taxRate", event.target.value)} required /></label>
             {lines.length > 1 && <button type="button" className="remove-line-button" aria-label={`Supprimer la ligne ${index + 1}`} onClick={() => setLines((current) => current.filter((_, lineIndex) => lineIndex !== index))}>×</button>}
           </div>
