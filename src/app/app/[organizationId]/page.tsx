@@ -4,6 +4,7 @@ import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSalesDocumentForm } from "./create-document-form";
 import { CreateContactForm } from "./create-contact-form";
+import { formatMinorAmount } from "@/lib/money";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -55,10 +56,10 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div><span>{documents?.length ?? 0} affiché(s)</span></div>
         {documentsError ? <p className="auth-error">Impossible de charger les documents. Vérifiez que la migration commerciale est appliquée.</p> : documents && documents.length ? (
           <div className="sales-document-list">{documents.map((document) => (
-            <article className="sales-document-card" key={document.id}>
+            <Link className="sales-document-card" key={document.id} href={`/app/${organizationId}/documents/${document.id}`}>
               <div><h3>{document.document_number}</h3><p>{document.document_type.replaceAll("_", " ")} · {document.issue_date}</p></div>
               <span className={`document-status status-${document.status}`}>{document.status}</span>
-              <strong>{new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(document.total_minor)} {document.currency}</strong>
+              <strong>{formatMinorAmount(BigInt(String(document.total_minor)), document.currency)}</strong>
             </article>
           ))}</div>
         ) : <div className="workspace-empty"><h3>Aucun document pour le moment.</h3><p>Créez votre premier devis ou votre première facture avec le formulaire ci-dessus.</p></div>}
