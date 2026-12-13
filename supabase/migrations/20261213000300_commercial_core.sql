@@ -204,6 +204,10 @@ begin
     end if;
   end if;
 
+  if new.status in ('partially_paid', 'paid') and new.document_type <> 'invoice' then
+    raise exception 'Only invoices can be marked as paid' using errcode = '23514';
+  end if;
+
   if new.status in ('partially_paid', 'paid', 'overdue') then
     select coalesce(sum(p.amount_minor), 0)::bigint into paid_amount
     from public.sales_payments p where p.sales_document_id = new.id;
@@ -259,10 +263,11 @@ as $$
 declare
   document_total bigint;
   document_status text;
+  document_type text;
   already_paid numeric;
 begin
-  select d.total_minor, d.status
-    into document_total, document_status
+  select d.total_minor, d.status, d.document_type
+    into document_total, document_status, document_type
   from public.sales_documents d
   where d.id = new.sales_document_id
     and d.organization_id = new.organization_id
@@ -270,6 +275,9 @@ begin
 
   if not found then
     raise exception 'Sales document not found' using errcode = '23503';
+  end if;
+  if document_type <> 'invoice' then
+    raise exception 'Only invoices accept payment entries' using errcode = '23514';
   end if;
   if document_status not in ('sent', 'accepted', 'partially_paid', 'overdue') then
     raise exception 'Payments are not allowed for this document status' using errcode = '23514';
@@ -499,6 +507,7 @@ for insert to authenticated with check (
     select 1 from public.sales_documents d
     where d.id = sales_document_id
       and d.organization_id = sales_payments.organization_id
+      and d.document_type = 'invoice'
       and d.status in ('sent', 'accepted', 'partially_paid', 'overdue')
   )
 );
