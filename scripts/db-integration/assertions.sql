@@ -309,7 +309,7 @@ begin
       organization_id, sales_document_id, amount_minor, currency, method, recorded_by
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.sales_documents where document_type = 'quote' and issue_date = current_date),
+      (select id from public.sales_documents where document_type = 'quote' and status = 'accepted' and issue_date = current_date),
       1, 'XOF', 'cash', auth.uid()
     );
     raise exception 'Quote payment unexpectedly succeeded';
@@ -390,7 +390,7 @@ do $test$
 begin
   begin
     update public.sales_documents set status = 'void'
-    where document_type = 'quote' and issue_date = current_date;
+    where document_type = 'quote' and status = 'accepted' and issue_date = current_date;
     raise exception 'Converted quote status unexpectedly changed';
   exception when check_violation then
     null;
