@@ -17,7 +17,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select public.create_sales_document_with_lines(
-  '\${organization_id}',
+  '$organization_id',
   null,
   'AUTO',
   'quote',
@@ -42,26 +42,26 @@ psql -v ON_ERROR_STOP=1 <<SQL
 select 1 / case when
   (select count(*) = 3
    from public.sales_documents
-   where organization_id = '\${organization_id}'
+   where organization_id = '$organization_id'
      and document_type = 'quote'
      and document_number like 'DEV-' || extract(year from current_date)::int || '-%')
   and
   (select count(distinct document_number) = 3
    from public.sales_documents
-   where organization_id = '\${organization_id}'
+   where organization_id = '$organization_id'
      and document_type = 'quote'
      and document_number like 'DEV-' || extract(year from current_date)::int || '-%')
   and
   (select last_issued = 3
    from public.sales_document_sequences
-   where organization_id = '\${organization_id}'
+   where organization_id = '$organization_id'
      and document_type = 'quote'
      and document_year = extract(year from current_date)::int)
 then 1 else 0 end;
 
 select document_number
 from public.sales_documents
-where organization_id = '\${organization_id}'
+where organization_id = '$organization_id'
   and document_type = 'quote'
   and document_number like 'DEV-' || extract(year from current_date)::int || '-%'
 order by document_number;
