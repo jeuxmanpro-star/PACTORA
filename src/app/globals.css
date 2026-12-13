@@ -566,7 +566,7 @@ html[data-theme="dark"] .pactora-pulse-chart { --pulse-line: #a0b59f; background
   background: linear-gradient(145deg, rgba(104,72,216,.035), rgba(40,104,216,.025) 62%, transparent);
 }
 .pulse-chart-line { stroke: url(#pactora-pulse-stroke); }
-.pulse-chart-live-mark { background: var(--pulse-start); }
+.pulse-live-mark { background: var(--pulse-start); }
 html[data-theme="dark"] .workspace-frame {
   --workspace-bg: #17191d;
   --workspace-panel: #20232a;
