@@ -72,3 +72,18 @@ The browser cannot insert, update or delete invitation records directly. Members
 - The SQL migration has passed the repository's static migration guard and CI build checks, but has not been applied to a live Supabase project or exercised against PostgreSQL in this work session.
 - Required integration matrix: owner/admin/manager/member/viewer; correct and incorrect invite email; expired/revoked/replayed token; suspended member; cross-tenant organization ID; concurrent acceptance; admin self-change; protected owner/admin roles; profile visibility across unrelated organizations.
 - Verify the configured Supabase redirect allow-list and `NEXT_PUBLIC_APP_URL` for each deployment environment.
+
+## Organization settings and regional preferences
+
+Active owners and administrators can configure the organization at `/app/[organizationId]/settings`:
+- Display name and optional legal name.
+- Professional contact email and phone.
+- Business address, city, region and postal code.
+- ISO country and currency codes.
+- IANA time zone and locale preference.
+
+The browser submits settings through `update_organization_settings`; it does not receive direct table-update privileges for these fields. The SECURITY DEFINER RPC verifies an authenticated active owner/admin, validates the supplied object and time zone against PostgreSQL's time-zone catalog, locks the organization row, and writes an audit event containing only the names of fields that actually changed (not their values).
+
+The organization currency is preselected when creating a new commercial document. The configured time zone determines the default issue date, and the locale preference controls month labels in the activity chart. The broader workspace interface is still French; a complete interface translation system is a separate release task.
+
+The settings migration has passed the static migration contract check and repository CI when reported, but has not been applied to a live Supabase database or integration-tested against PostgreSQL. Validate administrator/member access, malformed settings, valid/invalid time zones, unchanged submissions, and audit immutability before production.
