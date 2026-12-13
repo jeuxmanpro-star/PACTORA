@@ -142,6 +142,52 @@ with check (
   and storage_path = organization_id::text || '/' || document_id::text || '/' || id::text || '/' || split_part(storage_path, '/', 4)
  );
 
+create or replace function public.audit_document_version_insert()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    new.organization_id,
+    auth.uid(),
+    'document.version_uploaded',
+    'document',
+    new.document_id,
+    jsonb_build_object('version_id', new.id, 'version_number', new.version_number, 'mime_type', new.mime_type, 'byte_size', new.byte_size)
+  );
+  return new;
+end;
+$;
+
+create or replace function public.audit_document_update()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    new.organization_id,
+    auth.uid(),
+    case when new.status = 'archived' and old.status <> 'archived' then 'document.archived' else 'document.updated' end,
+    'document',
+    new.id,
+    jsonb_build_object('status', new.status, 'title', new.title, 'document_type', new.document_type)
+  );
+  return new;
+end;
+$;
+
+revoke all on function public.audit_document_version_insert() from public;
+revoke all on function public.audit_document_update() from public;
+
+create trigger document_versions_audit_insert
+after insert on public.document_versions
+for each row execute function public.audit_document_version_insert();
+create trigger documents_audit_update
+after update on public.documents
+for each row execute function public.audit_document_update();
+
 -- Create the bucket as private. File-size and MIME restrictions are enforced here
 -- as an additional boundary; the application must validate them before upload too.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
