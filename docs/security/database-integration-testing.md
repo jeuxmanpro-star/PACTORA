@@ -34,3 +34,17 @@ The test applies all migrations and checks:
 ## Limits
 
 This fixture validates PostgreSQL migration syntax, database constraints, function behavior and the RLS policies exercised by the assertions. It does not reproduce Supabase's full production role grants, JWT verification, PostgREST request lifecycle, Storage API upload/download behavior, concurrency/load characteristics or network controls. Live Supabase staging validation remains mandatory before production deployment.
+
+## Commercial and payment ledger assertions
+
+The integration suite also creates a customer, quote and invoice through the atomic RPC and verifies:
+- Database-derived line and document totals, even when the submitted JSON includes forged line-total fields.
+- Rollback of the document header when a line violates a database constraint.
+- Invoice-only payment eligibility and rejection of quote payments.
+- Correct partial-payment and paid status transitions.
+- Rejection of an amount one minor unit above the outstanding balance.
+- Rejection of backwards status transitions after settlement.
+- Denial of direct client updates to calculated aggregate totals.
+- Audit events for document creation, status changes and payment entries.
+
+The test exercises sequential payment posting. It does not constitute a concurrent two-session race test; the row-locking strategy still requires a dedicated concurrency test before relying on it under production load.
