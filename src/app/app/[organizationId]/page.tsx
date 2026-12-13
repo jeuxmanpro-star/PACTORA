@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PactoraMark } from "@/app/pactora-mark";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   return (
     <main className="workspace-shell">
       <header className="workspace-topbar">
-        <Link className="auth-brand" href="/app"><span className="wordmark-mark">P</span> PACTORA</Link>
+        <Link className="auth-brand" href="/app"><PactoraMark size={34} /> PACTORA</Link>
         <form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form>
       </header>
       <section className="workspace-intro">
