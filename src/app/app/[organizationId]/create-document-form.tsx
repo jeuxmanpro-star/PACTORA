@@ -59,7 +59,7 @@ export function CreateSalesDocumentForm({ organizationId, contacts }: { organiza
       <label className="sales-notes-label">Notes<textarea name="notes" rows={3} maxLength={10000} placeholder="Conditions, précisions ou modalités…" /></label>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {state.success && <div className="auth-success" role="status"><p>{state.success}</p>{state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir le document créé ↗</Link>}</div>}
-      <GlassActionButton material="tinted" className="bg-[#6848d8] text-white" pendingLabel="Enregistrement" successLabel="Brouillon enregistré" errorLabel="Réessayer" onAction={saveDocument}>Enregistrer le brouillon</GlassActionButton>
+      <GlassActionButton material="tinted" className="pactora-action-button relative bg-[#6848d8] text-white" resetAfter={2200} pendingLabel="Enregistrement" successLabel="Brouillon enregistré" errorLabel="Réessayer" onAction={saveDocument}>Enregistrer le brouillon</GlassActionButton>
     </form>
   );
 }
