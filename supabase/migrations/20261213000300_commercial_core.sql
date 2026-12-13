@@ -233,7 +233,7 @@ for each row execute function public.validate_sales_document_status_transition()
 create or replace function public.audit_sales_document_status_change()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   if new.status is distinct from old.status then
     insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
@@ -248,7 +248,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.audit_sales_document_status_change() from public;
 create trigger sales_documents_audit_status_change
 after update of status on public.sales_documents
@@ -419,7 +419,7 @@ grant execute on function public.create_sales_document_with_lines(uuid, uuid, te
 create or replace function public.audit_business_contact_change()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
   values (
@@ -432,12 +432,12 @@ begin
   );
   return new;
 end;
-$;
+$$;
 
 create or replace function public.audit_sales_payment_insert()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
   values (
@@ -450,7 +450,7 @@ begin
   );
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.audit_business_contact_change() from public;
 revoke all on function public.audit_sales_payment_insert() from public;
