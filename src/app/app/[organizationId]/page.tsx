@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSalesDocumentForm } from "./create-document-form";
 import { CreateContactForm } from "./create-contact-form";
-import { archiveContactAction, updateContactAction } from "./contact-actions";
+import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
 import { ActivitySignatureChart } from "./activity-signature-chart";
 
@@ -73,28 +73,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           <article className="contact-card contact-card-managed" key={contact.id}>
             <span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span>
             <div className="contact-card-summary"><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p><small>{contact.email || contact.phone || "Aucune coordonnée"}</small></div>
-            <details className="contact-management"><summary>Gérer</summary>
-              <form action={updateContactAction} className="contact-edit-form">
-                <input type="hidden" name="organizationId" value={organizationId} />
-                <input type="hidden" name="contactId" value={contact.id} />
-                <div className="sales-form-grid">
-                  <label>Type<select name="kind" defaultValue={contact.kind}><option value="customer">Client</option><option value="supplier">Fournisseur</option><option value="both">Client et fournisseur</option></select></label>
-                  <label>Nom / raison sociale<input name="displayName" defaultValue={contact.display_name} minLength={2} maxLength={180} required /></label>
-                  <label>E-mail<input name="email" type="email" defaultValue={contact.email ?? ""} maxLength={254} /></label>
-                  <label>Téléphone<input name="phone" defaultValue={contact.phone ?? ""} maxLength={40} /></label>
-                  <label>Identifiant fiscal<input name="taxIdentifier" defaultValue={contact.tax_identifier ?? ""} maxLength={80} /></label>
-                  <label>Adresse<input name="address" defaultValue={contact.address ?? ""} maxLength={1000} /></label>
-                </div>
-                <label className="contact-notes-label">Notes<textarea name="notes" defaultValue={contact.notes ?? ""} maxLength={5000} rows={3} /></label>
-                <button className="sales-submit" type="submit">Enregistrer les modifications</button>
-              </form>
-              <form action={archiveContactAction} className="contact-archive-form">
-                <input type="hidden" name="organizationId" value={organizationId} />
-                <input type="hidden" name="contactId" value={contact.id} />
-                <p>L&apos;archivage masque ce contact des nouvelles opérations sans supprimer son historique.</p>
-                <button className="contact-archive-button" type="submit">Archiver ce contact</button>
-              </form>
-            </details>
+            <ContactManagementForms organizationId={organizationId} contact={contact} />
           </article>
         ))}</div>}
         <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div>
