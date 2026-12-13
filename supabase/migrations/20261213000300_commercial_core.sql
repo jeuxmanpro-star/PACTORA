@@ -60,6 +60,7 @@ create table public.sales_documents (
   constraint sales_documents_contact_org_fk foreign key (contact_id, organization_id)
     references public.business_contacts(id, organization_id) on delete restrict,
   constraint sales_documents_number_unique unique (organization_id, document_number),
+  constraint sales_documents_number_length check (char_length(trim(document_number)) between 1 and 80),
   constraint sales_documents_id_org_unique unique (id, organization_id),
   constraint sales_documents_id_org_currency_unique unique (id, organization_id, currency),
   constraint sales_documents_type check (document_type in ('quote', 'invoice', 'proforma', 'credit_note', 'purchase_order', 'delivery_note')),
