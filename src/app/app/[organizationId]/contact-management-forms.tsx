@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { archiveContactAction, updateContactAction } from "./contact-actions";
+import { useRef, useState } from "react";
+import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
+import { archiveContactAction, updateContactAction, type ContactActionState } from "./contact-actions";
 
 type Contact = {
   id: string;
@@ -15,13 +16,31 @@ type Contact = {
 };
 
 export function ContactManagementForms({ organizationId, contact }: { organizationId: string; contact: Contact }) {
-  const [updateState, updateAction, updatePending] = useActionState(updateContactAction, {});
-  const [archiveState, archiveAction, archivePending] = useActionState(archiveContactAction, {});
+  const updateFormRef = useRef<HTMLFormElement>(null);
+  const archiveFormRef = useRef<HTMLFormElement>(null);
+  const [updateState, setUpdateState] = useState<ContactActionState>({});
+  const [archiveState, setArchiveState] = useState<ContactActionState>({});
+
+  async function saveChanges() {
+    const form = updateFormRef.current;
+    if (!form) throw new Error("Le formulaire est indisponible.");
+    const result = await updateContactAction({}, new FormData(form));
+    setUpdateState(result);
+    if (result.error) throw new Error(result.error);
+  }
+
+  async function archiveContact() {
+    const form = archiveFormRef.current;
+    if (!form) throw new Error("La demande d'archivage est indisponible.");
+    const result = await archiveContactAction({}, new FormData(form));
+    setArchiveState(result);
+    if (result.error) throw new Error(result.error);
+  }
 
   return (
     <details className="contact-management">
       <summary>Gérer</summary>
-      <form action={updateAction} className="contact-edit-form">
+      <form ref={updateFormRef} className="contact-edit-form" onSubmit={(event) => event.preventDefault()}>
         <input type="hidden" name="organizationId" value={organizationId} />
         <input type="hidden" name="contactId" value={contact.id} />
         <div className="sales-form-grid">
@@ -35,14 +54,32 @@ export function ContactManagementForms({ organizationId, contact }: { organizati
         <label className="contact-notes-label">Notes<textarea name="notes" defaultValue={contact.notes ?? ""} maxLength={5000} rows={3} /></label>
         {updateState.error && <p className="auth-error" role="alert">{updateState.error}</p>}
         {updateState.success && <p className="auth-success" role="status">{updateState.success}</p>}
-        <button className="sales-submit" type="submit" disabled={updatePending}>{updatePending ? "Enregistrement…" : "Enregistrer les modifications"}</button>
+        <GlassActionButton
+          material="tinted"
+          className="bg-[#6848d8] text-white"
+          pendingLabel="Enregistrement"
+          successLabel="Modifications enregistrées"
+          errorLabel="Réessayer"
+          onAction={saveChanges}
+        >
+          Enregistrer les modifications
+        </GlassActionButton>
       </form>
-      <form action={archiveAction} className="contact-archive-form">
+      <form ref={archiveFormRef} className="contact-archive-form" onSubmit={(event) => event.preventDefault()}>
         <input type="hidden" name="organizationId" value={organizationId} />
         <input type="hidden" name="contactId" value={contact.id} />
         <p>L&apos;archivage masque ce contact des nouvelles opérations sans supprimer son historique.</p>
         {archiveState.error && <p className="auth-error" role="alert">{archiveState.error}</p>}
-        <button className="contact-archive-button" type="submit" disabled={archivePending}>{archivePending ? "Archivage…" : "Archiver ce contact"}</button>
+        <GlassActionButton
+          material="tinted"
+          className="bg-[#343943] text-white"
+          pendingLabel="Archivage"
+          successLabel="Contact archivé"
+          errorLabel="Réessayer"
+          onAction={archiveContact}
+        >
+          Archiver ce contact
+        </GlassActionButton>
       </form>
     </details>
   );
