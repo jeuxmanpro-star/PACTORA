@@ -175,3 +175,11 @@ h2 { margin-bottom: 0; font-family: Manrope, sans-serif; font-size: clamp(28px, 
   .sales-form-grid { grid-template-columns: 1fr; }
   .sales-lines-heading { align-items: flex-start; flex-direction: column; }
 }
+
+.contact-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 20px; }
+.contact-card { display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+.contact-card .organization-mark { width: 36px; height: 36px; flex: 0 0 auto; font-size: 15px; }
+.contact-card h3 { margin: 0 0 4px; font-family: Manrope, sans-serif; font-size: 13px; }
+.contact-card p { margin: 0; color: var(--muted); font-size: 10px; text-transform: capitalize; }
+.contact-form { display: grid; gap: 15px; }
+@media (max-width: 560px) { .contact-list { grid-template-columns: 1fr; } }
