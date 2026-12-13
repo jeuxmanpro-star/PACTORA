@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export interface DocumentActionState { error?: string; success?: string; }
+export interface DocumentActionState { error?: string; success?: string; documentId?: string; }
 
 const identifiers = z.object({ organizationId: z.string().uuid(), documentId: z.string().uuid() });
 
@@ -26,6 +26,50 @@ export async function issueSalesDocumentAction(_previous: DocumentActionState, f
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
   return { success: "Document émis. Les lignes sont maintenant verrouillées pour modification." };
+}
+
+
+const quoteConversionSchema = z.object({
+  organizationId: z.string().uuid(),
+  documentId: z.string().uuid(),
+  issueDate: z.iso.date(),
+  dueDate: z.iso.date().optional(),
+}).superRefine((value, ctx) => {
+  if (value.dueDate && value.dueDate < value.issueDate) {
+    ctx.addIssue({ code: "custom", path: ["dueDate"], message: "L'échéance précède la date d'émission." });
+  }
+});
+
+export async function convertAcceptedQuoteAction(_previous: DocumentActionState, formData: FormData): Promise<DocumentActionState> {
+  const parsed = quoteConversionSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    documentId: formData.get("documentId"),
+    issueDate: formData.get("issueDate"),
+    dueDate: formData.get("dueDate") || undefined,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Paramètres de conversion invalides." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data, error } = await supabase.rpc("convert_accepted_quote_to_invoice", {
+    target_organization_id: parsed.data.organizationId,
+    target_quote_id: parsed.data.documentId,
+    target_issue_date: parsed.data.issueDate,
+    target_due_date: parsed.data.dueDate ?? null,
+  });
+  if (error) {
+    if (error.code === "23505") return { error: "Ce devis a déjà été converti en facture." };
+    if (error.code === "23514") return { error: "Seul un devis accepté et complet peut être converti." };
+    if (error.code === "42501") return { error: "Votre rôle ne permet pas cette opération." };
+    return { error: "La conversion n'a pas abouti. Vérifiez le statut du devis et les migrations." };
+  }
+
+  revalidatePath(`/app/${parsed.data.organizationId}`);
+  revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
+  revalidatePath(`/app/${parsed.data.organizationId}/documents/${data}`);
+  return { success: "Facture brouillon créée à partir du devis accepté.", documentId: data };
 }
 
 const paymentSchema = z.object({
