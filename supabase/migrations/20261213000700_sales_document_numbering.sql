@@ -65,7 +65,7 @@ begin
     updated_at = now()
   returning last_issued into issued_number;
 
-  new.document_number := prefix || '-' || issued_year::text || '-' || lpad(issued_number::text, 5, '0');
+  new.document_number := prefix || '-' || issued_year::text || '-' || lpad(issued_number::text, greatest(5, length(issued_number::text)), '0');
   return new;
 end;
 $$;
