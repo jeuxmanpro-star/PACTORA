@@ -162,3 +162,115 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
   revalidatePath(`/app/${parsed.data.organizationId}`);
   return { success: "Paiement enregistré. Le statut du document a été recalculé." };
 }
+
+
+const creditNoteLineSchema = z.object({
+  description: z.string().trim().min(1).max(500),
+  quantity: z.coerce.number().positive().max(1_000_000),
+  unitPriceMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  taxRate: z.coerce.number().min(0).max(100),
+});
+const creditNoteSchema = z.object({
+  organizationId: z.string().uuid(),
+  invoiceId: z.string().uuid(),
+  issueDate: z.iso.date(),
+  notes: z.string().trim().max(10000).optional(),
+  lines: z.array(creditNoteLineSchema).min(1).max(100),
+});
+
+export async function createCreditNoteAction(_previous: DocumentActionState, formData: FormData): Promise<DocumentActionState> {
+  let rawLines: unknown;
+  try { rawLines = JSON.parse(String(formData.get("lines") ?? "[]")); }
+  catch { return { error: "Les lignes de l'avoir sont invalides." }; }
+  const parsed = creditNoteSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    invoiceId: formData.get("invoiceId"),
+    issueDate: formData.get("issueDate"),
+    notes: formData.get("notes") || undefined,
+    lines: rawLines,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Avoir invalide." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data, error } = await supabase.rpc("create_credit_note_from_invoice", {
+    target_organization_id: parsed.data.organizationId,
+    target_invoice_id: parsed.data.invoiceId,
+    target_issue_date: parsed.data.issueDate,
+    target_notes: parsed.data.notes ?? null,
+    target_lines: parsed.data.lines.map((line) => ({
+      description: line.description,
+      quantity: line.quantity,
+      unit_price_minor: line.unitPriceMinor,
+      tax_rate: line.taxRate,
+    })),
+  });
+  if (error) {
+    if (error.code === "23514") return { error: "Le montant de l'avoir dépasse le crédit encore disponible ou la facture n'est pas éligible." };
+    if (error.code === "42501") return { error: "La création d'un avoir est réservée aux gestionnaires." };
+    return { error: "La création de l'avoir a échoué. Vérifiez les migrations et les données de la facture." };
+  }
+  revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.invoiceId}`);
+  revalidatePath(`/app/${parsed.data.organizationId}`);
+  return { success: "Avoir brouillon créé. Vérifiez-le avant de l'émettre.", documentId: data };
+}
+
+const refundSchema = z.object({
+  organizationId: z.string().uuid(),
+  invoiceId: z.string().uuid(),
+  creditNoteId: z.string().uuid().optional(),
+  amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  refundDate: z.iso.date(),
+  method: z.enum(["cash", "bank_transfer", "mobile_money", "card", "cheque", "other"]),
+  reference: z.string().trim().max(160).optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export async function recordSalesRefundAction(_previous: DocumentActionState, formData: FormData): Promise<DocumentActionState> {
+  const parsed = refundSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    invoiceId: formData.get("invoiceId"),
+    creditNoteId: formData.get("creditNoteId") || undefined,
+    amountMinor: Number(formData.get("amountMinor")),
+    refundDate: formData.get("refundDate"),
+    method: formData.get("method"),
+    reference: formData.get("reference") || undefined,
+    notes: formData.get("notes") || undefined,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Remboursement invalide." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data: invoice, error: invoiceError } = await supabase.from("sales_documents")
+    .select("currency")
+    .eq("id", parsed.data.invoiceId)
+    .eq("organization_id", parsed.data.organizationId)
+    .eq("document_type", "invoice")
+    .maybeSingle();
+  if (invoiceError || !invoice) return { error: "Facture introuvable ou inaccessible." };
+
+  const { error } = await supabase.from("sales_refunds").insert({
+    organization_id: parsed.data.organizationId,
+    sales_document_id: parsed.data.invoiceId,
+    credit_note_id: parsed.data.creditNoteId ?? null,
+    amount_minor: parsed.data.amountMinor,
+    currency: invoice.currency,
+    refund_date: parsed.data.refundDate,
+    method: parsed.data.method,
+    reference: parsed.data.reference ?? null,
+    notes: parsed.data.notes ?? null,
+    recorded_by: auth.user.id,
+  });
+  if (error) {
+    if (error.code === "23514") return { error: "Remboursement refusé : vérifiez les encaissements disponibles et le solde de l'avoir associé." };
+    if (error.code === "42501") return { error: "L'enregistrement d'un remboursement est réservé aux gestionnaires." };
+    return { error: "Le remboursement n'a pas pu être enregistré." };
+  }
+  revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.invoiceId}`);
+  revalidatePath(`/app/${parsed.data.organizationId}`);
+  return { success: "Remboursement enregistré dans le journal financier." };
+}
