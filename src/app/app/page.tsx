@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { signOutAction } from "@/app/auth/actions";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { CreateWorkspaceForm } from "./create-workspace-form";
+
+export default async function WorkspaceHomePage() {
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); }
+  catch { redirect("/auth/sign-in?error=configuration"); }
+
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) redirect("/auth/sign-in");
+
+  const { data: organizations, error } = await supabase
+    .from("organizations")
+    .select("id, name, slug, created_at")
+    .order("created_at", { ascending: true });
+
+  return (
+    <main className="workspace-shell">
+      <header className="workspace-topbar">
+        <Link className="auth-brand" href="/"><span className="wordmark-mark">P</span> PACTORA</Link>
+        <form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form>
+      </header>
+      <section className="workspace-intro">
+        <p className="eyebrow">ESPACE DE TRAVAIL</p>
+        <h1>Bonjour{authData.user.user_metadata.full_name ? `, ${String(authData.user.user_metadata.full_name).split(" ")[0]}` : ""}.</h1>
+        <p>Vos organisations et vos opérations commencent ici.</p>
+      </section>
+      {error ? (
+        <p className="auth-error" role="alert">Impossible de charger vos espaces. Vérifiez que les migrations PACTORA sont appliquées dans Supabase.</p>
+      ) : (
+        <section className="workspace-section">
+          <div className="workspace-section-heading"><div><p className="eyebrow">VOS ORGANISATIONS</p><h2>Espaces de travail</h2></div><span>{organizations?.length ?? 0} espace(s)</span></div>
+          {organizations && organizations.length > 0 ? (
+            <div className="organization-list">
+              {organizations.map((organization) => (
+                <article className="organization-card" key={organization.id}>
+                  <span className="organization-mark">{organization.name.slice(0, 1).toUpperCase()}</span>
+                  <div><h3>{organization.name}</h3><p>/{organization.slug}</p></div>
+                  <span className="organization-role">Organisation</span>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="workspace-empty"><span className="empty-symbol">＋</span><h3>Votre premier espace vous attend.</h3><p>Créez une organisation pour commencer à structurer vos documents et vos opérations.</p></div>
+          )}
+          <div className="workspace-create"><p className="eyebrow">NOUVEL ESPACE</p><CreateWorkspaceForm /></div>
+        </section>
+      )}
+      <section className="workspace-modules">
+        <p className="eyebrow">PROCHAINS MODULES</p>
+        <div><span>Documents privés</span><span>Gestion commerciale</span><span>Contrats & engagements</span><span>Signatures</span></div>
+      </section>
+    </main>
+  );
+}
