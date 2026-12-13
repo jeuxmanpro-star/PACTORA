@@ -12,6 +12,12 @@ The Documents module is the first operational domain built on top of PACTORA wor
 
 A document is never made public by this model. Public sharing, external signing and expiring download links require separate, explicitly authorized workflows and must not be inferred from a document's existence.
 
+## Commercial document numbering
+
+Commercial documents use organization-scoped counters separated by document type and issue year. The database allocates numbers in a BEFORE INSERT trigger using an atomic upsert against sales_document_sequences. Current prefixes are DEV (quote), FAC (invoice), PRO (pro forma), AVO (credit note), BC (purchase order) and BL (delivery note). The displayed number follows PREFIX-YYYY-00001 and is generated when the document is saved.
+
+The counter table has RLS enabled and no direct authenticated grants or policies. A failed document transaction rolls back its number allocation. CI covers rollback and two-session concurrent number allocation. The sequence is monotonic per organization/type/year; voided or deleted historical numbers are not recycled.
+
 ## Private object key
 
 The private bucket is `pactora-private-documents`. Object keys follow:
@@ -54,4 +60,4 @@ Before production:
 - Implement server-side audit events, upload orchestration, signed download handling and cleanup reconciliation.
 - Add malware scanning and operational alerting before accepting untrusted files at scale.
 
-The branch now includes a user-facing private upload vault and authenticated signed-download route. The upload action archives incomplete records on failure, but orphan cleanup, malware scanning, SHA-256 calculation, PostgreSQL/Storage integration tests and production deployment are still required.
+The branch includes a user-facing private upload vault, authenticated signed-download route, commercial document numbering, and PostgreSQL migration/security integration tests. The upload action archives incomplete records on failure, but orphan cleanup, malware scanning, SHA-256 calculation, live Supabase staging validation and production deployment are still required.
