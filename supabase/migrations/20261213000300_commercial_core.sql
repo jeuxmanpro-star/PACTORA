@@ -218,7 +218,7 @@ for insert to authenticated with check (
   public.is_org_member(organization_id)
   and exists (
     select 1 from public.sales_documents d
-    where d.id = sales_document_id and d.organization_id = organization_id and d.status = 'draft'
+    where d.id = sales_document_id and d.organization_id = sales_document_lines.organization_id and d.status = 'draft'
   )
 );
 create policy sales_document_lines_update_managers on public.sales_document_lines
