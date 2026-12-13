@@ -16,7 +16,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .from("organizations").select("id, name, slug").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
-  const { data: documents, error: documentsError } = await supabase
+  const { data: contacts, error: contactsError } = await supabase\n    .from("business_contacts")\n    .select("id, display_name, kind")\n    .eq("organization_id", organizationId)\n    .is("archived_at", null)\n    .order("display_name", { ascending: true });\n\n  const { data: documents, error: documentsError } = await supabase
     .from("sales_documents")
     .select("id, document_number, document_type, status, issue_date, total_minor, currency")
     .eq("organization_id", organizationId)
@@ -36,7 +36,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><Link className="quiet-button" href="/app">Tous les espaces</Link></div>
-        <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} /></div>
+        <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} contacts={contacts ?? []} /></div>
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div><span>{documents?.length ?? 0} affiché(s)</span></div>
