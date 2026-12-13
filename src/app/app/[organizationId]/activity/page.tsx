@@ -50,7 +50,7 @@ export default async function AuditActivityPage({ params, searchParams }: AuditP
   if (!organization) notFound();
 
   const requestedPage = Number.parseInt(query.page ?? "1", 10);
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100_000 ? requestedPage : 1;
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
@@ -64,7 +64,7 @@ export default async function AuditActivityPage({ params, searchParams }: AuditP
 
   const total = count ?? 0;
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  if (page > pageCount && total > 0) {
+  if (page > pageCount) {
     redirect(`/app/${organizationId}/activity?page=${pageCount}`);
   }
 
