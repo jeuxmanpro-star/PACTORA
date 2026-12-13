@@ -81,7 +81,9 @@ create table public.sales_document_lines (
   quantity numeric(14,3) not null,
   unit_price_minor bigint not null,
   tax_rate numeric(6,3) not null default 0,
-  line_total_minor bigint not null,
+  line_subtotal_minor bigint not null default 0,
+  line_tax_minor bigint not null default 0,
+  line_total_minor bigint not null default 0,
   created_at timestamptz not null default now(),
   constraint sales_document_lines_document_org_fk foreign key (sales_document_id, organization_id)
     references public.sales_documents(id, organization_id) on delete restrict,
@@ -89,7 +91,7 @@ create table public.sales_document_lines (
   constraint sales_document_lines_position_positive check (position > 0),
   constraint sales_document_lines_description check (char_length(trim(description)) between 1 and 500),
   constraint sales_document_lines_quantity check (quantity > 0),
-  constraint sales_document_lines_price check (unit_price_minor >= 0 and line_total_minor >= 0),
+  constraint sales_document_lines_price check (unit_price_minor >= 0 and line_subtotal_minor >= 0 and line_tax_minor >= 0 and line_total_minor = line_subtotal_minor + line_tax_minor),
   constraint sales_document_lines_tax check (tax_rate between 0 and 100)
 );
 create index sales_document_lines_parent_idx on public.sales_document_lines (sales_document_id, position);
@@ -116,6 +118,64 @@ create table public.sales_payments (
 );
 create index sales_payments_document_idx on public.sales_payments (sales_document_id, payment_date desc);
 
+-- Derive all monetary line values in the database; clients cannot submit totals.
+create or replace function public.calculate_sales_document_line()
+returns trigger language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  new.line_subtotal_minor := round(new.quantity * new.unit_price_minor)::bigint;
+  new.line_tax_minor := round(new.line_subtotal_minor * new.tax_rate / 100)::bigint;
+  new.line_total_minor := new.line_subtotal_minor + new.line_tax_minor;
+  return new;
+end;
+$;
+
+create or replace function public.refresh_sales_document_totals(target_document_id uuid)
+returns void language sql security definer
+set search_path = pg_catalog, public
+as $
+  update public.sales_documents d
+  set subtotal_minor = totals.subtotal_minor,
+      tax_minor = totals.tax_minor,
+      total_minor = totals.subtotal_minor + totals.tax_minor
+  from (
+    select coalesce(sum(l.line_subtotal_minor), 0)::bigint as subtotal_minor,
+           coalesce(sum(l.line_tax_minor), 0)::bigint as tax_minor
+    from public.sales_document_lines l
+    where l.sales_document_id = target_document_id
+  ) totals
+  where d.id = target_document_id;
+$;
+
+create or replace function public.sync_sales_document_totals()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if tg_op = 'DELETE' then
+    perform public.refresh_sales_document_totals(old.sales_document_id);
+    return old;
+  end if;
+  if tg_op = 'UPDATE' and old.sales_document_id <> new.sales_document_id then
+    perform public.refresh_sales_document_totals(old.sales_document_id);
+  end if;
+  perform public.refresh_sales_document_totals(new.sales_document_id);
+  return new;
+end;
+$;
+
+revoke all on function public.refresh_sales_document_totals(uuid) from public;
+revoke all on function public.sync_sales_document_totals() from public;
+revoke all on function public.calculate_sales_document_line() from public;
+
+create trigger sales_document_lines_calculate
+before insert or update on public.sales_document_lines
+for each row execute function public.calculate_sales_document_line();
+create trigger sales_document_lines_sync_totals
+after insert or update or delete on public.sales_document_lines
+for each row execute function public.sync_sales_document_totals();
+
 create trigger business_contacts_set_updated_at before update on public.business_contacts
 for each row execute function public.set_updated_at();
 create trigger sales_documents_set_updated_at before update on public.sales_documents
@@ -127,8 +187,12 @@ alter table public.sales_document_lines enable row level security;
 alter table public.sales_payments enable row level security;
 
 grant select, insert, update on public.business_contacts to authenticated;
-grant select, insert, update on public.sales_documents to authenticated;
-grant select, insert, update on public.sales_document_lines to authenticated;
+grant select on public.sales_documents to authenticated;
+grant insert (organization_id, contact_id, document_number, document_type, status, issue_date, due_date, currency, notes, created_by) on public.sales_documents to authenticated;
+grant update (contact_id, status, issue_date, due_date, notes, archived_at) on public.sales_documents to authenticated;
+grant select on public.sales_document_lines to authenticated;
+grant insert (organization_id, sales_document_id, position, description, quantity, unit_price_minor, tax_rate) on public.sales_document_lines to authenticated;
+grant update (position, description, quantity, unit_price_minor, tax_rate) on public.sales_document_lines to authenticated;
 grant select, insert on public.sales_payments to authenticated;
 
 create policy business_contacts_select_members on public.business_contacts
@@ -150,9 +214,21 @@ with check (public.can_manage_org(organization_id));
 create policy sales_document_lines_select_members on public.sales_document_lines
 for select to authenticated using (public.is_org_member(organization_id));
 create policy sales_document_lines_insert_members on public.sales_document_lines
-for insert to authenticated with check (public.is_org_member(organization_id));
+for insert to authenticated with check (
+  public.is_org_member(organization_id)
+  and exists (
+    select 1 from public.sales_documents d
+    where d.id = sales_document_id and d.organization_id = organization_id and d.status = 'draft'
+  )
+);
 create policy sales_document_lines_update_managers on public.sales_document_lines
-for update to authenticated using (public.can_manage_org(organization_id))
+for update to authenticated using (
+  public.can_manage_org(organization_id)
+  and exists (
+    select 1 from public.sales_documents d
+    where d.id = sales_document_id and d.organization_id = organization_id and d.status = 'draft'
+  )
+)
 with check (public.can_manage_org(organization_id));
 
 create policy sales_payments_select_members on public.sales_payments
