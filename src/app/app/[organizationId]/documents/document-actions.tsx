@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { convertAcceptedQuoteAction, issueSalesDocumentAction, recordSalesPaymentAction, type DocumentActionState } from "./actions";
+import { acceptSalesQuoteAction, convertAcceptedQuoteAction, issueSalesDocumentAction, recordSalesPaymentAction, type DocumentActionState } from "./actions";
 
 const initialState: DocumentActionState = {};
 const today = new Date().toISOString().slice(0, 10);
@@ -48,5 +48,18 @@ export function ConvertQuoteForm({ organizationId, documentId }: { organizationI
       {state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir la facture créée ↗</Link>}
       <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Conversion…" : "Créer la facture brouillon"}</button>
     </div>
+  </form>;
+}
+
+
+export function AcceptQuoteForm({ organizationId, documentId }: { organizationId: string; documentId: string }) {
+  const [state, action, pending] = useActionState(acceptSalesQuoteAction, initialState);
+  return <form action={action} className="inline-action-form">
+    <input type="hidden" name="organizationId" value={organizationId} />
+    <input type="hidden" name="documentId" value={documentId} />
+    <p className="auth-copy">Enregistrez ici l'acceptation reçue du client. Cette action ne constitue pas une signature électronique du client.</p>
+    {state.error && <p className="auth-error" role="alert">{state.error}</p>}
+    {state.success && <p className="auth-success" role="status">{state.success}</p>}
+    <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Validation…" : "Enregistrer l'acceptation du devis"}</button>
   </form>;
 }
