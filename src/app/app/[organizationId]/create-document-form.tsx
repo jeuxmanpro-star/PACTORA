@@ -7,9 +7,7 @@ import { createSalesDocumentAction, type SalesDocumentActionState } from "./acti
 
 type Line = { description: string; quantity: string; unitPrice: string; taxRate: string };
 const initialState: SalesDocumentActionState = {};
-const today = new Date().toISOString().slice(0, 10);
-
-export function CreateSalesDocumentForm({ organizationId, contacts }: { organizationId: string; contacts: { id: string; display_name: string; kind: string }[] }) {
+export function CreateSalesDocumentForm({ organizationId, contacts, currencyCode, today }: { organizationId: string; contacts: { id: string; display_name: string; kind: string }[]; currencyCode: string; today: string }) {
   const [lines, setLines] = useState<Line[]>([{ description: "", quantity: "1", unitPrice: "0", taxRate: "0" }]);
   const formRef = useRef<HTMLFormElement>(null);
   const [state, setState] = useState<SalesDocumentActionState>(initialState);
@@ -43,7 +41,7 @@ export function CreateSalesDocumentForm({ organizationId, contacts }: { organiza
         <label>Numéro<input name="documentNumber" placeholder="FAC-2026-0001" required maxLength={80} /></label>
         <label>Date d&apos;émission<input name="issueDate" type="date" defaultValue={today} required /></label>
         <label>Échéance<input name="dueDate" type="date" /></label>
-        <label>Devise<select name="currency" defaultValue="XOF"><option value="XOF">XOF — FCFA</option><option value="EUR">EUR — Euro</option><option value="USD">USD — Dollar US</option></select></label>
+        <label>Devise<select name="currency" defaultValue={currencyCode}><option value="XOF">XOF — FCFA</option><option value="EUR">EUR — Euro</option><option value="USD">USD — Dollar US</option><option value="GBP">GBP — Livre sterling</option><option value="CAD">CAD — Dollar canadien</option><option value="CHF">CHF — Franc suisse</option>{!["XOF", "EUR", "USD", "GBP", "CAD", "CHF"].includes(currencyCode) && <option value={currencyCode}>{currencyCode}</option>}</select></label>
       </div>
       <div className="sales-lines-heading"><div><p className="eyebrow">DÉTAIL DU DOCUMENT</p><h3>Lignes et prestations</h3></div><button type="button" className="add-line-button" onClick={() => setLines((current) => [...current, { description: "", quantity: "1", unitPrice: "0", taxRate: "0" }])}>＋ Ajouter une ligne</button></div>
       <div className="sales-lines">
