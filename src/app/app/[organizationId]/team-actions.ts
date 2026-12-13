@@ -111,7 +111,7 @@ export async function revokeOrganizationInvitationAction(
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Reconnectez-vous pour révoquer cette invitation." };
-  const { error } = await supabase.rpc("revoke_org_invitation", { target_invitation_id: parsed.data.invitationId });
+  const { error } = await supabase.rpc("revoke_org_invitation", { target_organization_id: parsed.data.organizationId, target_invitation_id: parsed.data.invitationId });
   if (error) return { error: "Impossible de révoquer cette invitation. Elle a peut-être déjà été utilisée." };
   revalidatePath(`/app/${parsed.data.organizationId}/team`);
   return { success: "Invitation révoquée." };
