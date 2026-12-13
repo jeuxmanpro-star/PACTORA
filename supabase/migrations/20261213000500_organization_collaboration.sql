@@ -160,8 +160,6 @@ begin
     raise exception 'Invitation is no longer pending' using errcode = '22023';
   end if;
   if invitation.expires_at <= now() then
-    update public.organization_invitations set status = 'expired'
-    where id = invitation.id;
     raise exception 'Invitation has expired' using errcode = '22023';
   end if;
   if actor_email = '' or actor_email <> invitation.invited_email then
