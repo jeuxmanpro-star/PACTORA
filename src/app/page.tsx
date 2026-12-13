@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const modules = [
   { number: "01", title: "Documents", description: "Créez, organisez et retrouvez vos documents professionnels." },
   { number: "02", title: "Gestion commerciale", description: "Devis, factures, clients et suivi des paiements." },
@@ -11,10 +13,10 @@ export default function HomePage() {
   return (
     <main className="page-shell">
       <header className="topbar">
-        <a className="wordmark" href="/" aria-label="PACTORA accueil">
+        <Link className="wordmark" href="/" aria-label="PACTORA accueil">
           <span className="wordmark-mark">P</span>
           <span>PACTORA</span>
-        </a>
+        </Link>
         <span className="topbar-note">WORKSPACE PLATFORM</span>
       </header>
 
@@ -58,7 +60,7 @@ export default function HomePage() {
       </section>
 
       <footer className="footer">
-        <a className="wordmark footer-brand" href="/"><span className="wordmark-mark">P</span><span>PACTORA</span></a>
+        <Link className="wordmark footer-brand" href="/"><span className="wordmark-mark">P</span><span>PACTORA</span></Link>
         <span>ONE PLATFORM. EVERY OPERATION.</span>
         <span>© {new Date().getFullYear()} PACTORA</span>
       </footer>
