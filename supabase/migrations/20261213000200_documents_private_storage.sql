@@ -66,12 +66,12 @@ create or replace function public.set_document_updated_by()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $$
 begin
   new.updated_by := auth.uid();
   return new;
 end;
-$;
+$$;
 
 create trigger documents_set_updated_at
 before update on public.documents
