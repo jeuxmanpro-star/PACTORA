@@ -480,7 +480,7 @@ begin
   begin
     perform public.create_credit_note_from_invoice(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'invoice_id', current_date, 'Excess credit',
+      (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'), current_date, 'Excess credit',
       '[{"description":"Excess adjustment","quantity":1,"unit_price_minor":25001,"tax_rate":0}]'::jsonb
     );
     raise exception 'Over-credit unexpectedly succeeded';
@@ -511,7 +511,7 @@ begin
       amount_minor, currency, method, recorded_by
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'invoice_id', :'credit_note_id', 1001, 'XOF', 'cash', auth.uid()
+      (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'), :'credit_note_id', 1001, 'XOF', 'cash', auth.uid()
     );
     raise exception 'Refund exceeded linked credit note amount';
   exception when check_violation then null;
@@ -528,7 +528,7 @@ begin
       currency, method, recorded_by
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'invoice_id', 26001, 'XOF', 'bank_transfer', auth.uid()
+      (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'), 26001, 'XOF', 'bank_transfer', auth.uid()
     );
     raise exception 'Refund exceeded received cash';
   exception when check_violation then null;
@@ -541,7 +541,7 @@ do $test$
 begin
   begin
     update public.sales_refunds set notes = 'tampered'
-    where sales_document_id = :'invoice_id';
+    where sales_document_id = (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00001');
     raise exception 'Refund update unexpectedly succeeded';
   exception when insufficient_privilege then null;
   end;
