@@ -237,6 +237,7 @@ select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-0000000
 
 update public.sales_documents set status = 'sent' where id = :'invoice_id';
 update public.sales_documents set status = 'sent' where id = :'quote_id';
+update public.sales_documents set status = 'accepted' where id = :'quote_id';
 
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, method, recorded_by
@@ -301,6 +302,186 @@ begin
       1, 'XOF', 'cash', auth.uid()
     );
     raise exception 'Quote payment unexpectedly succeeded';
+  exception when check_violation then
+    null;
+  end;
+end;
+$test$;
+
+-- An accepted quote is converted once into a draft invoice with copied commercial lines.
+select public.convert_accepted_quote_to_invoice(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'quote_id',
+  current_date,
+  current_date + 30
+) as converted_invoice_id \gset
+
+select 1 / case when count(*) = 1
+  and min(document_type) = 'invoice'
+  and min(status) = 'draft'
+  and min(source_document_id::text) = :'quote_id'
+  and min(total_minor) = 30000
+  and min(document_number) ~ '^FAC-[0-9]{4}-[0-9]{5}
+do $test$
+begin
+  begin
+    update public.sales_documents set total_minor = 1
+    where document_type = 'invoice' and issue_date = current_date;
+    raise exception 'Direct aggregate total update unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+-- Audit events are visible only to organization administrators.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+-- Audit events retain the final generated number and the payment ledger history.
+select action, entity_type, count(*) as event_count
+from public.audit_logs
+where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
+  and action in ('sales_document.created', 'sales_document.status_changed', 'payment.recorded')
+  and entity_id in (
+    select id from public.sales_documents where id in (:'quote_id', :'invoice_id')
+    union
+    select id from public.sales_payments where sales_document_id = :'invoice_id'
+  )
+group by action, entity_type
+order by action;
+
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.audit_logs
+where action = 'sales_document.created'
+  and entity_id in (:'quote_id', :'invoice_id')
+  and metadata ->> 'document_number' ~ '^(DEV|FAC)-[0-9]{4}-[0-9]{5}
+
+\echo 'Database integration assertions passed.'
+
+  then 1 else 0 end
+from public.sales_documents where id = :'converted_invoice_id';
+
+select 1 / case when count(*) = 1
+  and min(description) = 'Service A'
+  and min(line_total_minor) = 30000
+  then 1 else 0 end
+from public.sales_document_lines where sales_document_id = :'converted_invoice_id';
+
+-- The source quote cannot be converted twice.
+do $test$
+begin
+  begin
+    perform public.convert_accepted_quote_to_invoice(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.sales_documents where document_type = 'quote' and issue_date = current_date),
+      current_date,
+      null
+    );
+    raise exception 'Quote was converted more than once';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$test$;
+
+-- Once converted, the accepted source quote cannot be rejected or voided.
+do $test$
+begin
+  begin
+    update public.sales_documents set status = 'void'
+    where document_type = 'quote' and issue_date = current_date;
+    raise exception 'Converted quote status unexpectedly changed';
+  exception when check_violation then
+    null;
+  end;
+end;
+$test$;
+
+-- Clients cannot alter database-calculated aggregate totals directly.
+do $test$
+begin
+  begin
+    update public.sales_documents set total_minor = 1
+    where document_type = 'invoice' and issue_date = current_date;
+    raise exception 'Direct aggregate total update unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+-- Audit events are visible only to organization administrators.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+-- Audit events retain the final generated number and the payment ledger history.
+select action, entity_type, count(*) as event_count
+from public.audit_logs
+where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
+  and action in ('sales_document.created', 'sales_document.status_changed', 'payment.recorded')
+  and entity_id in (
+    select id from public.sales_documents where id in (:'quote_id', :'invoice_id')
+    union
+    select id from public.sales_payments where sales_document_id = :'invoice_id'
+  )
+group by action, entity_type
+order by action;
+
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.audit_logs
+where action = 'sales_document.created'
+  and entity_id in (:'quote_id', :'invoice_id')
+  and metadata ->> 'document_number' ~ '^(DEV|FAC)-[0-9]{4}-[0-9]{5}$';
+
+\echo 'Database integration assertions passed.'
+;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where action = 'sales_document.converted_from_quote'
+  and entity_id = :'converted_invoice_id'
+  and metadata ->> 'source_quote_id' = :'quote_id';
+
+\echo 'Database integration assertions passed.'
+
+  then 1 else 0 end
+from public.sales_documents where id = :'converted_invoice_id';
+
+select 1 / case when count(*) = 1
+  and min(description) = 'Service A'
+  and min(line_total_minor) = 30000
+  then 1 else 0 end
+from public.sales_document_lines where sales_document_id = :'converted_invoice_id';
+
+-- The source quote cannot be converted twice.
+do $test$
+begin
+  begin
+    perform public.convert_accepted_quote_to_invoice(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.sales_documents where document_type = 'quote' and issue_date = current_date),
+      current_date,
+      null
+    );
+    raise exception 'Quote was converted more than once';
+  exception when unique_violation then
+    null;
+  end;
+end;
+$test$;
+
+-- Once converted, the accepted source quote cannot be rejected or voided.
+do $test$
+begin
+  begin
+    update public.sales_documents set status = 'void'
+    where document_type = 'quote' and issue_date = current_date;
+    raise exception 'Converted quote status unexpectedly changed';
   exception when check_violation then
     null;
   end;
