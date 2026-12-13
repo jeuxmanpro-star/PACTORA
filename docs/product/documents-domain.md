@@ -27,10 +27,10 @@ The first two path segments bind an upload to an existing document and tenant. T
 1. Authenticate the user and resolve the active organization membership on the server.
 2. Create a document metadata row; never accept an organization ID as proof of authorization.
 3. Generate a version UUID and upload to the private bucket using the tenant/document/version key.
-4. Validate file size, allowed MIME type, filename, and compute SHA-256 on a trusted server boundary where possible.
-5. Insert the immutable version row only after confirming the uploaded object exists.
-6. Append a server-side audit event with identifiers and metadata, never file contents or secrets.
-7. On failure after upload, keep the object inaccessible and run a privileged cleanup/reconciliation job; do not grant client-wide delete access.
+4. Validate file size, MIME allowlist, filename and a basic file signature check on the server. Malware scanning and full archive/content inspection remain outstanding.
+5. Insert the immutable version row only after the Storage upload succeeds.
+6. Serve downloads through an authenticated route that issues a 60-second signed URL after checking organization membership and the registered version.
+7. On failure after upload, archive the incomplete document so the object remains inaccessible; privileged cleanup/reconciliation is still required. Do not grant client-wide delete access.
 
 ## Authorization rules
 
@@ -54,4 +54,4 @@ Before production:
 - Implement server-side audit events, upload orchestration, signed download handling and cleanup reconciliation.
 - Add malware scanning and operational alerting before accepting untrusted files at scale.
 
-This migration establishes the database/storage policy foundation only. It does not yet provide a user-facing upload interface or claim production readiness.
+The branch now includes a user-facing private upload vault and authenticated signed-download route. The upload action archives incomplete records on failure, but orphan cleanup, malware scanning, SHA-256 calculation, PostgreSQL/Storage integration tests and production deployment are still required.
