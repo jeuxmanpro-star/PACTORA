@@ -209,12 +209,19 @@ h2 { margin-bottom: 0; font-family: Manrope, sans-serif; font-size: clamp(28px, 
 .document-notes { margin-top: 25px; padding: 15px; border-left: 2px solid var(--red); background: #fff; color: var(--muted); font-size: 12px; line-height: 1.7; white-space: pre-wrap; }
 .inline-action-form { display: grid; justify-items: start; gap: 10px; }
 .payment-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.quote-conversion-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.quote-conversion-form label { display: grid; gap: 7px; color: #50565f; font-size: 11px; font-weight: 700; }
+.quote-conversion-form input { min-height: 43px; padding: 9px 12px; border: 1px solid #dfe1e5; border-radius: 5px; background: white; color: var(--ink); font: inherit; font-size: 13px; }
+.quote-conversion-submit { grid-column: 1 / -1; display: grid; justify-items: start; gap: 9px; }
+.quote-conversion-submit a { color: var(--brand-violet, #6848d8); font-size: 11px; font-weight: 700; text-decoration: underline; }
+.quote-conversion-form :focus-visible { outline: 2px solid var(--brand-violet, #6848d8); outline-offset: 2px; }
+
 .payment-form label { display: grid; gap: 7px; color: #50565f; font-size: 11px; font-weight: 700; }
 .payment-form input, .payment-form select { min-height: 43px; padding: 9px 12px; border: 1px solid #dfe1e5; border-radius: 5px; background: white; font: inherit; font-size: 13px; }
 .payment-form .sales-submit, .payment-form .auth-error, .payment-form .auth-success { grid-column: 1 / -1; }
 .auth-success a { color: #167347; font-weight: 700; text-decoration: underline; }
 .sales-document-card[href]:hover { border-color: #d6a1a2; background: #fffdfd; }
-@media (max-width: 700px) { .document-detail-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .payment-form { grid-template-columns: 1fr; } .payment-form .sales-submit, .payment-form .auth-error, .payment-form .auth-success { grid-column: auto; } }
+@media (max-width: 700px) { .document-detail-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .payment-form, .quote-conversion-form { grid-template-columns: 1fr; } .payment-form .sales-submit, .payment-form .auth-error, .payment-form .auth-success, .quote-conversion-submit { grid-column: auto; } }
 
 .workspace-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .file-list { display: grid; gap: 9px; }
