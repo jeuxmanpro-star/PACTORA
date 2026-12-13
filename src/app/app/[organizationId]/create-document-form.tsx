@@ -26,6 +26,7 @@ export function CreateSalesDocumentForm({ organizationId, contacts }: { organiza
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="lines" value={linesPayload} />
       <div className="sales-form-grid">
+        <label>Client / fournisseur<select name="contactId" defaultValue=""><option value="">Sans contact associé</option>{contacts.map((contact) => <option key={contact.id} value={contact.id}>{contact.display_name}</option>)}</select></label>
         <label>Type de document<select name="documentType" defaultValue="invoice"><option value="invoice">Facture</option><option value="quote">Devis</option><option value="proforma">Facture pro forma</option><option value="credit_note">Avoir</option><option value="purchase_order">Bon de commande</option><option value="delivery_note">Bon de livraison</option></select></label>
         <label>Numéro<input name="documentNumber" placeholder="FAC-2026-0001" required maxLength={80} /></label>
         <label>Date d'émission<input name="issueDate" type="date" defaultValue={today} required /></label>
