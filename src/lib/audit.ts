@@ -37,6 +37,18 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
       return { title: "Statut commercial modifié", description: "Le cycle de vie d’un document commercial a évolué.", category: "commercial", tone: "neutral" };
     case "payment.recorded":
       return { title: "Paiement enregistré", description: "Un encaissement a été ajouté au journal des paiements.", category: "commercial", tone: "positive" };
+    case "organization.invitation_created":
+      return { title: "Invitation créée", description: "Une invitation à rejoindre l’organisation a été générée.", category: "team", tone: "positive" };
+    case "organization.invitation_accepted":
+      return { title: "Invitation acceptée", description: "Un nouveau membre a rejoint l’organisation.", category: "team", tone: "positive" };
+    case "organization.invitation_revoked":
+      return { title: "Invitation révoquée", description: "Une invitation en attente a été annulée.", category: "team", tone: "warning" };
+    case "organization.member_role_changed":
+      return { title: "Rôle d’un membre modifié", description: "Les autorisations d’un membre ont été mises à jour.", category: "team", tone: "neutral" };
+    case "organization.member_suspended":
+      return { title: "Accès d’un membre suspendu", description: "Un membre ne peut plus accéder à cet espace.", category: "team", tone: "warning" };
+    case "organization.member_reactivated":
+      return { title: "Accès d’un membre réactivé", description: "L’accès d’un membre a été rétabli.", category: "team", tone: "positive" };
     default:
       return {
         title: "Activité enregistrée",
