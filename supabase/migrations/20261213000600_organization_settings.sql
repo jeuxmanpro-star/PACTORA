@@ -49,6 +49,7 @@ declare
   unknown_key text;
   normalized_email text;
   next_timezone text;
+  current_org public.organizations%rowtype;
 begin
   if actor_id is null then
     raise exception 'Authentication required' using errcode = '28000';
@@ -115,8 +116,33 @@ begin
     raise exception 'An organization contact field exceeds its maximum length' using errcode = '22023';
   end if;
 
-  select array_agg(key order by key) into changed_fields
-  from jsonb_object_keys(settings) as setting_key(key);
+  select * into current_org
+  from public.organizations
+  where id = target_organization_id
+  for update;
+  if not found then
+    raise exception 'Organization not found' using errcode = 'P0002';
+  end if;
+
+  changed_fields := array_remove(array[
+    case when current_org.name is distinct from trim(settings ->> 'name') then 'name' end,
+    case when current_org.legal_name is distinct from nullif(trim(settings ->> 'legal_name'), '') then 'legal_name' end,
+    case when current_org.contact_email is distinct from normalized_email then 'contact_email' end,
+    case when current_org.contact_phone is distinct from nullif(trim(settings ->> 'contact_phone'), '') then 'contact_phone' end,
+    case when current_org.address_line1 is distinct from nullif(trim(settings ->> 'address_line1'), '') then 'address_line1' end,
+    case when current_org.address_line2 is distinct from nullif(trim(settings ->> 'address_line2'), '') then 'address_line2' end,
+    case when current_org.city is distinct from nullif(trim(settings ->> 'city'), '') then 'city' end,
+    case when current_org.region is distinct from nullif(trim(settings ->> 'region'), '') then 'region' end,
+    case when current_org.postal_code is distinct from nullif(trim(settings ->> 'postal_code'), '') then 'postal_code' end,
+    case when current_org.country_code is distinct from settings ->> 'country_code' then 'country_code' end,
+    case when current_org.currency_code is distinct from settings ->> 'currency_code' then 'currency_code' end,
+    case when current_org.timezone is distinct from next_timezone then 'timezone' end,
+    case when current_org.locale is distinct from settings ->> 'locale' then 'locale' end
+  ], null);
+
+  if cardinality(changed_fields) = 0 then
+    return;
+  end if;
 
   update public.organizations
   set name = trim(settings ->> 'name'),
@@ -133,10 +159,6 @@ begin
       timezone = next_timezone,
       locale = settings ->> 'locale'
   where id = target_organization_id;
-
-  if not found then
-    raise exception 'Organization not found' using errcode = 'P0002';
-  end if;
 
   insert into public.audit_logs (
     organization_id, actor_user_id, action, entity_type, entity_id, metadata
