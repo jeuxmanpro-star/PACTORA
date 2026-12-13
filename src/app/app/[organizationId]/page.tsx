@@ -16,6 +16,14 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const { data: authData } = await supabase.auth.getUser();
   if (!authData.user) redirect("/auth/sign-in");
 
+  const { data: membership } = await supabase
+    .from("organization_memberships")
+    .select("role, status")
+    .eq("organization_id", organizationId)
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+  const canViewAudit = membership?.status === "active" && ["owner", "admin"].includes(membership.role);
+
   const { data: organization, error: organizationError } = await supabase
     .from("organizations").select("id, name, slug").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
@@ -61,7 +69,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .limit(10);
 
   return (
-    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview"><main className="workspace-content">
+    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit}><main className="workspace-content">
       <section className="workspace-intro">
         <p className="eyebrow">ORGANISATION / {organization.slug.toUpperCase()}</p>
         <h1>{organization.name}</h1>
