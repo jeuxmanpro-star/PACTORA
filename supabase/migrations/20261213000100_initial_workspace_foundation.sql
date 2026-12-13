@@ -81,7 +81,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   candidate_name text;
 begin
@@ -97,7 +97,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 create trigger on_auth_user_created_profile
 after insert on auth.users
