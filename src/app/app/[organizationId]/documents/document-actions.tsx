@@ -40,7 +40,7 @@ export function ConvertQuoteForm({ organizationId, documentId }: { organizationI
   return <form action={action} className="quote-conversion-form">
     <input type="hidden" name="organizationId" value={organizationId} />
     <input type="hidden" name="documentId" value={documentId} />
-    <label>Date d'émission de la facture<input name="issueDate" type="date" defaultValue={today} required /></label>
+    <label>Date d&apos;émission de la facture<input name="issueDate" type="date" defaultValue={today} required /></label>
     <label>Échéance de paiement<input name="dueDate" type="date" /></label>
     <div className="quote-conversion-submit">
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
@@ -57,7 +57,7 @@ export function AcceptQuoteForm({ organizationId, documentId }: { organizationId
   return <form action={action} className="inline-action-form">
     <input type="hidden" name="organizationId" value={organizationId} />
     <input type="hidden" name="documentId" value={documentId} />
-    <p className="auth-copy">Enregistrez ici l'acceptation reçue du client. Cette action ne constitue pas une signature électronique du client.</p>
+    <p className="auth-copy">Enregistrez ici l&apos;acceptation reçue du client. Cette action ne constitue pas une signature électronique du client.</p>
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
     <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Validation…" : "Enregistrer l'acceptation du devis"}</button>
