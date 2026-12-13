@@ -47,7 +47,7 @@ export async function createOrganizationInvitationAction(
 
   const token = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const { data, error } = await supabase.rpc("create_org_invitation", {
+  const { error } = await supabase.rpc("create_org_invitation", {
     target_organization_id: parsed.data.organizationId,
     target_email: normalizeInvitationEmail(parsed.data.email),
     target_role: parsed.data.role,
@@ -113,7 +113,7 @@ export async function revokeOrganizationInvitationAction(
   if (!auth.user) return { error: "Reconnectez-vous pour révoquer cette invitation." };
   const { error } = await supabase.rpc("revoke_org_invitation", { target_invitation_id: parsed.data.invitationId });
   if (error) return { error: "Impossible de révoquer cette invitation. Elle a peut-être déjà été utilisée." };
-  revalidatePath(`/app/${organizationId.data}/team`);
+  revalidatePath(`/app/${parsed.data.organizationId}/team`);
   return { success: "Invitation révoquée." };
 }
 
