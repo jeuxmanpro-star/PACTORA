@@ -61,7 +61,7 @@ begin
   end if;
 
   select key into unknown_key
-  from jsonb_object_keys(settings) as key
+  from jsonb_object_keys(settings) as setting_key(key)
   where key not in (
     'name', 'legal_name', 'contact_email', 'contact_phone',
     'address_line1', 'address_line2', 'city', 'region', 'postal_code',
@@ -116,7 +116,7 @@ begin
   end if;
 
   select array_agg(key order by key) into changed_fields
-  from jsonb_object_keys(settings) as key;
+  from jsonb_object_keys(settings) as setting_key(key);
 
   update public.organizations
   set name = trim(settings ->> 'name'),
