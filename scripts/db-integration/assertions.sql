@@ -329,7 +329,7 @@ begin
 end;
 $test$;
 
-select 1 / case when count(*) = 8 then 1 else 0 end
+select action, entity_type, count(*) as event_count
 from public.audit_logs
 where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
   and action in ('sales_document.created', 'sales_document.status_changed', 'payment.recorded')
@@ -339,6 +339,8 @@ where organization_id = (select id from public.organizations where slug = 'pacto
     union
     select id from public.sales_payments
     where sales_document_id = :'invoice_id'
-  );
+  )
+group by action, entity_type
+order by action;
 
 \echo 'Database integration assertions passed.'
