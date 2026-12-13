@@ -6,6 +6,7 @@ import { CreateSalesDocumentForm } from "./create-document-form";
 import { CreateContactForm } from "./create-contact-form";
 import { archiveContactAction, updateContactAction } from "./contact-actions";
 import { formatMinorAmount } from "@/lib/money";
+import { ActivitySignatureChart } from "./activity-signature-chart";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -48,7 +49,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   });
   const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
   const activityMax = Math.max(1, ...monthlyActivity.map((month) => month.count));
-  const activityPoints = monthlyActivity.map((month, index) => `${30 + index * 108},${110 - (month.count / activityMax) * 80}`).join(" ");
 
   const { data: documents, error: documentsError } = await supabase
     .from("sales_documents")
@@ -106,15 +106,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           <div className="pulse-total"><strong>{activityTotal}</strong><span>documents créés</span></div>
         </div>
         {activityError ? <p className="auth-error">Les données d’activité ne sont pas disponibles.</p> : (
-          <div className="pactora-pulse-chart">
-            <div className="pulse-chart-summary"><span>Évolution mensuelle</span><span>{(activityRows?.length ?? 0) >= 1000 ? "Échantillon : 1 000 derniers documents" : "Source : vos documents"}</span></div>
-            <svg className="pulse-chart-svg" viewBox="0 0 600 140" role="img" aria-label={monthlyActivity.map((month) => `${month.label} : ${month.count} documents`).join(", ")}>
-              <path className="pulse-chart-gridline" d="M30 30H570 M30 70H570 M30 110H570" />
-              <polyline className="pulse-chart-line" points={activityPoints} />
-              {monthlyActivity.map((month, index) => <circle key={month.key} className="pulse-chart-point" cx={30 + index * 108} cy={110 - (month.count / activityMax) * 80} r="4.5" />)}
-            </svg>
-            <div className="pulse-chart-months">{monthlyActivity.map((month) => <div key={month.key}><strong>{month.count}</strong><span>{month.label}</span></div>)}</div>
-          </div>
+          <ActivitySignatureChart months={monthlyActivity} total={activityTotal} />
         )}
       </section>
       <section className="workspace-section">
