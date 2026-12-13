@@ -65,6 +65,32 @@ before insert or update of credited_invoice_id, document_type, currency, organiz
 on public.sales_documents
 for each row execute function public.guard_credit_note_source();
 
+create or replace function public.guard_credit_note_status()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  if old.document_type = 'credit_note' and new.status is distinct from old.status then
+    if new.status not in ('sent', 'void') then
+      raise exception 'Credit notes can only be issued or voided' using errcode = '23514';
+    end if;
+    if new.status = 'void' and exists (
+      select 1 from public.sales_refunds r where r.credit_note_id = old.id
+    ) then
+      raise exception 'A credit note with recorded refunds cannot be voided'
+        using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_credit_note_status() from public;
+create trigger sales_documents_guard_credit_note_status
+before update of status on public.sales_documents
+for each row execute function public.guard_credit_note_status();
+
 create or replace function public.create_credit_note_from_invoice(
   target_organization_id uuid,
   target_invoice_id uuid,
