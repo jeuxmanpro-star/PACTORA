@@ -26,6 +26,30 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .is("archived_at", null)
     .order("display_name", { ascending: true });
 
+  const activityStart = new Date();
+  activityStart.setMonth(activityStart.getMonth() - 5, 1);
+  activityStart.setHours(0, 0, 0, 0);
+  const { data: activityRows, error: activityError } = await supabase
+    .from("sales_documents")
+    .select("created_at")
+    .eq("organization_id", organizationId)
+    .gte("created_at", activityStart.toISOString())
+    .order("created_at", { ascending: true })
+    .limit(500);
+
+  const monthlyActivity = Array.from({ length: 6 }, (_, index) => {
+    const monthDate = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
+    const key = `${monthDate.getFullYear()}-${String(monthDate.getMonth() + 1).padStart(2, "0")}`;
+    const count = (activityRows ?? []).filter((row) => {
+      const createdAt = new Date(row.created_at);
+      return createdAt.getFullYear() === monthDate.getFullYear() && createdAt.getMonth() === monthDate.getMonth();
+    }).length;
+    return { key, label: monthDate.toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""), count };
+  });
+  const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
+  const activityMax = Math.max(1, ...monthlyActivity.map((month) => month.count));
+  const activityPoints = monthlyActivity.map((month, index) => `${30 + index * 108},${110 - (month.count / activityMax) * 80}`).join(" ");
+
   const { data: documents, error: documentsError } = await supabase
     .from("sales_documents")
     .select("id, document_number, document_type, status, issue_date, total_minor, currency")
@@ -75,6 +99,23 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
         <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} contacts={contacts ?? []} /></div>
+      </section>
+      <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
+        <div className="workspace-section-heading">
+          <div><p className="eyebrow">SIGNATURE D’ACTIVITÉ · 06 MOIS</p><h2 id="pactora-pulse-title">Le rythme de votre activité</h2></div>
+          <div className="pulse-total"><strong>{activityTotal}</strong><span>documents créés</span></div>
+        </div>
+        {activityError ? <p className="auth-error">Les données d’activité ne sont pas disponibles.</p> : (
+          <div className="pactora-pulse-chart">
+            <div className="pulse-chart-summary"><span>Évolution mensuelle</span><span>Source : vos documents</span></div>
+            <svg className="pulse-chart-svg" viewBox="0 0 600 140" role="img" aria-label={monthlyActivity.map((month) => `${month.label} : ${month.count} documents`).join(", ")}>
+              <path className="pulse-chart-gridline" d="M30 30H570 M30 70H570 M30 110H570" />
+              <polyline className="pulse-chart-line" points={activityPoints} />
+              {monthlyActivity.map((month, index) => <circle key={month.key} className="pulse-chart-point" cx={30 + index * 108} cy={110 - (month.count / activityMax) * 80} r="4.5" />)}
+            </svg>
+            <div className="pulse-chart-months">{monthlyActivity.map((month) => <div key={month.key}><strong>{month.count}</strong><span>{month.label}</span></div>)}</div>
+          </div>
+        )}
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div><span>{documents?.length ?? 0} affiché(s)</span></div>
