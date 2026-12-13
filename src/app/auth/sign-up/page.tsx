@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PactoraMark } from "@/app/pactora-mark";
 import { useActionState } from "react";
 import { signUpAction, type AuthActionState } from "../actions";
 
@@ -11,7 +12,7 @@ export default function SignUpPage() {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <Link href="/" className="auth-brand"><span className="wordmark-mark">P</span> PACTORA</Link>
+        <Link href="/" className="auth-brand"><PactoraMark size={34} /> PACTORA</Link>
         <p className="eyebrow">COMMENCER AVEC PACTORA</p>
         <h1>Créez votre compte.</h1>
         <p className="auth-copy">Un compte pour centraliser votre activité dans un espace organisé.</p>
