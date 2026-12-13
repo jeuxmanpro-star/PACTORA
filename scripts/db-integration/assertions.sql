@@ -172,7 +172,7 @@ insert into public.business_contacts (
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'commercial_contact_id',
-  'QUOTE-INTEGRATION-001',
+  'AUTO',
   'quote',
   'XOF',
   current_date,
@@ -188,7 +188,8 @@ select 1 / case when count(*) = 1
   and min(status) = 'draft'
   then 1 else 0 end
 from public.sales_documents
-where id = :'quote_id';
+where id = :'quote_id'
+  and document_number ~ '^DEV-[0-9]{4}-[0-9]{5}
 
 -- A failed line insert must roll back the document header and audit event atomically.
 do $test$
@@ -217,7 +218,168 @@ from public.sales_documents where document_number = 'QUOTE-INTEGRATION-ROLLBACK'
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'commercial_contact_id',
-  'INVOICE-INTEGRATION-001',
+  'AUTO',
+  'invoice',
+  'XOF',
+  current_date,
+  current_date + 14,
+  null,
+  '[{"description":"Service B","quantity":2.5,"unit_price_minor":10000,"tax_rate":20}]'::jsonb
+ ) as invoice_id \gset
+
+select 1 / case when count(*) = 1
+  and min(document_number) ~ '^FAC-[0-9]{4}-[0-9]{5}$'
+  then 1 else 0 end
+from public.sales_documents where id = :'invoice_id';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'manager',
+  'active'
+);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+
+update public.sales_documents set status = 'sent'
+where id = :'invoice_id';
+
+-- Managers can post a payment; a partial payment must update the invoice status.
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'invoice_id', 10000, 'XOF', 'mobile_money', auth.uid()
+);
+select 1 / case when count(*) = 1 and min(status) = 'partially_paid' then 1 else 0 end
+from public.sales_documents where id = :'invoice_id';
+
+-- Reject an amount one minor unit above the outstanding balance before posting the valid remainder.
+do $test$
+begin
+  begin
+    insert into public.sales_payments (
+      organization_id, sales_document_id, amount_minor, currency, method, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.sales_documents where id = :'invoice_id'),
+      20001, 'XOF', 'cash', auth.uid()
+    );
+    raise exception 'Overpayment unexpectedly succeeded';
+  exception when check_violation then
+    null;
+  end;
+end;
+$test$;
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.sales_payments where sales_document_id = :'invoice_id';
+
+-- The remaining balance closes the invoice exactly.
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'invoice_id', 20000, 'XOF', 'cash', auth.uid()
+);
+select 1 / case when count(*) = 1 and min(status) = 'paid' then 1 else 0 end
+from public.sales_documents where id = :'invoice_id';
+
+-- A paid invoice cannot move backwards to a draft/sent state.
+do $test$
+begin
+  begin
+    update public.sales_documents set status = 'sent'
+    where id = :'invoice_id';
+    raise exception 'Paid invoice unexpectedly moved backwards';
+  exception when check_violation then
+    null;
+  end;
+end;
+$test$;
+
+-- A quote cannot receive a payment even when the actor is a manager.
+do $test$
+begin
+  begin
+    insert into public.sales_payments (
+      organization_id, sales_document_id, amount_minor, currency, method, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.sales_documents where id = :'quote_id'),
+      1, 'XOF', 'cash', auth.uid()
+    );
+    raise exception 'Quote payment unexpectedly succeeded';
+  exception when insufficient_privilege or check_violation then
+    null;
+  end;
+end;
+$test$;
+
+-- A manager cannot alter database-calculated aggregate totals directly.
+do $test$
+begin
+  begin
+    update public.sales_documents set total_minor = 1
+    where id = :'invoice_id';
+    raise exception 'Direct aggregate total update unexpectedly succeeded';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+select action, entity_type, count(*) as event_count
+from public.audit_logs
+where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
+  and action in ('sales_document.created', 'sales_document.status_changed', 'payment.recorded')
+  and entity_id in (
+    select id from public.sales_documents
+    where id in (:'quote_id', :'invoice_id')
+    union
+    select id from public.sales_payments
+    where sales_document_id = :'invoice_id'
+  )
+group by action, entity_type
+order by action;
+
+\echo 'Database integration assertions passed.'
+;
+
+-- A failed line insert must roll back the document header and audit event atomically.
+do $test$
+begin
+  begin
+    perform public.create_sales_document_with_lines(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      null,
+      'QUOTE-INTEGRATION-ROLLBACK',
+      'quote',
+      'XOF',
+      current_date,
+      null,
+      null,
+      '[{"description":"Invalid quantity","quantity":0,"unit_price_minor":100,"tax_rate":0}]'::jsonb
+    );
+    raise exception 'Invalid document line unexpectedly succeeded';
+  exception when check_violation then
+    null;
+  end;
+end;
+$test$;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.sales_documents where document_number = 'QUOTE-INTEGRATION-ROLLBACK';
+
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'commercial_contact_id',
+  'AUTO',
   'invoice',
   'XOF',
   current_date,
