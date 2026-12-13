@@ -5,6 +5,7 @@ import {
   documentFilenameSchema,
   documentTitleSchema,
   documentUploadMetadataSchema,
+  hasExpectedDocumentSignature,
 } from "./document";
 
 const ids = {
@@ -64,5 +65,17 @@ describe("buildDocumentStoragePath", () => {
   it("rejects invalid identifiers and path traversal filenames", () => {
     expect(() => buildDocumentStoragePath({ ...ids, organizationId: "not-a-uuid", filename: "scan.png" })).toThrow();
     expect(() => buildDocumentStoragePath({ ...ids, filename: "../scan.png" })).toThrow();
+  });
+});
+
+describe("document file signatures", () => {
+  it("accepts valid PDF, PNG and JPEG magic bytes", () => {
+    expect(hasExpectedDocumentSignature("application/pdf", new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]))).toBe(true);
+    expect(hasExpectedDocumentSignature("image/png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe(true);
+    expect(hasExpectedDocumentSignature("image/jpeg", new Uint8Array([0xff, 0xd8, 0xff]))).toBe(true);
+  });
+  it("rejects MIME spoofing and invalid UTF-8 text", () => {
+    expect(hasExpectedDocumentSignature("application/pdf", new Uint8Array([0x50, 0x4b, 0x03, 0x04]))).toBe(false);
+    expect(hasExpectedDocumentSignature("text/plain", new Uint8Array([0xff, 0xfe, 0xfd]))).toBe(false);
   });
 });
