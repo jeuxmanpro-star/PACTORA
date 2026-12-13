@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { signOutAction } from "@/app/auth/actions";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { IssueDocumentForm, RecordPaymentForm } from "../document-actions";
+
+export default async function SalesDocumentDetailPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
+  const { organizationId, documentId } = await params;
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); } catch { redirect("/auth/sign-in"); }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/auth/sign-in");
+
+  const { data: document, error } = await supabase.from("sales_documents")
+    .select("id, organization_id, document_number, document_type, status, issue_date, due_date, currency, subtotal_minor, tax_minor, total_minor, notes")
+    .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
+  if (error || !document) notFound();
+
+  const [{ data: lines }, { data: payments }, { data: organization }] = await Promise.all([
+    supabase.from("sales_document_lines").select("id, position, description, quantity, unit_price_minor, tax_rate, line_subtotal_minor, line_tax_minor, line_total_minor").eq("sales_document_id", documentId).order("position"),
+    supabase.from("sales_payments").select("id, amount_minor, currency, payment_date, method, reference, created_at").eq("sales_document_id", documentId).order("payment_date", { ascending: false }),
+    supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
+  ]);
+  const paid = (payments ?? []).reduce((sum, payment) => sum + BigInt(String(payment.amount_minor)), 0n);
+  const total = BigInt(String(document.total_minor));
+  const remaining = total > paid ? total - paid : 0n;
+  const format = (amount: bigint) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(amount);
+
+  return <main className="workspace-shell">
+    <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></header>
+    <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · émis le {document.issue_date}</p></section>
+    <section className="workspace-section">
+      <div className="document-detail-summary"><div><span className="eyebrow">STATUT</span><strong className={`document-status status-${document.status}`}>{document.status}</strong></div><div><span className="eyebrow">TOTAL</span><strong>{format(total)} {document.currency}</strong></div><div><span className="eyebrow">DÉJÀ REÇU</span><strong>{format(paid)} {document.currency}</strong></div><div><span className="eyebrow">SOLDE</span><strong>{format(remaining)} {document.currency}</strong></div></div>
+      <h2 className="detail-section-title">Lignes du document</h2>
+      <div className="detail-lines">{(lines ?? []).map((line) => <div className="detail-line" key={line.id}><div><strong>{line.description}</strong><span>{line.quantity} × {format(BigInt(String(line.unit_price_minor)))} {document.currency} · taxe {line.tax_rate}%</span></div><strong>{format(BigInt(String(line.line_total_minor)))} {document.currency}</strong></div>)}</div>
+      <div className="document-totals"><p><span>Sous-total</span><strong>{format(BigInt(String(document.subtotal_minor)))} {document.currency}</strong></p><p><span>Taxes</span><strong>{format(BigInt(String(document.tax_minor)))} {document.currency}</strong></p><p className="grand-total"><span>Total</span><strong>{format(total)} {document.currency}</strong></p></div>
+      {document.notes && <p className="document-notes">{document.notes}</p>}
+      {document.status === "draft" && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>Prêt à émettre ?</h3><p className="auth-copy">L'émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
+    </section>
+    {["sent", "accepted", "partially_paid", "overdue"].includes(document.status) && remaining > 0n && <section className="workspace-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} /></div></section>}
+    <section className="workspace-section"><p className="eyebrow">JOURNAL DES ENCAISSEMENTS</p><h2 className="detail-section-title">Paiements reçus</h2>{payments && payments.length ? <div className="sales-document-list">{payments.map((payment) => <article className="sales-document-card" key={payment.id}><div><h3>{format(BigInt(String(payment.amount_minor)))} {payment.currency}</h3><p>{payment.payment_date} · {payment.method.replaceAll("_", " ")}</p></div><span>{payment.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun paiement enregistré.</p></div>}</section>
+  </main>;
+}
