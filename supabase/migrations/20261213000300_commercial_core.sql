@@ -176,6 +176,56 @@ create trigger sales_document_lines_sync_totals
 after insert or update or delete on public.sales_document_lines
 for each row execute function public.sync_sales_document_totals();
 
+create or replace function public.validate_sales_document_status_transition()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+declare
+  paid_amount bigint;
+  has_lines boolean;
+begin
+  if new.status = old.status then return new; end if;
+
+  if not (
+    (old.status = 'draft' and new.status in ('sent', 'void'))
+    or (old.status = 'sent' and new.status in ('accepted', 'rejected', 'partially_paid', 'paid', 'void', 'overdue'))
+    or (old.status = 'accepted' and new.status in ('partially_paid', 'paid', 'void', 'overdue'))
+    or (old.status = 'partially_paid' and new.status in ('paid', 'void', 'overdue'))
+    or (old.status = 'overdue' and new.status in ('partially_paid', 'paid', 'void'))
+    or (old.status = 'rejected' and new.status = 'void')
+  ) then
+    raise exception 'Invalid sales document status transition' using errcode = '23514';
+  end if;
+
+  if new.status = 'sent' then
+    select exists(select 1 from public.sales_document_lines l where l.sales_document_id = new.id) into has_lines;
+    if not has_lines then
+      raise exception 'A document needs at least one line before sending' using errcode = '23514';
+    end if;
+  end if;
+
+  if new.status in ('partially_paid', 'paid', 'overdue') then
+    select coalesce(sum(p.amount_minor), 0)::bigint into paid_amount
+    from public.sales_payments p where p.sales_document_id = new.id;
+    if new.status = 'partially_paid' and not (paid_amount > 0 and paid_amount < new.total_minor) then
+      raise exception 'Partial payment status must match the recorded payment total' using errcode = '23514';
+    end if;
+    if new.status = 'paid' and not (new.total_minor > 0 and paid_amount >= new.total_minor) then
+      raise exception 'A document can be paid only after its total has been recorded' using errcode = '23514';
+    end if;
+    if new.status = 'overdue' and not (new.due_date < current_date and paid_amount < new.total_minor) then
+      raise exception 'Only unpaid documents past their due date can be overdue' using errcode = '23514';
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+revoke all on function public.validate_sales_document_status_transition() from public;
+create trigger sales_documents_validate_status
+before update of status on public.sales_documents
+for each row execute function public.validate_sales_document_status_transition();
+
 create trigger business_contacts_set_updated_at before update on public.business_contacts
 for each row execute function public.set_updated_at();
 create trigger sales_documents_set_updated_at before update on public.sales_documents
@@ -207,7 +257,7 @@ with check (public.can_manage_org(organization_id));
 create policy sales_documents_select_members on public.sales_documents
 for select to authenticated using (public.is_org_member(organization_id));
 create policy sales_documents_insert_members on public.sales_documents
-for insert to authenticated with check (public.is_org_member(organization_id) and created_by = auth.uid());
+for insert to authenticated with check (public.is_org_member(organization_id) and created_by = auth.uid() and status = 'draft');
 create policy sales_documents_update_managers on public.sales_documents
 for update to authenticated using (public.can_manage_org(organization_id))
 with check (public.can_manage_org(organization_id));
