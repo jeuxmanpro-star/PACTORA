@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSalesDocumentForm } from "./create-document-form";
+import { CreateContactForm } from "./create-contact-form";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -16,7 +17,14 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .from("organizations").select("id, name, slug").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
-  const { data: contacts, error: contactsError } = await supabase\n    .from("business_contacts")\n    .select("id, display_name, kind")\n    .eq("organization_id", organizationId)\n    .is("archived_at", null)\n    .order("display_name", { ascending: true });\n\n  const { data: documents, error: documentsError } = await supabase
+  const { data: contacts, error: contactsError } = await supabase
+    .from("business_contacts")
+    .select("id, display_name, kind")
+    .eq("organization_id", organizationId)
+    .is("archived_at", null)
+    .order("display_name", { ascending: true });
+
+  const { data: documents, error: documentsError } = await supabase
     .from("sales_documents")
     .select("id, document_number, document_type, status, issue_date, total_minor, currency")
     .eq("organization_id", organizationId)
@@ -33,6 +41,11 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         <p className="eyebrow">ORGANISATION / {organization.slug.toUpperCase()}</p>
         <h1>{organization.name}</h1>
         <p>Gérez les documents et les opérations de cet espace.</p>
+      </section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contacts?.length ?? 0} contact(s)</span></div>
+        {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <div className="contact-list">{(contacts ?? []).map((contact) => <article className="contact-card" key={contact.id}><span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span><div><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p></div></article>)}</div>}
+        <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div>
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><Link className="quiet-button" href="/app">Tous les espaces</Link></div>
