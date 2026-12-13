@@ -60,6 +60,12 @@ begin
   if settings is null or jsonb_typeof(settings) <> 'object' then
     raise exception 'Settings must be a JSON object' using errcode = '22023';
   end if;
+  if exists (
+    select 1 from jsonb_each(settings) item
+    where jsonb_typeof(item.value) <> 'string'
+  ) then
+    raise exception 'Every organization setting must be a string' using errcode = '22023';
+  end if;
 
   select key into unknown_key
   from jsonb_object_keys(settings) as setting_key(key)
