@@ -213,7 +213,7 @@ begin
     if new.status = 'paid' and not (new.total_minor > 0 and paid_amount >= new.total_minor) then
       raise exception 'A document can be paid only after its total has been recorded' using errcode = '23514';
     end if;
-    if new.status = 'overdue' and not (new.due_date < current_date and paid_amount < new.total_minor) then
+    if new.status = 'overdue' and not (coalesce(new.due_date < current_date, false) and paid_amount < new.total_minor) then
       raise exception 'Only unpaid documents past their due date can be overdue' using errcode = '23514';
     end if;
   end if;
@@ -285,7 +285,16 @@ with check (public.can_manage_org(organization_id));
 create policy sales_payments_select_members on public.sales_payments
 for select to authenticated using (public.is_org_member(organization_id));
 create policy sales_payments_insert_members on public.sales_payments
-for insert to authenticated with check (public.is_org_member(organization_id) and recorded_by = auth.uid());
+for insert to authenticated with check (
+  public.is_org_member(organization_id)
+  and recorded_by = auth.uid()
+  and exists (
+    select 1 from public.sales_documents d
+    where d.id = sales_document_id
+      and d.organization_id = sales_payments.organization_id
+      and d.status in ('sent', 'accepted', 'partially_paid', 'overdue')
+  )
+);
 
 -- Payments are append-only for authenticated clients. No client DELETE policies are defined.
 -- Archive/void states preserve history; no client DELETE grants are provided.
