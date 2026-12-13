@@ -572,4 +572,50 @@ where document_type = 'credit_note'
     where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'
   );
 
+
+-- Issued credit notes reduce the amount that can still be collected on an invoice.
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  null, 'AUTO', 'invoice', 'XOF', current_date, null, 'Net receivable test',
+  '[{"description":"Net balance invoice","quantity":1,"unit_price_minor":25000,"tax_rate":0}]'::jsonb
+) as net_invoice_id \\gset
+
+update public.sales_documents set status = 'sent'
+where id = :'net_invoice_id';
+
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency,
+  payment_date, method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'net_invoice_id', 10000, 'XOF', current_date, 'cash', auth.uid()
+);
+
+select public.create_credit_note_from_invoice(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'net_invoice_id', current_date, 'Issued credit changes receivable',
+  '[{"description":"Credit adjustment","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as net_credit_note_id \\gset
+
+update public.sales_documents set status = 'sent'
+where id = :'net_credit_note_id';
+
+-- The remaining net receivable is 10,000 XOF; a 10,001 XOF payment must fail.
+do $test$
+begin
+  begin
+    insert into public.sales_payments (
+      organization_id, sales_document_id, amount_minor, currency,
+      payment_date, method, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00002'),
+      10001, 'XOF', current_date, 'cash', auth.uid()
+    );
+    raise exception 'Payment exceeded the net receivable after an issued credit note';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 \echo 'Database integration assertions passed.'
