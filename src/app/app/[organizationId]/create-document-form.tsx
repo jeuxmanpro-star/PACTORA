@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
 import { createSalesDocumentAction, type SalesDocumentActionState } from "./actions";
 
 type Line = { description: string; quantity: string; unitPrice: string; taxRate: string };
@@ -10,7 +11,8 @@ const today = new Date().toISOString().slice(0, 10);
 
 export function CreateSalesDocumentForm({ organizationId, contacts }: { organizationId: string; contacts: { id: string; display_name: string; kind: string }[] }) {
   const [lines, setLines] = useState<Line[]>([{ description: "", quantity: "1", unitPrice: "0", taxRate: "0" }]);
-  const [state, action, pending] = useActionState(createSalesDocumentAction, initialState);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [state, setState] = useState<SalesDocumentActionState>(initialState);
   const linesPayload = useMemo(() => JSON.stringify(lines.map((line) => ({
     description: line.description,
     quantity: Number(line.quantity),
@@ -18,12 +20,20 @@ export function CreateSalesDocumentForm({ organizationId, contacts }: { organiza
     tax_rate: Number(line.taxRate),
   }))), [lines]);
 
+  async function saveDocument() {
+    const form = formRef.current;
+    if (!form) throw new Error("Le formulaire est indisponible.");
+    const result = await createSalesDocumentAction({}, new FormData(form));
+    setState(result);
+    if (result.error) throw new Error(result.error);
+  }
+
   function updateLine(index: number, key: keyof Line, value: string) {
     setLines((current) => current.map((line, lineIndex) => lineIndex === index ? { ...line, [key]: value } : line));
   }
 
   return (
-    <form action={action} className="sales-form">
+    <form ref={formRef} className="sales-form" onSubmit={(event) => event.preventDefault()}>
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="lines" value={linesPayload} />
       <div className="sales-form-grid">
@@ -49,7 +59,7 @@ export function CreateSalesDocumentForm({ organizationId, contacts }: { organiza
       <label className="sales-notes-label">Notes<textarea name="notes" rows={3} maxLength={10000} placeholder="Conditions, précisions ou modalités…" /></label>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {state.success && <div className="auth-success" role="status"><p>{state.success}</p>{state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir le document créé ↗</Link>}</div>}
-      <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer le brouillon"}</button>
+      <GlassActionButton material="tinted" className="bg-[#6848d8] text-white" pendingLabel="Enregistrement" successLabel="Brouillon enregistré" errorLabel="Réessayer" onAction={saveDocument}>Enregistrer le brouillon</GlassActionButton>
     </form>
   );
 }
