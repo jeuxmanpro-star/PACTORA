@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
-import { issueSalesDocumentAction, recordSalesPaymentAction, type DocumentActionState } from "./actions";
+import { convertAcceptedQuoteAction, issueSalesDocumentAction, recordSalesPaymentAction, type DocumentActionState } from "./actions";
 
 const initialState: DocumentActionState = {};
 const today = new Date().toISOString().slice(0, 10);
@@ -30,5 +31,22 @@ export function RecordPaymentForm({ organizationId, documentId, currency }: { or
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
     <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer le paiement"}</button>
+  </form>;
+}
+
+
+export function ConvertQuoteForm({ organizationId, documentId }: { organizationId: string; documentId: string }) {
+  const [state, action, pending] = useActionState(convertAcceptedQuoteAction, initialState);
+  return <form action={action} className="quote-conversion-form">
+    <input type="hidden" name="organizationId" value={organizationId} />
+    <input type="hidden" name="documentId" value={documentId} />
+    <label>Date d'émission de la facture<input name="issueDate" type="date" defaultValue={today} required /></label>
+    <label>Échéance de paiement<input name="dueDate" type="date" /></label>
+    <div className="quote-conversion-submit">
+      {state.error && <p className="auth-error" role="alert">{state.error}</p>}
+      {state.success && <p className="auth-success" role="status">{state.success}</p>}
+      {state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir la facture créée ↗</Link>}
+      <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Conversion…" : "Créer la facture brouillon"}</button>
+    </div>
   </form>;
 }
