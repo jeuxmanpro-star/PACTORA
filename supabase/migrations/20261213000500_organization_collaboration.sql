@@ -312,3 +312,124 @@ grant execute on function public.create_org_invitation(uuid, text, text, text) t
 grant execute on function public.accept_org_invitation(text) to authenticated;
 grant execute on function public.update_org_member(uuid, uuid, text, text) to authenticated;
 grant execute on function public.revoke_org_invitation(uuid) to authenticated;
+
+
+-- Role-aware write boundary: viewers can read but cannot create or mutate operational data.
+create or replace function public.can_edit_org(target_org_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select exists (
+    select 1
+    from public.organization_memberships m
+    where m.organization_id = target_org_id
+      and m.user_id = auth.uid()
+      and m.status = 'active'
+      and m.role in ('owner', 'admin', 'manager', 'member')
+  );
+$$;
+revoke all on function public.can_edit_org(uuid) from public;
+grant execute on function public.can_edit_org(uuid) to authenticated;
+
+-- Documents: viewers retain read access, while active non-viewer roles can upload.
+drop policy if exists "documents_insert_active_org_members" on public.documents;
+create policy "documents_insert_editable_org_members"
+on public.documents for insert to authenticated
+with check (created_by = auth.uid() and public.can_edit_org(organization_id));
+
+drop policy if exists "documents_update_creator_or_managers" on public.documents;
+create policy "documents_update_editors_or_managers"
+on public.documents for update to authenticated
+using (
+  public.can_edit_org(organization_id)
+  and (created_by = auth.uid() or public.can_manage_org(organization_id))
+)
+with check (
+  public.can_edit_org(organization_id)
+  and (created_by = auth.uid() or public.can_manage_org(organization_id))
+);
+
+drop policy if exists "document_versions_insert_org_members" on public.document_versions;
+create policy "document_versions_insert_editable_members"
+on public.document_versions for insert to authenticated
+with check (
+  created_by = auth.uid()
+  and public.can_edit_org(organization_id)
+  and exists (
+    select 1 from public.documents d
+    where d.id = document_versions.document_id
+      and d.organization_id = document_versions.organization_id
+      and d.status = 'active'
+  )
+  and storage_path = organization_id::text || '/' || document_id::text || '/' || id::text || '/' || split_part(storage_path, '/', 4)
+);
+
+drop policy if exists "pactora_document_objects_insert_members" on storage.objects;
+create policy "pactora_document_objects_insert_editors"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'pactora-private-documents'
+  and array_length(storage.foldername(name), 1) = 3
+  and exists (
+    select 1 from public.documents d
+    where d.organization_id::text = (storage.foldername(name))[1]
+      and d.id::text = (storage.foldername(name))[2]
+      and d.status = 'active'
+      and public.can_edit_org(d.organization_id)
+  )
+);
+
+-- Members can add contacts; only managers and administrators can edit existing contacts.
+drop policy if exists business_contacts_insert_members on public.business_contacts;
+create policy business_contacts_insert_editors on public.business_contacts
+for insert to authenticated
+with check (public.can_edit_org(organization_id) and created_by = auth.uid());
+
+-- The atomic sales-document RPC is SECURITY DEFINER, so enforce the editor role
+-- in a trigger as well as in the direct-insert RLS policy.
+drop policy if exists sales_documents_insert_members on public.sales_documents;
+create policy sales_documents_insert_editors on public.sales_documents
+for insert to authenticated
+with check (
+  public.can_edit_org(organization_id)
+  and created_by = auth.uid()
+  and status = 'draft'
+);
+
+create or replace function public.guard_sales_document_insert_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  if not public.can_edit_org(new.organization_id) then
+    raise exception 'An editable organization role is required to create sales documents'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_sales_document_insert_role() from public;
+create trigger sales_documents_guard_insert_role
+before insert on public.sales_documents
+for each row execute function public.guard_sales_document_insert_role();
+
+-- Recording money movements is a manager-level operation, not a viewer/member action.
+drop policy if exists sales_payments_insert_members on public.sales_payments;
+create policy sales_payments_insert_managers on public.sales_payments
+for insert to authenticated
+with check (
+  public.can_manage_org(organization_id)
+  and recorded_by = auth.uid()
+  and exists (
+    select 1 from public.sales_documents d
+    where d.id = sales_document_id
+      and d.organization_id = sales_payments.organization_id
+      and d.document_type = 'invoice'
+      and d.status in ('sent', 'accepted', 'partially_paid', 'overdue')
+  )
+);
