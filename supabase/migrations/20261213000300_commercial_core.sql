@@ -323,7 +323,7 @@ returns uuid
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   actor_id uuid := auth.uid();
   new_document_id uuid;
@@ -379,7 +379,7 @@ begin
   );
   return new_document_id;
 end;
-$;
+$$;
 revoke all on function public.create_sales_document_with_lines(uuid, uuid, text, text, varchar, date, date, text, jsonb) from public;
 grant execute on function public.create_sales_document_with_lines(uuid, uuid, text, text, varchar, date, date, text, jsonb) to authenticated;
 
