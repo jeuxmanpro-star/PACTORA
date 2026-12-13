@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const lineSchema = z.object({
   description: z.string().trim().min(1).max(500),
-  quantity: z.number().positive().max(1_000_000),
+  quantity: z.number().positive().max(1_000_000).refine((value) => Number.isInteger(value * 1000), "La quantité ne peut pas dépasser 3 décimales."),
   unit_price_minor: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   tax_rate: z.number().min(0).max(100),
 });
