@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { acceptSalesQuoteAction, convertAcceptedQuoteAction, createCreditNoteAction, issueSalesDocumentAction, recordSalesPaymentAction, recordSalesRefundAction, rejectSalesQuoteAction, type DocumentActionState } from "./actions";
-import { useState } from "react";
 
 const initialState: DocumentActionState = {};
 const today = new Date().toISOString().slice(0, 10);
