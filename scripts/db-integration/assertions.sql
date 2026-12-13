@@ -511,7 +511,7 @@ begin
       amount_minor, currency, method, recorded_by
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'), :'credit_note_id', 1001, 'XOF', 'cash', auth.uid()
+      (select id from public.sales_documents where document_number = 'FAC-' || extract(year from current_date)::int || '-00001'), (select id from public.sales_documents where document_number = 'AVO-' || extract(year from current_date)::int || '-00001'), 1001, 'XOF', 'cash', auth.uid()
     );
     raise exception 'Refund exceeded linked credit note amount';
   exception when check_violation then null;
