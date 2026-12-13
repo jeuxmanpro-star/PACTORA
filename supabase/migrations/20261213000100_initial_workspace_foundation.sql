@@ -41,7 +41,7 @@ create index organization_memberships_user_idx
 create table public.audit_logs (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete restrict,
-  actor_user_id uuid references auth.users(id) on delete set null,
+  actor_user_id uuid, -- immutable actor snapshot; intentionally not a cascading auth.users foreign key
   action text not null,
   entity_type text not null,
   entity_id uuid,
@@ -150,7 +150,8 @@ alter table public.audit_logs enable row level security;
 
 -- Explicit API privileges complement row-level security policies.
 grant select, insert, update on public.profiles to authenticated;
-grant select, update on public.organizations to authenticated;
+grant select on public.organizations to authenticated;
+grant update (name, slug) on public.organizations to authenticated;
 grant select on public.organization_memberships to authenticated;
 grant select on public.audit_logs to authenticated;
 
