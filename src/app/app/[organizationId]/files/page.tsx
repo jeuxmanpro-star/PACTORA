@@ -19,7 +19,7 @@ export default async function PrivateFilesPage({ params }: { params: Promise<{ o
   const canViewAudit = membership?.status === "active" && ["owner", "admin"].includes(membership.role);
   if (!organization) redirect("/app");
 
-  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="files" canViewAudit={canViewAudit}><main className="workspace-content">
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="files" canViewAudit={canViewAudit} canManageTeam={canViewAudit}><main className="workspace-content">
     <section className="workspace-intro"><p className="eyebrow">{organization.name} / COFFRE PRIVÉ</p><h1>Vos documents.</h1><p>Stockage privé, accès contrôlé par organisation et versions immuables.</p></section>
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">AJOUTER UN FICHIER</p><h2>Importer un document</h2></div><Link className="quiet-button" href={`/app/${organizationId}`}>Retour à l&apos;espace</Link></div><div className="workspace-create"><UploadDocumentForm organizationId={organizationId} /></div></section>
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">ARCHIVE DOCUMENTAIRE</p><h2>Documents enregistrés</h2></div><span>{documents?.length ?? 0} document(s)</span></div>
