@@ -222,6 +222,26 @@ insert into public.sales_payments (
 select 1 / case when count(*) = 1 and min(status) = 'partially_paid' then 1 else 0 end
 from public.sales_documents where id = :'invoice_id';
 
+-- Reject an amount one minor unit above the outstanding balance before posting the valid remainder.
+do $
+begin
+  begin
+    insert into public.sales_payments (
+      organization_id, sales_document_id, amount_minor, currency, method, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.sales_documents where document_number = 'INVOICE-INTEGRATION-001'),
+      20001, 'XOF', 'cash', auth.uid()
+    );
+    raise exception 'Overpayment unexpectedly succeeded';
+  exception when check_violation then
+    null;
+  end;
+end;
+$;
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.sales_payments where sales_document_id = :'invoice_id';
+
 -- The remaining balance closes the invoice exactly.
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, method, recorded_by
@@ -231,26 +251,6 @@ insert into public.sales_payments (
 );
 select 1 / case when count(*) = 1 and min(status) = 'paid' then 1 else 0 end
 from public.sales_documents where id = :'invoice_id';
-
--- A paid invoice cannot be overpaid; failed inserts leave the ledger unchanged.
-do $
-begin
-  begin
-    insert into public.sales_payments (
-      organization_id, sales_document_id, amount_minor, currency, method, recorded_by
-    ) values (
-      (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.sales_documents where document_number = 'INVOICE-INTEGRATION-001'),
-      1, 'XOF', 'cash', auth.uid()
-    );
-    raise exception 'Overpayment unexpectedly succeeded';
-  exception when check_violation then
-    null;
-  end;
-end;
-$;
-select 1 / case when count(*) = 2 then 1 else 0 end
-from public.sales_payments where sales_document_id = :'invoice_id';
 
 -- A paid invoice cannot move backwards to a draft/sent state.
 do $
