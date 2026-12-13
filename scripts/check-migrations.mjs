@@ -65,6 +65,7 @@ if (!settingsFile) {
     ["create or replace function public.update_organization_settings", "organization settings RPC"],
     ["not public.is_org_admin(target_organization_id)", "administrator-only settings mutation"],
     ["pg_catalog.pg_timezone_names", "database-validated IANA time zone"],
+    ["jsonb_typeof(item.value) <> 'string'", "settings RPC string-type validation"],
     ["organization.settings_updated", "settings audit event"],
     ["changed_fields", "audit metadata limited to changed field names"],
     ["revoke all on function public.update_organization_settings(uuid, jsonb) from public", "public execution revoked for settings RPC"],
