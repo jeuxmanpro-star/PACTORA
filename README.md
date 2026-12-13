@@ -2,32 +2,44 @@
 
 **ONE PLATFORM. EVERY OPERATION.**
 
-PACTORA is a multi-tenant business and personal operations platform designed to connect documents, commercial workflows, agreements, signatures, payments, verification and automation in one auditable workspace.
+PACTORA is a multi-tenant business and personal operations platform connecting documents, commercial workflows, agreements, signatures, payments, verification and automation in one auditable workspace.
 
 ## Product direction
 
-PACTORA is being built as a production-oriented platform, not a static demo. Its initial engineering priorities are:
+The platform is being built around a shared workspace and a reliable record of business activity:
 
-1. Secure identity, organizations, memberships and role-based access.
-2. A reliable document foundation: metadata, versions, private storage references and audit history.
-3. Commercial workflows: customers, quotes, invoices and payment records.
-4. Agreement and obligation tracking.
-5. Signature workflows with evidence and jurisdiction-aware provider integrations.
+1. Identity, organizations, memberships and role-based access.
+2. Documents, private files, versions and audit history.
+3. Customers, quotes, invoices and payment records.
+4. Contracts, obligations, deadlines, deliverables and evidence.
+5. Signature workflows with jurisdiction-aware provider integrations.
 6. Automation and AI assistance under explicit human control.
 
 ## Engineering principles
 
-- Tenant isolation is enforced server-side; client-supplied tenant identifiers are never trusted for authorization.
+- Tenant isolation is enforced server-side; a browser-supplied tenant ID is never proof of authorization.
 - Private files remain private by default.
-- Every sensitive mutation is attributable and auditable.
+- Sensitive mutations are attributable and auditable.
 - Financial and signature states are explicit, validated transitions.
 - External integrations are isolated behind provider interfaces.
 - No secrets, production credentials or personal data are committed to this repository.
 
-## Current status
+## Current implementation
 
-Repository initialized. The implementation plan and architecture decision records are maintained in `docs/`.
+- Next.js App Router + TypeScript application shell.
+- Initial modular-monolith and tenant-isolation architecture decisions.
+- Supabase/PostgreSQL workspace schema for profiles, organizations, memberships and audit events.
+- Initial organization-creation RPC and row-level security policies.
+- CI workflow for typechecking, linting and unit tests.
 
-## Development
+This is an early engineering foundation, not a production-ready SaaS release. Authentication screens, operational modules, provider integrations, deployment configuration and end-to-end security validation remain to be implemented.
 
-The application stack and local setup instructions will be documented as the foundation is added.
+## Local development
+
+See [docs/development/setup.md](docs/development/setup.md).
+
+## Project documentation
+
+- [Initial product scope](docs/product/initial-scope.md)
+- [Architecture decisions](docs/architecture/)
+- [Initial threat model](docs/security/threat-model.md)
