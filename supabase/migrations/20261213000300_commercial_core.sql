@@ -226,6 +226,87 @@ create trigger sales_documents_validate_status
 before update of status on public.sales_documents
 for each row execute function public.validate_sales_document_status_transition();
 
+-- Serialize payment posting per document and prevent cumulative overpayment.
+create or replace function public.validate_sales_payment_insert()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+declare
+  document_total bigint;
+  document_status text;
+  already_paid numeric;
+begin
+  select d.total_minor, d.status
+    into document_total, document_status
+  from public.sales_documents d
+  where d.id = new.sales_document_id
+    and d.organization_id = new.organization_id
+  for update;
+
+  if not found then
+    raise exception 'Sales document not found' using errcode = '23503';
+  end if;
+  if document_status not in ('sent', 'accepted', 'partially_paid', 'overdue') then
+    raise exception 'Payments are not allowed for this document status' using errcode = '23514';
+  end if;
+
+  select coalesce(sum(p.amount_minor), 0)
+    into already_paid
+  from public.sales_payments p
+  where p.sales_document_id = new.sales_document_id;
+
+  if already_paid + new.amount_minor > document_total then
+    raise exception 'Payment would exceed the outstanding document balance' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+
+create or replace function public.update_sales_document_payment_status()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+declare
+  document_total bigint;
+  paid_total numeric;
+  current_status text;
+  next_status text;
+begin
+  select d.total_minor, d.status into document_total, current_status
+  from public.sales_documents d
+  where d.id = new.sales_document_id
+    and d.organization_id = new.organization_id
+  for update;
+
+  select coalesce(sum(p.amount_minor), 0) into paid_total
+  from public.sales_payments p
+  where p.sales_document_id = new.sales_document_id;
+
+  if paid_total >= document_total then
+    next_status := 'paid';
+  else
+    next_status := 'partially_paid';
+  end if;
+
+  if current_status <> next_status then
+    update public.sales_documents
+    set status = next_status
+    where id = new.sales_document_id and organization_id = new.organization_id;
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function public.validate_sales_payment_insert() from public;
+revoke all on function public.update_sales_document_payment_status() from public;
+
+create trigger sales_payments_validate_before_insert
+before insert on public.sales_payments
+for each row execute function public.validate_sales_payment_insert();
+create trigger sales_payments_update_document_status
+after insert on public.sales_payments
+for each row execute function public.update_sales_document_payment_status();
+
 create trigger business_contacts_set_updated_at before update on public.business_contacts
 for each row execute function public.set_updated_at();
 create trigger sales_documents_set_updated_at before update on public.sales_documents
