@@ -37,6 +37,16 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
       return { title: "Statut commercial modifié", description: "Le cycle de vie d’un document commercial a évolué.", category: "commercial", tone: "neutral" };
     case "payment.recorded":
       return { title: "Paiement enregistré", description: "Un encaissement a été ajouté au journal des paiements.", category: "commercial", tone: "positive" };
+    case "expense.created":
+      return { title: "Dépense enregistrée", description: "Une nouvelle dépense a été créée dans le registre financier.", category: "commercial", tone: "positive" };
+    case "expense.status_changed":
+      return { title: "Statut d’une dépense modifié", description: "Le cycle d’approbation ou de règlement d’une dépense a évolué.", category: "commercial", tone: "neutral" };
+    case "expense.payment_recorded":
+      return { title: "Décaissement enregistré", description: "Une sortie de trésorerie a été ajoutée au journal immuable des paiements sortants.", category: "commercial", tone: "positive" };
+    case "expense_budget.saved":
+      return { title: "Budget enregistré", description: "Un budget prévisionnel a été créé ou actualisé en brouillon.", category: "commercial", tone: "neutral" };
+    case "expense_budget.activated":
+      return { title: "Budget activé", description: "Une enveloppe budgétaire a été approuvée et verrouillée.", category: "commercial", tone: "positive" };
     case "organization.invitation_created":
       return { title: "Invitation créée", description: "Une invitation à rejoindre l’organisation a été générée.", category: "team", tone: "positive" };
     case "organization.invitation_accepted":
