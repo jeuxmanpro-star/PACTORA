@@ -5,17 +5,30 @@ import { removeSignaturePaper } from "@/lib/signature-image";
 
 type StudioStatus = "idle" | "ready" | "error";
 
-/**
- * Client-side signature photo cleanup. Processing stays in the browser:
- * the source photo is not uploaded by this component.
- */
+/** Client-side cleanup: the source photo remains in the browser. */
 export function SignatureImageStudio() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sourceRef = useRef<{ data: ImageData; width: number; height: number } | null>(null);
   const [status, setStatus] = useState<StudioStatus>("idle");
   const [message, setMessage] = useState("Importez une photo nette de votre signature.");
   const [inkColor, setInkColor] = useState("#181918");
   const [threshold, setThreshold] = useState(22);
   const [fileName, setFileName] = useState("signature-pactora.png");
+
+  function applyCleanup(nextThreshold = threshold, nextColor = inkColor) {
+    const source = sourceRef.current;
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d", { willReadFrequently: true });
+    if (!source || !canvas || !context) return;
+    const rgb = nextColor.match(/[a-f\d]{2}/gi)?.map((part) => parseInt(part, 16)) ?? [24, 25, 24];
+    const cleaned = removeSignaturePaper(source.data.data, source.width, source.height, {
+      threshold: nextThreshold, inkColor: [rgb[0], rgb[1], rgb[2]],
+    });
+    const output = new ImageData(new Uint8ClampedArray(cleaned.pixels), source.width, source.height);
+    context.putImageData(output, 0, 0);
+    setStatus("ready");
+    setMessage(cleaned.inkPixels ? "Fond supprimé. Vérifiez les traits sur plusieurs fonds avant l'export." : "Aucun trait détecté. Essayez une photo plus contrastée.");
+  }
 
   async function processFile(file?: File) {
     if (!file) return;
@@ -36,16 +49,9 @@ export function SignatureImageStudio() {
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) { bitmap.close(); throw new Error("Canvas non disponible dans ce navigateur."); }
       context.drawImage(bitmap, 0, 0); bitmap.close();
-      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-      const rgb = inkColor.match(/[a-f\d]{2}/gi)?.map((part) => parseInt(part, 16)) ?? [24, 25, 24];
-      const cleaned = removeSignaturePaper(pixels.data, canvas.width, canvas.height, {
-        threshold, inkColor: [rgb[0], rgb[1], rgb[2]],
-      });
-      pixels.data.set(cleaned.pixels);
-      context.putImageData(pixels, 0, 0);
+      sourceRef.current = { data: context.getImageData(0, 0, canvas.width, canvas.height), width: canvas.width, height: canvas.height };
       setFileName((file.name.replace(/\.[^.]+$/, "") || "signature") + "-pactora.png");
-      setStatus("ready");
-      setMessage(cleaned.inkPixels ? "Fond supprimé. Vérifiez les traits avant l'export." : "Aucun trait détecté. Essayez une photo plus contrastée.");
+      applyCleanup();
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : "Impossible de traiter cette image.");
@@ -64,17 +70,17 @@ export function SignatureImageStudio() {
   return <section aria-labelledby="signature-studio-title" className="signature-studio">
     <div className="signature-studio-heading">
       <p className="eyebrow">ATELIER DE SIGNATURE</p>
-      <h2 id="signature-studio-title">Nettoyer une signature importée</h2>
-      <p>Transformez une photo de signature sur papier en PNG transparent, sans envoyer la photo à un serveur.</p>
+      <h2 id="signature-studio-title">Convertir une photo en signature transparente</h2>
+      <p>Le traitement est effectué dans votre navigateur : la photo originale n'est pas téléversée.</p>
     </div>
     <label className="signature-upload">
       <span>Choisir une photo (PNG, JPG, WebP · 12 Mio max.)</span>
       <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void processFile(event.target.files?.[0])}/>
     </label>
     <div className="signature-studio-controls">
-      <label>Couleur de l'encre <input aria-label="Couleur de l'encre" type="color" value={inkColor} onChange={(event) => setInkColor(event.target.value)}/></label>
-      <label>Seuil de nettoyage <input aria-label="Seuil de nettoyage" type="range" min="5" max="70" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))}/><output>{threshold}</output></label>
-      <button type="button" className="quiet-button" onClick={() => setMessage("Réimportez la photo après modification des réglages pour relancer le traitement.")}>Appliquer les réglages au prochain import</button>
+      <label>Couleur de l'encre <input aria-label="Couleur de l'encre" type="color" value={inkColor} onChange={(event) => { setInkColor(event.target.value); applyCleanup(threshold, event.target.value); }}/></label>
+      <label>Seuil de nettoyage <input aria-label="Seuil de nettoyage" type="range" min="5" max="70" value={threshold} onChange={(event) => { const value = Number(event.target.value); setThreshold(value); applyCleanup(value); }}/><output>{threshold}</output></label>
+      <button type="button" className="quiet-button" onClick={() => { setThreshold(22); setInkColor("#181918"); applyCleanup(22, "#181918"); }}>Réinitialiser</button>
     </div>
     <div className="signature-preview" aria-label="Aperçu sur fond quadrillé">
       <canvas ref={canvasRef} aria-label="Signature détourée" />
@@ -82,6 +88,6 @@ export function SignatureImageStudio() {
     </div>
     <p role="status" aria-live="polite" className={status === "error" ? "signature-error" : "signature-status"}>{message}</p>
     <button type="button" className="primary-button" onClick={download} disabled={status !== "ready"}>Télécharger la signature PNG</button>
-    <p className="signature-studio-note">Le résultat est une image de signature, pas une preuve d'identité ni une signature électronique qualifiée. Conservez l'original et vérifiez le rendu avant de l'utiliser.</p>
+    <p className="signature-studio-note">Cette exportation produit une image réutilisable, pas une preuve d'identité ni une signature électronique qualifiée. Vérifiez le rendu et conservez l'original.</p>
   </section>;
 }
