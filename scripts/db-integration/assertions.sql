@@ -165,9 +165,8 @@ insert into public.document_versions (
   'document.pdf', 'application/pdf', 1024, repeat('a', 64), auth.uid()
 );
 
--- Privileged SQL confirms that the database trigger, not only table grants, protects immutability.
+-- Run as the migration-test database owner so trigger behavior is tested independently of API grants.
 reset role;
-set role service_role;
 do $test$
 begin
   begin
@@ -185,7 +184,6 @@ begin
   end;
 end;
 $test$;
-reset role;
 set role authenticated;
 
 select 1 / case when count(*) = 1 then 1 else 0 end
