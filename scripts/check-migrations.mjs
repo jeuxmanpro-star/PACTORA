@@ -158,6 +158,83 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/contract-remind
   errors.push("Vercel daily contract reminder schedule is missing or has changed.");
 }
 
+const platformBillingFile = files.find((file) => file.startsWith("20261214150000_platform_billing_core"));
+if (!platformBillingFile) {
+  errors.push("Missing platform billing core migration (20261214001700).");
+} else {
+  const source = readFileSync(join(directory, platformBillingFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.platform_billing_plans", "platform plan catalog"],
+    ["create table public.platform_billing_prices", "versioned platform prices"],
+    ["create table public.platform_billing_accounts", "separate platform billing identity"],
+    ["create table public.platform_subscriptions", "platform subscription ledger"],
+    ["create table public.platform_billing_invoices", "platform invoice ledger"],
+    ["create table public.platform_payment_attempts", "platform payment attempts"],
+    ["create table public.platform_provider_events", "verified provider event inbox"],
+    ["create table public.platform_billing_audit_events", "platform billing audit history"],
+    ["create unique index platform_subscriptions_one_open_per_account", "single non-terminal subscription per billing account"],
+    ["platform_subscriptions_active_period", "active subscription requires a bounded billing period"],
+    ["an active subscription period requires a paid platform invoice", "subscription activation and renewal require settled billing"],
+    ["create trigger platform_subscriptions_transition_guard", "database subscription transition guard"],
+    ["create trigger platform_payment_attempts_transition_guard", "database payment transition guard"],
+    ["create unique index platform_payment_attempts_one_pending_per_invoice", "single in-flight collection attempt per invoice"],
+    ["create trigger platform_payment_attempts_insert_guard", "exact open-invoice amount required for payment attempt"],
+    ["create trigger platform_billing_invoices_update_guard", "invoice status and issued-terms guard"],
+    ["create trigger platform_payment_attempts_settle_invoice", "atomic invoice settlement after verified payment"],
+    ["create trigger platform_subscriptions_insert_guard", "new subscriptions start incomplete"],
+    ["create trigger platform_billing_invoices_insert_guard", "new invoices start as drafts"],
+    ["create trigger platform_provider_events_insert_guard", "verified provider events enter the inbox as received"],
+    ["create trigger platform_provider_events_evidence_guard", "immutable verified provider evidence"],
+    ["create trigger platform_subscriptions_audit", "subscription lifecycle audit events"],
+    ["platform_billing.subscription_period_changed", "subscription renewal audit event"],
+    ["create trigger platform_billing_invoices_audit", "invoice lifecycle audit events"],
+    ["create trigger platform_payment_attempts_audit", "payment lifecycle audit events"],
+    ["provider event attempt counter must advance by at most one", "provider event retry counter guard"],
+    ["create trigger platform_billing_prices_version_guard", "immutable published price terms"],
+    ["signature_verified_at timestamptz not null", "verified signature required for accepted provider events"],
+    ["unique (provider_code, provider_event_id)", "provider event idempotency"],
+    ["public.is_org_admin(organization_id)", "administrator-only billing identity access"],
+    ["revoke all on function public.upsert_platform_billing_account(uuid, text, text, text) from public, anon", "public execution revoked for billing identity RPC"],
+    ["grant execute on function public.upsert_platform_billing_account(uuid, text, text, text) to authenticated", "authenticated administrator billing identity RPC"],
+    ["revoke all on public.platform_billing_plans, public.platform_billing_prices", "explicit client privilege boundary"],
+    ["revoke delete on public.platform_billing_plans", "no destructive platform billing ledger deletes"],
+    ["revoke update on public.platform_billing_audit_events from service_role", "append-only platform billing audit history"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(`${platformBillingFile}: missing platform billing security contract: ${label}.`);
+  }
+}
+
+const platformBillingTest = join(process.cwd(), "scripts", "db-integration", "platform-billing.sql");
+const platformBillingTestSource = readFileSync(platformBillingTest, "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["regular member unexpectedly changed billing identity", "member cannot mutate billing identity"],
+  ["unrelated identity cannot enumerate", "cross-tenant billing isolation test"],
+  ["invalid subscription transition unexpectedly succeeded", "subscription transition regression test"],
+  ["unpaid subscription activation unexpectedly succeeded", "unpaid subscription activation rejection test"],
+  ["unpaid subscription renewal period unexpectedly succeeded", "unpaid subscription period extension rejection test"],
+  ["platform-billing-renewal-001", "paid subscription renewal integration test"],
+  ["platform_billing.subscription_period_changed", "subscription renewal audit regression test"],
+  ["invalid payment transition unexpectedly succeeded", "payment transition regression test"],
+  ["second pending attempt unexpectedly succeeded", "single in-flight attempt regression test"],
+  ["duplicate payment idempotency key unexpectedly inserted", "payment attempt idempotency regression test"],
+  ["duplicate provider event unexpectedly inserted", "provider webhook event idempotency regression test"],
+  ["mismatched payment amount unexpectedly succeeded", "exact invoice amount regression test"],
+  ["bool_and(status = 'paid')", "automatic invoice settlement regression test"],
+  ["provider event evidence unexpectedly changed", "provider evidence immutability test"],
+  ["platform billing audit history unexpectedly updated", "platform audit update denial test"],
+  ["platform billing audit history unexpectedly deleted", "platform audit delete denial test"],
+  ["processed provider event unexpectedly reopened", "provider event terminal-state regression test"],
+  ["platform_billing_audit_events where billing_account_id = :'billing_account_id') >= 4", "subscription/invoice/payment audit visibility test"],
+  ["published price unexpectedly changed", "price version immutability test"],
+]) {
+  if (!platformBillingTestSource.includes(contract)) errors.push(`Platform billing integration suite: missing ${label}.`);
+}
+const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
+if (!databaseRunner.includes("scripts/db-integration/platform-billing.sql")) {
+  errors.push("Database integration runner does not execute the platform billing suite.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
