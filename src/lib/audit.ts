@@ -63,6 +63,14 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
       return { title: "Obligation mise à jour", description: "L’avancement d’un engagement contractuel a évolué.", category: "commercial", tone: "neutral" };
     case "contract.evidence_added":
       return { title: "Élément de preuve ajouté", description: "Une référence documentaire ou une note a été associée à un contrat.", category: "documents", tone: "positive" };
+    case "contract.approval_requested":
+      return { title: "Approbation contractuelle demandée", description: "Un contrat a été transmis au circuit de validation interne.", category: "commercial", tone: "neutral" };
+    case "contract.approved":
+      return { title: "Contrat approuvé", description: "Un propriétaire ou administrateur distinct a validé le contrat et déclenché son activation.", category: "commercial", tone: "positive" };
+    case "contract.rejected":
+      return { title: "Contrat refusé", description: "Le contrat reste en brouillon après la décision du valideur.", category: "commercial", tone: "warning" };
+    case "contract.approval_cancelled":
+      return { title: "Demande d’approbation retirée", description: "Une demande de validation interne a été annulée.", category: "commercial", tone: "neutral" };
     case "organization.invitation_created":
       return { title: "Invitation créée", description: "Une invitation à rejoindre l’organisation a été générée.", category: "team", tone: "positive" };
     case "organization.invitation_accepted":
