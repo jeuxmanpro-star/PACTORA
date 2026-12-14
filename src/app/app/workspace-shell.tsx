@@ -38,8 +38,8 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       ...(canManageFinance ? [
         { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
         { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
-        { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
       ] : []),
+      { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
       { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
       ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
       ...(canManageTeam ? [
