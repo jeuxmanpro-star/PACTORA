@@ -183,6 +183,10 @@ if (!platformBillingFile) {
     ["create trigger platform_billing_invoices_insert_guard", "new invoices start as drafts"],
     ["create trigger platform_provider_events_insert_guard", "verified provider events enter the inbox as received"],
     ["create trigger platform_provider_events_evidence_guard", "immutable verified provider evidence"],
+    ["create trigger platform_subscriptions_audit", "subscription lifecycle audit events"],
+    ["create trigger platform_billing_invoices_audit", "invoice lifecycle audit events"],
+    ["create trigger platform_payment_attempts_audit", "payment lifecycle audit events"],
+    ["provider event attempt counter must advance by at most one", "provider event retry counter guard"],
     ["create trigger platform_billing_prices_version_guard", "immutable published price terms"],
     ["signature_verified_at timestamptz not null", "verified signature required for accepted provider events"],
     ["unique (provider_code, provider_event_id)", "provider event idempotency"],
@@ -207,6 +211,8 @@ for (const [contract, label] of [
   ["mismatched payment amount unexpectedly succeeded", "exact invoice amount regression test"],
   ["bool_and(status = 'paid')", "automatic invoice settlement regression test"],
   ["provider event evidence unexpectedly changed", "provider evidence immutability test"],
+  ["processed provider event unexpectedly reopened", "provider event terminal-state regression test"],
+  ["platform_billing_audit_events where billing_account_id = :'billing_account_id') >= 4", "subscription/invoice/payment audit visibility test"],
   ["published price unexpectedly changed", "price version immutability test"],
 ]) {
   if (!platformBillingTestSource.includes(contract)) errors.push(`Platform billing integration suite: missing ${label}.`);
