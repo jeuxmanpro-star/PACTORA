@@ -1634,15 +1634,25 @@ select 1 / case when
 then 1 else 0 end;
 
 -- Approval requests and decisions generate recipient-scoped in-app notifications.
-select 1 / case when
-  (select count(*) = 2 from public.user_notifications
-   where user_id = '10000000-0000-4000-8000-000000000001'
-     and notification_type = 'contract_approval')
-  and
-  (select count(*) = 2 from public.user_notifications
-   where user_id = '20000000-0000-4000-8000-000000000002'
-     and notification_type = 'contract_approval')
-then 1 else 0 end;
+-- Each recipient checks their own rows; RLS intentionally hides the other member's history.
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.user_notifications
+where user_id = '10000000-0000-4000-8000-000000000001'
+  and notification_type = 'contract_approval';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'contract_approval';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
 -- Scheduled obligation reminders: upcoming, due-today and escalating overdue cases.
 -- Test fixture only: exercise escalation delivery to an administrator role.
