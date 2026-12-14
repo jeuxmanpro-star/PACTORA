@@ -2210,3 +2210,31 @@ begin
   end;
 end;
 $test$;
+
+
+-- Link-preview quota is atomic, user-scoped and unavailable for direct table access.
+do $test$
+declare
+  attempt integer;
+begin
+  for attempt in 1..30 loop
+    if not public.consume_link_preview_quota(30) then
+      raise exception 'Link-preview quota was exhausted before request 30';
+    end if;
+  end loop;
+  if public.consume_link_preview_quota(30) then
+    raise exception 'Link-preview quota allowed request 31';
+  end if;
+
+  begin
+    perform 1 from public.link_preview_cache;
+    raise exception 'Authenticated role unexpectedly read the service-only link preview cache';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.link_preview_usage;
+    raise exception 'Authenticated role unexpectedly read link preview quota records';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;

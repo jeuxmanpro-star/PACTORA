@@ -9,6 +9,18 @@ export const metadata: Metadata = {
   },
   description:
     "Documents, commercial operations and agreements in one secure workspace.",
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "PACTORA",
+    title: "PACTORA — One platform. Every operation.",
+    description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "PACTORA — One platform. Every operation.",
+    description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

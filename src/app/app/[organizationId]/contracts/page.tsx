@@ -5,6 +5,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { ContractCreateForm, ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../contract-forms";
+import { LinkPreviewCard } from "./link-preview-card";
 
 export const dynamic = "force-dynamic";
 type ContractRow = {
@@ -143,7 +144,7 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
                 })}
               </div>
               <div className="contract-evidence"><div className="contract-subheading"><strong>Éléments de preuve</strong><span>{proofs.length}</span></div>
-                {proofs.map(proof=><div className="contract-proof" key={proof.id}><strong>{proof.label}</strong>{proof.evidence_type==="document_reference"&&proof.document_id?<Link href={"/app/"+organizationId+"/files/"+proof.document_id}>Ouvrir le document privé ↗</Link>:proof.evidence_type==="url"?<a href={proof.reference} target="_blank" rel="noopener noreferrer">{proof.reference} ↗</a>:<span>{proof.reference}</span>}</div>)}
+                {proofs.map(proof=><div className="contract-proof" key={proof.id}><strong>{proof.label}</strong>{proof.evidence_type==="document_reference"&&proof.document_id?<Link href={"/app/"+organizationId+"/files/"+proof.document_id}>Ouvrir le document privé ↗</Link>:proof.evidence_type==="url"?<LinkPreviewCard url={proof.reference} organizationId={organizationId}/>:<span>{proof.reference}</span>}</div>)}
                 <ContractEvidenceForm organizationId={organizationId} contractId={contract.id} obligations={items.map(item=>({id:item.id,title:item.title}))} documents={documentRows}/>
               </div>
             </article>;

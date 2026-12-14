@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata } from "./link-preview";
+
+describe("link preview URL safety", () => {
+  it.each([
+    "127.0.0.1", "10.2.3.4", "172.16.0.1", "192.168.1.1",
+    "169.254.169.254", "100.64.0.1", "224.0.0.1",
+  ])("blocks non-public IPv4 address %s", address => {
+    expect(isPublicIpAddress(address, 4)).toBe(false);
+  });
+
+  it.each(["::1", "fc00::1", "fe80::1", "ff02::1", "2001:db8::1", "2002::1"])(
+    "blocks non-public IPv6 address %s", address => {
+      expect(isPublicIpAddress(address, 6)).toBe(false);
+    },
+  );
+
+  it("allows globally routable addresses", () => {
+    expect(isPublicIpAddress("1.1.1.1", 4)).toBe(true);
+    expect(isPublicIpAddress("2606:4700:4700::1111", 6)).toBe(true);
+  });
+
+  it.each([
+    "file:///etc/passwd",
+    "javascript:alert(1)",
+    "http://localhost/admin",
+    "https://127.0.0.1/",
+    "http://[::1]/",
+    "http://169.254.169.254/latest/meta-data",
+    "https://user:secret@example.com/",
+    "https://example.com:8443/",
+    "https://service.internal/",
+  ])("rejects unsafe URL %s", value => {
+    expect(() => normalizePreviewUrl(value)).toThrow();
+  });
+
+  it("normalizes fragments and accepts public web URLs", () => {
+    expect(normalizePreviewUrl("https://example.com/path#section").toString()).toBe("https://example.com/path");
+  });
+});
+
+describe("Open Graph metadata parsing", () => {
+  it("reads Open Graph, Twitter and standard metadata regardless of attribute order", () => {
+    const html = `<html><head>
+      <meta content="A &amp; B" property="og:title">
+      <meta name='description' content='A useful description'>
+      <meta property='og:site_name' content='Example'>
+      <meta content='/assets/preview.webp' property='og:image'>
+    </head></html>`;
+    expect(parseOpenGraphMetadata(html, "https://example.com/article")).toEqual({
+      title: "A & B",
+      description: "A useful description",
+      siteName: "Example",
+      imageUrl: "https://example.com/assets/preview.webp",
+    });
+  });
+
+  it("falls back to the document title and rejects unsafe image schemes", () => {
+    const html = `<html><head><title>Article title</title><meta property="og:image" content="javascript:alert(1)"></head></html>`;
+    const result = parseOpenGraphMetadata(html, "https://example.com/");
+    expect(result.title).toBe("Article title");
+    expect(result.imageUrl).toBeNull();
+  });
+
+  it("bounds extracted metadata", () => {
+    const html = `<head><meta property="og:title" content="${"x".repeat(300)}"></head>`;
+    expect(parseOpenGraphMetadata(html, "https://example.com/").title).toHaveLength(180);
+  });
+});

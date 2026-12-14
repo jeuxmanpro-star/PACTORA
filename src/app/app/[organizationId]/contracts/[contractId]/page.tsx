@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates";
 import { ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../../contract-forms";
+import { LinkPreviewCard } from "../link-preview-card";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
@@ -72,7 +73,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
     {!obligations.length?<p className="workspace-empty">Aucune obligation enregistrée.</p>:null}<Pager org={organizationId} id={contractId} label="obligations" page={op} count={obligationsQ.count??0} keyName="obligationsPage" search={search}/>
    </section>
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">TRAÇABILITÉ DOCUMENTAIRE</p><h2>Éléments de preuve</h2></div><span>{evidenceQ.count??0} au total</span></div>
-    {evidence.map(item=><article className="contract-history-row" key={item.id}><div><strong>{item.label}</strong><p>{item.evidence_type} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone}).format(new Date(item.created_at))}</p>{item.evidence_type==="document_reference"&&item.document_id?<Link href={"/app/"+organizationId+"/files/"+item.document_id}>Ouvrir le document privé ↗</Link>:item.evidence_type==="url"?<a href={item.reference} target="_blank" rel="noopener noreferrer">{item.reference} ↗</a>:<p>{item.reference}</p>}</div></article>)}
+    {evidence.map(item=><article className="contract-history-row" key={item.id}><div><strong>{item.label}</strong><p>{item.evidence_type} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone}).format(new Date(item.created_at))}</p>{item.evidence_type==="document_reference"&&item.document_id?<Link href={"/app/"+organizationId+"/files/"+item.document_id}>Ouvrir le document privé ↗</Link>:item.evidence_type==="url"?<LinkPreviewCard url={item.reference} organizationId={organizationId}/>:<p>{item.reference}</p>}</div></article>)}
     {!evidence.length?<p className="workspace-empty">Aucune preuve enregistrée.</p>:null}<Pager org={organizationId} id={contractId} label="preuves" page={ep} count={evidenceQ.count??0} keyName="evidencePage" search={search}/>{(obligationOptionsQ.count??0)>500?<p className="contract-muted">Le sélecteur d’obligations présente les 500 premières entrées ; toutes les obligations restent consultables dans la liste paginée ci-dessus.</p>:null}<ContractEvidenceForm organizationId={organizationId} contractId={contractId} obligations={obligationOptions} documents={selectableDocuments}/>
    </section>
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE INTERNE</p><h2>Historique des approbations</h2></div><span>{approvalsQ.count??0} au total</span></div>
