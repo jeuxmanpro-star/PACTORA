@@ -1305,7 +1305,7 @@ select public.create_sales_document_with_lines(
   :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
   current_date, current_date + 14, 'Future-dated receipt test',
   '[{"description":"Future receipt must not fund past transfer","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
-) as future_receipt_invoice_id \\gset
+) as future_receipt_invoice_id \gset
 update public.sales_documents set status = 'sent' where id = :'future_receipt_invoice_id';
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, payment_date,
