@@ -118,8 +118,9 @@ where bucket_id = 'pactora-private-documents'
   and name = :'org_a' || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf';
 
 -- New versions cannot be registered without a well-formed SHA-256 digest.
-select set_config('pactora.test.document_id', current_setting('pactora.test.document_id')::uuid, false);
-select set_config('pactora.test.version_id', current_setting('pactora.test.version_id')::uuid, false);
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.document_id', :'document_id', false);
+select set_config('pactora.test.version_id', :'version_id', false);
 do $test$
 begin
   begin
@@ -127,8 +128,10 @@ begin
       id, document_id, organization_id, version_number, storage_path,
       original_filename, mime_type, byte_size, created_by
     ) values (
-      current_setting('pactora.test.version_id')::uuid, current_setting('pactora.test.document_id')::uuid, :'org_a', 1,
-      :'org_a' || '/' || current_setting('pactora.test.document_id')::uuid || '/' || current_setting('pactora.test.version_id')::uuid || '/document.pdf',
+      current_setting('pactora.test.version_id')::uuid,
+      current_setting('pactora.test.document_id')::uuid,
+      current_setting('pactora.test.org_a')::uuid, 1,
+      current_setting('pactora.test.org_a') || '/' || current_setting('pactora.test.document_id') || '/' || current_setting('pactora.test.version_id') || '/document.pdf',
       'document.pdf', 'application/pdf', 1024, auth.uid()
     );
     raise exception 'A document version without a checksum was accepted';
@@ -141,26 +144,35 @@ insert into public.document_versions (
   id, document_id, organization_id, version_number, storage_path,
   original_filename, mime_type, byte_size, checksum_sha256, created_by
 ) values (
-  current_setting('pactora.test.version_id')::uuid, current_setting('pactora.test.document_id')::uuid, :'org_a', 1,
-  :'org_a' || '/' || current_setting('pactora.test.document_id')::uuid || '/' || current_setting('pactora.test.version_id')::uuid || '/document.pdf',
+  current_setting('pactora.test.version_id')::uuid,
+  current_setting('pactora.test.document_id')::uuid,
+  current_setting('pactora.test.org_a')::uuid, 1,
+  current_setting('pactora.test.org_a') || '/' || current_setting('pactora.test.document_id') || '/' || current_setting('pactora.test.version_id') || '/document.pdf',
   'document.pdf', 'application/pdf', 1024, repeat('a', 64), auth.uid()
 );
 
--- A registered version and its checksum cannot be changed or deleted.
+-- Privileged SQL confirms that the database trigger, not only table grants, protects immutability.
+reset role;
+set role service_role;
 do $test$
 begin
   begin
-    update public.document_versions set checksum_sha256 = repeat('b', 64) where id = current_setting('pactora.test.version_id')::uuid;
+    update public.document_versions
+    set checksum_sha256 = repeat('b', 64)
+    where id = current_setting('pactora.test.version_id')::uuid;
     raise exception 'A document version checksum was mutable';
   exception when check_violation then null;
   end;
   begin
-    delete from public.document_versions where id = current_setting('pactora.test.version_id')::uuid;
+    delete from public.document_versions
+    where id = current_setting('pactora.test.version_id')::uuid;
     raise exception 'A document version was deletable';
   exception when check_violation then null;
   end;
 end;
 $test$;
+reset role;
+set role authenticated;
 
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects
