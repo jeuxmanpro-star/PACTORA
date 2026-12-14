@@ -1152,10 +1152,10 @@ select 1 / case when count(*) = 1
 from public.cash_account_movements
 where account_id = :'cash_account_mobile_id';
 
-select 1 / case when count(*) = 3 then 1 else 0 end
+select 1 / case when count(*) = 2 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_account.created'
-  and entity_id in (:'cash_account_main_id', :'cash_account_mobile_id', :'cash_account_historical_id');
+  and entity_id in (:'cash_account_main_id', :'cash_account_mobile_id');
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_transfer.recorded' and entity_id = :'treasury_transfer_id';
@@ -1165,6 +1165,10 @@ select public.create_cash_account(
   (select id from public.organizations where slug = 'pactora-test-org'),
   'Historical reconciliation', 'bank', 'XOF', 0, current_date
 ) as cash_account_historical_id \gset
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where action = 'cash_account.created'
+  and entity_id = :'cash_account_historical_id';
 
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
