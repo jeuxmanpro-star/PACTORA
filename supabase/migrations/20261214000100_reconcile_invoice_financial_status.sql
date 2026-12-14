@@ -91,11 +91,17 @@ begin
   if not (
     (old.status = 'draft' and new.status in ('sent', 'void'))
     or (old.status = 'sent' and new.status in ('accepted', 'rejected', 'partially_paid', 'paid', 'void', 'overdue'))
-    or (old.status = 'accepted' and new.status in ('sent', 'partially_paid', 'paid', 'void', 'overdue'))
-    or (old.status = 'partially_paid' and new.status in ('sent', 'accepted', 'paid', 'void', 'overdue'))
-    or (old.status = 'paid' and new.status in ('sent', 'accepted', 'partially_paid', 'overdue'))
-    or (old.status = 'overdue' and new.status in ('sent', 'accepted', 'partially_paid', 'paid', 'void'))
+    or (old.status = 'accepted' and new.status in ('partially_paid', 'paid', 'void', 'overdue'))
+    or (old.status = 'partially_paid' and new.status in ('paid', 'void', 'overdue'))
+    or (old.status = 'overdue' and new.status in ('partially_paid', 'paid', 'void'))
     or (old.status = 'rejected' and new.status = 'void')
+    -- Only nested, database-triggered reconciliation may reopen a settled invoice.
+    or (
+      pg_trigger_depth() > 1
+      and new.document_type = 'invoice'
+      and old.status in ('paid', 'partially_paid', 'overdue')
+      and new.status in ('sent', 'accepted', 'partially_paid', 'paid', 'overdue')
+    )
   ) then
     raise exception 'Invalid sales document status transition' using errcode = '23514';
   end if;
