@@ -16,6 +16,7 @@ while IFS= read -r migration; do
 done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
 
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/assertions.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-billing.sql
 
 bash scripts/db-integration/test-numbering-concurrency.sh
 bash scripts/db-integration/test-expense-payment-concurrency.sh
