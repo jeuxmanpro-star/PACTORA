@@ -1495,9 +1495,9 @@ begin
     perform public.change_contract_status(
       (select id from public.organizations where slug = 'pactora-test-org'),
       (select id from public.contracts where title = 'Maintenance agreement'),
-      'draft'
+      'terminated'
     );
-    raise exception 'An active contract unexpectedly returned to draft';
+    raise exception 'A completed contract unexpectedly changed to terminated';
   exception when check_violation then null;
   end;
   begin
