@@ -1380,7 +1380,7 @@ begin
   begin
     perform public.record_expense_payment_with_account(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'no_liquidity_expense_id', 1, current_date, 'bank_transfer',
+      (select id from public.expenses where description = 'No-liquidity expense' order by created_at desc limit 1), 1, current_date, 'bank_transfer',
       :'cash_account_no_liquidity_id', 'NO-LIQUIDITY-PAYMENT', null
     );
     raise exception 'An expense payment spent a future-dated receipt';
@@ -1403,7 +1403,7 @@ begin
       method, recorded_by, account_id
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'future_only_invoice_id', 1, 'XOF', current_date,
+      (select id from public.sales_documents where notes = 'Future-only liquidity test'), 1, 'XOF', current_date,
       'bank_transfer', auth.uid(), :'cash_account_no_liquidity_id'
     );
     raise exception 'A refund spent a future-dated receipt';

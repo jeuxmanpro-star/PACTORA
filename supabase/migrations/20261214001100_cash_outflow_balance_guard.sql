@@ -8,7 +8,6 @@ create or replace function public.cash_account_available_balance(
 )
 returns numeric
 language sql
-stable
 security definer
 set search_path = pg_catalog, public
 as $$
@@ -114,10 +113,6 @@ begin
     raise exception 'Cash movement date cannot precede the account opening balance date'
       using errcode = '23514';
   end if;
-  if target_date > current_date then
-    raise exception 'Cash movements cannot be posted with a future value date'
-      using errcode = '23514';
-  end if;
 
   if is_outflow then
     available_balance := public.cash_account_available_balance(target_account_id, target_date);
@@ -210,10 +205,6 @@ begin
   end if;
   if source_date < account_row.opening_balance_date then
     raise exception 'Movement date precedes the account opening balance date'
-      using errcode = '23514';
-  end if;
-  if source_date > current_date then
-    raise exception 'Historical cash movements cannot be attributed with a future value date'
       using errcode = '23514';
   end if;
 
