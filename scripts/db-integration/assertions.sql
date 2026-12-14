@@ -1423,7 +1423,7 @@ select public.create_contract_with_obligations(
   auth.uid(),
   'Agreement used by the contracts integration assertions.',
   '[{"title":"Quarterly maintenance visit","obligation_type":"deliverable","description":"Inspect and service equipment","due_date":"2027-03-31"},{"title":"First milestone payment","obligation_type":"payment","due_date":"2027-01-15","amount_minor":"62500"}]'::jsonb
-) as contract_test_id \\gset
+) as contract_test_id \gset
 
 select 1 / case when
   (select contract_number like 'CTR-%' and status = 'draft'
@@ -1451,7 +1451,7 @@ select public.add_contract_evidence(
   'note',
   'Service report received',
   'Inspection report signed by the customer and stored in the private vault.'
-) as contract_evidence_test_id \\gset
+) as contract_evidence_test_id \gset
 
 select 1 / case when
   (select status = 'active' from public.contracts where id = :'contract_test_id')
