@@ -122,6 +122,7 @@ const paymentSchema = z.object({
   organizationId: z.string().uuid(),
   documentId: z.string().uuid(),
   amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  accountId: z.string().uuid(),
   currency: z.string().regex(/^[A-Z]{3}$/),
   paymentDate: z.iso.date(),
   method: z.enum(["cash", "bank_transfer", "mobile_money", "card", "cheque", "other"]),
@@ -133,6 +134,7 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
     organizationId: formData.get("organizationId"),
     documentId: formData.get("documentId"),
     amountMinor: Number(formData.get("amountMinor")),
+    accountId: formData.get("accountId"),
     currency: formData.get("currency"),
     paymentDate: formData.get("paymentDate"),
     method: formData.get("method"),
@@ -153,14 +155,16 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
     method: parsed.data.method,
     reference: parsed.data.reference ?? null,
     recorded_by: auth.user.id,
+    account_id: parsed.data.accountId,
   });
   if (error) {
-    if (error.code === "23514") return { error: "Paiement refusé : le montant dépasse le solde ou le document n'accepte plus de paiement." };
+    if (error.code === "23514") return { error: "Paiement refusé : vérifiez le solde, le compte actif et la date." };
     return { error: "Le paiement n'a pas pu être enregistré." };
   }
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
-  return { success: "Paiement enregistré. Le statut du document a été recalculé." };
+  revalidatePath(`/app/${parsed.data.organizationId}/cash`);
+  return { success: "Paiement enregistré et affecté au compte sélectionné." };
 }
 
 
@@ -222,6 +226,7 @@ const refundSchema = z.object({
   invoiceId: z.string().uuid(),
   creditNoteId: z.string().uuid().optional(),
   amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  accountId: z.string().uuid(),
   refundDate: z.iso.date(),
   method: z.enum(["cash", "bank_transfer", "mobile_money", "card", "cheque", "other"]),
   reference: z.string().trim().max(160).optional(),
@@ -234,6 +239,7 @@ export async function recordSalesRefundAction(_previous: DocumentActionState, fo
     invoiceId: formData.get("invoiceId"),
     creditNoteId: formData.get("creditNoteId") || undefined,
     amountMinor: Number(formData.get("amountMinor")),
+    accountId: formData.get("accountId"),
     refundDate: formData.get("refundDate"),
     method: formData.get("method"),
     reference: formData.get("reference") || undefined,
@@ -264,13 +270,15 @@ export async function recordSalesRefundAction(_previous: DocumentActionState, fo
     reference: parsed.data.reference ?? null,
     notes: parsed.data.notes ?? null,
     recorded_by: auth.user.id,
+    account_id: parsed.data.accountId,
   });
   if (error) {
-    if (error.code === "23514") return { error: "Remboursement refusé : vérifiez les encaissements disponibles et le solde de l'avoir associé." };
+    if (error.code === "23514") return { error: "Remboursement refusé : vérifiez les encaissements, le compte actif et la date." };
     if (error.code === "42501") return { error: "L'enregistrement d'un remboursement est réservé aux gestionnaires." };
     return { error: "Le remboursement n'a pas pu être enregistré." };
   }
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.invoiceId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
-  return { success: "Remboursement enregistré dans le journal financier." };
+  revalidatePath(`/app/${parsed.data.organizationId}/cash`);
+  return { success: "Remboursement enregistré et affecté au compte sélectionné." };
 }
