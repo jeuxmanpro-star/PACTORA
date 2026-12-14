@@ -1235,3 +1235,26 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 }
 
 .notification-bell svg { width:17px; height:17px; }
+
+.notification-popover-footer { display:flex; justify-content:flex-end; padding:11px 15px; border-top:1px solid var(--line); }
+.notification-popover-footer a { color:var(--accent,#6848D8); font-size:10px; font-weight:750; text-decoration:none; }
+.notification-page { max-width:1120px; }
+.notification-page-list { display:grid; border-top:1px solid var(--line); }
+.notification-page-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; padding:19px 16px; border-bottom:1px solid var(--line); background:var(--panel,white); }
+.notification-page-item.is-unread { border-left:3px solid var(--accent,#6848D8); background:color-mix(in srgb,var(--accent,#6848D8) 4%,var(--panel,white)); }
+.notification-page-copy { display:grid; gap:6px; min-width:0; }
+.notification-page-type { color:var(--accent,#6848D8); font-size:9px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.notification-page-copy h3 { margin:0; font-family:Manrope,sans-serif; font-size:14px; }
+.notification-page-copy p { margin:0; color:var(--muted); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.notification-page-copy time { color:var(--muted); font-size:10px; }
+.notification-page-actions { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:10px; }
+.notification-page-actions a,.notification-page-actions button { color:var(--accent,#6848D8); font:inherit; font-size:10px; font-weight:750; text-decoration:none; }
+.notification-page-actions button { padding:0; border:0; background:transparent; cursor:pointer; }
+.notification-page-actions span { color:var(--muted); font-size:10px; }
+.notification-page-toolbar { display:flex; justify-content:flex-end; margin:-8px 0 16px; }
+.notification-page-toolbar button { min-height:36px; padding:0 13px; border:1px solid var(--line); border-radius:5px; background:var(--panel,white); color:var(--accent,#6848D8); font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
+.notification-page-limit { margin:13px 0 0; color:var(--muted); font-size:10px; text-align:right; }
+@media(max-width:600px) {
+  .notification-page-item { grid-template-columns:1fr; gap:12px; padding:15px 12px; }
+  .notification-page-actions { flex-direction:row; justify-content:flex-start; align-items:center; }
+}
