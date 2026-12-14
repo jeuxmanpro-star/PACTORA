@@ -135,7 +135,7 @@ export async function addContractEvidenceAction(_previous: ContractActionState, 
   if (error) {
     if (error.code === "42501") return { error: "Votre rôle ne permet pas d'ajouter une preuve." };
     if (error.code === "22023") return { error: "Référence invalide. Un lien doit commencer par http:// ou https://." };
-    if (error.code === "23503") return { error: "L'obligation sélectionnée n'appartient pas à ce contrat." };
+    if (error.code === "23503") return { error: "Le document ou l'obligation sélectionnée n'appartient pas à cet espace ou n'est plus disponible." };
     return { error: "La preuve n'a pas pu être ajoutée." };
   }
   revalidatePath("/app/" + organizationId.data + "/contracts");

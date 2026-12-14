@@ -1933,7 +1933,7 @@ select public.add_contract_evidence(
   'document_reference', 'Supporting private document', :'document_id'
 ) as contract_document_evidence_id \gset
 select 1 / case when count(*) = 1
-  and min(document_id) = :'document_id'
+  and bool_and(document_id = :'document_id'::uuid)
   and min(reference) = :'document_id'
   then 1 else 0 end
 from public.contract_evidence
