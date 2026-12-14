@@ -23,8 +23,9 @@ The platform is built around shared workspaces and a reliable record of business
 - Private document vault with bounded uploads, MIME/signature checks, immutable versions and short-lived signed downloads.
 - Commercial workspace with customer/supplier records, multi-line quote/invoice drafts, database-calculated totals, document issuance and invoice payment recording.
 - Append-only audit events for organization, document, contact, status and payment events.
+- Treasury accounts for cash, bank, Mobile Money and other cash-equivalent holdings; account-attributed receipts, refunds and supplier payments; immutable internal transfers; derived per-account balances.
 - Currency-aware amount formatting, print/save-as-PDF layout, Zod validation and unit tests.
-- GitHub Actions checks for migration safety, TypeScript, lint, unit tests and production build.
+- GitHub Actions checks for migration safety, TypeScript, lint, unit tests, production build, PostgreSQL security integration and a disposable Supabase Auth/RLS/Storage smoke test.
 
 ## Important status
 
@@ -41,6 +42,7 @@ See [docs/development/setup.md](docs/development/setup.md).
 - [Initial product scope](docs/product/initial-scope.md)
 - [Commercial domain](docs/product/commercial-domain.md)
 - [Documents domain](docs/product/documents-domain.md)
+- [Treasury domain](docs/product/treasury-domain.md)
 - [Authentication and workspaces](docs/security/authentication-and-workspaces.md)
 - [Architecture decisions](docs/architecture/)
 - [Threat model](docs/security/threat-model.md)
