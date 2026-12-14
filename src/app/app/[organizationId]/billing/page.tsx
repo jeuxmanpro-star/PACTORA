@@ -54,9 +54,8 @@ export default async function OrganizationBillingPage({
 
   if (!organization || !subscription) notFound();
   const currentPlan = (plans ?? []).find((plan) => plan.plan_key === subscription.plan_key);
-  const effectivePlan = subscription.status === "trialing" && subscription.trial_ends_at && new Date(subscription.trial_ends_at) <= new Date()
-    ? (plans ?? []).find((plan) => plan.plan_key === "free")
-    : currentPlan;
+  const trialExpired = subscription.status === "trialing" && Boolean(subscription.trial_ends_at) && new Date(subscription.trial_ends_at as string) <= new Date();
+  const effectivePlan = trialExpired ? (plans ?? []).find((plan) => plan.plan_key === "free") : currentPlan;
   const trialAvailable = subscription.plan_key === "free" && subscription.status === "active";
   const trialEnd = subscription.trial_ends_at
     ? new Date(subscription.trial_ends_at).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })
@@ -84,12 +83,13 @@ export default async function OrganizationBillingPage({
         <section className="workspace-section">
           <div className="workspace-section-heading">
             <div><p className="eyebrow">FORMULE ACTUELLE</p><h2>{effectivePlan?.display_name ?? "Essentiel"}</h2></div>
-            <span>{subscription.status === "trialing" && trialEnd ? `Essai jusqu’au ${trialEnd}` : subscription.status === "active" ? "Actif" : subscription.status}</span>
+            <span>{trialExpired ? "Essai terminé — formule Essentiel" : subscription.status === "trialing" && trialEnd ? `Essai jusqu’au ${trialEnd}` : subscription.status === "active" ? "Actif" : subscription.status}</span>
           </div>
           <p>{effectivePlan?.description ?? "Votre espace utilise la formule de base."}</p>
-          {subscription.status === "trialing" && trialEnd && (
+          {subscription.status === "trialing" && trialEnd && !trialExpired && (
             <p className="team-governance-note">Période d’essai : accès étendu jusqu’au {trialEnd}. À son expiration, les droits reviennent automatiquement à la formule Essentiel tant qu’aucun abonnement payant n’a été activé.</p>
           )}
+          {trialExpired && <p className="team-governance-note">La période d’essai est terminée. Les droits de cet espace sont revenus à la formule Essentiel.</p>}
           {subscription.cancel_at_period_end && <p className="team-governance-note">La résiliation est programmée à la fin de la période en cours.</p>}
         </section>
 
