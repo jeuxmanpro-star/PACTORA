@@ -457,13 +457,29 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select 1 / case when
-  (select count(*) from public.platform_billing_prices where id = current_setting('pactora.test.price')::uuid) = 1
-  and (select count(*) from public.platform_billing_plans p
-    join public.platform_billing_prices price on price.plan_id = p.id
-    where price.id = current_setting('pactora.test.price')::uuid) = 1
-  and (select count(*) from public.platform_billing_plans where code = 'integration_core') = 0
-  then 1 else 0 end;
+do $test$
+begin
+  if not public.can_read_platform_billing_price_history(current_setting('pactora.test.price')::uuid) then
+    raise exception 'Historical price helper denied the active organization owner';
+  end if;
+  if not public.can_read_platform_billing_plan_history(
+    (select plan_id from public.platform_billing_prices where id = current_setting('pactora.test.price')::uuid)
+  ) then
+    raise exception 'Historical plan helper denied the active organization owner';
+  end if;
+  if (select count(*) from public.platform_billing_prices where id = current_setting('pactora.test.price')::uuid) <> 1 then
+    raise exception 'Organization owner cannot read its subscribed historical price';
+  end if;
+  if (select count(*) from public.platform_billing_plans p
+      join public.platform_billing_prices price on price.plan_id = p.id
+      where price.id = current_setting('pactora.test.price')::uuid) <> 1 then
+    raise exception 'Organization owner cannot read its subscribed historical plan';
+  end if;
+  if (select count(*) from public.platform_billing_plans where code = 'integration_core') <> 0 then
+    raise exception 'Retired plan unexpectedly remains in the public catalog';
+  end if;
+end;
+$test$;
 
 -- A viewer does not inherit administrator-only subscription price history.
 reset role;
