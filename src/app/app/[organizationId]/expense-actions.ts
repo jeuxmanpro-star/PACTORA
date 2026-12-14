@@ -101,7 +101,7 @@ export async function approveExpenseAction(_previous: ExpenseActionState, formDa
 }
 
 const paymentSchema = z.object({
-  organizationId: z.string().uuid(), expenseId: z.string().uuid(),
+  organizationId: z.string().uuid(), expenseId: z.string().uuid(), accountId: z.string().uuid(),
   amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   paymentDate: z.iso.date(),
   method: z.enum(["cash", "bank_transfer", "mobile_money", "card", "cheque", "other"]),
@@ -110,7 +110,7 @@ const paymentSchema = z.object({
 });
 export async function recordExpensePaymentAction(_previous: ExpenseActionState, formData: FormData): Promise<ExpenseActionState> {
   const parsed = paymentSchema.safeParse({
-    organizationId: formData.get("organizationId"), expenseId: formData.get("expenseId"),
+    organizationId: formData.get("organizationId"), expenseId: formData.get("expenseId"), accountId: formData.get("accountId"),
     amountMinor: Number(formData.get("amountMinor")), paymentDate: formData.get("paymentDate"),
     method: formData.get("method"), reference: formData.get("reference") || null,
     notes: formData.get("notes") || null,
@@ -119,10 +119,10 @@ export async function recordExpensePaymentAction(_previous: ExpenseActionState, 
   let context;
   try { context = await getAuthenticatedClient(); } catch { return { error: "Service indisponible." }; }
   if (!context) return { error: "Session expirée. Reconnectez-vous." };
-  const { error } = await context.supabase.rpc("record_expense_payment", {
+  const { error } = await context.supabase.rpc("record_expense_payment_with_account", {
     target_organization_id: parsed.data.organizationId, target_expense_id: parsed.data.expenseId,
     target_amount_minor: parsed.data.amountMinor, target_payment_date: parsed.data.paymentDate,
-    target_method: parsed.data.method, target_reference: parsed.data.reference, target_notes: parsed.data.notes,
+    target_account_id: parsed.data.accountId, target_method: parsed.data.method, target_reference: parsed.data.reference, target_notes: parsed.data.notes,
   });
   if (error) {
     if (error.code === "42501") return { error: "Seuls les responsables peuvent enregistrer un décaissement." };
