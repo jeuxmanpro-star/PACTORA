@@ -98,7 +98,7 @@ begin
   where a.id = target_account_id
     and a.organization_id = target_organization_id
     and a.currency = target_currency
-  for key share;
+  for share;
 
   if not found or account_row.status <> 'active' then
     raise exception 'An active cash account in the same organization and currency is required'
