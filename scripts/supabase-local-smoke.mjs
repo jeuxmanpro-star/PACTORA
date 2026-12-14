@@ -194,17 +194,6 @@ const { error: viewerPaymentError } = await invitee.from("sales_payments").inser
 });
 assert(viewerPaymentError, "A viewer unexpectedly recorded an invoice payment.");
 
-const { error: viewerRefundError } = await invitee.from("sales_refunds").insert({
-  organization_id: organizationId,
-  sales_document_id: invoiceId,
-  amount_minor: 1,
-  currency: "XOF",
-  refund_date: issueDate,
-  method: "cash",
-  recorded_by: inviteeId,
-});
-assert(viewerRefundError, "A viewer unexpectedly recorded an invoice refund.");
-
 const { data: creditNoteId, error: creditNoteError } = await owner.rpc("create_credit_note_from_invoice", {
   target_organization_id: organizationId,
   target_invoice_id: invoiceId,
@@ -240,7 +229,19 @@ async function recordPayment(amountMinor) {
   if (error) throw new Error(`Invoice payment of ${amountMinor} failed: ${error.message}`);
 }
 
-await recordPayment(20000);
+await recordPayment(1000);
+const { error: viewerRefundError } = await invitee.from("sales_refunds").insert({
+  organization_id: organizationId,
+  sales_document_id: invoiceId,
+  amount_minor: 1,
+  currency: "XOF",
+  refund_date: issueDate,
+  method: "cash",
+  recorded_by: inviteeId,
+});
+assert(viewerRefundError, "A viewer unexpectedly recorded a refund against an invoice with received cash.");
+
+await recordPayment(19000);
 const { data: settledInvoice, error: settledError } = await owner
   .from("sales_documents")
   .select("status, total_minor")
