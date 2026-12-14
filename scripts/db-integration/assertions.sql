@@ -1299,7 +1299,24 @@ select 1 / case when count(*) = 1
 from public.audit_logs
 where action = 'expense.payment_recorded' and entity_id = :'treasury_expense_payment_id';
 
--- Internal transfers cannot create an overdraft on the source account.
+-- A future-dated receipt must not fund a transfer dated today.
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
+  current_date, current_date + 14, 'Future-dated receipt test',
+  '[{"description":"Future receipt must not fund past transfer","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as future_receipt_invoice_id \\gset
+update public.sales_documents set status = 'sent' where id = :'future_receipt_invoice_id';
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, payment_date,
+  method, recorded_by, account_id
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'future_receipt_invoice_id', 5000, 'XOF', current_date + 1,
+  'bank_transfer', auth.uid(), :'cash_account_main_id'
+);
+
+-- Internal transfers cannot create an overdraft or consume a future-dated receipt.
 do $test$
 begin
   begin
