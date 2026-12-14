@@ -1164,14 +1164,14 @@ where action = 'cash_transfer.recorded' and entity_id = :'treasury_transfer_id';
 select public.create_cash_account(
   (select id from public.organizations where slug = 'pactora-test-org'),
   'Historical reconciliation', 'bank', 'XOF', 0, current_date
-) as cash_account_historical_id \\gset
+) as cash_account_historical_id \gset
 
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
   current_date, current_date + 14, 'Legacy receipt attribution test',
   '[{"description":"Legacy receipt attribution test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
-) as historical_invoice_id \\gset
+) as historical_invoice_id \gset
 update public.sales_documents set status = 'sent' where id = :'historical_invoice_id';
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, payment_date,
@@ -1187,7 +1187,7 @@ select public.attribute_historical_cash_movement(
   'sales_payment',
   (select id from public.sales_payments where sales_document_id = :'historical_invoice_id'),
   :'cash_account_historical_id'
-) as historical_attribution_id \\gset
+) as historical_attribution_id \gset
 
 select 1 / case when count(*) = 1 and min(balance_minor) = 600
   and min(movement_total_minor) = 600
@@ -1236,7 +1236,7 @@ select public.create_sales_document_with_lines(
   :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
   current_date - 1, current_date + 14, 'Pre-opening movement test',
   '[{"description":"Pre-opening movement test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
-) as preopening_invoice_id \\gset
+) as preopening_invoice_id \gset
 update public.sales_documents set status = 'sent' where id = :'preopening_invoice_id';
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, payment_date,
