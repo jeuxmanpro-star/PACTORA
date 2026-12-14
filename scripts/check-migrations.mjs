@@ -288,6 +288,27 @@ for (const [contract, label] of [
   }
 }
 
+const platformBillingHistoryFile = files.find((file) => file.startsWith("20261214150200_platform_billing_history_access"));
+if (!platformBillingHistoryFile) {
+  errors.push("Missing subscription price history access migration (20261214150200).");
+} else {
+  const source = readFileSync(join(directory, platformBillingHistoryFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create policy platform_billing_prices_select_subscribed_history", "administrator access to subscribed historical prices"],
+    ["create policy platform_billing_plans_select_subscribed_history", "administrator access to subscribed historical plans"],
+    ["public.is_org_admin(a.organization_id)", "historical price access bound to organization administrators"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${platformBillingHistoryFile}: missing billing history access contract: ${label}.`);
+  }
+}
+
+for (const [contract, label] of [
+  ["retired catalog entries remain visible", "historical subscription price visibility after catalog retirement"],
+  ["regular member does not inherit administrator-only subscription price history", "historical price isolation from regular members"],
+]) {
+  if (!platformBillingTestSource.includes(contract)) errors.push(`Platform billing integration suite: missing ${label}.`);
+}
+
 const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
 if (!databaseRunner.includes("scripts/db-integration/platform-billing.sql")) {
   errors.push("Database integration runner does not execute the platform billing suite.");

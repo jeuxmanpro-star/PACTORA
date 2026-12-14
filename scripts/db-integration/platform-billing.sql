@@ -445,4 +445,34 @@ begin
 end;
 $test$;
 
+-- Retired catalog entries remain visible to an administrator when they are part of the subscription history.
+update public.platform_billing_prices
+set is_active = false
+where id = current_setting('pactora.test.price')::uuid;
+update public.platform_billing_plans
+set is_active = false
+where id = (select plan_id from public.platform_billing_prices where id = current_setting('pactora.test.price')::uuid);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when
+  (select count(*) from public.platform_billing_prices where id = current_setting('pactora.test.price')::uuid) = 1
+  and (select count(*) from public.platform_billing_plans p
+    join public.platform_billing_prices price on price.plan_id = p.id
+    where price.id = current_setting('pactora.test.price')::uuid) = 1
+  and (select count(*) from public.platform_billing_plans where code = 'integration_core') = 0
+  then 1 else 0 end;
+
+-- A regular member does not inherit administrator-only subscription price history.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000004', false);
+select set_config('request.jwt.claims', '{"sub":"40000000-0000-4000-8000-000000000004","email":"member@example.test"}', false);
+select 1 / case when
+  (select count(*) from public.platform_billing_prices where id = current_setting('pactora.test.price')::uuid) = 0
+  and (select count(*) from public.platform_billing_plans where code = 'integration_core') = 0
+  then 1 else 0 end;
+
 reset role;
