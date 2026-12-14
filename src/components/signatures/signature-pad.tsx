@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 
 type Point = { x: number; y: number };
 type Stroke = { color: string; width: number; points: Point[] };
@@ -15,7 +15,7 @@ export function SignaturePad() {
   const [color, setColor] = useState("#181918");
   const [width, setWidth] = useState(4);
 
-  function point(event: React.PointerEvent<HTMLCanvasElement>): Point {
+  function point(event: PointerEvent<HTMLCanvasElement>): Point {
     const rect = event.currentTarget.getBoundingClientRect();
     return { x: (event.clientX - rect.left) * WIDTH / rect.width, y: (event.clientY - rect.top) * HEIGHT / rect.height };
   }
@@ -37,11 +37,11 @@ export function SignaturePad() {
     }
   }
   function commit(next: Stroke[]) { setStrokes(next); redraw(next); }
-  function start(event: React.PointerEvent<HTMLCanvasElement>) {
+  function start(event: PointerEvent<HTMLCanvasElement>) {
     event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); activeRef.current = true;
     commit([...strokes, { color, width, points: [point(event)] }]);
   }
-  function move(event: React.PointerEvent<HTMLCanvasElement>) {
+  function move(event: PointerEvent<HTMLCanvasElement>) {
     if (!activeRef.current) return;
     const next = strokes.slice(); const last = next[next.length - 1];
     if (!last) return;
