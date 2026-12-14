@@ -957,6 +957,10 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when
+  public.organization_has_entitlement(:'org_a', 'link_previews')
+  and not public.organization_has_entitlement(:'org_b', 'link_previews')
+then 1 else 0 end;
 do $test$
 begin
   begin
@@ -2264,7 +2268,6 @@ select 1 / case when (
 select 1 / case when
   public.organization_has_entitlement(:'org_a', 'link_previews')
   and public.organization_has_entitlement(:'org_a', 'advanced_contracts')
-  and not public.organization_has_entitlement(:'org_b', 'link_previews')
 then 1 else 0 end;
 
 reset role;

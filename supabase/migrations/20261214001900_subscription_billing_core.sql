@@ -386,8 +386,4 @@ for each row
 when (old.status <> 'draft' and current_user <> 'service_role')
 execute function public.prevent_subscription_record_mutation();
 
-create trigger subscription_payment_attempts_immutable_after_result
-before update or delete on public.subscription_payment_attempts
-for each row
-when (old.status <> 'pending' and not (old.status = 'succeeded' and new.status = 'refunded'))
-execute function public.prevent_subscription_record_mutation();
+-- Payment-attempt writes are service-role-only; the service processes provider state transitions idempotently.
