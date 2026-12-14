@@ -2,7 +2,7 @@
 
 import { useActionState, useState, type FormEvent } from "react";
 import { currencyFractionDigits } from "@/lib/money";
-import { archiveCashAccountAction, createCashAccountAction, createCashTransferAction } from "./cash-actions";
+import { archiveCashAccountAction, attributeHistoricalCashMovementAction, createCashAccountAction, createCashTransferAction } from "./cash-actions";
 
 type AccountOption = { id: string; name: string; currency: string; status: string };
 
@@ -93,5 +93,41 @@ export function ArchiveCashAccountForm({ organizationId, accountId }: { organiza
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
     <button className="quiet-button" type="submit" disabled={pending}>{pending ? "Archivage…" : "Archiver le compte"}</button>
+  </form>;
+}
+
+
+const historicalMovementLabels: Record<string, string> = {
+  sales_payment: "Encaissement client",
+  sales_refund: "Remboursement client",
+  expense_payment: "Décaissement fournisseur",
+};
+
+export function AttributeCashMovementForm({
+  organizationId, sourceType, sourceId, currency, accounts,
+}: {
+  organizationId: string;
+  sourceType: "sales_payment" | "sales_refund" | "expense_payment";
+  sourceId: string;
+  currency: string;
+  accounts: AccountOption[];
+}) {
+  const matching = accounts.filter(account => account.status === "active" && account.currency === currency);
+  const [state, action, pending] = useActionState(attributeHistoricalCashMovementAction, {});
+  return <form action={action} className="cash-reconcile-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="sourceType" value={sourceType}/>
+    <input type="hidden" name="sourceId" value={sourceId}/>
+    <label>
+      Compte de rattachement
+      <select name="accountId" required defaultValue="">
+        <option value="" disabled>Choisir un compte · {currency}</option>
+        {matching.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
+      </select>
+    </label>
+    {matching.length === 0 && <p className="auth-error" role="alert">Aucun compte actif en {currency}. Créez ou réactivez un compte adapté avant le rapprochement.</p>}
+    {state.error && <p className="auth-error" role="alert">{state.error}</p>}
+    {state.success && <p className="auth-success" role="status">{state.success}</p>}
+    <button className="quiet-button" type="submit" disabled={pending || matching.length === 0}>{pending ? "Rapprochement…" : "Rattacher au compte"}</button>
   </form>;
 }
