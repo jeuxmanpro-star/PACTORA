@@ -164,7 +164,7 @@ as $$
 declare
   actor_id uuid := auth.uid();
   contract_id uuid;
-  sequence_year integer := extract(year from coalesce(target_start_date, current_date))::integer;
+  contract_sequence_year integer := extract(year from coalesce(target_start_date, current_date))::integer;
   next_number bigint;
   item jsonb;
   obligation_id uuid;
@@ -197,7 +197,7 @@ begin
   end if;
 
   insert into public.contract_sequences(organization_id, sequence_year, last_value)
-  values (target_organization_id, sequence_year, 1)
+  values (target_organization_id, contract_sequence_year, 1)
   on conflict (organization_id, sequence_year)
   do update set last_value = public.contract_sequences.last_value + 1
   returning last_value into next_number;
@@ -207,7 +207,7 @@ begin
     currency, value_minor, start_date, end_date, owner_user_id, notes, created_by
   ) values (
     target_organization_id,
-    'CTR-' || sequence_year::text || '-' || lpad(next_number::text, 5, '0'),
+    'CTR-' || contract_sequence_year::text || '-' || lpad(next_number::text, 5, '0'),
     btrim(target_title), btrim(target_counterparty_name), target_contract_type,
     upper(target_currency), target_value_minor, target_start_date, target_end_date,
     target_owner_user_id, nullif(btrim(target_notes), ''), actor_id
@@ -215,10 +215,10 @@ begin
 
   insert into public.contract_events(organization_id, contract_id, event_type, actor_user_id, details)
   values (target_organization_id, contract_id, 'contract.created', actor_id,
-    jsonb_build_object('contract_number', 'CTR-' || sequence_year::text || '-' || lpad(next_number::text, 5, '0')));
+    jsonb_build_object('contract_number', 'CTR-' || contract_sequence_year::text || '-' || lpad(next_number::text, 5, '0')));
   insert into public.audit_logs(organization_id, actor_user_id, action, entity_type, entity_id, metadata)
   values (target_organization_id, actor_id, 'contract.created', 'contract', contract_id,
-    jsonb_build_object('contract_number', 'CTR-' || sequence_year::text || '-' || lpad(next_number::text, 5, '0')));
+    jsonb_build_object('contract_number', 'CTR-' || contract_sequence_year::text || '-' || lpad(next_number::text, 5, '0')));
 
   for item in select value from jsonb_array_elements(target_obligations)
   loop
