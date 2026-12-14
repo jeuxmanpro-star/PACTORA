@@ -188,6 +188,7 @@ if (!linkPreviewLockMigration) {
 const linkPreviewRouteFile = join(process.cwd(), "src", "app", "api", "link-preview", "route.ts");
 const linkPreviewRouteText = readFileSync(linkPreviewRouteFile, "utf8");
 for (const [contract, label] of [
+  ['{ onConflict: "organization_id,url_hash" }', "composite tenant-and-URL cache upsert target"],
   ['rpc("acquire_link_preview_fetch_lock"', "atomic fetch lock acquisition before quota"],
   ['rpc("release_link_preview_fetch_lock"', "owner-scoped lock release"],
   ['sharedFetch: true', "shared cached result for concurrent callers"],

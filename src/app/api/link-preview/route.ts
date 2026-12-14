@@ -125,7 +125,7 @@ export async function GET(request: Request) {
       image_url: preview.imageUrl,
       fetched_at: new Date().toISOString(),
       expires_at: expiresAt,
-    }, { onConflict: "url_hash" });
+    }, { onConflict: "organization_id,url_hash" });
     if (cacheWriteError) console.error("Link preview cache write failed:", cacheWriteError.code);
     return NextResponse.json({ ...preview, cached: false }, {
       headers: { "Cache-Control": "private, max-age=300" },
