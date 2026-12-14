@@ -1665,6 +1665,19 @@ begin
     raise exception 'Contract event history unexpectedly deleted';
   exception when check_violation then null;
   end;
+  begin
+    update public.contract_approvals set decision_note = 'tampered'
+    where contract_id = (select id from public.contracts where title = 'Independent support agreement')
+      and status = 'cancelled';
+    raise exception 'Contract approval history unexpectedly changed';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.contract_approvals
+    where contract_id = (select id from public.contracts where title = 'Independent support agreement');
+    raise exception 'Contract approval history unexpectedly deleted';
+  exception when check_violation then null;
+  end;
 end;
 $test$;
 
@@ -1675,6 +1688,8 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from public.contracts where organization_id = :'org_a';
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.contract_obligations where organization_id = :'org_a';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.contract_approvals where organization_id = :'org_a';
 do $test$
 begin
   begin
