@@ -21,9 +21,10 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
   const canManage=["owner","admin","manager"].includes(membership.role);
   const {data:organization,error:orgError}=await supabase.from("organizations").select("id,name,currency_code,timezone").eq("id",organizationId).maybeSingle();
   if(orgError||!organization)notFound();
-  const [{data:expenses,error:expensesError},{data:suppliers,error:suppliersError}]=await Promise.all([
+  const [{data:expenses,error:expensesError},{data:suppliers,error:suppliersError},{data:cashAccounts,error:cashAccountsError}]=await Promise.all([
     supabase.from("expenses").select("id,expense_number,category,description,status,issue_date,due_date,currency,subtotal_minor,tax_minor,total_minor,notes,supplier_contact_id,created_at").eq("organization_id",organizationId).is("archived_at",null).order("issue_date",{ascending:false}).limit(100),
     supabase.from("business_contacts").select("id,display_name").eq("organization_id",organizationId).in("kind",["supplier","both"]).is("archived_at",null).order("display_name"),
+    supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id",organizationId).eq("status","active").eq("currency",organization.currency_code).order("name"),
   ]);
   const expenseIds=(expenses??[]).map(expense=>expense.id);
   const [{data:lines,error:linesError},{data:payments,error:paymentsError}]=expenseIds.length
@@ -69,7 +70,7 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
             </details>
             <Link className="expense-open-detail" href={"/app/"+organizationId+"/expenses/"+expense.id}>Ouvrir la fiche complète ↗</Link>
             {canManage&&expense.status==="draft"&&<ExpenseApprovalForm organizationId={organizationId} expenseId={expense.id}/>}
-            {canManage&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&<ExpensePaymentForm organizationId={organizationId} expenseId={expense.id} currency={expense.currency} today={today}/>}
+            {canManage&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&(cashAccountsError?<p className="auth-error">Impossible de charger les comptes de trésorerie. Aucun décaissement n’est proposé.</p>:<ExpensePaymentForm organizationId={organizationId} expenseId={expense.id} currency={expense.currency} today={today} accounts={cashAccounts??[]}/>) }
           </article>;
         })}</div>:<div className="workspace-empty"><h3>Aucune dépense enregistrée.</h3><p>Créez un brouillon, puis faites-le approuver par un responsable avant d&apos;enregistrer les décaissements.</p></div>}
       </section>
