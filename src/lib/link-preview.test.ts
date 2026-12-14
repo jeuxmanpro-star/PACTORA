@@ -97,5 +97,11 @@ describe("organization-scoped cache conflict target", () => {
     const route = readFileSync(resolve(process.cwd(), "src/app/api/link-preview/route.ts"), "utf8");
     expect(migration).toContain("primary key (organization_id, url_hash)");
     expect(route).toContain('onConflict: "organization_id,url_hash"');
+    expect(migration).toContain("primary key (user_id, period_start, action_type)");
+    expect(migration).toContain("target_action text default 'metadata'");
+    expect(route).toContain('target_action: "metadata"');
+    const imageRoute = readFileSync(resolve(process.cwd(), "src/app/api/link-preview/image/route.ts"), "utf8");
+    expect(imageRoute).toContain('target_action: "image"');
+    expect(imageRoute).toContain("secondsUntilNextUtcMidnight()");
   });
 });
