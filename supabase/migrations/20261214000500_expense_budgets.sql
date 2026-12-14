@@ -243,6 +243,11 @@ begin
   if not public.can_manage_org(target_organization_id) then
     raise exception 'A manager role is required to activate budgets' using errcode = '42501';
   end if;
+  -- Serialize activations for this organization so concurrent requests cannot
+  -- both pass the overlapping-period check.
+  perform 1 from public.organizations
+  where id = target_organization_id
+  for update;
   select * into budget_row
   from public.expense_budgets
   where id = target_budget_id and organization_id = target_organization_id
