@@ -82,6 +82,13 @@ insert into public.platform_provider_events (
   repeat('a', 64), now()
 ) returning id as platform_provider_event_id \gset
 
+select set_config('pactora.test.billing_account', :'billing_account_id', false);
+select set_config('pactora.test.invoice', :'platform_invoice_id', false);
+select set_config('pactora.test.subscription', :'platform_subscription_id', false);
+select set_config('pactora.test.payment_attempt', :'platform_payment_attempt_id', false);
+select set_config('pactora.test.provider_event', :'platform_provider_event_id', false);
+select set_config('pactora.test.price', :'billing_price_id', false);
+
 -- Catalog rows are intentionally public; billing identity and operational ledgers are not.
 reset role;
 set role anon;
