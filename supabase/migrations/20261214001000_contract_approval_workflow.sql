@@ -108,6 +108,16 @@ begin
   if contract_row.status <> 'draft' then
     raise exception 'Only draft contracts can be submitted for approval' using errcode = '23514';
   end if;
+  if not exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id = target_organization_id
+      and m.status = 'active'
+      and m.role in ('owner','admin')
+      and m.user_id <> actor_id
+  ) then
+    raise exception 'No independent organization approver is available'
+      using errcode = '55000';
+  end if;
   if exists (
     select 1 from public.contract_approvals a
     where a.contract_id = target_contract_id and a.status = 'pending'
