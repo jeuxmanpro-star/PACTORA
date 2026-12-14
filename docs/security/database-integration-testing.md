@@ -35,8 +35,11 @@ The test applies all migrations and checks:
 - Rejection of credit notes that exceed the source invoice value or are created through the generic unlinked-document RPC.
 - Refund eligibility, cumulative cash-refund ceiling, credit-note allocation ceiling and append-only behavior.
 - Rejection of payment amounts above the net receivable after issued credit notes.
+- Invoice status reconciliation after payments, issued credits and refunds, including reopening a settled invoice after a refund and re-settling it with a later payment.
+- Direct backward status changes on settled invoices remain rejected; only nested database-triggered reconciliation can reopen financial status.
 - Two independent PostgreSQL sessions creating documents concurrently without duplicate generated numbers.
 - Two independent PostgreSQL sessions posting individually valid refunds where only one can succeed without exceeding the cash received.
+- Two independent PostgreSQL sessions posting individually valid payments against one invoice where only one can succeed without exceeding its total.
 
 ## Limits
 
@@ -54,4 +57,4 @@ The integration suite also creates a customer, quote and invoice through the ato
 - Denial of direct client updates to calculated aggregate totals.
 - Audit events for document creation, status changes and payment entries.
 
-Credit-note and payment-ledger assertions are sequential. Refund concurrency is tested with two independent `psql` sessions: both requests are individually valid, but their combined amount exceeds the remaining cash, so the invoice-row lock must allow exactly one. Concurrent payment posting still needs its own dedicated two-session race test before relying on that path under production load. The numbering race test separately verifies distinct document numbers and the final counter value.
+Credit-note and payment-ledger assertions include sequential balance/status reconciliation. Refund and payment concurrency are each tested with two independent `psql` sessions: both requests are individually valid, but their combined amount exceeds the available cash or invoice balance, so the invoice-row lock must allow exactly one. The numbering race test separately verifies distinct document numbers and the final counter value.
