@@ -1474,6 +1474,25 @@ select 1 / case when count(*) = 2
   then 1 else 0 end
 from public.contract_obligations where contract_id = :'contract_test_id';
 
+-- Even an owner cannot approve their own submission.
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Self-approval must be rejected.') as self_approval_id \gset
+do $test$
+begin
+  begin
+    perform public.decide_contract_approval(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contract_approvals
+       where contract_id = (select id from public.contracts where title = 'Independent support agreement')
+         and status = 'pending'),
+      'approved', null
+    );
+    raise exception 'The approval requester unexpectedly approved their own contract';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+select public.cancel_contract_approval_request(:'org_a', :'self_approval_id');
+
 -- A manager may request approval, but only a different owner/admin may decide it.
 select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'manager', 'active');
 reset role;
