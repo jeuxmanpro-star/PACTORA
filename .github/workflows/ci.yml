@@ -77,7 +77,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.67.1
       - name: Start disposable Supabase stack
         run: supabase start
       - name: Run Auth, RLS and private Storage smoke test
