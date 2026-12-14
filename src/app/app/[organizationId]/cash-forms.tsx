@@ -97,12 +97,6 @@ export function ArchiveCashAccountForm({ organizationId, accountId }: { organiza
 }
 
 
-const historicalMovementLabels: Record<string, string> = {
-  sales_payment: "Encaissement client",
-  sales_refund: "Remboursement client",
-  expense_payment: "Décaissement fournisseur",
-};
-
 export function AttributeCashMovementForm({
   organizationId, sourceType, sourceId, currency, accounts,
 }: {
