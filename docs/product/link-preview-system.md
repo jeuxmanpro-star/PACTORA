@@ -21,7 +21,7 @@ The glass treatment is limited to the transient loading status. Card content rem
 
 ## Public social preview behavior and platform limits
 
-PACTORA emits server-rendered Open Graph and Twitter metadata. The crawler must be able to fetch the page and image over public HTTPS without authentication, and the metadata must exist in the initial HTML response (not be injected only by client-side JavaScript).
+PACTORA emits server-rendered Open Graph and Twitter metadata. The crawler must be able to fetch the page and image over public HTTPS without authentication, and the metadata must exist in the initial HTML response (not be injected only by client-side JavaScript). The configured metadata origin is normalized to its HTTPS origin in production; loopback HTTP is permitted only for local development. Private/local hostnames, IP-literal origins, credentials, query strings and fragments are rejected.
 
 - **WhatsApp:** uses page metadata to attempt link previews in chats/status, subject to its crawler, cache and user settings. Preview display is best-effort, not guaranteed.
 - **Facebook / Messenger:** use Meta's crawler and Open Graph metadata; cached previews may remain stale until the platform refreshes them.
