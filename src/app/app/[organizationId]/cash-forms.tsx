@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, type FormEvent } from "react";
-import { currencyFractionDigits, formatMinorAmount } from "@/lib/money";
+import { currencyFractionDigits } from "@/lib/money";
 import { archiveCashAccountAction, createCashAccountAction, createCashTransferAction } from "./cash-actions";
 
 type AccountOption = { id: string; name: string; currency: string; status: string };
