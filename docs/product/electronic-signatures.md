@@ -1,21 +1,24 @@
-# Electronic signature workflow
+# Electronic signature workspace
 
-PACTORA's first electronic-signature foundation binds each request to one exact immutable document version.
+PACTORA treats signature graphics and electronic-signature evidence as separate capabilities.
 
-## Current database contract
+## Signature image studio (implemented first block)
 
-- A signature request belongs to one organization, one document and one registered document version.
-- Only organization managers (as defined by `can_manage_org`) can create requests.
-- The request records the signer's normalized name and email, expiry, creator and lifecycle state.
-- Request creation generates a 256-bit random bearer token. Only its SHA-256 hash is stored; the raw token is returned once by the creation RPC and must be delivered through a trusted channel.
-- Completion requires the bearer token and a SHA-256 digest of the captured signature artifact. The token is single-use and expires automatically for completion after its deadline.
-- Signature events are append-only and record request creation and completion without storing the raw bearer token.
-- Requests and event history are visible only to active members of the owning organization.
+The reusable `SignatureImageStudio` browser component accepts PNG, JPEG and WebP photos up to 12 MiB and 20 megapixels. It estimates the paper tone from border pixels, removes the paper using a luminance-distance alpha mask, and exports a transparent PNG. Processing stays local to the browser; the source photo is not uploaded by this component. Ink color and cleanup threshold can be adjusted and reapplied to the retained original pixels.
 
-## Lifecycle
+The algorithm is tolerant of warm/off-white paper and antialiased ink. It is not a general-purpose AI segmentation model: shadows, ruled paper, colored backgrounds, faint ink and textured paper may require manual cleanup or a more advanced segmentation method. The original image is not modified.
 
-`pending -> signed` is currently the only public completion transition. Expired requests cannot be completed. Cancellation, explicit decline, reminder delivery, signature-canvas capture, private artifact storage, evidence export and verification UI are follow-up implementation blocks.
+## Planned editor capabilities
 
-## Important legal boundary
+- Draw a signature with mouse, touch or stylus; undo, clear and choose ink width/color.
+- Import, crop, rotate, scale, and position a signature on a PDF page.
+- Add signer/date/name/initial fields and multiple signature zones.
+- Keep an immutable original and create a new signed-document artifact.
+- Export a flattened PDF and a separate transparent PNG.
+- Generate an evidence report with document/version hash, signature artifact hash, signer consent, timestamps and event history.
+- Support explicit decline, cancellation, reminders, expiry, audit export and public verification.
+- Offer SVG tracing as an optional derived asset, never as a replacement for the source image.
 
-This workflow is an electronic-signature evidence mechanism, not a claim of qualified or advanced electronic-signature status. Legal effect, identity assurance, consent wording, timestamps, retention and admissibility must be assessed for the jurisdictions in which PACTORA is deployed. A SHA-256 digest detects byte-level changes; it does not independently prove signer identity or legal validity.
+## Trust and legal boundary
+
+A transparent PNG is a reusable graphic, not proof that its owner signed a particular document. A signature request must bind consent and signer events to one immutable document version. A SHA-256 digest detects byte-level changes; it does not prove identity or legal qualification. Advanced or qualified signature status requires jurisdiction-specific identity assurance and, where applicable, an appropriate trust-service provider.
