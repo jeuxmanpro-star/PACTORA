@@ -1505,3 +1505,164 @@ begin
   end;
 end;
 $test$;
+
+
+-- Contracts and obligations: tenant-scoped commitments, status history and evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.create_contract_with_obligations(
+  :'org_a',
+  'Managed services agreement',
+  'Burkina Digital Services',
+  'service',
+  'XOF',
+  250000,
+  current_date,
+  current_date + 365,
+  '10000000-0000-4000-8000-000000000001',
+  'Contract integration test',
+  '[{"title":"Initial delivery","description":"Deliver the first approved milestone","obligation_type":"deliverable","due_date":"' || (current_date + 30)::text || '","amount_minor":"125000"},{"title":"Service review","obligation_type":"milestone","due_date":"' || (current_date + 90)::text || '"}]'::jsonb
+) as contract_test_id \gset
+
+select public.create_contract_with_obligations(
+  :'org_a',
+  'Independent support agreement',
+  'Sahel Operations',
+  'service',
+  'XOF',
+  null,
+  current_date,
+  null,
+  null,
+  null,
+  '[]'::jsonb
+) as contract_second_id \gset
+
+select 1 / case when count(*) = 1
+  and min(contract_number) = 'CTR-' || extract(year from current_date)::integer::text || '-00001'
+  and min(status) = 'draft'
+  then 1 else 0 end
+from public.contracts where id = :'contract_test_id';
+
+select 1 / case when count(*) = 1
+  and min(contract_number) = 'CTR-' || extract(year from current_date)::integer::text || '-00002'
+  then 1 else 0 end
+from public.contracts where id = :'contract_second_id';
+
+select 1 / case when count(*) = 2
+  and count(*) filter (where responsible_user_id = '10000000-0000-4000-8000-000000000001') = 2
+  and count(*) filter (where currency = 'XOF') = 1
+  then 1 else 0 end
+from public.contract_obligations where contract_id = :'contract_test_id';
+
+select public.change_contract_status(:'org_a', :'contract_test_id', 'active');
+select public.change_contract_obligation_status(
+  :'org_a',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
+  'in_progress'
+);
+select public.change_contract_obligation_status(
+  :'org_a',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
+  'fulfilled'
+);
+select public.add_contract_evidence(
+  :'org_a',
+  :'contract_test_id',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
+  'note',
+  'Delivery receipt',
+  'Signed delivery note reviewed by the organization manager'
+) as contract_evidence_test_id \gset
+
+select 1 / case when count(*) = 1
+  and min(evidence_type) = 'note'
+  then 1 else 0 end
+from public.contract_evidence
+where id = :'contract_evidence_test_id'
+  and contract_id = :'contract_test_id';
+
+select 1 / case when count(*) = 1
+  and min(status) = 'fulfilled'
+  and min(completed_by) = '10000000-0000-4000-8000-000000000001'
+  and min(completed_at) is not null
+  then 1 else 0 end
+from public.contract_obligations
+where contract_id = :'contract_test_id' and title = 'Initial delivery';
+
+select 1 / case when count(*) = 5 then 1 else 0 end
+from public.contract_events where contract_id = :'contract_test_id';
+
+do $test$
+begin
+  begin
+    perform public.add_contract_evidence(
+      :'org_a',
+      :'contract_test_id',
+      (select id from public.contract_obligations where contract_id = :'contract_second_id' limit 1),
+      'note',
+      'Cross-contract evidence',
+      'This must be rejected'
+    );
+    raise exception 'Evidence from another contract was unexpectedly accepted';
+  exception when foreign_key_violation then null;
+  end;
+  begin
+    perform public.change_contract_obligation_status(
+      :'org_a',
+      (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
+      'open'
+    );
+    raise exception 'A fulfilled obligation was unexpectedly reopened';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+select public.change_contract_status(:'org_a', :'contract_test_id', 'completed');
+do $test$
+begin
+  begin
+    perform public.change_contract_status(:'org_a', :'contract_test_id', 'active');
+    raise exception 'A completed contract was unexpectedly reopened';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.contract_events set details = '{}'::jsonb
+    where contract_id = :'contract_test_id';
+    raise exception 'Contract event history unexpectedly changed';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.contract_events where contract_id = :'contract_test_id';
+    raise exception 'Contract event history unexpectedly deleted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.contracts where organization_id = :'org_b';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.contracts where organization_id = :'org_a';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.contract_obligations where organization_id = :'org_a';
+do $test$
+begin
+  begin
+    perform public.create_contract_with_obligations(
+      :'org_a', 'Forbidden contract', 'Unauthorized party', 'service',
+      'XOF', null, current_date, null, null, null, '[]'::jsonb
+    );
+    raise exception 'A regular member unexpectedly created a contract';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
