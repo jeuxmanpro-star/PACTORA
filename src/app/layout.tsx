@@ -1,28 +1,20 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { resolvePublicMetadataBase } from "@/lib/metadata-base";
 import "./globals.css";
 import "../components/link-preview-card.css";
 
-function resolveMetadataBase(): URL | undefined {
-  const candidate = process.env.NEXT_PUBLIC_APP_URL
+const metadataBase = resolvePublicMetadataBase(
+  process.env.NEXT_PUBLIC_APP_URL
     ?? process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ?? process.env.VERCEL_URL;
-  if (!candidate) return undefined;
-  try {
-    const hasScheme = candidate.startsWith("https://") || candidate.startsWith("http://");
-    const parsed = new URL(hasScheme ? candidate : `https://${candidate}`);
-    if (parsed.username || parsed.password || parsed.search || parsed.hash) return undefined;
-    parsed.pathname = "/";
-    return parsed;
-  } catch {
-    return undefined;
-  }
-}
+    ?? process.env.VERCEL_URL,
+  process.env.NODE_ENV === "production" ? "production" : "development",
+);
 
 const PACTORA_SOCIAL_IMAGE = "/opengraph-image";
 
 export const metadata: Metadata = {
-  metadataBase: resolveMetadataBase(),
+  metadataBase,
   title: {
     default: "PACTORA — One platform. Every operation.",
     template: "%s · PACTORA",
