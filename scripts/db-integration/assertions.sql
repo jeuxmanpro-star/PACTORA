@@ -1622,6 +1622,10 @@ begin
 end;
 $test$;
 
+-- A manager in one organization must not read another tenant's contracts.
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.contracts where organization_id = :'org_b';
+
 select public.change_contract_status(:'org_a', :'contract_test_id', 'completed');
 reset role;
 do $test$
@@ -1647,9 +1651,6 @@ begin
   end;
 end;
 $test$;
-
-select 1 / case when count(*) = 0 then 1 else 0 end
-from public.contracts where organization_id = :'org_b';
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
