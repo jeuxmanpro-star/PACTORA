@@ -1020,3 +1020,47 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   .expense-currency-summary { padding:13px; gap:12px; }
   .expense-currency-summary strong { font-size:14px; }
 }
+
+
+/* Treasury workspace */
+.cash-page { padding-bottom: 70px; }
+.cash-total-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 28px; }
+.cash-total-strip article { display: grid; gap: 8px; padding: 20px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.cash-total-strip small, .cash-account-meta, .cash-form-note, .cash-footnote { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.cash-total-strip strong { font-family: Manrope, sans-serif; font-size: clamp(24px, 4vw, 34px); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cash-total-strip span { color: var(--muted); font-size: 11px; }
+.cash-account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cash-account-card { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+.cash-account-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cash-account-type { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.cash-state { padding: 5px 8px; border-radius: 20px; background: #f0f1f3; color: #5b6470; font-size: 10px; }
+.cash-state-active { background: #e9f7ef; color: #167347; }
+.cash-account-card h3 { margin: 18px 0 5px; font-family: Manrope, sans-serif; font-size: 17px; }
+.cash-account-balance { display: block; margin-bottom: 13px; font-family: Manrope, sans-serif; font-size: clamp(23px, 4vw, 31px); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cash-account-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cash-archive-form { margin-top: 14px; }
+.cash-archive-form button { color: #9b3035; }
+.cash-form { display: grid; gap: 17px; }
+.cash-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cash-form label { display: grid; gap: 7px; color: #50565f; font-size: 11px; font-weight: 700; }
+.cash-form input, .cash-form select, .cash-form textarea { width: 100%; min-height: 43px; padding: 10px 12px; border: 1px solid #dfe1e5; border-radius: 5px; background: white; color: var(--ink); font: inherit; font-size: 13px; outline: none; }
+.cash-form textarea { resize: vertical; }
+.cash-form input:focus, .cash-form select:focus, .cash-form textarea:focus { border-color: var(--red); box-shadow: 0 0 0 3px var(--soft-red); }
+.cash-form-note { margin: 0; }
+.cash-submit { justify-self: start; min-height: 44px; padding: 0 17px; border: 0; border-radius: 5px; background: var(--red); color: white; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.cash-submit:disabled { opacity: .55; cursor: not-allowed; }
+.cash-transfer-list { display: grid; gap: 8px; }
+.cash-transfer-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+.cash-transfer-row > div { display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 5px 9px; min-width: 0; }
+.cash-transfer-row strong { font-size: 12px; }
+.cash-transfer-row span { color: var(--muted); font-size: 11px; }
+.cash-transfer-row small { grid-column: 1 / -1; color: var(--muted); font-size: 10px; }
+.cash-transfer-row b { flex: 0 0 auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cash-footnote { margin: 0; padding: 20px 0 0; border-top: 1px solid var(--line); }
+@media (max-width: 700px) {
+  .cash-account-grid { grid-template-columns: 1fr; }
+  .cash-form-grid { grid-template-columns: 1fr; }
+  .cash-transfer-row { align-items: flex-start; }
+  .cash-transfer-row > div { grid-template-columns: 1fr; }
+  .cash-transfer-row small { grid-column: auto; }
+}
