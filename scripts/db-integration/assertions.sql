@@ -1427,7 +1427,20 @@ select public.create_contract_with_obligations(
   current_date + 365,
   '10000000-0000-4000-8000-000000000001',
   'Contract integration test',
-  ('[{"title":"Initial delivery","description":"Deliver the first approved milestone","obligation_type":"deliverable","due_date":"' || (current_date + 30)::text || '","amount_minor":"125000"},{"title":"Service review","obligation_type":"milestone","due_date":"' || (current_date + 90)::text || '"}]')::jsonb
+  jsonb_build_array(
+    jsonb_build_object(
+      'title', 'Initial delivery',
+      'description', 'Deliver the first approved milestone',
+      'obligation_type', 'deliverable',
+      'due_date', current_date + 30,
+      'amount_minor', '125000'
+    ),
+    jsonb_build_object(
+      'title', 'Service review',
+      'obligation_type', 'milestone',
+      'due_date', current_date + 90
+    )
+  )
 ) as contract_test_id \gset
 
 select public.create_contract_with_obligations(
