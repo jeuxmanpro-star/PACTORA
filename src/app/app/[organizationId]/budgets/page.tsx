@@ -14,10 +14,10 @@ type BudgetPerformance = {
   currency: string;
   budget_status: "draft" | "active";
   category: string;
-  budgeted_minor: number;
-  committed_minor: number;
-  paid_cash_minor: number;
-  remaining_minor: number;
+  budgeted_minor: number | string;
+  committed_minor: number | string;
+  paid_cash_minor: number | string;
+  remaining_minor: number | string;
 };
 
 const categoryLabels: Record<string, string> = {
@@ -78,7 +78,7 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
                 return <article className="budget-card" key={id}>
                   <div className="budget-card-heading"><div><small>{first.period_start} — {first.period_end}</small><h3>{first.budget_name}</h3></div><span className={first.budget_status === "active" ? "budget-state is-active" : "budget-state"}>{first.budget_status === "active" ? "Actif" : "Brouillon"}</span></div>
                   <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé</th><th>Payé</th><th>Disponible</th></tr></thead><tbody>
-                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={row.remaining_minor < 0 ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
+                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
                   </tbody></table></div>
                 </article>;
               })}
