@@ -137,6 +137,20 @@ begin
     raise exception 'A document version without a checksum was accepted';
   exception when check_violation then null;
   end;
+  begin
+    insert into public.document_versions (
+      id, document_id, organization_id, version_number, storage_path,
+      original_filename, mime_type, byte_size, checksum_sha256, created_by
+    ) values (
+      current_setting('pactora.test.version_id')::uuid,
+      current_setting('pactora.test.document_id')::uuid,
+      current_setting('pactora.test.org_a')::uuid, 1,
+      current_setting('pactora.test.org_a') || '/' || current_setting('pactora.test.document_id') || '/' || current_setting('pactora.test.version_id') || '/document.pdf',
+      'document.pdf', 'application/pdf', 1024, 'not-a-sha256-digest', auth.uid()
+    );
+    raise exception 'A document version with a malformed checksum was accepted';
+  exception when check_violation then null;
+  end;
 end;
 $test$;
 
