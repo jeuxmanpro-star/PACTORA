@@ -5,7 +5,8 @@ reset role;
 insert into auth.users (id, email, raw_user_meta_data)
 values
   ('60000000-0000-4000-8000-000000000006', 'preview-owner@example.test', '{"full_name":"Preview Owner"}'),
-  ('70000000-0000-4000-8000-000000000007', 'preview-other@example.test', '{"full_name":"Preview Other"}');
+  ('70000000-0000-4000-8000-000000000007', 'preview-other@example.test', '{"full_name":"Preview Other"}'),
+  ('80000000-0000-4000-8000-000000000008', 'preview-race@example.test', '{"full_name":"Preview Race"}');
 
 -- Authenticated users can atomically consume their own metadata quota.
 set role authenticated;
