@@ -39,6 +39,10 @@ Evidence metadata is not a file upload and does not make an external URL trustwo
 
 The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, lifecycle transitions, obligation status updates, evidence metadata entry, and overdue/open-obligation indicators. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
 
+## Internal approval workflow
+
+Draft contracts may be submitted by an active organization manager. A separate owner or administrator must approve or reject the request; the requester cannot decide their own submission. Approval activates the contract, rejection leaves it in draft, and the requester or an administrator may cancel a pending request. Only one request may be pending per contract at a time, but a rejected or cancelled draft can be resubmitted. Decisions, requests and cancellations are appended to contract events and the organization audit log. This is an internal four-eyes control, not a counterparty signature or legal execution.
+
 ## Deliberate exclusions / next work
 
-This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, renewal notifications, document OCR, or external counterparty access. Next slices should add validated private-document linking, reminders/escalations, approval workflows, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
+This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, renewal notifications, document OCR, or external counterparty access. Next slices should add validated private-document linking, reminders/escalations, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
