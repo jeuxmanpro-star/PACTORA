@@ -74,7 +74,7 @@ export function CashTransferForm({ organizationId, accounts, today }: {
       <label>Compte source<select name="sourceAccountId" required defaultValue=""><option value="" disabled>Choisir le compte débité</option>{matching.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
       <label>Compte destinataire<select name="destinationAccountId" required defaultValue=""><option value="" disabled>Choisir le compte crédité</option>{matching.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
       <label>Montant transféré ({currency})<input type="number" min="0" step={digits === 0 ? "1" : "0." + "0".repeat(Math.max(0,digits-1)) + "1"} value={amount} onChange={event=>setAmount(event.target.value)} required/></label>
-      <label>Date du transfert<input type="date" name="transferDate" defaultValue={today} required/></label>
+      <label>Date du transfert<input type="date" name="transferDate" defaultValue={today} max={today} required/></label>
       <label>Référence (facultatif)<input name="reference" maxLength={160} placeholder="Référence interne ou bancaire"/></label>
     </div>
     <label>Note (facultatif)<textarea name="notes" rows={2} maxLength={2000}/></label>
