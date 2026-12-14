@@ -15,7 +15,7 @@ The selected final artwork is a full-bleed 1200 × 630 image. The binary asset m
 
 1. **Loading:** one branded banner is shown with a compact Liquid Glass status surface, restrained spinner and text skeletons. CSS animation uses transforms and opacity. It is not a WebGL scene and does not run continuously after loading.
 2. **Ready:** the remote publisher image is shown when available, followed by extracted title, description and publisher. If the remote image is missing or fails, the one canonical PACTORA banner is used as fallback.
-3. **Unavailable:** the destination link remains accessible, an explanatory message is shown, and the user can retry without refreshing the dossier.
+3. **Unavailable:** the same PACTORA banner remains visible, with a restrained glass status label, an explanatory message, a direct destination link and a retry action. The user can retry without refreshing the dossier.
 
 The glass treatment is limited to the transient loading status. Card content remains opaque and readable. Motion is disabled under `prefers-reduced-motion`. The UI is responsive and keyboard accessible.
 
