@@ -26,6 +26,7 @@ Required:
 Optional:
 - `NEXT_PUBLIC_APP_URL`: the exact application origin used for Auth redirects.
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only and unnecessary for ordinary user-scoped application flows.
+- `CRON_SECRET`: a high-entropy server-only secret used to authenticate the scheduled contract-reminder endpoint.
 
 Never prefix a service-role or secret key with `NEXT_PUBLIC_`. Never paste keys into commits, issues, logs or test snapshots. The preflight checks presence and URL shape; it does not prove that the URL and key belong to the same project or that the project is reachable.
 
@@ -81,6 +82,8 @@ Use actual Auth sessions and the private bucket:
 - Verify signed URLs expire and are not exposed in persistent logs.
 
 The database fixture does not exercise the real Storage HTTP API. These checks must run against the isolated Supabase stack.
+
+The isolated Supabase smoke test also exercises contract governance and reminders using separate owner/manager sessions plus the local service-role key: manager-submitted approval, independent owner decision, recipient-scoped notifications, scheduled reminder generation, idempotent retry and notification acknowledgement. The service-role key is read only from the disposable local CLI environment and is never exposed to browser clients.
 
 ## 5. Financial and tenant integration matrix
 
