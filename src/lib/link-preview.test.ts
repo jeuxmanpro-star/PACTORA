@@ -94,3 +94,16 @@ describe("external link navigation safety", () => {
     expect(safeExternalHttpUrl("https://example.com/" + "x".repeat(2050))).toBeNull();
   });
 });
+
+describe("social metadata integration", () => {
+  it("uses an absolute canonical base for Open Graph and Twitter metadata", () => {
+    const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
+    const imageRoute = readFileSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"), "utf8");
+    expect(layout).toContain("metadataBase: resolveMetadataBase()");
+    expect(layout).toContain("NEXT_PUBLIC_APP_URL");
+    expect(layout).toContain('card: "summary_large_image"');
+    expect(imageRoute).toContain("width: 1200");
+    expect(imageRoute).toContain("height: 630");
+    expect(imageRoute).toContain('contentType = "image/png"');
+  });
+});
