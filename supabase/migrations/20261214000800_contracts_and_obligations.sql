@@ -216,6 +216,9 @@ begin
   insert into public.contract_events(organization_id, contract_id, event_type, actor_user_id, details)
   values (target_organization_id, contract_id, 'contract.created', actor_id,
     jsonb_build_object('contract_number', 'CTR-' || sequence_year::text || '-' || lpad(next_number::text, 5, '0')));
+  insert into public.audit_logs(organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (target_organization_id, actor_id, 'contract.created', 'contract', contract_id,
+    jsonb_build_object('contract_number', 'CTR-' || sequence_year::text || '-' || lpad(next_number::text, 5, '0')));
 
   for item in select value from jsonb_array_elements(target_obligations)
   loop
