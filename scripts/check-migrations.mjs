@@ -81,3 +81,29 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files: function delimiters and SECURITY DEFINER search_path checks passed.\n`);
 }
+
+
+const treasuryFile = files.find((file) => file.startsWith("20261214000600_treasury_accounts_and_transfers"));
+if (!treasuryFile) {
+  errors.push("Missing treasury accounts and transfers migration (20261214000600).");
+} else {
+  const source = readFileSync(join(directory, treasuryFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.cash_accounts", "organization-scoped cash accounts"],
+    ["opening_balance_minor", "explicit opening balances"],
+    ["add column account_id uuid", "source-ledger account attribution"],
+    ["create table public.cash_transfers", "immutable internal transfer ledger"],
+    ["create or replace function public.create_cash_account", "manager-only account creation RPC"],
+    ["create or replace function public.create_cash_transfer", "atomic internal transfer RPC"],
+    ["order by a.id", "deterministic account lock ordering"],
+    ["create or replace function public.record_expense_payment_with_account", "account-attributed supplier payment RPC"],
+    ["create or replace view public.cash_account_balances", "derived account balance view"],
+    ["public.can_manage_org(a.organization_id)", "manager-only balance visibility"],
+    ["cash transfers are immutable financial records", "immutable transfer enforcement"],
+    ["cash movement date cannot precede the account opening balance date", "opening-date movement validation"],
+    ["revoke all on function public.create_cash_transfer", "public execution revoked for transfer RPC"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(`${treasuryFile}: missing treasury security contract: ${label}.`);
+  }
+}
