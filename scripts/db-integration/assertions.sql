@@ -1894,6 +1894,15 @@ begin
 end;
 $test$;
 
+-- Close the four reminder fixtures through the audited lifecycle RPC before completing the contract.
+select public.change_contract_obligation_status(:'org_a',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Three-day reminder'), 'waived');
+select public.change_contract_obligation_status(:'org_a',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Due today reminder'), 'waived');
+select public.change_contract_obligation_status(:'org_a',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'One-day overdue reminder'), 'waived');
+select public.change_contract_obligation_status(:'org_a',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Thirty-day escalation'), 'waived');
 select public.change_contract_obligation_status(
   :'org_a',
   (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Service review'),
