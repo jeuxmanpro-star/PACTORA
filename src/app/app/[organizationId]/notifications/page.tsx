@@ -35,7 +35,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
   if (membership?.status !== "active") notFound();
 
   const { data: organization, error: organizationError } = await supabase.from("organizations")
-    .select("id,name").eq("id", organizationId).maybeSingle();
+    .select("id,name,timezone").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
   const [{ data: notifications, error: notificationsError }, { count: unreadCount }] = await Promise.all([
@@ -73,7 +73,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
               <span className="notification-page-type">{typeLabels[item.notification_type] ?? "Information"}</span>
               <h3>{item.title}</h3>
               <p>{item.body}</p>
-              <time dateTime={item.created_at}>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(item.created_at))}</time>
+              <time dateTime={item.created_at}>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: organization.timezone }).format(new Date(item.created_at))}</time>
             </div>
             <div className="notification-page-actions">
               <Link href={item.href}>Ouvrir le dossier</Link>
