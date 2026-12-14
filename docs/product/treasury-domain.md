@@ -58,11 +58,11 @@ The treasury migrations add account creation, archiving, immutable internal tran
 
 This is the treasury foundation, not yet a full bank reconciliation product. The following remain separate work:
 - user interface for account management, attribution and transfer entry;
-- a user interface queue for reviewing and attributing historical movements;
+- bank statement import and transaction matching against the reconciled source movements;
 - bank statement import and transaction matching;
 - reconciliation sessions, statement balances and controlled adjustments;
 - cash-flow forecasting, which must distinguish forecasts from posted movements;
 - provider synchronization for banks and Mobile Money;
-- full user-interface and end-to-end testing of the historical attribution workflow.
+- end-to-end browser testing of the complete historical attribution workflow and its mobile presentation.
 
 PACTORA must never infer a bank balance from invoices, expense commitments or payment methods. Only posted, attributed movements and an explicit opening balance contribute to an account balance.
