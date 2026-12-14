@@ -954,7 +954,7 @@ select public.save_expense_budget(
   (select id from public.organizations where slug = 'pactora-test-org'),
   null,
   'Overlapping budget test',
-  current_date,
+  current_date - 1,
   current_date,
   'XOF',
   '[{"category":"supplies","amount_minor":1000}]'::jsonb
