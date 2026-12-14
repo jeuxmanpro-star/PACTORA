@@ -40,7 +40,7 @@ async function signUp(client, label, email = `pactora-${label}-${suffix}@example
 }
 
 const ownerId = await signUp(owner, "owner");
-const outsiderId = await signUp(outsider, "outsider");
+await signUp(outsider, "outsider");
 console.log("PASS Auth: two independent local users signed up.");
 
 const { data: profile, error: profileError } = await owner
