@@ -7,7 +7,7 @@ const errors = [];
 const migrationVersions = new Map();
 
 for (const file of files) {
-  const version = file.match(/^(\\d{14})_/);
+  const version = file.match(/^(\d{14})_/);
   if (!version) {
     errors.push(file + ": migration filename must begin with a 14-digit timestamp and underscore.");
   } else if (migrationVersions.has(version[1])) {
