@@ -142,7 +142,7 @@ describe("public social metadata origin", () => {
   it("uses a normalized HTTPS origin for production metadata", () => {
     expect(resolvePublicMetadataBase("https://PACTORA.example/workspace")?.href).toBe("https://pactora.example/");
   });
-  it.each(["http://pactora.example", "https://localhost", "https://127.0.0.1", "https://192.168.1.2", "https://[::1]", "https://[fc00::1]", "https://app.internal", "https://app.test", "https://app.example", "https://singlelabel", "https://user:pass@example.com", "https://example.com/?x=1", "https://example.com/#x"])("rejects unsafe production metadata base %s", value => {
+  it.each(["http://pactora.example", "https://localhost", "https://127.0.0.1", "https://192.168.1.2", "https://[::1]", "https://[fc00::1]", "https://app.internal", "https://app.test", "https://app.example", "https://singlelabel", "https://2130706433", "https://0x7f000001", "https://0177.0.0.1", "https://user:pass@example.com", "https://example.com/?x=1", "https://example.com/#x"])("rejects unsafe production metadata base %s", value => {
     expect(resolvePublicMetadataBase(value, "production")).toBeUndefined();
   });
   it("permits HTTP loopback only in development", () => {
