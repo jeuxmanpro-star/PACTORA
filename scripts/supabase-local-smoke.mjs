@@ -240,6 +240,20 @@ if (requesterNotificationError) throw new Error(`Requester notification read fai
 assert(requesterNotifications?.length === 1 && !requesterNotifications[0].read_at,
   "The approval decision did not notify the original requester.");
 
+const { error: directNotificationInsertError } = await invitee.from("user_notifications").insert({
+  organization_id: organizationId,
+  user_id: inviteeId,
+  notification_type: "obligation_reminder",
+  title: "Forged notification",
+  body: "Authenticated clients must not create notification records.",
+  href: `/app/${organizationId}/contracts`,
+  dedupe_key: `forged-${randomUUID()}`,
+});
+assert(directNotificationInsertError, "An authenticated user unexpectedly inserted a notification directly.");
+const { error: directReadStateUpdateError } = await invitee.from("user_notifications")
+  .update({ read_at: new Date().toISOString() }).eq("id", requesterNotifications[0].id);
+assert(directReadStateUpdateError, "An authenticated user unexpectedly changed read state outside the acknowledgement RPC.");
+
 const { data: reminderResult, error: reminderError } = await schedulerClient.rpc("process_contract_obligation_reminders", {
   target_today: contractToday,
 });
