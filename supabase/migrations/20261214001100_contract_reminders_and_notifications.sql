@@ -238,12 +238,12 @@ begin
     reminder_type := case when reminder_kind in ('overdue_7d','overdue_30d')
       then 'obligation_escalation' else 'obligation_reminder' end;
     reminder_title := case reminder_kind
-      when 'due_7d' then 'Échéance dans une semaine'
+      when 'due_7d' then 'Échéance à anticiper'
       when 'due_3d' then 'Échéance dans quelques jours'
       when 'due_today' then 'Échéance aujourd’hui'
       when 'overdue_1d' then 'Obligation en retard'
-      when 'overdue_7d' then 'Escalade : retard de 7 jours'
-      when 'overdue_30d' then 'Escalade : retard de 30 jours'
+      when 'overdue_7d' then 'Escalade : retard d’au moins 7 jours'
+      when 'overdue_30d' then 'Escalade : retard d’au moins 30 jours'
     end;
     reminder_body := '« ' || item.obligation_title || ' » — contrat '
       || item.contract_number || ' (' || item.contract_title || '), échéance '
