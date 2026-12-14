@@ -31,10 +31,31 @@ revoke all on public.user_notifications from anon, authenticated;
 grant select on public.user_notifications to authenticated;
 grant update(read_at) on public.user_notifications to authenticated;
 create policy user_notifications_select_own on public.user_notifications
-for select to authenticated using (user_id = auth.uid());
+for select to authenticated using (
+  user_id = auth.uid()
+  and exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id = user_notifications.organization_id
+      and m.user_id = auth.uid() and m.status = 'active'
+  )
+);
 create policy user_notifications_acknowledge_own on public.user_notifications
-for update to authenticated using (user_id = auth.uid())
-with check (user_id = auth.uid());
+for update to authenticated using (
+  user_id = auth.uid()
+  and exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id = user_notifications.organization_id
+      and m.user_id = auth.uid() and m.status = 'active'
+  )
+)
+with check (
+  user_id = auth.uid()
+  and exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id = user_notifications.organization_id
+      and m.user_id = auth.uid() and m.status = 'active'
+  )
+);
 
 create or replace function public.guard_user_notification_immutable()
 returns trigger
@@ -82,10 +103,17 @@ begin
   end if;
   update public.user_notifications
   set read_at = now()
-  where id = target_notification_id and user_id = actor_id and read_at is null;
+  where id = target_notification_id and user_id = actor_id and read_at is null
+    and exists (
+      select 1 from public.organization_memberships m
+      where m.organization_id = user_notifications.organization_id
+        and m.user_id = actor_id and m.status = 'active'
+    );
   if not found and not exists (
-    select 1 from public.user_notifications
-    where id = target_notification_id and user_id = actor_id
+    select 1 from public.user_notifications n
+    join public.organization_memberships m
+      on m.organization_id = n.organization_id and m.user_id = n.user_id
+    where n.id = target_notification_id and n.user_id = actor_id and m.status = 'active'
   ) then
     raise exception 'Notification not found' using errcode = 'P0002';
   end if;
@@ -108,7 +136,12 @@ begin
   update public.user_notifications
   set read_at = now()
   where user_id = actor_id and read_at is null
-    and (target_organization_id is null or organization_id = target_organization_id);
+    and (target_organization_id is null or organization_id = target_organization_id)
+    and exists (
+      select 1 from public.organization_memberships m
+      where m.organization_id = user_notifications.organization_id
+        and m.user_id = actor_id and m.status = 'active'
+    );
   get diagnostics affected = row_count;
   return affected;
 end;
