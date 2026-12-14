@@ -1153,12 +1153,12 @@ do $test$
 begin
   begin
     update public.cash_transfers set notes = 'tampered'
-    where id = :'treasury_transfer_id';
+    where id = (select id from public.cash_transfers where reference = 'TREASURY-TRANSFER-001');
     raise exception 'Cash transfer unexpectedly changed';
   exception when check_violation then null;
   end;
   begin
-    delete from public.cash_transfers where id = :'treasury_transfer_id';
+    delete from public.cash_transfers where reference = 'TREASURY-TRANSFER-001';
     raise exception 'Cash transfer unexpectedly deleted';
   exception when check_violation then null;
   end;
@@ -1191,7 +1191,9 @@ do $test$
 begin
   begin
     perform public.create_cash_transfer(
-      :'org_a', :'cash_account_main_id', :'cash_account_mobile_id',
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.cash_accounts where name = 'Main cash desk'),
+      (select id from public.cash_accounts where name = 'Mobile wallet'),
       100, 'XOF', current_date, null, null
     );
     raise exception 'Transfer to an archived account unexpectedly succeeded';
