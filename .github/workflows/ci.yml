@@ -60,3 +60,25 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+
+  supabase-local:
+    name: Supabase Auth, RLS and Storage integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable Supabase stack
+        run: supabase start
+      - name: Run Auth, RLS and private Storage smoke test
+        run: npm run test:supabase:local
