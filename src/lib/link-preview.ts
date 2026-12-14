@@ -25,6 +25,11 @@ for (const [network, prefix] of [
   ["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20], ["2620:4f:8000::", 48],
 ] as const) blockedIpv6.addSubnet(network, prefix, "ipv6");
 
+export function secondsUntilNextUtcMidnight(now: Date = new Date()): number {
+  const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return Math.max(1, Math.ceil((nextMidnight - now.getTime()) / 1000));
+}
+
 export class LinkPreviewError extends Error {
   constructor(message: string) {
     super(message);
@@ -65,6 +70,7 @@ export function normalizePreviewUrl(value: string): URL {
     || hostname.endsWith(".onion")) {
     throw new LinkPreviewError("Cette adresse ne peut pas être prévisualisée.");
   }
+  url.hostname = hostname;
   url.hash = "";
   return url;
 }

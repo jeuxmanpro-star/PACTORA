@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates";
 import { ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../../contract-forms";
-import { LinkPreviewCard } from "../link-preview-card";
+import { LinkPreviewCard } from "@/components/link-preview-card";
 
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;

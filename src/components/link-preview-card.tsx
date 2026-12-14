@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { safeExternalHttpUrl } from "@/lib/safe-external-url";
 
 type Preview = {
   requestedUrl: string;
@@ -16,13 +17,19 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
   const [preview, setPreview] = useState<Preview | null>(null);
   const [loading, setLoading] = useState(true);
   const [imageFailed, setImageFailed] = useState(false);
+  const safeRequestedUrl = safeExternalHttpUrl(url);
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
     setPreview(null);
     setImageFailed(false);
-    fetch("/api/link-preview?organizationId=" + encodeURIComponent(organizationId) + "&url=" + encodeURIComponent(url), {
+    if (!safeRequestedUrl) {
+      setLoading(false);
+      return () => controller.abort();
+    }
+
+    setLoading(true);
+    fetch("/api/link-preview?organizationId=" + encodeURIComponent(organizationId) + "&url=" + encodeURIComponent(safeRequestedUrl), {
       signal: controller.signal,
       credentials: "same-origin",
       cache: "no-store",
@@ -37,30 +44,29 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [url]);
+  }, [safeRequestedUrl, organizationId]);
 
   if (loading) {
     return <div className="link-preview-skeleton" aria-busy="true"><span /><div><i /><i /><i /></div></div>;
   }
 
-  if (!preview) {
-    return <a className="link-preview-fallback" href={url} target="_blank" rel="noopener noreferrer">{url} ↗</a>;
+  if (!preview || !safeRequestedUrl) {
+    return safeRequestedUrl
+      ? <a className="link-preview-fallback" href={safeRequestedUrl} target="_blank" rel="noopener noreferrer">{safeRequestedUrl} ↗</a>
+      : <span className="link-preview-fallback">{url}</span>;
   }
 
-  const imageSrc = preview.imageUrl
-    ? "/api/link-preview/image?organizationId=" + encodeURIComponent(organizationId) + "&url=" + encodeURIComponent(preview.imageUrl)
+  const finalHref = safeExternalHttpUrl(preview.finalUrl) ?? safeRequestedUrl;
+  const safeImageUrl = preview.imageUrl ? safeExternalHttpUrl(preview.imageUrl) : null;
+  const imageSrc = safeImageUrl
+    ? "/api/link-preview/image?organizationId=" + encodeURIComponent(organizationId) + "&url=" + encodeURIComponent(safeImageUrl)
     : null;
+  const monogram = (preview.siteName.trim().slice(0, 1) || "↗").toLocaleUpperCase("fr-FR");
 
-  return <a className="link-preview-card" href={preview.finalUrl} target="_blank" rel="noopener noreferrer">
-    {imageSrc && !imageFailed ? <Image
-      className="link-preview-image"
-      src={imageSrc}
-      alt={"Aperçu de " + preview.siteName}
-      width={144}
-      height={104}
-      unoptimized
-      onError={() => setImageFailed(true)}
-    /> : null}
+  return <a className="link-preview-card" href={finalHref} target="_blank" rel="noopener noreferrer">
+    {imageSrc && !imageFailed
+      ? <Image className="link-preview-image" src={imageSrc} alt={"Aperçu de " + preview.siteName} width={144} height={104} unoptimized onError={() => setImageFailed(true)} />
+      : <span className="link-preview-monogram" aria-hidden="true">{monogram}</span>}
     <span className="link-preview-copy">
       <strong>{preview.title}</strong>
       {preview.description ? <span>{preview.description}</span> : null}

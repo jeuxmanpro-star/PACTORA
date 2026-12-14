@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata } from "./link-preview";
+import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata, secondsUntilNextUtcMidnight } from "./link-preview";
+import { safeExternalHttpUrl } from "./safe-external-url";
 
 describe("link preview URL safety", () => {
   it.each([
@@ -34,8 +37,13 @@ describe("link preview URL safety", () => {
     expect(() => normalizePreviewUrl(value)).toThrow();
   });
 
-  it("normalizes fragments and accepts public web URLs", () => {
-    expect(normalizePreviewUrl("https://example.com/path#section").toString()).toBe("https://example.com/path");
+  it("normalizes fragments, host casing and trailing dots", () => {
+    expect(normalizePreviewUrl("https://EXAMPLE.com./path#section").toString()).toBe("https://example.com/path");
+  });
+
+  it("calculates the real UTC quota reset boundary", () => {
+    expect(secondsUntilNextUtcMidnight(new Date("2026-12-14T23:59:30.000Z"))).toBe(30);
+    expect(secondsUntilNextUtcMidnight(new Date("2026-12-14T00:00:00.000Z"))).toBe(86400);
   });
 });
 
@@ -62,8 +70,32 @@ describe("Open Graph metadata parsing", () => {
     expect(result.imageUrl).toBeNull();
   });
 
-  it("bounds extracted metadata", () => {
-    const html = `<head><meta property="og:title" content="${"x".repeat(300)}"></head>`;
-    expect(parseOpenGraphMetadata(html, "https://example.com/").title).toHaveLength(180);
+  it("bounds extracted metadata and strips encoded control characters", () => {
+    const html = `<head><meta property="og:title" content="${"x".repeat(300)}"><meta property="og:description" content="Safe&#x1f; text"></head>`;
+    const result = parseOpenGraphMetadata(html, "https://example.com/");
+    expect(result.title).toHaveLength(180);
+    expect(result.description).toBe("Safe text");
+  });
+});
+
+describe("external preview link fallback", () => {
+  it.each(["javascript:alert(1)", "data:text/html,hello", "file:///etc/passwd", "https://user:pass@example.com", "https://example.com:8443"])(
+    "rejects unsafe fallback destination %s", value => {
+      expect(safeExternalHttpUrl(value)).toBeNull();
+    },
+  );
+
+  it("allows normalized HTTP and HTTPS destinations", () => {
+    expect(safeExternalHttpUrl("https://example.com/article#section")).toBe("https://example.com/article#section");
+    expect(safeExternalHttpUrl("http://example.com:80/path")).toBe("http://example.com/path");
+  });
+});
+
+describe("organization-scoped cache conflict target", () => {
+  it("matches the cache composite primary key", () => {
+    const migration = readFileSync(resolve(process.cwd(), "supabase/migrations/20261214001800_link_preview_cache_and_quota.sql"), "utf8");
+    const route = readFileSync(resolve(process.cwd(), "src/app/api/link-preview/route.ts"), "utf8");
+    expect(migration).toContain("primary key (organization_id, url_hash)");
+    expect(route).toContain('onConflict: "organization_id,url_hash"');
   });
 });

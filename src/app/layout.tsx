@@ -2,7 +2,21 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 
+function resolveMetadataBase(): URL | undefined {
+  const candidate = process.env.NEXT_PUBLIC_APP_URL
+    ?? process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ?? process.env.VERCEL_URL;
+  if (!candidate) return undefined;
+  try {
+    const hasScheme = candidate.startsWith("https://") || candidate.startsWith("http://");
+    return new URL(hasScheme ? candidate : `https://${candidate}`);
+  } catch {
+    return undefined;
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: {
     default: "PACTORA — One platform. Every operation.",
     template: "%s · PACTORA",

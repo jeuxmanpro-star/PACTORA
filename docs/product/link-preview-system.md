@@ -21,7 +21,11 @@ PACTORA enriches external URLs in contract evidence with a title, publisher, des
 - Remote metadata is treated as untrusted plain text. External links open with `noopener noreferrer`.
 
 ## Current integration
-The preview card is integrated into contract evidence links in the dedicated contract dossier; the register keeps lightweight external-link anchors to avoid triggering many preview requests at once. It has a text-only fallback when metadata or images are unavailable. The global PACTORA metadata now declares Open Graph and Twitter summary metadata; official branded social-banner artwork will be added as a separate asset task.
+The reusable preview card lives in `src/components/link-preview-card.tsx` and is currently integrated into contract evidence links in the dedicated contract dossier; the register keeps lightweight external-link anchors to avoid triggering many preview requests at once. It has a safe HTTP(S)-only fallback and a first-letter monogram when remote images are unavailable.
+
+The cache uses the exact composite conflict target `organization_id,url_hash`, matching its PostgreSQL primary key. A cache hit is organization-scoped and does not consume the daily user quota. A cache miss consumes one quota unit before the remote fetch. A 429 response reports the exact remaining seconds until the next UTC day.
+
+The root app exposes a branded 1200×630 Open Graph and Twitter social image through Next.js image metadata routes. The banner is generated from the PACTORA wordmark, the official mark silhouette and the mineral sage/clay palette; it does not depend on third-party fonts or remote assets.
 
 ## Operational boundaries
 The cache stores metadata, not remote page bodies or image bytes. Expired cache cleanup and distributed request telemetry are future operational improvements. The image proxy re-fetches the remote image on a cache miss at the browser level; the browser itself receives only a same-origin PACTORA URL.
