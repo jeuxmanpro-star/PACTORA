@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import { activateExpenseBudgetAction, saveExpenseBudgetAction } from "./budget-actions";
 
@@ -27,14 +27,9 @@ function toMinorUnits(value: string, digits: number): number | null {
 export function BudgetForm({ organizationId, currency, today }: { organizationId: string; currency: string; today: string }) {
   const [lines, setLines] = useState<BudgetLine[]>([{ category: "rent", amount: "" }]);
   const [localError, setLocalError] = useState("");
-  const [savedBudgetId, setSavedBudgetId] = useState("");
   const [saveState, saveAction, saving] = useActionState(saveExpenseBudgetAction, {});
   const [activateState, activateAction, activating] = useActionState(activateExpenseBudgetAction, {});
   const digits = currencyFractionDigits(currency);
-  useEffect(() => {
-    if (saveState.budgetId) setSavedBudgetId(saveState.budgetId);
-  }, [saveState.budgetId]);
-
   function updateLine(index: number, patch: Partial<BudgetLine>) {
     setLines((current) => current.map((line, lineIndex) => lineIndex === index ? { ...line, ...patch } : line));
   }
@@ -54,7 +49,6 @@ export function BudgetForm({ organizationId, currency, today }: { organizationId
       return;
     }
     setLocalError("");
-    setSavedBudgetId("");
   }
 
   const serializedLines = JSON.stringify(lines.map((line) => ({
@@ -91,10 +85,10 @@ export function BudgetForm({ organizationId, currency, today }: { organizationId
         {saveState.success && <p className="auth-success" role="status">{saveState.success}</p>}
         <button className="budget-submit" type="submit" disabled={saving}> {saving ? "Enregistrement…" : "Enregistrer le brouillon"}</button>
       </form>
-      {savedBudgetId && (
+      {saveState.budgetId && (
         <form action={activateAction} className="budget-activate-form">
           <input type="hidden" name="organizationId" value={organizationId} />
-          <input type="hidden" name="budgetId" value={savedBudgetId} />
+          <input type="hidden" name="budgetId" value={saveState.budgetId} />
           <p>Le brouillon est enregistré. Son activation verrouillera définitivement les allocations et empêchera tout autre budget actif de chevaucher cette période dans la même devise.</p>
           {activateState.error && <p className="auth-error" role="alert">{activateState.error}</p>}
           {activateState.success && <p className="auth-success" role="status">{activateState.success}</p>}
