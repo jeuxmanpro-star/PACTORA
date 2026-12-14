@@ -1,0 +1,66 @@
+"use client";
+
+import { useActionState } from "react";
+import { createContractAction, changeContractStatusAction, changeContractObligationStatusAction, addContractEvidenceAction } from "./contract-actions";
+
+export function ContractCreateForm({ organizationId, currency, today }: { organizationId: string; currency: string; today: string }) {
+  const [state, action, pending] = useActionState(createContractAction, {});
+  return <form action={action} className="contract-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <div className="contract-form-grid">
+      <label>Nom du contrat<input name="title" required minLength={2} maxLength={180} placeholder="Ex. Contrat de maintenance annuelle"/></label>
+      <label>Contrepartie<input name="counterpartyName" required minLength={2} maxLength={180} placeholder="Entreprise ou personne concernée"/></label>
+      <label>Type<select name="contractType" defaultValue="service"><option value="service">Prestation de service</option><option value="sale">Vente</option><option value="purchase">Achat</option><option value="employment">Emploi</option><option value="partnership">Partenariat</option><option value="lease">Location / bail</option><option value="other">Autre</option></select></label>
+      <label>Valeur estimée ({currency})<input name="value" inputMode="decimal" placeholder={currency === "XOF" ? "Ex. 250000" : "Ex. 2500,00"}/></label>
+      <label>Date de début<input name="startDate" type="date" defaultValue={today}/></label>
+      <label>Date de fin<input name="endDate" type="date"/></label>
+    </div>
+    <div className="contract-form-subheading"><strong>Première obligation (facultatif)</strong><span>Ajoutez une échéance ou un livrable à suivre.</span></div>
+    <div className="contract-form-grid">
+      <label>Obligation<input name="obligationTitle" maxLength={180} placeholder="Ex. Effectuer la première visite"/></label>
+      <label>Date d'échéance<input name="obligationDueDate" type="date"/></label>
+    </div>
+    <label>Notes internes<textarea name="notes" rows={3} maxLength={5000} placeholder="Conditions, contexte et remarques internes."/></label>
+    {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
+    {state.success ? <p className="auth-success" role="status">{state.success}</p> : null}
+    <button className="contract-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Créer le contrat"}</button>
+  </form>;
+}
+
+const contractStatuses: Record<string, { label: string; next: string[] }> = {
+  draft: { label: "Brouillon", next: ["active","archived"] },
+  active: { label: "Actif", next: ["completed","terminated","archived"] },
+  completed: { label: "Terminé", next: [] },
+  terminated: { label: "Résilié", next: [] },
+  archived: { label: "Archivé", next: [] },
+};
+export function ContractStatusForm({ organizationId, contractId, status }: { organizationId: string; contractId: string; status: string }) {
+  const next = contractStatuses[status]?.next ?? [];
+  if (!next.length) return null;
+  return <form action={changeContractStatusAction} className="contract-inline-form">
+    <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="contractId" value={contractId}/>
+    <select name="status" aria-label="Nouvel état du contrat">{next.map(value=><option key={value} value={value}>{contractStatuses[value]?.label ?? value}</option>)}</select>
+    <button type="submit">Mettre à jour</button>
+  </form>;
+}
+
+export function ObligationStatusForm({ organizationId, obligationId, status }: { organizationId: string; obligationId: string; status: string }) {
+  if (["fulfilled","waived","cancelled"].includes(status)) return null;
+  return <form action={changeContractObligationStatusAction} className="contract-inline-form">
+    <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="obligationId" value={obligationId}/>
+    <select name="status" defaultValue={status} aria-label="État de l'obligation">
+      <option value="open">À faire</option><option value="in_progress">En cours</option><option value="fulfilled">Réalisée</option><option value="waived">Levée</option><option value="cancelled">Annulée</option>
+    </select><button type="submit">Appliquer</button>
+  </form>;
+}
+
+export function ContractEvidenceForm({ organizationId, contractId, obligations }: { organizationId: string; contractId: string; obligations: {id:string;title:string}[] }) {
+  return <form action={addContractEvidenceAction} className="contract-evidence-form">
+    <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="contractId" value={contractId}/>
+    <label>Type<select name="evidenceType" defaultValue="note"><option value="note">Note</option><option value="url">Lien externe</option><option value="document_reference">Référence documentaire</option></select></label>
+    <label>Obligation liée<select name="obligationId" defaultValue=""><option value="">Contrat entier</option>{obligations.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
+    <label>Intitulé<input name="label" required minLength={2} maxLength={180} placeholder="Ex. Rapport de livraison"/></label>
+    <label>Référence<textarea name="reference" required maxLength={2048} rows={2} placeholder="Note, URL HTTPS ou identifiant du document privé"/></label>
+    <button type="submit">Ajouter la preuve</button>
+  </form>;
+}
