@@ -15,13 +15,15 @@ export function resolvePublicMetadataBase(
     const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, "");
     const isLoopback = LOCAL_HOSTS.has(hostname) || hostname === "::1" || hostname === "127.0.0.1";
     const isIpLiteral = isIP(hostname) !== 0;
-    const isPrivateSuffix = hostname.endsWith(".local") || hostname.endsWith(".internal") || hostname.endsWith(".localhost");
+    const isReservedSuffix = [".local", ".internal", ".localhost", ".test", ".invalid", ".example", ".onion"]
+      .some(suffix => hostname.endsWith(suffix));
+    const isSingleLabelHost = !hostname.includes(".");
 
     if (parsed.username || parsed.password || parsed.search || parsed.hash) return undefined;
     if (parsed.protocol !== "https:" && !(environment !== "production" && parsed.protocol === "http:" && isLoopback)) {
       return undefined;
     }
-    if (isPrivateSuffix || (isIpLiteral && !(environment !== "production" && isLoopback))) return undefined;
+    if (isReservedSuffix || isSingleLabelHost || (isIpLiteral && !(environment !== "production" && isLoopback))) return undefined;
     if (isLoopback && environment === "production") return undefined;
 
     parsed.pathname = "/";
