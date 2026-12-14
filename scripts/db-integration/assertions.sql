@@ -768,18 +768,28 @@ end;
 $test$;
 set role authenticated;
 
--- Approved financial terms are frozen; payments are append-only and cannot exceed the balance.
+-- Exercise immutable financial columns as the database owner so the trigger is reached.
+reset role;
 do $test$
 begin
   begin
-    update public.expenses set total_minor = 1 where id = (select id from public.expenses where description = 'Office supplies purchase');
+    update public.expenses set total_minor = 1
+    where id = (select id from public.expenses where description = 'Office supplies purchase');
     raise exception 'Approved expense total unexpectedly changed';
   exception when check_violation then null;
   end;
+end;
+$test$;
+
+-- The authenticated manager cannot record an outgoing overpayment.
+set role authenticated;
+do $test$
+begin
   begin
     perform public.record_expense_payment(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.expenses where description = 'Office supplies purchase'), 15001, current_date, 'cash', null, null
+      (select id from public.expenses where description = 'Office supplies purchase'),
+      15001, current_date, 'cash', null, null
     );
     raise exception 'Outgoing overpayment unexpectedly succeeded';
   exception when check_violation then null;
