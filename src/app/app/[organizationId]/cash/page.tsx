@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { ArchiveCashAccountForm, CashAccountForm, CashTransferForm } from "../cash-forms";
+import { ArchiveCashAccountForm, AttributeCashMovementForm, CashAccountForm, CashTransferForm } from "../cash-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +41,16 @@ type CashTransfer = {
   transfer_date: string;
   reference: string | null;
 };
+type UnattributedMovement = {
+  source_type: "sales_payment" | "sales_refund" | "expense_payment";
+  source_id: string;
+  movement_date: string;
+  direction: "in" | "out";
+  amount_minor: number | string;
+  currency: string;
+  description: string;
+  reference: string | null;
+};
 
 const accountTypeLabels: Record<string, string> = {
   cash: "Caisse / espèces",
@@ -67,7 +77,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
     .select("id,name,currency_code,timezone").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
-  const [{ data: accountRows, error: accountsError }, { data: balanceRows, error: balancesError }, { data: transferRows, error: transfersError }, { data: movementRows, error: movementsError }] = await Promise.all([
+  const [{ data: accountRows, error: accountsError }, { data: balanceRows, error: balancesError }, { data: transferRows, error: transfersError }, { data: movementRows, error: movementsError }, { data: unattributedRows, error: unattributedError }] = await Promise.all([
     supabase.from("cash_accounts")
       .select("id,name,account_type,currency,opening_balance_minor,opening_balance_date,status")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }) as unknown as Promise<{data: CashAccount[] | null; error: {message:string} | null}>,
@@ -80,6 +90,9 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
     supabase.from("cash_account_movements")
       .select("account_id,movement_id,movement_date,movement_type,direction,amount_minor,currency,description,reference,source_type")
       .eq("organization_id", organizationId).order("movement_date", { ascending: false }).limit(50) as unknown as Promise<{data: CashMovement[] | null; error: {message:string} | null}>,
+    supabase.from("cash_unattributed_movements")
+      .select("source_type,source_id,movement_date,direction,amount_minor,currency,description,reference")
+      .eq("organization_id", organizationId).order("movement_date", { ascending: false }).limit(100) as unknown as Promise<{data: UnattributedMovement[] | null; error: {message:string} | null}>,
   ]);
 
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -88,7 +101,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
   const balances = new Map((balanceRows ?? []).map(row => [row.account_id, row]));
   const accountNames = new Map(accounts.map(account => [account.id, account.name]));
   const activeAccounts = accounts.filter(account => account.status === "active");
-  const balanceError = accountsError ?? balancesError ?? transfersError ?? movementsError;
+  const balanceError = accountsError ?? balancesError ?? transfersError ?? movementsError ?? unattributedError;
   const currencyTotals = new Map<string, bigint>();
   if (!balanceError) {
     for (const account of accounts) {
@@ -127,6 +140,18 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
         </section>
 
         <section className="workspace-section">
+          <div className="workspace-section-heading"><div><p className="eyebrow">RAPPROCHEMENT HISTORIQUE</p><h2>Mouvements sans compte</h2></div><span>{unattributedRows?.length ?? 0} à traiter</span></div>
+          {unattributedRows?.length ? <div className="cash-unattributed-list">{unattributedRows.map(movement => <article className="cash-unattributed-row" key={movement.source_type + ":" + movement.source_id}>
+            <div className="cash-unattributed-main">
+              <div className="cash-unattributed-heading"><strong>{movement.description}</strong><span className={movement.direction === "in" ? "cash-movement-in" : "cash-movement-out"}>{movement.direction === "in" ? "Entrée" : "Sortie"}</span></div>
+              <p>{movement.movement_date}{movement.reference ? " · " + movement.reference : ""} · {movement.source_type === "sales_payment" ? "Encaissement" : movement.source_type === "sales_refund" ? "Remboursement" : "Décaissement"}</p>
+              <b>{formatMinorAmount(BigInt(String(movement.amount_minor)), movement.currency)}</b>
+            </div>
+            <AttributeCashMovementForm organizationId={organizationId} sourceType={movement.source_type} sourceId={movement.source_id} currency={movement.currency} accounts={activeAccounts}/>
+          </article>)}</div> : <div className="workspace-empty"><p>Aucun mouvement historique en attente de rattachement. Les prochaines écritures peuvent être affectées directement lors de leur saisie.</p></div>}
+        </section>
+
+        <section className="workspace-section">
           <div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL DE TRÉSORERIE</p><h2>Mouvements récents</h2></div><span>{movementRows?.length ?? 0} affiché(s)</span></div>
           {movementRows?.length ? <div className="cash-movement-list">{movementRows.map((movement, index) => <article className="cash-movement-row" key={movement.source_type + ":" + movement.movement_id + ":" + movement.account_id + ":" + index}>
             <span className={movement.direction === "in" ? "cash-movement-direction is-in" : "cash-movement-direction is-out"}>{movement.direction === "in" ? "+" : "−"}</span>
@@ -151,7 +176,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
           <div className="workspace-section-heading"><div><p className="eyebrow">OUVERTURE D’UN COMPTE</p><h2>Ajouter un compte</h2></div><span>Devise par défaut : {organization.currency_code}</span></div>
           <div className="workspace-create"><CashAccountForm organizationId={organizationId} currency={organization.currency_code} today={today}/></div>
         </section>
-        <p className="cash-footnote">Les soldes sont calculés depuis les mouvements effectivement enregistrés et affectés à un compte. Les paiements historiques non affectés sont exclus. Les prévisions, les factures non encaissées et les dépenses non payées ne modifient jamais ces soldes.</p>
+        <p className="cash-footnote">Les soldes sont calculés depuis les mouvements effectivement enregistrés et affectés à un compte. Les paiements historiques non affectés restent dans la file de rapprochement jusqu’à leur attribution contrôlée. Les prévisions, les factures non encaissées et les dépenses non payées ne modifient jamais ces soldes.</p>
       </>}
     </main>
   </WorkspaceShell>;
