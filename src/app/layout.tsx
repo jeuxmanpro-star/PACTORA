@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "../components/link-preview-card.css";
 
 function resolveMetadataBase(): URL | undefined {
   const candidate = process.env.NEXT_PUBLIC_APP_URL

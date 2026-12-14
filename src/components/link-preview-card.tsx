@@ -13,65 +13,130 @@ type Preview = {
   imageUrl: string | null;
 };
 
+type RequestState =
+  | { requestedUrl: string; status: "loading" }
+  | { requestedUrl: string; status: "error" }
+  | { requestedUrl: string; status: "ready"; preview: Preview };
+
 export function LinkPreviewCard({ url, organizationId }: { url: string; organizationId: string }) {
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [requestState, setRequestState] = useState<RequestState>({ requestedUrl: "", status: "loading" });
+  const [attempt, setAttempt] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const safeRequestedUrl = safeExternalHttpUrl(url);
 
   useEffect(() => {
-    const controller = new AbortController();
-    setPreview(null);
-    setImageFailed(false);
-    if (!safeRequestedUrl) {
-      setLoading(false);
-      return () => controller.abort();
-    }
+    if (!safeRequestedUrl) return;
 
-    setLoading(true);
-    fetch("/api/link-preview?organizationId=" + encodeURIComponent(organizationId) + "&url=" + encodeURIComponent(safeRequestedUrl), {
+    const controller = new AbortController();
+    setRequestState({ requestedUrl: safeRequestedUrl, status: "loading" });
+    setImageFailed(false);
+
+    const query = new URLSearchParams({
+      organizationId,
+      url: safeRequestedUrl,
+    });
+
+    fetch("/api/link-preview?" + query.toString(), {
       signal: controller.signal,
       credentials: "same-origin",
       cache: "no-store",
-    }).then(async response => {
-      if (!response.ok) throw new Error("Preview unavailable");
-      return response.json() as Promise<Preview>;
-    }).then(data => {
-      if (!controller.signal.aborted) setPreview(data);
-    }).catch(() => {
-      if (!controller.signal.aborted) setPreview(null);
-    }).finally(() => {
-      if (!controller.signal.aborted) setLoading(false);
-    });
+    })
+      .then(async response => {
+        if (!response.ok) throw new Error("Preview unavailable");
+        return response.json() as Promise<Preview>;
+      })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setRequestState({ requestedUrl: safeRequestedUrl, status: "ready", preview: data });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRequestState({ requestedUrl: safeRequestedUrl, status: "error" });
+        }
+      });
+
     return () => controller.abort();
-  }, [safeRequestedUrl, organizationId]);
+  }, [safeRequestedUrl, organizationId, attempt]);
 
-  if (loading) {
-    return <div className="link-preview-skeleton" aria-busy="true"><span /><div><i /><i /><i /></div></div>;
+  if (!safeRequestedUrl) {
+    return <span className="link-preview-fallback">{url}</span>;
   }
 
-  if (!preview || !safeRequestedUrl) {
-    return safeRequestedUrl
-      ? <a className="link-preview-fallback" href={safeRequestedUrl} target="_blank" rel="noopener noreferrer">{safeRequestedUrl} ↗</a>
-      : <span className="link-preview-fallback">{url}</span>;
+  const stateIsCurrent = requestState.requestedUrl === safeRequestedUrl;
+  if (!stateIsCurrent || requestState.status === "loading") {
+    return (
+      <div className="link-preview-loading" aria-busy="true" aria-live="polite">
+        <div className="link-preview-loading-banner" role="img" aria-label="Bannière officielle PACTORA">
+          <div className="link-preview-glass-status">
+            <span className="link-preview-spinner" aria-hidden="true" />
+            <span>Préparation de l’aperçu</span>
+            <span className="link-preview-status-dot" aria-hidden="true" />
+          </div>
+        </div>
+        <div className="link-preview-loading-copy" aria-hidden="true">
+          <i className="link-preview-shimmer link-preview-shimmer-title" />
+          <i className="link-preview-shimmer link-preview-shimmer-description" />
+          <i className="link-preview-shimmer link-preview-shimmer-domain" />
+        </div>
+      </div>
+    );
   }
 
+  if (requestState.status === "error") {
+    return (
+      <div className="link-preview-error">
+        <div>
+          <strong>Aperçu indisponible</strong>
+          <span>Le lien reste accessible. Vous pouvez réessayer dans un instant.</span>
+          <a href={safeRequestedUrl} target="_blank" rel="noopener noreferrer">
+            Ouvrir le lien <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <button type="button" onClick={() => setAttempt(value => value + 1)}>
+          Réessayer
+        </button>
+      </div>
+    );
+  }
+
+  const preview = requestState.preview;
   const finalHref = safeExternalHttpUrl(preview.finalUrl) ?? safeRequestedUrl;
   const safeImageUrl = preview.imageUrl ? safeExternalHttpUrl(preview.imageUrl) : null;
-  const imageSrc = safeImageUrl
-    ? "/api/link-preview/image?organizationId=" + encodeURIComponent(organizationId) + "&url=" + encodeURIComponent(safeImageUrl)
+  const imageQuery = safeImageUrl
+    ? new URLSearchParams({ organizationId, url: safeImageUrl }).toString()
     : null;
-  const monogram = (preview.siteName.trim().slice(0, 1) || "↗").toLocaleUpperCase("fr-FR");
+  const imageSrc = imageQuery ? "/api/link-preview/image?" + imageQuery : null;
 
-  return <a className="link-preview-card" href={finalHref} target="_blank" rel="noopener noreferrer">
-    {imageSrc && !imageFailed
-      ? <Image className="link-preview-image" src={imageSrc} alt={"Aperçu de " + preview.siteName} width={144} height={104} unoptimized onError={() => setImageFailed(true)} />
-      : <span className="link-preview-monogram" aria-hidden="true">{monogram}</span>}
-    <span className="link-preview-copy">
-      <strong>{preview.title}</strong>
-      {preview.description ? <span>{preview.description}</span> : null}
-      <small>{preview.siteName}</small>
-    </span>
-    <span className="link-preview-open" aria-hidden="true">↗</span>
-  </a>;
+  return (
+    <a className="link-preview-card" href={finalHref} target="_blank" rel="noopener noreferrer">
+      <span className="link-preview-media">
+        {imageSrc && !imageFailed ? (
+          <Image
+            className="link-preview-image"
+            src={imageSrc}
+            alt={"Aperçu de " + preview.siteName}
+            fill
+            sizes="(max-width: 520px) 100vw, 720px"
+            unoptimized
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <span
+            className="link-preview-brand-fallback"
+            role="img"
+            aria-label="Bannière officielle PACTORA"
+          />
+        )}
+      </span>
+      <span className="link-preview-content">
+        <span className="link-preview-copy">
+          <strong>{preview.title}</strong>
+          {preview.description ? <span>{preview.description}</span> : null}
+          <small>{preview.siteName}</small>
+        </span>
+        <span className="link-preview-open" aria-hidden="true">↗</span>
+      </span>
+    </a>
+  );
 }
