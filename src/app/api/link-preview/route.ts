@@ -23,18 +23,6 @@ export async function GET(request: Request) {
   if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
     return NextResponse.json({ error: "Accès refusé." }, { status: 403 });
   }
-  const { data: previewEntitled, error: entitlementError } = await supabase.rpc("organization_has_entitlement", {
-    target_organization_id: organizationId,
-    target_entitlement: "link_previews",
-  });
-  if (entitlementError) {
-    console.error("Link preview entitlement check failed:", entitlementError.code);
-    return NextResponse.json({ error: "Droits de prévisualisation indisponibles." }, { status: 503 });
-  }
-  if (!previewEntitled) {
-    return NextResponse.json({ error: "La prévisualisation enrichie n’est pas incluse dans la formule de cet espace." }, { status: 403 });
-  }
-
   let normalizedUrl: URL;
   try { normalizedUrl = normalizePreviewUrl(rawUrl); }
   catch (error) {

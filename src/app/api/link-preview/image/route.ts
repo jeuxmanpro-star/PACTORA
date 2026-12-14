@@ -19,11 +19,6 @@ export async function GET(request: Request) {
   const { data: membership } = await supabase.from("organization_memberships").select("role,status")
     .eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle();
   if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) return new NextResponse(null, { status: 403 });
-  const { data: previewEntitled, error: entitlementError } = await supabase.rpc("organization_has_entitlement", {
-    target_organization_id: organizationId,
-    target_entitlement: "link_previews",
-  });
-  if (entitlementError || !previewEntitled) return new NextResponse(null, { status: entitlementError ? 503 : 403 });
   let imageUrl: string;
   try { imageUrl = normalizePreviewUrl(parameters.get("url") ?? "").toString(); }
   catch { return new NextResponse(null, { status: 400 }); }
