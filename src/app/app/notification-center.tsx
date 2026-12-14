@@ -38,9 +38,9 @@ export async function NotificationCenter({ organizationId }: { organizationId: s
   const [{ data: notifications }, { count }] = await Promise.all([
     supabase.from("user_notifications")
       .select("id,organization_id,notification_type,title,body,href,created_at,read_at")
-      .order("created_at", { ascending: false }).limit(8) as unknown as Promise<{ data: NotificationRow[] | null }>,
+      .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(8) as unknown as Promise<{ data: NotificationRow[] | null }>,
     supabase.from("user_notifications")
-      .select("id", { count: "exact", head: true }).is("read_at", null),
+      .select("id", { count: "exact", head: true }).eq("organization_id", organizationId).is("read_at", null),
   ]);
   const rows = notifications ?? [];
   const unreadCount = count ?? 0;
@@ -48,7 +48,7 @@ export async function NotificationCenter({ organizationId }: { organizationId: s
   return (
     <details className="notification-center">
       <summary aria-label={`Notifications, ${unreadCount} non lue(s)`}>
-        <span className="notification-bell" aria-hidden="true">♧</span>
+        <span className="notification-bell" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span>
         <span>Notifications</span>
         {unreadCount > 0 ? <b>{unreadCount > 99 ? "99+" : unreadCount}</b> : null}
       </summary>
