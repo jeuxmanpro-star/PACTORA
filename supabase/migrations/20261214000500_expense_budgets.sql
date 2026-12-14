@@ -69,6 +69,13 @@ begin
       raise exception 'An active budget identity and period are immutable'
         using errcode = '23514';
     end if;
+    if old.status = 'active' and (
+      new.activated_by is distinct from old.activated_by
+      or new.activated_at is distinct from old.activated_at
+    ) then
+      raise exception 'Budget activation metadata is immutable'
+        using errcode = '23514';
+    end if;
     if new.status is distinct from old.status then
       if old.status <> 'draft' or new.status <> 'active'
          or not public.can_manage_org(old.organization_id) then
@@ -248,6 +255,19 @@ begin
     where budget_id = target_budget_id
   ) then
     raise exception 'A budget needs at least one category allocation' using errcode = '23514';
+  end if;
+  if exists (
+    select 1
+    from public.expense_budgets other
+    where other.organization_id = target_organization_id
+      and other.currency = budget_row.currency
+      and other.status = 'active'
+      and other.id <> target_budget_id
+      and other.period_start <= budget_row.period_end
+      and other.period_end >= budget_row.period_start
+  ) then
+    raise exception 'An active budget already covers part of this period and currency'
+      using errcode = '23514';
   end if;
   update public.expense_budgets
   set status = 'active', activated_by = auth.uid(), activated_at = now()
