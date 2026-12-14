@@ -34,6 +34,9 @@ describe("link preview URL safety", () => {
     "https://user:secret@example.com/",
     "https://example.com:8443/",
     "https://service.internal/",
+    // WHATWG URL canonicalizes legacy numeric IPv4 spellings before hostname validation.
+    "https://2130706433/", "https://0x7f000001/", "https://0177.0.0.1/",
+    "https://localhost./", "https://preview.localhost/", "https://host.test/",
   ])("rejects unsafe URL %s", value => {
     expect(() => normalizePreviewUrl(value)).toThrow();
   });
