@@ -1329,6 +1329,16 @@ begin
     raise exception 'A transfer exceeding the available source balance unexpectedly succeeded';
   exception when check_violation then null;
   end;
+  begin
+    perform public.create_cash_transfer(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.cash_accounts where name = 'Main cash desk'),
+      (select id from public.cash_accounts where name = 'Mobile wallet'),
+      100, 'XOF', current_date + 1, 'FUTURE-TRANSFER-PROBE', null
+    );
+    raise exception 'A future-dated posted transfer unexpectedly succeeded';
+  exception when invalid_parameter_value then null;
+  end;
 end;
 $test$;
 
