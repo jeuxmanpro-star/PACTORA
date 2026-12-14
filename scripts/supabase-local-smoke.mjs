@@ -247,12 +247,18 @@ if (reminderError) throw new Error(`Scheduled reminder processing failed: ${remi
 assert(reminderResult?.notifications_created === 1 && reminderResult?.obligations_processed === 1,
   "The seven-day obligation reminder was not generated exactly once.");
 
+const { data: reminderObligation, error: reminderObligationError } = await owner
+  .from("contract_obligations")
+  .select("id")
+  .eq("contract_id", contractId)
+  .single();
+if (reminderObligationError) throw new Error(`Reminder obligation lookup failed: ${reminderObligationError.message}`);
 const { data: reminderNotifications, error: reminderReadError } = await owner
   .from("user_notifications")
   .select("id,title,body,metadata")
   .eq("user_id", ownerId)
   .eq("notification_type", "obligation_reminder")
-  .contains("metadata", { obligation_id: (await owner.from("contract_obligations").select("id").eq("contract_id", contractId).single()).data?.id });
+  .contains("metadata", { obligation_id: reminderObligation.id });
 if (reminderReadError) throw new Error(`Obligation reminder read failed: ${reminderReadError.message}`);
 assert(reminderNotifications?.length === 1, "The contract owner did not receive the seven-day reminder.");
 
