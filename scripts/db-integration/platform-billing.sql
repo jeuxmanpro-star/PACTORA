@@ -96,6 +96,22 @@ insert into public.platform_payment_attempts (
   'platform-billing-integration-001', 5000, 'XOF', 'created'
 ) returning id as platform_payment_attempt_id \gset
 
+do $test$
+begin
+  begin
+    insert into public.platform_payment_attempts (
+      billing_account_id, invoice_id, provider_code, idempotency_key, amount_minor, currency
+    ) values (
+      current_setting('pactora.test.billing_account')::uuid,
+      current_setting('pactora.test.invoice')::uuid,
+      'cinetpay', 'platform-billing-second-pending', 5000, 'XOF'
+    );
+    raise exception 'Second pending attempt unexpectedly succeeded';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+
 insert into public.platform_provider_events (
   provider_code, provider_event_id, event_type, event_data,
   payload_sha256, signature_verified_at
@@ -210,6 +226,14 @@ update public.platform_payment_attempts
 set status = 'succeeded', confirmed_at = now(),
     provider_transaction_ref = 'cinetpay-verified-integration-001'
 where id = :'platform_payment_attempt_id';
+
+select 1 / case when count(*) = 1
+  and bool_and(status = 'paid')
+  and bool_and(paid_at is not null)
+  then 1 else 0 end
+from public.platform_billing_invoices
+where id = :'platform_invoice_id';
+
 
 do $test$
 begin
