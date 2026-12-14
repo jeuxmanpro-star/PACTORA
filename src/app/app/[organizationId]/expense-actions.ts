@@ -74,6 +74,7 @@ export async function createExpenseAction(_previous: ExpenseActionState, formDat
     return { error: "La dépense n'a pas pu être enregistrée." };
   }
   revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + String(data));
   revalidatePath("/app/" + parsed.data.organizationId);
   return { success: "Dépense enregistrée en brouillon.", expenseId: String(data) };
 }
@@ -95,6 +96,7 @@ export async function approveExpenseAction(_previous: ExpenseActionState, formDa
     return { error: "L'approbation a échoué." };
   }
   revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + parsed.data.expenseId);
   return { success: "Dépense approuvée. Ses conditions financières sont maintenant verrouillées." };
 }
 
@@ -128,5 +130,6 @@ export async function recordExpensePaymentAction(_previous: ExpenseActionState, 
     return { error: "Le décaissement n'a pas pu être enregistré." };
   }
   revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + parsed.data.expenseId);
   return { success: "Décaissement enregistré dans le journal immuable." };
 }
