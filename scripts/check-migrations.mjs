@@ -153,9 +153,39 @@ for (const [contract, label] of [
 ]) {
   if (!cronSource.includes(contract)) errors.push(`Contract reminder route: missing ${label}.`);
 }
+
+const linkPreviewRetentionFile = files.find((file) => file.startsWith("20261214001900_link_preview_retention"));
+if (!linkPreviewRetentionFile) {
+  errors.push("Missing bounded link-preview retention migration (20261214001900).");
+} else {
+  const source = readFileSync(join(directory, linkPreviewRetentionFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.cleanup_link_preview_data", "bounded link-preview retention RPC"],
+    ["auth.jwt() ->> 'role', '') <> 'service_role'", "service-role-only retention execution"],
+    ["for update skip locked", "concurrent-safe bounded cleanup"],
+    ["revoke all on function public.cleanup_link_preview_data", "public execution revoked for retention RPC"],
+    ["grant execute on function public.cleanup_link_preview_data(integer, integer, integer) to service_role", "service-role-only retention grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${linkPreviewRetentionFile}: missing retention security contract: ${label}.`);
+  }
+}
+const linkPreviewCleanupRoute = join(process.cwd(), "src", "app", "api", "cron", "link-preview-cleanup", "route.ts");
+const linkPreviewCleanupSource = readFileSync(linkPreviewCleanupRoute, "utf8");
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "server-only cron secret"],
+  ["timingSafeEqual", "constant-time cron authorization comparison"],
+  ["createSupabaseAdminClient()", "server-only service-role client"],
+  ['rpc("cleanup_link_preview_data"', "scheduled retention RPC invocation"],
+]) {
+  if (!linkPreviewCleanupSource.includes(contract)) errors.push(`Link preview cleanup route: missing ${label}.`);
+}
+
 const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
 if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/contract-reminders" && cron.schedule === "17 0 * * *")) {
   errors.push("Vercel daily contract reminder schedule is missing or has changed.");
+}
+if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cleanup" && cron.schedule === "31 2 * * *")) {
+  errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
 if (errors.length) {

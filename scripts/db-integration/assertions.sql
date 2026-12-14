@@ -2238,3 +2238,52 @@ begin
   end;
 end;
 $test$;
+
+
+-- Link-preview retention deletes expired cache and old quota rows in bounded batches.
+reset role;
+insert into public.link_preview_cache (
+  organization_id, url_hash, requested_url, final_url, title, description, site_name, fetched_at, expires_at
+) values
+  (:'org_a', repeat('a', 64), 'https://expired.example.test', 'https://expired.example.test', 'Expired', '', '', now() - interval '2 days', now() - interval '1 day'),
+  (:'org_a', repeat('b', 64), 'https://fresh.example.test', 'https://fresh.example.test', 'Fresh', '', '', now(), now() + interval '1 day');
+
+insert into public.link_preview_usage (user_id, period_start, request_count, updated_at)
+values
+  ('10000000-0000-4000-8000-000000000001', timezone('UTC', now())::date - 120, 2, now()),
+  ('10000000-0000-4000-8000-000000000001', timezone('UTC', now())::date - 5, 3, now());
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+do $test$
+begin
+  begin
+    perform public.cleanup_link_preview_data(100, 90, 100);
+    raise exception 'Authenticated user unexpectedly ran link preview retention';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select 1 / case when cache_rows_deleted = 1 and usage_rows_deleted = 1 then 1 else 0 end
+from public.cleanup_link_preview_data(100, 90, 100);
+
+reset role;
+select 1 / case when
+  not exists (select 1 from public.link_preview_cache where url_hash = repeat('a', 64))
+  and exists (select 1 from public.link_preview_cache where url_hash = repeat('b', 64))
+  and not exists (
+    select 1 from public.link_preview_usage
+    where user_id = '10000000-0000-4000-8000-000000000001'
+      and period_start = timezone('UTC', now())::date - 120
+  )
+  and exists (
+    select 1 from public.link_preview_usage
+    where user_id = '10000000-0000-4000-8000-000000000001'
+      and period_start = timezone('UTC', now())::date - 5
+  )
+then 1 else 0 end;

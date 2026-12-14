@@ -27,6 +27,7 @@ The platform is built around shared workspaces and a reliable record of business
 - Contract and obligation register with annual numbering, lifecycle controls, deadlines, evidence metadata and immutable event history.
 - Currency-aware amount formatting, print/save-as-PDF layout, Zod validation and unit tests.
 - GitHub Actions checks for migration safety, TypeScript, lint, unit tests, production build, PostgreSQL security integration and a disposable Supabase Auth/RLS/Storage smoke test.
+- Safe link previews with SSRF-resistant fetches, an organization-scoped cache, per-user quota and scheduled retention cleanup.
 
 ## Important status
 

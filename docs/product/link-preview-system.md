@@ -21,7 +21,15 @@ PACTORA enriches external URLs in contract evidence with a title, publisher, des
 - Remote metadata is treated as untrusted plain text. External links open with `noopener noreferrer`.
 
 ## Current integration
-The preview card is integrated into contract evidence links in the dedicated contract dossier; the register keeps lightweight external-link anchors to avoid triggering many preview requests at once. It has a text-only fallback when metadata or images are unavailable. The global PACTORA metadata now declares Open Graph and Twitter summary metadata; official branded social-banner artwork will be added as a separate asset task.
+The preview card is integrated into contract evidence links in the dedicated contract dossier; the register keeps lightweight external-link anchors to avoid triggering many preview requests at once. It has a text-only fallback when metadata or images are unavailable. The global PACTORA metadata now declares Open Graph and Twitter summary metadata, with server-generated 1200 × 630 branded social images.
 
 ## Operational boundaries
-The cache stores metadata, not remote page bodies or image bytes. Expired cache cleanup and distributed request telemetry are future operational improvements. The image proxy re-fetches the remote image on a cache miss at the browser level; the browser itself receives only a same-origin PACTORA URL.
+The cache stores metadata, not remote page bodies or image bytes. A bounded retention RPC removes expired cache entries and quota counters older than the configured retention window. A daily Vercel cron invokes it with a service-role credential; the endpoint is protected by a constant-time CRON_SECRET check. Distributed request telemetry remains a future operational improvement. The image proxy re-fetches the remote image on a cache miss at the browser level; the browser itself receives only a same-origin PACTORA URL.
+
+
+## Retention and scheduled maintenance
+- `cleanup_link_preview_data(cache_batch, usage_retention_days, usage_batch)` is callable only by the Supabase service role.
+- Expired cache entries are deleted in batches of at most 1,000 rows; quota counters older than the configured 30–3,650-day retention window are deleted in batches of at most 5,000 rows.
+- Both deletes use indexed ordering and `FOR UPDATE SKIP LOCKED`, so concurrent maintenance workers do not block each other or process the same row.
+- `GET /api/cron/link-preview-cleanup` runs a bounded number of batches and is protected by the same constant-time `CRON_SECRET` contract as other scheduled maintenance.
+- The Vercel schedule runs daily at 02:31 UTC. No live scheduler or production environment has been configured by this repository change.
