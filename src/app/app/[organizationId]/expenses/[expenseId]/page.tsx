@@ -32,14 +32,14 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
     .select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
   if(membership?.status!=="active")notFound();
 
-  const [{data:expense,error},{data:organization},{data:lines},{data:payments},{data:cashAccounts,error:cashAccountsError}]=await Promise.all([
+  const [{data:expense,error},{data:organization},{data:lines},{data:payments}]=await Promise.all([
     supabase.from("expenses").select("id,organization_id,expense_number,supplier_contact_id,category,description,status,issue_date,due_date,currency,subtotal_minor,tax_minor,total_minor,notes,created_at,approved_at").eq("id",expenseId).eq("organization_id",organizationId).is("archived_at",null).maybeSingle(),
     supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
     supabase.from("expense_lines").select("id,position,description,quantity,unit_price_minor,tax_rate,line_subtotal_minor,line_tax_minor,line_total_minor").eq("expense_id",expenseId).eq("organization_id",organizationId).order("position"),
     supabase.from("expense_payments").select("id,amount_minor,currency,payment_date,method,reference,notes,created_at").eq("expense_id",expenseId).eq("organization_id",organizationId).order("payment_date",{ascending:false}).order("created_at",{ascending:false}),
-    supabase.from("cash_accounts").select("id,name").eq("organization_id",organizationId).eq("currency",expense.currency).eq("status","active").order("name"),
   ]);
   if(error||!expense||!organization)notFound();
+  const {data:cashAccounts,error:cashAccountsError}=await supabase.from("cash_accounts").select("id,name").eq("organization_id",organizationId).eq("currency",expense.currency).eq("status","active").order("name");
   const {data:supplier}=expense.supplier_contact_id
     ? await supabase.from("business_contacts").select("display_name,email,phone").eq("id",expense.supplier_contact_id).eq("organization_id",organizationId).maybeSingle()
     : {data:null};
