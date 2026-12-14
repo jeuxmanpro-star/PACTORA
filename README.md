@@ -25,7 +25,7 @@ The platform is built around shared workspaces and a reliable record of business
 - Append-only audit events for organization, document, contact, status and payment events.
 - Treasury accounts for cash, bank, Mobile Money and other cash-equivalent holdings; account-attributed receipts, refunds and supplier payments; historical movement attribution; immutable internal transfers; derived per-account balances.
 - Contract and obligation register with annual numbering, lifecycle controls, deadlines, evidence metadata and immutable event history.
-- Currency-aware amount formatting, print/save-as-PDF layout, Zod validation and unit tests.
+- Currency-aware amount formatting, print/save-as-PDF layout, Zod validation and unit tests.\n- PACTORA subscription foundation: organization-level plan catalogue, server-resolved entitlements, one-time trial lifecycle and isolated subscription invoice/payment records.
 - GitHub Actions checks for migration safety, TypeScript, lint, unit tests, production build, PostgreSQL security integration and a disposable Supabase Auth/RLS/Storage smoke test.
 
 ## Important status

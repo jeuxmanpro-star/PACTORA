@@ -2238,3 +2238,71 @@ begin
   end;
 end;
 $test$;
+
+
+-- PACTORA platform subscription is provisioned with every workspace and isolated from tenant treasury.
+select 1 / case when (
+  select s.plan_key = 'free' and s.status = 'active'
+  from public.organization_subscriptions s
+  where s.organization_id = :'org_a'
+) then 1 else 0 end;
+select 1 / case when (
+  select s.plan_key = 'free' and s.status = 'active'
+  from public.organization_subscriptions s
+  where s.organization_id = :'org_b'
+) then 1 else 0 end;
+
+-- Only an organization owner/admin may start its one-time trial.
+select public.start_organization_trial(:'org_a', 'team', 14);
+select 1 / case when (
+  select s.plan_key = 'team' and s.status = 'trialing'
+    and s.trial_ends_at > now()
+    and s.trial_ends_at <= now() + interval '15 days'
+  from public.organization_subscriptions s
+  where s.organization_id = :'org_a'
+) then 1 else 0 end;
+select 1 / case when
+  public.organization_has_entitlement(:'org_a', 'link_previews')
+  and public.organization_has_entitlement(:'org_a', 'advanced_contracts')
+  and not public.organization_has_entitlement(:'org_b', 'link_previews')
+then 1 else 0 end;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.start_organization_trial(current_setting('pactora.test.org_a')::uuid, 'business', 14);
+    raise exception 'A non-admin member unexpectedly started a subscription trial';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.organization_subscriptions
+    set plan_key = 'business'
+    where organization_id = current_setting('pactora.test.org_a')::uuid;
+    raise exception 'An authenticated member unexpectedly wrote subscription state';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from public.organization_subscription_trials;
+    raise exception 'An authenticated member unexpectedly read private trial audit records';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.start_organization_trial(current_setting('pactora.test.org_a')::uuid, 'business', 14);
+    raise exception 'An organization unexpectedly received a second trial';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
