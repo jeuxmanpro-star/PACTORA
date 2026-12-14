@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata, secondsUntilNextUtcMidnight } from "./link-preview";
 import { safeExternalHttpUrl } from "./safe-external-url";
+import { resolvePublicMetadataBase } from "./metadata-base";
 
 describe("link preview URL safety", () => {
   it.each([
@@ -133,13 +134,12 @@ describe("canonical PACTORA social preview contract", () => {
   });
 });
 
-import { resolvePublicMetadataBase } from "./metadata-base";
 
 describe("public social metadata origin", () => {
   it("uses a normalized HTTPS origin for production metadata", () => {
     expect(resolvePublicMetadataBase("https://PACTORA.example/workspace")?.href).toBe("https://pactora.example/");
   });
-  it.each(["http://pactora.example", "https://localhost", "https://127.0.0.1", "https://192.168.1.2", "https://app.internal", "https://user:pass@example.com", "https://example.com/?x=1", "https://example.com/#x"])("rejects unsafe production metadata base %s", value => {
+  it.each(["http://pactora.example", "https://localhost", "https://127.0.0.1", "https://192.168.1.2", "https://[::1]", "https://[fc00::1]", "https://app.internal", "https://user:pass@example.com", "https://example.com/?x=1", "https://example.com/#x"])("rejects unsafe production metadata base %s", value => {
     expect(resolvePublicMetadataBase(value, "production")).toBeUndefined();
   });
   it("permits HTTP loopback only in development", () => {
