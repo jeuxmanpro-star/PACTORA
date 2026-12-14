@@ -2,6 +2,11 @@
 
 -- Dedicated identities keep link-preview quota fixtures isolated from other suites.
 reset role;
+select set_config(
+  'pactora.link_preview.organization',
+  (select id::text from public.organizations where slug = 'pactora-test-org'),
+  false
+);
 insert into auth.users (id, email, raw_user_meta_data)
 values
   ('60000000-0000-4000-8000-000000000006', 'preview-owner@example.test', '{"full_name":"Preview Owner"}'),
@@ -93,7 +98,7 @@ begin
     insert into public.link_preview_cache (
       organization_id, url_hash, requested_url, final_url, expires_at
     ) values (
-      (select id from public.organizations where slug = 'pactora-test-org'),
+      current_setting('pactora.link_preview.organization')::uuid,
       repeat('a', 64), 'https://example.com/', 'https://example.com/', now() + interval '1 day'
     );
     raise exception 'Authenticated user unexpectedly wrote the private preview cache';
@@ -108,7 +113,7 @@ set role service_role;
 insert into public.link_preview_cache (
   organization_id, url_hash, requested_url, final_url, title, site_name, expires_at
 ) values (
-  (select id from public.organizations where slug = 'pactora-test-org'),
+  current_setting('pactora.link_preview.organization')::uuid,
   repeat('b', 64), 'https://example.com/article', 'https://example.com/article',
   'Preview integration test', 'Example', now() + interval '1 day'
 );
@@ -116,5 +121,5 @@ select 1 / case when count(*) = 1
   and min(title) = 'Preview integration test'
   then 1 else 0 end
 from public.link_preview_cache
-where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
+where organization_id = current_setting('pactora.link_preview.organization')::uuid
   and url_hash = repeat('b', 64);
