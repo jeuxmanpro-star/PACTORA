@@ -39,21 +39,23 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
  const from=(p:number)=>(p-1)*PAGE_SIZE,to=(p:number)=>from(p)+PAGE_SIZE-1;
  const [obligationsQ,evidenceQ,approvalsQ,eventsQ,documentsQ]=await Promise.all([
   supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false}).range(from(op),to(op)),
+  supabase.from("contract_obligations").select("id,title",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("due_date",{ascending:true,nullsFirst:false}).range(0,499),
   supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("created_at",{ascending:false}).range(from(ep),to(ep)),
   supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("created_at",{ascending:false}).range(from(ap),to(ap)),
+  supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).eq("contract_id",contractId).eq("status","pending").maybeSingle(),
   supabase.from("contract_events").select("id,event_type,actor_user_id,details,created_at,obligation_id",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("created_at",{ascending:false}).range(from(hp),to(hp)),
   supabase.from("documents").select("id,title").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("updated_at",{ascending:false}).limit(100)
  ]);
- const obligations=(obligationsQ.data??[]) as Obligation[],evidence=(evidenceQ.data??[]) as Evidence[],approvals=(approvalsQ.data??[]) as Approval[],events=(eventsQ.data??[]) as Event[];
+ const obligations=(obligationsQ.data??[]) as Obligation[],obligationOptions=obligationOptionsQ.data??[],evidence=(evidenceQ.data??[]) as Evidence[],approvals=(approvalsQ.data??[]) as Approval[],events=(eventsQ.data??[]) as Event[];
  const documents=documentsQ.data??[];
  const versionIds=documents.length?await supabase.from("document_versions").select("document_id").eq("organization_id",organizationId).in("document_id",documents.map(d=>d.id)).limit(500):null;
  const versioned=new Set((versionIds?.data??[]).map(v=>v.document_id));
  const selectableDocuments=documents.filter(d=>versioned.has(d.id));
- const errors=[obligationsQ.error,evidenceQ.error,approvalsQ.error,eventsQ.error,documentsQ.error,versionIds?.error].filter(Boolean);
+ const errors=[obligationsQ.error,evidenceQ.error,approvalsQ.error,pendingApprovalQ.error,eventsQ.error,documentsQ.error,versionIds?.error].filter(Boolean);
  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const today=[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
  const canApprove=["owner","admin"].includes(membership.role);
- const pendingApproval=approvals.find(a=>a.status==="pending");
+ const pendingApproval=(pendingApprovalQ.data??null) as Approval|null;
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={canApprove} canManageTeam={canApprove} canManageFinance>
   <main className="workspace-content contract-page contract-detail-page">
    <Link className="contract-back-link" href={"/app/"+organizationId+"/contracts"}>← Retour au registre</Link>
@@ -71,7 +73,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
    </section>
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">TRAÇABILITÉ DOCUMENTAIRE</p><h2>Éléments de preuve</h2></div><span>{evidenceQ.count??0} au total</span></div>
     {evidence.map(item=><article className="contract-history-row" key={item.id}><div><strong>{item.label}</strong><p>{item.evidence_type} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone}).format(new Date(item.created_at))}</p>{item.evidence_type==="document_reference"&&item.document_id?<Link href={"/app/"+organizationId+"/files/"+item.document_id}>Ouvrir le document privé ↗</Link>:item.evidence_type==="url"?<a href={item.reference} target="_blank" rel="noopener noreferrer">{item.reference} ↗</a>:<p>{item.reference}</p>}</div></article>)}
-    {!evidence.length?<p className="workspace-empty">Aucune preuve enregistrée.</p>:null}<Pager org={organizationId} id={contractId} label="preuves" page={ep} count={evidenceQ.count??0} keyName="evidencePage" search={search}/><ContractEvidenceForm organizationId={organizationId} contractId={contractId} obligations={obligations.map(o=>({id:o.id,title:o.title}))} documents={selectableDocuments}/>
+    {!evidence.length?<p className="workspace-empty">Aucune preuve enregistrée.</p>:null}<Pager org={organizationId} id={contractId} label="preuves" page={ep} count={evidenceQ.count??0} keyName="evidencePage" search={search}/>{(obligationOptionsQ.count??0)>500?<p className="contract-muted">Le sélecteur d’obligations présente les 500 premières entrées ; toutes les obligations restent consultables dans la liste paginée ci-dessus.</p>:null}<ContractEvidenceForm organizationId={organizationId} contractId={contractId} obligations={obligationOptions} documents={selectableDocuments}/>
    </section>
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE INTERNE</p><h2>Historique des approbations</h2></div><span>{approvalsQ.count??0} au total</span></div>
     {approvals.map(item=><article className="contract-history-row" key={item.id}><div><strong>{approvalLabels[item.status]??item.status}</strong><p>Demandeur : {item.requested_by}</p>{item.request_note?<p>Demande : {item.request_note}</p>:null}{item.decision_note?<p>Décision : {item.decision_note}</p>:null}{item.decided_by?<p>Décideur : {item.decided_by}</p>:null}<small>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone}).format(new Date(item.created_at))}{item.decided_at?" · décision le "+new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone}).format(new Date(item.decided_at)):""}</small></div></article>)}
