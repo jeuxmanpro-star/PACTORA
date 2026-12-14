@@ -1376,15 +1376,22 @@ select public.approve_expense(
 );
 
 do $test$
+declare error_message text;
 begin
   begin
     perform public.record_expense_payment_with_account(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.expenses where description = 'No-liquidity expense' order by created_at desc limit 1), 1, current_date, 'bank_transfer',
-      :'cash_account_no_liquidity_id', 'NO-LIQUIDITY-PAYMENT', null
+      (select id from public.expenses where description = 'No-liquidity expense' order by created_at desc limit 1),
+      1, current_date, 'bank_transfer',
+      (select id from public.cash_accounts where name = 'No liquidity test account'),
+      'NO-LIQUIDITY-PAYMENT', null
     );
     raise exception 'An expense payment spent a future-dated receipt';
-  exception when check_violation then null;
+  exception when check_violation then
+    get stacked diagnostics error_message = message_text;
+    if error_message not like 'Cash outflow exceeds the available account balance%' then
+      raise;
+    end if;
   end;
 end;
 $test$;
@@ -1396,6 +1403,7 @@ from public.expenses where id = :'no_liquidity_expense_id';
 
 -- A refund dated today cannot consume a receipt dated tomorrow.
 do $test$
+declare error_message text;
 begin
   begin
     insert into public.sales_refunds (
@@ -1403,11 +1411,16 @@ begin
       method, recorded_by, account_id
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.sales_documents where notes = 'Future-only liquidity test'), 1, 'XOF', current_date,
-      'bank_transfer', auth.uid(), :'cash_account_no_liquidity_id'
+      (select id from public.sales_documents where notes = 'Future-only liquidity test'),
+      1, 'XOF', current_date, 'bank_transfer', auth.uid(),
+      (select id from public.cash_accounts where name = 'No liquidity test account')
     );
     raise exception 'A refund spent a future-dated receipt';
-  exception when check_violation then null;
+  exception when check_violation then
+    get stacked diagnostics error_message = message_text;
+    if error_message not like 'Cash outflow exceeds the available account balance%' then
+      raise;
+    end if;
   end;
 end;
 $test$;
