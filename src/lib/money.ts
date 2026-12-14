@@ -20,3 +20,15 @@ export function formatMinorAmount(amount: bigint | number | string, currency: st
     : `${formattedWhole},${fraction.toString().padStart(digits, "0")}`;
   return `${negative ? "-" : ""}${formattedNumber} ${currency}`;
 }
+
+export function parseMinorAmount(value: string, currency: string): bigint | null {
+  const digits = currencyFractionDigits(currency);
+  const normalized = value.trim().replace(",", ".");
+  const pattern = digits === 0
+    ? /^\d+$/
+    : new RegExp("^\\d+(?:\\.\\d{1," + digits + "})?$");
+  if (!pattern.test(normalized)) return null;
+  const [whole, fraction = ""] = normalized.split(".");
+  return BigInt(whole) * (10n ** BigInt(digits))
+    + BigInt((fraction + "0".repeat(digits)).slice(0, digits) || "0");
+}
