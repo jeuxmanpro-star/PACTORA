@@ -860,7 +860,7 @@ select public.create_expense_with_lines(
   'XOF',
   null,
   '[{"description":"Unused order","quantity":1,"unit_price_minor":2500,"tax_rate":0}]'::jsonb
-) as void_expense_id \\gset
+) as void_expense_id \gset
 select public.approve_expense(:'org_a', :'void_expense_id');
 reset role;
 update public.expenses set status = 'void' where id = :'void_expense_id';
