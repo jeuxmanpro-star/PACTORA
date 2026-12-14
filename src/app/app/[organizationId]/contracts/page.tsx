@@ -1,4 +1,6 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
@@ -13,7 +15,7 @@ type ContractRow = {
 type ObligationRow = {
   id:string; contract_id:string; title:string; description:string|null;
   obligation_type:string; status:string; due_date:string|null;
-  amount_minor:number|string|null; currency:string|null;
+  amount_minor:number|string|null; currency:string|null; responsible_user_id:string|null;
 };
 type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; evidence_type:string; label:string; reference:string; created_at:string };
 type ApprovalRow = { id:string; contract_id:string; requested_by:string; status:string; request_note:string|null; decision_note:string|null; decided_by:string|null; decided_at:string|null; created_at:string };
@@ -32,8 +34,8 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   const {data:organization,error:orgError}=await supabase.from("organizations").select("id,name,currency_code,timezone").eq("id",organizationId).maybeSingle();
   if(orgError||!organization)notFound();
   const [{data:contracts,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:approvals,error:approvalsError}]=await Promise.all([
-    supabase.from("contracts").select("id,contract_number,title,counterparty_name,contract_type,status,currency,value_minor,start_date,end_date,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractRow[]|null;error:{message:string}|null}>,
-    supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency").eq("organization_id",organizationId).order("due_date",{ascending:true}) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
+    supabase.from("contracts").select("id,contract_number,title,counterparty_name,owner_user_id,contract_type,status,currency,value_minor,start_date,end_date,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractRow[]|null;error:{message:string}|null}>,
+    supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id").eq("organization_id",organizationId).order("due_date",{ascending:true}).limit(500) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}) as unknown as Promise<{data:ApprovalRow[]|null;error:{message:string}|null}>,
   ]);
@@ -44,9 +46,17 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   for(const item of obligationRows)obligationsByContract.set(item.contract_id,[...(obligationsByContract.get(item.contract_id)??[]),item]);
   const evidenceByContract=new Map<string,EvidenceRow[]>();
   for(const item of evidenceRows)evidenceByContract.set(item.contract_id,[...(evidenceByContract.get(item.contract_id)??[]),item]);
-  const activeCount=contractRows.filter(item=>item.status==="active").length;
-  const openCount=obligationRows.filter(item=>["open","in_progress"].includes(item.status)).length;
-  const overdueCount=obligationRows.filter(item=>item.due_date&&item.due_date<today&&["open","in_progress"].includes(item.status)).length;
+  const activeContracts=new Map(contractRows.filter(item=>item.status==="active").map(item=>[item.id,item]));
+  const activeObligations=obligationRows.filter(item=>activeContracts.has(item.contract_id)&&["open","in_progress"].includes(item.status));
+  const activeCount=activeContracts.size;
+  const openCount=activeObligations.length;
+  const dueStates=new Map(activeObligations.map(item=>[item.id,getObligationDueState(item.due_date,today)]));
+  const overdueCount=activeObligations.filter(item=>dueStates.get(item.id)?.kind==="overdue").length;
+  const dueSoonCount=activeObligations.filter(item=>["upcoming","due_today"].includes(dueStates.get(item.id)?.kind??"")).length;
+  const priorityObligations=[...activeObligations]
+    .filter(item=>["overdue","due_today","upcoming"].includes(dueStates.get(item.id)?.kind??""))
+    .sort((a,b)=>(a.due_date??"9999-12-31").localeCompare(b.due_date??"9999-12-31"))
+    .slice(0,8);
   const approvalByContract=new Map<string,ApprovalRow>();
   for(const item of approvalRows){if(!approvalByContract.has(item.contract_id))approvalByContract.set(item.contract_id,item);}
   const canApprove=["owner","admin"].includes(membership.role);
@@ -58,8 +68,22 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
       <section className="contract-metrics">
         <article><span>Contrats suivis</span><strong>{contractRows.length}</strong><small>100 derniers au maximum</small></article>
         <article><span>Contrats actifs</span><strong>{activeCount}</strong><small>Engagements en cours</small></article>
-        <article><span>Obligations ouvertes</span><strong>{openCount}</strong><small>À faire ou en cours</small></article>
-        <article className={overdueCount?"is-warning":""}><span>Échéances dépassées</span><strong>{overdueCount}</strong><small>À traiter en priorité</small></article>
+        <article><span>Obligations ouvertes</span><strong>{openCount}</strong><small>À faire ou en cours sur les contrats actifs</small></article>
+        <article><span>À échéance sous 7 jours</span><strong>{dueSoonCount}</strong><small>À anticiper</small></article>
+        <article className={overdueCount?"is-warning":""}><span>Échéances dépassées</span><strong>{overdueCount}</strong><small>À traiter et escalader</small></article>
+      </section>
+      <section className="contract-deadline-panel" aria-labelledby="contract-deadline-title">
+        <div className="workspace-section-heading"><div><p className="eyebrow">PILOTAGE DES ENGAGEMENTS</p><h2 id="contract-deadline-title">Échéances prioritaires</h2></div><span>{priorityObligations.length} priorité(s) affichée(s)</span></div>
+        {priorityObligations.length? <div className="contract-deadline-list">{priorityObligations.map(item=>{
+          const dueState=dueStates.get(item.id)!;
+          const contract=activeContracts.get(item.contract_id)!;
+          return <article className={"contract-deadline-item is-"+dueState.kind} key={item.id}>
+            <div className="contract-deadline-copy"><span className="contract-number">{contract.contract_number}</span><strong>{item.title}</strong><small>{contract.title} · {obligationType[item.obligation_type]??item.obligation_type}</small></div>
+            <div className="contract-deadline-status"><span>{obligationDueLabel(dueState)}</span><small>Échéance : {item.due_date}</small></div>
+            <Link href={"#obligation-"+item.id}>Consulter</Link>
+          </article>;
+        })}</div>:<div className="workspace-empty contract-deadline-empty"><p>Aucune échéance urgente dans les sept prochains jours. Les obligations ouvertes restent suivies dans le registre.</p></div>}
+        <p className="contract-muted">Les rappels sont envoyés dans PACTORA au responsable et au propriétaire du contrat. Les retards persistants sont escaladés aux administrateurs de l’organisation.</p>
       </section>
       <section className="workspace-section contract-create-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">NOUVEL ENGAGEMENT</p><h2>Créer un contrat</h2></div><span>Numérotation automatique</span></div>
@@ -74,7 +98,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
             const items=obligationsByContract.get(contract.id)??[];
             const proofs=evidenceByContract.get(contract.id)??[];
             const approval=approvalByContract.get(contract.id);
-            return <article className="contract-card" key={contract.id}>
+            return <article className="contract-card" id={"contract-"+contract.id} key={contract.id}>
               <header className="contract-card-header"><div><span className="contract-number">{contract.contract_number}</span><h3>{contract.title}</h3><p>{contract.counterparty_name} · {typeLabels[contract.contract_type]??contract.contract_type}</p></div><span className={"contract-status status-"+contract.status}>{statusLabels[contract.status]??contract.status}</span></header>
               <div className="contract-meta"><span>Début : {contract.start_date??"Non défini"}</span><span>Fin : {contract.end_date??"Non définie"}</span><strong>{contract.value_minor===null?"Valeur non définie":formatMinorAmount(Number(contract.value_minor),contract.currency)}</strong></div>
               <div className="contract-card-actions"><ContractStatusForm organizationId={organizationId} contractId={contract.id} status={contract.status}/></div>
@@ -90,7 +114,14 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
                 {contract.status==="draft"&&approval?.status!=="pending"?<ContractApprovalRequestForm organizationId={organizationId} contractId={contract.id}/>:null}
               </section>
               <div className="contract-obligations"><div className="contract-subheading"><strong>Obligations</strong><span>{items.length} élément(s)</span></div>
-                {!items.length?<p className="contract-muted">Aucune obligation enregistrée.</p>:items.map(item=><div className="contract-obligation" key={item.id}><div><strong>{item.title}</strong><span>{obligationType[item.obligation_type]??item.obligation_type} · {obligationStatus[item.status]??item.status}{item.due_date?" · Échéance "+item.due_date:""}</span></div><ObligationStatusForm organizationId={organizationId} obligationId={item.id} status={item.status}/></div>)}
+                {!items.length?<p className="contract-muted">Aucune obligation enregistrée.</p>:items.map(item=>{
+                  const dueState=contract.status==="active"&&["open","in_progress"].includes(item.status)?getObligationDueState(item.due_date,today):null;
+                  return <div className={"contract-obligation"+(dueState&&dueState.kind==="overdue"?" is-overdue":"")} id={"obligation-"+item.id} key={item.id}>
+                    <div><strong>{item.title}</strong><span>{obligationType[item.obligation_type]??item.obligation_type} · {obligationStatus[item.status]??item.status}{item.due_date?" · "+item.due_date:""}</span>
+                      {dueState&&dueState.kind!=="future"&&dueState.kind!=="undated"?<small className={"contract-due-label is-"+dueState.kind}>{obligationDueLabel(dueState)}</small>:null}
+                    </div><ObligationStatusForm organizationId={organizationId} obligationId={item.id} status={item.status}/>
+                  </div>;
+                })}
               </div>
               <div className="contract-evidence"><div className="contract-subheading"><strong>Éléments de preuve</strong><span>{proofs.length}</span></div>
                 {proofs.map(proof=><div className="contract-proof" key={proof.id}><strong>{proof.label}</strong>{proof.evidence_type==="url"?<a href={proof.reference} target="_blank" rel="noopener noreferrer">{proof.reference} ↗</a>:<span>{proof.reference}</span>}</div>)}
