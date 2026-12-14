@@ -1940,6 +1940,23 @@ from public.contract_evidence
 where id = :'contract_document_evidence_id'
   and organization_id = :'org_a';
 
+-- A document that has been archived cannot be linked by a new evidence record.
+update public.documents
+set status = 'archived', archived_at = now()
+where id = :'document_id' and organization_id = :'org_a';
+do $test$
+begin
+  begin
+    perform public.add_contract_evidence(
+      :'org_a', :'contract_test_id', null,
+      'document_reference', 'Archived private document', :'document_id'
+    );
+    raise exception 'An archived private document was unexpectedly linked';
+  exception when foreign_key_violation then null;
+  end;
+end;
+$test$;
+
 do $test$
 begin
   begin
