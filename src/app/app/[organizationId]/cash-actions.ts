@@ -115,3 +115,45 @@ export async function archiveCashAccountAction(_previous: CashActionState, formD
   revalidatePath(`/app/${parsed.data.organizationId}/cash`);
   return { success: "Compte archivé. Son historique et son solde restent consultables." };
 }
+
+
+const historicalAttributionSchema = z.object({
+  organizationId: z.string().uuid(),
+  sourceType: z.enum(["sales_payment", "sales_refund", "expense_payment"]),
+  sourceId: z.string().uuid(),
+  accountId: z.string().uuid(),
+});
+
+export async function attributeHistoricalCashMovementAction(
+  _previous: CashActionState,
+  formData: FormData,
+): Promise<CashActionState> {
+  const parsed = historicalAttributionSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    sourceType: formData.get("sourceType"),
+    sourceId: formData.get("sourceId"),
+    accountId: formData.get("accountId"),
+  });
+  if (!parsed.success) return { error: "Sélectionnez un compte valide pour ce mouvement." };
+
+  let context;
+  try { context = await getClient(); } catch { return { error: "Le service de données est indisponible." }; }
+  if (!context) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data, error } = await context.supabase.rpc("attribute_historical_cash_movement", {
+    target_organization_id: parsed.data.organizationId,
+    target_source_type: parsed.data.sourceType,
+    target_source_id: parsed.data.sourceId,
+    target_account_id: parsed.data.accountId,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Le rapprochement des mouvements historiques est réservé aux responsables." };
+    if (error.code === "23505") return { error: "Ce mouvement a déjà été rapproché. Actualisez la page." };
+    if (error.code === "23514") return { error: "Rapprochement refusé : vérifiez la devise, le compte actif et la date d’ouverture." };
+    if (error.code === "P0002") return { error: "Le mouvement n’existe plus ou n’appartient pas à cet espace." };
+    return { error: "Le mouvement n’a pas pu être rapproché." };
+  }
+
+  revalidatePath(`/app/${parsed.data.organizationId}/cash`);
+  return { success: "Mouvement historique rapproché. Le journal d’origine reste inchangé.", transferId: String(data) };
+}
