@@ -4,8 +4,17 @@ import { join } from "node:path";
 const directory = join(process.cwd(), "supabase", "migrations");
 const files = readdirSync(directory).filter((file) => file.endsWith(".sql")).sort();
 const errors = [];
+const migrationVersions = new Map();
 
 for (const file of files) {
+  const version = file.match(/^(\\d{14})_/);
+  if (!version) {
+    errors.push(file + ": migration filename must begin with a 14-digit timestamp and underscore.");
+  } else if (migrationVersions.has(version[1])) {
+    errors.push("Duplicate migration version " + version[1] + ": " + migrationVersions.get(version[1]) + " and " + file + ".");
+  } else {
+    migrationVersions.set(version[1], file);
+  }
   const source = readFileSync(join(directory, file), "utf8");
   const openings = source.match(/\bas\s+\$\$/gi) ?? [];
   const closings = source.match(/^\$\$;\s*$/gm) ?? [];
@@ -102,9 +111,9 @@ if (!treasuryFile) {
   }
 }
 
-const remindersFile = files.find((file) => file.startsWith("20261214001100_contract_reminders_and_notifications"));
+const remindersFile = files.find((file) => file.startsWith("20261214001200_contract_reminders_and_notifications"));
 if (!remindersFile) {
-  errors.push("Missing contract reminders and notifications migration (20261214001100).");
+  errors.push("Missing contract reminders and notifications migration (20261214001200).");
 } else {
   const source = readFileSync(join(directory, remindersFile), "utf8").toLowerCase();
   const contracts = [
