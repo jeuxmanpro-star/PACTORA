@@ -117,7 +117,7 @@ if (!remindersFile) {
     ["create or replace function public.mark_all_user_notifications_read", "bulk recipient acknowledgement RPC"],
     ["create trigger contract_approval_notifications", "approval request and decision notifications"],
     ["create or replace function public.process_contract_obligation_reminders", "scheduled obligation reminder processor"],
-    ["auth.jwt() ->> 'role' <> 'service_role'", "service-role-only scheduled processor"],
+    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only scheduled processor"],
     ["grant execute on function public.process_contract_obligation_reminders(date) to service_role", "service-role-only function grant"],
     ["(now() at time zone coalesce(nullif(item.timezone,''),'utc'))::date", "organization-local calendar dates"],
     ["when days_until_due between 5 and 7 then 'due_7d'", "seven-day reminder checkpoint"],
@@ -146,8 +146,8 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/contract-remind
 }
 
 if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\\n`);
+  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
 }
