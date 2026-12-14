@@ -39,6 +39,10 @@ The event stream is paginated in descending timestamp order, with a stable UUID 
 - Audit retention, export format, legal hold and deletion policy remain product/security decisions.
 
 
+## Contract governance events
+
+The activity center presents contract creation and lifecycle changes, obligation updates, evidence additions, and internal approval requests, approvals, rejections and cancellations. Approval events describe the internal four-eyes workflow only; they do not imply that a counterparty signed or legally executed an agreement.
+
 ## Treasury audit events
 
 The activity center presents `cash_account.created`, `cash_account.archived`, `cash_transfer.recorded` and `cash_movement.attributed` as safe, metadata-free summaries. In particular, historical attribution is described as a link to an existing financial entry; the original payment/refund/expense-payment ledger is never edited or duplicated.
