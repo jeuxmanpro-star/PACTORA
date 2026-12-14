@@ -244,3 +244,68 @@ end;
 $$;
 revoke all on function public.attribute_historical_cash_movement(uuid, text, uuid, uuid) from public;
 grant execute on function public.attribute_historical_cash_movement(uuid, text, uuid, uuid) to authenticated;
+
+
+-- Internal transfers are posted cash outflows from the source account.
+-- Enforce the date-aware balance invariant at the database boundary.
+create or replace function public.guard_cash_transfer_immutable()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  source_row public.cash_accounts%rowtype;
+  destination_row public.cash_accounts%rowtype;
+  available_balance numeric;
+begin
+  if tg_op <> 'INSERT' then
+    raise exception 'Cash transfers are immutable financial records' using errcode = '23514';
+  end if;
+  if auth.uid() is null or not public.can_manage_org(new.organization_id) then
+    raise exception 'A manager role is required to record a cash transfer' using errcode = '42501';
+  end if;
+  if new.transfer_date > current_date then
+    raise exception 'A posted cash transfer cannot have a future value date' using errcode = '22023';
+  end if;
+  perform a.id
+  from public.cash_accounts a
+  where a.organization_id = new.organization_id
+    and a.id in (new.source_account_id, new.destination_account_id)
+  order by a.id
+  for update;
+  select * into source_row from public.cash_accounts a
+  where a.id = new.source_account_id and a.organization_id = new.organization_id and a.currency = new.currency;
+  select * into destination_row from public.cash_accounts a
+  where a.id = new.destination_account_id and a.organization_id = new.organization_id and a.currency = new.currency;
+  if source_row.id is null or destination_row.id is null
+     or source_row.status <> 'active' or destination_row.status <> 'active' then
+    raise exception 'Both transfer accounts must be active and share organization and currency' using errcode = '23514';
+  end if;
+  if new.transfer_date < source_row.opening_balance_date
+     or new.transfer_date < destination_row.opening_balance_date then
+    raise exception 'Transfer date cannot precede either account opening date' using errcode = '23514';
+  end if;
+  available_balance := public.cash_account_available_balance(new.source_account_id, new.transfer_date);
+  if available_balance < new.amount_minor then
+    raise exception 'Cash transfer exceeds the available source balance on the transfer date' using errcode = '23514';
+  end if;
+  if new.recorded_by is distinct from auth.uid() then
+    raise exception 'Cash transfer recorder must match the authenticated user' using errcode = '42501';
+  end if;
+  insert into public.audit_logs (
+    organization_id, actor_user_id, action, entity_type, entity_id, metadata
+  ) values (
+    new.organization_id, auth.uid(), 'cash_transfer.recorded', 'cash_transfer', new.id,
+    jsonb_build_object(
+      'source_account_id', new.source_account_id,
+      'destination_account_id', new.destination_account_id,
+      'amount_minor', new.amount_minor,
+      'currency', new.currency,
+      'transfer_date', new.transfer_date
+    )
+  );
+  return new;
+end;
+$$;
+revoke all on function public.guard_cash_transfer_immutable() from public;

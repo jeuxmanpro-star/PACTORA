@@ -1318,6 +1318,7 @@ insert into public.sales_payments (
 
 -- Internal transfers cannot create an overdraft or consume a future-dated receipt.
 do $test$
+declare error_message text;
 begin
   begin
     perform public.create_cash_transfer(
@@ -1327,7 +1328,11 @@ begin
       8001, 'XOF', current_date, 'OVERDRAFT-PROBE', null
     );
     raise exception 'A transfer exceeding the available source balance unexpectedly succeeded';
-  exception when check_violation then null;
+  exception when check_violation then
+    get stacked diagnostics error_message = message_text;
+    if error_message not like 'Cash transfer exceeds the available source balance%' then
+      raise;
+    end if;
   end;
   begin
     perform public.create_cash_transfer(
@@ -1337,7 +1342,11 @@ begin
       100, 'XOF', current_date + 1, 'FUTURE-TRANSFER-PROBE', null
     );
     raise exception 'A future-dated posted transfer unexpectedly succeeded';
-  exception when invalid_parameter_value then null;
+  exception when invalid_parameter_value then
+    get stacked diagnostics error_message = message_text;
+    if error_message <> 'A posted cash transfer cannot have a future value date' then
+      raise;
+    end if;
   end;
 end;
 $test$;
@@ -1346,14 +1355,14 @@ $test$;
 select public.create_cash_account(
   (select id from public.organizations where slug = 'pactora-test-org'),
   'No liquidity test account', 'bank', 'XOF', 0, current_date
-) as cash_account_no_liquidity_id \\gset
+) as cash_account_no_liquidity_id \gset
 
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
   current_date, current_date + 14, 'Future-only liquidity test',
   '[{"description":"Future-only liquidity","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
-) as future_only_invoice_id \\gset
+) as future_only_invoice_id \gset
 update public.sales_documents set status = 'sent' where id = :'future_only_invoice_id';
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, payment_date,
@@ -1369,7 +1378,7 @@ select public.create_expense_with_lines(
   :'expense_supplier_id', 'supplies', 'No-liquidity expense',
   current_date, current_date + 7, 'XOF', null,
   '[{"description":"Attempted overdraft","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
-) as no_liquidity_expense_id \\gset
+) as no_liquidity_expense_id \gset
 select public.approve_expense(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'no_liquidity_expense_id'
