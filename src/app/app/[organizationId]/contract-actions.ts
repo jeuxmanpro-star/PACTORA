@@ -156,6 +156,7 @@ export async function requestContractApprovalAction(_previous: ContractActionSta
   });
   if (error) {
     if (error.code === "42501") return { error: "Votre rôle ne permet pas de soumettre ce contrat." };
+    if (error.code === "55000") return { error: "Aucun propriétaire ou administrateur distinct n’est disponible pour examiner cette demande." };
     if (error.code === "23505") return { error: "Une demande d’approbation est déjà en attente." };
     return { error: "La demande d’approbation n’a pas pu être enregistrée." };
   }
