@@ -1602,7 +1602,15 @@ select 1 / case when count(*) = 2
   then 1 else 0 end
 from public.contract_obligations where contract_id = :'contract_test_id';
 
--- Even an owner cannot approve their own submission.
+-- Even an owner cannot approve their own submission. Give the organization a second active administrator first.
+reset role;
+update public.organization_memberships
+set role = 'admin'
+where organization_id = :'org_a'
+  and user_id = '20000000-0000-4000-8000-000000000002';
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select public.request_contract_approval(:'org_a', :'contract_second_id', 'Self-approval must be rejected.') as self_approval_id \gset
 do $test$
 begin
