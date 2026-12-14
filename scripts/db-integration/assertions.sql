@@ -2309,3 +2309,49 @@ begin
   end;
 end;
 $test$;
+
+
+-- Free-plan member caps are enforced atomically when invitations are accepted.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select encode(public.digest('org-b-second-member', 'sha256'), 'hex') as org_b_member_token \gset
+select invitation_id from public.create_org_invitation(:'org_b', 'owner@example.test', 'member', :'org_b_member_token') \gset
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.accept_org_invitation(:'org_b_member_token');
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select encode(public.digest('org-b-third-member', 'sha256'), 'hex') as org_b_third_token \gset
+select invitation_id from public.create_org_invitation(:'org_b', 'outsider@example.test', 'member', :'org_b_third_token') \gset
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.accept_org_invitation(encode(public.digest('org-b-third-member', 'sha256'), 'hex'));
+    raise exception 'The free plan unexpectedly accepted a third active member';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select 1 / case when
+  not exists (
+    select 1 from public.organization_memberships
+    where organization_id = :'org_b' and user_id = '30000000-0000-4000-8000-000000000003' and status = 'active'
+  )
+  and exists (
+    select 1 from public.organization_invitations
+    where organization_id = :'org_b' and token_hash = :'org_b_third_token' and status = 'pending'
+  )
+then 1 else 0 end;
