@@ -125,6 +125,148 @@ const { error: replayError } = await invitee.rpc("accept_org_invitation", {
 assert(replayError, "An already accepted invitation was replayed successfully.");
 console.log("PASS Invitations: one-time acceptance grants viewer read access and preserves the write boundary.");
 
+const { data: contact, error: contactError } = await owner
+  .from("business_contacts")
+  .insert({
+    organization_id: organizationId,
+    kind: "customer",
+    display_name: "PACTORA Financial Smoke Customer",
+    created_by: ownerId,
+  })
+  .select("id")
+  .single();
+if (contactError) throw new Error(`Financial smoke contact creation failed: ${contactError.message}`);
+
+const issueDate = new Date().toISOString().slice(0, 10);
+const quoteLines = [{
+  description: "Financial integration test service",
+  quantity: 1,
+  unit_price_minor: 25000,
+  tax_rate: 0,
+}];
+const { data: quoteId, error: quoteError } = await owner.rpc("create_sales_document_with_lines", {
+  target_organization_id: organizationId,
+  target_contact_id: contact.id,
+  target_document_number: "AUTO",
+  target_document_type: "quote",
+  target_currency: "XOF",
+  target_issue_date: issueDate,
+  target_due_date: null,
+  target_notes: "Disposable Supabase financial workflow test",
+  target_lines: quoteLines,
+});
+if (quoteError) throw new Error(`Quote creation failed: ${quoteError.message}`);
+assert(quoteId, "Quote creation returned no identifier.");
+
+for (const status of ["sent", "accepted"]) {
+  const { error } = await owner
+    .from("sales_documents")
+    .update({ status })
+    .eq("id", quoteId)
+    .eq("organization_id", organizationId);
+  if (error) throw new Error(`Quote transition to ${status} failed: ${error.message}`);
+}
+
+const { data: invoiceId, error: conversionError } = await owner.rpc("convert_accepted_quote_to_invoice", {
+  target_organization_id: organizationId,
+  target_quote_id: quoteId,
+  target_issue_date: issueDate,
+  target_due_date: null,
+});
+if (conversionError) throw new Error(`Accepted quote conversion failed: ${conversionError.message}`);
+assert(invoiceId, "Quote conversion returned no invoice identifier.");
+
+const { error: issueInvoiceError } = await owner
+  .from("sales_documents")
+  .update({ status: "sent" })
+  .eq("id", invoiceId)
+  .eq("organization_id", organizationId);
+if (issueInvoiceError) throw new Error(`Invoice issue failed: ${issueInvoiceError.message}`);
+
+const { data: creditNoteId, error: creditNoteError } = await owner.rpc("create_credit_note_from_invoice", {
+  target_organization_id: organizationId,
+  target_invoice_id: invoiceId,
+  target_issue_date: issueDate,
+  target_notes: "Disposable financial smoke credit",
+  target_lines: [{
+    description: "Commercial credit",
+    quantity: 1,
+    unit_price_minor: 5000,
+    tax_rate: 0,
+  }],
+});
+if (creditNoteError) throw new Error(`Credit note creation failed: ${creditNoteError.message}`);
+assert(creditNoteId, "Credit note creation returned no identifier.");
+
+const { error: issueCreditError } = await owner
+  .from("sales_documents")
+  .update({ status: "sent" })
+  .eq("id", creditNoteId)
+  .eq("organization_id", organizationId);
+if (issueCreditError) throw new Error(`Credit note issuance failed: ${issueCreditError.message}`);
+
+async function recordPayment(amountMinor) {
+  const { error } = await owner.from("sales_payments").insert({
+    organization_id: organizationId,
+    sales_document_id: invoiceId,
+    amount_minor: amountMinor,
+    currency: "XOF",
+    payment_date: issueDate,
+    method: "bank_transfer",
+    recorded_by: ownerId,
+  });
+  if (error) throw new Error(`Invoice payment of ${amountMinor} failed: ${error.message}`);
+}
+
+await recordPayment(20000);
+const { data: settledInvoice, error: settledError } = await owner
+  .from("sales_documents")
+  .select("status, total_minor")
+  .eq("id", invoiceId)
+  .single();
+if (settledError) throw new Error(`Settled invoice read failed: ${settledError.message}`);
+assert(settledInvoice.total_minor === 25000 && settledInvoice.status === "paid",
+  "Issued 5,000 XOF credit plus 20,000 XOF cash did not settle the 25,000 XOF invoice.");
+
+const { error: refundError } = await owner.from("sales_refunds").insert({
+  organization_id: organizationId,
+  sales_document_id: invoiceId,
+  amount_minor: 1000,
+  currency: "XOF",
+  refund_date: issueDate,
+  method: "bank_transfer",
+  recorded_by: ownerId,
+});
+if (refundError) throw new Error(`Invoice refund failed: ${refundError.message}`);
+
+const { data: reopenedInvoice, error: reopenedError } = await owner
+  .from("sales_documents")
+  .select("status")
+  .eq("id", invoiceId)
+  .single();
+if (reopenedError) throw new Error(`Reopened invoice read failed: ${reopenedError.message}`);
+assert(reopenedInvoice.status === "partially_paid",
+  "A refund did not reopen the previously paid invoice to partially_paid.");
+
+await recordPayment(1000);
+const { data: finalInvoice, error: finalInvoiceError } = await owner
+  .from("sales_documents")
+  .select("status")
+  .eq("id", invoiceId)
+  .single();
+if (finalInvoiceError) throw new Error(`Final invoice read failed: ${finalInvoiceError.message}`);
+assert(finalInvoice.status === "paid", "A later payment did not settle the reopened invoice.");
+
+const { data: refundRows, error: refundReadError } = await owner
+  .from("sales_refunds")
+  .select("amount_minor")
+  .eq("sales_document_id", invoiceId);
+if (refundReadError) throw new Error(`Refund ledger read failed: ${refundReadError.message}`);
+assert(refundRows?.length === 1 && Number(refundRows[0].amount_minor) === 1000,
+  "The append-only refund ledger did not preserve the expected refund.");
+
+console.log("PASS Financial workflow: quote acceptance, one-time invoice conversion, credit note, payment, refund reopening and final settlement.");
+
 const documentId = randomUUID();
 const versionId = randomUUID();
 const storagePath = `${organizationId}/${documentId}/${versionId}/smoke.txt`;
