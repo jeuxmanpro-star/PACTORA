@@ -336,21 +336,23 @@ begin
   if contract_row.status = 'draft' and target_status = 'archived' then
     update public.contract_approvals
     set status = 'cancelled', decided_by = actor_id, decided_at = now()
-    where contract_id = target_contract_id and organization_id = target_organization_id and status = 'pending';
+    where contract_id = target_contract_id
+      and organization_id = target_organization_id and status = 'pending'
+    returning * into pending_approval;
     if found then
       insert into public.contract_events(
         organization_id, contract_id, event_type, actor_user_id, details
       ) values (
         target_organization_id, target_contract_id, 'contract.approval_cancelled', actor_id,
-        jsonb_build_object('reason', 'contract_archived')
+        jsonb_build_object('approval_id', pending_approval.id, 'reason', 'contract_archived')
       );
       insert into public.audit_logs(
         organization_id, actor_user_id, action, entity_type, entity_id, metadata
-      ) select target_organization_id, actor_id, 'contract.approval_cancelled',
-        'contract_approval', a.id, jsonb_build_object('contract_id', target_contract_id, 'reason', 'contract_archived')
-        from public.contract_approvals a
-        where a.contract_id = target_contract_id and a.organization_id = target_organization_id
-          and a.status = 'cancelled' and a.decided_by = actor_id and a.decided_at > now() - interval '2 seconds';
+      ) values (
+        target_organization_id, actor_id, 'contract.approval_cancelled',
+        'contract_approval', pending_approval.id,
+        jsonb_build_object('contract_id', target_contract_id, 'reason', 'contract_archived')
+      );
     end if;
   end if;
 
