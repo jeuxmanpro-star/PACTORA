@@ -44,9 +44,9 @@ Use the local API URL and anon key printed by `supabase status` in the local env
 Apply and inspect migrations locally:
 
 ```bash
-supabase migration list
+supabase migration list --local
 supabase db reset
-supabase migration list
+supabase migration list --local
 ```
 
 `supabase db reset` is destructive to the local database. Do not run it against a linked remote environment.
