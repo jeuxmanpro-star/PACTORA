@@ -1467,7 +1467,7 @@ begin
   begin
     perform public.change_contract_status(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'contract_test_id',
+      (select id from public.contracts where title = 'Maintenance agreement'),
       'draft'
     );
     raise exception 'An active contract unexpectedly returned to draft';
@@ -1476,7 +1476,7 @@ begin
   begin
     perform public.change_contract_obligation_status(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Quarterly maintenance visit'),
+      (select id from public.contract_obligations where contract_id = (select id from public.contracts where title = 'Maintenance agreement') and title = 'Quarterly maintenance visit'),
       'open'
     );
     raise exception 'A fulfilled obligation unexpectedly reopened';
