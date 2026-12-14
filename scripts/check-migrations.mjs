@@ -121,6 +121,7 @@ if (!remindersFile) {
     ["unique (user_id, dedupe_key)", "per-recipient notification idempotency"],
     ["create policy user_notifications_select_own", "recipient-only notification reads"],
     ["create policy user_notifications_acknowledge_own", "recipient-only read acknowledgement"],
+    ["m.status = 'active'", "active-membership notification access boundary"],
     ["create trigger user_notifications_immutable", "immutable notification content and history"],
     ["create or replace function public.mark_user_notification_read", "single-notification acknowledgement RPC"],
     ["create or replace function public.mark_all_user_notifications_read", "bulk recipient acknowledgement RPC"],
