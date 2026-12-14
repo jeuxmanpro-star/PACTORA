@@ -68,6 +68,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         <header className="workspace-globalbar">
           <div className="workspace-breadcrumb"><span>PACTORA</span><span>/</span><strong>{organizationName ?? "Mes espaces"}</strong></div>
           <div className="workspace-global-actions">
+            {organizationId ? <NotificationCenter organizationId={organizationId}/> : null}
             <ThemeSwitch />
             <span className="workspace-secure-label"><i /> Espace sécurisé</span>
             <form action={signOutAction}><button className="workspace-signout" type="submit">Déconnexion <span aria-hidden="true">↗</span></button></form>
