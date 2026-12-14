@@ -47,6 +47,14 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
       return { title: "Budget enregistré", description: "Un budget prévisionnel a été créé ou actualisé en brouillon.", category: "commercial", tone: "neutral" };
     case "expense_budget.activated":
       return { title: "Budget activé", description: "Une enveloppe budgétaire a été approuvée et verrouillée.", category: "commercial", tone: "positive" };
+    case "cash_account.created":
+      return { title: "Compte de trésorerie créé", description: "Un compte financier a été ajouté à l’organisation.", category: "commercial", tone: "positive" };
+    case "cash_account.archived":
+      return { title: "Compte de trésorerie archivé", description: "Un compte financier a été fermé aux nouveaux mouvements.", category: "commercial", tone: "warning" };
+    case "cash_transfer.recorded":
+      return { title: "Transfert interne enregistré", description: "Des fonds ont été déplacés entre deux comptes de l’organisation.", category: "commercial", tone: "neutral" };
+    case "cash_movement.attributed":
+      return { title: "Mouvement historique rapproché", description: "Une écriture financière existante a été rattachée à un compte sans modifier son journal d’origine.", category: "commercial", tone: "positive" };
     case "organization.invitation_created":
       return { title: "Invitation créée", description: "Une invitation à rejoindre l’organisation a été générée.", category: "team", tone: "positive" };
     case "organization.invitation_accepted":
