@@ -169,6 +169,32 @@ if (!linkPreviewRetentionFile) {
     if (!source.includes(contract)) errors.push(`${linkPreviewRetentionFile}: missing retention security contract: ${label}.`);
   }
 }
+
+const linkPreviewLockMigration = files.find((file) => file.startsWith("20261214002000_link_preview_fetch_lock"));
+if (!linkPreviewLockMigration) {
+  errors.push("Missing single-flight link-preview fetch lock migration (20261214002000).");
+} else {
+  const source = readFileSync(join(directory, linkPreviewLockMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.link_preview_fetch_locks", "tenant-scoped fetch lock table"],
+    ["create or replace function public.acquire_link_preview_fetch_lock", "atomic fetch lock acquisition"],
+    ["create or replace function public.release_link_preview_fetch_lock", "owner-only fetch lock release"],
+    ["grant execute on function public.acquire_link_preview_fetch_lock(uuid, text, uuid, integer) to service_role", "service-role-only fetch lock acquisition"],
+    ["grant execute on function public.release_link_preview_fetch_lock(uuid, text, uuid) to service_role", "service-role-only fetch lock release"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${linkPreviewLockMigration}: missing single-flight contract: ${label}.`);
+  }
+}
+const linkPreviewRouteFile = join(process.cwd(), "src", "app", "api", "link-preview", "route.ts");
+const linkPreviewRouteText = readFileSync(linkPreviewRouteFile, "utf8");
+for (const [contract, label] of [
+  ['rpc("acquire_link_preview_fetch_lock"', "atomic fetch lock acquisition before quota"],
+  ['rpc("release_link_preview_fetch_lock"', "owner-scoped lock release"],
+  ['sharedFetch: true', "shared cached result for concurrent callers"],
+]) {
+  if (!linkPreviewRouteText.includes(contract)) errors.push(`Link preview route: missing ${label}.`);
+}
+
 const linkPreviewCleanupRoute = join(process.cwd(), "src", "app", "api", "cron", "link-preview-cleanup", "route.ts");
 const linkPreviewCleanupSource = readFileSync(linkPreviewCleanupRoute, "utf8");
 for (const [contract, label] of [

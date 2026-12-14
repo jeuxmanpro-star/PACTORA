@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -55,19 +55,63 @@ export async function GET(request: Request) {
     }, { headers: { "Cache-Control": "private, max-age=300" } });
   }
 
-  const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", { target_limit: 30 });
-  if (quotaError) {
-    console.error("Link preview quota check failed:", quotaError.code);
-    return NextResponse.json({ error: "Limite de prévisualisation indisponible." }, { status: 503 });
+  const ownerToken = randomUUID();
+  const { data: acquired, error: lockError } = await admin.rpc("acquire_link_preview_fetch_lock", {
+    target_organization_id: organizationId,
+    target_url_hash: urlHash,
+    target_owner_token: ownerToken,
+    target_lease_seconds: 15,
+  });
+  if (lockError) {
+    console.error("Link preview fetch lock failed:", lockError.code);
+    return NextResponse.json({ error: "Coordination de prévisualisation indisponible." }, { status: 503 });
   }
-  if (!allowed) {
-    return NextResponse.json({ error: "Limite quotidienne atteinte. Réessayez demain." }, {
-      status: 429,
-      headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+
+  if (!acquired) {
+    // Another request owns the fetch. Wait briefly for its cache write instead of
+    // charging quota or issuing a second request to the remote origin.
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 150));
+      const { data: shared, error: sharedReadError } = await admin.from("link_preview_cache")
+        .select("requested_url,final_url,title,description,site_name,image_url")
+        .eq("organization_id", organizationId).eq("url_hash", urlHash)
+        .gt("expires_at", new Date().toISOString()).maybeSingle();
+      if (sharedReadError) {
+        console.error("Shared link preview cache read failed:", sharedReadError.code);
+        return NextResponse.json({ error: "Cache de prévisualisation indisponible." }, { status: 503 });
+      }
+      if (shared) {
+        return NextResponse.json({
+          requestedUrl: shared.requested_url,
+          finalUrl: shared.final_url,
+          title: shared.title,
+          description: shared.description,
+          siteName: shared.site_name,
+          imageUrl: shared.image_url,
+          cached: true,
+          sharedFetch: true,
+        }, { headers: { "Cache-Control": "private, max-age=300" } });
+      }
+    }
+    return NextResponse.json({ error: "Cet aperçu est déjà en cours de chargement. Réessayez dans un instant." }, {
+      status: 409,
+      headers: { "Retry-After": "2", "Cache-Control": "no-store" },
     });
   }
 
   try {
+    const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", { target_limit: 30 });
+    if (quotaError) {
+      console.error("Link preview quota check failed:", quotaError.code);
+      return NextResponse.json({ error: "Limite de prévisualisation indisponible." }, { status: 503 });
+    }
+    if (!allowed) {
+      return NextResponse.json({ error: "Limite quotidienne atteinte. Réessayez demain." }, {
+        status: 429,
+        headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+      });
+    }
+
     const preview = await fetchLinkPreview(normalizedUrl.toString());
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     const { error: cacheWriteError } = await admin.from("link_preview_cache").upsert({
@@ -89,5 +133,12 @@ export async function GET(request: Request) {
   } catch (error) {
     const message = error instanceof LinkPreviewError ? error.message : "La prévisualisation n'a pas pu être chargée.";
     return NextResponse.json({ error: message }, { status: 422, headers: { "Cache-Control": "no-store" } });
+  } finally {
+    const { error: releaseError } = await admin.rpc("release_link_preview_fetch_lock", {
+      target_organization_id: organizationId,
+      target_url_hash: urlHash,
+      target_owner_token: ownerToken,
+    });
+    if (releaseError) console.error("Link preview fetch lock release failed:", releaseError.code);
   }
 }

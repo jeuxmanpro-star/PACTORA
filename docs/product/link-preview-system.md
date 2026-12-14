@@ -33,3 +33,11 @@ The cache stores metadata, not remote page bodies or image bytes. A bounded rete
 - Both deletes use indexed ordering and `FOR UPDATE SKIP LOCKED`, so concurrent maintenance workers do not block each other or process the same row.
 - `GET /api/cron/link-preview-cleanup` runs a bounded number of batches and is protected by the same constant-time `CRON_SECRET` contract as other scheduled maintenance.
 - The Vercel schedule runs daily at 02:31 UTC. No live scheduler or production environment has been configured by this repository change.
+
+
+## Concurrent request coordination
+- A tenant-and-URL scoped database lease ensures only one request fetches a given external page at a time.
+- The lease is acquired atomically before quota consumption. Concurrent requests wait briefly for the winning request's cache write and reuse its result without consuming quota.
+- If the owner does not finish promptly, duplicate callers receive HTTP 409 with a short retry hint instead of starting a second remote fetch.
+- Leases expire automatically after 15 seconds and can be recovered after a crashed worker. Only the service role can acquire or release them; release is owner-token scoped.
+- This coordination is per organization and URL hash; it does not share cached metadata across tenants.
