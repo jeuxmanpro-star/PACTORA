@@ -288,7 +288,7 @@ begin
   end if;
   available_balance := public.cash_account_available_balance(new.source_account_id, new.transfer_date);
   if available_balance < new.amount_minor then
-    raise exception 'Cash transfer exceeds the available source balance on the transfer date' using errcode = '23514';
+    raise exception 'Transfer exceeds the available source balance on the transfer date' using errcode = '23514';
   end if;
   if new.recorded_by is distinct from auth.uid() then
     raise exception 'Cash transfer recorder must match the authenticated user' using errcode = '42501';
