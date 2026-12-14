@@ -75,14 +75,6 @@ if (!settingsFile) {
   }
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files: function delimiters and SECURITY DEFINER search_path checks passed.\n`);
-}
-
-
 const treasuryFile = files.find((file) => file.startsWith("20261214000600_treasury_accounts_and_transfers"));
 if (!treasuryFile) {
   errors.push("Missing treasury accounts and transfers migration (20261214000600).");
@@ -108,4 +100,54 @@ if (!treasuryFile) {
   for (const [contract, label] of contracts) {
     if (!source.includes(contract)) errors.push(`${treasuryFile}: missing treasury security contract: ${label}.`);
   }
+}
+
+const remindersFile = files.find((file) => file.startsWith("20261214001100_contract_reminders_and_notifications"));
+if (!remindersFile) {
+  errors.push("Missing contract reminders and notifications migration (20261214001100).");
+} else {
+  const source = readFileSync(join(directory, remindersFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.user_notifications", "private in-app notification ledger"],
+    ["unique (user_id, dedupe_key)", "per-recipient notification idempotency"],
+    ["create policy user_notifications_select_own", "recipient-only notification reads"],
+    ["create policy user_notifications_acknowledge_own", "recipient-only read acknowledgement"],
+    ["create trigger user_notifications_immutable", "immutable notification content and history"],
+    ["create or replace function public.mark_user_notification_read", "single-notification acknowledgement RPC"],
+    ["create or replace function public.mark_all_user_notifications_read", "bulk recipient acknowledgement RPC"],
+    ["create trigger contract_approval_notifications", "approval request and decision notifications"],
+    ["create or replace function public.process_contract_obligation_reminders", "scheduled obligation reminder processor"],
+    ["auth.jwt() ->> 'role' <> 'service_role'", "service-role-only scheduled processor"],
+    ["grant execute on function public.process_contract_obligation_reminders(date) to service_role", "service-role-only function grant"],
+    ["(now() at time zone coalesce(nullif(item.timezone,''),'utc'))::date", "organization-local calendar dates"],
+    ["when days_until_due between 5 and 7 then 'due_7d'", "seven-day reminder checkpoint"],
+    ["when days_until_due between -8 and -7 then 'overdue_7d'", "seven-day overdue escalation"],
+    ["when days_until_due between -31 and -30 then 'overdue_30d'", "thirty-day overdue escalation"],
+    ["on conflict (user_id,dedupe_key) do nothing", "idempotent notification delivery"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(`${remindersFile}: missing notification security contract: ${label}.`);
+  }
+}
+
+const cronRoute = join(process.cwd(), "src", "app", "api", "cron", "contract-reminders", "route.ts");
+const cronSource = readFileSync(cronRoute, "utf8");
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "server-only cron secret"],
+  ["timingSafeEqual", "constant-time cron authorization comparison"],
+  ["process.env.SUPABASE_SERVICE_ROLE_KEY", "server-only Supabase service credential"],
+  ['rpc("process_contract_obligation_reminders"', "scheduled database processor invocation"],
+]) {
+  if (!cronSource.includes(contract)) errors.push(`Contract reminder route: missing ${label}.`);
+}
+const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/contract-reminders" && cron.schedule === "17 0 * * *")) {
+  errors.push("Vercel daily contract reminder schedule is missing or has changed.");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\\n`);
 }
