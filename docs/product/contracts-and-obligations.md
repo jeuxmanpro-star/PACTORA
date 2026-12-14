@@ -37,12 +37,29 @@ Evidence metadata is not a file upload and does not make an external URL trustwo
 
 ## Initial workspace interface
 
-The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, a four-eyes approval request and decision surface, lifecycle transitions, obligation status updates, evidence metadata entry, and overdue/open-obligation indicators. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
+The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, a four-eyes approval request and decision surface, lifecycle transitions, obligation status updates, evidence metadata entry, an upcoming/overdue priority queue and a global in-app notification center. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
 
 ## Internal approval workflow
 
 Draft contracts may be submitted by an active organization manager. A separate owner or administrator must approve or reject the request; the requester cannot decide their own submission. Approval activates the contract, rejection leaves it in draft, and the requester or an administrator may cancel a pending request. Only one request may be pending per contract at a time, but a rejected or cancelled draft can be resubmitted. Decisions, requests and cancellations are appended to contract events and the organization audit log. This is an internal four-eyes control, not a counterparty signature or legal execution.
 
+## Reminders, escalation and notification delivery
+
+The daily scheduler runs at 00:17 UTC and evaluates each organization's local calendar date using its configured IANA time zone. It creates in-app notifications for active contracts and open/in-progress obligations at these checkpoints:
+
+- 7 days before the due date (daily execution window: 5–7 days before);
+- 3 days before the due date (window: 2–4 days before);
+- on the due date;
+- 1 day overdue (window: 1–2 days overdue);
+- 7 days overdue (window: 7–8 days overdue);
+- 30 days overdue (window: 30–31 days overdue).
+
+The responsible member and contract owner receive ordinary reminders. At 7 and 30 days overdue, active organization owners and administrators are added as escalation recipients. A unique recipient/obligation/due-date/checkpoint key makes the scheduler idempotent and prevents repeated notifications when the endpoint is retried. A missed daily run can still be recovered within the relevant checkpoint window.
+
+Notifications are private to their recipient under RLS. Their content and history are immutable; a user may only acknowledge their own notification as read. Contract approval requests notify independent approvers, and approval/rejection decisions notify the requester. The scheduled processor is callable only with a service-role JWT. The application cron endpoint additionally requires `CRON_SECRET` and uses `SUPABASE_SERVICE_ROLE_KEY`; configure both as server-only deployment environment variables. The Vercel schedule is declared in `vercel.json`.
+
+This first delivery is in-app only. It does not send email, SMS or WhatsApp, and it does not claim a reminder was externally delivered. Notification preferences, configurable escalation policies, outbound providers and delivery receipts remain separate work.
+
 ## Deliberate exclusions / next work
 
-This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, renewal notifications, document OCR, or external counterparty access. Next slices should add validated private-document linking, reminders/escalations, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
+This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, document OCR, or external counterparty access. Next slices should add validated private-document linking, configurable renewal policies, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
