@@ -32,7 +32,7 @@ The source payment/refund/expense-payment records remain the source of truth. `c
 
 `cash_transfers` is a separate append-only ledger because moving funds between two accounts is not a customer receipt or supplier expense. Each transfer is one atomic record with source account, destination account, amount, currency and date. Both accounts must be active, belong to the same organization, share the same currency and have an opening date no later than the transfer date.
 
-The transfer RPC locks both account rows in deterministic UUID order to prevent reciprocal-transfer deadlocks. The transfer decreases the source balance and increases the destination balance by the same amount. It has no effect on the organization's aggregate cash position.
+The transfer RPC locks both account rows in deterministic UUID order to prevent reciprocal-transfer deadlocks. The transfer decreases the source balance and increases the destination balance by the same amount. The RPC checks the source account's derived available balance while holding both account locks, so an internal transfer cannot create an overdraft. It has no effect on the organization's aggregate cash position.
 
 ## Balance calculation
 
