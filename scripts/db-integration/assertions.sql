@@ -1474,7 +1474,59 @@ select 1 / case when count(*) = 2
   then 1 else 0 end
 from public.contract_obligations where contract_id = :'contract_test_id';
 
-select public.change_contract_status(:'org_a', :'contract_test_id', 'active');
+-- A manager may request approval, but only a different owner/admin may decide it.
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'manager', 'active');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select public.request_contract_approval(:'org_a', :'contract_test_id', 'Please review the delivery schedule.') as approval_test_id \\gset
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Please review this agreement.') as rejected_approval_id \\gset
+
+do $test$
+begin
+  begin
+    perform public.change_contract_status(:'org_a', :'contract_test_id', 'active');
+    raise exception 'A manager bypassed the approval workflow';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.decide_contract_approval(:'org_a', :'approval_test_id', 'approved', null);
+    raise exception 'A manager unexpectedly decided an approval';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.decide_contract_approval(:'org_a', :'approval_test_id', 'approved', 'Approved after review.');
+select public.decide_contract_approval(:'org_a', :'rejected_approval_id', 'rejected', 'Commercial terms require revision.');
+
+select 1 / case when
+  (select status = 'active' from public.contracts where id = :'contract_test_id')
+  and (select status = 'approved' from public.contract_approvals where id = :'approval_test_id')
+  and (select status = 'draft' from public.contracts where id = :'contract_second_id')
+  and (select status = 'rejected' from public.contract_approvals where id = :'rejected_approval_id')
+then 1 else 0 end;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Resubmitted after revision.') as cancelled_approval_id \\gset
+select public.cancel_contract_approval_request(:'org_a', :'cancelled_approval_id');
+select 1 / case when
+  (select status = 'cancelled' from public.contract_approvals where id = :'cancelled_approval_id')
+then 1 else 0 end;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'active');
 select public.change_contract_obligation_status(
   :'org_a',
   (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
@@ -1509,7 +1561,7 @@ select 1 / case when count(*) = 1
 from public.contract_obligations
 where contract_id = :'contract_test_id' and title = 'Initial delivery';
 
-select 1 / case when count(*) = 7 then 1 else 0 end
+select 1 / case when count(*) = 9 then 1 else 0 end
 from public.contract_events where contract_id = :'contract_test_id';
 
 do $test$
