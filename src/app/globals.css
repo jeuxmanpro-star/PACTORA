@@ -965,3 +965,38 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   .expense-amounts { grid-template-columns:1fr; }
   .expense-amounts div { display:flex; justify-content:space-between; align-items:center; }
 }
+
+
+/* Expense detail */
+.expense-detail-back { margin:0 0 18px; color:var(--muted); font-size:11px; }
+.expense-detail-back a,.expense-open-detail { text-decoration:underline; text-underline-offset:3px; }
+.expense-detail-overview { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:25px 0 12px; }
+.expense-detail-overview>div { display:grid; align-content:start; gap:9px; min-width:0; padding:17px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+.expense-detail-overview small,.expense-detail-grid small,.expense-detail-notes small { color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.1em; }
+.expense-detail-overview>div>strong:not(.expense-status) { font-family:Manrope,sans-serif; font-size:clamp(15px,2vw,22px); letter-spacing:-.035em; overflow-wrap:anywhere; }
+.expense-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.expense-detail-grid>div { display:grid; gap:6px; align-content:start; }
+.expense-detail-grid strong { font-size:12px; font-weight:650; overflow-wrap:anywhere; }
+.expense-detail-grid span { color:var(--muted); font-size:11px; }
+.expense-detail-notes { margin-top:22px; padding-top:15px; border-top:1px solid var(--line); }
+.expense-detail-notes p { margin:8px 0 0; color:var(--muted); font-size:12px; line-height:1.7; white-space:pre-wrap; }
+.expense-tax-summary { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:20px; padding:15px 0 0; color:var(--muted); font-size:11px; }
+.expense-tax-summary span { display:flex; gap:9px; align-items:center; }
+.expense-tax-summary strong { color:var(--ink); }
+.expense-payment-entry { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding:15px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+.expense-payment-entry>div { display:grid; gap:5px; }
+.expense-payment-entry strong { font-family:Manrope,sans-serif; font-size:17px; }
+.expense-payment-entry span,.expense-payment-entry small { color:var(--muted); font-size:10px; }
+.expense-open-detail { display:inline-block; margin-top:14px; color:var(--muted); font-size:10px; font-weight:700; }
+.expense-card-head h3 a { text-decoration:none; }
+.expense-card-head h3 a:hover { text-decoration:underline; text-underline-offset:3px; }
+.expense-table tfoot th { padding-top:13px; border-top:1px solid var(--line); color:var(--ink); }
+@media(max-width:760px) {
+  .expense-detail-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:480px) {
+  .expense-detail-overview { grid-template-columns:1fr 1fr; }
+  .expense-detail-overview>div { padding:12px; }
+  .expense-detail-grid { grid-template-columns:1fr; }
+  .expense-tax-summary { justify-content:space-between; gap:10px; }
+}
