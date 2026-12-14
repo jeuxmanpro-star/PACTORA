@@ -58,13 +58,15 @@ set search_path = pg_catalog, public
 as $$
 begin
   if tg_op = 'UPDATE' then
-    if new.organization_id is distinct from old.organization_id
-       or new.name is distinct from old.name
-       or new.period_start is distinct from old.period_start
-       or new.period_end is distinct from old.period_end
-       or new.currency is distinct from old.currency
-       or new.created_by is distinct from old.created_by then
-      raise exception 'Budget identity and period are immutable after creation'
+    if old.status <> 'draft' and (
+      new.organization_id is distinct from old.organization_id
+      or new.name is distinct from old.name
+      or new.period_start is distinct from old.period_start
+      or new.period_end is distinct from old.period_end
+      or new.currency is distinct from old.currency
+      or new.created_by is distinct from old.created_by
+    ) then
+      raise exception 'An active budget identity and period are immutable'
         using errcode = '23514';
     end if;
     if new.status is distinct from old.status then
