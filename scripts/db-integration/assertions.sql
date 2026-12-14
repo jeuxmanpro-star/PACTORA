@@ -1611,6 +1611,138 @@ select 1 / case when
   and (select status = 'rejected' from public.contract_approvals where id = :'rejected_approval_id')
 then 1 else 0 end;
 
+-- Approval requests and decisions generate recipient-scoped in-app notifications.
+select 1 / case when
+  (select count(*) = 2 from public.user_notifications
+   where user_id = '10000000-0000-4000-8000-000000000001'
+     and notification_type = 'contract_approval')
+  and
+  (select count(*) = 2 from public.user_notifications
+   where user_id = '20000000-0000-4000-8000-000000000002'
+     and notification_type = 'contract_approval')
+then 1 else 0 end;
+
+-- Scheduled obligation reminders: upcoming, due-today and escalating overdue cases.
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'admin', 'active');
+reset role;
+update public.contract_obligations
+set due_date = current_date + 7
+where contract_id = :'contract_test_id' and title = 'Initial delivery';
+update public.contract_obligations
+set due_date = current_date - 7
+where contract_id = :'contract_test_id' and title = 'Service review';
+insert into public.contract_obligations(
+  organization_id,contract_id,title,obligation_type,due_date,responsible_user_id,created_by
+) values
+  (:'org_a', :'contract_test_id','Three-day reminder','milestone',current_date + 3,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+  (:'org_a', :'contract_test_id','Due today reminder','milestone',current_date,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+  (:'org_a', :'contract_test_id','One-day overdue reminder','milestone',current_date - 1,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+  (:'org_a', :'contract_test_id','Thirty-day escalation','milestone',current_date - 30,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_contract_obligation_reminders(current_date) as reminder_summary \gset
+reset role;
+select 1 / case when
+  (:'reminder_summary'::jsonb ->> 'notifications_created')::integer = 8
+  and (:'reminder_summary'::jsonb ->> 'obligations_processed')::integer = 6
+  and (select count(*) = 6 from public.user_notifications
+       where user_id = '10000000-0000-4000-8000-000000000001'
+         and notification_type in ('obligation_reminder','obligation_escalation'))
+  and (select count(*) = 2 from public.user_notifications
+       where user_id = '20000000-0000-4000-8000-000000000002'
+         and notification_type = 'obligation_escalation')
+then 1 else 0 end;
+
+-- A second run is idempotent; the same obligation/date/threshold never spams recipients.
+set role service_role;
+select public.process_contract_obligation_reminders(current_date) as repeated_reminder_summary \gset
+reset role;
+select 1 / case when
+  (:'repeated_reminder_summary'::jsonb ->> 'notifications_created')::integer = 0
+  and (select count(*) = 6 from public.user_notifications
+       where user_id = '10000000-0000-4000-8000-000000000001'
+         and notification_type in ('obligation_reminder','obligation_escalation'))
+then 1 else 0 end;
+
+-- The scheduled processor is not callable by a normal authenticated member.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.process_contract_obligation_reminders(current_date);
+    raise exception 'An authenticated user unexpectedly ran the reminder scheduler';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- RLS exposes only the current user's notifications; bulk acknowledgement is also scoped.
+select 1 / case when
+  (select count(*) = 0 from public.user_notifications
+   where user_id = '10000000-0000-4000-8000-000000000001')
+  and
+  (select count(*) = 2 from public.user_notifications
+   where notification_type = 'obligation_escalation')
+then 1 else 0 end;
+select public.mark_all_user_notifications_read(:'org_a');
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and organization_id = :'org_a' and read_at is null;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.mark_user_notification_read((
+  select id from public.user_notifications
+  where user_id = '10000000-0000-4000-8000-000000000001'
+    and notification_type = 'obligation_reminder'
+  order by created_at limit 1
+));
+do $test$
+begin
+  begin
+    perform public.mark_user_notification_read((
+      select id from public.user_notifications
+      where user_id = '20000000-0000-4000-8000-000000000002'
+        and notification_type = 'obligation_escalation'
+      limit 1
+    ));
+    raise exception 'A user acknowledged another member notification';
+  exception when no_data_found then null;
+  end;
+end;
+$test$;
+
+reset role;
+do $test$
+begin
+  begin
+    update public.user_notifications set title = 'Tampered notification'
+    where user_id = '10000000-0000-4000-8000-000000000001'
+    limit 1;
+    raise exception 'Notification content was unexpectedly mutable';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.user_notifications
+    where user_id = '10000000-0000-4000-8000-000000000001';
+    raise exception 'Notification history was unexpectedly deletable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'manager', 'active');
+
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
