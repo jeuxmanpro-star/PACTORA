@@ -69,7 +69,7 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
           </article>;
         })}</div>:<div className="workspace-empty"><h3>Aucune dépense enregistrée.</h3><p>Créez un brouillon, puis faites-le approuver par un responsable avant d&apos;enregistrer les décaissements.</p></div>}
       </section>
-      <p className="expense-footnote">Les brouillons ne constituent pas des engagements approuvés. Les paiements sont enregistrés dans un journal append-only et ne peuvent pas être supprimés depuis l'interface. Le suivi affiché porte sur les 100 dernières dépenses.</p>
+      <p className="expense-footnote">Les brouillons ne constituent pas des engagements approuvés. Les paiements sont enregistrés dans un journal append-only et ne peuvent pas être supprimés depuis l&apos;interface. Le suivi affiché porte sur les 100 dernières dépenses.</p>
       <div className="expense-back-link"><Link href={"/app/"+organizationId+"/budgets"}>Consulter les budgets ↗</Link></div>
     </main>
   </WorkspaceShell>;
