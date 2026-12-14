@@ -131,5 +131,6 @@ export async function recordExpensePaymentAction(_previous: ExpenseActionState, 
   }
   revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
   revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + parsed.data.expenseId);
-  return { success: "Décaissement enregistré dans le journal immuable." };
+  revalidatePath("/app/" + parsed.data.organizationId + "/cash");
+  return { success: "Décaissement enregistré et affecté au compte sélectionné." };
 }
