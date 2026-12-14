@@ -7,6 +7,7 @@ export function ContractCreateForm({ organizationId, currency, today }: { organi
   const [state, action, pending] = useActionState(createContractAction, {});
   return <form action={action} className="contract-form">
     <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="currency" value={currency}/>
     <div className="contract-form-grid">
       <label>Nom du contrat<input name="title" required minLength={2} maxLength={180} placeholder="Ex. Contrat de maintenance annuelle"/></label>
       <label>Contrepartie<input name="counterpartyName" required minLength={2} maxLength={180} placeholder="Entreprise ou personne concernée"/></label>
