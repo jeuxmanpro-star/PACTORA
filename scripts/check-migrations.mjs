@@ -99,6 +99,7 @@ if (!treasuryFile) {
     ["create or replace function public.record_expense_payment_with_account", "account-attributed supplier payment RPC"],
     ["create or replace view public.cash_account_balances", "derived account balance view"],
     ["create or replace view public.cash_account_movements", "unified read-only cash movement feed"],
+    ["'account_id', new.account_id", "cash account attribution in immutable audit events"],
     ["public.can_manage_org(a.organization_id)", "manager-only balance visibility"],
     ["cash transfers are immutable financial records", "immutable transfer enforcement"],
     ["cash movement date cannot precede the account opening balance date", "opening-date movement validation"],
