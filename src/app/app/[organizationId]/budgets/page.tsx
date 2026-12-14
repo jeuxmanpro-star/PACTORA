@@ -1,0 +1,92 @@
+import { notFound, redirect } from "next/navigation";
+import { WorkspaceShell } from "@/app/app/workspace-shell";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatMinorAmount } from "@/lib/money";
+import { BudgetForm } from "./budget-form";
+
+export const dynamic = "force-dynamic";
+
+type BudgetPerformance = {
+  budget_id: string;
+  budget_name: string;
+  period_start: string;
+  period_end: string;
+  currency: string;
+  budget_status: "draft" | "active";
+  category: string;
+  budgeted_minor: number;
+  committed_minor: number;
+  paid_cash_minor: number;
+  remaining_minor: number;
+};
+
+const categoryLabels: Record<string, string> = {
+  rent: "Loyer", utilities: "Eau et électricité", payroll: "Personnel",
+  transport: "Transport", supplies: "Fournitures", equipment: "Équipements",
+  marketing: "Marketing", telecom: "Télécommunications", taxes: "Impôts et taxes",
+  insurance: "Assurances", maintenance: "Maintenance",
+  professional_services: "Services professionnels", other: "Autres",
+};
+
+export default async function BudgetsPage({ params }: { params: Promise<{ organizationId: string }> }) {
+  const { organizationId } = await params;
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); }
+  catch { redirect("/auth/sign-in"); }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect("/auth/sign-in");
+
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("role,status").eq("organization_id", organizationId)
+    .eq("user_id", auth.user.id).maybeSingle();
+  if (membership?.status !== "active") notFound();
+  const canManage = ["owner", "admin", "manager"].includes(membership.role);
+
+  const { data: organization, error: organizationError } = await supabase.from("organizations")
+    .select("id,name,currency_code,timezone").eq("id", organizationId).maybeSingle();
+  if (organizationError || !organization) notFound();
+
+  const { data: performance, error: performanceError } = await supabase
+    .from("expense_budget_performance")
+    .select("budget_id,budget_name,period_start,period_end,currency,budget_status,category,budgeted_minor,committed_minor,paid_cash_minor,remaining_minor")
+    .eq("organization_id", organizationId)
+    .order("period_start", { ascending: false }) as { data: BudgetPerformance[] | null; error: { message: string } | null };
+
+  const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
+  const budgets = new Map<string, BudgetPerformance[]>();
+  for (const row of performance ?? []) budgets.set(row.budget_id, [...(budgets.get(row.budget_id) ?? []), row]);
+
+  return (
+    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="budgets" canViewAudit={["owner", "admin"].includes(membership.role)} canManageTeam={["owner", "admin"].includes(membership.role)}>
+      <main className="workspace-content budget-page">
+        <section className="workspace-intro">
+          <p className="eyebrow">PILOTAGE FINANCIER / BUDGETS</p>
+          <h1>Maîtrisez vos dépenses.</h1>
+          <p>Comparez les enveloppes prévues, les engagements approuvés et les paiements réellement effectués.</p>
+        </section>
+        {canManage && <section className="workspace-section">
+          <div className="workspace-section-heading"><div><p className="eyebrow">PLANIFICATION</p><h2>Créer un budget</h2></div><span>Devise de référence : {organization.currency_code}</span></div>
+          <div className="workspace-create"><BudgetForm organizationId={organizationId} currency={organization.currency_code} today={today} /></div>
+        </section>}
+        <section className="workspace-section">
+          <div className="workspace-section-heading"><div><p className="eyebrow">SUIVI DES ENVELOPPES</p><h2>Performance budgétaire</h2></div><span>{budgets.size} budget(s)</span></div>
+          {performanceError ? <p className="auth-error">Les données budgétaires ne sont pas disponibles. Vérifiez que la migration des budgets est appliquée.</p> : budgets.size ? (
+            <div className="budget-list">
+              {[...budgets.entries()].map(([id, rows]) => {
+                const first = rows[0];
+                return <article className="budget-card" key={id}>
+                  <div className="budget-card-heading"><div><small>{first.period_start} — {first.period_end}</small><h3>{first.budget_name}</h3></div><span className={first.budget_status === "active" ? "budget-state is-active" : "budget-state"}>{first.budget_status === "active" ? "Actif" : "Brouillon"}</span></div>
+                  <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé</th><th>Payé</th><th>Disponible</th></tr></thead><tbody>
+                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={row.remaining_minor < 0 ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
+                  </tbody></table></div>
+                </article>;
+              })}
+            </div>
+          ) : <div className="workspace-empty"><h3>Aucun budget enregistré.</h3><p>Créez une enveloppe par période et catégorie pour commencer à suivre les engagements et les sorties de trésorerie.</p></div>}
+        </section>
+        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé » correspond au montant total des dépenses approuvées sur leur date d’émission. « Payé » correspond aux paiements sortants enregistrés sur leur date effective. Les deux indicateurs sont séparés et ne sont pas additionnés.</p>
+      </main>
+    </WorkspaceShell>
+  );
+}
