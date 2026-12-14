@@ -127,7 +127,14 @@ export async function addContractEvidenceAction(_previous: ContractActionState, 
   if (!organizationId.success || !contractId.success || !obligationId.success || !type.success || !label.success) return { error: "Vérifiez le type et l'intitulé de la preuve." };
   if (type.data === "document_reference" && !documentId.success) return { error: "Sélectionnez un document privé existant." };
   if (type.data !== "document_reference" && !referenceInput.success) return { error: "Saisissez le contenu de la preuve." };
-  const reference = type.data === "document_reference" ? documentId.data : referenceInput.data;
+  let reference: string;
+  if (type.data === "document_reference") {
+    if (!documentId.success) return { error: "Sélectionnez un document privé existant." };
+    reference = documentId.data;
+  } else {
+    if (!referenceInput.success) return { error: "Saisissez le contenu de la preuve." };
+    reference = referenceInput.data;
+  }
   let context;
   try { context = await getContext(); } catch { return { error: "Service indisponible. Réessayez." }; }
   if (!context) return { error: "Session expirée. Reconnectez-vous." };

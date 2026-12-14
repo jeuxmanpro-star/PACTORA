@@ -34,16 +34,19 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   if(membership?.status!=="active"||!["owner","admin","manager"].includes(membership.role))notFound();
   const {data:organization,error:orgError}=await supabase.from("organizations").select("id,name,currency_code,timezone").eq("id",organizationId).maybeSingle();
   if(orgError||!organization)notFound();
-  const [{data:contracts,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:approvals,error:approvalsError},{data:documents,error:documentsError}]=await Promise.all([
+  const [{data:contracts,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:approvals,error:approvalsError},{data:documents,error:documentsError},{data:documentVersions,error:documentVersionsError}]=await Promise.all([
     supabase.from("contracts").select("id,contract_number,title,counterparty_name,owner_user_id,contract_type,status,currency,value_minor,start_date,end_date,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id").eq("organization_id",organizationId).order("due_date",{ascending:true}).limit(500) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}) as unknown as Promise<{data:ApprovalRow[]|null;error:{message:string}|null}>,
     supabase.from("documents").select("id,title").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("updated_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractDocumentRow[]|null;error:{message:string}|null}>,
+    supabase.from("document_versions").select("document_id").eq("organization_id",organizationId) as unknown as Promise<{data:{document_id:string}[]|null;error:{message:string}|null}>,
   ]);
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
-  const contractRows=contracts??[], obligationRows=obligations??[], evidenceRows=evidence??[], approvalRows=approvals??[], documentRows=documents??[];
+  const contractRows=contracts??[], obligationRows=obligations??[], evidenceRows=evidence??[], approvalRows=approvals??[];
+  const versionedDocumentIds=new Set((documentVersions??[]).map(item=>item.document_id));
+  const documentRows=(documents??[]).filter(item=>versionedDocumentIds.has(item.id));
   const obligationsByContract=new Map<string,ObligationRow[]>();
   for(const item of obligationRows)obligationsByContract.set(item.contract_id,[...(obligationsByContract.get(item.contract_id)??[]),item]);
   const evidenceByContract=new Map<string,EvidenceRow[]>();
@@ -62,7 +65,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   const approvalByContract=new Map<string,ApprovalRow>();
   for(const item of approvalRows){if(!approvalByContract.has(item.contract_id))approvalByContract.set(item.contract_id,item);}
   const canApprove=["owner","admin"].includes(membership.role);
-  const loadError=contractsError??obligationsError??evidenceError??approvalsError??documentsError;
+  const loadError=contractsError??obligationsError??evidenceError??approvalsError??documentsError??documentVersionsError;
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
     <main className="workspace-content contract-page">

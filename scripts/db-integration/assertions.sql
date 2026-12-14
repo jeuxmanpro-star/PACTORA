@@ -1963,7 +1963,9 @@ select 1 / case when count(*) = 1
 from public.contract_obligations
 where contract_id = :'contract_test_id' and title = 'Initial delivery';
 
-select 1 / case when count(*) = 8 then 1 else 0 end
+select 1 / case when count(*) = 9
+  and count(*) filter (where event_type = 'evidence.added') = 1
+  then 1 else 0 end
 from public.contract_events where contract_id = :'contract_test_id';
 
 do $test$

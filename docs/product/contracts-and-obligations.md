@@ -23,7 +23,7 @@ Managers can attach evidence metadata to a contract or one of its obligations:
 - an external HTTPS/HTTP reference;
 - a reference to an existing PACTORA document.
 
-Evidence metadata is not a file upload and does not make an external URL trustworthy. Actual files remain in the private document vault and must be referenced through an authorized document workflow. Contract events and the general audit log preserve creation, lifecycle, obligation and evidence actions.
+Evidence metadata is not a file upload and does not make an external URL trustworthy. A `document_reference` is now bound to an actual document in the same organization: the document must be active, not archived and have at least one registered version. The database stores its `document_id` under a composite tenant-bound foreign key, and the workspace only offers versioned documents from the private vault. Existing historical free-form references remain readable; they are not silently converted or treated as verified links. Contract events and the general audit log preserve creation, lifecycle, obligation and evidence actions.
 
 ## Authorization and integrity
 
@@ -62,4 +62,4 @@ This first delivery is in-app only. It does not send email, SMS or WhatsApp, and
 
 ## Deliberate exclusions / next work
 
-This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, document OCR, or external counterparty access. Next slices should add validated private-document linking, configurable renewal policies, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
+This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, document OCR, or external counterparty access. Next slices should add configurable renewal policies, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
