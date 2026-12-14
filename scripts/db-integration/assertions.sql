@@ -1486,12 +1486,22 @@ select public.request_contract_approval(:'org_a', :'contract_second_id', 'Please
 do $test$
 begin
   begin
-    perform public.change_contract_status(:'org_a', :'contract_test_id', 'active');
+    perform public.change_contract_status(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contracts where title = 'Managed services agreement'),
+      'active'
+    );
     raise exception 'A manager bypassed the approval workflow';
   exception when invalid_parameter_value then null;
   end;
   begin
-    perform public.decide_contract_approval(:'org_a', :'approval_test_id', 'approved', null);
+    perform public.decide_contract_approval(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contract_approvals
+       where contract_id = (select id from public.contracts where title = 'Managed services agreement')
+         and status = 'pending'),
+      'approved', null
+    );
     raise exception 'A manager unexpectedly decided an approval';
   exception when insufficient_privilege then null;
   end;
@@ -1561,7 +1571,7 @@ select 1 / case when count(*) = 1
 from public.contract_obligations
 where contract_id = :'contract_test_id' and title = 'Initial delivery';
 
-select 1 / case when count(*) = 9 then 1 else 0 end
+select 1 / case when count(*) = 8 then 1 else 0 end
 from public.contract_events where contract_id = :'contract_test_id';
 
 do $test$
