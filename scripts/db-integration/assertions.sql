@@ -2167,3 +2167,46 @@ begin
   end;
 end;
 $test$;
+
+
+-- Priority obligations are organization-wide and must not depend on the visible register page.
+select set_config('pactora.test.org_a', :'org_a', false);
+select 1 / case when (
+  select count(*) <= 8
+     and coalesce(bool_and(p.due_date <= p.as_of_date + 7), true)
+     and coalesce(bool_and(c.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress')), true)
+  from public.get_contract_priority_obligations(:'org_a') p
+  join public.contracts c on c.id = p.contract_id
+  join public.contract_obligations o on o.id = p.obligation_id and o.contract_id = p.contract_id
+) then 1 else 0 end;
+
+do $test$
+declare
+  expected_ids uuid[];
+  actual_ids uuid[];
+begin
+  select coalesce(array_agg(q.id order by q.id), array[]::uuid[]) into expected_ids
+  from (
+    select o.id
+    from public.contract_obligations o
+    join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id
+    join public.organizations g on g.id = o.organization_id
+    where o.organization_id = current_setting('pactora.test.org_a')::uuid
+      and c.status = 'active' and o.status in ('open','in_progress')
+      and o.due_date is not null
+      and o.due_date <= (now() at time zone g.timezone)::date + 7
+    order by o.due_date asc, o.created_at asc, o.id asc
+    limit 8
+  ) q;
+  select coalesce(array_agg(p.obligation_id order by p.obligation_id), array[]::uuid[]) into actual_ids
+  from public.get_contract_priority_obligations(current_setting('pactora.test.org_a')::uuid) p;
+  if expected_ids is distinct from actual_ids then
+    raise exception 'Contract priority RPC did not return the exact top-eight obligations';
+  end if;
+  begin
+    perform public.get_contract_priority_obligations(current_setting('pactora.test.org_b')::uuid);
+    raise exception 'A manager unexpectedly read another tenant priority queue';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
