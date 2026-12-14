@@ -9,6 +9,10 @@ describe("minor currency formatting", () => {
   it("formats EUR minor units as cents", () => {
     expect(formatMinorAmount(125099n, "EUR").replace(/\s/g, "")).toBe("1250,99EUR");
   });
+  it("formats negative balances without corrupting the fractional part", () => {
+    expect(formatMinorAmount(-150n, "EUR").replace(/\\s/g, "")).toBe("-1,50EUR");
+    expect(formatMinorAmount(-125000n, "XOF").replace(/\\s/g, "")).toBe("-125000XOF");
+  });
   it("preserves large integer precision", () => {
     expect(formatMinorAmount(9007199254740993n, "XOF").replace(/\s/g, "")).toContain("9007199254740993");
   });
