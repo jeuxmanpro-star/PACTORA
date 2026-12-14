@@ -1330,7 +1330,7 @@ begin
     raise exception 'A transfer exceeding the available source balance unexpectedly succeeded';
   exception when check_violation then
     get stacked diagnostics error_message = message_text;
-    if error_message not like 'Cash transfer exceeds the available source balance%' then
+    if error_message <> 'Transfer exceeds the available source balance on the transfer date' then
       raise;
     end if;
   end;
