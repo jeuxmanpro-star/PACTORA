@@ -91,9 +91,11 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;
     let settled = false;
+    let totalTimeout: ReturnType<typeof setTimeout> | undefined;
     const finishError = (error: Error) => {
       if (settled) return;
       settled = true;
+      if (totalTimeout) clearTimeout(totalTimeout);
       reject(error);
     };
     const request = transport.request({
@@ -118,6 +120,7 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
         response.resume();
         if (settled) return;
         settled = true;
+        if (totalTimeout) clearTimeout(totalTimeout);
         resolve({ status, location, contentType, body: Buffer.alloc(0) });
         return;
       }
@@ -148,11 +151,17 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
       response.on("end", () => {
         if (settled) return;
         settled = true;
+        if (totalTimeout) clearTimeout(totalTimeout);
         resolve({ status, location: null, contentType, body: Buffer.concat(chunks) });
       });
       response.on("error", finishError);
     });
-    request.setTimeout(REQUEST_TIMEOUT_MS, () => request.destroy(new LinkPreviewError("Le site distant a dépassé le délai autorisé.")));
+    // Enforce a wall-clock deadline, not only an inactivity timeout: a remote
+    // server must not keep this request alive indefinitely by trickling bytes.
+    totalTimeout = setTimeout(
+      () => request.destroy(new LinkPreviewError("Le site distant a dépassé le délai autorisé.")),
+      REQUEST_TIMEOUT_MS,
+    );
     request.on("error", finishError);
     request.end();
   });
