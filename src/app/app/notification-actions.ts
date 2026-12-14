@@ -36,6 +36,7 @@ export async function markNotificationReadAction(formData: FormData): Promise<vo
 
 export async function markAllNotificationsReadAction(formData: FormData): Promise<void> {
   const organizationId = organizationIdSchema.safeParse(formData.get("organizationId"));
+  if (!organizationId.success) return;
   let supabase;
   try {
     supabase = await createSupabaseServerClient();
@@ -46,10 +47,12 @@ export async function markAllNotificationsReadAction(formData: FormData): Promis
   if (!auth.user) return;
 
   const { error } = await supabase.rpc("mark_all_user_notifications_read", {
-    target_organization_id: organizationId.success ? organizationId.data : null,
+    target_organization_id: organizationId.data,
   });
   if (!error) {
     revalidatePath("/app");
-    if (organizationId.success) revalidatePath("/app/" + organizationId.data);
+    revalidatePath("/app/" + organizationId.data);
+    revalidatePath("/app/" + organizationId.data + "/notifications");
+    revalidatePath("/app/" + organizationId.data + "/contracts");
   }
 }
