@@ -1724,8 +1724,11 @@ do $test$
 begin
   begin
     update public.user_notifications set title = 'Tampered notification'
-    where user_id = '10000000-0000-4000-8000-000000000001'
-    limit 1;
+    where id = (
+      select id from public.user_notifications
+      where user_id = '10000000-0000-4000-8000-000000000001'
+      limit 1
+    );
     raise exception 'Notification content was unexpectedly mutable';
   exception when check_violation then null;
   end;
