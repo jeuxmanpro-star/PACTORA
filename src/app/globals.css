@@ -1080,3 +1080,25 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   .cash-movement-row { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
   .cash-movement-row b { grid-column: 2; justify-self: start; }
 }
+
+
+.cash-unattributed-list { display: grid; gap: 10px; }
+.cash-unattributed-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(230px,.75fr); gap: 18px; align-items: center; padding: 17px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.cash-unattributed-main { display: grid; gap: 7px; min-width: 0; }
+.cash-unattributed-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cash-unattributed-heading strong { font-size: 12px; }
+.cash-unattributed-heading span { font-size: 10px; font-weight: 700; }
+.cash-unattributed-main p { margin: 0; color: var(--muted); font-size: 10px; }
+.cash-unattributed-main>b { font-family: Manrope,sans-serif; font-size: 18px; font-variant-numeric: tabular-nums; }
+.cash-reconcile-form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end; }
+.cash-reconcile-form label { display: grid; gap: 6px; color: var(--muted); font-size: 10px; font-weight: 700; }
+.cash-reconcile-form select { width: 100%; min-height: 39px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: white; color: var(--ink); font: inherit; font-size: 11px; }
+.cash-reconcile-form .auth-error,.cash-reconcile-form .auth-success { grid-column: 1/-1; margin: 0; }
+.cash-reconcile-form button { min-height: 39px; white-space: nowrap; }
+@media(max-width:760px) {
+  .cash-unattributed-row { grid-template-columns: 1fr; }
+}
+@media(max-width:480px) {
+  .cash-reconcile-form { grid-template-columns: 1fr; }
+  .cash-reconcile-form button { justify-self: start; }
+}
