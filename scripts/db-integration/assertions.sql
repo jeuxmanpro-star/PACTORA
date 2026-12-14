@@ -1152,13 +1152,114 @@ select 1 / case when count(*) = 1
 from public.cash_account_movements
 where account_id = :'cash_account_mobile_id';
 
-select 1 / case when count(*) = 2 then 1 else 0 end
+select 1 / case when count(*) = 3 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_account.created'
-  and entity_id in (:'cash_account_main_id', :'cash_account_mobile_id');
+  and entity_id in (:'cash_account_main_id', :'cash_account_mobile_id', :'cash_account_historical_id');
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_transfer.recorded' and entity_id = :'treasury_transfer_id';
+
+-- Reconcile a legacy payment without mutating its immutable source row.
+select public.create_cash_account(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  'Historical reconciliation', 'bank', 'XOF', 0, current_date
+) as cash_account_historical_id \\gset
+
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
+  current_date, current_date + 14, null,
+  '[{"description":"Legacy receipt attribution test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
+) as historical_invoice_id \\gset
+update public.sales_documents set status = 'sent' where id = :'historical_invoice_id';
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, payment_date,
+  method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'historical_invoice_id', 600, 'XOF', current_date,
+  'bank_transfer', auth.uid()
+);
+
+select public.attribute_historical_cash_movement(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  'sales_payment',
+  (select id from public.sales_payments where sales_document_id = :'historical_invoice_id'),
+  :'cash_account_historical_id'
+) as historical_attribution_id \\gset
+
+select 1 / case when count(*) = 1 and min(balance_minor) = 600
+  and min(movement_total_minor) = 600
+  then 1 else 0 end
+from public.cash_account_balances
+where account_id = :'cash_account_historical_id';
+
+select 1 / case when count(*) = 1 and min(direction) = 'in'
+  and min(amount_minor) = 600
+  and min(source_type) = 'sales_payment'
+  then 1 else 0 end
+from public.cash_account_movements
+where account_id = :'cash_account_historical_id';
+
+-- The source payment remains unmodified; the attribution is a separate audit event.
+select 1 / case when count(*) = 1 and min(account_id) is null
+  then 1 else 0 end
+from public.sales_payments
+where sales_document_id = :'historical_invoice_id';
+select 1 / case when count(*) = 1
+  and min(metadata ->> 'source_type') = 'sales_payment'
+  and min(metadata ->> 'account_id') = :'cash_account_historical_id'
+  then 1 else 0 end
+from public.audit_logs
+where action = 'cash_movement.attributed'
+  and entity_id = :'historical_attribution_id';
+
+do $test$
+begin
+  begin
+    perform public.attribute_historical_cash_movement(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      'sales_payment',
+      (select id from public.sales_payments where sales_document_id = :'historical_invoice_id'),
+      :'cash_account_historical_id'
+    );
+    raise exception 'A historical movement was attributed twice';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+
+-- A source movement dated before the account's opening date cannot be assigned.
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
+  current_date - 1, current_date + 14, null,
+  '[{"description":"Pre-opening movement test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
+) as preopening_invoice_id \\gset
+update public.sales_documents set status = 'sent' where id = :'preopening_invoice_id';
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, payment_date,
+  method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'preopening_invoice_id', 100, 'XOF', current_date - 1,
+  'bank_transfer', auth.uid()
+);
+do $test$
+begin
+  begin
+    perform public.attribute_historical_cash_movement(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      'sales_payment',
+      (select id from public.sales_payments where sales_document_id = :'preopening_invoice_id'),
+      :'cash_account_historical_id'
+    );
+    raise exception 'A pre-opening movement was unexpectedly attributed';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
 
 select 1 / case when count(*) = 1
   and min(metadata ->> 'account_id') = :'cash_account_main_id'
