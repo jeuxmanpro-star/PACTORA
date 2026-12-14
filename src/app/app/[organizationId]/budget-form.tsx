@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import { activateExpenseBudgetAction, saveExpenseBudgetAction } from "./budget-actions";
 
@@ -31,7 +31,6 @@ export function BudgetForm({ organizationId, currency, today }: { organizationId
   const [saveState, saveAction, saving] = useActionState(saveExpenseBudgetAction, {});
   const [activateState, activateAction, activating] = useActionState(activateExpenseBudgetAction, {});
   const digits = currencyFractionDigits(currency);
-  const availableCategories = useMemo(() => categories.filter(([key]) => !lines.some((line, index) => line.category === key && index !== -1)), [lines]);
   useEffect(() => {
     if (saveState.budgetId) setSavedBudgetId(saveState.budgetId);
   }, [saveState.budgetId]);
