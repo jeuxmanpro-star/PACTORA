@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import { activateExpenseBudgetAction, saveExpenseBudgetAction } from "./budget-actions";
 
@@ -34,7 +34,7 @@ export function BudgetForm({ organizationId, currency, today }: { organizationId
     setLines((current) => current.map((line, lineIndex) => lineIndex === index ? { ...line, ...patch } : line));
   }
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     const amounts = lines.map((line) => toMinorUnits(line.amount, digits));
     if (lines.length < 1 || lines.some((line) => !line.category) || amounts.some((amount) => amount === null)) {
       event.preventDefault();
