@@ -117,7 +117,7 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
           <span className="link-preview-loading-sweep" aria-hidden="true" />
         </div>
         <div className="link-preview-loading-copy">
-          <span className="link-preview-loading-status">Préparation de l'aperçu</span>
+          <span className="link-preview-loading-status">Préparation de l&apos;aperçu</span>
           <i className="is-title" /><i /><i className="is-short" />
         </div>
       </section>
