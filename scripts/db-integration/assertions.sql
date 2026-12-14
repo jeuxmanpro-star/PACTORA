@@ -1160,6 +1160,26 @@ select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_transfer.recorded' and entity_id = :'treasury_transfer_id';
 
+select 1 / case when count(*) = 1
+  and min(metadata ->> 'account_id') = :'cash_account_main_id'
+  then 1 else 0 end
+from public.audit_logs
+where action = 'payment.recorded'
+  and entity_id = (select id from public.sales_payments where sales_document_id = :'treasury_invoice_id');
+
+select 1 / case when count(*) = 1
+  and min(metadata ->> 'account_id') = :'cash_account_main_id'
+  then 1 else 0 end
+from public.audit_logs
+where action = 'refund.recorded'
+  and entity_id = (select id from public.sales_refunds where sales_document_id = :'treasury_invoice_id');
+
+select 1 / case when count(*) = 1
+  and min(metadata ->> 'account_id') = :'cash_account_main_id'
+  then 1 else 0 end
+from public.audit_logs
+where action = 'expense.payment_recorded' and entity_id = :'treasury_expense_payment_id';
+
 -- Accounts and transfers are manager-only, immutable and cannot be deleted.
 reset role;
 do $test$
