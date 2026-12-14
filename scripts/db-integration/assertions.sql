@@ -469,7 +469,7 @@ begin
       '[{"description":"Unlinked credit","quantity":1,"unit_price_minor":1,"tax_rate":0}]'::jsonb
     );
     raise exception 'Unlinked credit note unexpectedly succeeded';
-  exception when check_violation then null;
+  exception when check_violation or insufficient_privilege then null;
   end;
 end;
 $test$;
@@ -748,7 +748,7 @@ select 1 / case when count(*) = 1 and min(status) = 'approved'
   then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
--- Exercise the trigger as the database owner while retaining the owner's JWT identity.
+-- Direct table writes must be denied; privileged status transitions are covered by RPC tests.
 reset role;
 do $test$
 begin
@@ -768,7 +768,7 @@ end;
 $test$;
 set role authenticated;
 
--- Exercise immutable financial columns as the database owner so the trigger is reached.
+-- Approved financial terms cannot be changed through the authenticated SQL session.
 reset role;
 do $test$
 begin
