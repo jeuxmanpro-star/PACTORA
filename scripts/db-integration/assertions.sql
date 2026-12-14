@@ -1652,7 +1652,7 @@ begin
       (select id from public.contracts where title = 'Managed services agreement'), 'active'
     );
     raise exception 'A completed contract was unexpectedly reopened';
-  exception when check_violation then null;
+  exception when invalid_parameter_value then null;
   end;
   begin
     update public.contract_events set details = '{}'::jsonb
