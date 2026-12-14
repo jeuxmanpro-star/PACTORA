@@ -368,7 +368,7 @@ const { data: expenseDraft, error: expenseReadError } = await owner
   .single();
 if (expenseReadError) throw new Error(`Expense draft read failed: ${expenseReadError.message}`);
 assert(expenseDraft.status === "draft" && Number(expenseDraft.total_minor) === 15000
-  && /^DEP-\\d{4}-\\d{5}$/.test(expenseDraft.expense_number),
+  && /^DEP-\d{4}-\d{5}$/.test(expenseDraft.expense_number),
   "Expense numbering or database-derived total is incorrect.");
 
 const { error: viewerApproveError } = await invitee.rpc("approve_expense", {
