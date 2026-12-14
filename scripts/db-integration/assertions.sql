@@ -1299,6 +1299,22 @@ select 1 / case when count(*) = 1
 from public.audit_logs
 where action = 'expense.payment_recorded' and entity_id = :'treasury_expense_payment_id';
 
+-- Internal transfers cannot create an overdraft on the source account.
+do $test$
+begin
+  begin
+    perform public.create_cash_transfer(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.cash_accounts where name = 'Main cash desk'),
+      (select id from public.cash_accounts where name = 'Mobile wallet'),
+      8001, 'XOF', current_date, 'OVERDRAFT-PROBE', null
+    );
+    raise exception 'A transfer exceeding the available source balance unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 -- Accounts and transfers are manager-only, immutable and cannot be deleted.
 reset role;
 do $test$
