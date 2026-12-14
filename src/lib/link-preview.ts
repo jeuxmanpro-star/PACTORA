@@ -91,7 +91,7 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;
     let settled = false;
-    let totalTimeout: ReturnType<typeof setTimeout> | undefined;
+    const totalTimeout: ReturnType<typeof setTimeout> | undefined = undefined;
     const finishError = (error: Error) => {
       if (settled) return;
       settled = true;
