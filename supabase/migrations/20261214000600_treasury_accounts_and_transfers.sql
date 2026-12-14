@@ -459,3 +459,77 @@ group by a.organization_id, a.id, a.name, a.account_type, a.currency,
          a.status, a.opening_balance_minor;
 
 grant select on public.cash_account_balances to authenticated;
+
+
+-- Account-aware expense payment RPC. The original RPC remains available for legacy,
+-- unattributed movements; new workspace flows should call this explicit variant.
+create or replace function public.record_expense_payment_with_account(
+  target_organization_id uuid,
+  target_expense_id uuid,
+  target_amount_minor bigint,
+  target_payment_date date,
+  target_method text,
+  target_account_id uuid,
+  target_reference text default null,
+  target_notes text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  expense_row public.expenses%rowtype;
+  paid_total numeric;
+  payment_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+  if not public.can_manage_org(target_organization_id) then
+    raise exception 'A manager role is required to record outgoing payments' using errcode = '42501';
+  end if;
+  if target_amount_minor is null or target_amount_minor <= 0
+     or target_amount_minor > 9007199254740991
+     or target_payment_date is null
+     or target_method not in ('cash', 'bank_transfer', 'mobile_money', 'card', 'cheque', 'other')
+     or target_account_id is null
+     or (target_reference is not null and char_length(target_reference) > 160)
+     or (target_notes is not null and char_length(target_notes) > 2000) then
+    raise exception 'Invalid expense payment details or missing cash account' using errcode = '22023';
+  end if;
+
+  select * into expense_row
+  from public.expenses
+  where id = target_expense_id and organization_id = target_organization_id
+  for update;
+  if not found then
+    raise exception 'Expense not found' using errcode = 'P0002';
+  end if;
+  if expense_row.status not in ('approved', 'partially_paid') then
+    raise exception 'Only approved expenses with an outstanding balance can be paid' using errcode = '23514';
+  end if;
+
+  select coalesce(sum(p.amount_minor), 0) into paid_total
+  from public.expense_payments p where p.expense_id = target_expense_id;
+  if paid_total + target_amount_minor > expense_row.total_minor then
+    raise exception 'Payment exceeds the outstanding expense balance' using errcode = '23514';
+  end if;
+
+  insert into public.expense_payments (
+    organization_id, expense_id, amount_minor, currency, payment_date,
+    method, reference, notes, recorded_by, account_id
+  ) values (
+    target_organization_id, target_expense_id, target_amount_minor, expense_row.currency,
+    target_payment_date, target_method, target_reference, target_notes, auth.uid(), target_account_id
+  ) returning id into payment_id;
+
+  update public.expenses
+  set status = case when paid_total + target_amount_minor = expense_row.total_minor
+                    then 'paid' else 'partially_paid' end
+  where id = target_expense_id;
+  return payment_id;
+end;
+$$;
+revoke all on function public.record_expense_payment_with_account(uuid, uuid, bigint, date, text, uuid, text, text) from public;
+grant execute on function public.record_expense_payment_with_account(uuid, uuid, bigint, date, text, uuid, text, text) to authenticated;
