@@ -1630,7 +1630,13 @@ $test$;
 select public.cancel_contract_approval_request(:'org_a', :'self_approval_id');
 
 -- A manager may request approval, but only a different owner/admin may decide it.
-select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'manager', 'active');
+-- Restore the fixture role directly: governance-role changes are deliberately
+-- excluded from the ordinary membership-management RPC.
+reset role;
+update public.organization_memberships
+set role = 'manager'
+where organization_id = :'org_a'
+  and user_id = '20000000-0000-4000-8000-000000000002';
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
