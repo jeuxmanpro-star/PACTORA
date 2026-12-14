@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:db": "bash scripts/test-database.sh",
-    "test:supabase:local": "bash scripts/test-supabase-local.sh"
+    "test:supabase:local": "bash scripts/test-supabase-local.sh",
+    "supabase:preflight": "node scripts/check-supabase-env.mjs"
   },
   "dependencies": {
     "next": "^15.5.7",
