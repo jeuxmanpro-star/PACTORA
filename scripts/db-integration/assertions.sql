@@ -1636,8 +1636,12 @@ select 1 / case when
 then 1 else 0 end;
 
 -- Scheduled obligation reminders: upcoming, due-today and escalating overdue cases.
-select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'admin', 'active');
+-- Test fixture only: exercise escalation delivery to an administrator role.
 reset role;
+update public.organization_memberships
+set role = 'admin'
+where organization_id = :'org_a'
+  and user_id = '20000000-0000-4000-8000-000000000002';
 update public.contract_obligations
 set due_date = current_date + 7
 where contract_id = :'contract_test_id' and title = 'Initial delivery';
@@ -1757,7 +1761,11 @@ $test$;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'manager', 'active');
+reset role;
+update public.organization_memberships
+set role = 'manager'
+where organization_id = :'org_a'
+  and user_id = '20000000-0000-4000-8000-000000000002';
 
 reset role;
 set role authenticated;
