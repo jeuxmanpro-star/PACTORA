@@ -86,7 +86,13 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
   if (requestState.status === "error") {
     return (
       <div className="link-preview-error">
-        <div>
+        <div className="link-preview-error-banner" role="img" aria-label="Bannière officielle PACTORA">
+          <span className="link-preview-glass-status">
+            <span className="link-preview-status-dot" aria-hidden="true" />
+            <span>Prévisualisation momentanément indisponible</span>
+          </span>
+        </div>
+        <div className="link-preview-error-copy">
           <strong>Aperçu indisponible</strong>
           <span>Le lien reste accessible. Vous pouvez réessayer dans un instant.</span>
           <a href={safeRequestedUrl} target="_blank" rel="noopener noreferrer">
