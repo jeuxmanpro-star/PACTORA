@@ -45,6 +45,7 @@ export default async function OrganizationSettingsPage({
       active="settings"
       canManageTeam
       canViewAudit
+      canManageFinance
     >
       <main className="workspace-content organization-settings-page">
         <section className="workspace-intro">

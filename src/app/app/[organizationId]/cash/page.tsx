@@ -111,7 +111,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
     }
   }
 
-  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canViewAudit={["owner", "admin"].includes(membership.role)} canManageTeam={["owner", "admin"].includes(membership.role)}>
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canViewAudit={["owner", "admin"].includes(membership.role)} canManageTeam={["owner", "admin"].includes(membership.role)} canManageFinance>
     <main className="workspace-content cash-page">
       <section className="workspace-intro">
         <p className="eyebrow">PILOTAGE FINANCIER / TRÉSORERIE</p>

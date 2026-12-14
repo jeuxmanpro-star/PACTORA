@@ -43,7 +43,7 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
   for(const payment of payments??[])paymentsByExpense.set(payment.expense_id,[...(paymentsByExpense.get(payment.expense_id)??[]),payment]);
   const summaries=summarizeExpenseRegisterByCurrency(expenses??[],payments??[]);
 
-  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="expenses" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)}>
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="expenses" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
     <main className="workspace-content expense-page">
       <section className="workspace-intro"><p className="eyebrow">PILOTAGE FINANCIER / DÉCAISSEMENTS</p><h1>Registre des dépenses.</h1><p>Centralisez les charges, contrôlez les approbations et suivez les sorties de trésorerie.</p></section>
       <section className="expense-currency-summaries" aria-label="Synthèse des dépenses par devise">

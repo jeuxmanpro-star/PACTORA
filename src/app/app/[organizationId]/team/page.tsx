@@ -60,6 +60,7 @@ export default async function OrganizationTeamPage({
       active="team"
       canManageTeam
       canViewAudit
+      canManageFinance
     >
       <main className="workspace-content team-page">
         <section className="workspace-intro">

@@ -29,39 +29,39 @@ export function ContractCreateForm({ organizationId, currency, today }: { organi
 }
 
 const contractStatuses: Record<string, { label: string; next: string[] }> = {
-  draft: { label: "Brouillon", next: ["active","archived"] },
-  active: { label: "Actif", next: ["completed","terminated","archived"] },
-  completed: { label: "Terminé", next: [] },
-  terminated: { label: "Résilié", next: [] },
-  archived: { label: "Archivé", next: [] },
+  draft: { label: "Brouillon", next: ["active","archived"] }, active: { label: "Actif", next: ["completed","terminated","archived"] },
+  completed: { label: "Terminé", next: [] }, terminated: { label: "Résilié", next: [] }, archived: { label: "Archivé", next: [] },
 };
 export function ContractStatusForm({ organizationId, contractId, status }: { organizationId: string; contractId: string; status: string }) {
   const next = contractStatuses[status]?.next ?? [];
+  const [state, action, pending] = useActionState(changeContractStatusAction, {});
   if (!next.length) return null;
-  return <form action={changeContractStatusAction} className="contract-inline-form">
+  return <form action={action} className="contract-inline-form">
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="contractId" value={contractId}/>
     <select name="status" aria-label="Nouvel état du contrat">{next.map(value=><option key={value} value={value}>{contractStatuses[value]?.label ?? value}</option>)}</select>
-    <button type="submit">Mettre à jour</button>
+    <button type="submit" disabled={pending}>{pending ? "Mise à jour…" : "Mettre à jour"}</button>
+    {state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}
   </form>;
 }
-
 export function ObligationStatusForm({ organizationId, obligationId, status }: { organizationId: string; obligationId: string; status: string }) {
+  const [state, action, pending] = useActionState(changeContractObligationStatusAction, {});
   if (["fulfilled","waived","cancelled"].includes(status)) return null;
-  return <form action={changeContractObligationStatusAction} className="contract-inline-form">
+  return <form action={action} className="contract-inline-form">
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="obligationId" value={obligationId}/>
-    <select name="status" defaultValue={status} aria-label="État de l'obligation">
-      <option value="open">À faire</option><option value="in_progress">En cours</option><option value="fulfilled">Réalisée</option><option value="waived">Levée</option><option value="cancelled">Annulée</option>
-    </select><button type="submit">Appliquer</button>
+    <select name="status" defaultValue={status} aria-label="État de l'obligation"><option value="open">À faire</option><option value="in_progress">En cours</option><option value="fulfilled">Réalisée</option><option value="waived">Levée</option><option value="cancelled">Annulée</option></select>
+    <button type="submit" disabled={pending}>{pending ? "Application…" : "Appliquer"}</button>
+    {state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}
   </form>;
 }
-
 export function ContractEvidenceForm({ organizationId, contractId, obligations }: { organizationId: string; contractId: string; obligations: {id:string;title:string}[] }) {
-  return <form action={addContractEvidenceAction} className="contract-evidence-form">
+  const [state, action, pending] = useActionState(addContractEvidenceAction, {});
+  return <form action={action} className="contract-evidence-form">
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="contractId" value={contractId}/>
     <label>Type<select name="evidenceType" defaultValue="note"><option value="note">Note</option><option value="url">Lien externe</option><option value="document_reference">Référence documentaire</option></select></label>
     <label>Obligation liée<select name="obligationId" defaultValue=""><option value="">Contrat entier</option>{obligations.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
     <label>Intitulé<input name="label" required minLength={2} maxLength={180} placeholder="Ex. Rapport de livraison"/></label>
     <label>Référence<textarea name="reference" required maxLength={2048} rows={2} placeholder="Note, URL HTTPS ou identifiant du document privé"/></label>
-    <button type="submit">Ajouter la preuve</button>
+    {state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}
+    <button type="submit" disabled={pending}>{pending ? "Ajout…" : "Ajouter la preuve"}</button>
   </form>;
 }

@@ -11,6 +11,7 @@ type WorkspaceShellProps = {
   active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
+  canManageFinance?: boolean;
 };
 
 function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" }) {
@@ -24,7 +25,7 @@ function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | 
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" /><path d="M3.5 3.8v4.7h4.7M12 7v5l3.2 2" /></svg>;
 }
 
-export function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false, canManageTeam = false }: WorkspaceShellProps) {
+export function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false, canManageTeam = false, canManageFinance = false }: WorkspaceShellProps) {
   const base = organizationId ? `/app/${organizationId}` : "/app";
   const navigation = [
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
@@ -32,8 +33,10 @@ export function WorkspaceShell({ children, organizationId, organizationName, act
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
-      { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
-      { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
+      ...(canManageFinance ? [
+        { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
+        { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
+      ] : []),
       { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
       ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
       ...(canManageTeam ? [

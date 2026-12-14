@@ -58,7 +58,7 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
   for (const row of performance ?? []) budgets.set(row.budget_id, [...(budgets.get(row.budget_id) ?? []), row]);
 
   return (
-    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="budgets" canViewAudit={["owner", "admin"].includes(membership.role)} canManageTeam={["owner", "admin"].includes(membership.role)}>
+    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="budgets" canViewAudit={["owner", "admin"].includes(membership.role)} canManageTeam={["owner", "admin"].includes(membership.role)} canManageFinance={canManage}>
       <main className="workspace-content budget-page">
         <section className="workspace-intro">
           <p className="eyebrow">PILOTAGE FINANCIER / BUDGETS</p>

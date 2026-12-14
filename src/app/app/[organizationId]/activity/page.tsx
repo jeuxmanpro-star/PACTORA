@@ -79,7 +79,7 @@ export default async function AuditActivityPage({ params, searchParams }: AuditP
   );
 
   return (
-    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="activity" canViewAudit canManageTeam>
+    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="activity" canViewAudit canManageTeam canManageFinance>
       <main className="workspace-content audit-page">
         <section className="workspace-intro audit-intro">
           <p className="eyebrow">{organization.name} / GOUVERNANCE</p>

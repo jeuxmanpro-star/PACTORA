@@ -75,7 +75,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
                 {!items.length?<p className="contract-muted">Aucune obligation enregistrée.</p>:items.map(item=><div className="contract-obligation" key={item.id}><div><strong>{item.title}</strong><span>{obligationType[item.obligation_type]??item.obligation_type} · {obligationStatus[item.status]??item.status}{item.due_date?" · Échéance "+item.due_date:""}</span></div><ObligationStatusForm organizationId={organizationId} obligationId={item.id} status={item.status}/></div>)}
               </div>
               <div className="contract-evidence"><div className="contract-subheading"><strong>Éléments de preuve</strong><span>{proofs.length}</span></div>
-                {proofs.map(proof=><div className="contract-proof" key={proof.id}><strong>{proof.label}</strong><span>{proof.evidence_type==="url"?proof.reference:proof.reference}</span></div>)}
+                {proofs.map(proof=><div className="contract-proof" key={proof.id}><strong>{proof.label}</strong>{proof.evidence_type==="url"?<a href={proof.reference} target="_blank" rel="noopener noreferrer">{proof.reference} ↗</a>:<span>{proof.reference}</span>}</div>)}
                 <ContractEvidenceForm organizationId={organizationId} contractId={contract.id} obligations={items.map(item=>({id:item.id,title:item.title}))}/>
               </div>
             </article>;
