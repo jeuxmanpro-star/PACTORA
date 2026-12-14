@@ -160,7 +160,7 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/contract-remind
 
 const platformBillingFile = files.find((file) => file.startsWith("20261214150000_platform_billing_core"));
 if (!platformBillingFile) {
-  errors.push("Missing platform billing core migration (20261214001700).");
+  errors.push("Missing platform billing core migration (20261214150000).");
 } else {
   const source = readFileSync(join(directory, platformBillingFile), "utf8").toLowerCase();
   const contracts = [
@@ -230,14 +230,75 @@ for (const [contract, label] of [
 ]) {
   if (!platformBillingTestSource.includes(contract)) errors.push(`Platform billing integration suite: missing ${label}.`);
 }
+const platformEntitlementsFile = files.find((file) => file.startsWith("20261214150100_platform_entitlements_usage"));
+if (!platformEntitlementsFile) {
+  errors.push("Missing platform entitlements and usage migration (20261214150100).");
+} else {
+  const source = readFileSync(join(directory, platformEntitlementsFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.platform_entitlement_definitions", "typed entitlement definitions"],
+    ["create table public.platform_plan_entitlements", "plan-level entitlement configuration"],
+    ["create table public.platform_subscription_entitlements", "immutable subscription-period entitlement snapshots"],
+    ["create table public.platform_entitlement_usage_counters", "atomic quota counters"],
+    ["create table public.platform_entitlement_usage_events", "idempotent usage event ledger"],
+    ["create trigger platform_plan_entitlements_value_guard", "typed plan entitlement value validation"],
+    ["create trigger platform_subscriptions_entitlements_grant", "automatic entitlement snapshot grants"],
+    ["create or replace function public.get_effective_platform_entitlements", "membership-scoped entitlement read API"],
+    ["create or replace function public.consume_platform_entitlement", "server-only entitlement consumption API"],
+    ["for update of s", "subscription row lock during quota consumption"],
+    ["unique (billing_account_id, idempotency_key)", "usage event idempotency"],
+    ["revoke update, delete on public.platform_subscription_entitlements", "immutable granted entitlement snapshots"],
+    ["public.platform_entitlement_usage_events from service_role", "append-only usage event ledger"],
+    ["grant execute on function public.consume_platform_entitlement", "server-only usage consumption permission"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(`${platformEntitlementsFile}: missing entitlement security contract: ${label}.`);
+  }
+}
+
+const platformEntitlementsTest = join(process.cwd(), "scripts", "db-integration", "platform-entitlements.sql");
+const platformEntitlementsTestSource = readFileSync(platformEntitlementsTest, "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["outsider unexpectedly read organization entitlements", "cross-organization entitlement read denial"],
+  ["authenticated client unexpectedly consumed platform entitlement", "client cannot call server-only usage meter"],
+  ["authenticated client unexpectedly read raw usage events", "raw usage ledger privacy"],
+  ["finite entitlement quota was unexpectedly exceeded", "finite quota enforcement"],
+  ["idempotency key was unexpectedly reused with a different quantity", "idempotency payload consistency"],
+  ["boolean entitlement unexpectedly accepted metered usage", "boolean entitlement type enforcement"],
+  ["viewer unexpectedly consumed platform entitlement", "viewer usage denial"],
+  ["platform entitlement usage history unexpectedly updated", "append-only usage history"],
+  ["platform entitlement usage history unexpectedly deleted", "usage history delete denial"],
+  ["granted subscription entitlement snapshot unexpectedly updated", "immutable entitlement snapshot"],
+  ["entitlement-documents-use-001", "usage idempotency regression"],
+]) {
+  if (!platformEntitlementsTestSource.includes(contract)) errors.push(`Platform entitlement integration suite: missing ${label}.`);
+}
+const platformEntitlementsClient = readFileSync(
+  join(process.cwd(), "src", "lib", "billing", "entitlements.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ['import "server-only"', "server-only entitlement client boundary"],
+  ["supabase.auth.getUser()", "server-verified actor identity"],
+  ["createSupabaseAdminClient()", "server-side service-role client"],
+  ["target_actor_user_id: user.id", "no caller-supplied actor identity"],
+]) {
+  if (!platformEntitlementsClient.includes(contract)) {
+    errors.push(`Platform entitlement server client: missing ${label}.`);
+  }
+}
+
 const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
 if (!databaseRunner.includes("scripts/db-integration/platform-billing.sql")) {
   errors.push("Database integration runner does not execute the platform billing suite.");
+}
+if (!databaseRunner.includes("scripts/db-integration/platform-entitlements.sql")) {
+  errors.push("Database integration runner does not execute the platform entitlements suite.");
 }
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
