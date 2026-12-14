@@ -8,7 +8,7 @@ The contracts domain records operational agreements and makes their commitments 
 
 Each contract belongs to one organization and receives a transactionally allocated number in the form `CTR-YYYY-00001`. It records a title, counterparty name, type, status, currency, optional value, dates, internal owner and notes. Contract numbers are allocated per organization and year with an atomic counter.
 
-The initial supported contract types are services, sales, purchases, employment, partnerships, leases and other agreements. Lifecycle states are draft, active, completed, terminated and archived. Draft contracts can be activated or archived; active contracts can be completed, terminated or archived. A contract cannot be marked completed while any obligation remains open or in progress; each must first be fulfilled, waived or cancelled. Terminal states cannot be reopened by the status RPC.
+The initial supported contract types are services, sales, purchases, employment, partnerships, leases and other agreements. Lifecycle states are draft, active, completed, terminated and archived. Draft contracts can be archived or submitted for internal approval. Only a different organization owner or administrator may approve a request, which activates the contract; rejection leaves it in draft. Active contracts can be completed, terminated or archived. A contract cannot be marked completed while any obligation remains open or in progress; each must first be fulfilled, waived or cancelled. Terminal states cannot be reopened by the status RPC.
 
 ## Obligations
 
@@ -37,7 +37,7 @@ Evidence metadata is not a file upload and does not make an external URL trustwo
 
 ## Initial workspace interface
 
-The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, lifecycle transitions, obligation status updates, evidence metadata entry, and overdue/open-obligation indicators. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
+The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, a four-eyes approval request and decision surface, lifecycle transitions, obligation status updates, evidence metadata entry, and overdue/open-obligation indicators. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
 
 ## Internal approval workflow
 
