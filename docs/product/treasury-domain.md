@@ -56,10 +56,10 @@ All calculations use exact integer/numeric arithmetic. Currency is never mixed. 
 
 The treasury migrations add account creation, archiving, immutable internal transfers, optional account attribution on the three existing financial ledgers, an account-aware expense-payment RPC, immutable historical movement attribution and manager-only derived balance/activity views.
 
+The current workspace interface now supports account creation and archival, opening-balance capture, account balance and activity views, historical movement attribution, and internal transfer entry. These workflows are server-authorized and backed by immutable database records. Browser-level end-to-end validation and responsive-device QA remain outstanding.
+
 This is the treasury foundation, not yet a full bank reconciliation product. The following remain separate work:
-- user interface for account management, attribution and transfer entry;
 - bank statement import and transaction matching against the reconciled source movements;
-- bank statement import and transaction matching;
 - reconciliation sessions, statement balances and controlled adjustments;
 - cash-flow forecasting, which must distinguish forecasts from posted movements;
 - provider synchronization for banks and Mobile Money;
