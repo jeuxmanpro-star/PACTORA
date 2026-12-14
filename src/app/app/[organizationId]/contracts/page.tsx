@@ -51,7 +51,7 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
     supabase.rpc("get_contract_priority_obligations",{target_organization_id:organizationId}) as unknown as Promise<{data:PriorityObligationRow[]|null;error:{message:string}|null}>,
   ]);
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-  const today=[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
+  const today=summaryData?.[0]?.as_of_date??[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
   const contractsCount=contractsResultCount??0;
   const contractRows=contracts??[], obligationRows=obligations??[], evidenceRows=evidence??[], approvalRows=approvals??[];
   const versionedDocumentIds=new Set((documentVersions??[]).map(item=>item.document_id));
