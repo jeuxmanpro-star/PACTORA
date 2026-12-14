@@ -86,7 +86,7 @@ export function ExpensePaymentForm({organizationId,expenseId,currency,today,acco
     <label>Mode<select name="method" defaultValue="bank_transfer">{methods.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>\n    <label>Compte débité<select name="accountId" required defaultValue=""><option value="" disabled>Choisir le compte de sortie</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
     <label>Référence<input name="reference" maxLength={160} placeholder="N° de transaction"/></label>
     <label className="expense-notes">Note<textarea name="notes" rows={2} maxLength={2000}/></label>
-    {state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
+    {accounts.length===0&&<p className="auth-error" role="alert">Créez d’abord un compte de trésorerie pour affecter ce décaissement.</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
     <button className="expense-submit" disabled={pending||minor===null||minor<=0||accounts.length===0}>{pending?"Enregistrement…":"Enregistrer le décaissement"}</button>
   </form>;
 }
