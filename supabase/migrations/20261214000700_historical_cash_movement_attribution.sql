@@ -345,3 +345,95 @@ where p.account_id is null
   and public.can_manage_org(p.organization_id);
 
 grant select on public.cash_unattributed_movements to authenticated;
+
+
+-- Internal transfers are limited to the source account's currently derived balance.
+-- The account rows are already locked in deterministic order by the transfer RPC;
+-- movement-insert guards take a share lock on the same account, so this check is
+-- serialized against concurrent receipts, refunds and expense payments.
+create or replace function public.create_cash_transfer(
+  target_organization_id uuid,
+  target_source_account_id uuid,
+  target_destination_account_id uuid,
+  target_amount_minor bigint,
+  target_currency varchar,
+  target_transfer_date date,
+  target_reference text default null,
+  target_notes text default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  source_row public.cash_accounts%rowtype;
+  destination_row public.cash_accounts%rowtype;
+  source_balance numeric;
+  transfer_id uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+  if not public.can_manage_org(target_organization_id) then
+    raise exception 'A manager role is required to transfer cash' using errcode = '42501';
+  end if;
+  if target_source_account_id is null or target_destination_account_id is null
+     or target_source_account_id = target_destination_account_id
+     or target_amount_minor is null or target_amount_minor <= 0
+     or target_amount_minor > 9007199254740991
+     or target_currency is null or upper(target_currency) !~ '^[A-Z]{3}$'
+     or target_transfer_date is null
+     or (target_reference is not null and char_length(target_reference) > 160)
+     or (target_notes is not null and char_length(target_notes) > 2000) then
+    raise exception 'Invalid cash transfer details' using errcode = '22023';
+  end if;
+
+  perform a.id
+  from public.cash_accounts a
+  where a.organization_id = target_organization_id
+    and a.id in (target_source_account_id, target_destination_account_id)
+  order by a.id
+  for update;
+
+  select * into source_row from public.cash_accounts
+  where id = target_source_account_id and organization_id = target_organization_id
+    and currency = upper(target_currency);
+  select * into destination_row from public.cash_accounts
+  where id = target_destination_account_id and organization_id = target_organization_id
+    and currency = upper(target_currency);
+
+  if source_row.id is null or destination_row.id is null
+     or source_row.status <> 'active' or destination_row.status <> 'active' then
+    raise exception 'Both transfer accounts must be active and share organization and currency'
+      using errcode = '23514';
+  end if;
+  if target_transfer_date < source_row.opening_balance_date
+     or target_transfer_date < destination_row.opening_balance_date then
+    raise exception 'Transfer date cannot precede either account opening date'
+      using errcode = '23514';
+  end if;
+
+  select b.balance_minor into source_balance
+  from public.cash_account_balances b
+  where b.account_id = target_source_account_id
+    and b.organization_id = target_organization_id;
+  if source_balance is null or source_balance < target_amount_minor then
+    raise exception 'Transfer exceeds the source account available balance'
+      using errcode = '23514';
+  end if;
+
+  insert into public.cash_transfers (
+    organization_id, source_account_id, destination_account_id,
+    amount_minor, currency, transfer_date, reference, notes, recorded_by
+  ) values (
+    target_organization_id, target_source_account_id, target_destination_account_id,
+    target_amount_minor, upper(target_currency), target_transfer_date,
+    target_reference, target_notes, auth.uid()
+  ) returning id into transfer_id;
+
+  return transfer_id;
+end;
+$$;
+revoke all on function public.create_cash_transfer(uuid, uuid, uuid, bigint, varchar, date, text, text) from public;
+grant execute on function public.create_cash_transfer(uuid, uuid, uuid, bigint, varchar, date, text, text) to authenticated;
