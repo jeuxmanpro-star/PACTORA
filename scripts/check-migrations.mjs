@@ -259,6 +259,12 @@ if (!platformEntitlementsFile) {
 const platformEntitlementsTest = join(process.cwd(), "scripts", "db-integration", "platform-entitlements.sql");
 const platformEntitlementsTestSource = readFileSync(platformEntitlementsTest, "utf8").toLowerCase();
 for (const [contract, label] of [
+  ["retired catalog entries remain visible", "historical subscription price visibility after catalog retirement"],
+  ["viewer unexpectedly read administrator-only subscription price history", "historical price isolation from viewers"],
+]) {
+  if (!platformEntitlementsTestSource.includes(contract)) errors.push(`Platform entitlement integration suite: missing ${label}.`);
+}
+for (const [contract, label] of [
   ["outsider unexpectedly read organization entitlements", "cross-organization entitlement read denial"],
   ["authenticated client unexpectedly consumed platform entitlement", "client cannot call server-only usage meter"],
   ["authenticated client unexpectedly read raw usage events", "raw usage ledger privacy"],
@@ -285,6 +291,24 @@ for (const [contract, label] of [
 ]) {
   if (!platformEntitlementsClient.includes(contract)) {
     errors.push(`Platform entitlement server client: missing ${label}.`);
+  }
+}
+
+const platformBillingHistoryFile = files.find((file) => file.startsWith("20261214150200_platform_billing_history_access"));
+if (!platformBillingHistoryFile) {
+  errors.push("Missing subscription price history access migration (20261214150200).");
+} else {
+  const source = readFileSync(join(directory, platformBillingHistoryFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create policy platform_billing_prices_select_subscribed_history", "administrator access to subscribed historical prices"],
+    ["create policy platform_billing_plans_select_subscribed_history", "administrator access to subscribed historical plans"],
+    ["security definer", "RLS-safe historical access helper functions"],
+    ["set search_path = pg_catalog, public", "pinned helper search paths"],
+    ["m.role in ('owner', 'admin')", "historical price access bound to active organization administrators"],
+    ["public.can_read_platform_billing_price_history(id)", "non-recursive subscribed price history policy"],
+    ["public.can_read_platform_billing_plan_history(id)", "non-recursive subscribed plan history policy"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${platformBillingHistoryFile}: missing billing history access contract: ${label}.`);
   }
 }
 

@@ -281,4 +281,79 @@ begin
 end;
 $test$;
 
+
+-- Retired catalog entries remain visible to administrators as subscription history, but viewers do not.
+-- Retire the integration plan only after all entitlement tests have used its active catalog entries.
+set role service_role;
+select set_config(
+  'pactora.entitlement.price',
+  (select s.price_id::text
+   from public.platform_subscriptions s
+   join public.platform_billing_accounts a on a.id = s.billing_account_id
+   where a.organization_id = current_setting('pactora.entitlement.organization')::uuid
+     and s.status = 'active'
+   order by s.created_at desc
+   limit 1),
+  false
+);
+update public.platform_billing_prices
+set is_active = false
+where id = current_setting('pactora.entitlement.price')::uuid;
+update public.platform_billing_plans
+set is_active = false
+where id = (select plan_id from public.platform_billing_prices
+  where id = current_setting('pactora.entitlement.price')::uuid);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', current_setting('pactora.entitlement.owner'), false);
+select set_config('request.jwt.claims',
+  jsonb_build_object('sub', current_setting('pactora.entitlement.owner'), 'email', 'owner@example.test')::text,
+  false
+);
+do $test$
+begin
+  if not public.can_read_platform_billing_price_history(current_setting('pactora.entitlement.price')::uuid) then
+    raise exception 'Historical price helper denied the active organization owner';
+  end if;
+  if not public.can_read_platform_billing_plan_history(
+    (select plan_id from public.platform_billing_prices
+     where id = current_setting('pactora.entitlement.price')::uuid)
+  ) then
+    raise exception 'Historical plan helper denied the active organization owner';
+  end if;
+  if (select count(*) from public.platform_billing_prices
+      where id = current_setting('pactora.entitlement.price')::uuid) <> 1 then
+    raise exception 'Organization owner cannot read its subscribed historical price';
+  end if;
+  if (select count(*) from public.platform_billing_plans p
+      join public.platform_billing_prices price on price.plan_id = p.id
+      where price.id = current_setting('pactora.entitlement.price')::uuid) <> 1 then
+    raise exception 'Organization owner cannot read its subscribed historical plan';
+  end if;
+  if (select count(*) from public.platform_billing_plans
+      where code = 'integration_core' and is_active) <> 0 then
+    raise exception 'Retired plan unexpectedly remains in the public catalog';
+  end if;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', current_setting('pactora.entitlement.viewer'), false);
+select set_config('request.jwt.claims',
+  jsonb_build_object('sub', current_setting('pactora.entitlement.viewer'), 'email', 'entitlement-viewer@example.test')::text,
+  false
+);
+do $test$
+begin
+  if (select count(*) from public.platform_billing_prices
+      where id = current_setting('pactora.entitlement.price')::uuid) <> 0
+     or (select count(*) from public.platform_billing_plans
+      where code = 'integration_core') <> 0 then
+    raise exception 'Viewer unexpectedly read administrator-only subscription price history';
+  end if;
+end;
+$test$;
+
 reset role;
