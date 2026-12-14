@@ -25,17 +25,22 @@ const typeLabels:Record<string,string>={service:"Service",sale:"Vente",purchase:
 const obligationStatus:Record<string,string>={open:"À faire",in_progress:"En cours",fulfilled:"Réalisée",waived:"Levée",cancelled:"Annulée"};
 const obligationType:Record<string,string>={deliverable:"Livrable",payment:"Paiement",milestone:"Jalon",compliance:"Conformité",renewal:"Renouvellement",other:"Autre"};
 const approvalLabels:Record<string,string>={pending:"En attente",approved:"Approuvée",rejected:"Refusée",cancelled:"Retirée"};
+const CONTRACT_PAGE_SIZE=50;
+function parseContractPage(value:string|undefined){const parsed=Number(value);return Number.isSafeInteger(parsed)&&parsed>0?Math.min(parsed,100000):1;}
 
-export default async function ContractsPage({params}:{params:Promise<{organizationId:string}>}) {
+export default async function ContractsPage({params,searchParams}:{params:Promise<{organizationId:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}) {
   const {organizationId}=await params;
+  const query=await searchParams;
+  const currentPage=parseContractPage(typeof query.page==="string"?query.page:undefined);
+  const contractFrom=(currentPage-1)*CONTRACT_PAGE_SIZE;
   let supabase; try{supabase=await createSupabaseServerClient();}catch{redirect("/auth/sign-in");}
   const {data:auth}=await supabase.auth.getUser(); if(!auth.user)redirect("/auth/sign-in");
   const {data:membership}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
   if(membership?.status!=="active"||!["owner","admin","manager"].includes(membership.role))notFound();
   const {data:organization,error:orgError}=await supabase.from("organizations").select("id,name,currency_code,timezone").eq("id",organizationId).maybeSingle();
   if(orgError||!organization)notFound();
-  const [{data:contracts,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:approvals,error:approvalsError},{data:documents,error:documentsError},{data:documentVersions,error:documentVersionsError},{data:summaryData,error:summaryError}]=await Promise.all([
-    supabase.from("contracts").select("id,contract_number,title,counterparty_name,owner_user_id,contract_type,status,currency,value_minor,start_date,end_date,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractRow[]|null;error:{message:string}|null}>,
+  const [{data:contracts,count:contractsResultCount,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:approvals,error:approvalsError},{data:documents,error:documentsError},{data:documentVersions,error:documentVersionsError},{data:summaryData,error:summaryError}]=await Promise.all([
+    supabase.from("contracts").select("id,contract_number,title,counterparty_name,owner_user_id,contract_type,status,currency,value_minor,start_date,end_date,created_at",{count:"exact"}).eq("organization_id",organizationId).order("created_at",{ascending:false}).range(contractFrom,contractFrom+CONTRACT_PAGE_SIZE-1) as unknown as Promise<{data:ContractRow[]|null;count:number|null;error:{message:string}|null}>,
     supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id").eq("organization_id",organizationId).order("due_date",{ascending:true}).limit(1000) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(1000) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:ApprovalRow[]|null;error:{message:string}|null}>,
@@ -45,6 +50,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   ]);
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
+  const contractsCount=contractsResultCount??0;
   const contractRows=contracts??[], obligationRows=obligations??[], evidenceRows=evidence??[], approvalRows=approvals??[];
   const versionedDocumentIds=new Set((documentVersions??[]).map(item=>item.document_id));
   const documentRows=(documents??[]).filter(item=>versionedDocumentIds.has(item.id));
@@ -70,7 +76,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   const canApprove=["owner","admin"].includes(membership.role);
   const loadError=contractsError??obligationsError??evidenceError??approvalsError??documentsError??documentVersionsError??summaryError;
   const scopeWarnings=[
-    contractRows.length===100?"Les 100 contrats les plus récents sont affichés.":null,
+    contractRows.length===CONTRACT_PAGE_SIZE?"Cette page affiche au maximum 50 contrats.":null,
     obligationRows.length===1000?"Les obligations sont limitées aux 1 000 échéances les plus proches.":null,
     evidenceRows.length===1000?"Les preuves sont limitées aux 1 000 plus récentes.":null,
     approvalRows.length===500?"Les demandes d’approbation sont limitées aux 500 plus récentes.":null,
@@ -106,7 +112,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
         <ContractCreateForm organizationId={organizationId} currency={organization.currency_code} today={today}/>
       </section>
       <section className="workspace-section">
-        <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE CONTRACTUEL</p><h2>Contrats enregistrés</h2></div><span>{contractRows.length} affiché(s)</span></div>
+        <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE CONTRACTUEL</p><h2>Contrats enregistrés</h2></div><span>{contractsCount.toLocaleString("fr-FR")} contrat(s) · page {currentPage}</span></div>
         {loadError?<p className="auth-error">Le registre contractuel n&apos;a pas pu être chargé intégralement.</p>:null}
         {scopeWarnings.length?<div className="contract-muted" role="status"><strong>Limites de chargement :</strong> {scopeWarnings.join(" ")}</div>:null}
         {!contractRows.length&&!loadError?<p className="workspace-empty">Aucun contrat enregistré. Créez votre premier engagement ci-dessus.</p>:null}
@@ -117,6 +123,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
             const approval=approvalByContract.get(contract.id);
             return <article className="contract-card" id={"contract-"+contract.id} key={contract.id}>
               <header className="contract-card-header"><div><span className="contract-number">{contract.contract_number}</span><h3>{contract.title}</h3><p>{contract.counterparty_name} · {typeLabels[contract.contract_type]??contract.contract_type}</p></div><span className={"contract-status status-"+contract.status}>{statusLabels[contract.status]??contract.status}</span></header>
+              <div className="contract-detail-link"><Link href={"/app/"+organizationId+"/contracts/"+contract.id}>Ouvrir le dossier complet et l’historique ↗</Link></div>
               <div className="contract-meta"><span>Début : {contract.start_date??"Non défini"}</span><span>Fin : {contract.end_date??"Non définie"}</span><strong>{contract.value_minor===null?"Valeur non définie":formatMinorAmount(Number(contract.value_minor),contract.currency)}</strong></div>
               <div className="contract-card-actions"><ContractStatusForm organizationId={organizationId} contractId={contract.id} status={contract.status}/></div>
               <section className="contract-approval-panel">
@@ -147,6 +154,13 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
             </article>;
           })}
         </div>
+        <nav className="contract-history-pager" aria-label="Pagination du registre">
+          <span>{contractsCount.toLocaleString("fr-FR")} contrat(s) · page {currentPage} sur {Math.max(1,Math.ceil(contractsCount/CONTRACT_PAGE_SIZE))}</span>
+          <div>
+            {currentPage>1?<Link href={"/app/"+organizationId+"/contracts?page="+(currentPage-1)}>Précédent</Link>:<span aria-disabled="true">Précédent</span>}
+            {currentPage<Math.ceil(contractsCount/CONTRACT_PAGE_SIZE)?<Link href={"/app/"+organizationId+"/contracts?page="+(currentPage+1)}>Suivant</Link>:<span aria-disabled="true">Suivant</span>}
+          </div>
+        </nav>
       </section>
       <p className="contract-disclaimer">Le registre PACTORA documente le suivi opérationnel. Il ne constitue pas une signature électronique qualifiée ni une validation juridique de l&apos;accord.</p>
     </main>

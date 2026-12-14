@@ -27,6 +27,11 @@ const createSchema = z.object({
 });
 export type ContractActionState = { error?: string; success?: string };
 
+function revalidateContractWorkspace(organizationId:string){
+  revalidatePath("/app/"+organizationId+"/contracts");
+  revalidatePath("/app/[organizationId]/contracts/[contractId]","page");
+}
+
 async function getContext() {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
@@ -78,7 +83,7 @@ export async function createContractAction(_previous: ContractActionState, formD
     if (error.code === "42501") return { error: "Votre rôle ne permet pas de créer un contrat." };
     return { error: "Le contrat n'a pas pu être enregistré. Vérifiez les dates et les informations saisies." };
   }
-  revalidatePath("/app/" + parsed.data.organizationId + "/contracts");
+  revalidateContractWorkspace(parsed.data.organizationId);
   return { success: "Contrat créé. Son numéro a été attribué automatiquement." };
 }
 
@@ -96,7 +101,7 @@ export async function changeContractStatusAction(_previous: ContractActionState,
     if (error.code === "23514") return { error: status.data === "completed" ? "Clôture impossible : traitez d'abord toutes les obligations ouvertes." : "Cette transition de statut n'est pas autorisée." };
     return { error: "Le statut du contrat n'a pas été modifié." };
   }
-  revalidatePath("/app/" + organizationId.data + "/contracts");
+  revalidateContractWorkspace(organizationId.data);
   return { success: "Statut du contrat mis à jour." };
 }
 export async function changeContractObligationStatusAction(_previous: ContractActionState, formData: FormData): Promise<ContractActionState> {
@@ -113,7 +118,7 @@ export async function changeContractObligationStatusAction(_previous: ContractAc
     if (error.code === "23514") return { error: "Cette obligation ou son contrat est déjà clôturé." };
     return { error: "Le statut de l'obligation n'a pas été modifié." };
   }
-  revalidatePath("/app/" + organizationId.data + "/contracts");
+  revalidateContractWorkspace(organizationId.data);
   return { success: "Statut de l'obligation mis à jour." };
 }
 export async function addContractEvidenceAction(_previous: ContractActionState, formData: FormData): Promise<ContractActionState> {
@@ -145,7 +150,7 @@ export async function addContractEvidenceAction(_previous: ContractActionState, 
     if (error.code === "23503") return { error: "Le document ou l'obligation sélectionnée n'appartient pas à cet espace ou n'est plus disponible." };
     return { error: "La preuve n'a pas pu être ajoutée." };
   }
-  revalidatePath("/app/" + organizationId.data + "/contracts");
+  revalidateContractWorkspace(organizationId.data);
   return { success: "Élément de preuve ajouté au dossier." };
 }
 
@@ -171,7 +176,7 @@ export async function requestContractApprovalAction(_previous: ContractActionSta
     if (error.code === "23505") return { error: "Une demande d’approbation est déjà en attente." };
     return { error: "La demande d’approbation n’a pas pu être enregistrée." };
   }
-  revalidatePath("/app/" + organizationId.data + "/contracts");
+  revalidateContractWorkspace(organizationId.data);
   return { success: "Demande transmise à un propriétaire ou administrateur distinct." };
 }
 
@@ -196,7 +201,7 @@ export async function decideContractApprovalAction(_previous: ContractActionStat
     if (error.code === "42501") return { error: "Seul un propriétaire ou administrateur distinct du demandeur peut décider." };
     return { error: "La décision n’a pas pu être enregistrée. Vérifiez que la demande est toujours en attente." };
   }
-  revalidatePath("/app/" + organizationId.data + "/contracts");
+  revalidateContractWorkspace(organizationId.data);
   return { success: decision.data === "approved" ? "Contrat approuvé et activé." : "Contrat refusé ; il reste en brouillon." };
 }
 
@@ -218,6 +223,6 @@ export async function cancelContractApprovalAction(_previous: ContractActionStat
     if (error.code === "23514") return { error: "Cette demande n’est plus en attente." };
     return { error: "La demande d’approbation n’a pas pu être retirée." };
   }
-  revalidatePath("/app/" + organizationId.data + "/contracts");
+  revalidateContractWorkspace(organizationId.data);
   return { success: "Demande d’approbation retirée." };
 }
