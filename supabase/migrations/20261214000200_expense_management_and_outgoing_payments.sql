@@ -36,6 +36,7 @@ create table public.expenses (
   constraint expenses_supplier_org_fk foreign key (supplier_contact_id, organization_id)
     references public.business_contacts(id, organization_id) on delete restrict,
   constraint expenses_id_org_unique unique (id, organization_id),
+  constraint expenses_id_org_currency_unique unique (id, organization_id, currency),
   constraint expenses_number_unique unique (organization_id, expense_number),
   constraint expenses_number_length check (char_length(trim(expense_number)) between 1 and 80),
   constraint expenses_category check (category in (
