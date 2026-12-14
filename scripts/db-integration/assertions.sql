@@ -618,4 +618,51 @@ begin
 end;
 $test$;
 
+
+-- Reconciliation follows the net receivable, not the gross invoice total.
+-- After 10,000 XOF cash and a 5,000 XOF issued credit on a 25,000 XOF
+-- invoice, the remaining 10,000 XOF payment settles the invoice.
+select 1 / case when count(*) = 1 and min(status) = 'partially_paid'
+  then 1 else 0 end
+from public.sales_documents where id = :'net_invoice_id';
+
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency,
+  payment_date, method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'net_invoice_id', 10000, 'XOF', current_date, 'cash', auth.uid()
+);
+
+select 1 / case when count(*) = 1 and min(status) = 'paid'
+  then 1 else 0 end
+from public.sales_documents where id = :'net_invoice_id';
+
+-- A 1,000 XOF refund reopens the settled invoice to partially_paid.
+insert into public.sales_refunds (
+  organization_id, sales_document_id, credit_note_id,
+  amount_minor, currency, refund_date, method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'net_invoice_id', :'net_credit_note_id',
+  1000, 'XOF', current_date, 'mobile_money', auth.uid()
+);
+
+select 1 / case when count(*) = 1 and min(status) = 'partially_paid'
+  then 1 else 0 end
+from public.sales_documents where id = :'net_invoice_id';
+
+-- A further 1,000 XOF payment settles the reopened invoice again.
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency,
+  payment_date, method, recorded_by
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'net_invoice_id', 1000, 'XOF', current_date, 'cash', auth.uid()
+);
+
+select 1 / case when count(*) = 1 and min(status) = 'paid'
+  then 1 else 0 end
+from public.sales_documents where id = :'net_invoice_id';
+
 \echo 'Database integration assertions passed.'
