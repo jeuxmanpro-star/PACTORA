@@ -329,7 +329,119 @@ if (refundReadError) throw new Error(`Refund ledger read failed: ${refundReadErr
 assert(refundRows?.length === 1 && Number(refundRows[0].amount_minor) === 1000,
   "The append-only refund ledger did not preserve the expected refund.");
 
+
 console.log("PASS Financial workflow: quote acceptance, one-time invoice conversion, credit note, payment, refund reopening and final settlement.");
+
+const { data: supplier, error: supplierError } = await owner
+  .from("business_contacts")
+  .insert({
+    organization_id: organizationId,
+    kind: "supplier",
+    display_name: "PACTORA Local Smoke Supplier",
+    created_by: ownerId,
+  })
+  .select("id")
+  .single();
+if (supplierError) throw new Error(`Expense supplier creation failed: ${supplierError.message}`);
+
+const { data: expenseId, error: expenseError } = await owner.rpc("create_expense_with_lines", {
+  target_organization_id: organizationId,
+  target_supplier_contact_id: supplier.id,
+  target_category: "supplies",
+  target_description: "Local office supplies expense",
+  target_issue_date: issueDate,
+  target_due_date: issueDate,
+  target_currency: "XOF",
+  target_notes: "Disposable outgoing payment test",
+  target_lines: [
+    { description: "Paper", quantity: 2, unit_price_minor: 5000, tax_rate: 0 },
+    { description: "Ink", quantity: 1, unit_price_minor: 5000, tax_rate: 0 },
+  ],
+});
+if (expenseError) throw new Error(`Expense creation failed: ${expenseError.message}`);
+assert(expenseId, "Expense creation returned no identifier.");
+
+const { data: expenseDraft, error: expenseReadError } = await owner
+  .from("expenses")
+  .select("expense_number, status, total_minor")
+  .eq("id", expenseId)
+  .single();
+if (expenseReadError) throw new Error(`Expense draft read failed: ${expenseReadError.message}`);
+assert(expenseDraft.status === "draft" && Number(expenseDraft.total_minor) === 15000
+  && /^DEP-\\d{4}-\\d{5}$/.test(expenseDraft.expense_number),
+  "Expense numbering or database-derived total is incorrect.");
+
+const { error: viewerApproveError } = await invitee.rpc("approve_expense", {
+  target_organization_id: organizationId,
+  target_expense_id: expenseId,
+});
+assert(viewerApproveError, "A viewer unexpectedly approved an expense.");
+
+const { error: viewerOutgoingPaymentError } = await invitee.rpc("record_expense_payment", {
+  target_organization_id: organizationId,
+  target_expense_id: expenseId,
+  target_amount_minor: 1,
+  target_payment_date: issueDate,
+  target_method: "cash",
+  target_reference: null,
+  target_notes: null,
+});
+assert(viewerOutgoingPaymentError, "A viewer unexpectedly recorded an outgoing payment.");
+
+const { error: approveExpenseError } = await owner.rpc("approve_expense", {
+  target_organization_id: organizationId,
+  target_expense_id: expenseId,
+});
+if (approveExpenseError) throw new Error(`Expense approval failed: ${approveExpenseError.message}`);
+
+const { data: firstExpensePayment, error: firstExpensePaymentError } = await owner.rpc("record_expense_payment", {
+  target_organization_id: organizationId,
+  target_expense_id: expenseId,
+  target_amount_minor: 5000,
+  target_payment_date: issueDate,
+  target_method: "mobile_money",
+  target_reference: "LOCAL-EXP-001",
+  target_notes: "First instalment",
+});
+if (firstExpensePaymentError) throw new Error(`First outgoing payment failed: ${firstExpensePaymentError.message}`);
+assert(firstExpensePayment, "First outgoing payment returned no identifier.");
+
+const { data: partiallyPaidExpense, error: partialExpenseReadError } = await owner
+  .from("expenses")
+  .select("status")
+  .eq("id", expenseId)
+  .single();
+if (partialExpenseReadError) throw new Error(`Partially paid expense read failed: ${partialExpenseReadError.message}`);
+assert(partiallyPaidExpense.status === "partially_paid", "Outgoing instalment did not set partially_paid status.");
+
+const { error: finalExpensePaymentError } = await owner.rpc("record_expense_payment", {
+  target_organization_id: organizationId,
+  target_expense_id: expenseId,
+  target_amount_minor: 10000,
+  target_payment_date: issueDate,
+  target_method: "bank_transfer",
+  target_reference: "LOCAL-EXP-002",
+  target_notes: "Final instalment",
+});
+if (finalExpensePaymentError) throw new Error(`Final outgoing payment failed: ${finalExpensePaymentError.message}`);
+
+const { data: paidExpense, error: paidExpenseReadError } = await owner
+  .from("expenses")
+  .select("status")
+  .eq("id", expenseId)
+  .single();
+if (paidExpenseReadError) throw new Error(`Paid expense read failed: ${paidExpenseReadError.message}`);
+assert(paidExpense.status === "paid", "Final outgoing payment did not settle the expense.");
+
+const { data: outgoingRows, error: outgoingReadError } = await owner
+  .from("expense_payments")
+  .select("amount_minor")
+  .eq("expense_id", expenseId);
+if (outgoingReadError) throw new Error(`Outgoing payment ledger read failed: ${outgoingReadError.message}`);
+assert(outgoingRows?.length === 2
+  && outgoingRows.reduce((sum, row) => sum + Number(row.amount_minor), 0) === 15000,
+  "Outgoing payment ledger does not reconcile to the approved expense.");
+console.log("PASS Expense workflow: supplier, atomic lines, approval boundary, partial and final outgoing payments.");
 
 const documentId = randomUUID();
 const versionId = randomUUID();
