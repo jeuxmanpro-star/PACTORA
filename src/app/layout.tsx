@@ -30,11 +30,13 @@ export const metadata: Metadata = {
     siteName: "PACTORA",
     title: "PACTORA — One platform. Every operation.",
     description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "PACTORA — One platform. Every operation." }],
   },
   twitter: {
     card: "summary_large_image",
     title: "PACTORA — One platform. Every operation.",
     description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
+    images: ["/twitter-image"],
   },
 };
 
