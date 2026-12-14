@@ -19,6 +19,7 @@ A single workspace should connect the records an organization creates to the wor
 | Identity & workspace | Accounts, organizations, memberships, roles | P0 |
 | Documents | Metadata, private files, immutable versions, templates | P0 |
 | Commercial | Customers, quotes, invoices, payment records | P1 |
+| Treasury | Cash/bank/Mobile Money accounts, attributed movements, transfers and reconciliation | P1 |
 | Agreements | Contracts, obligations, deadlines, evidence | P1 |
 | Signatures | Signer journeys, consent, evidence, provider adapters | P2 |
 | Automation | Rules, events, reminders, webhooks | P2 |
