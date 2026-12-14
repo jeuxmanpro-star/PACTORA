@@ -748,6 +748,24 @@ select 1 / case when count(*) = 1 and min(status) = 'approved'
   then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
+-- Status is not a free-form manager field: it must reconcile to outgoing cash.
+do $test$
+begin
+  begin
+    update public.expenses set status = 'partially_paid'
+    where description = 'Office supplies purchase';
+    raise exception 'Unpaid expense was marked partially_paid without a ledger entry';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.expenses set status = 'paid'
+    where description = 'Office supplies purchase';
+    raise exception 'Unpaid expense was marked paid without a ledger entry';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 -- Approved financial terms are frozen; payments are append-only and cannot exceed the balance.
 do $test$
 begin
