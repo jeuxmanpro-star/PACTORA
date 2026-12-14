@@ -62,8 +62,31 @@ insert into public.platform_billing_invoices (
   subtotal_minor, tax_minor, total_minor, status, issue_date, due_date
 ) values (
   :'billing_account_id', :'platform_subscription_id', 'PLAT-TEST-0001', 'XOF',
-  5000, 0, 5000, 'open', current_date, current_date + 7
-) returning id as platform_invoice_id \gset
+  5000, 0, 5000, 'draft', current_date, current_date + 7
+) returning id as platform_invoice_id
+\gset
+
+update public.platform_billing_invoices
+set status = 'open'
+where id = :'platform_invoice_id'; \gset
+
+select set_config('pactora.test.billing_account', :'billing_account_id', false);
+select set_config('pactora.test.invoice', :'platform_invoice_id', false);
+do $test$
+begin
+  begin
+    insert into public.platform_payment_attempts (
+      billing_account_id, invoice_id, provider_code, idempotency_key, amount_minor, currency
+    ) values (
+      current_setting('pactora.test.billing_account')::uuid,
+      current_setting('pactora.test.invoice')::uuid,
+      'cinetpay', 'platform-billing-wrong-amount', 1, 'XOF'
+    );
+    raise exception 'Mismatched payment amount unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
 
 insert into public.platform_payment_attempts (
   billing_account_id, invoice_id, provider_code, idempotency_key,
