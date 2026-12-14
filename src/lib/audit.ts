@@ -55,6 +55,14 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
       return { title: "Transfert interne enregistré", description: "Des fonds ont été déplacés entre deux comptes de l’organisation.", category: "commercial", tone: "neutral" };
     case "cash_movement.attributed":
       return { title: "Mouvement historique rapproché", description: "Une écriture financière existante a été rattachée à un compte sans modifier son journal d’origine.", category: "commercial", tone: "positive" };
+    case "contract.created":
+      return { title: "Contrat créé", description: "Un nouvel engagement a été ajouté au registre contractuel.", category: "commercial", tone: "positive" };
+    case "contract.status_changed":
+      return { title: "Statut contractuel modifié", description: "Le cycle de vie d’un contrat a été mis à jour.", category: "commercial", tone: "neutral" };
+    case "obligation.status_changed":
+      return { title: "Obligation mise à jour", description: "L’avancement d’un engagement contractuel a évolué.", category: "commercial", tone: "neutral" };
+    case "contract.evidence_added":
+      return { title: "Élément de preuve ajouté", description: "Une référence documentaire ou une note a été associée à un contrat.", category: "documents", tone: "positive" };
     case "organization.invitation_created":
       return { title: "Invitation créée", description: "Une invitation à rejoindre l’organisation a été générée.", category: "team", tone: "positive" };
     case "organization.invitation_accepted":
