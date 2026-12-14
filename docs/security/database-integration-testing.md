@@ -38,9 +38,14 @@ The smoke test:
 - Verifies the owner can read the organization while an unrelated account cannot.
 - Creates a one-time viewer invitation, accepts it from the matching Auth identity, verifies the invited member can read the organization but cannot create business contacts, and rejects replay of the accepted invitation.
 - Uploads a text object to the private document bucket, registers its immutable version, and verifies the owner can download it while the unrelated account is denied.
+- Creates a customer and quote through the authenticated commercial RPC, records acceptance, and converts the accepted quote exactly once into a linked draft invoice.
+- Issues the invoice and a linked credit note, records cash payment and refund entries, verifies a refund reopens a settled invoice to `partially_paid`, and verifies a later payment settles it again.
+- Reads back the append-only refund ledger and checks the final invoice status through the real local Auth/PostgREST request path.
 - Refuses to run unless the API host is localhost/127.0.0.1/::1 and the port is 54321.
 
 This test is intentionally local-only. It does not connect to, reset, or validate a hosted Supabase project. It is a first service integration smoke test, not a complete browser/E2E suite or a substitute for hosted staging validation.
+
+The local service smoke test now also covers the real authenticated quote-to-cash path: quote acceptance, one-time conversion, invoice issuance, credit-note issuance, payment, refund-driven reopening and final re-settlement. These checks complement (rather than replace) the deeper PostgreSQL-only concurrency and financial-boundary assertions below.
 
 ## Current assertions
 
