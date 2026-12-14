@@ -1152,7 +1152,7 @@ select 1 / case when count(*) = 1
 from public.cash_account_movements
 where account_id = :'cash_account_mobile_id';
 
-select 1 / case when count(*) = 1 then 1 else 0 end
+select 1 / case when count(*) = 2 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_account.created'
   and entity_id in (:'cash_account_main_id', :'cash_account_mobile_id');
