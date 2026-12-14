@@ -1842,7 +1842,11 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 do $test$
 begin
   begin
-    perform public.request_contract_approval(:'org_a', :'contract_second_id', 'This must not become an orphaned request.');
+    perform public.request_contract_approval(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contracts where title = 'Independent support agreement'),
+      'This must not become an orphaned request.'
+    );
     raise exception 'A request was created without an independent active owner or administrator';
   exception when sqlstate '55000' then null;
   end;
