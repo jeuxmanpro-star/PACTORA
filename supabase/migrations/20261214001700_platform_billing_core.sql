@@ -230,6 +230,12 @@ create unique index platform_payment_attempts_provider_ref_unique
   where provider_transaction_ref is not null;
 create index platform_payment_attempts_invoice_idx
   on public.platform_payment_attempts (invoice_id, created_at desc);
+create unique index platform_payment_attempts_one_pending_per_invoice
+  on public.platform_payment_attempts (invoice_id)
+  where status in ('created', 'requires_action', 'processing');
+create unique index platform_payment_attempts_one_settled_per_invoice
+  on public.platform_payment_attempts (invoice_id)
+  where status in ('succeeded', 'partially_refunded', 'refunded');
 
 create table public.platform_provider_events (
   id uuid primary key default gen_random_uuid(),
@@ -348,6 +354,9 @@ returns trigger
 language plpgsql
 set search_path = pg_catalog, public
 as $$
+declare
+  invoice_status text;
+  invoice_total bigint;
 begin
   if new.billing_account_id is distinct from old.billing_account_id
      or new.invoice_id is distinct from old.invoice_id
@@ -377,6 +386,21 @@ begin
     raise exception 'Invalid platform payment attempt status transition: % -> %', old.status, new.status
       using errcode = '23514';
   end if;
+
+  if new.status = 'succeeded' then
+    select i.status, i.total_minor
+      into invoice_status, invoice_total
+    from public.platform_billing_invoices i
+    where i.id = old.invoice_id
+      and i.billing_account_id = old.billing_account_id
+      and i.currency = old.currency
+    for update;
+
+    if not found or invoice_status <> 'open' or invoice_total <> new.amount_minor then
+      raise exception 'Payment can settle only an open invoice for its exact outstanding amount'
+        using errcode = '23514';
+    end if;
+  end if;
   return new;
 end;
 $$;
@@ -384,6 +408,112 @@ revoke all on function public.guard_platform_payment_attempt_transition() from p
 create trigger platform_payment_attempts_transition_guard
 before update on public.platform_payment_attempts
 for each row execute function public.guard_platform_payment_attempt_transition();
+
+create or replace function public.guard_platform_payment_attempt_insert()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+declare
+  invoice_status text;
+  invoice_total bigint;
+begin
+  select i.status, i.total_minor
+    into invoice_status, invoice_total
+  from public.platform_billing_invoices i
+  where i.id = new.invoice_id
+    and i.billing_account_id = new.billing_account_id
+    and i.currency = new.currency
+  for update;
+
+  if not found or invoice_status <> 'open' or invoice_total <> new.amount_minor then
+    raise exception 'Payment attempt must match the exact amount of an open platform invoice'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_platform_payment_attempt_insert() from public;
+create trigger platform_payment_attempts_insert_guard
+before insert on public.platform_payment_attempts
+for each row execute function public.guard_platform_payment_attempt_insert();
+
+create or replace function public.guard_platform_billing_invoice_update()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  if new.billing_account_id is distinct from old.billing_account_id
+     or new.invoice_number is distinct from old.invoice_number
+     or new.currency is distinct from old.currency
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Platform invoice identity is immutable'
+      using errcode = '23514';
+  end if;
+
+  if old.status <> 'draft' and (
+    new.subscription_id is distinct from old.subscription_id
+    or new.subtotal_minor is distinct from old.subtotal_minor
+    or new.tax_minor is distinct from old.tax_minor
+    or new.total_minor is distinct from old.total_minor
+    or new.issue_date is distinct from old.issue_date
+    or new.due_date is distinct from old.due_date
+    or new.period_start is distinct from old.period_start
+    or new.period_end is distinct from old.period_end
+  ) then
+    raise exception 'Issued platform invoice terms are immutable'
+      using errcode = '23514';
+  end if;
+
+  if new.status = old.status then return new; end if;
+  if not (
+    (old.status = 'draft' and new.status in ('open', 'void'))
+    or (old.status = 'open' and new.status in ('paid', 'void', 'uncollectible'))
+    or (old.status = 'uncollectible' and new.status in ('open', 'paid', 'void'))
+  ) then
+    raise exception 'Invalid platform invoice status transition: % -> %', old.status, new.status
+      using errcode = '23514';
+  end if;
+
+  if new.status = 'paid' and not exists (
+    select 1 from public.platform_payment_attempts p
+    where p.invoice_id = old.id
+      and p.billing_account_id = old.billing_account_id
+      and p.status in ('succeeded', 'partially_refunded', 'refunded')
+      and p.amount_minor = old.total_minor
+  ) then
+    raise exception 'A platform invoice requires a confirmed payment attempt before settlement'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_platform_billing_invoice_update() from public;
+create trigger platform_billing_invoices_update_guard
+before update on public.platform_billing_invoices
+for each row execute function public.guard_platform_billing_invoice_update();
+
+create or replace function public.settle_platform_invoice_after_payment()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  if new.status = 'succeeded' and old.status is distinct from new.status then
+    update public.platform_billing_invoices
+    set status = 'paid', paid_at = coalesce(new.confirmed_at, now())
+    where id = new.invoice_id
+      and billing_account_id = new.billing_account_id
+      and status = 'open';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.settle_platform_invoice_after_payment() from public;
+create trigger platform_payment_attempts_settle_invoice
+after update of status on public.platform_payment_attempts
+for each row execute function public.settle_platform_invoice_after_payment();
 
 create or replace function public.guard_platform_provider_event_update()
 returns trigger
