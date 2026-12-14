@@ -29,7 +29,6 @@ create index user_notifications_org_created_idx
 alter table public.user_notifications enable row level security;
 revoke all on public.user_notifications from anon, authenticated;
 grant select on public.user_notifications to authenticated;
-grant update(read_at) on public.user_notifications to authenticated;
 create policy user_notifications_select_own on public.user_notifications
 for select to authenticated using (
   user_id = auth.uid()
@@ -39,23 +38,7 @@ for select to authenticated using (
       and m.user_id = auth.uid() and m.status = 'active'
   )
 );
-create policy user_notifications_acknowledge_own on public.user_notifications
-for update to authenticated using (
-  user_id = auth.uid()
-  and exists (
-    select 1 from public.organization_memberships m
-    where m.organization_id = user_notifications.organization_id
-      and m.user_id = auth.uid() and m.status = 'active'
-  )
-)
-with check (
-  user_id = auth.uid()
-  and exists (
-    select 1 from public.organization_memberships m
-    where m.organization_id = user_notifications.organization_id
-      and m.user_id = auth.uid() and m.status = 'active'
-  )
-);
+-- Read acknowledgements are exposed only through the SECURITY DEFINER RPCs below.
 
 create or replace function public.guard_user_notification_immutable()
 returns trigger

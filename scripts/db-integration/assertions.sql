@@ -1733,6 +1733,18 @@ select public.mark_user_notification_read((
 do $test$
 begin
   begin
+    update public.user_notifications
+    set read_at = now() + interval '365 days'
+    where user_id = '10000000-0000-4000-8000-000000000001'
+      and notification_type = 'obligation_reminder';
+    raise exception 'An authenticated user directly changed a notification read timestamp';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+do $test$
+begin
+  begin
     perform public.mark_user_notification_read((
       select id from public.user_notifications
       where user_id = '20000000-0000-4000-8000-000000000002'
