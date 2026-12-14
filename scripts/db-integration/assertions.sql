@@ -1029,6 +1029,13 @@ begin
     raise exception 'Active budget allocation unexpectedly changed';
   exception when check_violation then null;
   end;
+  begin
+    update public.expense_budget_lines
+    set budget_id = (select id from public.expense_budgets where name = 'Overlapping budget test')
+    where budget_id = (select id from public.expense_budgets where name = 'Operating budget revised');
+    raise exception 'An active allocation unexpectedly moved to another budget';
+  exception when check_violation then null;
+  end;
 end;
 $test$;
 
