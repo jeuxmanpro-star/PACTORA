@@ -35,6 +35,10 @@ Evidence metadata is not a file upload and does not make an external URL trustwo
 - Event history is append-only; evidence is inserted through a manager-only RPC.
 - Monetary values use integer minor units and one explicit ISO currency; no cross-currency arithmetic is performed.
 
+## Initial workspace interface
+
+The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, lifecycle transitions, obligation status updates, evidence metadata entry, and overdue/open-obligation indicators. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
+
 ## Deliberate exclusions / next work
 
-This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, renewal notifications, document OCR, or external counterparty access. The next slices should add the contract workspace UI, private document linking, reminders/escalations, approval workflows, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
+This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, renewal notifications, document OCR, or external counterparty access. Next slices should add validated private-document linking, reminders/escalations, approval workflows, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
