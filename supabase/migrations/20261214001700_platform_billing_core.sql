@@ -316,6 +316,49 @@ create trigger platform_payment_attempts_updated_at
 before update on public.platform_payment_attempts
 for each row execute function public.set_platform_billing_updated_at();
 
+create or replace function public.guard_platform_subscription_insert()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  if new.status <> 'incomplete'
+     or new.current_period_start is not null
+     or new.current_period_end is not null
+     or new.trial_start is not null
+     or new.trial_end is not null
+     or new.cancel_at_period_end
+     or new.canceled_at is not null
+     or new.ended_at is not null then
+    raise exception 'New platform subscriptions must begin incomplete and without an active period'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_platform_subscription_insert() from public;
+create trigger platform_subscriptions_insert_guard
+before insert on public.platform_subscriptions
+for each row execute function public.guard_platform_subscription_insert();
+
+create or replace function public.guard_platform_billing_invoice_insert()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  if new.status <> 'draft' or new.paid_at is not null then
+    raise exception 'New platform invoices must begin as unpaid drafts'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_platform_billing_invoice_insert() from public;
+create trigger platform_billing_invoices_insert_guard
+before insert on public.platform_billing_invoices
+for each row execute function public.guard_platform_billing_invoice_insert();
+
 create or replace function public.guard_platform_subscription_transition()
 returns trigger
 language plpgsql
@@ -413,11 +456,16 @@ create or replace function public.guard_platform_payment_attempt_insert()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   invoice_status text;
   invoice_total bigint;
 begin
+  if new.status <> 'created' or new.confirmed_at is not null then
+    raise exception 'New platform payment attempts must begin in created state'
+      using errcode = '23514';
+  end if;
+
   select i.status, i.total_minor
     into invoice_status, invoice_total
   from public.platform_billing_invoices i
@@ -432,7 +480,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.guard_platform_payment_attempt_insert() from public;
 create trigger platform_payment_attempts_insert_guard
 before insert on public.platform_payment_attempts
@@ -514,6 +562,26 @@ revoke all on function public.settle_platform_invoice_after_payment() from publi
 create trigger platform_payment_attempts_settle_invoice
 after update of status on public.platform_payment_attempts
 for each row execute function public.settle_platform_invoice_after_payment();
+
+create or replace function public.guard_platform_provider_event_insert()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  if new.processing_status <> 'received'
+     or new.processed_at is not null
+     or new.attempt_count <> 0 then
+    raise exception 'Verified provider events must enter the inbox as received'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_platform_provider_event_insert() from public;
+create trigger platform_provider_events_insert_guard
+before insert on public.platform_provider_events
+for each row execute function public.guard_platform_provider_event_insert();
 
 create or replace function public.guard_platform_provider_event_update()
 returns trigger
