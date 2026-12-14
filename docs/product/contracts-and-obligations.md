@@ -63,3 +63,8 @@ This first delivery is in-app only. It does not send email, SMS or WhatsApp, and
 ## Deliberate exclusions / next work
 
 This foundation does not claim qualified electronic signatures, enforceability, legal advice, automatic penalties, payment collection, contract templates, document OCR, or external counterparty access. Next slices should add configurable renewal policies, counterparty collaboration and provider-backed e-signature with jurisdiction-specific legal review.
+
+
+## Query limits and reporting scope
+
+The initial contract workspace is intentionally bounded to protect page load time. The current register loads up to 100 recent contracts, 1,000 obligations ordered by due date, 1,000 recent evidence records, 500 recent approval requests, 100 recently updated active documents and 2,000 recent document-version references. The page surfaces a warning whenever a collection reaches its cap, and the dashboard labels clarify that obligation and contract metrics are calculated from the loaded working set rather than silently presenting capped values as organization-wide totals. A future scale-up slice should replace these bounded working-set metrics with dedicated database aggregates and add cursor-based pagination for the complete register and per-contract history.

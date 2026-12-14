@@ -36,11 +36,11 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   if(orgError||!organization)notFound();
   const [{data:contracts,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:approvals,error:approvalsError},{data:documents,error:documentsError},{data:documentVersions,error:documentVersionsError}]=await Promise.all([
     supabase.from("contracts").select("id,contract_number,title,counterparty_name,owner_user_id,contract_type,status,currency,value_minor,start_date,end_date,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractRow[]|null;error:{message:string}|null}>,
-    supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id").eq("organization_id",organizationId).order("due_date",{ascending:true}).limit(500) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
-    supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
-    supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}) as unknown as Promise<{data:ApprovalRow[]|null;error:{message:string}|null}>,
+    supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id").eq("organization_id",organizationId).order("due_date",{ascending:true}).limit(1000) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
+    supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(1000) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
+    supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:ApprovalRow[]|null;error:{message:string}|null}>,
     supabase.from("documents").select("id,title").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("updated_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractDocumentRow[]|null;error:{message:string}|null}>,
-    supabase.from("document_versions").select("document_id").eq("organization_id",organizationId) as unknown as Promise<{data:{document_id:string}[]|null;error:{message:string}|null}>,
+    supabase.from("document_versions").select("document_id").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(2000) as unknown as Promise<{data:{document_id:string}[]|null;error:{message:string}|null}>,
   ]);
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
@@ -66,16 +66,24 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   for(const item of approvalRows){if(!approvalByContract.has(item.contract_id))approvalByContract.set(item.contract_id,item);}
   const canApprove=["owner","admin"].includes(membership.role);
   const loadError=contractsError??obligationsError??evidenceError??approvalsError??documentsError??documentVersionsError;
+  const scopeWarnings=[
+    contractRows.length===100?"Les 100 contrats les plus récents sont affichés.":null,
+    obligationRows.length===1000?"Les obligations sont limitées aux 1 000 échéances les plus proches.":null,
+    evidenceRows.length===1000?"Les preuves sont limitées aux 1 000 plus récentes.":null,
+    approvalRows.length===500?"Les demandes d’approbation sont limitées aux 500 plus récentes.":null,
+    (documents??[]).length===100?"La sélection de documents est limitée aux 100 plus récemment modifiés.":null,
+    (documentVersions??[]).length===2000?"La vérification des versions est limitée aux 2 000 versions les plus récentes.":null,
+  ].filter((item):item is string=>Boolean(item));
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
     <main className="workspace-content contract-page">
       <section className="workspace-intro"><p className="eyebrow">ENGAGEMENTS / SUIVI DES OBLIGATIONS</p><h1>Contrats & engagements.</h1><p>Centralisez vos accords, échéances, livrables et éléments de preuve dans un registre traçable.</p></section>
       <section className="contract-metrics">
         <article><span>Contrats suivis</span><strong>{contractRows.length}</strong><small>100 derniers au maximum</small></article>
-        <article><span>Contrats actifs</span><strong>{activeCount}</strong><small>Engagements en cours</small></article>
-        <article><span>Obligations ouvertes</span><strong>{openCount}</strong><small>À faire ou en cours sur les contrats actifs</small></article>
-        <article><span>À échéance sous 7 jours</span><strong>{dueSoonCount}</strong><small>À anticiper</small></article>
-        <article className={overdueCount?"is-warning":""}><span>Échéances dépassées</span><strong>{overdueCount}</strong><small>À traiter et escalader</small></article>
+        <article><span>Contrats actifs</span><strong>{activeCount}</strong><small>Sur les 100 contrats chargés au maximum</small></article>
+        <article><span>Obligations ouvertes</span><strong>{openCount}</strong><small>Sur les 1 000 obligations chargées au maximum</small></article>
+        <article><span>À échéance sous 7 jours</span><strong>{dueSoonCount}</strong><small>Dans les obligations chargées</small></article>
+        <article className={overdueCount?"is-warning":""}><span>Échéances dépassées</span><strong>{overdueCount}</strong><small>Dans les obligations chargées</small></article>
       </section>
       <section className="contract-deadline-panel" aria-labelledby="contract-deadline-title">
         <div className="workspace-section-heading"><div><p className="eyebrow">PILOTAGE DES ENGAGEMENTS</p><h2 id="contract-deadline-title">Échéances prioritaires</h2></div><span>{priorityObligations.length} priorité(s) affichée(s)</span></div>
@@ -97,6 +105,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE CONTRACTUEL</p><h2>Contrats enregistrés</h2></div><span>{contractRows.length} affiché(s)</span></div>
         {loadError?<p className="auth-error">Le registre contractuel n&apos;a pas pu être chargé intégralement.</p>:null}
+        {scopeWarnings.length?<div className="contract-muted" role="status"><strong>Limites de chargement :</strong> {scopeWarnings.join(" ")}</div>:null}
         {!contractRows.length&&!loadError?<p className="workspace-empty">Aucun contrat enregistré. Créez votre premier engagement ci-dessus.</p>:null}
         <div className="contract-list">
           {contractRows.map(contract=>{
