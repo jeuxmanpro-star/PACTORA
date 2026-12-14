@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const url = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
@@ -73,6 +73,57 @@ const { data: outsiderOrganizations, error: outsiderOrgError } = await outsider
 if (outsiderOrgError) throw new Error(`Outsider RLS query failed: ${outsiderOrgError.message}`);
 assert(outsiderOrganizations?.length === 0, "RLS exposed an organization to an unrelated user.");
 console.log("PASS RLS: organization is visible to its owner and hidden from an unrelated account.");
+
+const invitee = createUserClient();
+const inviteeId = await signUp(invitee, "invitee");
+const invitationTokenHash = createHash("sha256")
+  .update(`pactora-local-invitation-${randomUUID()}`)
+  .digest("hex");
+const { data: invitation, error: invitationError } = await owner.rpc("create_org_invitation", {
+  target_organization_id: organizationId,
+  target_email: `pactora-invitee-${suffix}@example.test`,
+  target_role: "viewer",
+  target_token_hash: invitationTokenHash,
+});
+if (invitationError) throw new Error(`Invitation creation failed: ${invitationError.message}`);
+assert(invitation?.[0]?.invitation_id, "Invitation RPC returned no invitation identifier.");
+
+const { data: acceptedOrganizationId, error: acceptError } = await invitee.rpc("accept_org_invitation", {
+  provided_token_hash: invitationTokenHash,
+});
+if (acceptError) throw new Error(`Invitation acceptance failed: ${acceptError.message}`);
+assert(acceptedOrganizationId === organizationId, "Invitation accepted into the wrong organization.");
+
+const { data: viewerOrganization, error: viewerReadError } = await invitee
+  .from("organizations")
+  .select("id")
+  .eq("id", organizationId)
+  .single();
+if (viewerReadError) throw new Error(`Invited viewer cannot read organization: ${viewerReadError.message}`);
+assert(viewerOrganization.id === organizationId, "Invited viewer did not receive organization read access.");
+
+const { error: viewerWriteError } = await invitee.from("business_contacts").insert({
+  organization_id: organizationId,
+  kind: "customer",
+  display_name: "Must remain blocked",
+  created_by: inviteeId,
+});
+assert(viewerWriteError, "A viewer unexpectedly created a business contact.");
+
+const { data: storedInvitation, error: storedInvitationError } = await owner
+  .from("organization_invitations")
+  .select("status, invited_role")
+  .eq("id", invitation[0].invitation_id)
+  .single();
+if (storedInvitationError) throw new Error(`Invitation audit read failed: ${storedInvitationError.message}`);
+assert(storedInvitation.status === "accepted" && storedInvitation.invited_role === "viewer",
+  "Invitation lifecycle did not persist the accepted viewer role.");
+
+const { error: replayError } = await invitee.rpc("accept_org_invitation", {
+  provided_token_hash: invitationTokenHash,
+});
+assert(replayError, "An already accepted invitation was replayed successfully.");
+console.log("PASS Invitations: one-time acceptance grants viewer read access and preserves the write boundary.");
 
 const documentId = randomUUID();
 const versionId = randomUUID();
