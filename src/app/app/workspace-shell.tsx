@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { signOutAction } from "@/app/auth/actions";
 import { PactoraMark } from "@/app/pactora-mark";
 import { ThemeSwitch } from "./theme-switch";
+import { NotificationCenter } from "./notification-center";
 
 type WorkspaceShellProps = {
   children: ReactNode;
@@ -25,7 +26,7 @@ function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | 
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" /><path d="M3.5 3.8v4.7h4.7M12 7v5l3.2 2" /></svg>;
 }
 
-export function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false, canManageTeam = false, canManageFinance = false }: WorkspaceShellProps) {
+export async function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false, canManageTeam = false, canManageFinance = false }: WorkspaceShellProps) {
   const base = organizationId ? `/app/${organizationId}` : "/app";
   const navigation = [
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
