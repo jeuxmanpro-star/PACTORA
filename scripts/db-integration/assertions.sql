@@ -1940,6 +1940,11 @@ from public.contract_evidence
 where id = :'contract_document_evidence_id'
   and organization_id = :'org_a';
 
+-- psql variables are not expanded inside dollar-quoted PL/pgSQL blocks.
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.contract_id', :'contract_test_id', false);
+select set_config('pactora.test.document_id', :'document_id', false);
+
 -- A document that has been archived cannot be linked by a new evidence record.
 update public.documents
 set status = 'archived', archived_at = now()
@@ -1948,8 +1953,12 @@ do $test$
 begin
   begin
     perform public.add_contract_evidence(
-      :'org_a', :'contract_test_id', null,
-      'document_reference', 'Archived private document', :'document_id'
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.contract_id')::uuid,
+      null,
+      'document_reference',
+      'Archived private document',
+      current_setting('pactora.test.document_id')
     );
     raise exception 'An archived private document was unexpectedly linked';
   exception when foreign_key_violation then null;
