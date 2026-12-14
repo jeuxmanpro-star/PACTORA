@@ -48,6 +48,31 @@ create index platform_billing_prices_catalog_idx
   on public.platform_billing_prices (plan_id, currency, billing_interval, valid_from desc)
   where is_active;
 
+create or replace function public.guard_platform_billing_price_version()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  if new.plan_id is distinct from old.plan_id
+     or new.currency is distinct from old.currency
+     or new.amount_minor is distinct from old.amount_minor
+     or new.billing_interval is distinct from old.billing_interval
+     or new.interval_count is distinct from old.interval_count
+     or new.version is distinct from old.version
+     or new.valid_from is distinct from old.valid_from
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Published price terms are immutable; create a new price version'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.guard_platform_billing_price_version() from public;
+create trigger platform_billing_prices_version_guard
+before update on public.platform_billing_prices
+for each row execute function public.guard_platform_billing_price_version();
+
 create table public.platform_billing_accounts (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null unique references public.organizations(id) on delete restrict,
@@ -401,6 +426,8 @@ declare
   normalized_email text := lower(btrim(target_billing_email));
   normalized_legal_name text := btrim(target_legal_name);
   normalized_country text := upper(btrim(target_country_code));
+  changed_fields jsonb := '[]'::jsonb;
+  existing_account public.platform_billing_accounts%rowtype;
 begin
   if actor_id is null then
     raise exception 'Authentication required' using errcode = '28000';
@@ -419,24 +446,49 @@ begin
       using errcode = '22023';
   end if;
 
-  insert into public.platform_billing_accounts (
-    organization_id, billing_email, legal_name, country_code, created_by, updated_by
-  ) values (
-    target_organization_id, normalized_email, normalized_legal_name, normalized_country, actor_id, actor_id
-  )
-  on conflict (organization_id) do update
-    set billing_email = excluded.billing_email,
-        legal_name = excluded.legal_name,
-        country_code = excluded.country_code,
+  select * into existing_account
+  from public.platform_billing_accounts
+  where organization_id = target_organization_id
+  for update;
+
+  if found then
+    account_id := existing_account.id;
+    if existing_account.billing_email is distinct from normalized_email then
+      changed_fields := changed_fields || '"billing_email"'::jsonb;
+    end if;
+    if existing_account.legal_name is distinct from normalized_legal_name then
+      changed_fields := changed_fields || '"legal_name"'::jsonb;
+    end if;
+    if existing_account.country_code is distinct from normalized_country then
+      changed_fields := changed_fields || '"country_code"'::jsonb;
+    end if;
+
+    if jsonb_array_length(changed_fields) = 0 then
+      return account_id;
+    end if;
+
+    update public.platform_billing_accounts
+    set billing_email = normalized_email,
+        legal_name = normalized_legal_name,
+        country_code = normalized_country,
         updated_by = actor_id
-  returning id into account_id;
+    where id = account_id;
+  else
+    insert into public.platform_billing_accounts (
+      organization_id, billing_email, legal_name, country_code, created_by, updated_by
+    ) values (
+      target_organization_id, normalized_email, normalized_legal_name, normalized_country, actor_id, actor_id
+    )
+    returning id into account_id;
+    changed_fields := '["billing_email", "legal_name", "country_code"]'::jsonb;
+  end if;
 
   insert into public.platform_billing_audit_events (
     billing_account_id, organization_id, actor_user_id, event_type, entity_type, entity_id, metadata
   ) values (
     account_id, target_organization_id, actor_id, 'platform_billing.account_updated',
     'platform_billing_account', account_id,
-    jsonb_build_object('changed_fields', jsonb_build_array('billing_email', 'legal_name', 'country_code'))
+    jsonb_build_object('changed_fields', changed_fields)
   );
 
   return account_id;
