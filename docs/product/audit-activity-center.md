@@ -25,6 +25,8 @@ Event labels are resolved through `src/lib/audit.ts`. Unknown future action keys
 - Contact creation, update, archive and restore.
 - Sales document creation and status changes.
 - Payment recording.
+- Expense creation, approval/status changes and outgoing payment recording.
+- Expense budget creation/updates and activation.
 
 The event stream is paginated in descending timestamp order, with a stable UUID tie-breaker and 50 events per page. The headline count is the exact database count visible to the administrator; category totals describe only the current page.
 
