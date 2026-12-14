@@ -32,10 +32,11 @@ npm run test:supabase:local
 The runner first executes `supabase db reset`, which destroys and recreates the local Supabase database and reapplies every repository migration. It then obtains the local API URL and anon key from the CLI and runs `scripts/supabase-local-smoke.mjs`.
 
 The smoke test:
-- Creates two independent Auth accounts (local email confirmation is disabled in this disposable configuration).
+- Creates three independent Auth accounts (local email confirmation is disabled in this disposable configuration).
 - Confirms the Auth database trigger creates the owner profile.
 - Creates an organization through the authenticated RPC.
 - Verifies the owner can read the organization while an unrelated account cannot.
+- Creates a one-time viewer invitation, accepts it from the matching Auth identity, verifies the invited member can read the organization but cannot create business contacts, and rejects replay of the accepted invitation.
 - Uploads a text object to the private document bucket, registers its immutable version, and verifies the owner can download it while the unrelated account is denied.
 - Refuses to run unless the API host is localhost/127.0.0.1/::1 and the port is 54321.
 
