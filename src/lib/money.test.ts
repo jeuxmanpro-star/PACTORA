@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { currencyFractionDigits, formatMinorAmount } from "./money";
+import { currencyFractionDigits, formatMinorAmount, parseMinorAmount } from "./money";
+
+describe("minor currency parsing", () => {
+  it("parses zero-decimal XOF without accepting fractional digits", () => {
+    expect(parseMinorAmount("125000", "XOF")).toBe(125000n);
+    expect(parseMinorAmount("125000.5", "XOF")).toBeNull();
+  });
+  it("parses two-decimal EUR input with comma or point", () => {
+    expect(parseMinorAmount("1250,99", "EUR")).toBe(125099n);
+    expect(parseMinorAmount("1250.99", "EUR")).toBe(125099n);
+    expect(parseMinorAmount("1250.999", "EUR")).toBeNull();
+  });
+  it("accepts all three minor digits for KWD", () => {
+    expect(parseMinorAmount("1.234", "KWD")).toBe(1234n);
+    expect(parseMinorAmount("1.2345", "KWD")).toBeNull();
+  });
+});
 
 describe("minor currency formatting", () => {
   it("does not divide XOF into fictitious cents", () => {
