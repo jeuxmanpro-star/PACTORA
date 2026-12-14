@@ -37,3 +37,8 @@ The event stream is paginated in descending timestamp order, with a stable UUID 
 - Membership/role changes, authentication events, export/download events, retention enforcement and privileged maintenance actions still need explicit coverage.
 - Existing event triggers and the page must be integration-tested against a migrated disposable Supabase project, including owner/admin/member/cross-tenant identities.
 - Audit retention, export format, legal hold and deletion policy remain product/security decisions.
+
+
+## Treasury audit events
+
+The activity center presents `cash_account.created`, `cash_account.archived`, `cash_transfer.recorded` and `cash_movement.attributed` as safe, metadata-free summaries. In particular, historical attribution is described as a link to an existing financial entry; the original payment/refund/expense-payment ledger is never edited or duplicated.
