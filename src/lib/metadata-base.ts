@@ -23,7 +23,7 @@ export function resolvePublicMetadataBase(
     if (parsed.protocol !== "https:" && !(environment !== "production" && parsed.protocol === "http:" && isLoopback)) {
       return undefined;
     }
-    if (isReservedSuffix || isSingleLabelHost || (isIpLiteral && !(environment !== "production" && isLoopback))) return undefined;
+    if (isReservedSuffix || (isSingleLabelHost && !(environment !== "production" && isLoopback)) || (isIpLiteral && !(environment !== "production" && isLoopback))) return undefined;
     if (isLoopback && environment === "production") return undefined;
 
     parsed.pathname = "/";
