@@ -259,6 +259,12 @@ if (!platformEntitlementsFile) {
 const platformEntitlementsTest = join(process.cwd(), "scripts", "db-integration", "platform-entitlements.sql");
 const platformEntitlementsTestSource = readFileSync(platformEntitlementsTest, "utf8").toLowerCase();
 for (const [contract, label] of [
+  ["retired catalog entries remain visible", "historical subscription price visibility after catalog retirement"],
+  ["viewer unexpectedly read administrator-only subscription price history", "historical price isolation from viewers"],
+]) {
+  if (!platformEntitlementsTestSource.includes(contract)) errors.push(`Platform entitlement integration suite: missing ${label}.`);
+}
+for (const [contract, label] of [
   ["outsider unexpectedly read organization entitlements", "cross-organization entitlement read denial"],
   ["authenticated client unexpectedly consumed platform entitlement", "client cannot call server-only usage meter"],
   ["authenticated client unexpectedly read raw usage events", "raw usage ledger privacy"],
@@ -304,13 +310,6 @@ if (!platformBillingHistoryFile) {
   ]) {
     if (!source.includes(contract)) errors.push(`${platformBillingHistoryFile}: missing billing history access contract: ${label}.`);
   }
-}
-
-for (const [contract, label] of [
-  ["retired catalog entries remain visible", "historical subscription price visibility after catalog retirement"],
-  ["viewer does not inherit administrator-only subscription price history", "historical price isolation from regular members"],
-]) {
-  if (!platformBillingTestSource.includes(contract)) errors.push(`Platform billing integration suite: missing ${label}.`);
 }
 
 const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
