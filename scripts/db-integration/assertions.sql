@@ -1834,6 +1834,21 @@ set role = 'manager'
 where organization_id = :'org_a'
   and user_id = '20000000-0000-4000-8000-000000000002';
 
+-- Do not create an approval request that no independent owner/admin can ever decide.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.request_contract_approval(:'org_a', :'contract_second_id', 'This must not become an orphaned request.');
+    raise exception 'A request was created without an independent active owner or administrator';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
