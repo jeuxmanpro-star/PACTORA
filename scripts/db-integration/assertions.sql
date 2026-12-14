@@ -833,7 +833,7 @@ do $test$
 begin
   begin
     update public.expense_payments set notes = 'tampered'
-    where id = (select id from public.expense_payments where expense_id = :'expense_id' limit 1);
+    where id = (select id from public.expense_payments where expense_id = (select id from public.expenses where description = 'Office supplies purchase') limit 1);
     raise exception 'Outgoing payment update unexpectedly succeeded';
   exception when check_violation then null;
   end;
