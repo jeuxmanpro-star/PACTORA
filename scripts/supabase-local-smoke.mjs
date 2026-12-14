@@ -611,7 +611,7 @@ const { error: versionError } = await owner.from("document_versions").insert({
   original_filename: "smoke.txt",
   mime_type: "text/plain",
   byte_size: Buffer.byteLength("PACTORA local Supabase integration test"),
-  checksum_sha256: createHash("sha256").update(payload).digest("hex"),
+  checksum_sha256: createHash("sha256").update(Buffer.from(await payload.arrayBuffer())).digest("hex"),
   created_by: ownerId,
 });
 if (versionError) throw new Error(`Document version registration failed: ${versionError.message}`);
