@@ -7,7 +7,7 @@ The Documents module is the first operational domain built on top of PACTORA wor
 ## Data model
 
 - `documents`: organization-scoped record, title, type, status, creator and timestamps.
-- `document_versions`: immutable version number, private storage path, original filename, declared MIME type, byte size, optional SHA-256 digest, creator and timestamp.
+- `document_versions`: immutable version number, private storage path, original filename, declared MIME type, byte size, mandatory SHA-256 digest for new versions, creator and timestamp.
 - `audit_logs`: security and business events are appended by trusted server operations. Client users cannot write audit rows directly.
 
 A document is never made public by this model. Public sharing, external signing and expiring download links require separate, explicitly authorized workflows and must not be inferred from a document's existence.
@@ -84,3 +84,8 @@ The payment-validation trigger now computes the collectible balance as the invoi
 ### Invoice status reconciliation
 
 Invoice workflow status is reconciled from the net commercial receivable and net cash ledger: issued credit notes reduce the receivable, while refunds reduce net cash received. A fully settled invoice is marked `paid`; a positive but insufficient net cash balance is `partially_paid`; a fully refunded balance reopens to `sent` (or `overdue` when its due date has passed). The database runs this reconciliation after payment posting, refund insertion and credit-note issuance. Only nested database-triggered reconciliation may reopen a settled invoice; direct backward status changes remain rejected. PostgreSQL integration assertions cover settlement after credits, refund-driven reopening and subsequent re-settlement.
+
+
+## File integrity fingerprints
+
+Every new upload is hashed server-side with SHA-256 over the exact bytes read from the submitted file. The lowercase 64-character digest is stored with the immutable version row and displayed in the document version history. PostgreSQL rejects new version rows without a well-formed digest and rejects every update or deletion of a registered version. Historical versions created before this control may retain a NULL digest; the system does not fabricate fingerprints for files it can no longer independently verify. The digest detects byte-level changes when compared with a freshly computed hash, but it is not a digital signature, timestamp authority or proof of who authored the file.
