@@ -15,11 +15,13 @@ type ObligationRow = {
   obligation_type:string; status:string; due_date:string|null;
   amount_minor:number|string|null; currency:string|null;
 };
-type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; evidence_type:string; label:string; reference:string; created_at:string };\ntype ApprovalRow = { id:string; contract_id:string; requested_by:string; status:string; request_note:string|null; decision_note:string|null; decided_by:string|null; decided_at:string|null; created_at:string };
+type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; evidence_type:string; label:string; reference:string; created_at:string };
+type ApprovalRow = { id:string; contract_id:string; requested_by:string; status:string; request_note:string|null; decision_note:string|null; decided_by:string|null; decided_at:string|null; created_at:string };
 const statusLabels:Record<string,string>={draft:"Brouillon",active:"Actif",completed:"Terminé",terminated:"Résilié",archived:"Archivé"};
 const typeLabels:Record<string,string>={service:"Service",sale:"Vente",purchase:"Achat",employment:"Emploi",partnership:"Partenariat",lease:"Bail",other:"Autre"};
 const obligationStatus:Record<string,string>={open:"À faire",in_progress:"En cours",fulfilled:"Réalisée",waived:"Levée",cancelled:"Annulée"};
-const obligationType:Record<string,string>={deliverable:"Livrable",payment:"Paiement",milestone:"Jalon",compliance:"Conformité",renewal:"Renouvellement",other:"Autre"};\nconst approvalLabels:Record<string,string>={pending:"En attente",approved:"Approuvée",rejected:"Refusée",cancelled:"Retirée"};
+const obligationType:Record<string,string>={deliverable:"Livrable",payment:"Paiement",milestone:"Jalon",compliance:"Conformité",renewal:"Renouvellement",other:"Autre"};
+const approvalLabels:Record<string,string>={pending:"En attente",approved:"Approuvée",rejected:"Refusée",cancelled:"Retirée"};
 
 export default async function ContractsPage({params}:{params:Promise<{organizationId:string}>}) {
   const {organizationId}=await params;
@@ -45,7 +47,10 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   const activeCount=contractRows.filter(item=>item.status==="active").length;
   const openCount=obligationRows.filter(item=>["open","in_progress"].includes(item.status)).length;
   const overdueCount=obligationRows.filter(item=>item.due_date&&item.due_date<today&&["open","in_progress"].includes(item.status)).length;
-  const approvalByContract=new Map<string,ApprovalRow>();\n  for(const item of approvalRows){if(!approvalByContract.has(item.contract_id))approvalByContract.set(item.contract_id,item);}\n  const canApprove=["owner","admin"].includes(membership.role);\n  const loadError=contractsError??obligationsError??evidenceError??approvalsError;
+  const approvalByContract=new Map<string,ApprovalRow>();
+  for(const item of approvalRows){if(!approvalByContract.has(item.contract_id))approvalByContract.set(item.contract_id,item);}
+  const canApprove=["owner","admin"].includes(membership.role);
+  const loadError=contractsError??obligationsError??evidenceError??approvalsError;
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)}>
     <main className="workspace-content contract-page">
@@ -67,7 +72,8 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
         <div className="contract-list">
           {contractRows.map(contract=>{
             const items=obligationsByContract.get(contract.id)??[];
-            const proofs=evidenceByContract.get(contract.id)??[];\n            const approval=approvalByContract.get(contract.id);
+            const proofs=evidenceByContract.get(contract.id)??[];
+            const approval=approvalByContract.get(contract.id);
             return <article className="contract-card" key={contract.id}>
               <header className="contract-card-header"><div><span className="contract-number">{contract.contract_number}</span><h3>{contract.title}</h3><p>{contract.counterparty_name} · {typeLabels[contract.contract_type]??contract.contract_type}</p></div><span className={"contract-status status-"+contract.status}>{statusLabels[contract.status]??contract.status}</span></header>
               <div className="contract-meta"><span>Début : {contract.start_date??"Non défini"}</span><span>Fin : {contract.end_date??"Non définie"}</span><strong>{contract.value_minor===null?"Valeur non définie":formatMinorAmount(Number(contract.value_minor),contract.currency)}</strong></div>
