@@ -196,6 +196,29 @@ for (const [contract, label] of [
   if (!linkPreviewRouteText.includes(contract)) errors.push(`Link preview route: missing ${label}.`);
 }
 
+
+const linkPreviewCardFile = join(process.cwd(), "src", "app", "app", "[organizationId]", "contracts", "link-preview-card.tsx");
+const linkPreviewCardSource = readFileSync(linkPreviewCardFile, "utf8");
+for (const [contract, label] of [
+  ["aria-busy=\"true\"", "announced loading state"],
+  ["Aperçu indisponible", "explicit unavailable state"],
+  ["Réessayer", "manual retry action"],
+  ["response.status === 409", "single-flight conflict handling"],
+  ["[url, organizationId, retryKey]", "organization-safe request lifecycle and retry"],
+  ["noopener noreferrer", "safe external navigation"],
+]) {
+  if (!linkPreviewCardSource.includes(contract)) errors.push(`Link preview UI: missing ${label}.`);
+}
+const globalCss = readFileSync(join(process.cwd(), "src", "app", "globals.css"), "utf8");
+for (const [contract, label] of [
+  ["@media (prefers-reduced-motion:reduce)", "reduced-motion support"],
+  ["@media (prefers-reduced-transparency:reduce)", "reduced-transparency support"],
+  [".link-preview-loading-ring", "branded orbital loading indicator"],
+  [".link-preview-result-media", "wide image-led ready state"],
+]) {
+  if (!globalCss.includes(contract)) errors.push(`Link preview styling: missing ${label}.`);
+}
+
 const linkPreviewCleanupRoute = join(process.cwd(), "src", "app", "api", "cron", "link-preview-cleanup", "route.ts");
 const linkPreviewCleanupSource = readFileSync(linkPreviewCleanupRoute, "utf8");
 for (const [contract, label] of [
