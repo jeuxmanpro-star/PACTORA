@@ -665,4 +665,144 @@ select 1 / case when count(*) = 1 and min(status) = 'paid'
   then 1 else 0 end
 from public.sales_documents where id = :'net_invoice_id';
 
+
+-- Expense management: supplier validation, approval separation and outgoing cash ledger.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+insert into public.business_contacts (organization_id, kind, display_name, created_by)
+values ((select id from public.organizations where slug = 'pactora-test-org'),
+        'supplier', 'PACTORA Test Supplier', auth.uid())
+returning id as expense_supplier_id \gset
+
+select public.create_expense_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_supplier_id',
+  'supplies',
+  'Office supplies purchase',
+  current_date,
+  current_date + 14,
+  'XOF',
+  'Outgoing payment integration test',
+  '[{"description":"Paper and stationery","quantity":2,"unit_price_minor":5000,"tax_rate":0},{"description":"Printer ink","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as expense_id \gset
+
+select 1 / case when count(*) = 1
+  and min(expense_number) ~ '^DEP-[0-9]{4}-[0-9]{5}
+
+  and min(status) = 'draft'
+  and min(subtotal_minor) = 15000
+  and min(tax_minor) = 0
+  and min(total_minor) = 15000
+  then 1 else 0 end
+from public.expenses where id = :'expense_id';
+
+-- A member may prepare an expense but cannot approve it or move money.
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'member',
+  'active'
+);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+
+do $test$
+begin
+  begin
+    perform public.approve_expense(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.expenses where description = 'Office supplies purchase')
+    );
+    raise exception 'A member unexpectedly approved an expense';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.record_expense_payment(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.expenses where description = 'Office supplies purchase'),
+      1, current_date, 'cash', null, null
+    );
+    raise exception 'A member unexpectedly recorded an outgoing payment';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.approve_expense(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_id'
+);
+
+select 1 / case when count(*) = 1 and min(status) = 'approved'
+  and min(approved_by::text) = '10000000-0000-4000-8000-000000000001'
+  then 1 else 0 end
+from public.expenses where id = :'expense_id';
+
+-- Approved financial terms are frozen; payments are append-only and cannot exceed the balance.
+do $test$
+begin
+  begin
+    update public.expenses set total_minor = 1 where id = :'expense_id';
+    raise exception 'Approved expense total unexpectedly changed';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.record_expense_payment(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'expense_id', 15001, current_date, 'cash', null, null
+    );
+    raise exception 'Outgoing overpayment unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+select public.record_expense_payment(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_id', 5000, current_date, 'mobile_money', 'EXP-PAY-001', 'First instalment'
+) as expense_payment_one \gset
+
+select 1 / case when count(*) = 1 and min(status) = 'partially_paid'
+  then 1 else 0 end
+from public.expenses where id = :'expense_id';
+
+select public.record_expense_payment(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_id', 10000, current_date, 'bank_transfer', 'EXP-PAY-002', 'Final instalment'
+) as expense_payment_two \gset
+
+select 1 / case when count(*) = 1 and min(status) = 'paid'
+  then 1 else 0 end
+from public.expenses where id = :'expense_id';
+
+select 1 / case when count(*) = 2 and sum(amount_minor) = 15000
+  then 1 else 0 end
+from public.expense_payments where expense_id = :'expense_id';
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where action = 'expense.created' and entity_id = :'expense_id';
+
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.audit_logs
+where action = 'expense.payment_recorded' and entity_id in (:'expense_payment_one', :'expense_payment_two');
+
+-- An unrelated organization cannot see the expense through RLS.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.expenses where id = :'expense_id';
+
 \echo 'Database integration assertions passed.'
