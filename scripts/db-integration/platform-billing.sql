@@ -465,11 +465,11 @@ select 1 / case when
   and (select count(*) from public.platform_billing_plans where code = 'integration_core') = 0
   then 1 else 0 end;
 
--- A regular member does not inherit administrator-only subscription price history.
+-- A viewer does not inherit administrator-only subscription price history.
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000004', false);
-select set_config('request.jwt.claims', '{"sub":"40000000-0000-4000-8000-000000000004","email":"member@example.test"}', false);
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 select 1 / case when
   (select count(*) from public.platform_billing_prices where id = current_setting('pactora.test.price')::uuid) = 0
   and (select count(*) from public.platform_billing_plans where code = 'integration_core') = 0

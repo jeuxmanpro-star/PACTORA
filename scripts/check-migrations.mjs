@@ -304,7 +304,7 @@ if (!platformBillingHistoryFile) {
 
 for (const [contract, label] of [
   ["retired catalog entries remain visible", "historical subscription price visibility after catalog retirement"],
-  ["regular member does not inherit administrator-only subscription price history", "historical price isolation from regular members"],
+  ["viewer does not inherit administrator-only subscription price history", "historical price isolation from regular members"],
 ]) {
   if (!platformBillingTestSource.includes(contract)) errors.push(`Platform billing integration suite: missing ${label}.`);
 }
