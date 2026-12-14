@@ -32,11 +32,11 @@ npm run test:supabase:local
 The runner first executes `supabase db reset`, which destroys and recreates the local Supabase database and reapplies every repository migration. It then obtains the local API URL and anon key from the CLI and runs `scripts/supabase-local-smoke.mjs`.
 
 The smoke test:
-- Creates three independent Auth accounts (local email confirmation is disabled in this disposable configuration).
+- Creates four independent Auth accounts (local email confirmation is disabled in this disposable configuration).
 - Confirms the Auth database trigger creates the owner profile.
 - Creates an organization through the authenticated RPC.
 - Verifies the owner can read the organization while an unrelated account cannot.
-- Creates a one-time viewer invitation, accepts it from the matching Auth identity, verifies the invited member can read the organization but cannot create business contacts, and rejects replay of the accepted invitation.
+- Creates a one-time viewer invitation, rejects acceptance by an account with a different email, accepts it from the matching Auth identity, verifies the invited member can read the organization but cannot create business contacts, and rejects replay of the accepted invitation. It also revokes a second invitation and verifies the matching invited identity cannot use the revoked token or obtain membership.
 - Uploads a text object to the private document bucket, registers its immutable version, and verifies the owner can download it while the unrelated account is denied.
 - Creates a customer and quote through the authenticated commercial RPC, records acceptance, and converts the accepted quote exactly once into a linked draft invoice.
 - Verifies an invited viewer cannot record invoice payments or refunds, even when the invoice and amount would otherwise be valid.
@@ -52,7 +52,7 @@ The local service smoke test now also covers the real authenticated quote-to-cas
 
 The test applies all migrations and checks:
 - Auth profile bootstrap and organization creation.
-- One-time invitation creation and acceptance using the invited email.
+- One-time invitation creation and acceptance using the invited email, rejection of a mismatched Auth email, and rejection of a revoked invitation.
 - Viewer denial for settings changes and document creation.
 - Cross-tenant organization visibility denial for an unrelated identity.
 - Administrator settings update and audit metadata that records changed field names rather than the new organization values.
