@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata, secondsUntilNextUtcMidnight } from "./link-preview";
@@ -103,5 +103,32 @@ describe("organization-scoped cache conflict target", () => {
     const imageRoute = readFileSync(resolve(process.cwd(), "src/app/api/link-preview/image/route.ts"), "utf8");
     expect(imageRoute).toContain('target_action: "image"');
     expect(imageRoute).toContain("secondsUntilNextUtcMidnight()");
+  });
+});
+
+describe("canonical PACTORA social preview contract", () => {
+  const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
+  const imageRoute = readFileSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"), "utf8");
+  const imageCss = readFileSync(resolve(process.cwd(), "src/components/link-preview-card.css"), "utf8");
+
+  it("uses one canonical image URL for Open Graph and Twitter", () => {
+    expect(layout).toContain('const PACTORA_SOCIAL_IMAGE = "/opengraph-image"');
+    expect(layout).toContain("url: PACTORA_SOCIAL_IMAGE");
+    expect(layout).toContain("images: [PACTORA_SOCIAL_IMAGE]");
+    expect(imageRoute).toContain('export const contentType = "image/png"');
+    expect(imageRoute).toContain("return createPactoraSocialImage()");
+    expect(existsSync(resolve(process.cwd(), "src/app/twitter-image.tsx"))).toBe(false);
+  });
+
+  it("uses that same canonical route for in-app loading and error fallbacks", () => {
+    expect(imageCss).toContain('background-image: url("/opengraph-image")');
+    expect(imageCss).toContain('background: url("/opengraph-image") center / cover no-repeat');
+    expect(imageCss.match(/\/opengraph-image/g)).toHaveLength(3);
+  });
+
+  it("keeps the public image contract at 1200 by 630", () => {
+    expect(layout).toContain("width: 1200");
+    expect(layout).toContain("height: 630");
+    expect(imageRoute).toContain("PACTORA_SOCIAL_IMAGE_SIZE");
   });
 });
