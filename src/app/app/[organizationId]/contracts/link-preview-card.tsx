@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { safeExternalHttpUrl } from "@/lib/safe-external-url";
 
 type Preview = {
   requestedUrl: string;
@@ -11,15 +12,6 @@ type Preview = {
   siteName: string;
   imageUrl: string | null;
 };
-
-function safeExternalHref(value: string) {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
-  } catch {
-    return null;
-  }
-}
 
 function waitForRetry(milliseconds: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
@@ -82,7 +74,7 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
           }
 
           const data = await response.json() as Preview;
-          if (!data.title || !safeExternalHref(data.finalUrl)) {
+          if (!data.title || !safeExternalHttpUrl(data.finalUrl)) {
             throw new Error("Les informations reçues ne permettent pas d'afficher cet aperçu.");
           }
           if (!controller.signal.aborted) setPreview(data);
@@ -103,7 +95,7 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
     return () => controller.abort();
   }, [url, organizationId, retryKey]);
 
-  const fallbackHref = safeExternalHref(url);
+  const fallbackHref = safeExternalHttpUrl(url);
 
   if (loading) {
     return (
