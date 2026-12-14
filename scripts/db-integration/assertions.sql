@@ -2345,6 +2345,10 @@ begin
   end;
 end;
 $test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 select 1 / case when
   not exists (
     select 1 from public.organization_memberships
