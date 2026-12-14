@@ -1342,6 +1342,76 @@ begin
 end;
 $test$;
 
+-- Outgoing movements cannot spend a future-dated receipt or overdraw an account.
+select public.create_cash_account(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  'No liquidity test account', 'bank', 'XOF', 0, current_date
+) as cash_account_no_liquidity_id \\gset
+
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
+  current_date, current_date + 14, 'Future-only liquidity test',
+  '[{"description":"Future-only liquidity","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as future_only_invoice_id \\gset
+update public.sales_documents set status = 'sent' where id = :'future_only_invoice_id';
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, payment_date,
+  method, recorded_by, account_id
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'future_only_invoice_id', 5000, 'XOF', current_date + 1,
+  'bank_transfer', auth.uid(), :'cash_account_no_liquidity_id'
+);
+
+select public.create_expense_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_supplier_id', 'supplies', 'No-liquidity expense',
+  current_date, current_date + 7, 'XOF', null,
+  '[{"description":"Attempted overdraft","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
+) as no_liquidity_expense_id \\gset
+select public.approve_expense(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'no_liquidity_expense_id'
+);
+
+do $test$
+begin
+  begin
+    perform public.record_expense_payment_with_account(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'no_liquidity_expense_id', 1, current_date, 'bank_transfer',
+      :'cash_account_no_liquidity_id', 'NO-LIQUIDITY-PAYMENT', null
+    );
+    raise exception 'An expense payment spent a future-dated receipt';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.expense_payments where expense_id = :'no_liquidity_expense_id';
+select 1 / case when count(*) = 1 and min(status) = 'approved' then 1 else 0 end
+from public.expenses where id = :'no_liquidity_expense_id';
+
+-- A refund dated today cannot consume a receipt dated tomorrow.
+do $test$
+begin
+  begin
+    insert into public.sales_refunds (
+      organization_id, sales_document_id, amount_minor, currency, refund_date,
+      method, recorded_by, account_id
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'future_only_invoice_id', 1, 'XOF', current_date,
+      'bank_transfer', auth.uid(), :'cash_account_no_liquidity_id'
+    );
+    raise exception 'A refund spent a future-dated receipt';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 -- Accounts and transfers are manager-only, immutable and cannot be deleted.
 reset role;
 do $test$
