@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { createContractAction, changeContractStatusAction, changeContractObligationStatusAction, addContractEvidenceAction } from "./contract-actions";
+import { createContractAction, changeContractStatusAction, changeContractObligationStatusAction, addContractEvidenceAction, requestContractApprovalAction, decideContractApprovalAction, cancelContractApprovalAction } from "./contract-actions";
 
 export function ContractCreateForm({ organizationId, currency, today }: { organizationId: string; currency: string; today: string }) {
   const [state, action, pending] = useActionState(createContractAction, {});
@@ -29,7 +29,7 @@ export function ContractCreateForm({ organizationId, currency, today }: { organi
 }
 
 const contractStatuses: Record<string, { label: string; next: string[] }> = {
-  draft: { label: "Brouillon", next: ["active","archived"] }, active: { label: "Actif", next: ["completed","terminated","archived"] },
+  draft: { label: "Brouillon", next: ["archived"] }, active: { label: "Actif", next: ["completed","terminated","archived"] },
   completed: { label: "Terminé", next: [] }, terminated: { label: "Résilié", next: [] }, archived: { label: "Archivé", next: [] },
 };
 export function ContractStatusForm({ organizationId, contractId, status }: { organizationId: string; contractId: string; status: string }) {
@@ -63,5 +63,41 @@ export function ContractEvidenceForm({ organizationId, contractId, obligations }
     <label>Référence<textarea name="reference" required maxLength={2048} rows={2} placeholder="Note, URL HTTPS ou identifiant du document privé"/></label>
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}
     <button type="submit" disabled={pending}>{pending ? "Ajout…" : "Ajouter la preuve"}</button>
+  </form>;
+}
+
+
+export function ContractApprovalRequestForm({ organizationId, contractId }: { organizationId: string; contractId: string }) {
+  const [state, action, pending] = useActionState(requestContractApprovalAction, {});
+  return <form action={action} className="contract-approval-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="contractId" value={contractId}/>
+    <label>Note au décideur (facultatif)<textarea name="requestNote" rows={2} maxLength={2000} placeholder="Points à vérifier avant activation."/></label>
+    {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
+    {state.success ? <p className="auth-success" role="status">{state.success}</p> : null}
+    <button type="submit" disabled={pending}>{pending ? "Transmission…" : "Soumettre à approbation"}</button>
+  </form>;
+}
+
+export function ContractApprovalDecisionForm({ organizationId, approvalId }: { organizationId: string; approvalId: string }) {
+  const [state, action, pending] = useActionState(decideContractApprovalAction, {});
+  return <form action={action} className="contract-approval-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="approvalId" value={approvalId}/>
+    <label>Commentaire de décision (facultatif)<textarea name="decisionNote" rows={2} maxLength={2000} placeholder="Motif ou observations du décideur."/></label>
+    {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
+    {state.success ? <p className="auth-success" role="status">{state.success}</p> : null}
+    <div className="contract-approval-actions">
+      <button type="submit" name="decision" value="approved" disabled={pending}>Approuver et activer</button>
+      <button type="submit" name="decision" value="rejected" disabled={pending}>Refuser</button>
+    </div>
+  </form>;
+}
+
+export function ContractApprovalCancelForm({ organizationId, approvalId }: { organizationId: string; approvalId: string }) {
+  return <form action={cancelContractApprovalAction} className="contract-inline-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="approvalId" value={approvalId}/>
+    <button type="submit">Retirer la demande</button>
   </form>;
 }
