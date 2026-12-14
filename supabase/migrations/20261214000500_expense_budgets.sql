@@ -106,6 +106,19 @@ declare
   parent_budget public.expense_budgets%rowtype;
   parent_id uuid;
 begin
+  -- Moving a line must be allowed only when both the source and destination
+  -- budgets are drafts; otherwise an active allocation could be removed.
+  if tg_op = 'UPDATE' and old.budget_id is distinct from new.budget_id then
+    select * into parent_budget
+    from public.expense_budgets
+    where id = old.budget_id
+    for update;
+    if not found or parent_budget.status <> 'draft' then
+      raise exception 'Lines cannot be removed from an active budget'
+        using errcode = '23514';
+    end if;
+  end if;
+
   parent_id := case when tg_op = 'DELETE' then old.budget_id else new.budget_id end;
   select * into parent_budget
   from public.expense_budgets
