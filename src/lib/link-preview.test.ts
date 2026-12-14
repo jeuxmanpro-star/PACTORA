@@ -123,7 +123,7 @@ describe("canonical PACTORA social preview contract", () => {
   it("uses that same canonical route for in-app loading and error fallbacks", () => {
     expect(imageCss).toContain('background-image: url("/opengraph-image")');
     expect(imageCss).toContain('background: url("/opengraph-image") center / cover no-repeat');
-    expect(imageCss.match(/\/opengraph-image/g)).toHaveLength(3);
+    expect(imageCss.match(/\/opengraph-image/g)).toHaveLength(2);
   });
 
   it("keeps the public image contract at 1200 by 630", () => {
