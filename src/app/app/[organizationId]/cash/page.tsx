@@ -20,6 +20,18 @@ type CashBalance = {
   balance_minor: number | string;
   movement_total_minor: number | string;
 };
+type CashMovement = {
+  account_id: string;
+  movement_id: string;
+  movement_date: string;
+  movement_type: string;
+  direction: "in" | "out";
+  amount_minor: number | string;
+  currency: string;
+  description: string;
+  reference: string | null;
+  source_type: string;
+};
 type CashTransfer = {
   id: string;
   source_account_id: string;
@@ -55,7 +67,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
     .select("id,name,currency_code,timezone").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
-  const [{ data: accountRows, error: accountsError }, { data: balanceRows, error: balancesError }, { data: transferRows, error: transfersError }] = await Promise.all([
+  const [{ data: accountRows, error: accountsError }, { data: balanceRows, error: balancesError }, { data: transferRows, error: transfersError }, { data: movementRows, error: movementsError }] = await Promise.all([
     supabase.from("cash_accounts")
       .select("id,name,account_type,currency,opening_balance_minor,opening_balance_date,status")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }) as unknown as Promise<{data: CashAccount[] | null; error: {message:string} | null}>,
@@ -65,6 +77,9 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
     supabase.from("cash_transfers")
       .select("id,source_account_id,destination_account_id,amount_minor,currency,transfer_date,reference")
       .eq("organization_id", organizationId).order("transfer_date", { ascending: false }).limit(30) as unknown as Promise<{data: CashTransfer[] | null; error: {message:string} | null}>,
+    supabase.from("cash_account_movements")
+      .select("account_id,movement_id,movement_date,movement_type,direction,amount_minor,currency,description,reference,source_type")
+      .eq("organization_id", organizationId).order("movement_date", { ascending: false }).limit(50) as unknown as Promise<{data: CashMovement[] | null; error: {message:string} | null}>,
   ]);
 
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -73,7 +88,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
   const balances = new Map((balanceRows ?? []).map(row => [row.account_id, row]));
   const accountNames = new Map(accounts.map(account => [account.id, account.name]));
   const activeAccounts = accounts.filter(account => account.status === "active");
-  const balanceError = accountsError ?? balancesError ?? transfersError;
+  const balanceError = accountsError ?? balancesError ?? transfersError ?? movementsError;
   const currencyTotals = new Map<string, bigint>();
   if (!balanceError) {
     for (const account of accounts) {
@@ -109,6 +124,15 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
               {account.status === "active" && <ArchiveCashAccountForm organizationId={organizationId} accountId={account.id}/>}
             </article>;
           })}</div> : <div className="workspace-empty"><h3>Aucun compte de trésorerie.</h3><p>Créez votre première caisse, votre compte bancaire ou votre portefeuille Mobile Money. Le solde initial doit correspondre à un montant réellement constaté.</p></div>}
+        </section>
+
+        <section className="workspace-section">
+          <div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL DE TRÉSORERIE</p><h2>Mouvements récents</h2></div><span>{movementRows?.length ?? 0} affiché(s)</span></div>
+          {movementRows?.length ? <div className="cash-movement-list">{movementRows.map((movement, index) => <article className="cash-movement-row" key={movement.source_type + ":" + movement.movement_id + ":" + movement.account_id + ":" + index}>
+            <span className={movement.direction === "in" ? "cash-movement-direction is-in" : "cash-movement-direction is-out"}>{movement.direction === "in" ? "+" : "−"}</span>
+            <div className="cash-movement-description"><strong>{movement.description}</strong><span>{accountNames.get(movement.account_id) ?? "Compte"} · {movement.movement_date}{movement.reference ? " · " + movement.reference : ""}</span></div>
+            <b className={movement.direction === "in" ? "cash-movement-in" : "cash-movement-out"}>{movement.direction === "in" ? "+" : "−"}{formatMinorAmount(BigInt(String(movement.amount_minor)), movement.currency)}</b>
+          </article>)}</div> : <div className="workspace-empty"><p>Aucun mouvement affecté à un compte. Les encaissements et décaissements apparaîtront ici lorsqu’ils seront enregistrés avec un compte financier.</p></div>}
         </section>
 
         <section className="workspace-section">
