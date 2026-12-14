@@ -37,7 +37,7 @@ Evidence metadata is not a file upload and does not make an external URL trustwo
 
 ## Initial workspace interface
 
-The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, a four-eyes approval request and decision surface, lifecycle transitions, obligation status updates, evidence metadata entry, an upcoming/overdue priority queue and a global in-app notification center. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
+The manager-only workspace currently provides a contract register, contract creation with one optional initial obligation, a four-eyes approval request and decision surface, lifecycle transitions, obligation status updates, evidence metadata entry, an upcoming/overdue priority queue and a global in-app notification center with an eight-item quick view and a full 100-item personal history page. The database RPC supports atomic creation of up to 50 obligations even though the first form intentionally keeps the entry flow smaller. The creator is assigned as the initial internal owner and obligation responsible user. Contract and obligation edits, richer assignment controls and full detail pages remain future work.
 
 ## Internal approval workflow
 
