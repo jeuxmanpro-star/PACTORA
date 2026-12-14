@@ -17,6 +17,31 @@ from public.create_org_invitation(
   encode(public.digest('integration-test-invite', 'sha256'), 'hex')
 ) \gset
 
+-- Metadata and image proxy budgets are independent and atomically enforced.
+do $test$
+declare
+  i integer;
+begin
+  for i in 1..30 loop
+    if not public.consume_link_preview_quota(30) then
+      raise exception 'Metadata quota blocked before its 30-request limit';
+    end if;
+  end loop;
+  if public.consume_link_preview_quota(30) then
+    raise exception 'Metadata quota allowed a request beyond its 30-request limit';
+  end if;
+
+  for i in 1..100 loop
+    if not public.consume_link_preview_image_quota(100) then
+      raise exception 'Image quota blocked before its 100-request limit';
+    end if;
+  end loop;
+  if public.consume_link_preview_image_quota(100) then
+    raise exception 'Image quota allowed a request beyond its 100-request limit';
+  end if;
+end;
+$test$;
+
 -- Invitee accepts using the exact invited email; the role is viewer.
 reset role;
 set role authenticated;
