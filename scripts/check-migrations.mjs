@@ -120,7 +120,7 @@ if (!remindersFile) {
     ["create table public.user_notifications", "private in-app notification ledger"],
     ["unique (user_id, dedupe_key)", "per-recipient notification idempotency"],
     ["create policy user_notifications_select_own", "recipient-only notification reads"],
-    ["create policy user_notifications_acknowledge_own", "recipient-only read acknowledgement"],
+    ["revoke all on public.user_notifications from anon, authenticated", "no direct authenticated notification writes"],
     ["m.status = 'active'", "active-membership notification access boundary"],
     ["create trigger user_notifications_immutable", "immutable notification content and history"],
     ["create or replace function public.mark_user_notification_read", "single-notification acknowledgement RPC"],
@@ -137,6 +137,9 @@ if (!remindersFile) {
   ];
   for (const [contract, label] of contracts) {
     if (!source.includes(contract)) errors.push(`${remindersFile}: missing notification security contract: ${label}.`);
+  }
+  if (source.includes("grant update(read_at)")) {
+    errors.push(`${remindersFile}: notification read state must remain writable only through acknowledgement RPCs.`);
   }
 }
 
