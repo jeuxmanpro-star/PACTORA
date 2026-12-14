@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeExpenseRegister } from "./expense-summary";
+import { summarizeExpenseRegister, summarizeExpenseRegisterByCurrency } from "./expense-summary";
 
 describe("expense register summary", () => {
   it("separates recorded amounts, approved commitments and cash paid", () => {
@@ -42,5 +42,23 @@ describe("expense register summary", () => {
       paidCashMinor: 0n,
       outstandingMinor: 0n,
     });
+  });
+});
+
+
+describe("multi-currency expense register summary", () => {
+  it("never adds monetary minor units across different currencies", () => {
+    const result = summarizeExpenseRegisterByCurrency([
+      { status: "approved", currency: "XOF", total_minor: "15000" },
+      { status: "partially_paid", currency: "EUR", total_minor: "12500" },
+      { status: "void", currency: "XOF", total_minor: "5000" },
+    ], [
+      { currency: "XOF", amount_minor: "5000" },
+      { currency: "EUR", amount_minor: "2500" },
+    ]);
+    expect(result).toEqual([
+      { currency: "EUR", recordedMinor: 12500n, committedMinor: 12500n, paidCashMinor: 2500n, outstandingMinor: 10000n },
+      { currency: "XOF", recordedMinor: 15000n, committedMinor: 15000n, paidCashMinor: 5000n, outstandingMinor: 10000n },
+    ]);
   });
 });
