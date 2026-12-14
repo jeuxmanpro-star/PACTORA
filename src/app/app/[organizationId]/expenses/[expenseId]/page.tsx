@@ -32,11 +32,12 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
     .select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
   if(membership?.status!=="active")notFound();
 
-  const [{data:expense,error},{data:organization},{data:lines},{data:payments}]=await Promise.all([
+  const [{data:expense,error},{data:organization},{data:lines},{data:payments},{data:cashAccounts,error:cashAccountsError}]=await Promise.all([
     supabase.from("expenses").select("id,organization_id,expense_number,supplier_contact_id,category,description,status,issue_date,due_date,currency,subtotal_minor,tax_minor,total_minor,notes,created_at,approved_at").eq("id",expenseId).eq("organization_id",organizationId).is("archived_at",null).maybeSingle(),
     supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
     supabase.from("expense_lines").select("id,position,description,quantity,unit_price_minor,tax_rate,line_subtotal_minor,line_tax_minor,line_total_minor").eq("expense_id",expenseId).eq("organization_id",organizationId).order("position"),
     supabase.from("expense_payments").select("id,amount_minor,currency,payment_date,method,reference,notes,created_at").eq("expense_id",expenseId).eq("organization_id",organizationId).order("payment_date",{ascending:false}).order("created_at",{ascending:false}),
+    supabase.from("cash_accounts").select("id,name").eq("organization_id",organizationId).eq("currency",expense.currency).eq("status","active").order("name"),
   ]);
   if(error||!expense||!organization)notFound();
   const {data:supplier}=expense.supplier_contact_id
@@ -46,6 +47,7 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
   const total=BigInt(String(expense.total_minor));
   const balance=total>paid?total-paid:0n;
   const canManage=["owner","admin","manager"].includes(membership.role);
+  const paymentAccounts=(cashAccounts??[]).map(account=>({id:account.id,name:account.name}));
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=(todayParts.find(p=>p.type==="year")?.value??"")+"-"+(todayParts.find(p=>p.type==="month")?.value??"")+"-"+(todayParts.find(p=>p.type==="day")?.value??"");
 
@@ -79,7 +81,7 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
         {payments?.length?<div className="expense-list">{payments.map(payment=><article className="expense-payment-entry" key={payment.id}><div><strong>{formatMinorAmount(payment.amount_minor,payment.currency)}</strong><span>{payment.payment_date} · {methodLabels[payment.method]??payment.method}</span>{payment.reference&&<small>Référence : {payment.reference}</small>}{payment.notes&&<small>{payment.notes}</small>}</div><span className="expense-status expense-status-paid">Enregistré</span></article>)}</div>:<div className="workspace-empty"><h3>Aucun paiement enregistré.</h3><p>Les décaissements seront consignés ici après approbation.</p></div>}
       </section>
       {canManage&&expense.status==="draft"&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE</p><h2>Approbation</h2></div></div><p className="expense-muted">L'approbation verrouille les conditions financières de cette dépense.</p><ExpenseApprovalForm organizationId={organizationId} expenseId={expenseId}/></section>}
-      {canManage&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2>Enregistrer un paiement</h2></div><span>Solde : {formatMinorAmount(balance,expense.currency)}</span></div><ExpensePaymentForm organizationId={organizationId} expenseId={expenseId} currency={expense.currency} today={today}/></section>}
+      {canManage&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2>Enregistrer un paiement</h2></div><span>Solde : {formatMinorAmount(balance,expense.currency)}</span></div>{cashAccountsError?<p className="auth-error">Impossible de charger les comptes de trésorerie. Aucun décaissement n’est proposé.</p>:<ExpensePaymentForm organizationId={organizationId} expenseId={expenseId} currency={expense.currency} today={today} accounts={paymentAccounts}/>}</section>}
       <p className="expense-footnote">Les conditions approuvées et les écritures de paiement sont protégées par les règles de la base de données. Une correction d'un paiement existant ne se fait pas par modification ou suppression de cette écriture.</p>
     </main>
   </WorkspaceShell>;
