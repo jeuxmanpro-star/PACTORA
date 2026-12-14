@@ -1057,11 +1057,11 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 select public.create_cash_account(
   (select id from public.organizations where slug = 'pactora-test-org'),
   'Main cash desk', 'cash', 'XOF', 5000, current_date
-) as cash_account_main_id \gset;
+) as cash_account_main_id \gset
 select public.create_cash_account(
   (select id from public.organizations where slug = 'pactora-test-org'),
   'Mobile wallet', 'mobile_money', 'XOF', 1000, current_date
-) as cash_account_mobile_id \gset;
+) as cash_account_mobile_id \gset
 
 -- A fresh issued invoice receives a partially refunded, account-attributed receipt.
 select public.create_sales_document_with_lines(
@@ -1069,7 +1069,7 @@ select public.create_sales_document_with_lines(
   :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
   current_date, current_date + 14, null,
   '[{"description":"Treasury receipt test","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
-) as treasury_invoice_id \gset;
+) as treasury_invoice_id \gset
 update public.sales_documents set status = 'sent' where id = :'treasury_invoice_id';
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, payment_date,
@@ -1100,7 +1100,7 @@ select public.create_expense_with_lines(
   'XOF',
   null,
   '[{"description":"Treasury test supply","quantity":1,"unit_price_minor":2000,"tax_rate":0}]'::jsonb
-) as treasury_expense_id \gset;
+) as treasury_expense_id \gset
 select public.approve_expense(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'treasury_expense_id'
@@ -1109,13 +1109,13 @@ select public.record_expense_payment_with_account(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'treasury_expense_id', 2000, current_date, 'bank_transfer',
   :'cash_account_main_id', 'TREASURY-EXP-001', null
-) as treasury_expense_payment_id \gset;
+) as treasury_expense_payment_id \gset
 
 select public.create_cash_transfer(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'cash_account_main_id', :'cash_account_mobile_id',
   1500, 'XOF', current_date, 'TREASURY-TRANSFER-001', null
-) as treasury_transfer_id \gset;
+) as treasury_transfer_id \gset
 
 select 1 / case when count(*) = 1
   and min(balance_minor) = 8000
