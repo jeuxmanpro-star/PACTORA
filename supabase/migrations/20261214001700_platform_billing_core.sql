@@ -599,6 +599,38 @@ begin
     raise exception 'Verified provider event evidence is immutable'
       using errcode = '23514';
   end if;
+
+  if new.attempt_count < old.attempt_count
+     or new.attempt_count > old.attempt_count + 1 then
+    raise exception 'Provider event attempt counter must advance by at most one'
+      using errcode = '23514';
+  end if;
+
+  if new.processing_status is distinct from old.processing_status then
+    if not (
+      (old.processing_status = 'received' and new.processing_status in ('processing', 'ignored'))
+      or (old.processing_status = 'processing' and new.processing_status in ('processed', 'failed', 'ignored'))
+      or (old.processing_status = 'failed' and new.processing_status in ('processing', 'ignored'))
+    ) then
+      raise exception 'Invalid provider event processing transition: % -> %',
+        old.processing_status, new.processing_status
+        using errcode = '23514';
+    end if;
+  end if;
+
+  if new.processing_status = 'processing'
+     and old.processing_status in ('received', 'failed')
+     and new.attempt_count <> old.attempt_count + 1 then
+    raise exception 'Starting a provider event processing attempt must increment its counter'
+      using errcode = '23514';
+  end if;
+
+  if new.processing_status <> 'processing'
+     and new.attempt_count <> old.attempt_count then
+    raise exception 'Provider event attempt counter changes only when processing starts'
+      using errcode = '23514';
+  end if;
+
   return new;
 end;
 $$;
@@ -694,6 +726,93 @@ end;
 $$;
 revoke all on function public.upsert_platform_billing_account(uuid, text, text, text) from public, anon;
 grant execute on function public.upsert_platform_billing_account(uuid, text, text, text) to authenticated;
+
+create or replace function public.record_platform_billing_audit_event()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+declare
+  target_account_id uuid := new.billing_account_id;
+  target_organization_id uuid;
+  target_actor_id uuid := auth.uid();
+  target_event_type text;
+  target_entity_type text;
+  target_entity_id uuid := new.id;
+  target_metadata jsonb := '{}'::jsonb;
+begin
+  if tg_op = 'UPDATE' and new.status is not distinct from old.status then
+    return new;
+  end if;
+
+  if tg_table_name = 'platform_subscriptions' then
+    target_event_type := case when tg_op = 'INSERT'
+      then 'platform_billing.subscription_created'
+      else 'platform_billing.subscription_status_changed' end;
+    target_entity_type := 'platform_subscription';
+    target_metadata := jsonb_build_object(
+      'status', new.status,
+      'price_id', new.price_id,
+      'period_start', new.current_period_start,
+      'period_end', new.current_period_end
+    );
+  elsif tg_table_name = 'platform_billing_invoices' then
+    target_event_type := case when tg_op = 'INSERT'
+      then 'platform_billing.invoice_created'
+      else 'platform_billing.invoice_status_changed' end;
+    target_entity_type := 'platform_billing_invoice';
+    target_metadata := jsonb_build_object(
+      'status', new.status,
+      'invoice_number', new.invoice_number,
+      'currency', new.currency,
+      'total_minor', new.total_minor
+    );
+  elsif tg_table_name = 'platform_payment_attempts' then
+    target_event_type := case when tg_op = 'INSERT'
+      then 'platform_billing.payment_attempt_created'
+      else 'platform_billing.payment_attempt_status_changed' end;
+    target_entity_type := 'platform_payment_attempt';
+    target_metadata := jsonb_build_object(
+      'status', new.status,
+      'invoice_id', new.invoice_id,
+      'provider_code', new.provider_code,
+      'currency', new.currency,
+      'amount_minor', new.amount_minor
+    );
+  else
+    raise exception 'Unsupported platform billing audit source' using errcode = '22023';
+  end if;
+
+  select a.organization_id into target_organization_id
+  from public.platform_billing_accounts a
+  where a.id = target_account_id;
+
+  if target_organization_id is null then
+    raise exception 'Platform billing account not found for audit event' using errcode = '23503';
+  end if;
+
+  insert into public.platform_billing_audit_events (
+    billing_account_id, organization_id, actor_user_id,
+    event_type, entity_type, entity_id, metadata
+  ) values (
+    target_account_id, target_organization_id, target_actor_id,
+    target_event_type, target_entity_type, target_entity_id, target_metadata
+  );
+
+  return new;
+end;
+$;
+revoke all on function public.record_platform_billing_audit_event() from public;
+
+create trigger platform_subscriptions_audit
+after insert or update of status on public.platform_subscriptions
+for each row execute function public.record_platform_billing_audit_event();
+create trigger platform_billing_invoices_audit
+after insert or update of status on public.platform_billing_invoices
+for each row execute function public.record_platform_billing_audit_event();
+create trigger platform_payment_attempts_audit
+after insert or update of status on public.platform_payment_attempts
+for each row execute function public.record_platform_billing_audit_event();
 
 alter table public.platform_billing_plans enable row level security;
 alter table public.platform_billing_prices enable row level security;
