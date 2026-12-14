@@ -8,7 +8,7 @@ The contracts domain records operational agreements and makes their commitments 
 
 Each contract belongs to one organization and receives a transactionally allocated number in the form `CTR-YYYY-00001`. It records a title, counterparty name, type, status, currency, optional value, dates, internal owner and notes. Contract numbers are allocated per organization and year with an atomic counter.
 
-The initial supported contract types are services, sales, purchases, employment, partnerships, leases and other agreements. Lifecycle states are draft, active, completed, terminated and archived. Draft contracts can be activated or archived; active contracts can be completed, terminated or archived. Terminal states cannot be reopened by the status RPC.
+The initial supported contract types are services, sales, purchases, employment, partnerships, leases and other agreements. Lifecycle states are draft, active, completed, terminated and archived. Draft contracts can be activated or archived; active contracts can be completed, terminated or archived. A contract cannot be marked completed while any obligation remains open or in progress; each must first be fulfilled, waived or cancelled. Terminal states cannot be reopened by the status RPC.
 
 ## Obligations
 
