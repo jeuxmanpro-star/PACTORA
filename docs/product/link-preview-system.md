@@ -1,7 +1,14 @@
 # PACTORA Link Preview System
 
-## Scope
-PACTORA enriches external URLs in contract evidence with a title, publisher, description and optional preview image. The same endpoint can be reused by future messaging, notes and document-sharing surfaces. The system does not execute remote JavaScript and does not render remote HTML.
+## Product intent
+PACTORA enriches external links with a real visual preview while preserving a dependable plain-link fallback. The experience is designed as three explicit states: branded loading, enriched preview, and unavailable/error. It is intended for contract evidence today and reusable in future messages, notes and document-sharing surfaces.
+
+## Experience states
+1. **Loading:** a PACTORA-branded skeleton, orbital mark and restrained glass-inspired shimmer. The skeleton reserves the final card's space to reduce layout shift.
+2. **Ready:** a wide image banner (native Open Graph/Twitter image when available), publisher, title, concise description and a clear open-link action. The image is proxied through PACTORA; remote HTML is never rendered.
+3. **Unavailable:** a clear status, explanatory message, safe external link when the original URL is HTTP(S), and an explicit retry action.
+
+The loading motion is CSS-only and uses transform/opacity. It respects `prefers-reduced-motion`, `prefers-reduced-transparency` and forced-colors. Glass is limited to a small publisher chip; the main card and its text remain opaque and readable. WebGL is intentionally not used for a simple metadata card: it adds a rendering/runtime cost without improving the information architecture.
 
 ## Request flow
 1. An authenticated PACTORA user submits a URL to `GET /api/link-preview?url=...`.
@@ -21,11 +28,10 @@ PACTORA enriches external URLs in contract evidence with a title, publisher, des
 - Remote metadata is treated as untrusted plain text. External links open with `noopener noreferrer`.
 
 ## Current integration
-The preview card is integrated into contract evidence links in the dedicated contract dossier; the register keeps lightweight external-link anchors to avoid triggering many preview requests at once. It has a text-only fallback when metadata or images are unavailable. The global PACTORA metadata now declares Open Graph and Twitter summary metadata, with server-generated 1200 × 630 branded social images.
+The preview card is integrated into contract evidence links in the dedicated contract dossier; the register keeps lightweight external-link anchors to avoid triggering many preview requests at once. The client cancels stale requests when either URL or organization changes, retries short-lived in-flight conflicts, exposes a manual retry, and preserves a safe external URL if metadata is unavailable.
 
 ## Operational boundaries
 The cache stores metadata, not remote page bodies or image bytes. A bounded retention RPC removes expired cache entries and quota counters older than the configured retention window. A daily Vercel cron invokes it with a service-role credential; the endpoint is protected by a constant-time CRON_SECRET check. Distributed request telemetry remains a future operational improvement. The image proxy re-fetches the remote image on a cache miss at the browser level; the browser itself receives only a same-origin PACTORA URL.
-
 
 ## Retention and scheduled maintenance
 - `cleanup_link_preview_data(cache_batch, usage_retention_days, usage_batch)` is callable only by the Supabase service role.
@@ -33,7 +39,6 @@ The cache stores metadata, not remote page bodies or image bytes. A bounded rete
 - Both deletes use indexed ordering and `FOR UPDATE SKIP LOCKED`, so concurrent maintenance workers do not block each other or process the same row.
 - `GET /api/cron/link-preview-cleanup` runs a bounded number of batches and is protected by the same constant-time `CRON_SECRET` contract as other scheduled maintenance.
 - The Vercel schedule runs daily at 02:31 UTC. No live scheduler or production environment has been configured by this repository change.
-
 
 ## Concurrent request coordination
 - A tenant-and-URL scoped database lease ensures only one request fetches a given external page at a time.
