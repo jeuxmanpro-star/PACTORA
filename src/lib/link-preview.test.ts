@@ -101,11 +101,15 @@ describe("social metadata integration", () => {
   it("uses an absolute canonical base for Open Graph and Twitter metadata", () => {
     const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
     const imageRoute = readFileSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"), "utf8");
+    const socialCard = readFileSync(resolve(process.cwd(), "src/app/social-card.tsx"), "utf8");
     expect(layout).toContain("metadataBase: resolveMetadataBase()");
     expect(layout).toContain("NEXT_PUBLIC_APP_URL");
     expect(layout).toContain('card: "summary_large_image"');
     expect(imageRoute).toContain("width: 1200");
     expect(imageRoute).toContain("height: 630");
     expect(imageRoute).toContain('contentType = "image/png"');
+    expect(socialCard).toContain('backgroundColor: "#758579"');
+    expect(socialCard).toContain('backgroundColor: "#B78C58"');
+    expect(socialCard).not.toContain("#5539C8");
   });
 });
