@@ -475,7 +475,7 @@ begin
       where price.id = current_setting('pactora.test.price')::uuid) <> 1 then
     raise exception 'Organization owner cannot read its subscribed historical plan';
   end if;
-  if (select count(*) from public.platform_billing_plans where code = 'integration_core') <> 0 then
+  if (select count(*) from public.platform_billing_plans where code = 'integration_core' and is_active) <> 0 then
     raise exception 'Retired plan unexpectedly remains in the public catalog';
   end if;
 end;
