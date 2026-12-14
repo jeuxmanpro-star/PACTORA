@@ -1,4 +1,8 @@
 -- Electronic signature request foundation.
+-- Add the composite key needed to prove a request is pinned to a version in its tenant.
+create unique index document_versions_document_version_org_uidx
+  on public.document_versions(document_id, id, organization_id);
+
 -- Requests are pinned to one immutable document version and use one-time, hashed bearer tokens.
 -- This records consent workflow metadata; legal qualification depends on jurisdiction and evidence controls.
 
