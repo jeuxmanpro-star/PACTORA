@@ -1538,7 +1538,7 @@ select public.create_contract_with_obligations(
   null,
   null,
   null,
-  '[]'::jsonb
+  '[{"title":"External obligation","obligation_type":"deliverable"}]'::jsonb
 ) as contract_second_id \gset
 
 select 1 / case when count(*) = 1
@@ -1593,7 +1593,7 @@ select 1 / case when count(*) = 1
 from public.contract_obligations
 where contract_id = :'contract_test_id' and title = 'Initial delivery';
 
-select 1 / case when count(*) = 5 then 1 else 0 end
+select 1 / case when count(*) = 7 then 1 else 0 end
 from public.contract_events where contract_id = :'contract_test_id';
 
 do $test$
