@@ -880,3 +880,116 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
 \echo 'Database integration assertions passed.'
+
+
+-- Expense budget lifecycle: editable draft, manager activation, immutable allocations,
+-- and separate committed-obligation versus cash-paid reporting.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.save_expense_budget(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  null,
+  'Operating budget test',
+  current_date,
+  current_date,
+  'XOF',
+  '[{"category":"supplies","amount_minor":20000}]'::jsonb
+) as expense_budget_id \gset
+
+select public.save_expense_budget(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_budget_id',
+  'Operating budget revised',
+  current_date,
+  current_date,
+  'XOF',
+  '[{"category":"supplies","amount_minor":18000}]'::jsonb
+);
+
+select 1 / case when count(*) = 1
+  and min(name) = 'Operating budget revised'
+  and min(status) = 'draft'
+  then 1 else 0 end
+from public.expense_budgets where id = :'expense_budget_id';
+
+select public.activate_expense_budget(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_budget_id'
+);
+
+select 1 / case when count(*) = 1
+  and min(budget_status) = 'active'
+  and min(budgeted_minor) = 18000
+  and min(committed_minor) = 15000
+  and min(paid_cash_minor) = 15000
+  and min(remaining_minor) = 3000
+  then 1 else 0 end
+from public.expense_budget_performance
+where budget_id = :'expense_budget_id' and category = 'supplies';
+
+-- An active budget cannot be edited through its RPC.
+do $test$
+begin
+  begin
+    perform public.save_expense_budget(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'expense_budget_id',
+      'Attempted active budget edit',
+      current_date,
+      current_date,
+      'XOF',
+      '[{"category":"supplies","amount_minor":1}]'::jsonb
+    );
+    raise exception 'Active budget unexpectedly accepted an edit';
+  exception when no_data_found then null;
+  end;
+end;
+$test$;
+
+-- A second active budget cannot overlap the same organization's currency period.
+select public.save_expense_budget(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  null,
+  'Overlapping budget test',
+  current_date,
+  current_date,
+  'XOF',
+  '[{"category":"supplies","amount_minor":1000}]'::jsonb
+) as overlapping_budget_id \gset
+
+do $test$
+begin
+  begin
+    perform public.activate_expense_budget(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'overlapping_budget_id'
+    );
+    raise exception 'Overlapping active budget unexpectedly activated';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Even a privileged SQL path cannot mutate allocations after activation.
+reset role;
+do $test$
+begin
+  begin
+    update public.expense_budget_lines
+    set amount_minor = 1
+    where budget_id = (select id from public.expense_budgets where name = 'Operating budget revised');
+    raise exception 'Active budget allocation unexpectedly changed';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- A different organization member cannot see this budget performance row.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.expense_budget_performance where budget_id = :'expense_budget_id';
