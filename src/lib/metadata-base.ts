@@ -12,7 +12,7 @@ export function resolvePublicMetadataBase(
     const raw = candidate.trim();
     const hasScheme = /^https?:\/\//i.test(raw);
     const parsed = new URL(hasScheme ? raw : `https://${raw}`);
-    const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    const hostname = parsed.hostname.toLowerCase().replace(/\.$/, "").replace(/^\[|\]$/g, "");
     const isLoopback = LOCAL_HOSTS.has(hostname) || hostname === "::1" || hostname === "127.0.0.1";
     const isIpLiteral = isIP(hostname) !== 0;
     const isPrivateSuffix = hostname.endsWith(".local") || hostname.endsWith(".internal") || hostname.endsWith(".localhost");
