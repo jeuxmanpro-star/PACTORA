@@ -61,7 +61,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE CONTRACTUEL</p><h2>Contrats enregistrés</h2></div><span>{contractRows.length} affiché(s)</span></div>
-        {loadError?<p className="auth-error">Le registre contractuel n'a pas pu être chargé intégralement.</p>:null}
+        {loadError?<p className="auth-error">Le registre contractuel n&apos;a pas pu être chargé intégralement.</p>:null}
         {!contractRows.length&&!loadError?<p className="workspace-empty">Aucun contrat enregistré. Créez votre premier engagement ci-dessus.</p>:null}
         <div className="contract-list">
           {contractRows.map(contract=>{
@@ -82,7 +82,7 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
           })}
         </div>
       </section>
-      <p className="contract-disclaimer">Le registre PACTORA documente le suivi opérationnel. Il ne constitue pas une signature électronique qualifiée ni une validation juridique de l'accord.</p>
+      <p className="contract-disclaimer">Le registre PACTORA documente le suivi opérationnel. Il ne constitue pas une signature électronique qualifiée ni une validation juridique de l&apos;accord.</p>
     </main>
   </WorkspaceShell>;
 }
