@@ -1928,6 +1928,33 @@ from public.contract_evidence
 where id = :'contract_evidence_test_id'
   and contract_id = :'contract_test_id';
 
+select public.add_contract_evidence(
+  :'org_a', :'contract_test_id', null,
+  'document_reference', 'Supporting private document', :'document_id'
+) as contract_document_evidence_id \gset
+select 1 / case when count(*) = 1
+  and min(document_id) = :'document_id'
+  and min(reference) = :'document_id'
+  then 1 else 0 end
+from public.contract_evidence
+where id = :'contract_document_evidence_id'
+  and organization_id = :'org_a';
+
+do $test$
+begin
+  begin
+    perform public.add_contract_evidence(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contracts where title = 'Managed services agreement'),
+      null, 'document_reference', 'Unknown private document',
+      '30000000-0000-4000-8000-000000000099'
+    );
+    raise exception 'An unknown private document was unexpectedly linked';
+  exception when foreign_key_violation then null;
+  end;
+end;
+$test$;
+
 select 1 / case when count(*) = 1
   and min(status) = 'fulfilled'
   and count(*) filter (where completed_by = '10000000-0000-4000-8000-000000000001') = 1

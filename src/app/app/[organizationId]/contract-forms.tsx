@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { createContractAction, changeContractStatusAction, changeContractObligationStatusAction, addContractEvidenceAction, requestContractApprovalAction, decideContractApprovalAction, cancelContractApprovalAction } from "./contract-actions";
 
 export function ContractCreateForm({ organizationId, currency, today }: { organizationId: string; currency: string; today: string }) {
@@ -53,16 +53,18 @@ export function ObligationStatusForm({ organizationId, obligationId, status }: {
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}
   </form>;
 }
-export function ContractEvidenceForm({ organizationId, contractId, obligations }: { organizationId: string; contractId: string; obligations: {id:string;title:string}[] }) {
+export function ContractEvidenceForm({ organizationId, contractId, obligations, documents }: { organizationId: string; contractId: string; obligations: {id:string;title:string}[]; documents: {id:string;title:string}[] }) {
   const [state, action, pending] = useActionState(addContractEvidenceAction, {});
+  const [evidenceType, setEvidenceType] = useState<"note" | "url" | "document_reference">("note");
   return <form action={action} className="contract-evidence-form">
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="contractId" value={contractId}/>
-    <label>Type<select name="evidenceType" defaultValue="note"><option value="note">Note</option><option value="url">Lien externe</option><option value="document_reference">Référence documentaire</option></select></label>
+    <label>Type<select name="evidenceType" value={evidenceType} onChange={event=>setEvidenceType(event.target.value as "note" | "url" | "document_reference")}><option value="note">Note</option><option value="url">Lien externe</option><option value="document_reference">Document du coffre privé</option></select></label>
     <label>Obligation liée<select name="obligationId" defaultValue=""><option value="">Contrat entier</option>{obligations.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
     <label>Intitulé<input name="label" required minLength={2} maxLength={180} placeholder="Ex. Rapport de livraison"/></label>
-    <label>Référence<textarea name="reference" required maxLength={2048} rows={2} placeholder="Note, URL HTTPS ou identifiant du document privé"/></label>
+    {evidenceType === "document_reference" ? <label>Document privé<select name="documentId" required defaultValue=""><option value="">Sélectionner un document actif</option>{documents.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></label> : <label>{evidenceType === "url" ? "Lien HTTPS/HTTP" : "Contenu de la note"}<textarea name="reference" required maxLength={2048} rows={2} placeholder={evidenceType === "url" ? "https://…" : "Décrivez l’élément de preuve."}/></label>}
+    {evidenceType === "document_reference" && documents.length === 0 ? <p className="contract-muted">Aucun document actif disponible dans le coffre de cette organisation.</p> : null}
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}
-    <button type="submit" disabled={pending}>{pending ? "Ajout…" : "Ajouter la preuve"}</button>
+    <button type="submit" disabled={pending || (evidenceType === "document_reference" && documents.length === 0)}>{pending ? "Ajout…" : "Ajouter la preuve"}</button>
   </form>;
 }
 

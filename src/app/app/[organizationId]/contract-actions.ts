@@ -122,12 +122,16 @@ export async function addContractEvidenceAction(_previous: ContractActionState, 
   const obligationId = z.string().uuid().or(z.literal("")).safeParse(formData.get("obligationId"));
   const type = z.enum(["note","url","document_reference"]).safeParse(formData.get("evidenceType"));
   const label = z.string().trim().min(2).max(180).safeParse(formData.get("label"));
-  const reference = z.string().trim().min(1).max(2048).safeParse(formData.get("reference"));
-  if (!organizationId.success || !contractId.success || !obligationId.success || !type.success || !label.success || !reference.success) return { error: "Vérifiez le type, l'intitulé et la référence de la preuve." };
+  const referenceInput = z.string().trim().min(1).max(2048).safeParse(formData.get("reference"));
+  const documentId = z.string().uuid().safeParse(formData.get("documentId"));
+  if (!organizationId.success || !contractId.success || !obligationId.success || !type.success || !label.success) return { error: "Vérifiez le type et l'intitulé de la preuve." };
+  if (type.data === "document_reference" && !documentId.success) return { error: "Sélectionnez un document privé existant." };
+  if (type.data !== "document_reference" && !referenceInput.success) return { error: "Saisissez le contenu de la preuve." };
+  const reference = type.data === "document_reference" ? documentId.data : referenceInput.data;
   let context;
   try { context = await getContext(); } catch { return { error: "Service indisponible. Réessayez." }; }
   if (!context) return { error: "Session expirée. Reconnectez-vous." };
-  const { error } = await context.supabase.rpc("add_contract_evidence", { target_organization_id: organizationId.data, target_contract_id: contractId.data, target_obligation_id: obligationId.data || null, target_evidence_type: type.data, target_label: label.data, target_reference: reference.data });
+  const { error } = await context.supabase.rpc("add_contract_evidence", { target_organization_id: organizationId.data, target_contract_id: contractId.data, target_obligation_id: obligationId.data || null, target_evidence_type: type.data, target_label: label.data, target_reference: reference });
   if (error) {
     if (error.code === "42501") return { error: "Votre rôle ne permet pas d'ajouter une preuve." };
     if (error.code === "22023") return { error: "Référence invalide. Un lien doit commencer par http:// ou https://." };
