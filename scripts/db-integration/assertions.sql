@@ -1916,6 +1916,39 @@ begin
 end;
 $test$;
 
+-- Suspended members immediately lose access to their notification history and acknowledgement RPC.
+reset role;
+select id as suspended_notification_id
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'obligation_escalation'
+limit 1 \gset
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'suspended');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.user_notifications where organization_id = :'org_a';
+select set_config('test.notification_id', :'suspended_notification_id', false);
+do $test$
+begin
+  begin
+    perform public.mark_user_notification_read(current_setting('test.notification_id')::uuid);
+    raise exception 'A suspended member acknowledged a notification';
+  exception when no_data_found then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'active');
+
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
