@@ -1542,6 +1542,20 @@ $test$;
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.contracts where organization_id = :'org_b';
 
+do $test$
+begin
+  begin
+    perform public.change_contract_status(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contracts where title = 'Managed services agreement'),
+      'completed'
+    );
+    raise exception 'A contract with an open obligation was unexpectedly completed';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 select public.change_contract_obligation_status(
   :'org_a',
   (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Service review'),
