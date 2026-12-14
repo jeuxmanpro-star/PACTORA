@@ -1172,3 +1172,64 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .contract-approval-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .contract-approval-form button:disabled { opacity:.55; cursor:wait; }
 @media(max-width:600px) { .contract-approval-actions { display:grid; grid-template-columns:1fr; } .contract-approval-actions button { width:100%; } }
+
+/* Workspace notification center */
+.notification-center { position:relative; }
+.notification-center > summary { display:flex; align-items:center; gap:7px; min-height:36px; padding:0 10px; border:1px solid var(--line); border-radius:6px; color:var(--ink); font-size:11px; font-weight:650; cursor:pointer; list-style:none; }
+.notification-center > summary::-webkit-details-marker { display:none; }
+.notification-bell { display:grid; width:17px; height:17px; place-items:center; color:var(--muted); }
+.notification-center > summary b { display:grid; min-width:18px; height:18px; padding:0 4px; place-items:center; border-radius:20px; background:var(--accent,#6848D8); color:white; font-size:9px; font-variant-numeric:tabular-nums; }
+.notification-popover { position:absolute; z-index:30; top:calc(100% + 10px); right:0; width:min(410px,calc(100vw - 28px)); max-height:min(620px,75vh); overflow:auto; border:1px solid var(--line); border-radius:9px; background:var(--panel,#fff); box-shadow:0 18px 50px rgba(15,20,30,.16); }
+.notification-popover > header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px; border-bottom:1px solid var(--line); }
+.notification-popover > header > div { display:grid; gap:3px; }
+.notification-popover > header strong { font-size:12px; }
+.notification-popover > header span { color:var(--muted); font-size:10px; }
+.notification-popover > header button,.notification-item-actions button { border:0; background:transparent; color:var(--accent,#6848D8); font:inherit; font-size:10px; font-weight:700; cursor:pointer; }
+.notification-list { display:grid; }
+.notification-item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:13px 15px; border-bottom:1px solid var(--line); }
+.notification-item:last-child { border-bottom:0; }
+.notification-item.is-unread { background:color-mix(in srgb,var(--accent,#6848D8) 5%,var(--panel,#fff)); }
+.notification-item-copy { min-width:0; }
+.notification-item-copy strong { font-size:11px; }
+.notification-item-copy p { margin:5px 0; color:var(--muted); font-size:10px; line-height:1.55; overflow-wrap:anywhere; }
+.notification-item-copy time { color:var(--muted); font-size:9px; }
+.notification-item-actions { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:8px; }
+.notification-item-actions a { color:var(--accent,#6848D8); font-size:10px; font-weight:700; text-decoration:none; }
+.notification-read-label { color:var(--muted); font-size:9px; }
+.notification-empty { margin:0; padding:25px 15px; color:var(--muted); font-size:11px; text-align:center; }
+@media(max-width:600px) {
+  .notification-center > summary { width:36px; justify-content:center; padding:0; }
+  .notification-center > summary > span:not(.notification-bell) { display:none; }
+  .notification-popover { position:fixed; top:66px; right:12px; width:calc(100vw - 24px); max-height:calc(100vh - 90px); }
+}
+
+/* Contract deadline operations */
+.contract-metrics { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.contract-deadline-panel { display:grid; gap:15px; margin:0 0 26px; padding:20px; border:1px solid var(--line); border-radius:8px; background:var(--panel,white); }
+.contract-deadline-panel .workspace-section-heading { margin-bottom:0; }
+.contract-deadline-list { display:grid; }
+.contract-deadline-item { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:15px; padding:12px 0; border-bottom:1px solid var(--line); }
+.contract-deadline-item:last-child { border-bottom:0; }
+.contract-deadline-copy { display:grid; gap:3px; min-width:0; }
+.contract-deadline-copy strong { font-size:12px; }
+.contract-deadline-copy small,.contract-deadline-status small { color:var(--muted); font-size:10px; }
+.contract-deadline-status { display:grid; justify-items:end; gap:3px; }
+.contract-deadline-status span { color:var(--muted); font-size:10px; font-weight:750; }
+.contract-deadline-item.is-overdue .contract-deadline-status span,.contract-due-label.is-overdue { color:#b4232b; }
+.contract-deadline-item.is-due_today .contract-deadline-status span,.contract-due-label.is-due_today { color:#a15c00; }
+.contract-deadline-item.is-upcoming .contract-deadline-status span,.contract-due-label.is-upcoming { color:var(--accent,#6848D8); }
+.contract-deadline-item > a { color:var(--accent,#6848D8); font-size:10px; font-weight:700; text-decoration:none; white-space:nowrap; }
+.contract-deadline-empty { padding:20px; }
+.contract-obligation.is-overdue { border-left:2px solid #b4232b; padding-left:10px; }
+.contract-due-label { font-size:10px; font-weight:750; }
+.contract-due-label.is-overdue { color:#b4232b; }
+.contract-due-label.is-due_today { color:#a15c00; }
+.contract-due-label.is-upcoming { color:var(--accent,#6848D8); }
+@media(max-width:1100px) { .contract-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:850px) { .contract-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .contract-deadline-panel { padding:15px; }
+  .contract-deadline-item { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .contract-deadline-status { grid-column:1; justify-items:start; }
+  .contract-deadline-item > a { grid-column:2; grid-row:1/3; }
+}
