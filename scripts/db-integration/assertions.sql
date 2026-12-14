@@ -17,31 +17,6 @@ from public.create_org_invitation(
   encode(public.digest('integration-test-invite', 'sha256'), 'hex')
 ) \gset
 
--- Metadata and image proxy budgets are independent and atomically enforced.
-do $test$
-declare
-  i integer;
-begin
-  for i in 1..30 loop
-    if not public.consume_link_preview_quota(30) then
-      raise exception 'Metadata quota blocked before its 30-request limit';
-    end if;
-  end loop;
-  if public.consume_link_preview_quota(30) then
-    raise exception 'Metadata quota allowed a request beyond its 30-request limit';
-  end if;
-
-  for i in 1..100 loop
-    if not public.consume_link_preview_image_quota(100) then
-      raise exception 'Image quota blocked before its 100-request limit';
-    end if;
-  end loop;
-  if public.consume_link_preview_image_quota(100) then
-    raise exception 'Image quota allowed a request beyond its 100-request limit';
-  end if;
-end;
-$test$;
-
 -- Invitee accepts using the exact invited email; the role is viewer.
 reset role;
 set role authenticated;
@@ -2251,6 +2226,21 @@ begin
     raise exception 'Link-preview quota allowed request 31';
   end if;
 
+  -- Image quota is independent: exhausting metadata requests does not block image requests.
+  for attempt in 1..100 loop
+    if not public.consume_link_preview_image_quota(100) then
+      raise exception 'Image proxy quota was exhausted before request %', attempt;
+    end if;
+  end loop;
+  if public.consume_link_preview_image_quota(100) then
+    raise exception 'Image proxy quota allowed request 101';
+  end if;
+
+  begin
+    perform 1 from public.link_preview_image_usage;
+    raise exception 'Authenticated role unexpectedly read image proxy quota records';
+  exception when insufficient_privilege then null;
+  end;
   begin
     perform 1 from public.link_preview_cache;
     raise exception 'Authenticated role unexpectedly read the service-only link preview cache';
@@ -2278,6 +2268,11 @@ values
   ('10000000-0000-4000-8000-000000000001', timezone('UTC', now())::date - 120, 2, now()),
   ('10000000-0000-4000-8000-000000000001', timezone('UTC', now())::date - 5, 3, now());
 
+insert into public.link_preview_image_usage (user_id, period_start, request_count, updated_at)
+values
+  ('10000000-0000-4000-8000-000000000001', timezone('UTC', now())::date - 120, 4, now()),
+  ('10000000-0000-4000-8000-000000000001', timezone('UTC', now())::date - 5, 5, now());
+
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
@@ -2294,7 +2289,7 @@ $test$;
 reset role;
 set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
-select 1 / case when cache_rows_deleted = 1 and usage_rows_deleted = 1 then 1 else 0 end
+select 1 / case when cache_rows_deleted = 1 and usage_rows_deleted = 2 then 1 else 0 end
 from public.cleanup_link_preview_data(100, 90, 100);
 
 reset role;
@@ -2308,6 +2303,16 @@ select 1 / case when
   )
   and exists (
     select 1 from public.link_preview_usage
+    where user_id = '10000000-0000-4000-8000-000000000001'
+      and period_start = timezone('UTC', now())::date - 5
+  )
+  and not exists (
+    select 1 from public.link_preview_image_usage
+    where user_id = '10000000-0000-4000-8000-000000000001'
+      and period_start = timezone('UTC', now())::date - 120
+  )
+  and exists (
+    select 1 from public.link_preview_image_usage
     where user_id = '10000000-0000-4000-8000-000000000001'
       and period_start = timezone('UTC', now())::date - 5
   )
