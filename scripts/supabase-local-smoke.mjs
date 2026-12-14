@@ -3,9 +3,10 @@ import { createHash, randomUUID } from "node:crypto";
 
 const url = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!url || !anonKey) {
-  throw new Error("Set SUPABASE_URL and SUPABASE_ANON_KEY from the local Supabase CLI status.");
+if (!url || !anonKey || !serviceRoleKey) {
+  throw new Error("Set SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY from the local Supabase CLI status.");
 }
 
 const parsedUrl = new URL(url);
@@ -17,6 +18,10 @@ const createUserClient = () =>
   createClient(url, anonKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+
+const schedulerClient = createClient(url, serviceRoleKey, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
 
 const assert = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -165,6 +170,121 @@ if (revokedMembershipError) throw new Error(`Revoked invitee membership check fa
 assert(revokedMembership?.length === 0, "A revoked invitee unexpectedly received organization membership.");
 
 console.log("PASS Invitations: email binding, one-time acceptance, revocation, viewer read access and write denial.");
+
+// Contract approval notifications and scheduled obligation reminders.
+const contractToday = new Date().toISOString().slice(0, 10);
+const dueDateObject = new Date(`${contractToday}T00:00:00.000Z`);
+dueDateObject.setUTCDate(dueDateObject.getUTCDate() + 7);
+const contractDueDate = dueDateObject.toISOString().slice(0, 10);
+const { data: contractId, error: contractCreateError } = await owner.rpc("create_contract_with_obligations", {
+  target_organization_id: organizationId,
+  target_title: "Local reminder workflow agreement",
+  target_counterparty_name: "PACTORA Local Test Partner",
+  target_contract_type: "service",
+  target_currency: "XOF",
+  target_value_minor: null,
+  target_start_date: contractToday,
+  target_end_date: null,
+  target_owner_user_id: ownerId,
+  target_notes: "Disposable scheduled reminder integration test",
+  target_obligations: [{
+    title: "Seven-day service milestone",
+    obligation_type: "milestone",
+    due_date: contractDueDate,
+  }],
+});
+if (contractCreateError) throw new Error(`Contract creation failed: ${contractCreateError.message}`);
+assert(contractId, "Contract creation returned no identifier.");
+
+const { error: promoteManagerError } = await owner.rpc("update_org_member", {
+  target_organization_id: organizationId,
+  target_user_id: inviteeId,
+  next_role: "manager",
+  next_status: "active",
+});
+if (promoteManagerError) throw new Error(`Temporary manager promotion failed: ${promoteManagerError.message}`);
+
+const { data: approvalId, error: requestApprovalError } = await invitee.rpc("request_contract_approval", {
+  target_organization_id: organizationId,
+  target_contract_id: contractId,
+  target_request_note: "Please review this disposable integration contract.",
+});
+if (requestApprovalError) throw new Error(`Contract approval request failed: ${requestApprovalError.message}`);
+assert(approvalId, "Contract approval request returned no identifier.");
+
+const { data: approverNotifications, error: approverNotificationError } = await owner
+  .from("user_notifications")
+  .select("id,title,read_at")
+  .eq("user_id", ownerId)
+  .eq("notification_type", "contract_approval")
+  .contains("metadata", { approval_id: approvalId });
+if (approverNotificationError) throw new Error(`Approver notification read failed: ${approverNotificationError.message}`);
+assert(approverNotifications?.length === 1 && !approverNotifications[0].read_at,
+  "A contract approval request did not notify the independent owner.");
+
+const { error: approveContractError } = await owner.rpc("decide_contract_approval", {
+  target_organization_id: organizationId,
+  target_approval_id: approvalId,
+  target_decision: "approved",
+  target_decision_note: "Approved by the independent owner.",
+});
+if (approveContractError) throw new Error(`Independent contract approval failed: ${approveContractError.message}`);
+
+const { data: requesterNotifications, error: requesterNotificationError } = await invitee
+  .from("user_notifications")
+  .select("id,title,read_at")
+  .eq("user_id", inviteeId)
+  .eq("notification_type", "contract_approval")
+  .contains("metadata", { approval_id: approvalId });
+if (requesterNotificationError) throw new Error(`Requester notification read failed: ${requesterNotificationError.message}`);
+assert(requesterNotifications?.length === 1 && !requesterNotifications[0].read_at,
+  "The approval decision did not notify the original requester.");
+
+const { data: reminderResult, error: reminderError } = await schedulerClient.rpc("process_contract_obligation_reminders", {
+  target_today: contractToday,
+});
+if (reminderError) throw new Error(`Scheduled reminder processing failed: ${reminderError.message}`);
+assert(reminderResult?.notifications_created === 1 && reminderResult?.obligations_processed === 1,
+  "The seven-day obligation reminder was not generated exactly once.");
+
+const { data: reminderNotifications, error: reminderReadError } = await owner
+  .from("user_notifications")
+  .select("id,title,body,metadata")
+  .eq("user_id", ownerId)
+  .eq("notification_type", "obligation_reminder")
+  .contains("metadata", { obligation_id: (await owner.from("contract_obligations").select("id").eq("contract_id", contractId).single()).data?.id });
+if (reminderReadError) throw new Error(`Obligation reminder read failed: ${reminderReadError.message}`);
+assert(reminderNotifications?.length === 1, "The contract owner did not receive the seven-day reminder.");
+
+const { data: repeatedReminderResult, error: repeatedReminderError } = await schedulerClient.rpc("process_contract_obligation_reminders", {
+  target_today: contractToday,
+});
+if (repeatedReminderError) throw new Error(`Repeated reminder processing failed: ${repeatedReminderError.message}`);
+assert(repeatedReminderResult?.notifications_created === 0,
+  "A repeated scheduler run created duplicate obligation notifications.");
+
+const { error: userSchedulerError } = await owner.rpc("process_contract_obligation_reminders", {
+  target_today: contractToday,
+});
+assert(userSchedulerError, "An authenticated user unexpectedly ran the service-role reminder processor.");
+
+const { error: acknowledgeError } = await invitee.rpc("mark_user_notification_read", {
+  target_notification_id: requesterNotifications[0].id,
+});
+if (acknowledgeError) throw new Error(`Requester could not acknowledge their own notification: ${acknowledgeError.message}`);
+const { error: crossUserAcknowledgeError } = await owner.rpc("mark_user_notification_read", {
+  target_notification_id: requesterNotifications[0].id,
+});
+assert(crossUserAcknowledgeError, "A user unexpectedly acknowledged another member's notification.");
+
+const { error: demoteViewerError } = await owner.rpc("update_org_member", {
+  target_organization_id: organizationId,
+  target_user_id: inviteeId,
+  next_role: "viewer",
+  next_status: "active",
+});
+if (demoteViewerError) throw new Error(`Invitee role restoration failed: ${demoteViewerError.message}`);
+console.log("PASS Contract governance: independent approval alerts, requester decision alert, scheduled reminder, idempotency, service-role boundary and recipient-only acknowledgement.");
 
 const { data: contact, error: contactError } = await owner
   .from("business_contacts")
