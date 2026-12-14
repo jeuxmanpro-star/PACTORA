@@ -533,3 +533,106 @@ end;
 $$;
 revoke all on function public.record_expense_payment_with_account(uuid, uuid, bigint, date, text, uuid, text, text) from public;
 grant execute on function public.record_expense_payment_with_account(uuid, uuid, bigint, date, text, uuid, text, text) to authenticated;
+
+
+-- Unified read model for the treasury activity feed. It is a view over source
+-- ledgers, not another writable or duplicative financial journal.
+create or replace view public.cash_account_movements
+with (security_barrier = true)
+as
+select
+  a.organization_id,
+  a.id as account_id,
+  p.id as movement_id,
+  p.payment_date as movement_date,
+  'receipt'::text as movement_type,
+  'in'::text as direction,
+  p.amount_minor::numeric as amount_minor,
+  p.currency,
+  'sales_payment'::text as source_type,
+  p.sales_document_id as source_id,
+  'Encaissement ' || d.document_number as description,
+  p.reference,
+  p.created_at
+from public.sales_payments p
+join public.cash_accounts a on a.id = p.account_id
+join public.sales_documents d on d.id = p.sales_document_id and d.organization_id = p.organization_id
+where public.can_manage_org(a.organization_id)
+union all
+select
+  a.organization_id,
+  a.id,
+  r.id,
+  r.refund_date,
+  'refund'::text,
+  'out'::text,
+  r.amount_minor::numeric,
+  r.currency,
+  'sales_refund'::text,
+  r.sales_document_id,
+  'Remboursement ' || d.document_number,
+  r.reference,
+  r.created_at
+from public.sales_refunds r
+join public.cash_accounts a on a.id = r.account_id
+join public.sales_documents d on d.id = r.sales_document_id and d.organization_id = r.organization_id
+where public.can_manage_org(a.organization_id)
+union all
+select
+  a.organization_id,
+  a.id,
+  p.id,
+  p.payment_date,
+  'expense_payment'::text,
+  'out'::text,
+  p.amount_minor::numeric,
+  p.currency,
+  'expense_payment'::text,
+  p.expense_id,
+  'Décaissement ' || e.expense_number,
+  p.reference,
+  p.created_at
+from public.expense_payments p
+join public.cash_accounts a on a.id = p.account_id
+join public.expenses e on e.id = p.expense_id and e.organization_id = p.organization_id
+where public.can_manage_org(a.organization_id)
+union all
+select
+  a.organization_id,
+  a.id,
+  t.id,
+  t.transfer_date,
+  'transfer_out'::text,
+  'out'::text,
+  t.amount_minor::numeric,
+  t.currency,
+  'cash_transfer'::text,
+  t.id,
+  'Transfert vers ' || destination.name,
+  t.reference,
+  t.created_at
+from public.cash_transfers t
+join public.cash_accounts a on a.id = t.source_account_id
+join public.cash_accounts destination on destination.id = t.destination_account_id
+where public.can_manage_org(a.organization_id)
+union all
+select
+  a.organization_id,
+  a.id,
+  t.id,
+  t.transfer_date,
+  'transfer_in'::text,
+  'in'::text,
+  t.amount_minor::numeric,
+  t.currency,
+  'cash_transfer'::text,
+  t.id,
+  'Transfert depuis ' || source.name,
+  t.reference,
+  t.created_at
+from public.cash_transfers t
+join public.cash_accounts a on a.id = t.destination_account_id
+join public.cash_accounts source on source.id = t.source_account_id
+where public.can_manage_org(a.organization_id);
+
+grant select on public.cash_account_movements to authenticated;
