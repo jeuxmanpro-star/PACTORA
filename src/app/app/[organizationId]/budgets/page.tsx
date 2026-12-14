@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { BudgetForm } from "./budget-form";
+import { BudgetForm } from "../budget-form";
 
 export const dynamic = "force-dynamic";
 
