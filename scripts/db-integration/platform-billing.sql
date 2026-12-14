@@ -145,7 +145,7 @@ select 1 / case when
   (select count(*) from public.platform_subscriptions where id = :'platform_subscription_id') = 1
   and (select count(*) from public.platform_billing_invoices where id = :'platform_invoice_id') = 1
   and (select count(*) from public.platform_payment_attempts where id = :'platform_payment_attempt_id') = 1
-  and (select count(*) from public.platform_billing_audit_events where billing_account_id = :'billing_account_id') = 1
+  and (select count(*) from public.platform_billing_audit_events where billing_account_id = :'billing_account_id') >= 4
   then 1 else 0 end;
 
 -- Authenticated organization owners cannot forge provider events or mutate platform ledgers directly.
@@ -175,6 +175,7 @@ select 1 / case when
   and (select count(*) from public.platform_subscriptions where id = :'platform_subscription_id') = 0
   and (select count(*) from public.platform_billing_invoices where id = :'platform_invoice_id') = 0
   and (select count(*) from public.platform_payment_attempts where id = :'platform_payment_attempt_id') = 0
+  and (select count(*) from public.platform_billing_audit_events where billing_account_id = :'billing_account_id') = 0
   then 1 else 0 end;
 do $test$
 begin
@@ -199,6 +200,7 @@ select 1 / case when
   and (select count(*) from public.platform_subscriptions) = 0
   and (select count(*) from public.platform_billing_invoices) = 0
   and (select count(*) from public.platform_payment_attempts) = 0
+  and (select count(*) from public.platform_billing_audit_events) = 0
   then 1 else 0 end;
 
 -- Database-level transition guards reject invalid transitions even for privileged writers.
@@ -242,6 +244,26 @@ begin
     set status = 'failed', confirmed_at = null
     where id = current_setting('pactora.test.payment_attempt')::uuid;
     raise exception 'Invalid payment transition unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Verified provider events have an explicit, retryable processing lifecycle.
+update public.platform_provider_events
+set processing_status = 'processing', attempt_count = 1
+where id = current_setting('pactora.test.provider_event')::uuid;
+update public.platform_provider_events
+set processing_status = 'processed', processed_at = now()
+where id = current_setting('pactora.test.provider_event')::uuid;
+
+do $test$
+begin
+  begin
+    update public.platform_provider_events
+    set processing_status = 'failed', processed_at = null
+    where id = current_setting('pactora.test.provider_event')::uuid;
+    raise exception 'Processed provider event unexpectedly reopened';
   exception when check_violation then null;
   end;
 end;
