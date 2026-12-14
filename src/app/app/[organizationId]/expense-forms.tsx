@@ -64,7 +64,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers }
       <button type="button" className="expense-remove" disabled={lines.length===1} aria-label={"Supprimer la ligne "+(index+1)} onClick={()=>setLines(current=>current.filter((_,i)=>i!==index))}>×</button>
     </div>)}</div>
     <label className="expense-notes">Notes<textarea name="notes" maxLength={5000} rows={3} placeholder="Référence interne, contexte ou observations…"/></label>
-    {error&&<p className="auth-error" role="alert">{error}</p>}{accounts.length===0&&<p className="auth-error" role="alert">Créez d’abord un compte de trésorerie pour affecter ce décaissement.</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
+    {error&&<p className="auth-error" role="alert">{error}</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
     <button className="expense-submit" type="submit" disabled={pending}>{pending?"Enregistrement…":"Enregistrer la dépense"}</button>
   </form>;
 }
