@@ -39,6 +39,7 @@ The smoke test:
 - Creates a one-time viewer invitation, accepts it from the matching Auth identity, verifies the invited member can read the organization but cannot create business contacts, and rejects replay of the accepted invitation.
 - Uploads a text object to the private document bucket, registers its immutable version, and verifies the owner can download it while the unrelated account is denied.
 - Creates a customer and quote through the authenticated commercial RPC, records acceptance, and converts the accepted quote exactly once into a linked draft invoice.
+- Verifies an invited viewer cannot record invoice payments or refunds, even when the invoice and amount would otherwise be valid.
 - Issues the invoice and a linked credit note, records cash payment and refund entries, verifies a refund reopens a settled invoice to `partially_paid`, and verifies a later payment settles it again.
 - Reads back the append-only refund ledger and checks the final invoice status through the real local Auth/PostgREST request path.
 - Refuses to run unless the API host is localhost/127.0.0.1/::1 and the port is 54321.
