@@ -13,7 +13,7 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 select public.create_organization('PACTORA Test Org', 'pactora-test-org') as org_a \gset
 select invitation_id as invite_id
 from public.create_org_invitation(
-  current_setting('pactora.test.org_a')::uuid, 'viewer@example.test', 'viewer',
+  :'org_a', 'viewer@example.test', 'viewer',
   encode(public.digest('integration-test-invite', 'sha256'), 'hex')
 ) \gset
 
@@ -70,7 +70,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
 select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
-select 1 / case when count(*) = 0 then 1 else 0 end from public.organizations where id in (current_setting('pactora.test.org_a')::uuid, current_setting('pactora.test.org_b')::uuid);
+select 1 / case when count(*) = 0 then 1 else 0 end from public.organizations where id in (:'org_a', :'org_b');
 
 -- Owner changes the organization profile. Audit must record field names, not values.
 reset role;
@@ -78,7 +78,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select public.update_organization_settings(
-  current_setting('pactora.test.org_a')::uuid,
+  :'org_a',
   '{"name":"PACTORA Test Org Updated","legal_name":"PACTORA Test Org SARL","contact_email":"contact@example.test","contact_phone":"+22670000000","address_line1":"Avenue Test","address_line2":"","city":"Ouagadougou","region":"Centre","postal_code":"","country_code":"BF","currency_code":"XOF","timezone":"Africa/Ouagadougou","locale":"fr-FR"}'::jsonb
 );
 select 1 / case when count(*) = 1
@@ -86,19 +86,19 @@ select 1 / case when count(*) = 1
   and not bool_or(metadata::text like '%PACTORA Test Org Updated%')
   then 1 else 0 end
 from public.audit_logs
-where organization_id = current_setting('pactora.test.org_a')::uuid and action = 'organization.settings_updated';
+where organization_id = :'org_a' and action = 'organization.settings_updated';
 
 -- Repeating identical settings is a no-op: no duplicate audit event.
 select public.update_organization_settings(
-  current_setting('pactora.test.org_a')::uuid,
+  :'org_a',
   '{"name":"PACTORA Test Org Updated","legal_name":"PACTORA Test Org SARL","contact_email":"contact@example.test","contact_phone":"+22670000000","address_line1":"Avenue Test","address_line2":"","city":"Ouagadougou","region":"Centre","postal_code":"","country_code":"BF","currency_code":"XOF","timezone":"Africa/Ouagadougou","locale":"fr-FR"}'::jsonb
 );
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs
-where organization_id = current_setting('pactora.test.org_a')::uuid and action = 'organization.settings_updated';
+where organization_id = :'org_a' and action = 'organization.settings_updated';
 
 -- Owner promotes the invited user to member. Member can create a document.
-select public.update_org_member(current_setting('pactora.test.org_a')::uuid, '20000000-0000-4000-8000-000000000002', 'member', 'active');
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'active');
 
 reset role;
 set role authenticated;
@@ -107,29 +107,29 @@ select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-0000000
 select gen_random_uuid() as document_id \gset
 select gen_random_uuid() as version_id \gset
 insert into public.documents (id, organization_id, title, created_by)
-values (:'document_id', current_setting('pactora.test.org_a')::uuid, 'Member-created document', auth.uid());
+values (:'document_id', :'org_a', 'Member-created document', auth.uid());
 
 -- Uploaded objects remain unreadable until a matching immutable version is registered.
 insert into storage.objects (bucket_id, name)
-values ('pactora-private-documents', current_setting('pactora.test.org_a')::uuid || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf');
+values ('pactora-private-documents', :'org_a' || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf');
 select 1 / case when count(*) = 0 then 1 else 0 end
 from storage.objects
 where bucket_id = 'pactora-private-documents'
-  and name = current_setting('pactora.test.org_a')::uuid || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf';
+  and name = :'org_a' || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf';
 
 insert into public.document_versions (
   id, document_id, organization_id, version_number, storage_path,
   original_filename, mime_type, byte_size, created_by
 ) values (
-  :'version_id', :'document_id', current_setting('pactora.test.org_a')::uuid, 1,
-  current_setting('pactora.test.org_a')::uuid || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf',
+  :'version_id', :'document_id', :'org_a', 1,
+  :'org_a' || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf',
   'document.pdf', 'application/pdf', 1024, auth.uid()
 );
 
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects
 where bucket_id = 'pactora-private-documents'
-  and name = current_setting('pactora.test.org_a')::uuid || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf';
+  and name = :'org_a' || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf';
 
 -- The client cannot write to the append-only audit log directly.
 do $test$
@@ -861,7 +861,7 @@ select public.create_expense_with_lines(
   null,
   '[{"description":"Unused order","quantity":1,"unit_price_minor":2500,"tax_rate":0}]'::jsonb
 ) as void_expense_id \gset
-select public.approve_expense(current_setting('pactora.test.org_a')::uuid, :'void_expense_id');
+select public.approve_expense(:'org_a', :'void_expense_id');
 reset role;
 update public.expenses set status = 'void' where id = :'void_expense_id';
 select 1 / case when count(*) = 1
@@ -1510,9 +1510,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.cash_accounts where organization_id = current_setting('pactora.test.org_a')::uuid;
+from public.cash_accounts where organization_id = :'org_a';
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.cash_unattributed_movements where organization_id = current_setting('pactora.test.org_a')::uuid;
+from public.cash_unattributed_movements where organization_id = :'org_a';
 do $test$
 begin
   begin
@@ -1540,7 +1540,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select public.archive_cash_account(current_setting('pactora.test.org_a')::uuid, :'cash_account_mobile_id');
+select public.archive_cash_account(:'org_a', :'cash_account_mobile_id');
 do $test$
 begin
   begin
@@ -1564,7 +1564,7 @@ select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
 select public.create_contract_with_obligations(
-  current_setting('pactora.test.org_a')::uuid,
+  :'org_a',
   'Managed services agreement',
   'Burkina Digital Services',
   'service',
@@ -1591,7 +1591,7 @@ select public.create_contract_with_obligations(
 ) as contract_test_id \gset
 
 select public.create_contract_with_obligations(
-  current_setting('pactora.test.org_a')::uuid,
+  :'org_a',
   'Independent support agreement',
   'Sahel Operations',
   'service',
@@ -1625,12 +1625,12 @@ from public.contract_obligations where contract_id = :'contract_test_id';
 reset role;
 update public.organization_memberships
 set role = 'admin'
-where organization_id = current_setting('pactora.test.org_a')::uuid
+where organization_id = :'org_a'
   and user_id = '20000000-0000-4000-8000-000000000002';
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select public.request_contract_approval(current_setting('pactora.test.org_a')::uuid, :'contract_second_id', 'Self-approval must be rejected.') as self_approval_id \gset
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Self-approval must be rejected.') as self_approval_id \gset
 do $test$
 begin
   begin
@@ -1646,7 +1646,7 @@ begin
   end;
 end;
 $test$;
-select public.cancel_contract_approval_request(current_setting('pactora.test.org_a')::uuid, :'self_approval_id');
+select public.cancel_contract_approval_request(:'org_a', :'self_approval_id');
 
 -- A manager may request approval, but only a different owner/admin may decide it.
 -- Restore the fixture role directly: governance-role changes are deliberately
@@ -1654,14 +1654,14 @@ select public.cancel_contract_approval_request(current_setting('pactora.test.org
 reset role;
 update public.organization_memberships
 set role = 'manager'
-where organization_id = current_setting('pactora.test.org_a')::uuid
+where organization_id = :'org_a'
   and user_id = '20000000-0000-4000-8000-000000000002';
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
-select public.request_contract_approval(current_setting('pactora.test.org_a')::uuid, :'contract_test_id', 'Please review the delivery schedule.') as approval_test_id \gset
-select public.request_contract_approval(current_setting('pactora.test.org_a')::uuid, :'contract_second_id', 'Please review this agreement.') as rejected_approval_id \gset
+select public.request_contract_approval(:'org_a', :'contract_test_id', 'Please review the delivery schedule.') as approval_test_id \gset
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Please review this agreement.') as rejected_approval_id \gset
 
 do $test$
 begin
@@ -1692,8 +1692,8 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select public.decide_contract_approval(current_setting('pactora.test.org_a')::uuid, :'approval_test_id', 'approved', 'Approved after review.');
-select public.decide_contract_approval(current_setting('pactora.test.org_a')::uuid, :'rejected_approval_id', 'rejected', 'Commercial terms require revision.');
+select public.decide_contract_approval(:'org_a', :'approval_test_id', 'approved', 'Approved after review.');
+select public.decide_contract_approval(:'org_a', :'rejected_approval_id', 'rejected', 'Commercial terms require revision.');
 
 select 1 / case when
   (select status = 'active' from public.contracts where id = :'contract_test_id')
@@ -1729,7 +1729,7 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 reset role;
 update public.organization_memberships
 set role = 'admin'
-where organization_id = current_setting('pactora.test.org_a')::uuid
+where organization_id = :'org_a'
   and user_id = '20000000-0000-4000-8000-000000000002';
 update public.contract_obligations
 set due_date = current_date + 7
@@ -1740,10 +1740,10 @@ where contract_id = :'contract_test_id' and title = 'Service review';
 insert into public.contract_obligations(
   organization_id,contract_id,title,obligation_type,due_date,responsible_user_id,created_by
 ) values
-  (current_setting('pactora.test.org_a')::uuid, :'contract_test_id','Three-day reminder','milestone',current_date + 3,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
-  (current_setting('pactora.test.org_a')::uuid, :'contract_test_id','Due today reminder','milestone',current_date,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
-  (current_setting('pactora.test.org_a')::uuid, :'contract_test_id','One-day overdue reminder','milestone',current_date - 1,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
-  (current_setting('pactora.test.org_a')::uuid, :'contract_test_id','Thirty-day escalation','milestone',current_date - 30,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+  (:'org_a', :'contract_test_id','Three-day reminder','milestone',current_date + 3,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+  (:'org_a', :'contract_test_id','Due today reminder','milestone',current_date,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+  (:'org_a', :'contract_test_id','One-day overdue reminder','milestone',current_date - 1,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001'),
+  (:'org_a', :'contract_test_id','Thirty-day escalation','milestone',current_date - 30,'10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
 
 set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
@@ -1794,11 +1794,11 @@ select 1 / case when
   (select count(*) = 2 from public.user_notifications
    where notification_type = 'obligation_escalation')
 then 1 else 0 end;
-select public.mark_all_user_notifications_read(current_setting('pactora.test.org_a')::uuid);
+select public.mark_all_user_notifications_read(:'org_a');
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
-  and organization_id = current_setting('pactora.test.org_a')::uuid and read_at is null;
+  and organization_id = :'org_a' and read_at is null;
 
 reset role;
 set role authenticated;
@@ -1865,7 +1865,7 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 reset role;
 update public.organization_memberships
 set role = 'manager'
-where organization_id = current_setting('pactora.test.org_a')::uuid
+where organization_id = :'org_a'
   and user_id = '20000000-0000-4000-8000-000000000002';
 
 -- Do not create an approval request that no independent owner/admin can ever decide.
@@ -1891,8 +1891,8 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
-select public.request_contract_approval(current_setting('pactora.test.org_a')::uuid, :'contract_second_id', 'Resubmitted after revision.') as cancelled_approval_id \gset
-select public.cancel_contract_approval_request(current_setting('pactora.test.org_a')::uuid, :'cancelled_approval_id');
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Resubmitted after revision.') as cancelled_approval_id \gset
+select public.cancel_contract_approval_request(:'org_a', :'cancelled_approval_id');
 select 1 / case when
   (select status = 'cancelled' from public.contract_approvals where id = :'cancelled_approval_id')
 then 1 else 0 end;
@@ -1901,19 +1901,19 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select public.update_org_member(current_setting('pactora.test.org_a')::uuid, '20000000-0000-4000-8000-000000000002', 'member', 'active');
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'active');
 select public.change_contract_obligation_status(
-  current_setting('pactora.test.org_a')::uuid,
+  :'org_a',
   (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
   'in_progress'
 );
 select public.change_contract_obligation_status(
-  current_setting('pactora.test.org_a')::uuid,
+  :'org_a',
   (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
   'fulfilled'
 );
 select public.add_contract_evidence(
-  current_setting('pactora.test.org_a')::uuid,
+  :'org_a',
   :'contract_test_id',
   (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
   'note',
@@ -1929,7 +1929,7 @@ where id = :'contract_evidence_test_id'
   and contract_id = :'contract_test_id';
 
 select public.add_contract_evidence(
-  current_setting('pactora.test.org_a')::uuid, :'contract_test_id', null,
+  :'org_a', :'contract_test_id', null,
   'document_reference', 'Supporting private document', :'document_id'
 ) as contract_document_evidence_id \gset
 select 1 / case when count(*) = 1
@@ -1938,17 +1938,17 @@ select 1 / case when count(*) = 1
   then 1 else 0 end
 from public.contract_evidence
 where id = :'contract_document_evidence_id'
-  and organization_id = current_setting('pactora.test.org_a')::uuid;
+  and organization_id = :'org_a';
 
 -- psql variables are not expanded inside dollar-quoted PL/pgSQL blocks.
-select set_config('pactora.test.org_a', current_setting('pactora.test.org_a')::uuid, false);
+select set_config('pactora.test.org_a', :'org_a', false);
 select set_config('pactora.test.contract_id', :'contract_test_id', false);
 select set_config('pactora.test.document_id', :'document_id', false);
 
 -- A document that has been archived cannot be linked by a new evidence record.
 update public.documents
 set status = 'archived', archived_at = now()
-where id = :'document_id' and organization_id = current_setting('pactora.test.org_a')::uuid;
+where id = :'document_id' and organization_id = :'org_a';
 do $test$
 begin
   begin
@@ -2022,7 +2022,7 @@ $test$;
 
 -- A manager in one organization must not read another tenant's contracts.
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.contracts where organization_id = current_setting('pactora.test.org_b')::uuid;
+from public.contracts where organization_id = :'org_b';
 
 do $test$
 begin
@@ -2039,14 +2039,14 @@ end;
 $test$;
 
 -- Close every remaining open fixture through the audited lifecycle RPC before completing the contract.
-select public.change_contract_obligation_status(current_setting('pactora.test.org_a')::uuid, o.id, 'waived')
+select public.change_contract_obligation_status(:'org_a', o.id, 'waived')
 from public.contract_obligations o
 where o.contract_id = :'contract_test_id'
   and o.status in ('open','in_progress');
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.contract_obligations
 where contract_id = :'contract_test_id' and status in ('open','in_progress');
-select public.change_contract_status(current_setting('pactora.test.org_a')::uuid, :'contract_test_id', 'completed');
+select public.change_contract_status(:'org_a', :'contract_test_id', 'completed');
 reset role;
 do $test$
 begin
@@ -2095,13 +2095,13 @@ limit 1 \gset
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select public.update_org_member(current_setting('pactora.test.org_a')::uuid, '20000000-0000-4000-8000-000000000002', 'member', 'suspended');
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'suspended');
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.user_notifications where organization_id = current_setting('pactora.test.org_a')::uuid;
+from public.user_notifications where organization_id = :'org_a';
 select set_config('test.notification_id', :'suspended_notification_id', false);
 do $test$
 begin
@@ -2116,17 +2116,17 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select public.update_org_member(current_setting('pactora.test.org_a')::uuid, '20000000-0000-4000-8000-000000000002', 'member', 'active');
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'active');
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.contracts where organization_id = current_setting('pactora.test.org_a')::uuid;
+from public.contracts where organization_id = :'org_a';
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.contract_obligations where organization_id = current_setting('pactora.test.org_a')::uuid;
+from public.contract_obligations where organization_id = :'org_a';
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.contract_approvals where organization_id = current_setting('pactora.test.org_a')::uuid;
+from public.contract_approvals where organization_id = :'org_a';
 do $test$
 begin
   begin
@@ -2148,15 +2148,15 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select 1 / case when (
-  select s.total_contracts = (select count(*) from public.contracts c where c.organization_id = current_setting('pactora.test.org_a')::uuid)
-     and s.active_contracts = (select count(*) from public.contracts c where c.organization_id = current_setting('pactora.test.org_a')::uuid and c.status = 'active')
-     and s.open_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = current_setting('pactora.test.org_a')::uuid and c.status = 'active' and o.status in ('open','in_progress'))
-     and s.due_soon_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = current_setting('pactora.test.org_a')::uuid and c.status = 'active' and o.status in ('open','in_progress') and o.due_date between s.as_of_date and s.as_of_date + 7)
-     and s.overdue_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = current_setting('pactora.test.org_a')::uuid and c.status = 'active' and o.status in ('open','in_progress') and o.due_date < s.as_of_date)
-  from public.get_contract_register_summary(current_setting('pactora.test.org_a')::uuid) s
+  select s.total_contracts = (select count(*) from public.contracts c where c.organization_id = :'org_a')
+     and s.active_contracts = (select count(*) from public.contracts c where c.organization_id = :'org_a' and c.status = 'active')
+     and s.open_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress'))
+     and s.due_soon_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress') and o.due_date between s.as_of_date and s.as_of_date + 7)
+     and s.overdue_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress') and o.due_date < s.as_of_date)
+  from public.get_contract_register_summary(:'org_a') s
 ) then 1 else 0 end;
 
-select set_config('pactora.test.org_b', current_setting('pactora.test.org_b')::uuid, false);
+select set_config('pactora.test.org_b', :'org_b', false);
 -- A manager in org A cannot read the summary for unrelated org B.
 do $test$
 begin
@@ -2170,12 +2170,12 @@ $test$;
 
 
 -- Priority obligations are organization-wide and must not depend on the visible register page.
-select set_config('pactora.test.org_a', current_setting('pactora.test.org_a')::uuid, false);
+select set_config('pactora.test.org_a', :'org_a', false);
 select 1 / case when (
   select count(*) <= 8
      and coalesce(bool_and(p.due_date <= p.as_of_date + 7), true)
-     and coalesce(bool_and(c.organization_id = current_setting('pactora.test.org_a')::uuid and c.status = 'active' and o.status in ('open','in_progress')), true)
-  from public.get_contract_priority_obligations(current_setting('pactora.test.org_a')::uuid) p
+     and coalesce(bool_and(c.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress')), true)
+  from public.get_contract_priority_obligations(:'org_a') p
   join public.contracts c on c.id = p.contract_id
   join public.contract_obligations o on o.id = p.obligation_id and o.contract_id = p.contract_id
 ) then 1 else 0 end;
@@ -2245,8 +2245,8 @@ reset role;
 insert into public.link_preview_cache (
   organization_id, url_hash, requested_url, final_url, title, description, site_name, fetched_at, expires_at
 ) values
-  (current_setting('pactora.test.org_a')::uuid, repeat('a', 64), 'https://expired.example.test', 'https://expired.example.test', 'Expired', '', '', now() - interval '2 days', now() - interval '1 day'),
-  (current_setting('pactora.test.org_a')::uuid, repeat('b', 64), 'https://fresh.example.test', 'https://fresh.example.test', 'Fresh', '', '', now(), now() + interval '1 day');
+  (:'org_a', repeat('a', 64), 'https://expired.example.test', 'https://expired.example.test', 'Expired', '', '', now() - interval '2 days', now() - interval '1 day'),
+  (:'org_a', repeat('b', 64), 'https://fresh.example.test', 'https://fresh.example.test', 'Fresh', '', '', now(), now() + interval '1 day');
 
 insert into public.link_preview_usage (user_id, period_start, request_count, updated_at)
 values
