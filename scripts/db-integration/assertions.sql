@@ -1169,7 +1169,7 @@ select public.create_cash_account(
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
-  current_date, current_date + 14, null,
+  current_date, current_date + 14, 'Legacy receipt attribution test',
   '[{"description":"Legacy receipt attribution test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
 ) as historical_invoice_id \\gset
 update public.sales_documents set status = 'sent' where id = :'historical_invoice_id';
@@ -1203,7 +1203,7 @@ from public.cash_account_movements
 where account_id = :'cash_account_historical_id';
 
 -- The source payment remains unmodified; the attribution is a separate audit event.
-select 1 / case when count(*) = 1 and min(account_id) is null
+select 1 / case when count(*) = 1 and bool_and(account_id is null)
   then 1 else 0 end
 from public.sales_payments
 where sales_document_id = :'historical_invoice_id';
@@ -1221,8 +1221,8 @@ begin
     perform public.attribute_historical_cash_movement(
       (select id from public.organizations where slug = 'pactora-test-org'),
       'sales_payment',
-      (select id from public.sales_payments where sales_document_id = :'historical_invoice_id'),
-      :'cash_account_historical_id'
+      (select p.id from public.sales_payments p join public.sales_documents d on d.id = p.sales_document_id where d.notes = 'Legacy receipt attribution test'),
+      (select id from public.cash_accounts where name = 'Historical reconciliation')
     );
     raise exception 'A historical movement was attributed twice';
   exception when unique_violation then null;
@@ -1234,7 +1234,7 @@ $test$;
 select public.create_sales_document_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
-  current_date - 1, current_date + 14, null,
+  current_date - 1, current_date + 14, 'Pre-opening movement test',
   '[{"description":"Pre-opening movement test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
 ) as preopening_invoice_id \\gset
 update public.sales_documents set status = 'sent' where id = :'preopening_invoice_id';
@@ -1252,8 +1252,8 @@ begin
     perform public.attribute_historical_cash_movement(
       (select id from public.organizations where slug = 'pactora-test-org'),
       'sales_payment',
-      (select id from public.sales_payments where sales_document_id = :'preopening_invoice_id'),
-      :'cash_account_historical_id'
+      (select p.id from public.sales_payments p join public.sales_documents d on d.id = p.sales_document_id where d.notes = 'Pre-opening movement test'),
+      (select id from public.cash_accounts where name = 'Historical reconciliation')
     );
     raise exception 'A pre-opening movement was unexpectedly attributed';
   exception when check_violation then null;
