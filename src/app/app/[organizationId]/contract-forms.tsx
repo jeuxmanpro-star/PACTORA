@@ -19,7 +19,7 @@ export function ContractCreateForm({ organizationId, currency, today }: { organi
     <div className="contract-form-subheading"><strong>Première obligation (facultatif)</strong><span>Ajoutez une échéance ou un livrable à suivre.</span></div>
     <div className="contract-form-grid">
       <label>Obligation<input name="obligationTitle" maxLength={180} placeholder="Ex. Effectuer la première visite"/></label>
-      <label>Date d'échéance<input name="obligationDueDate" type="date"/></label>
+      <label>Date d&apos;échéance<input name="obligationDueDate" type="date"/></label>
     </div>
     <label>Notes internes<textarea name="notes" rows={3} maxLength={5000} placeholder="Conditions, contexte et remarques internes."/></label>
     {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
