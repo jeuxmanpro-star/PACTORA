@@ -296,7 +296,11 @@ if (!platformBillingHistoryFile) {
   for (const [contract, label] of [
     ["create policy platform_billing_prices_select_subscribed_history", "administrator access to subscribed historical prices"],
     ["create policy platform_billing_plans_select_subscribed_history", "administrator access to subscribed historical plans"],
-    ["public.is_org_admin(a.organization_id)", "historical price access bound to organization administrators"],
+    ["security definer", "RLS-safe historical access helper functions"],
+    ["set search_path = pg_catalog, public", "pinned helper search paths"],
+    ["m.role in ('owner', 'admin')", "historical price access bound to active organization administrators"],
+    ["public.can_read_platform_billing_price_history(id)", "non-recursive subscribed price history policy"],
+    ["public.can_read_platform_billing_plan_history(id)", "non-recursive subscribed plan history policy"],
   ]) {
     if (!source.includes(contract)) errors.push(`${platformBillingHistoryFile}: missing billing history access contract: ${label}.`);
   }
