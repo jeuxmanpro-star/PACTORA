@@ -383,10 +383,14 @@ begin
      or target_amount_minor is null or target_amount_minor <= 0
      or target_amount_minor > 9007199254740991
      or target_currency is null or upper(target_currency) !~ '^[A-Z]{3}$'
-     or target_transfer_date is null or target_transfer_date > current_date
+     or target_transfer_date is null
      or (target_reference is not null and char_length(target_reference) > 160)
      or (target_notes is not null and char_length(target_notes) > 2000) then
     raise exception 'Invalid cash transfer details' using errcode = '22023';
+  end if;
+  if target_transfer_date > current_date then
+    raise exception 'A posted cash transfer cannot have a future value date'
+      using errcode = '22023';
   end if;
 
   -- Stable lock order serializes transfers against all account-attributed source
