@@ -64,7 +64,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers }
       <button type="button" className="expense-remove" disabled={lines.length===1} aria-label={"Supprimer la ligne "+(index+1)} onClick={()=>setLines(current=>current.filter((_,i)=>i!==index))}>×</button>
     </div>)}</div>
     <label className="expense-notes">Notes<textarea name="notes" maxLength={5000} rows={3} placeholder="Référence interne, contexte ou observations…"/></label>
-    {error&&<p className="auth-error" role="alert">{error}</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
+    {error&&<p className="auth-error" role="alert">{error}</p>}{accounts.length===0&&<p className="auth-error" role="alert">Créez d’abord un compte de trésorerie pour affecter ce décaissement.</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
     <button className="expense-submit" type="submit" disabled={pending}>{pending?"Enregistrement…":"Enregistrer la dépense"}</button>
   </form>;
 }
@@ -74,7 +74,7 @@ export function ExpenseApprovalForm({organizationId,expenseId}:{organizationId:s
   return <form action={action} className="expense-inline-action"><input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="expenseId" value={expenseId}/>{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}<button className="expense-submit" disabled={pending}>{pending?"Validation…":"Approuver la dépense"}</button></form>;
 }
 
-export function ExpensePaymentForm({organizationId,expenseId,currency,today}:{organizationId:string;expenseId:string;currency:string;today:string}) {
+export function ExpensePaymentForm({organizationId,expenseId,currency,today,accounts}:{organizationId:string;expenseId:string;currency:string;today:string;accounts:{id:string;name:string}[]}) {
   const digits=currencyFractionDigits(currency);
   const [amount,setAmount]=useState("");
   const [state,action,pending]=useActionState(recordExpensePaymentAction,{});
@@ -83,10 +83,10 @@ export function ExpensePaymentForm({organizationId,expenseId,currency,today}:{or
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="expenseId" value={expenseId}/><input type="hidden" name="amountMinor" value={minor??""}/>
     <label>Montant ({currency})<input type="number" min="0" step={digits===0?"1":"0."+("0".repeat(Math.max(0,digits-1)))+"1"} value={amount} onChange={e=>setAmount(e.target.value)} required/></label>
     <label>Date du paiement<input type="date" name="paymentDate" defaultValue={today} required/></label>
-    <label>Mode<select name="method" defaultValue="bank_transfer">{methods.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+    <label>Mode<select name="method" defaultValue="bank_transfer">{methods.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>\n    <label>Compte débité<select name="accountId" required defaultValue=""><option value="" disabled>Choisir le compte de sortie</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
     <label>Référence<input name="reference" maxLength={160} placeholder="N° de transaction"/></label>
     <label className="expense-notes">Note<textarea name="notes" rows={2} maxLength={2000}/></label>
     {state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
-    <button className="expense-submit" disabled={pending||minor===null||minor<=0}>{pending?"Enregistrement…":"Enregistrer le décaissement"}</button>
+    <button className="expense-submit" disabled={pending||minor===null||minor<=0||accounts.length===0}>{pending?"Enregistrement…":"Enregistrer le décaissement"}</button>
   </form>;
 }
