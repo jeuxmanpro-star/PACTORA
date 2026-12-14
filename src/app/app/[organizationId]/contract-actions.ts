@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { currencyFractionDigits } from "@/lib/money";
+import { parseMinorAmount } from "@/lib/money";
 
 const createSchema = z.object({
   organizationId: z.string().uuid(),
@@ -36,16 +36,12 @@ async function getContext() {
 export async function createContractAction(_previous: ContractActionState, formData: FormData): Promise<ContractActionState> {
   const rawValue = String(formData.get("value") ?? "").trim();
   const currency = String(formData.get("currency") ?? "XOF");
-  let digits: number;
-  try { digits = currencyFractionDigits(currency); }
-  catch { return { error: "La devise de l’organisation n’est pas une devise ISO 4217 valide." }; }
-  const amountPattern = digits === 0 ? /^\d+$/ : /^\d+(?:[.,]\d{1,2})?$/;
   let valueMinor: number | null = null;
   if (rawValue) {
-    if (!amountPattern.test(rawValue)) return { error: "Le montant du contrat est invalide." };
-    const normalized = rawValue.replace(",", ".");
-    const [whole, fraction = ""] = normalized.split(".");
-    const minor = BigInt(whole) * (10n ** BigInt(digits)) + BigInt((fraction + "0".repeat(digits)).slice(0,digits) || "0");
+    let minor: bigint | null;
+    try { minor = parseMinorAmount(rawValue, currency); }
+    catch { return { error: "La devise de l’organisation n’est pas une devise ISO 4217 valide." }; }
+    if (minor === null) return { error: "Le montant du contrat est invalide pour la précision de cette devise." };
     if (minor > BigInt(Number.MAX_SAFE_INTEGER)) return { error: "Le montant dépasse la limite autorisée." };
     valueMinor = Number(minor);
   }
