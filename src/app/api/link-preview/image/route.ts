@@ -30,6 +30,20 @@ export async function GET(request: Request) {
     .select("url_hash").eq("organization_id", organizationId).eq("image_url", imageUrl).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
   if (error || !cachedImage) return new NextResponse(null, { status: 404 });
 
+  const { data: imageAllowed, error: imageQuotaError } = await supabase.rpc("consume_link_preview_image_quota", {
+    target_limit: 100,
+  });
+  if (imageQuotaError) {
+    console.error("Link preview image quota check failed:", imageQuotaError.code);
+    return new NextResponse(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!imageAllowed) {
+    return new NextResponse(null, {
+      status: 429,
+      headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+    });
+  }
+
   try {
     const image = await fetchLinkPreviewImage(imageUrl);
     return new NextResponse(new Uint8Array(image.body), {
