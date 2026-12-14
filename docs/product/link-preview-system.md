@@ -20,7 +20,7 @@ The loading motion is CSS-only and uses transform/opacity. It respects `prefers-
 
 ## Security controls
 - Authenticated access to metadata and image endpoints.
-- 30 uncached metadata fetches per user per UTC day, enforced atomically in PostgreSQL.
+- 30 uncached metadata fetches and 100 image-proxy fetches per user per UTC day, enforced atomically in separate PostgreSQL ledgers. Exhausting one budget does not consume or block the other.
 - Service-role-only organization-scoped metadata cache; no direct cache or quota-table access from browser roles.
 - Reject localhost, private, loopback, link-local, carrier-grade NAT, documentation, multicast, reserved and non-global IP ranges.
 - Resolve and pin DNS per request; repeat validation on every redirect and image fetch.
@@ -31,7 +31,7 @@ The loading motion is CSS-only and uses transform/opacity. It respects `prefers-
 The preview card is integrated into contract evidence links in the dedicated contract dossier; the register keeps lightweight external-link anchors to avoid triggering many preview requests at once. The client cancels stale requests when either URL or organization changes, retries short-lived in-flight conflicts, exposes a manual retry, and preserves a safe external URL if metadata is unavailable.
 
 ## Operational boundaries
-The cache stores metadata, not remote page bodies or image bytes. A bounded retention RPC removes expired cache entries and quota counters older than the configured retention window. A daily Vercel cron invokes it with a service-role credential; the endpoint is protected by a constant-time CRON_SECRET check. Distributed request telemetry remains a future operational improvement. The image proxy re-fetches the remote image on a cache miss at the browser level; the browser itself receives only a same-origin PACTORA URL.
+The cache stores metadata, not remote page bodies or image bytes. A bounded retention RPC removes expired cache entries and metadata and image-proxy quota counters older than the configured retention window. A daily Vercel cron invokes it with a service-role credential; the endpoint is protected by a constant-time CRON_SECRET check. Distributed request telemetry remains a future operational improvement. The image proxy fetches only image URLs already present in the active organization cache. Browser caching is private and bounded; each origin fetch is counted against the independent 100-request daily image budget. The browser itself receives only a same-origin PACTORA URL.
 
 ## Retention and scheduled maintenance
 - `cleanup_link_preview_data(cache_batch, usage_retention_days, usage_batch)` is callable only by the Supabase service role.
