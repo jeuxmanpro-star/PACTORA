@@ -1045,3 +1045,157 @@ select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003
 select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.expense_budget_performance where budget_id = :'expense_budget_id';
+
+
+-- Treasury: attributed receipts, refunds, supplier payments and internal transfers
+-- must derive account balances without duplicating the underlying financial ledgers.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.create_cash_account(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  'Main cash desk', 'cash', 'XOF', 5000, current_date
+) as cash_account_main_id \gset;
+select public.create_cash_account(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  'Mobile wallet', 'mobile_money', 'XOF', 1000, current_date
+) as cash_account_mobile_id \gset;
+
+-- A fresh issued invoice receives a partially refunded, account-attributed receipt.
+select public.create_sales_document_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
+  current_date, current_date + 14, null,
+  '[{"description":"Treasury receipt test","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
+) as treasury_invoice_id \gset;
+update public.sales_documents set status = 'sent' where id = :'treasury_invoice_id';
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, payment_date,
+  method, recorded_by, account_id
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'treasury_invoice_id', 7500, 'XOF', current_date,
+  'mobile_money', auth.uid(), :'cash_account_main_id'
+);
+insert into public.sales_refunds (
+  organization_id, sales_document_id, amount_minor, currency, refund_date,
+  method, recorded_by, account_id
+) values (
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'treasury_invoice_id', 1000, 'XOF', current_date,
+  'cash', auth.uid(), :'cash_account_main_id'
+);
+
+-- A supplier payment uses the account-aware RPC; the legacy RPC remains available
+-- for historical or not-yet-attributed cash movements.
+select public.create_expense_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_supplier_id',
+  'supplies',
+  'Treasury attributed expense',
+  current_date,
+  current_date + 7,
+  'XOF',
+  null,
+  '[{"description":"Treasury test supply","quantity":1,"unit_price_minor":2000,"tax_rate":0}]'::jsonb
+) as treasury_expense_id \gset;
+select public.approve_expense(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'treasury_expense_id'
+);
+select public.record_expense_payment_with_account(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'treasury_expense_id', 2000, current_date, 'bank_transfer',
+  :'cash_account_main_id', 'TREASURY-EXP-001', null
+) as treasury_expense_payment_id \gset;
+
+select public.create_cash_transfer(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'cash_account_main_id', :'cash_account_mobile_id',
+  1500, 'XOF', current_date, 'TREASURY-TRANSFER-001', null
+) as treasury_transfer_id \gset;
+
+select 1 / case when count(*) = 1
+  and min(balance_minor) = 8000
+  and min(movement_total_minor) = 3000
+  then 1 else 0 end
+from public.cash_account_balances
+where account_id = :'cash_account_main_id';
+
+select 1 / case when count(*) = 1
+  and min(balance_minor) = 2500
+  and min(movement_total_minor) = 1500
+  then 1 else 0 end
+from public.cash_account_balances
+where account_id = :'cash_account_mobile_id';
+
+-- The transfer changes the distribution between accounts, never the organization's
+-- aggregate cash position. Legacy, unattributed rows are intentionally excluded.
+select 1 / case when sum(balance_minor) = 10500
+  then 1 else 0 end
+from public.cash_account_balances
+where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
+  and currency = 'XOF';
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where action = 'cash_account.created'
+  and entity_id in (:'cash_account_main_id', :'cash_account_mobile_id');
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where action = 'cash_transfer.recorded' and entity_id = :'treasury_transfer_id';
+
+-- Accounts and transfers are manager-only, immutable and cannot be deleted.
+reset role;
+do $test$
+begin
+  begin
+    update public.cash_transfers set notes = 'tampered'
+    where id = :'treasury_transfer_id';
+    raise exception 'Cash transfer unexpectedly changed';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.cash_transfers where id = :'treasury_transfer_id';
+    raise exception 'Cash transfer unexpectedly deleted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.cash_accounts where organization_id = :'org_a';
+do $test$
+begin
+  begin
+    perform public.create_cash_account(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      'Member forbidden account', 'cash', 'XOF', 0, current_date
+    );
+    raise exception 'A regular member unexpectedly created a cash account';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.archive_cash_account(:'org_a', :'cash_account_mobile_id');
+do $test$
+begin
+  begin
+    perform public.create_cash_transfer(
+      :'org_a', :'cash_account_main_id', :'cash_account_mobile_id',
+      100, 'XOF', current_date, null, null
+    );
+    raise exception 'Transfer to an archived account unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
