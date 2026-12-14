@@ -752,14 +752,14 @@ from public.expenses where id = :'expense_id';
 do $test$
 begin
   begin
-    update public.expenses set total_minor = 1 where id = :'expense_id';
+    update public.expenses set total_minor = 1 where id = (select id from public.expenses where description = 'Office supplies purchase');
     raise exception 'Approved expense total unexpectedly changed';
   exception when check_violation then null;
   end;
   begin
     perform public.record_expense_payment(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'expense_id', 15001, current_date, 'cash', null, null
+      (select id from public.expenses where description = 'Office supplies purchase'), 15001, current_date, 'cash', null, null
     );
     raise exception 'Outgoing overpayment unexpectedly succeeded';
   exception when check_violation then null;
