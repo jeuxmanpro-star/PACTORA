@@ -10,11 +10,16 @@ function resolveMetadataBase(): URL | undefined {
   if (!candidate) return undefined;
   try {
     const hasScheme = candidate.startsWith("https://") || candidate.startsWith("http://");
-    return new URL(hasScheme ? candidate : `https://${candidate}`);
+    const parsed = new URL(hasScheme ? candidate : `https://${candidate}`);
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) return undefined;
+    parsed.pathname = "/";
+    return parsed;
   } catch {
     return undefined;
   }
 }
+
+const PACTORA_SOCIAL_IMAGE = "/opengraph-image";
 
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
@@ -30,13 +35,19 @@ export const metadata: Metadata = {
     siteName: "PACTORA",
     title: "PACTORA — One platform. Every operation.",
     description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "PACTORA — One platform. Every operation." }],
+    images: [{
+      url: PACTORA_SOCIAL_IMAGE,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: "PACTORA — One platform. Every operation.",
+    }],
   },
   twitter: {
     card: "summary_large_image",
     title: "PACTORA — One platform. Every operation.",
     description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
-    images: ["/twitter-image"],
+    images: [PACTORA_SOCIAL_IMAGE],
   },
 };
 
