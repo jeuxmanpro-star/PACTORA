@@ -85,6 +85,7 @@ export async function NotificationCenter({ organizationId }: { organizationId: s
             ))}
           </div>
         ) : <p className="notification-empty">Aucune notification pour le moment.</p>}
+        <footer className="notification-popover-footer"><Link href={`/app/${organizationId}/notifications`}>Voir tout l’historique</Link></footer>
       </section>
     </details>
   );
