@@ -1480,8 +1480,8 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
-select public.request_contract_approval(:'org_a', :'contract_test_id', 'Please review the delivery schedule.') as approval_test_id \\gset
-select public.request_contract_approval(:'org_a', :'contract_second_id', 'Please review this agreement.') as rejected_approval_id \\gset
+select public.request_contract_approval(:'org_a', :'contract_test_id', 'Please review the delivery schedule.') as approval_test_id \gset
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Please review this agreement.') as rejected_approval_id \gset
 
 do $test$
 begin
@@ -1526,7 +1526,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
-select public.request_contract_approval(:'org_a', :'contract_second_id', 'Resubmitted after revision.') as cancelled_approval_id \\gset
+select public.request_contract_approval(:'org_a', :'contract_second_id', 'Resubmitted after revision.') as cancelled_approval_id \gset
 select public.cancel_contract_approval_request(:'org_a', :'cancelled_approval_id');
 select 1 / case when
   (select status = 'cancelled' from public.contract_approvals where id = :'cancelled_approval_id')
