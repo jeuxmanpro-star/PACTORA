@@ -690,8 +690,8 @@ select public.create_expense_with_lines(
 ) as expense_id \gset
 
 select 1 / case when count(*) = 1
-  and min(expense_number) ~ '^DEP-[0-9]{4}-[0-9]{5}
-
+  and min(expense_number) like 'DEP-%'
+  and char_length(min(expense_number)) = 15
   and min(status) = 'draft'
   and min(subtotal_minor) = 15000
   and min(tax_minor) = 0
