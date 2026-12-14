@@ -936,7 +936,7 @@ begin
   begin
     perform public.save_expense_budget(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'expense_budget_id',
+      (select id from public.expense_budgets where name = 'Operating budget revised'),
       'Attempted active budget edit',
       current_date,
       current_date,
@@ -965,7 +965,7 @@ begin
   begin
     perform public.activate_expense_budget(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'overlapping_budget_id'
+      (select id from public.expense_budgets where name = 'Overlapping budget test')
     );
     raise exception 'Overlapping active budget unexpectedly activated';
   exception when check_violation then null;
