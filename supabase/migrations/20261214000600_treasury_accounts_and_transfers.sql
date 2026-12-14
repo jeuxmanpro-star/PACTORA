@@ -636,3 +636,78 @@ join public.cash_accounts source on source.id = t.source_account_id
 where public.can_manage_org(a.organization_id);
 
 grant select on public.cash_account_movements to authenticated;
+
+
+-- Extend the source-ledger audit payloads so the account attribution is independently
+-- visible in the immutable audit trail, not only in the current source row.
+create or replace function public.audit_sales_payment_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  insert into public.audit_logs (
+    organization_id, actor_user_id, action, entity_type, entity_id, metadata
+  ) values (
+    new.organization_id, auth.uid(), 'payment.recorded', 'sales_payment', new.id,
+    jsonb_build_object(
+      'sales_document_id', new.sales_document_id,
+      'amount_minor', new.amount_minor,
+      'currency', new.currency,
+      'method', new.method,
+      'account_id', new.account_id
+    )
+  );
+  return new;
+end;
+$$;
+revoke all on function public.audit_sales_payment_insert() from public;
+
+create or replace function public.audit_sales_refund_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  insert into public.audit_logs (
+    organization_id, actor_user_id, action, entity_type, entity_id, metadata
+  ) values (
+    new.organization_id, auth.uid(), 'refund.recorded', 'sales_refund', new.id,
+    jsonb_build_object(
+      'sales_document_id', new.sales_document_id,
+      'credit_note_id', new.credit_note_id,
+      'amount_minor', new.amount_minor,
+      'currency', new.currency,
+      'method', new.method,
+      'account_id', new.account_id
+    )
+  );
+  return new;
+end;
+$$;
+revoke all on function public.audit_sales_refund_insert() from public;
+
+create or replace function public.audit_expense_payment()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    new.organization_id, auth.uid(), 'expense.payment_recorded', 'expense_payment', new.id,
+    jsonb_build_object(
+      'expense_id', new.expense_id,
+      'amount_minor', new.amount_minor,
+      'currency', new.currency,
+      'method', new.method,
+      'account_id', new.account_id
+    )
+  );
+  return new;
+end;
+$$;
+revoke all on function public.audit_expense_payment() from public;
