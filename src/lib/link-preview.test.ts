@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata } from "./link-preview";
+import { safeExternalHttpUrl } from "./safe-external-url";
 
 describe("link preview URL safety", () => {
   it.each([
@@ -65,5 +66,31 @@ describe("Open Graph metadata parsing", () => {
   it("bounds extracted metadata", () => {
     const html = `<head><meta property="og:title" content="${"x".repeat(300)}"></head>`;
     expect(parseOpenGraphMetadata(html, "https://example.com/").title).toHaveLength(180);
+  });
+});
+
+describe("external link navigation safety", () => {
+  it.each([
+    "javascript:alert(1)",
+    "data:text/html,hello",
+    "file:///etc/passwd",
+    "https://user:secret@example.com/",
+    "https://example.com:8443/",
+    "http://localhost/admin",
+    "https://service.internal/",
+    "https://127.0.0.1/",
+    "http://[::1]/",
+  ])("rejects unsafe browser destination %s", value => {
+    expect(safeExternalHttpUrl(value)).toBeNull();
+  });
+
+  it("accepts standard HTTP and HTTPS destinations and preserves fragments", () => {
+    expect(safeExternalHttpUrl("https://example.com/article#section")).toBe("https://example.com/article#section");
+    expect(safeExternalHttpUrl("http://example.com:80/path")).toBe("http://example.com/path");
+  });
+
+  it("rejects empty and oversized destinations", () => {
+    expect(safeExternalHttpUrl("")).toBeNull();
+    expect(safeExternalHttpUrl("https://example.com/" + "x".repeat(2050))).toBeNull();
   });
 });
