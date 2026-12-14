@@ -2139,3 +2139,31 @@ begin
   end;
 end;
 $test$;
+
+
+-- Contract summary RPC returns exact organization-wide totals, uses the tenant timezone,
+-- and cannot be used to enumerate another tenant's reporting data.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when (
+  select s.total_contracts = (select count(*) from public.contracts c where c.organization_id = :'org_a')
+     and s.active_contracts = (select count(*) from public.contracts c where c.organization_id = :'org_a' and c.status = 'active')
+     and s.open_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress'))
+     and s.due_soon_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress') and o.due_date between s.as_of_date and s.as_of_date + 7)
+     and s.overdue_obligations = (select count(*) from public.contract_obligations o join public.contracts c on c.id = o.contract_id and c.organization_id = o.organization_id where o.organization_id = :'org_a' and c.status = 'active' and o.status in ('open','in_progress') and o.due_date < s.as_of_date)
+  from public.get_contract_register_summary(:'org_a') s
+) then 1 else 0 end;
+
+select set_config('pactora.test.org_b', :'org_b', false);
+-- A manager in org A cannot read the summary for unrelated org B.
+do $test$
+begin
+  begin
+    perform public.get_contract_register_summary(current_setting('pactora.test.org_b')::uuid);
+    raise exception 'A manager unexpectedly read another tenant summary';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
