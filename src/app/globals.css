@@ -1440,3 +1440,9 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .signature-studio-note { font-size:11px; }
 .signature-studio button:disabled { opacity:.45; cursor:not-allowed; }
 @media(max-width:560px) { .signature-studio-controls { align-items:flex-start; flex-direction:column; } .signature-preview { min-height:170px; padding:12px; } }
+
+.signature-pad { display:grid; gap:14px; max-width:900px; }
+.signature-pad-paper { position:relative; overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--panel,white); }
+.signature-pad-paper canvas { display:block; width:100%; height:auto; aspect-ratio:3 / 1; touch-action:none; cursor:crosshair; }
+.signature-pad-paper > span { position:absolute; inset:0; display:grid; place-items:center; padding:12px; color:var(--muted); font-size:12px; text-align:center; pointer-events:none; }
+.signature-pad button:disabled { opacity:.45; cursor:not-allowed; }
