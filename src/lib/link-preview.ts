@@ -91,7 +91,7 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;
     let settled = false;
-    const totalTimeout: ReturnType<typeof setTimeout> | undefined = undefined;
+
     const finishError = (error: Error) => {
       if (settled) return;
       settled = true;
@@ -158,7 +158,7 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
     });
     // Enforce a wall-clock deadline, not only an inactivity timeout: a remote
     // server must not keep this request alive indefinitely by trickling bytes.
-    totalTimeout = setTimeout(
+    const totalTimeout = setTimeout(
       () => request.destroy(new LinkPreviewError("Le site distant a dépassé le délai autorisé.")),
       REQUEST_TIMEOUT_MS,
     );
