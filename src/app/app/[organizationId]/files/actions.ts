@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sha256Hex } from "@/lib/document-checksum";
 import { z } from "zod";
 import {
   MAX_DOCUMENT_BYTES,
@@ -74,6 +75,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
     original_filename: metadata.data.originalFilename,
     mime_type: metadata.data.mimeType,
     byte_size: metadata.data.byteSize,
+    checksum_sha256: sha256Hex(signatureBytes),
     created_by: auth.user.id,
   });
 
