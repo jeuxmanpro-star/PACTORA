@@ -3,6 +3,7 @@ import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { summarizeExpenseRegister } from "@/lib/expense-summary";
 import { ExpenseApprovalForm, ExpenseCreateForm, ExpensePaymentForm } from "../expense-forms";
 
 export const dynamic = "force-dynamic";
@@ -39,18 +40,15 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
   for(const line of lines??[])linesByExpense.set(line.expense_id,[...(linesByExpense.get(line.expense_id)??[]),line]);
   const paymentsByExpense=new Map<string,NonNullable<typeof payments>>();
   for(const payment of payments??[])paymentsByExpense.set(payment.expense_id,[...(paymentsByExpense.get(payment.expense_id)??[]),payment]);
-  const total=(expenses??[]).filter(e=>e.status!=="void").reduce((sum,e)=>sum+BigInt(String(e.total_minor)),0n);
-  const paid=(payments??[]).reduce((sum,p)=>sum+BigInt(String(p.amount_minor)),0n);
-  const committed=(expenses??[]).filter(e=>["approved","partially_paid","paid"].includes(e.status)).reduce((sum,e)=>sum+BigInt(String(e.total_minor)),0n);
-  const outstanding=committed-paid;
+  const summary=summarizeExpenseRegister(expenses??[],payments??[]);
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="expenses" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)}>
     <main className="workspace-content expense-page">
       <section className="workspace-intro"><p className="eyebrow">PILOTAGE FINANCIER / DÉCAISSEMENTS</p><h1>Registre des dépenses.</h1><p>Centralisez les charges, contrôlez les approbations et suivez les sorties de trésorerie.</p></section>
       <section className="expense-metrics" aria-label="Synthèse des dépenses">
-        <article><small>MONTANT DES DÉPENSES</small><strong>{formatMinorAmount(total,organization.currency_code)}</strong><span>Hors dépenses annulées · 100 dernières</span></article>
-        <article><small>DÉCAISSEMENTS</small><strong>{formatMinorAmount(paid,organization.currency_code)}</strong><span>Paiements des 100 dernières dépenses affichées</span></article>
-        <article><small>ENGAGEMENT RESTANT</small><strong>{formatMinorAmount(outstanding,organization.currency_code)}</strong><span>Sur les dépenses approuvées · 100 dernières</span></article>
+        <article><small>MONTANT DES DÉPENSES</small><strong>{formatMinorAmount(summary.recordedMinor,organization.currency_code)}</strong><span>Hors dépenses annulées · 100 dernières</span></article>
+        <article><small>DÉCAISSEMENTS</small><strong>{formatMinorAmount(summary.paidCashMinor,organization.currency_code)}</strong><span>Paiements des 100 dernières dépenses affichées</span></article>
+        <article><small>ENGAGEMENT RESTANT</small><strong>{formatMinorAmount(summary.outstandingMinor,organization.currency_code)}</strong><span>Sur les dépenses approuvées · 100 dernières</span></article>
       </section>
       {canEdit&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">NOUVELLE OPÉRATION</p><h2>Enregistrer une dépense</h2></div><span>Devise : {organization.currency_code}</span></div><div className="workspace-create"><ExpenseCreateForm organizationId={organizationId} currency={organization.currency_code} today={today} suppliers={suppliers??[]}/></div></section>}
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE OPÉRATIONNEL</p><h2>Dépenses et règlements</h2></div><span>{expenses?.length??0} affichée(s)</span></div>
