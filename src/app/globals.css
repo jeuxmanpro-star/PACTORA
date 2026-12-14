@@ -1064,3 +1064,19 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   .cash-transfer-row > div { grid-template-columns: 1fr; }
   .cash-transfer-row small { grid-column: auto; }
 }
+
+.cash-movement-list { display: grid; gap: 7px; }
+.cash-movement-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 6px; background: white; }
+.cash-movement-direction { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; font-size: 17px; font-weight: 700; }
+.cash-movement-direction.is-in { background: #e9f7ef; color: #167347; }
+.cash-movement-direction.is-out { background: #fff1f0; color: #a92730; }
+.cash-movement-description { display: grid; gap: 4px; min-width: 0; }
+.cash-movement-description strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.cash-movement-description span { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.cash-movement-row b { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cash-movement-in { color: #167347; }
+.cash-movement-out { color: #a92730; }
+@media (max-width: 480px) {
+  .cash-movement-row { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
+  .cash-movement-row b { grid-column: 2; justify-self: start; }
+}
