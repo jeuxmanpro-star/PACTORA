@@ -748,7 +748,8 @@ select 1 / case when count(*) = 1 and min(status) = 'approved'
   then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
--- Status is not a free-form manager field: it must reconcile to outgoing cash.
+-- Exercise the trigger as the database owner while retaining the owner's JWT identity.
+reset role;
 do $test$
 begin
   begin
@@ -765,6 +766,7 @@ begin
   end;
 end;
 $test$;
+set role authenticated;
 
 -- Approved financial terms are frozen; payments are append-only and cannot exceed the balance.
 do $test$
