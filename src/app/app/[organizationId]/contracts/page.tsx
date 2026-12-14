@@ -46,11 +46,11 @@ export default async function ContractsPage({params}:{params:Promise<{organizati
   for(const item of obligationRows)obligationsByContract.set(item.contract_id,[...(obligationsByContract.get(item.contract_id)??[]),item]);
   const evidenceByContract=new Map<string,EvidenceRow[]>();
   for(const item of evidenceRows)evidenceByContract.set(item.contract_id,[...(evidenceByContract.get(item.contract_id)??[]),item]);
-  const activeContracts=new Map(contractRows.filter(item=>item.status==="active").map(item=>[item.id,item]));
+  const activeContracts=new Map<string,ContractRow>(contractRows.filter(item=>item.status==="active").map(item=>[item.id,item] as const));
   const activeObligations=obligationRows.filter(item=>activeContracts.has(item.contract_id)&&["open","in_progress"].includes(item.status));
   const activeCount=activeContracts.size;
   const openCount=activeObligations.length;
-  const dueStates=new Map(activeObligations.map(item=>[item.id,getObligationDueState(item.due_date,today)]));
+  const dueStates=new Map<string,ReturnType<typeof getObligationDueState>>(activeObligations.map(item=>[item.id,getObligationDueState(item.due_date,today)] as const));
   const overdueCount=activeObligations.filter(item=>dueStates.get(item.id)?.kind==="overdue").length;
   const dueSoonCount=activeObligations.filter(item=>["upcoming","due_today"].includes(dueStates.get(item.id)?.kind??"")).length;
   const priorityObligations=[...activeObligations]
