@@ -73,9 +73,14 @@ A credit note is a commercial adjustment linked to one issued invoice through `c
 
 A refund is a separate append-only `sales_refunds` cash-out ledger. It is manager-only, locks the source invoice, and cannot cumulatively exceed cash payments actually received. A refund may optionally be allocated to an issued credit note; allocations against that note cannot exceed its issued amount. Issued credit notes are immutable and cannot be voided; draft credit notes may be voided to release their reservation. Refunds do not delete, mutate or reverse payment rows. Credit-note creation and refund recording both generate audit events.
 
-Current scope: credit-note creation and refund recording are database workflows with tenant-scoped foreign keys, RLS and PostgreSQL integration assertions. The UI for preparing/issuing credit notes, recording refunds, showing net receivable balances and handling payment-provider reversals remains to be implemented. Tax/accounting treatment must be configured for the applicable jurisdiction before production use.
+Current scope: credit-note creation and refund recording are database workflows with tenant-scoped foreign keys, RLS and PostgreSQL integration assertions. The workspace UI supports preparing and issuing credit notes, recording refunds, and reviewing payment/refund journals, issued and reserved credits, net cash received, refundable cash and net receivable. Payment-provider reversals and automated provider reconciliation remain unimplemented. Tax/accounting treatment must be configured for the applicable jurisdiction before production use.
 
 
 ### Net receivable after credits and refunds
 
 The payment-validation trigger now computes the collectible balance as the invoice total minus issued (sent) credit notes and net cash received (payments minus recorded refunds). It locks the invoice row before validating a new payment, serializing payment attempts with refunds and credit-note creation. A draft credit note reserves available credit capacity but does not reduce the receivable until it is issued. The document detail view displays issued and reserved credits separately, net cash received, net receivable, cash refund history and eligible credit-note allocations. PostgreSQL integration coverage verifies that a payment exceeding the reduced net receivable is rejected.
+
+
+### Invoice status reconciliation
+
+Invoice workflow status is reconciled from the net commercial receivable and net cash ledger: issued credit notes reduce the receivable, while refunds reduce net cash received. A fully settled invoice is marked `paid`; a positive but insufficient net cash balance is `partially_paid`; a fully refunded balance reopens to `sent` (or `overdue` when its due date has passed). The database runs this reconciliation after payment posting, refund insertion and credit-note issuance. Only nested database-triggered reconciliation may reopen a settled invoice; direct backward status changes remain rejected. PostgreSQL integration assertions cover settlement after credits, refund-driven reopening and subsequent re-settlement.
