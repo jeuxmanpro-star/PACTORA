@@ -40,6 +40,8 @@ For each account:
 
 `balance = opening balance + attributed receipts - attributed refunds - attributed expense payments - outgoing transfers + incoming transfers`
 
+The account balance view is an **as-of-today** position: only movements dated on or before the database's current date contribute to the displayed balance. Future-dated receipts remain visible in the movement journal with their value date, but do not increase cash currently available. Outflow and transfer guards independently evaluate availability as of the movement/transfer date.
+
 All calculations use exact integer/numeric arithmetic. Currency is never mixed. Balances are derived at query time and are not stored as mutable account totals.
 
 ## Authorization and audit

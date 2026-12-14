@@ -1316,6 +1316,25 @@ insert into public.sales_payments (
   'bank_transfer', auth.uid(), :'cash_account_main_id'
 );
 
+-- A future receipt stays in the activity journal but is excluded from today's balance.
+select 1 / case when count(*) = 1
+  and min(balance_minor) = 8000
+  and min(movement_total_minor) = 3000
+  then 1 else 0 end
+from public.cash_account_balances
+where account_id = :'cash_account_main_id';
+
+select 1 / case when count(*) = 1
+  and min(movement_date) = current_date + 1
+  and min(amount_minor) = 5000
+  and min(direction) = 'in'
+  and min(movement_type) = 'receipt'
+  then 1 else 0 end
+from public.cash_account_movements
+where account_id = :'cash_account_main_id'
+  and movement_id = (select id from public.sales_payments
+    where sales_document_id = :'future_receipt_invoice_id');
+
 -- Internal transfers cannot create an overdraft or consume a future-dated receipt.
 do $test$
 declare error_message text;
