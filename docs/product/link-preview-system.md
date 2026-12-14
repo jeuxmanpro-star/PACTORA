@@ -10,8 +10,19 @@ The preview has three explicit states:
 
 The glass treatment is limited to the transient loading status. Card content remains opaque and readable. Motion uses CSS transforms and opacity; the spinner and shimmer are disabled under prefers-reduced-motion. No WebGL scene or continuously running GPU effect is needed for this small, short-lived interaction.
 
+## Brand artwork pool and selection policy
+The supplied `PREVIEW.zip` contains ten PNG entries but only **nine unique images**: the two files named `Bannière corporate PACTORA et siège moderne.png` and `Bannière corporate PACTORA et siège moderne (1).png` are byte-for-byte identical. The nine unique artworks are treated as a curated brand pool, not as random interchangeable content.
+
+Brand artwork is a fallback for missing or failed publisher images. A valid remote Open Graph image remains the primary preview for an external URL; replacing it with a PACTORA marketing banner would misrepresent the destination.
+
+The assignment policy is deterministic: a normalized URL (and, where a product surface has a stable resource identity, that resource identity) maps to one stable artwork. This avoids the same URL appearing with different imagery across retries and chat crawlers. A simple random choice on every fetch is deliberately avoided because messaging platforms cache previews by URL and may retain the first fetched image.
+
+If PACTORA later offers an explicit “change shared artwork” action, it must create a distinct PACTORA-owned share URL/version token for that selected variant. It must never rewrite arbitrary third-party destination URLs. This is the safe way to request a different social card for a subsequent share while respecting crawler caches.
+
+The deterministic selector is implemented in `src/lib/pactora-preview-variants.ts`. The nine public WebP assets are the next required integration step; the selector must not be considered visually delivered until all nine files are committed and referenced by the loading and fallback states.
+
 ## Official social asset
-The generated corporate banner supplied in the PREVIEW archive has been reviewed and selected: the full-bleed glass-office composition with the PACTORA wordmark, diagonal violet/blue signature and daylight sky. Its final repository asset still needs to be added before the loading component and social metadata can reference that exact artwork. The existing Next.js social image metadata route remains the current fallback until that binary asset is committed.
+The official PACTORA homepage/social identity must use one stable canonical Open Graph image. It must not rotate randomly per crawler request. The curated nine-image pool is for in-app branded fallbacks and explicit PACTORA share variants, not for unstable homepage metadata.
 
 ## Request flow
 1. An authenticated PACTORA user submits a URL to `GET /api/link-preview?url=...`.
