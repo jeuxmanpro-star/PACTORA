@@ -158,6 +158,54 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/contract-remind
   errors.push("Vercel daily contract reminder schedule is missing or has changed.");
 }
 
+const platformBillingFile = files.find((file) => file.startsWith("20261214001700_platform_billing_core"));
+if (!platformBillingFile) {
+  errors.push("Missing platform billing core migration (20261214001700).");
+} else {
+  const source = readFileSync(join(directory, platformBillingFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.platform_billing_plans", "platform plan catalog"],
+    ["create table public.platform_billing_prices", "versioned platform prices"],
+    ["create table public.platform_billing_accounts", "separate platform billing identity"],
+    ["create table public.platform_subscriptions", "platform subscription ledger"],
+    ["create table public.platform_billing_invoices", "platform invoice ledger"],
+    ["create table public.platform_payment_attempts", "platform payment attempts"],
+    ["create table public.platform_provider_events", "verified provider event inbox"],
+    ["create table public.platform_billing_audit_events", "platform billing audit history"],
+    ["create unique index platform_subscriptions_one_open_per_account", "single non-terminal subscription per billing account"],
+    ["create trigger platform_subscriptions_transition_guard", "database subscription transition guard"],
+    ["create trigger platform_payment_attempts_transition_guard", "database payment transition guard"],
+    ["create trigger platform_provider_events_evidence_guard", "immutable verified provider evidence"],
+    ["create trigger platform_billing_prices_version_guard", "immutable published price terms"],
+    ["signature_verified_at timestamptz not null", "verified signature required for accepted provider events"],
+    ["unique (provider_code, provider_event_id)", "provider event idempotency"],
+    ["public.is_org_admin(organization_id)", "administrator-only billing identity access"],
+    ["revoke all on function public.upsert_platform_billing_account(uuid, text, text, text) from public, anon", "public execution revoked for billing identity RPC"],
+    ["grant execute on function public.upsert_platform_billing_account(uuid, text, text, text) to authenticated", "authenticated administrator billing identity RPC"],
+    ["revoke all on public.platform_billing_plans, public.platform_billing_prices", "explicit client privilege boundary"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(`${platformBillingFile}: missing platform billing security contract: ${label}.`);
+  }
+}
+
+const platformBillingTest = join(process.cwd(), "scripts", "db-integration", "platform-billing.sql");
+const platformBillingTestSource = readFileSync(platformBillingTest, "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["regular member unexpectedly changed billing identity", "member cannot mutate billing identity"],
+  ["unrelated identity cannot enumerate", "cross-tenant billing isolation test"],
+  ["invalid subscription transition unexpectedly succeeded", "subscription transition regression test"],
+  ["invalid payment transition unexpectedly succeeded", "payment transition regression test"],
+  ["provider event evidence unexpectedly changed", "provider evidence immutability test"],
+  ["published price unexpectedly changed", "price version immutability test"],
+]) {
+  if (!platformBillingTestSource.includes(contract)) errors.push(`Platform billing integration suite: missing ${label}.`);
+}
+const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
+if (!databaseRunner.includes("scripts/db-integration/platform-billing.sql")) {
+  errors.push("Database integration runner does not execute the platform billing suite.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
