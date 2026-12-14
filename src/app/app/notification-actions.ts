@@ -26,7 +26,11 @@ export async function markNotificationReadAction(formData: FormData): Promise<vo
   });
   if (!error) {
     revalidatePath("/app");
-    if (organizationId.success) revalidatePath("/app/" + organizationId.data);
+    if (organizationId.success) {
+      revalidatePath("/app/" + organizationId.data);
+      revalidatePath("/app/" + organizationId.data + "/notifications");
+      revalidatePath("/app/" + organizationId.data + "/contracts");
+    }
   }
 }
 
