@@ -54,6 +54,7 @@ create table public.contract_obligations (
   constraint contract_obligations_contract_fk
     foreign key (contract_id, organization_id)
     references public.contracts(id, organization_id) on delete restrict,
+  unique (id, contract_id, organization_id),
   check ((amount_minor is null and currency is null) or (amount_minor is not null and currency ~ '^[A-Z]{3}$')),
   check ((status = 'fulfilled' and completed_at is not null and completed_by is not null)
       or (status <> 'fulfilled' and completed_at is null and completed_by is null))
