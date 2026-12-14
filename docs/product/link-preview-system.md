@@ -1,31 +1,40 @@
 # PACTORA Link Preview System
 
-## Product experience
-PACTORA enriches external URLs in contract evidence with a title, publisher, description, preview image and safe destination link. The reusable card is deliberately scoped to contract dossiers for now; the contract register keeps lightweight anchors so a large register cannot trigger a burst of external fetches.
+## Scope and product contract
 
-The preview has three explicit states:
-1. **Loading:** a branded panoramic cover is shown with a compact Liquid Glass status surface, restrained spinner and text skeletons. The loading indicator is progressive and does not block the contract dossier.
-2. **Ready:** the remote publisher image is shown when available, followed by the extracted title, description and publisher. If the remote image is missing or fails, a branded visual fallback is shown.
-3. **Unavailable:** the URL remains directly accessible, an explanatory message is shown, and the user can retry the preview without refreshing the whole dossier.
+This system has two distinct surfaces:
 
-The glass treatment is limited to the transient loading status. Card content remains opaque and readable. Motion uses CSS transforms and opacity; the spinner and shimmer are disabled under prefers-reduced-motion. No WebGL scene or continuously running GPU effect is needed for this small, short-lived interaction.
+1. **In-product preview cards** for URLs attached to contract evidence. They are interactive application UI and can animate while loading.
+2. **Public social previews** for PACTORA-owned URLs. These are static metadata and image responses read by external crawlers.
 
-## Brand artwork pool and selection policy
-The supplied `PREVIEW.zip` contains ten PNG entries but only **nine unique images**: the two files named `Bannière corporate PACTORA et siège moderne.png` and `Bannière corporate PACTORA et siège moderne (1).png` are byte-for-byte identical. The nine unique artworks are treated as a curated brand pool, not as random interchangeable content.
+The system currently uses **one canonical PACTORA brand banner**. There is no rotation, random selection, URL hashing, or per-request image variation. The same canonical image is served consistently so crawler caches do not produce inconsistent branding.
 
-Brand artwork is a fallback for missing or failed publisher images. A valid remote Open Graph image remains the primary preview for an external URL; replacing it with a PACTORA marketing banner would misrepresent the destination.
+The selected final artwork is a full-bleed 1200 × 630 image. The binary asset must be committed at `public/brand/pactora-social-preview.jpg`; until that exact file is present in the repository, the social image is not considered fully integrated. The current generated `src/app/social-image.tsx` is a temporary code-generated fallback and must be replaced by the approved binary artwork before release.
 
-The assignment policy is deterministic: a normalized URL (and, where a product surface has a stable resource identity, that resource identity) maps to one stable artwork. This avoids the same URL appearing with different imagery across retries and chat crawlers. A simple random choice on every fetch is deliberately avoided because messaging platforms cache previews by URL and may retain the first fetched image.
+## In-product preview states
 
-If PACTORA later offers an explicit “change shared artwork” action, it must create a distinct PACTORA-owned share URL/version token for that selected variant. It must never rewrite arbitrary third-party destination URLs. This is the safe way to request a different social card for a subsequent share while respecting crawler caches.
+1. **Loading:** one branded banner is shown with a compact Liquid Glass status surface, restrained spinner and text skeletons. CSS animation uses transforms and opacity. It is not a WebGL scene and does not run continuously after loading.
+2. **Ready:** the remote publisher image is shown when available, followed by extracted title, description and publisher. If the remote image is missing or fails, the one canonical PACTORA banner is used as fallback.
+3. **Unavailable:** the destination link remains accessible, an explanatory message is shown, and the user can retry without refreshing the dossier.
 
-The deterministic selector is implemented in `src/lib/pactora-preview-variants.ts`. The nine public WebP assets are the next required integration step; the selector must not be considered visually delivered until all nine files are committed and referenced by the loading and fallback states.
+The glass treatment is limited to the transient loading status. Card content remains opaque and readable. Motion is disabled under `prefers-reduced-motion`. The UI is responsive and keyboard accessible.
 
-## Official social asset
-The official PACTORA homepage/social identity must use one stable canonical Open Graph image. It must not rotate randomly per crawler request. The curated nine-image pool is for in-app branded fallbacks and explicit PACTORA share variants, not for unstable homepage metadata.
+## Public social preview behavior and platform limits
+
+PACTORA emits server-rendered Open Graph and Twitter metadata. The crawler must be able to fetch the page and image over public HTTPS without authentication, and the metadata must exist in the initial HTML response (not be injected only by client-side JavaScript).
+
+- **WhatsApp:** uses page metadata to attempt link previews in chats/status, subject to its crawler, cache and user settings. Preview display is best-effort, not guaranteed.
+- **Facebook / Messenger:** use Meta's crawler and Open Graph metadata; cached previews may remain stale until the platform refreshes them.
+- **Instagram:** a link preview may appear in supported Direct-message contexts, but ordinary captions/comments and every sharing surface do not behave like universal website-preview cards. PACTORA cannot force an image card into an Instagram feed post.
+- **TikTok:** PACTORA can provide a canonical URL and Open Graph metadata, but TikTok controls its own link surfaces. There is no universal website Open Graph card that PACTORA can force into every TikTok post, bio or message.
+- **LinkedIn:** can read Open Graph metadata for supported shared URLs, subject to crawler access and cached data.
+- **Smaller or unfamiliar platforms (including a service called Rupay):** behavior is unknown until that platform is identified and tested. If it fetches standard Open Graph tags, the banner can appear; if it ignores those tags or blocks crawlers, PACTORA cannot force a preview.
+
+The Open Graph protocol defines `og:title`, `og:type`, `og:image` and `og:url` as core properties, with optional image dimensions, MIME type and alt text. Each social platform remains responsible for whether and how it renders them.
 
 ## Request flow
-1. An authenticated PACTORA user submits a URL to `GET /api/link-preview?url=...`.
+
+1. An authenticated PACTORA user submits an external URL to `GET /api/link-preview?url=...`.
 2. The URL is normalized and restricted to HTTP/HTTPS, standard ports, domain hostnames and a maximum length.
 3. The API checks a metadata cache scoped to the active organization. Cache misses consume one of 30 daily preview fetches per user.
 4. A server-side fetcher resolves DNS, rejects non-public IPv4/IPv6 addresses, pins the selected public IP for the TCP connection, limits redirects, blocks HTTPS-to-HTTP downgrade, enforces a timeout and caps HTML at 512 KiB.
@@ -33,6 +42,7 @@ The official PACTORA homepage/social identity must use one stable canonical Open
 6. Metadata is cached for 24 hours. Remote images are never loaded directly by the browser: `/api/link-preview/image` only proxies image URLs already present in the cache, revalidates DNS and redirects, allows JPEG/PNG/WebP/AVIF only, and caps images at 256 KiB.
 
 ## Security controls
+
 - Authenticated access to metadata and image endpoints.
 - 30 uncached metadata fetches per user per UTC day and 100 image-proxy fetches per user per UTC day, enforced atomically in independent PostgreSQL counters.
 - Service-role-only organization-scoped metadata cache; no direct cache or quota-table access from browser roles.
@@ -42,9 +52,18 @@ The official PACTORA homepage/social identity must use one stable canonical Open
 - Remote metadata is treated as untrusted plain text. External links open with `noopener noreferrer`.
 
 ## Current integration
+
 The reusable preview card lives in `src/components/link-preview-card.tsx` and is integrated into contract evidence links in the dedicated contract dossier. It cancels obsolete requests when its URL or organization changes, never navigates to unsafe schemes, uses a same-origin image proxy, and exposes a retry action after an unavailable response.
 
 The cache uses the exact composite conflict target `organization_id,url_hash`, matching its PostgreSQL primary key. A metadata cache hit is organization-scoped and does not consume the metadata quota. A metadata cache miss consumes one metadata quota unit before the remote fetch. Each image-proxy fetch consumes a separate image quota unit after the server confirms that the URL is present in the active organization's cache. Both limits are isolated by user and UTC day. A 429 response reports the exact remaining seconds until the next UTC day.
 
-## Operational boundaries
-The cache stores metadata, not remote page bodies or image bytes. Expired cache cleanup and distributed request telemetry are separate operational concerns. No production database migration or external payment integration is part of this system.
+## Operational boundaries and release checklist
+
+- Commit the approved single 1200 × 630 PACTORA banner to `public/brand/pactora-social-preview.jpg`.
+- Replace the temporary code-generated social image with that exact static asset for both Open Graph and Twitter metadata.
+- Ensure the image is publicly reachable without authentication and returns the correct JPEG content type.
+- Validate the public page with Meta Sharing Debugger and LinkedIn Post Inspector where available.
+- Test actual WhatsApp sharing from a real client; platform previews cannot be guaranteed by CI alone.
+- Verify canonical URL, absolute image URL, title, description, image dimensions and alt text in the raw server-rendered HTML.
+- Do not claim universal preview support on TikTok, Instagram feed surfaces or unknown services. Validate each service independently.
+- No production database migration or external payment integration is part of this system.
