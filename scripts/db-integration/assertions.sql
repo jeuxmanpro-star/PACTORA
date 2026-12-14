@@ -1587,7 +1587,7 @@ where id = :'contract_evidence_test_id'
 
 select 1 / case when count(*) = 1
   and min(status) = 'fulfilled'
-  and min(completed_by) = '10000000-0000-4000-8000-000000000001'
+  and count(*) filter (where completed_by = '10000000-0000-4000-8000-000000000001') = 1
   and min(completed_at) is not null
   then 1 else 0 end
 from public.contract_obligations
@@ -1600,9 +1600,9 @@ do $test$
 begin
   begin
     perform public.add_contract_evidence(
-      :'org_a',
-      :'contract_test_id',
-      (select id from public.contract_obligations where contract_id = :'contract_second_id' limit 1),
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contracts where title = 'Managed services agreement'),
+      (select id from public.contract_obligations where contract_id = (select id from public.contracts where title = 'Independent support agreement') limit 1),
       'note',
       'Cross-contract evidence',
       'This must be rejected'
@@ -1612,8 +1612,8 @@ begin
   end;
   begin
     perform public.change_contract_obligation_status(
-      :'org_a',
-      (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Initial delivery'),
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contract_obligations where contract_id = (select id from public.contracts where title = 'Managed services agreement') and title = 'Initial delivery'),
       'open'
     );
     raise exception 'A fulfilled obligation was unexpectedly reopened';
@@ -1626,18 +1626,21 @@ select public.change_contract_status(:'org_a', :'contract_test_id', 'completed')
 do $test$
 begin
   begin
-    perform public.change_contract_status(:'org_a', :'contract_test_id', 'active');
+    perform public.change_contract_status(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contracts where title = 'Managed services agreement'), 'active'
+    );
     raise exception 'A completed contract was unexpectedly reopened';
   exception when check_violation then null;
   end;
   begin
     update public.contract_events set details = '{}'::jsonb
-    where contract_id = :'contract_test_id';
+    where contract_id = (select id from public.contracts where title = 'Managed services agreement');
     raise exception 'Contract event history unexpectedly changed';
   exception when check_violation then null;
   end;
   begin
-    delete from public.contract_events where contract_id = :'contract_test_id';
+    delete from public.contract_events where contract_id = (select id from public.contracts where title = 'Managed services agreement');
     raise exception 'Contract event history unexpectedly deleted';
   exception when check_violation then null;
   end;
@@ -1658,7 +1661,7 @@ do $test$
 begin
   begin
     perform public.create_contract_with_obligations(
-      :'org_a', 'Forbidden contract', 'Unauthorized party', 'service',
+      (select id from public.organizations where slug = 'pactora-test-org'), 'Forbidden contract', 'Unauthorized party', 'service',
       'XOF', null, current_date, null, null, null, '[]'::jsonb
     );
     raise exception 'A regular member unexpectedly created a contract';
