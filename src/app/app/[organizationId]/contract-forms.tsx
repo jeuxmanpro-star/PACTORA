@@ -95,9 +95,12 @@ export function ContractApprovalDecisionForm({ organizationId, approvalId }: { o
 }
 
 export function ContractApprovalCancelForm({ organizationId, approvalId }: { organizationId: string; approvalId: string }) {
-  return <form action={cancelContractApprovalAction} className="contract-inline-form">
+  const [state, action, pending] = useActionState(cancelContractApprovalAction, {});
+  return <form action={action} className="contract-inline-form">
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="approvalId" value={approvalId}/>
-    <button type="submit">Retirer la demande</button>
+    {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
+    {state.success ? <p className="auth-success" role="status">{state.success}</p> : null}
+    <button type="submit" disabled={pending}>{pending ? "Retrait…" : "Retirer la demande"}</button>
   </form>;
 }

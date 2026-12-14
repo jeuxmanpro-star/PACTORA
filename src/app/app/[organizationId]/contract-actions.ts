@@ -186,15 +186,24 @@ export async function decideContractApprovalAction(_previous: ContractActionStat
   return { success: decision.data === "approved" ? "Contrat approuvé et activé." : "Contrat refusé ; il reste en brouillon." };
 }
 
-export async function cancelContractApprovalAction(formData: FormData): Promise<void> {
+export async function cancelContractApprovalAction(_previous: ContractActionState, formData: FormData): Promise<ContractActionState> {
   const organizationId = z.string().uuid().safeParse(formData.get("organizationId"));
   const approvalId = z.string().uuid().safeParse(formData.get("approvalId"));
-  if (!organizationId.success || !approvalId.success) return;
-  const context = await getContext();
-  if (!context) return;
+  if (!organizationId.success || !approvalId.success) {
+    return { error: "Référence de demande invalide." };
+  }
+  let context;
+  try { context = await getContext(); } catch { return { error: "Service indisponible. Réessayez." }; }
+  if (!context) return { error: "Session expirée. Reconnectez-vous." };
   const { error } = await context.supabase.rpc("cancel_contract_approval_request", {
     target_organization_id: organizationId.data,
     target_approval_id: approvalId.data,
   });
-  if (!error) revalidatePath("/app/" + organizationId.data + "/contracts");
+  if (error) {
+    if (error.code === "42501") return { error: "Votre rôle ne permet pas de retirer cette demande." };
+    if (error.code === "23514") return { error: "Cette demande n’est plus en attente." };
+    return { error: "La demande d’approbation n’a pas pu être retirée." };
+  }
+  revalidatePath("/app/" + organizationId.data + "/contracts");
+  return { success: "Demande d’approbation retirée." };
 }
