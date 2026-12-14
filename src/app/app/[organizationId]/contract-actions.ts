@@ -137,3 +137,64 @@ export async function addContractEvidenceAction(_previous: ContractActionState, 
   revalidatePath("/app/" + organizationId.data + "/contracts");
   return { success: "Élément de preuve ajouté au dossier." };
 }
+
+
+export async function requestContractApprovalAction(_previous: ContractActionState, formData: FormData): Promise<ContractActionState> {
+  const organizationId = z.string().uuid().safeParse(formData.get("organizationId"));
+  const contractId = z.string().uuid().safeParse(formData.get("contractId"));
+  const note = z.string().trim().max(2000).safeParse(formData.get("requestNote") ?? "");
+  if (!organizationId.success || !contractId.success || !note.success) {
+    return { error: "Vérifiez les informations de la demande." };
+  }
+  const context = await getContext();
+  if (!context) return { error: "Session expirée. Reconnectez-vous." };
+  const { error } = await context.supabase.rpc("request_contract_approval", {
+    target_organization_id: organizationId.data,
+    target_contract_id: contractId.data,
+    target_request_note: note.data || null,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Votre rôle ne permet pas de soumettre ce contrat." };
+    if (error.code === "23505") return { error: "Une demande d’approbation est déjà en attente." };
+    return { error: "La demande d’approbation n’a pas pu être enregistrée." };
+  }
+  revalidatePath("/app/" + organizationId.data + "/contracts");
+  return { success: "Demande transmise à un propriétaire ou administrateur distinct." };
+}
+
+export async function decideContractApprovalAction(_previous: ContractActionState, formData: FormData): Promise<ContractActionState> {
+  const organizationId = z.string().uuid().safeParse(formData.get("organizationId"));
+  const approvalId = z.string().uuid().safeParse(formData.get("approvalId"));
+  const decision = z.enum(["approved", "rejected"]).safeParse(formData.get("decision"));
+  const note = z.string().trim().max(2000).safeParse(formData.get("decisionNote") ?? "");
+  if (!organizationId.success || !approvalId.success || !decision.success || !note.success) {
+    return { error: "Vérifiez la décision et le commentaire." };
+  }
+  const context = await getContext();
+  if (!context) return { error: "Session expirée. Reconnectez-vous." };
+  const { error } = await context.supabase.rpc("decide_contract_approval", {
+    target_organization_id: organizationId.data,
+    target_approval_id: approvalId.data,
+    target_decision: decision.data,
+    target_decision_note: note.data || null,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Seul un propriétaire ou administrateur distinct du demandeur peut décider." };
+    return { error: "La décision n’a pas pu être enregistrée. Vérifiez que la demande est toujours en attente." };
+  }
+  revalidatePath("/app/" + organizationId.data + "/contracts");
+  return { success: decision.data === "approved" ? "Contrat approuvé et activé." : "Contrat refusé ; il reste en brouillon." };
+}
+
+export async function cancelContractApprovalAction(formData: FormData): Promise<void> {
+  const organizationId = z.string().uuid().safeParse(formData.get("organizationId"));
+  const approvalId = z.string().uuid().safeParse(formData.get("approvalId"));
+  if (!organizationId.success || !approvalId.success) return;
+  const context = await getContext();
+  if (!context) return;
+  const { error } = await context.supabase.rpc("cancel_contract_approval_request", {
+    target_organization_id: organizationId.data,
+    target_approval_id: approvalId.data,
+  });
+  if (!error) revalidatePath("/app/" + organizationId.data + "/contracts");
+}
