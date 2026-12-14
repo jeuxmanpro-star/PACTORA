@@ -27,9 +27,9 @@ const password = `Pactora-Local-${randomUUID()}-Aa1!`;
 const owner = createUserClient();
 const outsider = createUserClient();
 
-async function signUp(client, label) {
+async function signUp(client, label, email = `pactora-${label}-${suffix}@example.test`) {
   const { data, error } = await client.auth.signUp({
-    email: `pactora-${label}-${suffix}@example.test`,
+    email,
     password,
     options: { data: { full_name: `PACTORA ${label}` } },
   });
@@ -75,18 +75,24 @@ assert(outsiderOrganizations?.length === 0, "RLS exposed an organization to an u
 console.log("PASS RLS: organization is visible to its owner and hidden from an unrelated account.");
 
 const invitee = createUserClient();
-const inviteeId = await signUp(invitee, "invitee");
+const inviteeEmail = `pactora-invitee-${suffix}@example.test`;
+const inviteeId = await signUp(invitee, "invitee", inviteeEmail);
 const invitationTokenHash = createHash("sha256")
   .update(`pactora-local-invitation-${randomUUID()}`)
   .digest("hex");
 const { data: invitation, error: invitationError } = await owner.rpc("create_org_invitation", {
   target_organization_id: organizationId,
-  target_email: `pactora-invitee-${suffix}@example.test`,
+  target_email: inviteeEmail,
   target_role: "viewer",
   target_token_hash: invitationTokenHash,
 });
 if (invitationError) throw new Error(`Invitation creation failed: ${invitationError.message}`);
 assert(invitation?.[0]?.invitation_id, "Invitation RPC returned no invitation identifier.");
+
+const { error: wrongIdentityError } = await outsider.rpc("accept_org_invitation", {
+  provided_token_hash: invitationTokenHash,
+});
+assert(wrongIdentityError, "An account using a different email accepted the invitation.");
 
 const { data: acceptedOrganizationId, error: acceptError } = await invitee.rpc("accept_org_invitation", {
   provided_token_hash: invitationTokenHash,
@@ -123,7 +129,42 @@ const { error: replayError } = await invitee.rpc("accept_org_invitation", {
   provided_token_hash: invitationTokenHash,
 });
 assert(replayError, "An already accepted invitation was replayed successfully.");
-console.log("PASS Invitations: one-time acceptance grants viewer read access and preserves the write boundary.");
+
+const revokedInvitee = createUserClient();
+const revokedInviteeEmail = `pactora-revoked-${suffix}@example.test`;
+const revokedInviteeId = await signUp(revokedInvitee, "revoked-invitee", revokedInviteeEmail);
+const revokedTokenHash = createHash("sha256")
+  .update(`pactora-local-revoked-invitation-${randomUUID()}`)
+  .digest("hex");
+const { data: revokedInvitation, error: revokedCreateError } = await owner.rpc("create_org_invitation", {
+  target_organization_id: organizationId,
+  target_email: revokedInviteeEmail,
+  target_role: "member",
+  target_token_hash: revokedTokenHash,
+});
+if (revokedCreateError) throw new Error(`Revocable invitation creation failed: ${revokedCreateError.message}`);
+assert(revokedInvitation?.[0]?.invitation_id, "Revocable invitation RPC returned no identifier.");
+
+const { error: revokeError } = await owner.rpc("revoke_org_invitation", {
+  target_organization_id: organizationId,
+  target_invitation_id: revokedInvitation[0].invitation_id,
+});
+if (revokeError) throw new Error(`Invitation revocation failed: ${revokeError.message}`);
+
+const { error: revokedAcceptError } = await revokedInvitee.rpc("accept_org_invitation", {
+  provided_token_hash: revokedTokenHash,
+});
+assert(revokedAcceptError, "A revoked invitation was accepted successfully.");
+
+const { data: revokedMembership, error: revokedMembershipError } = await revokedInvitee
+  .from("organization_memberships")
+  .select("user_id")
+  .eq("organization_id", organizationId)
+  .eq("user_id", revokedInviteeId);
+if (revokedMembershipError) throw new Error(`Revoked invitee membership check failed: ${revokedMembershipError.message}`);
+assert(revokedMembership?.length === 0, "A revoked invitee unexpectedly received organization membership.");
+
+console.log("PASS Invitations: email binding, one-time acceptance, revocation, viewer read access and write denial.");
 
 const { data: contact, error: contactError } = await owner
   .from("business_contacts")
