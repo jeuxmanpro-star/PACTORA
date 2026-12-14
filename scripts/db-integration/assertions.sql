@@ -1623,6 +1623,7 @@ end;
 $test$;
 
 select public.change_contract_status(:'org_a', :'contract_test_id', 'completed');
+reset role;
 do $test$
 begin
   begin
