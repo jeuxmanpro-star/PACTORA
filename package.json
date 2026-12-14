@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "bash scripts/test-database.sh"
+    "test:db": "bash scripts/test-database.sh",
+    "test:supabase:local": "bash scripts/test-supabase-local.sh"
   },
   "dependencies": {
     "next": "^15.5.7",
