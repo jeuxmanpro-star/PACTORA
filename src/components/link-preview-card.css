@@ -96,12 +96,14 @@
 .link-preview-copy > span { display: -webkit-box; overflow: hidden; color: var(--muted,#737982); font-size: 11px; line-height: 1.6; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .link-preview-copy small { color: var(--accent,#5634d5); font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
 .link-preview-open { flex: 0 0 auto; color: var(--accent,#5634d5); font-size: 16px; }
-.link-preview-error { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 18px; border: 1px solid var(--line,#e8e9ec); border-radius: 10px; background: var(--panel,#fff); }
-.link-preview-error > div { display: grid; gap: 5px; min-width: 0; }
+.link-preview-error { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 14px 18px; overflow: hidden; border: 1px solid var(--line,#e8e9ec); border-radius: 12px; background: var(--panel,#fff); }
+.link-preview-error-banner { position: relative; grid-column: 1 / -1; width: 100%; aspect-ratio: 1200 / 630; overflow: hidden; background: url("/opengraph-image") center / cover no-repeat; }
+.link-preview-error-banner .link-preview-glass-status { right: clamp(12px, 2.4vw, 28px); bottom: clamp(12px, 2.4vw, 28px); }
+.link-preview-error-copy { display: grid; gap: 5px; min-width: 0; padding: 0 0 16px 18px; }
 .link-preview-error strong { font-size: 12px; }
 .link-preview-error span { color: var(--muted,#737982); font-size: 11px; line-height: 1.5; }
 .link-preview-error a { width: fit-content; color: var(--accent,#5634d5); font-size: 11px; font-weight: 700; }
-.link-preview-error button { flex: 0 0 auto; min-height: 36px; padding: 0 13px; border: 1px solid rgba(86,52,213,.24); border-radius: 8px; background: rgba(86,52,213,.06); color: #4930b8; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.link-preview-error button { align-self: end; flex: 0 0 auto; min-height: 36px; margin: 0 18px 16px 0; padding: 0 13px; border: 1px solid rgba(86,52,213,.24); border-radius: 8px; background: rgba(86,52,213,.06); color: #4930b8; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
 .link-preview-error button:hover { background: rgba(86,52,213,.11); }
 .link-preview-error button:focus-visible,.link-preview-card:focus-visible { outline: 3px solid rgba(86,52,213,.35); outline-offset: 3px; }
 .link-preview-fallback { color: var(--accent,#5634d5); font-size: 11px; overflow-wrap: anywhere; }
@@ -112,7 +114,9 @@
 @media (max-width: 520px) {
   .link-preview-glass-status { min-height: 40px; gap: 8px; padding: 8px 11px; font-size: 10px; }
   .link-preview-content { padding: 12px 13px 14px; }
-  .link-preview-error { align-items: flex-start; flex-direction: column; }
+  .link-preview-error { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .link-preview-error-copy { padding: 0 13px; }
+  .link-preview-error button { justify-self: start; margin: 0 13px 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .link-preview-spinner,.link-preview-shimmer::after { animation: none; }
