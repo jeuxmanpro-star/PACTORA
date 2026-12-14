@@ -1408,3 +1408,100 @@ begin
   end;
 end;
 $test$;
+
+
+-- Contract lifecycle: atomic creation, tenant-bound obligations, evidence and audit trail.
+select public.create_contract_with_obligations(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  'Maintenance agreement',
+  'Atelier Wendpanga',
+  'service',
+  'XOF',
+  250000,
+  current_date,
+  current_date + 365,
+  auth.uid(),
+  'Agreement used by the contracts integration assertions.',
+  '[{"title":"Quarterly maintenance visit","obligation_type":"deliverable","description":"Inspect and service equipment","due_date":"2027-03-31"},{"title":"First milestone payment","obligation_type":"payment","due_date":"2027-01-15","amount_minor":"62500"}]'::jsonb
+) as contract_test_id \\gset
+
+select 1 / case when
+  (select contract_number like 'CTR-%' and status = 'draft'
+   from public.contracts where id = :'contract_test_id')
+  and (select count(*) = 2 from public.contract_obligations where contract_id = :'contract_test_id')
+  and (select count(*) = 3 from public.contract_events where contract_id = :'contract_test_id')
+then 1 else 0 end;
+
+select public.change_contract_status(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'contract_test_id',
+  'active'
+);
+
+select public.change_contract_obligation_status(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Quarterly maintenance visit'),
+  'fulfilled'
+);
+
+select public.add_contract_evidence(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'contract_test_id',
+  (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Quarterly maintenance visit'),
+  'note',
+  'Service report received',
+  'Inspection report signed by the customer and stored in the private vault.'
+) as contract_evidence_test_id \\gset
+
+select 1 / case when
+  (select status = 'active' from public.contracts where id = :'contract_test_id')
+  and (select status = 'fulfilled' and completed_at is not null and completed_by = auth.uid()
+       from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Quarterly maintenance visit')
+  and (select count(*) = 1 from public.contract_evidence where id = :'contract_evidence_test_id')
+  and (select count(*) = 1 from public.audit_logs where action = 'contract.evidence_added' and entity_id = :'contract_evidence_test_id')
+then 1 else 0 end;
+
+-- Terminal contract and obligation states cannot be silently rewritten.
+do $test$
+begin
+  begin
+    perform public.change_contract_status(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'contract_test_id',
+      'draft'
+    );
+    raise exception 'An active contract unexpectedly returned to draft';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.change_contract_obligation_status(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.contract_obligations where contract_id = :'contract_test_id' and title = 'Quarterly maintenance visit'),
+      'open'
+    );
+    raise exception 'A fulfilled obligation unexpectedly reopened';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.contracts where id = :'contract_test_id';
+do $test$
+begin
+  begin
+    perform public.create_contract_with_obligations(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      'Unauthorized contract',
+      'Unauthorized counterparty',
+      'service','XOF',1000,current_date,null,null,null,null,'[]'::jsonb
+    );
+    raise exception 'A viewer unexpectedly created a contract';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
