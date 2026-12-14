@@ -24,9 +24,9 @@ Account attribution is optional on historical and existing ledger rows:
 - `sales_refunds.account_id`: cash refunded to customers;
 - `expense_payments.account_id`: cash paid to suppliers or for expenses.
 
-A null account means the financial event is recorded but has not been attributed to a cash account. Such rows must not be silently assigned to a guessed account and are excluded from per-account balances until reconciled by an authorized workflow.
+A null account means the financial event is recorded but has not been attributed to a cash account. Such rows are excluded from per-account balances until reconciled. Authorized managers can now create an immutable row in `cash_movement_attributions`; the source ledger row is never updated.
 
-The source payment/refund/expense-payment records remain the source of truth. The treasury balance view reads those rows; it does not copy them into another movement ledger.
+The source payment/refund/expense-payment records remain the source of truth. `cash_movement_attributions` stores only the historical account assignment (source type, source ID, account, currency, date and actor), not a duplicate amount or financial event. The balance and activity views join the original source row to that assignment, so attribution cannot create a second receipt or expense.
 
 ## Internal transfers
 
@@ -46,22 +46,23 @@ All calculations use exact integer/numeric arithmetic. Currency is never mixed. 
 
 - Only active organization managers (owner, admin or manager) can create/archive accounts, attribute movements, transfer funds or view treasury accounts and balances.
 - Account and transfer tables have RLS enabled and no direct client write grants.
-- Creation, archive and transfer operations are audited.
+- Creation, archive, transfer and historical attribution operations are audited.
+- Historical attribution is manager-only, organization/currency/date checked, unique per source movement and append-only; source rows are not modified.
 - Account identity/opening balance and transfer records are immutable.
 - Composite foreign keys enforce organization and currency consistency.
 - Existing unattributed rows remain valid and are not automatically assigned.
 
 ## Current implementation boundary
 
-The migration adds account creation, archiving, immutable internal transfers, optional account attribution on the three existing financial ledgers, an account-aware expense-payment RPC and a manager-only derived balance view.
+The treasury migrations add account creation, archiving, immutable internal transfers, optional account attribution on the three existing financial ledgers, an account-aware expense-payment RPC, immutable historical movement attribution and manager-only derived balance/activity views.
 
 This is the treasury foundation, not yet a full bank reconciliation product. The following remain separate work:
 - user interface for account management, attribution and transfer entry;
-- a queue/report for unattributed historical movements;
+- a user interface queue for reviewing and attributing historical movements;
 - bank statement import and transaction matching;
 - reconciliation sessions, statement balances and controlled adjustments;
 - cash-flow forecasting, which must distinguish forecasts from posted movements;
 - provider synchronization for banks and Mobile Money;
-- audit review and end-to-end testing of the complete treasury workflow.
+- full user-interface and end-to-end testing of the historical attribution workflow.
 
 PACTORA must never infer a bank balance from invoices, expense commitments or payment methods. Only posted, attributed movements and an explicit opening balance contribute to an account balance.
