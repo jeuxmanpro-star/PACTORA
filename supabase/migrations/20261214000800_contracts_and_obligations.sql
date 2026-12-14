@@ -281,6 +281,15 @@ begin
      or contract_row.status in ('completed','terminated','archived') then
     raise exception 'Contract status transition is not permitted' using errcode = '23514';
   end if;
+  if target_status = 'completed' and exists (
+    select 1 from public.contract_obligations o
+    where o.contract_id = target_contract_id
+      and o.organization_id = target_organization_id
+      and o.status in ('open','in_progress')
+  ) then
+    raise exception 'All open obligations must be fulfilled, waived or cancelled before completion'
+      using errcode = '23514';
+  end if;
   update public.contracts set status = target_status, updated_at = now()
   where id = target_contract_id;
   insert into public.contract_events(organization_id, contract_id, event_type, actor_user_id, details)
@@ -319,6 +328,13 @@ begin
   if not found then raise exception 'Obligation not found' using errcode = 'P0002'; end if;
   if obligation_row.status in ('fulfilled','waived','cancelled') then
     raise exception 'A closed obligation cannot be reopened or changed' using errcode = '23514';
+  end if;
+  if exists (
+    select 1 from public.contracts c
+    where c.id = obligation_row.contract_id and c.organization_id = target_organization_id
+      and c.status in ('completed','terminated','archived')
+  ) then
+    raise exception 'Obligations on a closed contract cannot be changed' using errcode = '23514';
   end if;
   update public.contract_obligations
   set status = target_status,
