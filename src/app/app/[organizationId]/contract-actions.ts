@@ -36,7 +36,9 @@ async function getContext() {
 export async function createContractAction(_previous: ContractActionState, formData: FormData): Promise<ContractActionState> {
   const rawValue = String(formData.get("value") ?? "").trim();
   const currency = String(formData.get("currency") ?? "XOF");
-  const digits = currency === "XOF" ? 0 : 2;
+  let digits: number;
+  try { digits = currencyFractionDigits(currency); }
+  catch { return { error: "La devise de l’organisation n’est pas une devise ISO 4217 valide." }; }
   const amountPattern = digits === 0 ? /^\d+$/ : /^\d+(?:[.,]\d{1,2})?$/;
   let valueMinor: number | null = null;
   if (rawValue) {
