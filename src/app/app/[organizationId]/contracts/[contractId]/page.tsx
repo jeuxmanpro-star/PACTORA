@@ -37,7 +37,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
  if(orgError||!organization||contractError||!contract)notFound();
  const op=parsePage(search.obligationsPage),ep=parsePage(search.evidencePage),ap=parsePage(search.approvalsPage),hp=parsePage(search.eventsPage);
  const from=(p:number)=>(p-1)*PAGE_SIZE,to=(p:number)=>from(p)+PAGE_SIZE-1;
- const [obligationsQ,evidenceQ,approvalsQ,eventsQ,documentsQ]=await Promise.all([
+ const [obligationsQ,obligationOptionsQ,evidenceQ,approvalsQ,pendingApprovalQ,eventsQ,documentsQ]=await Promise.all([
   supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false}).range(from(op),to(op)),
   supabase.from("contract_obligations").select("id,title",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("due_date",{ascending:true,nullsFirst:false}).range(0,499),
   supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("created_at",{ascending:false}).range(from(ep),to(ep)),
@@ -51,7 +51,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
  const versionIds=documents.length?await supabase.from("document_versions").select("document_id").eq("organization_id",organizationId).in("document_id",documents.map(d=>d.id)).limit(500):null;
  const versioned=new Set((versionIds?.data??[]).map(v=>v.document_id));
  const selectableDocuments=documents.filter(d=>versioned.has(d.id));
- const errors=[obligationsQ.error,evidenceQ.error,approvalsQ.error,pendingApprovalQ.error,eventsQ.error,documentsQ.error,versionIds?.error].filter(Boolean);
+ const errors=[obligationsQ.error,obligationOptionsQ.error,evidenceQ.error,approvalsQ.error,pendingApprovalQ.error,eventsQ.error,documentsQ.error,versionIds?.error].filter(Boolean);
  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const today=[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
  const canApprove=["owner","admin"].includes(membership.role);
@@ -68,7 +68,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
     {contract.status==="draft"&&!pendingApproval?<ContractApprovalRequestForm organizationId={organizationId} contractId={contractId}/>:null}
    </section>
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">SUIVI OPÉRATIONNEL</p><h2>Obligations</h2></div><span>{obligationsQ.count??0} au total</span></div>
-    {obligations.map(item=>{const due=contract.status==="active"&&["open","in_progress"].includes(item.status)?getObligationDueState(item.due_date,today):null;return <article className="contract-history-row" key={item.id}><div><strong>{item.title}</strong><p>{item.obligation_type} · {obligationStatus[item.status]??item.status}{item.due_date?" · "+item.due_date:""}</p>{item.description?<p>{item.description}</p>:null}{due?<small className={"contract-due-label is-"+due.kind}>{obligationDueLabel(due)}</small>:null}</div><div className="contract-history-row-actions">{item.amount_minor!==null&&item.currency?<strong>{formatMinorAmount(Number(item.amount_minor),item.currency)}</strong>:null}<ObligationStatusForm organizationId={organizationId} obligationId={item.id} status={item.status}/></div></article>})}
+    {obligations.map(item=>{const due=contract.status==="active"&&["open","in_progress"].includes(item.status)?getObligationDueState(item.due_date,today):null;return <article className="contract-history-row" id={"obligation-"+item.id} key={item.id}><div><strong>{item.title}</strong><p>{item.obligation_type} · {obligationStatus[item.status]??item.status}{item.due_date?" · "+item.due_date:""}</p>{item.description?<p>{item.description}</p>:null}{due?<small className={"contract-due-label is-"+due.kind}>{obligationDueLabel(due)}</small>:null}</div><div className="contract-history-row-actions">{item.amount_minor!==null&&item.currency?<strong>{formatMinorAmount(Number(item.amount_minor),item.currency)}</strong>:null}<ObligationStatusForm organizationId={organizationId} obligationId={item.id} status={item.status}/></div></article>})}
     {!obligations.length?<p className="workspace-empty">Aucune obligation enregistrée.</p>:null}<Pager org={organizationId} id={contractId} label="obligations" page={op} count={obligationsQ.count??0} keyName="obligationsPage" search={search}/>
    </section>
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">TRAÇABILITÉ DOCUMENTAIRE</p><h2>Éléments de preuve</h2></div><span>{evidenceQ.count??0} au total</span></div>
