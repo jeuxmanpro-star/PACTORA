@@ -1434,6 +1434,42 @@ begin
 end;
 $test$;
 
+-- Managers may use the controlled RPCs, but cannot bypass them with direct table writes.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    insert into public.cash_transfers (
+      organization_id, source_account_id, destination_account_id,
+      amount_minor, currency, transfer_date, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      (select id from public.cash_accounts where name = 'Main cash desk'),
+      (select id from public.cash_accounts where name = 'Mobile wallet'),
+      1, 'XOF', current_date, auth.uid()
+    );
+    raise exception 'A manager directly inserted a cash transfer outside the controlled RPC';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    insert into public.cash_movement_attributions (
+      organization_id, source_type, source_id, account_id,
+      currency, movement_date, recorded_by
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      'sales_payment', gen_random_uuid(),
+      (select id from public.cash_accounts where name = 'Main cash desk'),
+      'XOF', current_date, auth.uid()
+    );
+    raise exception 'A manager directly inserted a historical attribution outside the controlled RPC';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
 -- Accounts and transfers are manager-only, immutable and cannot be deleted.
 reset role;
 do $test$
