@@ -146,7 +146,8 @@ export async function requestContractApprovalAction(_previous: ContractActionSta
   if (!organizationId.success || !contractId.success || !note.success) {
     return { error: "Vérifiez les informations de la demande." };
   }
-  const context = await getContext();
+  let context;
+  try { context = await getContext(); } catch { return { error: "Service indisponible. Réessayez." }; }
   if (!context) return { error: "Session expirée. Reconnectez-vous." };
   const { error } = await context.supabase.rpc("request_contract_approval", {
     target_organization_id: organizationId.data,
@@ -170,7 +171,8 @@ export async function decideContractApprovalAction(_previous: ContractActionStat
   if (!organizationId.success || !approvalId.success || !decision.success || !note.success) {
     return { error: "Vérifiez la décision et le commentaire." };
   }
-  const context = await getContext();
+  let context;
+  try { context = await getContext(); } catch { return { error: "Service indisponible. Réessayez." }; }
   if (!context) return { error: "Session expirée. Reconnectez-vous." };
   const { error } = await context.supabase.rpc("decide_contract_approval", {
     target_organization_id: organizationId.data,
