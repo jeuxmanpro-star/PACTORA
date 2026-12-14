@@ -839,7 +839,7 @@ begin
   end;
   begin
     delete from public.expense_payments
-    where id = (select id from public.expense_payments where expense_id = :'expense_id' limit 1);
+    where id = (select id from public.expense_payments where expense_id = (select id from public.expenses where description = 'Office supplies purchase') limit 1);
     raise exception 'Outgoing payment deletion unexpectedly succeeded';
   exception when check_violation or insufficient_privilege then null;
   end;
