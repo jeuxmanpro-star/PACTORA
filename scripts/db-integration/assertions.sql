@@ -1139,6 +1139,19 @@ from public.cash_account_balances
 where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
   and currency = 'XOF';
 
+select 1 / case when count(*) = 4
+  and sum(case when direction = 'in' then amount_minor else -amount_minor end) = 3000
+  then 1 else 0 end
+from public.cash_account_movements
+where account_id = :'cash_account_main_id';
+
+select 1 / case when count(*) = 1
+  and min(movement_type) = 'transfer_in'
+  and min(direction) = 'in'
+  then 1 else 0 end
+from public.cash_account_movements
+where account_id = :'cash_account_mobile_id';
+
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_account.created'
