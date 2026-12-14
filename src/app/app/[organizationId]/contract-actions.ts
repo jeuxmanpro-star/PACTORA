@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { currencyFractionDigits } from "@/lib/money";
 
 const createSchema = z.object({
   organizationId: z.string().uuid(),
