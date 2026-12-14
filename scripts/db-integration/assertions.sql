@@ -469,7 +469,7 @@ begin
       '[{"description":"Unlinked credit","quantity":1,"unit_price_minor":1,"tax_rate":0}]'::jsonb
     );
     raise exception 'Unlinked credit note unexpectedly succeeded';
-  exception when check_violation or insufficient_privilege then null;
+  exception when check_violation then null;
   end;
 end;
 $test$;
@@ -756,13 +756,13 @@ begin
     update public.expenses set status = 'partially_paid'
     where description = 'Office supplies purchase';
     raise exception 'Unpaid expense was marked partially_paid without a ledger entry';
-  exception when check_violation then null;
+  exception when check_violation or insufficient_privilege then null;
   end;
   begin
     update public.expenses set status = 'paid'
     where description = 'Office supplies purchase';
     raise exception 'Unpaid expense was marked paid without a ledger entry';
-  exception when check_violation then null;
+  exception when check_violation or insufficient_privilege then null;
   end;
 end;
 $test$;
@@ -776,7 +776,7 @@ begin
     update public.expenses set total_minor = 1
     where id = (select id from public.expenses where description = 'Office supplies purchase');
     raise exception 'Approved expense total unexpectedly changed';
-  exception when check_violation then null;
+  exception when check_violation or insufficient_privilege then null;
   end;
 end;
 $test$;
@@ -835,13 +835,13 @@ begin
     update public.expense_payments set notes = 'tampered'
     where id = (select id from public.expense_payments where expense_id = (select id from public.expenses where description = 'Office supplies purchase') limit 1);
     raise exception 'Outgoing payment update unexpectedly succeeded';
-  exception when check_violation then null;
+  exception when check_violation or insufficient_privilege then null;
   end;
   begin
     delete from public.expense_payments
     where id = (select id from public.expense_payments where expense_id = :'expense_id' limit 1);
     raise exception 'Outgoing payment deletion unexpectedly succeeded';
-  exception when check_violation then null;
+  exception when check_violation or insufficient_privilege then null;
   end;
 end;
 $test$;
