@@ -277,3 +277,71 @@ join public.cash_accounts source on source.id = t.source_account_id
 where public.can_manage_org(a.organization_id);
 
 grant select on public.cash_account_balances, public.cash_account_movements to authenticated;
+
+
+-- Manager-only queue of source-ledger movements that still have no cash account.
+-- It deliberately returns source rows, not a second writable reconciliation ledger.
+create or replace view public.cash_unattributed_movements
+with (security_barrier = true)
+as
+select
+  p.organization_id,
+  'sales_payment'::text as source_type,
+  p.id as source_id,
+  p.payment_date as movement_date,
+  'in'::text as direction,
+  p.amount_minor::numeric as amount_minor,
+  p.currency,
+  'Encaissement ' || d.document_number as description,
+  p.reference,
+  p.created_at
+from public.sales_payments p
+join public.sales_documents d on d.id = p.sales_document_id and d.organization_id = p.organization_id
+where p.account_id is null
+  and not exists (
+    select 1 from public.cash_movement_attributions a
+    where a.source_type = 'sales_payment' and a.source_id = p.id
+  )
+  and public.can_manage_org(p.organization_id)
+union all
+select
+  r.organization_id,
+  'sales_refund'::text,
+  r.id,
+  r.refund_date,
+  'out'::text,
+  r.amount_minor::numeric,
+  r.currency,
+  'Remboursement ' || d.document_number,
+  r.reference,
+  r.created_at
+from public.sales_refunds r
+join public.sales_documents d on d.id = r.sales_document_id and d.organization_id = r.organization_id
+where r.account_id is null
+  and not exists (
+    select 1 from public.cash_movement_attributions a
+    where a.source_type = 'sales_refund' and a.source_id = r.id
+  )
+  and public.can_manage_org(r.organization_id)
+union all
+select
+  p.organization_id,
+  'expense_payment'::text,
+  p.id,
+  p.payment_date,
+  'out'::text,
+  p.amount_minor::numeric,
+  p.currency,
+  'Décaissement ' || e.expense_number,
+  p.reference,
+  p.created_at
+from public.expense_payments p
+join public.expenses e on e.id = p.expense_id and e.organization_id = p.organization_id
+where p.account_id is null
+  and not exists (
+    select 1 from public.cash_movement_attributions a
+    where a.source_type = 'expense_payment' and a.source_id = p.id
+  )
+  and public.can_manage_org(p.organization_id);
+
+grant select on public.cash_unattributed_movements to authenticated;
