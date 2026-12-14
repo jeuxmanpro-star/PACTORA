@@ -22,7 +22,7 @@ const publicIpv6 = new BlockList();
 publicIpv6.addSubnet("2000::", 3, "ipv6");
 const blockedIpv6 = new BlockList();
 for (const [network, prefix] of [
-  ["2001::", 23], ["2002::", 16], ["3fff::", 20], ["2620:4f:8000::", 48],
+  ["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20], ["2620:4f:8000::", 48],
 ] as const) blockedIpv6.addSubnet(network, prefix, "ipv6");
 
 export class LinkPreviewError extends Error {
