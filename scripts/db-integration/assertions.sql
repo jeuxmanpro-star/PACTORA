@@ -827,6 +827,50 @@ select 1 / case when count(*) = 2 then 1 else 0 end
 from public.audit_logs
 where action = 'expense.payment_recorded' and entity_id in (:'expense_payment_one', :'expense_payment_two');
 
+-- The outgoing-payment ledger is immutable even if a privileged SQL path is used.
+reset role;
+do $test$
+begin
+  begin
+    update public.expense_payments set notes = 'tampered'
+    where id = (select id from public.expense_payments where expense_id = :'expense_id' limit 1);
+    raise exception 'Outgoing payment update unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.expense_payments
+    where id = (select id from public.expense_payments where expense_id = :'expense_id' limit 1);
+    raise exception 'Outgoing payment deletion unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Voiding an approved but unpaid expense clears approval metadata atomically.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.create_expense_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_supplier_id',
+  'supplies',
+  'Approved expense voiding test',
+  current_date,
+  null,
+  'XOF',
+  null,
+  '[{"description":"Unused order","quantity":1,"unit_price_minor":2500,"tax_rate":0}]'::jsonb
+) as void_expense_id \\gset
+select public.approve_expense(:'org_a', :'void_expense_id');
+reset role;
+update public.expenses set status = 'void' where id = :'void_expense_id';
+select 1 / case when count(*) = 1
+  and min(status) = 'void'
+  and bool_and(approved_by is null)
+  and bool_and(approved_at is null)
+  then 1 else 0 end
+from public.expenses where id = :'void_expense_id';
+
 -- An unrelated organization cannot see the expense through RLS.
 reset role;
 set role authenticated;
