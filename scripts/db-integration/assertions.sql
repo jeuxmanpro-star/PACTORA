@@ -889,6 +889,28 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
+-- A second approved expense is only partially paid. Budget reporting must not
+-- confuse the full committed amount with the smaller cash payment.
+select public.create_expense_with_lines(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'expense_supplier_id',
+  'supplies',
+  'Partially paid supplies',
+  current_date,
+  current_date + 7,
+  'XOF',
+  null,
+  '[{"description":"Packaging materials","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
+) as budget_partial_expense_id \gset
+select public.approve_expense(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'budget_partial_expense_id'
+);
+select public.record_expense_payment(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'budget_partial_expense_id', 4000, current_date, 'cash', null, null
+);
+
 select public.save_expense_budget(
   (select id from public.organizations where slug = 'pactora-test-org'),
   null,
@@ -896,7 +918,7 @@ select public.save_expense_budget(
   current_date,
   current_date,
   'XOF',
-  '[{"category":"supplies","amount_minor":20000}]'::jsonb
+  '[{"category":"supplies","amount_minor":30000}]'::jsonb
 ) as expense_budget_id \gset
 
 select public.save_expense_budget(
@@ -906,7 +928,7 @@ select public.save_expense_budget(
   current_date,
   current_date,
   'XOF',
-  '[{"category":"supplies","amount_minor":18000}]'::jsonb
+  '[{"category":"supplies","amount_minor":30000}]'::jsonb
 );
 
 select 1 / case when count(*) = 1
@@ -922,13 +944,36 @@ select public.activate_expense_budget(
 
 select 1 / case when count(*) = 1
   and min(budget_status) = 'active'
-  and min(budgeted_minor) = 18000
-  and min(committed_minor) = 15000
-  and min(paid_cash_minor) = 15000
-  and min(remaining_minor) = 3000
+  and min(budgeted_minor) = 30000
+  and min(committed_minor) = 25000
+  and min(paid_cash_minor) = 19000
+  and min(remaining_minor) = 5000
   then 1 else 0 end
 from public.expense_budget_performance
 where budget_id = :'expense_budget_id' and category = 'supplies';
+
+-- A regular member cannot create a budget, even with a valid payload.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.save_expense_budget(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      null, 'Member budget attempt', current_date, current_date + 1,
+      'XOF', '[{"category":"supplies","amount_minor":1000}]'::jsonb
+    );
+    raise exception 'A regular member unexpectedly created a budget';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
 -- An active budget cannot be edited through its RPC.
 do $test$
