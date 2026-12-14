@@ -53,7 +53,8 @@ create table public.expenses (
   constraint expenses_notes check (notes is null or char_length(notes) <= 5000),
   constraint expenses_approval_pair check (
     (status = 'draft' and approved_by is null and approved_at is null)
-    or (status <> 'draft' and approved_by is not null and approved_at is not null)
+    or (status = 'void' and approved_by is null and approved_at is null)
+    or (status not in ('draft', 'void') and approved_by is not null and approved_at is not null)
   )
 );
 create index expenses_org_date_idx on public.expenses (organization_id, issue_date desc);
