@@ -389,6 +389,8 @@ begin
     raise exception 'Invalid cash transfer details' using errcode = '22023';
   end if;
 
+  -- Stable lock order serializes transfers against all account-attributed source
+  -- movements and historical attributions, whose guards also lock account rows.
   perform a.id
   from public.cash_accounts a
   where a.organization_id = target_organization_id
@@ -414,12 +416,52 @@ begin
       using errcode = '23514';
   end if;
 
-  select b.balance_minor into source_balance
-  from public.cash_account_balances b
-  where b.account_id = target_source_account_id
-    and b.organization_id = target_organization_id;
-  if source_balance is null or source_balance < target_amount_minor then
-    raise exception 'Transfer exceeds the source account available balance'
+  -- Calculate availability as of the transfer date, not as of today. A receipt
+  -- posted for a later date must never fund an earlier-dated transfer.
+  select source_row.opening_balance_minor::numeric + coalesce(sum(m.delta_minor), 0::numeric)
+    into source_balance
+  from (
+    select p.amount_minor::numeric as delta_minor
+    from public.sales_payments p
+    where p.account_id = target_source_account_id and p.payment_date <= target_transfer_date
+    union all
+    select -r.amount_minor::numeric
+    from public.sales_refunds r
+    where r.account_id = target_source_account_id and r.refund_date <= target_transfer_date
+    union all
+    select -p.amount_minor::numeric
+    from public.expense_payments p
+    where p.account_id = target_source_account_id and p.payment_date <= target_transfer_date
+    union all
+    select -t.amount_minor::numeric
+    from public.cash_transfers t
+    where t.source_account_id = target_source_account_id and t.transfer_date <= target_transfer_date
+    union all
+    select t.amount_minor::numeric
+    from public.cash_transfers t
+    where t.destination_account_id = target_source_account_id and t.transfer_date <= target_transfer_date
+    union all
+    select p.amount_minor::numeric
+    from public.cash_movement_attributions a
+    join public.sales_payments p on a.source_type = 'sales_payment' and p.id = a.source_id
+    where a.account_id = target_source_account_id and p.account_id is null
+      and p.payment_date <= target_transfer_date
+    union all
+    select -r.amount_minor::numeric
+    from public.cash_movement_attributions a
+    join public.sales_refunds r on a.source_type = 'sales_refund' and r.id = a.source_id
+    where a.account_id = target_source_account_id and r.account_id is null
+      and r.refund_date <= target_transfer_date
+    union all
+    select -p.amount_minor::numeric
+    from public.cash_movement_attributions a
+    join public.expense_payments p on a.source_type = 'expense_payment' and p.id = a.source_id
+    where a.account_id = target_source_account_id and p.account_id is null
+      and p.payment_date <= target_transfer_date
+  ) m;
+
+  if source_balance < target_amount_minor then
+    raise exception 'Transfer exceeds the available source balance on the transfer date'
       using errcode = '23514';
   end if;
 
