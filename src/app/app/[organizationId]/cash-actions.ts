@@ -23,7 +23,7 @@ const transferSchema = z.object({
   notes: z.string().trim().max(2000).nullable(),
 });
 
-export type CashActionState = { error?: string; success?: string; accountId?: string; transferId?: string };
+export type CashActionState = { error?: string; success?: string; accountId?: string; transferId?: string; attributionId?: string };
 
 async function getClient() {
   const supabase = await createSupabaseServerClient();
@@ -155,5 +155,5 @@ export async function attributeHistoricalCashMovementAction(
   }
 
   revalidatePath(`/app/${parsed.data.organizationId}/cash`);
-  return { success: "Mouvement historique rapproché. Le journal d’origine reste inchangé.", transferId: String(data) };
+  return { success: "Mouvement historique rapproché. Le journal d’origine reste inchangé.", attributionId: String(data) };
 }
