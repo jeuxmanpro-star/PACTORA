@@ -1265,6 +1265,20 @@ begin
 end;
 $test$;
 
+-- The successfully attributed source disappears from the queue; the rejected
+-- pre-opening movement remains visible to managers for a later valid decision.
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.cash_unattributed_movements
+where source_id = (select p.id from public.sales_payments p
+  join public.sales_documents d on d.id = p.sales_document_id
+  where d.notes = 'Legacy receipt attribution test');
+select 1 / case when count(*) = 1 and min(source_type) = 'sales_payment'
+  then 1 else 0 end
+from public.cash_unattributed_movements
+where source_id = (select p.id from public.sales_payments p
+  join public.sales_documents d on d.id = p.sales_document_id
+  where d.notes = 'Pre-opening movement test');
+
 select 1 / case when count(*) = 1
   and min(metadata ->> 'account_id') = :'cash_account_main_id'
   then 1 else 0 end
@@ -1307,6 +1321,8 @@ select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.cash_accounts where organization_id = :'org_a';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.cash_unattributed_movements where organization_id = :'org_a';
 do $test$
 begin
   begin
@@ -1315,6 +1331,16 @@ begin
       'Member forbidden account', 'cash', 'XOF', 0, current_date
     );
     raise exception 'A regular member unexpectedly created a cash account';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.attribute_historical_cash_movement(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      'sales_payment',
+      (select p.id from public.sales_payments p join public.sales_documents d on d.id = p.sales_document_id where d.notes = 'Pre-opening movement test'),
+      (select id from public.cash_accounts where name = 'Historical reconciliation')
+    );
+    raise exception 'A regular member unexpectedly attributed a historical movement';
   exception when insufficient_privilege then null;
   end;
 end;
