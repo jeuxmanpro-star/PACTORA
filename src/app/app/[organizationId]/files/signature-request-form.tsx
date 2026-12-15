@@ -42,7 +42,7 @@ export function SignatureRequestForm({ organizationId, documentId, documentVersi
       {signers.length > 1 && <button className="quiet-button" type="button" onClick={() => setSigners((current) => current.filter((_, i) => i !== index))}>Retirer</button>}
     </fieldset>)}
     <button className="quiet-button" type="button" disabled={signers.length >= 10} onClick={() => setSigners((current) => [...current, { name: "", email: "" }])}>+ Ajouter un signataire</button>
-    <label>Délai de validité<select name="expiresInDays" defaultValue="7"><option value="1">1 jour</option><option value="3">3 jours</option><option value="7">7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option></select></label>
+    <label>Délai de validité<select name="expiresInDays" defaultValue="7"><option value="1">1 jour</option><option value="3">3 jours</option><option value="7">7 jours</option></select></label>
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
     {state.invitationLinks && <div className="signature-link-results">
