@@ -405,6 +405,8 @@ if (!personalSharingMigration) {
     ["max_access_count integer not null default 20", "bounded access count"],
     ["revoke all on public.personal_document_shares from anon, authenticated", "no direct client share ledger access"],
     ["create or replace function public.resolve_personal_document_share", "server-only share resolver"],
+    ["create or replace function public.inspect_personal_document_share", "non-consuming public share metadata lookup"],
+    ["grant execute on function public.inspect_personal_document_share(text) to service_role", "service-role-only share metadata lookup"],
     ["for update", "atomic access-cap enforcement"],
     ["share_row.access_count >= share_row.max_access_count", "access limit enforcement"],
     ["share_row.revoked_at is not null", "immediate revocation enforcement"],
