@@ -511,6 +511,7 @@ for (const [contract, label] of [
   ['"Idempotency-Key"', "provider idempotency header"],
   ["process.env.RESEND_API_KEY", "server-only Resend API key"],
   ["process.env.PACTORA_FROM_EMAIL", "configurable sender identity"],
+  ["deliveryAttemptId", "distinct idempotency key for renewed invitation delivery"],
   ["escapeHtml", "HTML-escaped invitation content"],
   ["status: \"not_configured\"", "safe no-provider fallback"],
 ]) {
@@ -519,6 +520,7 @@ for (const [contract, label] of [
 const resendTest = readFileSync(join(process.cwd(), "src", "lib", "email", "resend.test.ts"), "utf8");
 for (const [contract, label] of [
   ["stable idempotency key", "provider idempotency regression test"],
+  ["uses a new idempotency key for each rotated invitation token", "renewed invitation idempotency regression test"],
   ["http_429", "provider rate-limit handling test"],
   ["network_error", "network failure handling test"],
   ["not_configured", "no-credentials fallback test"],
