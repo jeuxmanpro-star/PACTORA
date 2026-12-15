@@ -2303,7 +2303,7 @@ begin
       '{"mode":"typed","text":"External Client"}'::jsonb
     );
     raise exception 'An external signing link was replayed successfully';
-  exception when insufficient_privilege then null;
+  exception when check_violation then null;
   end;
 end;
 $test$;
