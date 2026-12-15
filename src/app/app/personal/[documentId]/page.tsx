@@ -1,0 +1,38 @@
+import Link from "next/link";
+import { notFound,redirect } from "next/navigation";
+import { WorkspaceShell } from "@/app/app/workspace-shell";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { updatePersonalDocumentLifecycleAction } from "../actions";
+
+const categoryLabels: Record<string,string> = {
+  identity:"Identité",education:"Études",employment:"Emploi",finance:"Finances",
+  health_admin:"Administratif santé",housing:"Logement",legal:"Juridique",
+  certificate:"Attestation",other:"Autre",
+};
+
+export default async function PersonalDocumentDetailPage({params}:{params:Promise<{documentId:string}>}) {
+  const {documentId}=await params;
+  let supabase;
+  try {supabase=await createSupabaseServerClient();} catch {redirect("/auth/sign-in");}
+  const {data:auth}=await supabase.auth.getUser();
+  if(!auth.user) redirect("/auth/sign-in");
+  const [{data:document},{data:versions},{data:events}] = await Promise.all([
+    supabase.from("personal_documents").select("id,title,category,description,status,expires_on,created_at,updated_at").eq("id",documentId).eq("owner_user_id",auth.user.id).maybeSingle(),
+    supabase.from("personal_document_versions").select("id,version_number,original_filename,mime_type,byte_size,checksum_sha256,created_at").eq("document_id",documentId).eq("owner_user_id",auth.user.id).order("version_number",{ascending:false}),
+    supabase.from("personal_document_events").select("id,event_type,metadata,created_at").eq("document_id",documentId).eq("owner_user_id",auth.user.id).order("created_at",{ascending:false}).limit(30),
+  ]);
+  if(!document) notFound();
+  const archived=document.status==="archived";
+  return <WorkspaceShell><main className="workspace-content">
+    <section className="workspace-intro"><p className="eyebrow">ESPACE PERSONNEL / {categoryLabels[document.category] ?? "DOCUMENT"}</p><h1>{document.title}</h1><p>{document.description || "Aucune note personnelle."}</p></section>
+    <section className="workspace-section">
+      <div className="workspace-section-heading"><div><p className="eyebrow">ÉTAT DU DOCUMENT</p><h2>{archived?"Document archivé":"Document actif"}</h2></div><Link className="quiet-button" href="/app/personal">Retour au coffre</Link></div>
+      <p>{document.expires_on ? `Date d’expiration : ${new Date(document.expires_on+"T00:00:00").toLocaleDateString("fr-FR")}` : "Aucune date d’expiration renseignée."}</p>
+      <form action={updatePersonalDocumentLifecycleAction}><input type="hidden" name="documentId" value={document.id}/><input type="hidden" name="intent" value={archived?"restore":"archive"}/><button className="quiet-button" type="submit">{archived?"Restaurer le document":"Archiver sans supprimer l’historique"}</button></form>
+    </section>
+    <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">VERSIONS IMMUTABLES</p><h2>Fichiers conservés</h2></div><span>{versions?.length??0} version(s)</span></div>
+      {versions?.length?<div className="file-list">{versions.map(v=><div className="file-card" key={v.id}><div><h3>Version {v.version_number} · {v.original_filename}</h3><p>{v.mime_type} · {(v.byte_size/1024).toFixed(0)} Ko · {new Date(v.created_at).toLocaleString("fr-FR")}</p><p className="file-checksum">SHA-256 · <code>{v.checksum_sha256}</code></p></div><Link className="file-open" href={`/app/personal/${document.id}/versions/${v.id}`}>Télécharger ↗</Link></div>)}</div>:<div className="workspace-empty">Aucune version enregistrée.</div>}
+    </section>
+    <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL PRIVÉ</p><h2>Historique des actions</h2></div></div>{events?.length?<div className="file-list">{events.map(e=><div className="file-card" key={e.id}><div><h3>{e.event_type.replace("document.","").replace("."," ")}</h3><p>{new Date(e.created_at).toLocaleString("fr-FR")}</p></div></div>)}</div>:<p>Aucun événement.</p>}</section>
+  </main></WorkspaceShell>;
+}
