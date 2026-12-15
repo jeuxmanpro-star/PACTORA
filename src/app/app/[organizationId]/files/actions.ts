@@ -88,6 +88,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
 
 
 import { createHash, randomBytes } from "node:crypto";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { headers } from "next/headers";
 
 const signatureRequestSchema = z.object({
@@ -132,6 +133,45 @@ export async function createSignatureRequestAction(
   const supabase = await createSupabaseServerClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("role,status")
+    .eq("organization_id", parsed.data.organizationId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
+    return { error: "Seuls les gestionnaires de l'organisation peuvent créer une demande de signature." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const [{ data: sourceDocument }, { data: sourceVersion, error: versionLookupError }] = await Promise.all([
+    admin.from("documents").select("id,status").eq("id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
+    admin.from("document_versions").select("id,storage_path,checksum_sha256").eq("id", parsed.data.documentVersionId).eq("document_id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
+  ]);
+  if (versionLookupError || !sourceDocument || sourceDocument.status !== "active" || !sourceVersion) {
+    return { error: "Le document ou sa version active est introuvable." };
+  }
+  if (!sourceVersion.checksum_sha256) {
+    const { data: fileBlob, error: downloadError } = await admin.storage
+      .from("pactora-private-documents").download(sourceVersion.storage_path);
+    if (downloadError || !fileBlob) return { error: "Impossible de vérifier l'intégrité du fichier source." };
+    const digest = createHash("sha256").update(new Uint8Array(await fileBlob.arrayBuffer())).digest("hex");
+    const { data: updatedVersion, error: checksumError } = await admin.from("document_versions")
+      .update({ checksum_sha256: digest })
+      .eq("id", sourceVersion.id)
+      .eq("organization_id", parsed.data.organizationId)
+      .is("checksum_sha256", null)
+      .select("id,checksum_sha256")
+      .maybeSingle();
+    if (checksumError) return { error: "Impossible d'enregistrer l'empreinte d'intégrité du document." };
+    if (!updatedVersion) {
+      const { data: refreshedVersion } = await admin.from("document_versions")
+        .select("checksum_sha256").eq("id", sourceVersion.id).maybeSingle();
+      if (refreshedVersion?.checksum_sha256 !== digest) {
+        return { error: "L'empreinte du document a changé pendant la vérification. Réessayez." };
+      }
+    }
+  }
 
   const headerStore = await headers();
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
