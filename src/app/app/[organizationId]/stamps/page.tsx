@@ -21,6 +21,14 @@ export default async function StampsPage({ params }: { params: Promise<{ organiz
     .select("id,name").eq("id", organizationId).maybeSingle();
   if (error || !organization) notFound();
 
+  const { data: assets } = await supabase.from("stamp_assets")
+    .select("id,name,storage_path,created_at").eq("organization_id", organizationId)
+    .is("archived_at", null).order("created_at", { ascending: false }).limit(50);
+  const stamps = await Promise.all((assets ?? []).map(async (asset) => {
+    const { data } = await supabase.storage.from("pactora-private-stamps").createSignedUrl(asset.storage_path, 300);
+    return data?.signedUrl ? { id: asset.id, name: asset.name, url: data.signedUrl, createdAt: asset.created_at } : null;
+  }));
+
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="stamps" canManageFinance>
     <main className="workspace-content stamp-studio-page">
       <section className="workspace-intro">
@@ -28,7 +36,7 @@ export default async function StampsPage({ params }: { params: Promise<{ organiz
         <h1>Stamp Studio</h1>
         <p>Créez un cachet visuel cohérent avec votre organisation, puis exportez-le pour vos documents.</p>
       </section>
-      <StampStudio organizationName={organization.name} />
+      <StampStudio organizationId={organizationId} organizationName={organization.name} savedStamps={stamps.filter((item): item is NonNullable<typeof item> => item !== null)} />
     </main>
   </WorkspaceShell>;
 }
