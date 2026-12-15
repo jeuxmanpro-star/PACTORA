@@ -318,7 +318,7 @@ export async function renderFinalSignedPdf(
       signed_at: signer.signedAt,
       typed_signature_name: signer.typedSignatureName,
     })),
-    assets: [...assetsById.values()].map((asset) => ({
+    assets: [...assetsById.values()].sort((a, b) => a.assetId.localeCompare(b.assetId)).map((asset) => ({
       asset_id: asset.assetId,
       sha256: asset.sha256,
       mime_type: "image/png",
