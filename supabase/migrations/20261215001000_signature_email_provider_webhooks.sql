@@ -25,6 +25,9 @@ check (event_type in (
   'signature_invitation.email_bounced','signature_invitation.email_complained'
 ));
 
+create index signature_email_delivery_provider_message_idx
+  on public.signature_email_deliveries(provider_message_id) where provider_message_id is not null;
+
 create table public.signature_email_provider_events (
   id uuid primary key default gen_random_uuid(),
   provider_event_id text not null unique check (char_length(provider_event_id) between 1 and 200),
@@ -83,7 +86,8 @@ begin
     else 'signature_invitation.email_complained'
   end;
 
-  if delivery.status not in ('bounced','complained','failed','cancelled') then
+  if delivery.status not in ('bounced','complained','failed','cancelled')
+     and not (delivery.status = 'delivered' and target_event_type = 'email.delivery_delayed') then
     update public.signature_email_deliveries
     set status = next_status, updated_at = now(),
         last_error_code = case when target_event_type in ('email.bounced','email.complained') then target_event_type else null end
