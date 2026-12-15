@@ -48,7 +48,7 @@ export function SignatureRequestForm({ organizationId, documentId, documentVersi
     {state.invitationLinks && <div className="signature-link-results">
       <h4>Liens individuels à transmettre</h4>
       {state.invitationLinks.map((invitation) => <article className="signature-link-card" key={invitation.email}>
-        <div><strong>{invitation.name}</strong><span>{invitation.email}</span><small>{invitation.url}</small></div>
+        <div><strong>{invitation.name}</strong><span>{invitation.email}</span><span className={`signature-email-status status-${invitation.emailStatus}`}>{invitation.emailStatus === "sent" ? "E-mail transmis au fournisseur" : invitation.emailStatus === "not_configured" ? "Envoi non configuré" : invitation.emailStatus === "failed" ? "Échec d’envoi — lien manuel disponible" : "Suivi d’envoi à vérifier"}</span><small>{invitation.url}</small></div>
         <button className="quiet-button" type="button" onClick={() => copyLink(invitation.url)}>{copied === invitation.url ? "Copié" : "Copier le lien"}</button>
       </article>)}
       <p className="auth-copy">Important : ces liens ne seront plus affichés après avoir quitté ou actualisé cette page. Transmettez-les maintenant par un canal fiable.</p>
