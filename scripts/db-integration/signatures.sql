@@ -529,13 +529,13 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 select id as placement_internal_signer_id
 from public.signature_signers
 where signature_request_id = :'created_signature_request_id'
-  and email = 'viewer@example.test' \\gset
+  and email = 'viewer@example.test' \gset
 select id as placement_external_signer_id
 from public.signature_signers
 where signature_request_id = :'created_signature_request_id'
-  and email = 'client@example.test' \\gset
-select gen_random_uuid() as placement_signature_asset_id \\gset
-select gen_random_uuid() as placement_stamp_asset_id \\gset
+  and email = 'client@example.test' \gset
+select gen_random_uuid() as placement_signature_asset_id \gset
+select gen_random_uuid() as placement_stamp_asset_id \gset
 select set_config('pactora.test.placement_internal_signer_id', :'placement_internal_signer_id', false);
 select set_config('pactora.test.placement_signature_asset_id', :'placement_signature_asset_id', false);
 select set_config('pactora.test.placement_stamp_asset_id', :'placement_stamp_asset_id', false);
