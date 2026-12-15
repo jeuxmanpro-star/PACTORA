@@ -2424,3 +2424,113 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Personal vault is isolated from organization membership and other authenticated users.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+insert into public.personal_documents(owner_user_id,title,category,expires_on)
+values (auth.uid(),'Personal identity record','identity',current_date + 90)
+returning id as personal_document_id \gset
+select gen_random_uuid() as personal_version_id \gset
+select set_config('pactora.test.personal_document_id', :'personal_document_id', false);
+select set_config('pactora.test.personal_version_id', :'personal_version_id', false);
+
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf'
+);
+-- A personal upload is not readable until its immutable version is registered.
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
+
+insert into public.personal_document_versions(
+  id,document_id,owner_user_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256
+) values (
+  :'personal_version_id', :'personal_document_id', auth.uid(), 1,
+  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
+  'identity.pdf','application/pdf',1024,repeat('a',64)
+);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
+
+-- The owner can archive and restore without losing the version or event history.
+update public.personal_documents set status='archived',archived_at=now()
+where id = :'personal_document_id';
+select 1 / case when count(*) = 1 and min(event_type) = 'document.archived' then 1 else 0 end
+from public.personal_document_events
+where document_id = :'personal_document_id' and event_type = 'document.archived';
+update public.personal_documents set status='active',archived_at=null
+where id = :'personal_document_id';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_events
+where document_id = :'personal_document_id' and event_type = 'document.restored';
+
+-- A member of the same organization still cannot see the owner's personal vault.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_documents where id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_versions where document_id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_events where document_id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.personal_document_id') || '/%';
+
+do $test$
+begin
+  begin
+    insert into public.personal_documents(owner_user_id,title,category)
+    values ('10000000-0000-4000-8000-000000000001','Impersonated personal record','identity');
+    raise exception 'A member impersonated another personal vault owner';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- A fully unrelated account is also denied.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_documents where id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.personal_document_id') || '/%';
+
+-- Restore the owner context and confirm immutable file versions cannot be changed/deleted.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    update public.personal_document_versions
+    set checksum_sha256=repeat('b',64)
+    where id=current_setting('pactora.test.personal_version_id')::uuid;
+    raise exception 'A personal document version checksum was mutable';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.personal_document_versions
+    where id=current_setting('pactora.test.personal_version_id')::uuid;
+    raise exception 'A personal document version was deletable';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
