@@ -182,7 +182,7 @@ describe("canonical PACTORA social preview contract", () => {
   it("uses the same static banner for in-app loading and error fallbacks", () => {
     expect(imageCss).toContain('background-image: url("/brand/pactora-social-preview.webp")');
     expect(imageCss).toContain('background: url("/brand/pactora-social-preview.webp") center / cover no-repeat');
-    expect(imageCss.match(/pactora-social-preview\\.webp/g)).toHaveLength(3);
+    expect(imageCss.match(/pactora-social-preview\.webp/g) ?? []).toHaveLength(3);
   });
 
   it("keeps the public image contract at 1200 by 630", () => {
