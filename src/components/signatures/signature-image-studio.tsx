@@ -88,6 +88,6 @@ export function SignatureImageStudio() {
     </div>
     <p role="status" aria-live="polite" className={status === "error" ? "signature-error" : "signature-status"}>{message}</p>
     <button type="button" className="primary-button" onClick={download} disabled={status !== "ready"}>Télécharger la signature PNG</button>
-    <p className="signature-studio-note">Cette exportation produit une image réutilisable, pas une preuve d&apos;identité ni une signature électronique qualifiée. Vérifiez le rendu et conservez l'original.</p>
+    <p className="signature-studio-note">Cette exportation produit une image réutilisable, pas une preuve d&apos;identité ni une signature électronique qualifiée. Vérifiez le rendu et conservez l&apos;original.</p>
   </section>;
 }
