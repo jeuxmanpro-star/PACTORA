@@ -704,3 +704,138 @@ from public.signature_placements
 where signature_request_id = :'created_signature_request_id';
 
 reset role;
+
+
+-- Final PDF artifact reservation, private Storage registration and immutable completion.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.create_signature_request(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'sign_document_id',
+  :'sign_version_id',
+  jsonb_build_array(jsonb_build_object(
+    'signer_type', 'external',
+    'display_name', 'Signataire final',
+    'email', 'final.signer@example.test',
+    'signing_order', 1,
+    'invitation_token_hash', encode(public.digest('pactora-final-pdf-token-2026-0123456789', 'sha256'), 'hex')
+  )),
+  now() + interval '7 days'
+) as final_pdf_request_id \\gset
+select set_config('pactora.test.final_pdf_request_id', :'final_pdf_request_id', false);
+
+select id as final_pdf_signer_id
+from public.signature_signers
+where signature_request_id = :'final_pdf_request_id'
+  and email = 'final.signer@example.test' \\gset
+select set_config('pactora.test.final_pdf_signer_id', :'final_pdf_signer_id', false);
+
+select public.replace_signature_placements(
+  :'final_pdf_request_id',
+  jsonb_build_array(jsonb_build_object(
+    'signer_id', :'final_pdf_signer_id',
+    'asset_id', :'placement_signature_asset_id',
+    'kind', 'signature',
+    'page_number', 1,
+    'x', 0.15, 'y', 0.72, 'width', 0.32, 'height', 0.10,
+    'rotation_degrees', 0, 'required', true
+  ))
+);
+
+select public.respond_to_signature_invitation(
+  'pactora-final-pdf-token-2026-0123456789',
+  'sign',
+  'Signataire final',
+  true
+);
+
+select finalization_id as final_pdf_finalization_id,
+       storage_path as final_pdf_storage_path
+from public.reserve_signature_pdf_finalization(
+  :'final_pdf_request_id',
+  encode(public.digest('immutable-document-snapshot', 'sha256'), 'hex')
+) \\gset
+select set_config('pactora.test.final_pdf_finalization_id', :'final_pdf_finalization_id', false);
+select set_config('pactora.test.final_pdf_storage_path', :'final_pdf_storage_path', false);
+
+-- Only the server/service role uploads objects to this private bucket.
+reset role;
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-finalized-signatures',
+  current_setting('pactora.test.final_pdf_storage_path')
+);
+
+set role authenticated;
+select public.complete_signature_pdf_finalization(
+  current_setting('pactora.test.final_pdf_finalization_id')::uuid,
+  encode(public.digest('final-pdf-bytes-for-ci', 'sha256'), 'hex'),
+  encode(public.digest('embedded-evidence-for-ci', 'sha256'), 'hex'),
+  2048,
+  1,
+  1
+);
+
+select 1 / case when count(*) = 1
+  and min(status) = 'ready'
+  and min(final_pdf_sha256) = encode(public.digest('final-pdf-bytes-for-ci', 'sha256'), 'hex')
+  and min(evidence_sha256) = encode(public.digest('embedded-evidence-for-ci', 'sha256'), 'hex')
+  and min(page_count) = 1
+  and min(placed_graphic_count) = 1
+  and min(ready_at is not null::boolean) = true
+  then 1 else 0 end
+from public.signature_pdf_finalizations
+where id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-finalized-signatures'
+  and name = current_setting('pactora.test.final_pdf_storage_path');
+
+-- Finalization records are immutable to authenticated clients.
+do $test$
+begin
+  begin
+    update public.signature_pdf_finalizations
+    set final_pdf_sha256 = encode(public.digest('tampered', 'sha256'), 'hex')
+    where id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
+    raise exception 'Finalized PDF evidence unexpectedly changed';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    delete from public.signature_pdf_finalizations
+    where id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
+    raise exception 'Finalized PDF evidence unexpectedly deleted';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- A second reservation cannot create another ready final PDF for the same request.
+do $test$
+begin
+  begin
+    perform * from public.reserve_signature_pdf_finalization(
+      current_setting('pactora.test.final_pdf_request_id')::uuid,
+      encode(public.digest('immutable-document-snapshot', 'sha256'), 'hex')
+    );
+    raise exception 'A duplicate finalized PDF was unexpectedly reserved';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+-- A regular member cannot enumerate finalized PDF records.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.signature_pdf_finalizations
+where id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
+
+reset role;
