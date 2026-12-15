@@ -74,6 +74,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
     original_filename: metadata.data.originalFilename,
     mime_type: metadata.data.mimeType,
     byte_size: metadata.data.byteSize,
+    checksum_sha256: createHash("sha256").update(signatureBytes).digest("hex"),
     created_by: auth.user.id,
   });
 
