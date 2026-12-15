@@ -181,7 +181,7 @@ export async function createSignatureRequestAction(
   try {
     const parsedOrigin = new URL(configuredOrigin);
     const localDevelopmentHost = ["localhost", "127.0.0.1"].includes(parsedOrigin.hostname);
-    if (parsedOrigin.protocol !== "https:" && !localDevelopmentHost) {
+    if (parsedOrigin.protocol !== "https:" && (process.env.NODE_ENV === "production" || !localDevelopmentHost)) {
       return { error: "L'URL publique doit utiliser HTTPS pour distribuer des invitations." };
     }
     origin = parsedOrigin.origin;
