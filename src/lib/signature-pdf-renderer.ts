@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { degrees, PDFDocument, type PDFImage } from "pdf-lib";
 import {
+  createPlacementDocument,
   getPdfFinalizationBlockers,
   toPdfPointRect,
   type PdfPageGeometry,
@@ -57,6 +58,7 @@ export class PdfFinalizationError extends Error {
       | "asset_missing"
       | "asset_checksum_mismatch"
       | "duplicate_asset"
+      | "unreferenced_asset"
       | "page_geometry_mismatch"
       | "invalid_pdf",
   ) {
@@ -191,6 +193,15 @@ export async function renderFinalSignedPdf(
     );
   }
 
+  try {
+    createPlacementDocument(input.placements, input.pages);
+  } catch {
+    throw new PdfFinalizationError(
+      "Les placements ou la géométrie des pages ne respectent pas le contrat de validation.",
+      "readiness_blocked",
+    );
+  }
+
   const blockers = getPdfFinalizationBlockers(input.placements, input.pages, input.signers);
   if (blockers.length > 0) {
     throw new PdfFinalizationError(
@@ -212,6 +223,16 @@ export async function renderFinalSignedPdf(
       );
     }
     assetsById.set(asset.assetId, asset);
+  }
+
+  const referencedAssetIds = new Set(input.placements.map((placement) => placement.assetId));
+  for (const assetId of assetsById.keys()) {
+    if (!referencedAssetIds.has(assetId)) {
+      throw new PdfFinalizationError(
+        "L’actif graphique " + assetId + " n’est référencé par aucun placement.",
+        "unreferenced_asset",
+      );
+    }
   }
 
   for (const placement of input.placements) {
