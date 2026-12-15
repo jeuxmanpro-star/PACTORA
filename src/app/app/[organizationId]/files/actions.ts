@@ -278,3 +278,121 @@ export async function createSignatureRequestAction(
 
   return { success, invitationLinks: deliveryResults };
 }
+
+
+export interface SignatureLifecycleState {
+  error?: string;
+  success?: string;
+  invitationUrl?: string;
+}
+
+async function requireSignatureManager(organizationId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." as const };
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("role,status")
+    .eq("organization_id", organizationId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
+    return { error: "Seuls les gestionnaires actifs peuvent gérer les demandes de signature." as const };
+  }
+  return { supabase, user: auth.user };
+}
+
+export async function cancelSignatureRequestAction(
+  _previous: SignatureLifecycleState,
+  formData: FormData,
+): Promise<SignatureLifecycleState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(),
+    documentId: z.string().uuid(),
+    requestId: z.string().uuid(),
+    reason: z.string().trim().max(500).optional(),
+  }).safeParse({
+    organizationId: formData.get("organizationId"),
+    documentId: formData.get("documentId"),
+    requestId: formData.get("requestId"),
+    reason: formData.get("reason") || undefined,
+  });
+  if (!parsed.success) return { error: "Paramètres d'annulation invalides." };
+
+  const access = await requireSignatureManager(parsed.data.organizationId);
+  if ("error" in access) return { error: access.error };
+  const { error } = await access.supabase.rpc("cancel_signature_request", {
+    target_request_id: parsed.data.requestId,
+    cancellation_reason: parsed.data.reason ?? null,
+  });
+  if (error) return { error: "La demande n'a pas pu être annulée. Elle est peut-être déjà terminée ou inaccessible." };
+
+  revalidatePath(`/app/${parsed.data.organizationId}/files/${parsed.data.documentId}`);
+  return { success: "Demande annulée. Les invitations encore actives ont été révoquées." };
+}
+
+export async function renewSignatureInvitationAction(
+  _previous: SignatureLifecycleState,
+  formData: FormData,
+): Promise<SignatureLifecycleState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(),
+    documentId: z.string().uuid(),
+    requestId: z.string().uuid(),
+    signerId: z.string().uuid(),
+  }).safeParse({
+    organizationId: formData.get("organizationId"),
+    documentId: formData.get("documentId"),
+    requestId: formData.get("requestId"),
+    signerId: formData.get("signerId"),
+  });
+  if (!parsed.success) return { error: "Paramètres de renouvellement invalides." };
+
+  const access = await requireSignatureManager(parsed.data.organizationId);
+  if ("error" in access) return { error: access.error };
+
+  const { data: request } = await access.supabase.from("signature_requests")
+    .select("id,expires_at,status")
+    .eq("id", parsed.data.requestId)
+    .eq("organization_id", parsed.data.organizationId)
+    .maybeSingle();
+  const { data: signer } = await access.supabase.from("signature_signers")
+    .select("id,signer_type,display_name,email,status")
+    .eq("id", parsed.data.signerId)
+    .eq("signature_request_id", parsed.data.requestId)
+    .eq("organization_id", parsed.data.organizationId)
+    .maybeSingle();
+  if (!request || !signer || signer.signer_type !== "external") {
+    return { error: "Signataire externe introuvable dans cette organisation." };
+  }
+
+  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
+  if (!configuredOrigin) return { error: "Configurez NEXT_PUBLIC_APP_URL avant de renouveler une invitation." };
+  let origin: string;
+  try {
+    const parsedOrigin = new URL(configuredOrigin);
+    const localDevelopmentHost = ["localhost", "127.0.0.1"].includes(parsedOrigin.hostname);
+    if (parsedOrigin.protocol !== "https:" && (process.env.NODE_ENV === "production" || !localDevelopmentHost)) {
+      return { error: "L'URL publique doit utiliser HTTPS pour distribuer des invitations." };
+    }
+    origin = parsedOrigin.origin;
+  } catch {
+    return { error: "NEXT_PUBLIC_APP_URL n'est pas une URL valide." };
+  }
+
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const requestedExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await access.supabase.rpc("renew_signature_invitation", {
+    target_request_id: parsed.data.requestId,
+    target_signer_id: parsed.data.signerId,
+    replacement_token_hash: tokenHash,
+    requested_expires_at: requestedExpiry,
+  });
+  if (error) return { error: "L'invitation n'a pas pu être renouvelée. Vérifiez que la demande est encore active et que le signataire n'a pas déjà signé." };
+
+  revalidatePath(`/app/${parsed.data.organizationId}/files/${parsed.data.documentId}`);
+  return {
+    success: `Nouvelle invitation créée pour ${signer.display_name}. L'ancien lien est invalidé.`,
+    invitationUrl: new URL(`/sign/${token}`, origin).toString(),
+  };
+}
