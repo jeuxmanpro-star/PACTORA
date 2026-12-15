@@ -37,3 +37,10 @@ A transparent PNG is a reusable graphic, not proof that its owner signed a parti
 The signature workspace includes a private `pactora-signature-assets` Storage bucket and an organization-scoped `signature_assets` registry. PNG, JPEG and WebP assets are limited to 5 MiB and 4,000 pixels per dimension. An upload starts as pending metadata, the object is uploaded beneath an organization/asset UUID path, and a database RPC finalizes the record only after confirming that the object exists. Pending objects are not readable by other members; ready assets can be read by active organization members through short-lived signed URLs. Client-side update/delete is not granted.
 
 The workspace can import, preview and download saved signature images. The browser computes an SHA-256 digest during import for inventory metadata. This value is not yet a server-verified evidence digest: the future signing/evidence service must independently hash the stored bytes before relying on it. An image in this library remains a reusable graphic and does not prove signer identity, consent or legal qualification.
+
+
+## Request lifecycle controls (new block)
+
+Signature requests now have explicit database transitions for signer decline, organization-manager cancellation, and expiry. Decline is performed with the one-time bearer token and appends a `request.declined` event (with an optional bounded reason). Cancellation requires an authenticated organization manager and appends `request.cancelled`. A service-role-only batch function expires pending requests in bounded batches using row locks with `SKIP LOCKED`, then appends `request.expired` events. Ordinary clients receive no direct update privilege on request status or event history.
+
+The batch expiry function is intended to be invoked by a trusted scheduled job; scheduling, notification delivery and signer-facing pages are still separate work. Expired requests remain pending until that trusted job runs, but the bearer-token signing and decline operations already reject requests whose expiry time has passed.
