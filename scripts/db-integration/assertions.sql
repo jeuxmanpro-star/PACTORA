@@ -2721,6 +2721,14 @@ insert into public.personal_document_shares(
   current_setting('pactora.test.personal_version_id')::uuid,
   repeat('c',64), 'view', now() + interval '1 day', 2
 );
+-- A forbidden download attempt is denied without consuming a view-only access.
+select 1 / case when public.resolve_personal_document_share(repeat('c',64), true) is null
+  then 1 else 0 end;
+select 1 / case when (
+  select access_count = 0 from public.personal_document_shares
+  where token_hash = repeat('c',64)
+) then 1 else 0 end;
+
 select 1 / case when
   public.resolve_personal_document_share(repeat('c',64))->>'original_filename' = 'identity.pdf'
   then 1 else 0 end;
