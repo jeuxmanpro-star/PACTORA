@@ -21,7 +21,7 @@ export function CreateSignatureRequestForm({
 }) {
   const [state, action, pending] = useActionState(createExternalSignatureRequestAction, initialState);
   const [documentId, setDocumentId] = useState("");
-  const [signers, setSigners] = useState<SignerDraft[]>([createSigner]);
+  const [signers, setSigners] = useState<SignerDraft[]>([{ id: "signer-1", name: "", email: "" }]);
   const availableVersions = useMemo(
     () => versions.filter((version) => version.document_id === documentId),
     [documentId, versions],
