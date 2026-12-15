@@ -117,7 +117,7 @@ export function CreateSignatureRequestForm({
       </label>
 
       <button type="submit" className="primary-button" disabled={pending || !documents.length || !availableVersions.length || !signers.length}>
-        {pending ? "Création de la demande…" : `Créer le circuit et générer ${signers.length} lien(s)`}
+        {pending ? "Création de la demande…" : `Créer le circuit et envoyer ${signers.length} invitation(s)`}
       </button>
       {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
       {state.success ? <p className="team-governance-note" role="status">{state.success}</p> : null}
@@ -144,7 +144,7 @@ export function CreateSignatureRequestForm({
             </div>
           ))}
           <p className="team-governance-note">
-            Chaque lien est un secret individuel, affiché uniquement après sa création. Transmettez-le seulement au destinataire correspondant. L'envoi automatique par e-mail sera un chantier distinct.
+            Chaque lien est un secret individuel, affiché uniquement lorsque l'envoi automatique n'a pas pu être mis en file. Transmettez-le seulement au destinataire correspondant.
           </p>
         </section>
       ) : null}
