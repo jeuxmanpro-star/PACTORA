@@ -724,13 +724,13 @@ select public.create_signature_request(
     'invitation_token_hash', encode(public.digest('pactora-final-pdf-token-2026-0123456789', 'sha256'), 'hex')
   )),
   now() + interval '7 days'
-) as final_pdf_request_id \\gset
+) as final_pdf_request_id \gset
 select set_config('pactora.test.final_pdf_request_id', :'final_pdf_request_id', false);
 
 select id as final_pdf_signer_id
 from public.signature_signers
 where signature_request_id = :'final_pdf_request_id'
-  and email = 'final.signer@example.test' \\gset
+  and email = 'final.signer@example.test' \gset
 select set_config('pactora.test.final_pdf_signer_id', :'final_pdf_signer_id', false);
 
 select public.replace_signature_placements(
@@ -757,7 +757,7 @@ select finalization_id as final_pdf_finalization_id,
 from public.reserve_signature_pdf_finalization(
   :'final_pdf_request_id',
   encode(public.digest('immutable-document-snapshot', 'sha256'), 'hex')
-) \\gset
+) \gset
 select set_config('pactora.test.final_pdf_finalization_id', :'final_pdf_finalization_id', false);
 select set_config('pactora.test.final_pdf_storage_path', :'final_pdf_storage_path', false);
 
