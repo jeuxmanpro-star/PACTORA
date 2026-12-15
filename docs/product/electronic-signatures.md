@@ -18,7 +18,7 @@ Les gestionnaires voient les demandes créées et le statut de chaque signataire
 
 ## Limites de livraison
 
-L'envoi automatique d'e-mails n'est pas inclus : la distribution des liens est manuelle dans cette tranche. Le PDF final consolidé, le dossier de preuve exportable, les certificats, la signature dessinée, la vérification d'identité renforcée et l'intégration à un prestataire de services de confiance restent à réaliser.
+L'envoi transactionnel est intégré via Resend lorsque \`RESEND_API_KEY\` et \`PACTORA_FROM_EMAIL\` sont configurés côté serveur. Le fournisseur doit accepter l'adresse expéditrice (domaine vérifié en production). Les appels utilisent une clé d'idempotence par invitation et le statut de transmission est journalisé. Sans ces variables, la distribution reste manuelle via les liens copiables. Le PDF final consolidé, le dossier de preuve exportable, les certificats, la signature dessinée, la vérification d'identité renforcée et l'intégration à un prestataire de services de confiance restent à réaliser.
 
 La signature par nom saisi est une méthode de signature électronique avec traces d'audit. Elle n'est pas présentée comme une signature qualifiée ni comme une garantie universelle de validité juridique. Le niveau d'assurance requis dépend du pays, du type d'acte et du risque.
 
