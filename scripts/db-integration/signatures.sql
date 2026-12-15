@@ -353,78 +353,8 @@ reset role;
 set role service_role;
 select 1 / case when
   invitation_document->>'document_storage_path' is not null
-  and invitation_document->>'document_sha256' ~ '^[a-f0-9]{64}
-do $test$
-begin
-  begin
-    perform public.respond_to_signature_invitation(
-      'second-external-token-for-ci-2026','sign','Deuxième signataire',true
-    );
-    raise exception 'Out-of-order signature unexpectedly succeeded';
-  exception when object_not_in_prerequisite_state then null;
-  end;
-end;
-$test$;
-
--- A typed name without affirmative consent is not a signature.
-do $test$
-begin
-  begin
-    perform public.respond_to_signature_invitation(
-      'external-signing-token-for-ci-2026','sign','Premier signataire',false
-    );
-    raise exception 'Signature without explicit consent unexpectedly succeeded';
-  exception when invalid_parameter_value then null;
-  end;
-end;
-$test$;
-
-select public.respond_to_signature_invitation(
-  'external-signing-token-for-ci-2026','view',null,false
-);
-select public.respond_to_signature_invitation(
-  'external-signing-token-for-ci-2026','sign','Premier signataire',true
-);
-select public.respond_to_signature_invitation(
-  'second-external-token-for-ci-2026','sign','Deuxième signataire',true
-);
-
-reset role;
-set role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select 1 / case when count(*) = 1
-  and min(status) = 'completed'
-  and bool_and(completed_at is not null)
-  then 1 else 0 end
-from public.signature_requests
-where id = current_setting('pactora.test.lifecycle_request_id')::uuid;
-
-select 1 / case when count(*) = 2
-  and count(*) filter (where status = 'signed' and consented_at is not null
-    and consent_version = 'pactora-sign-consent-v1'
-    and typed_signature_name = display_name) = 2
-  then 1 else 0 end
-from public.signature_signers
-where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid;
-
--- The bearer token is single-use after the signer has completed their action.
-reset role;
-set role anon;
-do $test$
-begin
-  begin
-    perform public.respond_to_signature_invitation(
-      'external-signing-token-for-ci-2026','sign','Premier signataire',true
-    );
-    raise exception 'A completed invitation token was unexpectedly reusable';
-  exception when object_not_in_prerequisite_state then null;
-  end;
-end;
-$test$;
-
-reset role;
-
+  and length(invitation_document->>'document_sha256') = 64
+  and invitation_document->>'document_sha256' !~ '[^a-f0-9]'
   then 1 else 0 end
 from (
   select public.get_signature_invitation_document('second-external-token-for-ci-2026') as invitation_document
