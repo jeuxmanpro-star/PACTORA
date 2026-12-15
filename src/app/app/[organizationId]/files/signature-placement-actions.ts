@@ -87,8 +87,18 @@ export async function saveSignaturePlacementsAction(
     return { error: "Les placements n'ont pas été enregistrés. La demande a peut-être déjà été ouverte par un signataire." };
   }
 
+  const { data: activatedCount, error: activationError } = await supabase.rpc("activate_signature_email_deliveries", {
+    target_request_id: requestId.data,
+  });
+
+  revalidatePath(`/app/${organizationId.data}/signatures`);
   revalidatePath(`/app/${organizationId.data}/files/${documentId.data}`);
   revalidatePath(`/app/${organizationId.data}/files/${documentId.data}/signatures/${requestId.data}`);
   revalidatePath(`/app/${organizationId.data}/files/${documentId.data}/signatures/${requestId.data}/placements`);
-  return { success: `${Number(data)} placement(s) enregistré(s) et verrouillables dès l'ouverture de l'invitation.` };
+  const emailStatus = activationError
+    ? " La file d’e-mail n’a pas pu être activée ; vérifiez les migrations Pactora Sign."
+    : Number(activatedCount) > 0
+      ? " " + Number(activatedCount) + " invitation(s) sont maintenant prêtes à être envoyées."
+      : "";
+  return { success: `${Number(data)} placement(s) enregistré(s). Les champs sont verrouillables dès l’ouverture de l’invitation.${emailStatus}` };
 }
