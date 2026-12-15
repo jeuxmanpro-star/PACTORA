@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:db": "bash scripts/test-database.sh",
     "test:supabase:local": "bash scripts/test-supabase-local.sh",
-    "supabase:preflight": "node scripts/check-supabase-env.mjs"
+    "supabase:preflight": "node scripts/check-supabase-env.mjs",
+    "postinstall": "node scripts/copy-pdf-worker.mjs"
   },
   "dependencies": {
     "next": "^15.5.7",
