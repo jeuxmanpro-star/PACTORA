@@ -43,7 +43,7 @@ export async function createSignatureEvidenceVaultAction(
   try { admin = createSupabaseAdminClient(); }
   catch { return { error: "Le service sécurisé de données n’est pas configuré." }; }
 
-  const [{ data: finalization }, { data: request }, { data: signers, error: signerError }, { data: events, error: eventError }, { data: placements, error: placementError }, { data: document }] = await Promise.all([
+  const [{ data: finalization }, { data: request }, { data: signers, error: signerError }, { data: events, error: eventError }, { data: placements, error: placementError }, { data: document }, { data: auditEvents, error: auditError }] = await Promise.all([
     admin.from("signature_pdf_finalizations")
       .select("id,organization_id,signature_request_id,document_id,document_version_id,source_document_sha256,final_pdf_sha256,evidence_sha256,byte_size,page_count,placed_graphic_count,status,created_at,ready_at")
       .eq("id", parsed.data.finalizationId).eq("organization_id", parsed.data.organizationId)
@@ -72,14 +72,14 @@ export async function createSignatureEvidenceVaultAction(
   if (!finalization || !request || request.status !== "completed" || !request.completed_at || !document) {
     return { error: "La finalisation ou la demande terminée est introuvable." };
   }
-  if (signerError || eventError || placementError || !signers || !events || !placements || signers.length < 1 || signers.length > 10) {
+  if (signerError || eventError || placementError || auditError || !signers || !events || !placements || !auditEvents || signers.length < 1 || signers.length > 10) {
     return { error: "Le dossier chronologique ou les preuves des signataires sont incomplets." };
   }
   if (signers.some((s) => s.status !== "signed" || !s.consented_at || !s.consent_version || !s.signed_at || !s.typed_signature_name)) {
     return { error: "Chaque signataire doit posséder une preuve complète de consentement et de signature." };
   }
 
-  const payload = {
+  const timeline = [\n    ...events.map((e) => ({\n      eventId: e.id, source: "signature_event", type: e.event_type, occurredAt: e.created_at,\n      signerId: e.signer_id, actorUserId: e.actor_user_id, metadata: e.metadata,\n    })),\n    ...auditEvents.map((e) => ({\n      eventId: e.id, source: "audit_log", type: e.action, occurredAt: e.created_at,\n      entityType: e.entity_type, entityId: e.entity_id, actorUserId: e.actor_user_id, metadata: e.metadata,\n    })),\n  ].sort((a,b) => a.occurredAt.localeCompare(b.occurredAt) || a.eventId.localeCompare(b.eventId));\n\n  const payload = {
     schema: "pactora.signature-evidence-vault",
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -130,7 +130,7 @@ export async function createSignatureEvidenceVaultAction(
   const { data: created, error } = await supabase.rpc("create_signature_evidence_vault", {
     target_finalization_id: finalization.id,
     target_snapshot_payload: payload,
-    target_event_count: events.length,
+    target_event_count: timeline.length,
     target_signer_count: signers.length,
   });
   const vault = Array.isArray(created) ? created[0] : created;
