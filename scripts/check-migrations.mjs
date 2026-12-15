@@ -320,13 +320,6 @@ if (!databaseRunner.includes("scripts/db-integration/platform-entitlements.sql")
   errors.push("Database integration runner does not execute the platform entitlements suite.");
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-
 const signFile = files.find((file) => file.startsWith("20261215000200_pactora_sign_foundation"));
 if (!signFile) {
   errors.push("Missing Pactora Sign foundation migration (20261215000200).");
@@ -347,4 +340,40 @@ if (!signFile) {
   for (const [contract, label] of contracts) {
     if (!source.includes(contract)) errors.push(signFile + ": missing Pactora Sign security contract: " + label + ".");
   }
+}
+
+const cancellationFile = files.find((file) => file.startsWith("20261215000600_signature_request_cancellation"));
+if (!cancellationFile) {
+  errors.push("Missing signature request cancellation migration (20261215000600).");
+} else {
+  const source = readFileSync(join(directory, cancellationFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.cancel_signature_request(uuid)", "atomic request cancellation RPC"],
+    ["public.can_manage_org(request_row.organization_id)", "manager-only cancellation boundary"],
+    ["status = 'revoked'", "pending invitation revocation"],
+    ["signature_request.cancelled", "append-only cancellation event"],
+    ["revoke all on function public.cancel_signature_request(uuid) from public, anon", "no anonymous cancellation"],
+    ["grant execute on function public.cancel_signature_request(uuid) to authenticated", "authenticated RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(cancellationFile + ": missing cancellation security contract: " + label + ".");
+  }
+}
+
+const signatureIntegration = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["manager cancellation atomically revokes every outstanding external invitation", "request cancellation integration scenario"],
+  ["cancel-this-signature-token-ci", "cancelled invitation replay denial"],
+  ["signature_request.cancelled", "cancellation event assertion"],
+]) {
+  if (!signatureIntegration.includes(contract)) errors.push("Pactora Sign integration suite: missing " + label + ".");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
