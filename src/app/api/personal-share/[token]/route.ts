@@ -37,7 +37,7 @@ export async function GET(
   const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
   const { data: share, error: resolveError } = await supabase.rpc(
     "resolve_personal_document_share",
-    { p_token_hash: tokenHash },
+    { p_token_hash: tokenHash, p_download_requested: wantsDownload },
   );
   if (resolveError || !share || typeof share !== "object") return unavailable();
 
