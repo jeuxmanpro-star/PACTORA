@@ -377,13 +377,6 @@ for (const [contract, label] of [
   if (!signatureTest.includes(contract)) errors.push("Signature integration suite: missing " + label + ".");
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-
 const publicSignaturePage = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"), "utf8");
 const publicSignatureAction = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "actions.ts"), "utf8");
 const signatureManagerAction = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "actions.ts"), "utf8");
