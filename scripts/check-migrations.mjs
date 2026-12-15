@@ -249,7 +249,7 @@ if (!stampAssetsFile) {
     ["grant update (archived_at)", "archive-only update privilege"],
     ["archived_at is null", "one-way archive transition"],
     ["create policy pactora_stamp_objects_insert_managers", "manager-only private storage upload"],
-    ["create or replace function public.can_delete_unregistered_stamp_object(text)", "RLS-bypassing registered-object existence check for cleanup"],
+    ["create or replace function public.can_delete_unregistered_stamp_object(target_path text)", "RLS-bypassing registered-object existence check for cleanup"],
     ["create policy pactora_stamp_objects_delete_unregistered_managers", "orphan-only stamp object cleanup"],
     ["create policy pactora_document_objects_delete_unregistered_stamp_outputs", "orphan-only PDF output cleanup"],
     ["name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)$'", "strict tenant-scoped storage object path"],
