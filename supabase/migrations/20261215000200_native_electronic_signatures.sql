@@ -40,7 +40,7 @@ create table public.signature_signers (
   signer_email text not null check (
     char_length(signer_email) between 3 and 254
     and signer_email = lower(btrim(signer_email))
-    and signer_email ~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+    and signer_email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
   ),
   access_token_hash text,
   status text not null default 'pending'
@@ -311,7 +311,7 @@ begin
     if signer_kind_value not in ('internal','external') or signer_name is null
       or char_length(signer_name) not between 2 and 160
       or signer_email is null or char_length(signer_email) not between 3 and 254
-      or signer_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' then
+      or signer_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then
       raise exception 'Invalid signer identity' using errcode = '22023';
     end if;
     if signer_kind_value = 'internal' then
@@ -712,7 +712,7 @@ begin
     if signer_kind_value not in ('internal','external') or signer_name is null
       or char_length(signer_name) not between 2 and 160
       or signer_email is null or char_length(signer_email) not between 3 and 254
-      or signer_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' then
+      or signer_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then
       raise exception 'Invalid signer identity' using errcode = '22023';
     end if;
     if signer_kind_value = 'internal' then
