@@ -399,6 +399,19 @@ where signature_request_id = current_setting('pactora.test.lifecycle_request_id'
   and event_type = 'signature_invitation.viewed';
 set role anon;
 
+-- A later signer cannot mark the invitation as viewed before earlier signers complete.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'second-external-token-for-ci-2026','view',null,false
+    );
+    raise exception 'A later signer was marked viewed before earlier signers completed';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
 -- A later signer cannot sign before earlier signers.
 do $test$
 begin
@@ -425,12 +438,32 @@ begin
 end;
 $test$;
 
+-- A signer cannot bypass the document-view step by calling the signing RPC directly.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'external-signing-token-for-ci-2026','sign','Premier signataire',true
+    );
+    raise exception 'A signer signed without first opening the document';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
 select public.respond_to_signature_invitation(
   'external-signing-token-for-ci-2026','view',null,false
 );
 select public.respond_to_signature_invitation(
   'external-signing-token-for-ci-2026','sign','Premier signataire',true
 );
+select 1 / case when
+  invitation->>'placements_ready' = 'true'
+  and invitation->>'can_sign_now' = 'true'
+  then 1 else 0 end
+from (
+  select public.open_signature_invitation('second-external-token-for-ci-2026') as invitation
+) second_signer_turn;
 select public.respond_to_signature_invitation(
   'second-external-token-for-ci-2026','sign','Deuxième signataire',true
 );
