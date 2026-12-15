@@ -2238,3 +2238,181 @@ begin
   end;
 end;
 $test$;
+
+-- Native electronic signatures: exact document version, external one-time link,
+-- authenticated member signing, replay rejection and immutable evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select gen_random_uuid() as signature_document_id \gset
+select gen_random_uuid() as signature_version_id \gset
+insert into public.documents (id, organization_id, title, document_type, created_by)
+values (:'signature_document_id', :'org_a', 'Signature test source', 'other', auth.uid());
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-private-documents',
+  :'org_a' || '/' || :'signature_document_id' || '/' || :'signature_version_id' || '/signature-test.pdf'
+);
+insert into public.document_versions (
+  id, document_id, organization_id, version_number, storage_path,
+  original_filename, mime_type, byte_size, checksum_sha256, created_by
+) values (
+  :'signature_version_id', :'signature_document_id', :'org_a', 1,
+  :'org_a' || '/' || :'signature_document_id' || '/' || :'signature_version_id' || '/signature-test.pdf',
+  'signature-test.pdf', 'application/pdf', 1024,
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'), auth.uid()
+);
+select public.create_signature_request(
+  :'org_a', :'signature_document_id', :'signature_version_id',
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+  'Member-created document signature test', now() + interval '2 days',
+  jsonb_build_array(
+    jsonb_build_object('kind','external','name','External Client','email','client@example.test',
+      'token_hash', encode(public.digest('external-test-token', 'sha256'), 'hex')),
+    jsonb_build_object('kind','internal','name','Viewer','email','viewer@example.test',
+      'user_id','20000000-0000-4000-8000-000000000002')
+  )
+) as signature_request_id \gset
+select id as external_signer_id from public.signature_signers
+where request_id = :'signature_request_id' and signer_order = 1 \gset
+select id as internal_signer_id from public.signature_signers
+where request_id = :'signature_request_id' and signer_order = 2 \gset
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.signature_signers where request_id = :'signature_request_id';
+
+-- External signers have no direct table access; the trusted server role submits
+-- only the digest derived from the one-time raw link token.
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claims', '{}', false);
+set role service_role;
+select set_config('pactora.test.external_signer_id', :'external_signer_id', false);
+select set_config('pactora.test.signature_request_id', :'signature_request_id', false);
+select public.record_electronic_signature(
+  :'external_signer_id', encode(public.digest('external-test-token', 'sha256'), 'hex'),
+  'External Client', 'client@example.test', true, 'pactora-sign-consent-v1',
+  '{"mode":"typed","text":"External Client"}'::jsonb
+);
+do $test$
+begin
+  begin
+    perform public.record_electronic_signature(
+      current_setting('pactora.test.external_signer_id')::uuid, encode(public.digest('external-test-token', 'sha256'), 'hex'),
+      'External Client', 'client@example.test', true, 'pactora-sign-consent-v1',
+      '{"mode":"typed","text":"External Client"}'::jsonb
+    );
+    raise exception 'An external signing link was replayed successfully';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Internal member must authenticate as the exact account bound to the signer.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select public.record_electronic_signature(
+  :'internal_signer_id', null, 'Viewer', 'viewer@example.test', true,
+  'pactora-sign-consent-v1',
+  '{"mode":"drawn","strokes":[[{"x":0.1,"y":0.5},{"x":0.9,"y":0.4}]]}'::jsonb
+);
+
+reset role;
+set role service_role;
+select 1 / case when
+  (select status = 'completed' from public.signature_requests where id = :'signature_request_id')
+  then 1 else 0 end as signature_request_completed;
+select 1 / case when
+  (select count(*) = 2 from public.electronic_signatures where request_id = :'signature_request_id')
+  then 1 else 0 end as both_signatures_recorded;
+select 1 / case when
+  (select count(*) = 2 from public.signature_events where request_id = :'signature_request_id' and event_type = 'signature.signed')
+  then 1 else 0 end as both_signing_events_recorded;
+
+reset role;
+set role service_role;
+do $test$
+begin
+  begin
+    update public.electronic_signatures set signature_payload = '{"mode":"typed","text":"tampered"}'::jsonb
+    where request_id = current_setting('pactora.test.signature_request_id')::uuid;
+    raise exception 'Electronic signature evidence was modified';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.signature_events where request_id = current_setting('pactora.test.signature_request_id')::uuid;
+    raise exception 'Signature event history was deleted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+
+-- Signature API idempotency: one key creates one request, replay returns the same ID,
+-- and reusing the key for a different payload is rejected.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select encode(public.digest('pactora-signature-api-idempotency-key', 'sha256'), 'hex') as signature_api_key_hash \gset
+select encode(public.digest('pactora-signature-api-idempotency-fingerprint', 'sha256'), 'hex') as signature_api_fingerprint \gset
+select request_id as signature_api_request_id, replayed as signature_api_first_replayed
+from public.create_signature_request_idempotent(
+  :'org_a', :'signature_document_id', :'signature_version_id',
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+  'API idempotency integration test', now() + interval '2 days',
+  jsonb_build_array(jsonb_build_object(
+    'kind','external','name','API Client','email','api-client@example.test',
+    'token_hash', encode(public.digest('api-idempotent-token', 'sha256'), 'hex')
+  )),
+  :'signature_api_key_hash', :'signature_api_fingerprint'
+) \gset
+select request_id as signature_api_replay_request_id, replayed as signature_api_second_replayed
+from public.create_signature_request_idempotent(
+  :'org_a', :'signature_document_id', :'signature_version_id',
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+  'API idempotency integration test', now() + interval '2 days',
+  jsonb_build_array(jsonb_build_object(
+    'kind','external','name','API Client','email','api-client@example.test',
+    'token_hash', encode(public.digest('api-idempotent-token', 'sha256'), 'hex')
+  )),
+  :'signature_api_key_hash', :'signature_api_fingerprint'
+) \gset
+select 1 / case when
+  :'signature_api_first_replayed' = 'f'
+  and :'signature_api_second_replayed' = 't'
+  and :'signature_api_request_id' = :'signature_api_replay_request_id'
+  then 1 else 0 end as idempotent_replay_returns_original_request;
+
+select set_config('pactora.test.signature_api_org', :'org_a', false);
+select set_config('pactora.test.signature_api_document', :'signature_document_id', false);
+select set_config('pactora.test.signature_api_version', :'signature_version_id', false);
+select set_config('pactora.test.signature_api_key_hash', :'signature_api_key_hash', false);
+do $test$
+begin
+  begin
+    perform * from public.create_signature_request_idempotent(
+      current_setting('pactora.test.signature_api_org')::uuid,
+      current_setting('pactora.test.signature_api_document')::uuid,
+      current_setting('pactora.test.signature_api_version')::uuid,
+      encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+      'API idempotency integration test', now() + interval '2 days',
+      jsonb_build_array(jsonb_build_object(
+        'kind','external','name','API Client','email','api-client@example.test',
+        'token_hash', encode(public.digest('api-idempotent-token', 'sha256'), 'hex')
+      )),
+      current_setting('pactora.test.signature_api_key_hash'),
+      encode(public.digest('different-request-fingerprint', 'sha256'), 'hex')
+    );
+    raise exception 'Idempotency key accepted a different request payload';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform 1 from public.signature_api_idempotency;
+    raise exception 'Authenticated role unexpectedly read API idempotency records';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
