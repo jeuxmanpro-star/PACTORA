@@ -857,7 +857,9 @@ select 1 / case when
   public.get_signature_invitation_document('pactora-final-pdf-token-2026-0123456789')->>'document_storage_path' is not null
   then 1 else 0 end;
 reset role;
-set role anon;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
 
 select public.respond_to_signature_invitation(
