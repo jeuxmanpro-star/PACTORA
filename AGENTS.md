@@ -7,8 +7,11 @@ Build a production-oriented, multi-tenant operations SaaS for organizations and 
 - Stack: Next.js 15, React 19, TypeScript, Supabase/PostgreSQL.
 - Package manager: npm. Node.js >=20.11.
 - Commands: `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:db`, `npm run test:supabase:local`, `npm run build`.
-- Read the relevant product brief under `docs/product/` and the migrations/actions/components that implement the requested workflow before editing.
+- Read `docs/product/PACTORA_MASTER_BRIEF.md`, `docs/product/PACTORA_FUNCTIONAL_BLUEPRINT.md` and the migrations/actions/components that implement the requested workflow before editing.
 - Treat the database and server-side authorization as the security boundary. Never trust a client-supplied organization ID for authorization.
+
+## Product design-first rule
+Before implementing a new domain or extending an existing one, read `docs/product/PACTORA_FUNCTIONAL_BLUEPRINT.md` and audit all open PRs, branches, migrations, routes and screens that may already contain the work. First complete the domain's functional design: actors, entry points, full user journeys, data model, permissions, state transitions, validations, error/empty/loading states, integrations, audit, responsive/accessibility behavior and acceptance criteria. Do not start a duplicate implementation or stop after adding an isolated schema, endpoint or screen. Deliver one coherent end-to-end domain slice at a time. Tests and security checks remain part of implementation; the instruction to design the whole product before a separate release-validation phase is not permission to write unverified behavior.
 
 ## Delivery rules
 1. **Ship vertical slices.** A feature is not delivered when only its schema, API, tests or static UI exists. Connect the user entry point, server behavior, persistence, authorization, feedback/error states and the relevant tests.
