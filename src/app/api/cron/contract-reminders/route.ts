@@ -31,12 +31,29 @@ export async function GET(request: Request) {
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const { data, error } = await supabase.rpc("process_contract_obligation_reminders", {
+  const { data: contractReminders, error: contractError } = await supabase.rpc("process_contract_obligation_reminders", {
     target_today: null,
   });
-  if (error) {
-    console.error("Contract reminder processing failed:", error.code);
+  if (contractError) {
+    console.error("Contract reminder processing failed:", contractError.code);
     return NextResponse.json({ error: "Reminder processing failed." }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, ...data });
+
+  // Personal documents are not organization-owned; the processor creates owner-only
+  // reminders in their own RLS-protected ledger. Both processors are idempotent, so a
+  // partial run can safely be retried by the next scheduled invocation.
+  const { data: personalReminders, error: personalError } = await supabase.rpc(
+    "process_personal_document_expiry_reminders",
+    { target_today: null },
+  );
+  if (personalError) {
+    console.error("Personal document reminder processing failed:", personalError.code);
+    return NextResponse.json({ error: "Personal reminder processing failed." }, { status: 500 });
+  }
+
+  return NextResponse.json({
+    ok: true,
+    contract: contractReminders,
+    personal: personalReminders,
+  });
 }
