@@ -7,7 +7,7 @@ import { SignaturePad } from "@/components/signatures/signature-pad";
 import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
 import { SignatureAssetUploadForm } from "./asset-upload-form";
 import { archiveSignatureAssetAction } from "./asset-actions";
-import { cancelSignatureRequestAction } from "./request-actions";
+import { CancelSignatureRequestForm } from "./cancel-request-form";
 
 export default async function SignatureWorkspacePage({
   params,
@@ -118,11 +118,7 @@ export default async function SignatureWorkspacePage({
                     <p>Créée le {new Date(request.created_at).toLocaleString("fr-FR")}</p>
                   </div>
                   {canManage && ["pending", "partially_signed"].includes(request.status) && (
-                    <form action={cancelSignatureRequestAction}>
-                      <input type="hidden" name="organizationId" value={organizationId} />
-                      <input type="hidden" name="requestId" value={request.id} />
-                      <button className="quiet-button" type="submit">Annuler la demande</button>
-                    </form>
+                    <CancelSignatureRequestForm organizationId={organizationId} requestId={request.id} />
                   )}
                 </article>
               ))}
