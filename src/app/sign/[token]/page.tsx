@@ -15,6 +15,7 @@ type InvitationContext = {
   document_version_id?: string;
   signer_name?: string;
   signing_order?: number;
+  can_sign_now?: boolean;
 };
 
 export default async function PublicSignaturePage({ params }: { params: Promise<{ token: string }> }) {
@@ -73,7 +74,7 @@ export default async function PublicSignaturePage({ params }: { params: Promise<
       <p className="eyebrow">VOTRE DÉCISION</p>
       <h2>Confirmer votre identité déclarée</h2>
       <p className="auth-copy">Saisissez exactement le nom indiqué dans l'invitation. Pour signer, vous devrez également accepter le consentement électronique. Cette méthode est une signature électronique par nom saisi ; elle n'est pas présentée comme une signature qualifiée.</p>
-      {fileUrl ? <PublicSignatureForm token={token} signerName={invitation.signer_name} /> : null}
+      {invitation.can_sign_now === false ? <div className="workspace-empty"><h3>Votre tour n’est pas encore arrivé</h3><p>Les signataires précédents doivent terminer leur étape avant que vous puissiez signer. Revenez sur ce lien après leur confirmation.</p></div> : fileUrl ? <PublicSignatureForm token={token} signerName={invitation.signer_name} /> : null}
     </section>
     <footer className="public-sign-footer">Cette page est personnelle. Ne transférez pas votre lien d'invitation à une autre personne.</footer>
   </main>;
