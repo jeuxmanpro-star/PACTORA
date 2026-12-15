@@ -240,7 +240,7 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
 
 const stampAssetsFile = files.find((file) => file.startsWith("20261215001200_stamp_asset_library"));
 if (!stampAssetsFile) {
-  errors.push("Missing private Stamp Studio asset library migration (20261215001100).");
+  errors.push("Missing private Stamp Studio asset library migration (20261215001200).");
 } else {
   const source = readFileSync(join(directory, stampAssetsFile), "utf8").toLowerCase();
   for (const [contract, label] of [
@@ -249,7 +249,7 @@ if (!stampAssetsFile) {
     ["grant update (archived_at)", "archive-only update privilege"],
     ["archived_at is null", "one-way archive transition"],
     ["create policy pactora_stamp_objects_insert_managers", "manager-only private storage upload"],
-    ["name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\.(png|jpg|webp)$'", "strict tenant-scoped storage object path"],
+    ["name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)$'", "strict tenant-scoped storage object path"],
     ["values ('pactora-private-stamps','pactora-private-stamps',false", "private stamp storage bucket"],
     ["create or replace function public.audit_stamp_asset_change()", "stamp audit trigger function"],
     ["insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)", "canonical audit event schema"],
