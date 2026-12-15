@@ -52,7 +52,9 @@ with check (
 
 create policy stamp_assets_archive_managers
 on public.stamp_assets for update to authenticated
-using (\n  archived_at is null\n  and
+using (
+  archived_at is null
+  and
   exists (
     select 1 from public.organization_memberships m
     where m.organization_id = stamp_assets.organization_id
@@ -82,7 +84,8 @@ create policy pactora_stamp_objects_insert_managers
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'pactora-private-stamps'
-  and array_length(storage.foldername(name), 1) = 2\n  and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)
+  and array_length(storage.foldername(name), 1) = 2
+  and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\.(png|jpg|webp)
   and exists (
     select 1 from public.organization_memberships m
     where m.organization_id::text = (storage.foldername(name))[1]
