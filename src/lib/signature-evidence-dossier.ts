@@ -16,6 +16,7 @@ export interface EvidenceDossierInput {
   documentName: string;
   documentSha256: string;
   createdAt: string;
+  generatedAt?: string;
   signers: Array<{
     signerId: string;
     displayName: string;
@@ -119,10 +120,12 @@ export function createEvidenceDossier(input: EvidenceDossierInput): EvidenceDoss
     }
   }
 
+  const generatedAt = input.generatedAt ?? input.createdAt;
+  assertIsoTimestamp(generatedAt, "Dossier generatedAt");
   const unsigned = {
     schema: "pactora-sign-evidence-v1" as const,
     assurance: "workflow-evidence-not-qualified-signature" as const,
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     document: {
       versionId: input.documentVersionId,
       filename: input.documentName,
