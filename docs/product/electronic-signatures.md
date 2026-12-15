@@ -25,7 +25,7 @@ Image processing is performed in the browser. The import path limits files to 12
 
 **PDF placement geometry foundation:** placements are stored in normalized page coordinates, bound to a page and signer, and validated to remain inside the displayed page. The geometry layer accounts for 0°, 90°, 180° and 270° page rotations and converts placements to PDF bottom-left point coordinates. Placement serialization is versioned and deterministic so a later PDF renderer can consume an auditable field layout. This foundation does not yet render PDFs or embed signature graphics.
 
-## Evidence, assurance and legal status
+## PDF finalization readiness gate\n\nBefore a PDF renderer is allowed to produce the final artifact, the finalization gate checks the source SHA-256 digest, page and placement geometry, unique signer/asset references, active ready assets, and completion evidence for every signer. Each signer must have a signed status, valid signing and consent timestamps, the current consent-text version, and a non-empty confirmed typed name. Pending, declined or expired signers, archived assets, missing references and invalid geometry block finalization with machine-readable issue codes. This is a deterministic preflight only: it does not generate a PDF, certify identity or elevate the legal status of the signature.\n\n## Evidence, assurance and legal status
 
 The signature request foundation records immutable document-version references, signer actions and append-only events. The request workflow must continue to preserve the relationship between signer, intent and the exact bytes presented for signature.
 
