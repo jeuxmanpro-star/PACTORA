@@ -280,7 +280,7 @@ set search_path = pg_catalog, public
 as $$
 declare
   actor_id uuid := auth.uid();
-  request_id uuid;
+  created_request_id uuid;
   version_row public.document_versions%rowtype;
   signer jsonb;
   signer_kind_value text;
@@ -326,7 +326,7 @@ begin
   ) values (
     target_organization_id, target_document_id, target_document_version_id,
     target_document_sha256, btrim(target_title), actor_id, target_expires_at
-  ) returning id into request_id;
+  ) returning id into created_request_id;
   for signer in select value from jsonb_array_elements(target_signers) loop
     signer_index := signer_index + 1;
     signer_kind_value := signer ->> 'kind';
@@ -358,28 +358,28 @@ begin
       end if;
       signer_user_id := null;
     end if;
-    if exists (select 1 from public.signature_signers s where s.request_id = request_id and s.signer_email = signer_email) then
+    if exists (select 1 from public.signature_signers s where s.request_id = created_request_id and s.signer_email = signer_email) then
       raise exception 'Signer email addresses must be unique within a request' using errcode = '23505';
     end if;
     insert into public.signature_signers(
       organization_id, request_id, signer_order, signer_kind, signer_user_id,
       signer_name, signer_email, access_token_hash
     ) values (
-      target_organization_id, request_id, signer_index, signer_kind_value, signer_user_id,
+      target_organization_id, created_request_id, signer_index, signer_kind_value, signer_user_id,
       signer_name, signer_email, token_hash
     ) returning id into signer_id;
     insert into public.signature_events(organization_id, request_id, signer_id, event_type, actor_user_id, details)
-    values (target_organization_id, request_id, signer_id, 'signature.signer_invited', actor_id,
+    values (target_organization_id, created_request_id, signer_id, 'signature.signer_invited', actor_id,
       jsonb_build_object('signer_order', signer_index, 'signer_kind', signer_kind_value));
   end loop;
   insert into public.signature_events(organization_id, request_id, event_type, actor_user_id, details)
-  values (target_organization_id, request_id, 'signature.request_created', actor_id,
+  values (target_organization_id, created_request_id, 'signature.request_created', actor_id,
     jsonb_build_object('document_id', target_document_id, 'document_version_id', target_document_version_id,
       'document_sha256', target_document_sha256, 'signer_count', signer_count, 'expires_at', target_expires_at));
   insert into public.audit_logs(organization_id, actor_user_id, action, entity_type, entity_id, metadata)
-  values (target_organization_id, actor_id, 'signature.request_created', 'signature_request', request_id,
+  values (target_organization_id, actor_id, 'signature.request_created', 'signature_request', created_request_id,
     jsonb_build_object('document_id', target_document_id, 'signer_count', signer_count));
-  return request_id;
+  return created_request_id;
 end;
 $$;
 revoke all on function public.create_signature_request(uuid,uuid,uuid,text,text,timestamptz,jsonb) from public;
