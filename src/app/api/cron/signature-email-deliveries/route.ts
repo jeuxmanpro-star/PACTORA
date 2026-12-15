@@ -22,18 +22,18 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "Cron service is not configured." }, { status: 503 });
   if (!authorized(request, secret)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  if (!process.env.RESEND_API_KEY || !process.env.PACTORA_EMAIL_FROM || !process.env.PACTORA_EMAIL_ENCRYPTION_KEY || !process.env.RESEND_WEBHOOK_SECRET) {
-    return NextResponse.json({ error: "Signature email delivery is not configured." }, { status: 503 });
-  }
-
   let supabase;
   try { supabase = createSupabaseAdminClient(); }
   catch { return NextResponse.json({ error: "Delivery service is not configured." }, { status: 503 }); }
 
-  const { error: expiryError } = await supabase.rpc("expire_signature_requests");
+  const { data: expiryResult, error: expiryError } = await supabase.rpc("expire_signature_requests");
   if (expiryError) {
     console.error("Signature request expiry processing failed:", expiryError.code);
     return NextResponse.json({ error: "Expiry processing failed." }, { status: 500 });
+  }
+
+  if (!process.env.RESEND_API_KEY || !process.env.PACTORA_EMAIL_FROM || !process.env.PACTORA_EMAIL_ENCRYPTION_KEY || !process.env.RESEND_WEBHOOK_SECRET) {
+    return NextResponse.json({ ok: true, expiry: expiryResult, email_delivery: "not_configured" });
   }
 
   const { error: reminderError } = await supabase.rpc("queue_signature_email_reminders");
@@ -83,5 +83,6 @@ export async function GET(request: Request) {
     claimed: deliveries?.length ?? 0,
     sent,
     retried_or_failed: retriedOrFailed,
+    expiry: expiryResult,
   });
 }
