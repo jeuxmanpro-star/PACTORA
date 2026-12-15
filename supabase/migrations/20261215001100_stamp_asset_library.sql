@@ -113,7 +113,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 begin
   insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
   values (
@@ -126,7 +126,7 @@ begin
   );
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.audit_stamp_asset_change() from public;
 
