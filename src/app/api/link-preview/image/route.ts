@@ -31,7 +31,6 @@ export async function GET(request: Request) {
   if (error || !cachedImage) return new NextResponse(null, { status: 404 });
 
   const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", {
-    target_limit: 100,
     target_action: "image",
   });
   if (quotaError) {
