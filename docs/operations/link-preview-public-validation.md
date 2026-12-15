@@ -113,12 +113,27 @@ La validation publique est terminée uniquement lorsque :
 
 PACTORA contrôle ses réponses HTTP, son HTML et son image. PACTORA ne contrôle ni le cache, ni les décisions de rendu, ni les règles d'accès des crawlers des plateformes tierces. Une prévisualisation sociale ne peut donc pas être garantie sur toutes les plateformes et toutes leurs surfaces.
 
-## État initial
+## Historique de validation automatisée
 
-- CI automatisée de la PR #10 : réussie sur le HEAD `72d1cb111b96d33e0c4cc03fb2d728e9e1e9dba9`.
-- Run Pull Request : `49539315438` — succès complet (build/qualité et intégration Supabase Auth, RLS, Storage).
-- Run Push : `49539311856` — succès complet (build/qualité et intégration Supabase Auth, RLS, Storage).
-- Contrôles automatisés couverts : migrations, tests PostgreSQL et sécurité, TypeScript, lint, tests unitaires, build de production et smoke tests Supabase locaux.
-- Validation publique : en attente d'une URL HTTPS déployée et d'une autorisation explicite.
-- Aucun test Meta, LinkedIn ou WhatsApp réel n'est déclaré réussi à ce stade.
-- La bannière WebP canonique reste l'unique image référencée par Open Graph et Twitter. Les dix exports PNG alternatifs conservés à la racine du dépôt sont des sources de sélection ultérieure ; ils ne remplacent pas automatiquement la bannière canonique.
+### Snapshot initial — HEAD `72d1cb111b96d33e0c4cc03fb2d728e9e1e9dba9`
+
+- Run Pull Request : `49539315438` — succès.
+- Run Push : `49539311856` — succès.
+- Les contrôles couvraient les migrations, les tests PostgreSQL et sécurité, TypeScript, lint, tests unitaires, build de production et smoke tests Supabase locaux.
+
+### Dernier snapshot vérifié — 15 décembre 2026
+
+- HEAD de la PR #10 : `0d814466e4bbc18ab94e8f80e85753be34b349c5`.
+- Run Pull Request : `49544145544` — succès complet.
+- Run Push : `49544135253` — succès complet.
+- Job « Build and quality checks » : succès ; migrations, intégration PostgreSQL/sécurité, TypeScript, lint, tests unitaires et build de production terminés.
+- Job « Supabase Auth, RLS and Storage integration » : succès ; stack Supabase jetable démarrée et smoke tests terminés.
+- Aucun job en échec sur ces deux exécutions.
+
+## État de validation publique
+
+- **En attente** : aucune URL HTTPS publique autorisée n'est actuellement disponible pour cette branche.
+- **Non exécutés** : Meta Sharing Debugger, LinkedIn Post Inspector et partage WhatsApp réel.
+- Aucun résultat de crawler social n'est déclaré réussi.
+- La bannière WebP canonique reste l'unique image référencée par Open Graph et Twitter. Les neuf visuels distincts intégrés dans `public/brand/link-preview-variants/` servent aux états et fallbacks des cartes internes ; ils ne remplacent pas la bannière sociale canonique.
+- La validation publique et tout déploiement restent soumis à une autorisation explicite. La PR #10 demeure ouverte, en brouillon et empilée sur la PR #9 ; `main` n'est pas modifiée.
