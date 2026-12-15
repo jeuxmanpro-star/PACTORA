@@ -761,6 +761,20 @@ from public.reserve_signature_pdf_finalization(
 select set_config('pactora.test.final_pdf_finalization_id', :'final_pdf_finalization_id', false);
 select set_config('pactora.test.final_pdf_storage_path', :'final_pdf_storage_path', false);
 
+-- A second concurrent manager request cannot reuse an active reservation.
+do $test$
+begin
+  begin
+    perform * from public.reserve_signature_pdf_finalization(
+      current_setting('pactora.test.final_pdf_request_id')::uuid,
+      encode(public.digest('immutable-document-snapshot', 'sha256'), 'hex')
+    );
+    raise exception 'A concurrent final PDF reservation unexpectedly succeeded';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
 -- Only the server/service role uploads objects to this private bucket.
 reset role;
 insert into storage.objects (bucket_id, name)
