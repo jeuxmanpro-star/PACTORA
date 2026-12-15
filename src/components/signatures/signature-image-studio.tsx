@@ -28,7 +28,9 @@ export function SignatureImageStudio() {
       threshold: nextThreshold,
       inkColor: [rgb[0], rgb[1], rgb[2]],
     });
-    context.putImageData(new ImageData(cleaned.pixels, source.width, source.height), 0, 0);
+    const output = context.createImageData(source.width, source.height);
+    output.data.set(cleaned.pixels);
+    context.putImageData(output, 0, 0);
     setStatus("ready");
     setMessage(cleaned.inkPixels
       ? "Fond retiré. Contrôlez le rendu avant de télécharger."
