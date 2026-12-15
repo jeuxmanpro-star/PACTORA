@@ -484,6 +484,7 @@ $test$;
 
 reset role;
 set role service_role;
+select public.get_signature_invitation_document('external-signing-token-for-ci-2026');
 select public.mark_signature_invitation_document_viewed('external-signing-token-for-ci-2026');
 reset role;
 set role anon;
@@ -499,6 +500,7 @@ from (
 ) second_signer_turn;
 reset role;
 set role service_role;
+select public.get_signature_invitation_document('second-external-token-for-ci-2026');
 select public.mark_signature_invitation_document_viewed('second-external-token-for-ci-2026');
 reset role;
 set role anon;
