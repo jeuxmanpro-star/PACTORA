@@ -2532,6 +2532,7 @@ select 1 / case when exists (
   select 1 from public.signature_assets
   where id = current_setting('pactora.test.signature_asset_id')::uuid
     and upload_status = 'pending'
+    and created_by = auth.uid()
 ) then 1 else 0 end;
 do $test$
 begin
@@ -2545,6 +2546,11 @@ begin
 end;
 $test$;
 reset role;
+select 1 / case when exists (
+  select 1 from public.signature_assets
+  where id = current_setting('pactora.test.signature_asset_id')::uuid
+    and upload_status = 'pending'
+) then 1 else 0 end;
 select 1 / case when exists (
   select 1 from storage.buckets
   where id = 'pactora-signature-assets'
