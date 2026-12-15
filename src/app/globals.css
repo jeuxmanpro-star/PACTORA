@@ -1430,3 +1430,7 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .personal-vault-entry>p{color:var(--workspace-muted);font-size:12px;line-height:1.7}
 @media(max-width:680px){.personal-vault-metrics{grid-template-columns:1fr;gap:8px}.personal-vault-metric{grid-template-columns:1fr auto;align-items:center}.personal-vault-metric small{grid-column:1/-1}}
 html[data-theme="dark"] .personal-vault-metric{border-color:var(--workspace-line);background:var(--workspace-panel)}
+
+
+/* Personal vault version upload helper text */
+.form-hint { margin:0; color:var(--workspace-muted); font-size:11px; line-height:1.6; }
