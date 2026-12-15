@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PdfIntegrityCheck } from "@/app/verify/[token]/pdf-integrity-check";
@@ -14,7 +15,7 @@ export const metadata = {
 };
 
 type VerificationRecord = {
-  verification_id: string;
+  finalization_id: string;
   public_reference: string;
   final_pdf_sha256: string;
   source_document_sha256: string;
@@ -53,14 +54,13 @@ export default async function PublicSignatureVerificationPage({
     const admin = createSupabaseAdminClient();
     const { data: finalization } = await admin.from("signature_pdf_finalizations")
       .select("storage_path")
-      .eq("id", verification.verification_id)
+      .eq("id", verification.finalization_id)
       .maybeSingle();
     if (finalization?.storage_path) {
       const { data: blob, error: downloadError } = await admin.storage
         .from("pactora-finalized-signatures")
         .download(finalization.storage_path);
       if (!downloadError && blob) {
-        const { createHash } = await import("node:crypto");
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const digest = createHash("sha256").update(bytes).digest("hex");
         integrity = digest === verification.final_pdf_sha256 && bytes.byteLength === verification.byte_size
