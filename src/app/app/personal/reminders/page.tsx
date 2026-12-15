@@ -43,7 +43,7 @@ export default async function PersonalRemindersPage() {
     .eq("owner_user_id", auth.user.id)
     .is("superseded_at", null)
     .order("created_at", { ascending: false })
-    .limit(100) as { data: ReminderRow[] | null; error: { message: string } | null };
+    .limit(100) as unknown as Promise<{ data: ReminderRow[] | null; error: { message: string } | null }>;
 
   const reminders = data ?? [];
   const unread = reminders.filter(item => !item.read_at).length;
