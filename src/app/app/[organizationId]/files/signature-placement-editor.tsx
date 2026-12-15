@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist/types/src/display/api";
 import { saveSignaturePlacementsAction, type SaveSignaturePlacementsState } from "./signature-placement-actions";
 
@@ -174,7 +175,7 @@ export function SignaturePlacementEditor({
     };
   }, [pageNumber, loading]);
 
-  function addPlacement(event: React.MouseEvent<HTMLCanvasElement>) {
+  function addPlacement(event: MouseEvent<HTMLCanvasElement>) {
     if (!selectedSignerId || !selectedAsset || !pageInfo) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const width = selectedAsset.asset_type === "stamp" ? 0.18 : 0.30;
@@ -198,7 +199,7 @@ export function SignaturePlacementEditor({
     setSelectedPlacementId(placement.id);
   }
 
-  function startDrag(event: React.PointerEvent<HTMLDivElement>, placement: Placement, mode: "move" | "resize") {
+  function startDrag(event: PointerEvent<HTMLDivElement>, placement: Placement, mode: "move" | "resize") {
     event.preventDefault();
     event.stopPropagation();
     setSelectedPlacementId(placement.id);
@@ -334,7 +335,7 @@ export function SignaturePlacementEditor({
               if (asset) {
                 updateSelected("assetId", asset.id);
                 updateSelected("kind", asset.asset_type);
-                if (asset.asset_type === "stamp") updateSelected("required", false);
+                updateSelected("required", asset.asset_type === "signature");
               }
             }}>
               {assets.map((asset) => <option key={asset.id} value={asset.id}>{asset.label}</option>)}
