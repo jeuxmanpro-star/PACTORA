@@ -9,11 +9,11 @@ consume_quota() {
 set role authenticated;
 select set_config('request.jwt.claim.sub', '80000000-0000-4000-8000-000000000008', false);
 select set_config('request.jwt.claims', '{"sub":"80000000-0000-4000-8000-000000000008","email":"preview-race@example.test"}', false);
-select public.consume_link_preview_quota(20, 'metadata');
+select public.consume_link_preview_quota('metadata');
 SQL
 }
 
-for index in $(seq 1 40); do
+for index in $(seq 1 60); do
   (
     result="$(consume_quota)"
     if [[ "$result" == "t" ]]; then
@@ -30,13 +30,13 @@ wait
 
 allowed="$(grep -l '^allowed$' "$tmp_dir"/*.result | wc -l | tr -d ' ')"
 blocked="$(grep -l '^blocked$' "$tmp_dir"/*.result | wc -l | tr -d ' ')"
-if [[ "$allowed" -ne 20 || "$blocked" -ne 20 ]]; then
-  echo "Expected 20 accepted and 20 blocked concurrent requests; got $allowed accepted and $blocked blocked." >&2
+if [[ "$allowed" -ne 30 || "$blocked" -ne 30 ]]; then
+  echo "Expected 30 accepted and 30 blocked concurrent requests; got $allowed accepted and $blocked blocked." >&2
   exit 1
 fi
 
 psql -v ON_ERROR_STOP=1 <<'SQL'
-select 1 / case when count(*) = 1 and min(request_count) = 20
+select 1 / case when count(*) = 1 and min(request_count) = 30
   then 1 else 0 end
 from public.link_preview_usage
 where user_id = '80000000-0000-4000-8000-000000000008'
@@ -44,4 +44,4 @@ where user_id = '80000000-0000-4000-8000-000000000008'
   and action_type = 'metadata';
 SQL
 
-echo "Concurrent link-preview quota assertions passed (20 accepted, 20 blocked)."
+echo "Concurrent link-preview quota assertions passed (30 accepted, 30 blocked)."
