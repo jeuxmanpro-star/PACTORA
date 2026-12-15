@@ -15,8 +15,11 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
     supabase.from("documents").select("id, title, document_type, description, status, created_at").eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
     supabase.from("document_versions").select("id, version_number, original_filename, mime_type, byte_size, created_at").eq("document_id", documentId).eq("organization_id", organizationId).order("version_number", { ascending: false }),
     supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
+    supabase.from("organization_memberships").select("role,status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
   ]);
-  if (error || !document) notFound();\n  const canManageSignatures = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);\n  const latestVersion = versions?.[0];
+  if (error || !document) notFound();
+  const canManageSignatures = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
+  const latestVersion = versions?.[0];
 
   return <main className="workspace-shell">
     <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}/files`}><span className="wordmark-mark">P</span> PACTORA</Link><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></header>
@@ -24,5 +27,6 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">VERSIONS IMMUTABLES</p><h2>Historique du fichier</h2></div><Link className="quiet-button" href={`/app/${organizationId}/files`}>Tous les documents</Link></div>
       {versions && versions.length ? <div className="file-list">{versions.map((version) => <div className="file-card" key={version.id}><span className="file-icon">V{version.version_number}</span><div><h3>{version.original_filename}</h3><p>{version.mime_type} · {(version.byte_size / 1024).toFixed(0)} Ko · {new Date(version.created_at).toLocaleString("fr-FR")}</p></div><Link className="file-open" href={`/app/${organizationId}/files/${documentId}/versions/${version.id}`}>Télécharger ↗</Link></div>)}</div> : <div className="workspace-empty"><p>Aucune version enregistrée.</p></div>}
     </section>
+    {canManageSignatures && document.status === "active" && latestVersion && <section className="workspace-section signature-request-section"><p className="eyebrow">PACTORA SIGN</p><h2 className="detail-section-title">Faire signer cette version</h2><p className="auth-copy">La demande est attachée à la version V{latestVersion.version_number}. Toute modification ultérieure du document nécessitera une nouvelle demande.</p><div className="workspace-create"><SignatureRequestForm organizationId={organizationId} documentId={documentId} documentVersionId={latestVersion.id} /></div></section>}
   </main>;
 }
