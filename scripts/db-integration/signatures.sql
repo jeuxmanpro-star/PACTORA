@@ -348,6 +348,20 @@ where signature_request_id = current_setting('pactora.test.lifecycle_request_id'
   and event_type = 'signature_invitation.viewed';
 set role anon;
 
+-- Only the server service role can resolve private Storage coordinates.
+reset role;
+set role service_role;
+select 1 / case when
+  invitation_document->>'document_storage_path' is not null
+  and length(invitation_document->>'document_sha256') = 64
+  and invitation_document->>'document_sha256' !~ '[^a-f0-9]'
+  then 1 else 0 end
+from (
+  select public.get_signature_invitation_document('second-external-token-for-ci-2026') as invitation_document
+) resolved;
+reset role;
+set role anon;
+
 -- A later signer cannot sign before earlier signers.
 do $test$
 begin
