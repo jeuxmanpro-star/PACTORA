@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { fetchLinkPreview, LinkPreviewError, normalizePreviewUrl } from "@/lib/link-preview";
+import { fetchLinkPreview, LinkPreviewError, normalizePreviewUrl, secondsUntilNextUtcMidnight } from "@/lib/link-preview";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,10 +52,10 @@ export async function GET(request: Request) {
       siteName: cached.site_name,
       imageUrl: cached.image_url,
       cached: true,
-    }, { headers: { "Cache-Control": "private, max-age=300" } });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
-  const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", { target_limit: 30 });
+  const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", { target_action: "metadata" });
   if (quotaError) {
     console.error("Link preview quota check failed:", quotaError.code);
     return NextResponse.json({ error: "Limite de prévisualisation indisponible." }, { status: 503 });
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
   if (!allowed) {
     return NextResponse.json({ error: "Limite quotidienne atteinte. Réessayez demain." }, {
       status: 429,
-      headers: { "Retry-After": "3600", "Cache-Control": "no-store" },
+      headers: { "Retry-After": String(secondsUntilNextUtcMidnight()), "Cache-Control": "no-store" },
     });
   }
 
@@ -81,10 +81,10 @@ export async function GET(request: Request) {
       image_url: preview.imageUrl,
       fetched_at: new Date().toISOString(),
       expires_at: expiresAt,
-    }, { onConflict: "url_hash" });
+    }, { onConflict: "organization_id,url_hash" });
     if (cacheWriteError) console.error("Link preview cache write failed:", cacheWriteError.code);
     return NextResponse.json({ ...preview, cached: false }, {
-      headers: { "Cache-Control": "private, max-age=300" },
+      headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
     const message = error instanceof LinkPreviewError ? error.message : "La prévisualisation n'a pas pu être chargée.";

@@ -1,6 +1,6 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 
 :root {
   color-scheme: light;
@@ -1293,6 +1293,7 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .link-preview-card { display:grid; grid-template-columns:144px minmax(0,1fr) auto; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--panel,white); color:var(--ink); text-decoration:none; transition:border-color .18s ease,background .18s ease; }
 .link-preview-card:hover { border-color:var(--accent,#758579); background:var(--surface,#f6f4ef); }
 .link-preview-image { display:block; width:144px; height:104px; border-radius:5px; object-fit:cover; background:var(--surface,#f1f1f4); }
+.link-preview-monogram { display:grid; width:144px; height:104px; place-items:center; border-radius:5px; background:#e7e3da; color:#758579; font-size:34px; font-weight:800; letter-spacing:-.06em; }
 .link-preview-copy { display:grid; gap:5px; min-width:0; }
 .link-preview-copy strong { font-size:12px; line-height:1.45; }
 .link-preview-copy > span { display:-webkit-box; overflow:hidden; color:var(--muted); font-size:10px; line-height:1.55; -webkit-line-clamp:3; -webkit-box-orient:vertical; }
@@ -1306,4 +1307,4 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .link-preview-skeleton i:nth-child(1) { width:75%; height:11px; }
 .link-preview-skeleton i:nth-child(2) { width:95%; }
 .link-preview-skeleton i:nth-child(3) { width:48%; }
-@media(max-width:520px) { .link-preview-card { grid-template-columns:96px minmax(0,1fr) auto; gap:9px; padding:8px; } .link-preview-image { width:96px; height:78px; } .link-preview-skeleton { grid-template-columns:96px minmax(0,1fr); gap:9px; } .link-preview-skeleton > span { height:78px; } }
+@media(max-width:520px) { .link-preview-card { grid-template-columns:96px minmax(0,1fr) auto; gap:9px; padding:8px; } .link-preview-image,.link-preview-monogram { width:96px; height:78px; } .link-preview-skeleton { grid-template-columns:96px minmax(0,1fr); gap:9px; } .link-preview-skeleton > span { height:78px; } }

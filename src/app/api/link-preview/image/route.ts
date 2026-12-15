@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { fetchLinkPreviewImage, LinkPreviewError, normalizePreviewUrl } from "@/lib/link-preview";
+import { fetchLinkPreviewImage, LinkPreviewError, normalizePreviewUrl, secondsUntilNextUtcMidnight } from "@/lib/link-preview";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +30,20 @@ export async function GET(request: Request) {
     .select("url_hash").eq("organization_id", organizationId).eq("image_url", imageUrl).gt("expires_at", new Date().toISOString()).limit(1).maybeSingle();
   if (error || !cachedImage) return new NextResponse(null, { status: 404 });
 
+  const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", {
+    target_action: "image",
+  });
+  if (quotaError) {
+    console.error("Link preview image quota check failed:", quotaError.code);
+    return new NextResponse(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!allowed) {
+    return new NextResponse(null, {
+      status: 429,
+      headers: { "Retry-After": String(secondsUntilNextUtcMidnight()), "Cache-Control": "no-store" },
+    });
+  }
+
   try {
     const image = await fetchLinkPreviewImage(imageUrl);
     return new NextResponse(new Uint8Array(image.body), {
@@ -37,7 +51,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": image.contentType,
         "Content-Length": String(image.body.byteLength),
-        "Cache-Control": "private, max-age=1800",
+        "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
         "Cross-Origin-Resource-Policy": "same-origin",

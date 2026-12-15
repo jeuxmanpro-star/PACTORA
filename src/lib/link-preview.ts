@@ -25,10 +25,41 @@ for (const [network, prefix] of [
   ["2001::", 23], ["2001:db8::", 32], ["2002::", 16], ["3fff::", 20], ["2620:4f:8000::", 48],
 ] as const) blockedIpv6.addSubnet(network, prefix, "ipv6");
 
+export function secondsUntilNextUtcMidnight(now: Date = new Date()): number {
+  const nextMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return Math.max(1, Math.ceil((nextMidnight - now.getTime()) / 1000));
+}
+
 export class LinkPreviewError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "LinkPreviewError";
+  }
+}
+
+export function remainingRequestTime(deadline: number, now = Date.now()): number {
+  const remaining = deadline - now;
+  if (remaining <= 0) {
+    throw new LinkPreviewError("Le délai global de prévisualisation est dépassé.");
+  }
+  return Math.max(1, remaining);
+}
+
+async function withRequestDeadline<T>(operation: Promise<T>, deadline: number): Promise<T> {
+  const timeoutMs = remainingRequestTime(deadline);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new LinkPreviewError("La résolution réseau a dépassé le délai autorisé.")),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
@@ -65,14 +96,22 @@ export function normalizePreviewUrl(value: string): URL {
     || hostname.endsWith(".onion")) {
     throw new LinkPreviewError("Cette adresse ne peut pas être prévisualisée.");
   }
+  url.hostname = hostname;
   url.hash = "";
   return url;
 }
 
-async function resolvePublicAddress(url: URL) {
+async function resolvePublicAddress(url: URL, deadline: number) {
   let records;
-  try { records = await lookup(url.hostname, { all: true, verbatim: true }); }
-  catch { throw new LinkPreviewError("Le domaine ne peut pas être résolu."); }
+  try {
+    records = await withRequestDeadline(
+      lookup(url.hostname, { all: true, verbatim: true }),
+      deadline,
+    );
+  } catch (error) {
+    if (error instanceof LinkPreviewError) throw error;
+    throw new LinkPreviewError("Le domaine ne peut pas être résolu.");
+  }
   if (!records.length || records.some(record => !isPublicIpAddress(record.address, record.family))) {
     throw new LinkPreviewError("Le domaine pointe vers une adresse réseau non publique.");
   }
@@ -81,13 +120,20 @@ async function resolvePublicAddress(url: URL) {
 
 type RemoteResponse = { status: number; location: string | null; contentType: string; body: Buffer };
 
-function requestOnce(url: URL, address: { address: string; family: number }, maxBytes: number): Promise<RemoteResponse> {
+function requestOnce(
+  url: URL,
+  address: { address: string; family: number },
+  maxBytes: number,
+  timeoutMs: number,
+): Promise<RemoteResponse> {
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;
     let settled = false;
+
     const finishError = (error: Error) => {
       if (settled) return;
       settled = true;
+      if (totalTimeout) clearTimeout(totalTimeout);
       reject(error);
     };
     const request = transport.request({
@@ -109,14 +155,17 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
       const location = response.headers.location ?? null;
       const contentType = String(response.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
       if ([301, 302, 303, 307, 308].includes(status)) {
-        response.resume();
+        // Redirect bodies are irrelevant; close the socket instead of draining an untrusted stream.
+        response.destroy();
         if (settled) return;
         settled = true;
+        if (totalTimeout) clearTimeout(totalTimeout);
         resolve({ status, location, contentType, body: Buffer.alloc(0) });
         return;
       }
       if (status !== 200 && status !== 206) {
-        response.resume();
+        // Rejected response bodies are never consumed; terminate them immediately.
+        response.destroy();
         finishError(new LinkPreviewError("Le site distant n'a pas fourni de contenu exploitable."));
         return;
       }
@@ -142,22 +191,35 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
       response.on("end", () => {
         if (settled) return;
         settled = true;
+        if (totalTimeout) clearTimeout(totalTimeout);
         resolve({ status, location: null, contentType, body: Buffer.concat(chunks) });
       });
       response.on("error", finishError);
     });
-    request.setTimeout(REQUEST_TIMEOUT_MS, () => request.destroy(new LinkPreviewError("Le site distant a dépassé le délai autorisé.")));
+    // Enforce a wall-clock deadline, not only an inactivity timeout: a remote
+    // server must not keep this request alive indefinitely by trickling bytes.
+    const totalTimeout = setTimeout(
+      () => request.destroy(new LinkPreviewError("Le site distant a dépassé le délai autorisé.")),
+      timeoutMs,
+    );
     request.on("error", finishError);
     request.end();
   });
 }
 
 async function fetchRemote(urlValue: string, kind: "html" | "image"): Promise<{ url: URL; contentType: string; body: Buffer }> {
+  // One wall-clock budget covers DNS, TCP/TLS, response streaming and every redirect.
+  const deadline = Date.now() + REQUEST_TIMEOUT_MS;
   let current = normalizePreviewUrl(urlValue);
   const maxBytes = kind === "html" ? MAX_HTML_BYTES : MAX_IMAGE_BYTES;
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
-    const address = await resolvePublicAddress(current);
-    const response = await requestOnce(current, address, maxBytes);
+    const address = await resolvePublicAddress(current, deadline);
+    const response = await requestOnce(
+      current,
+      address,
+      maxBytes,
+      remainingRequestTime(deadline),
+    );
     if (response.location) {
       if (redirects === MAX_REDIRECTS) throw new LinkPreviewError("Trop de redirections.");
       const next = normalizePreviewUrl(new URL(response.location, current).toString());

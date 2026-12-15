@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=20.11.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -36,5 +36,8 @@
     "vitest": "^4.0.15",
     "tailwindcss": "^4.1.17",
     "@tailwindcss/postcss": "^4.1.17"
+  },
+  "overrides": {
+    "@supabase/auth-js": "2.120.0"
   }
 }
