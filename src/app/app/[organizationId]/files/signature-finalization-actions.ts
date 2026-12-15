@@ -195,7 +195,7 @@ export async function finalizeSignaturePdfAction(
   }
 
   const assets = [];
-  for (const asset of assetRows) {
+  for (const asset of [...assetRows].sort((a, b) => a.id.localeCompare(b.id))) {
     if (!["ready", "archived"].includes(asset.status)) {
       return { error: "Un actif utilisé dans le document n'est plus disponible." };
     }
