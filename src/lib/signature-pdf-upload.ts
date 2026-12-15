@@ -26,8 +26,10 @@ export interface InspectedPdfUpload {
  * A real parser must still open the file before rendering or finalization.
  */
 export function inspectPdfUpload(candidate: PdfUploadCandidate): InspectedPdfUpload {
-  if (!candidate.fileName.trim() || !/\.pdf$/i.test(candidate.fileName)) {
-    throw new Error("The uploaded document must have a .pdf file name.");
+  const fileName = candidate.fileName.trim();
+  if (!fileName || fileName.length > 255 || !/\.pdf$/i.test(fileName)
+    || /[\\/\\\\\\u0000-\\u001f\\u007f]/.test(fileName)) {
+    throw new Error("The uploaded document must have a safe .pdf filename (1–255 characters).");
   }
   if (candidate.contentType.toLowerCase() !== "application/pdf") {
     throw new Error("The uploaded document must use the application/pdf media type.");
@@ -54,7 +56,7 @@ export function inspectPdfUpload(candidate: PdfUploadCandidate): InspectedPdfUpl
   }
 
   return {
-    fileName: candidate.fileName.trim(),
+    fileName,
     mediaType: "application/pdf",
     byteLength: bytes.byteLength,
     pdfVersion: header[1],
