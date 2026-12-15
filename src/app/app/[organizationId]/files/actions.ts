@@ -350,20 +350,30 @@ export async function renewSignatureInvitationAction(
   const access = await requireSignatureManager(parsed.data.organizationId);
   if ("error" in access) return { error: access.error };
 
-  const { data: request } = await access.supabase.from("signature_requests")
-    .select("id,expires_at,status")
-    .eq("id", parsed.data.requestId)
-    .eq("organization_id", parsed.data.organizationId)
-    .maybeSingle();
-  const { data: signer } = await access.supabase.from("signature_signers")
-    .select("id,signer_type,display_name,email,status")
-    .eq("id", parsed.data.signerId)
-    .eq("signature_request_id", parsed.data.requestId)
-    .eq("organization_id", parsed.data.organizationId)
-    .maybeSingle();
+  const [{ data: request }, { data: signer }, { data: organization }] = await Promise.all([
+    access.supabase.from("signature_requests")
+      .select("id,document_id,expires_at,status")
+      .eq("id", parsed.data.requestId)
+      .eq("organization_id", parsed.data.organizationId)
+      .maybeSingle(),
+    access.supabase.from("signature_signers")
+      .select("id,signer_type,display_name,email,status")
+      .eq("id", parsed.data.signerId)
+      .eq("signature_request_id", parsed.data.requestId)
+      .eq("organization_id", parsed.data.organizationId)
+      .maybeSingle(),
+    access.supabase.from("organizations").select("name")
+      .eq("id", parsed.data.organizationId).maybeSingle(),
+  ]);
   if (!request || !signer || signer.signer_type !== "external") {
     return { error: "Signataire externe introuvable dans cette organisation." };
   }
+  const { data: document } = await access.supabase.from("documents")
+    .select("title")
+    .eq("id", request.document_id)
+    .eq("organization_id", parsed.data.organizationId)
+    .maybeSingle();
+  if (!document) return { error: "Le document associé à cette demande est introuvable." };
 
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
   if (!configuredOrigin) return { error: "Configurez NEXT_PUBLIC_APP_URL avant de renouveler une invitation." };
@@ -390,9 +400,36 @@ export async function renewSignatureInvitationAction(
   });
   if (error) return { error: "L'invitation n'a pas pu être renouvelée. Vérifiez que la demande est encore active et que le signataire n'a pas déjà signé." };
 
+  const invitationUrl = new URL(`/sign/${token}`, origin).toString();
+  const delivery = await sendSignatureInvitationEmail({
+    to: signer.email,
+    signerName: signer.display_name,
+    organizationName: organization?.name ?? "Votre organisation",
+    documentTitle: document.title,
+    invitationUrl,
+    requestId: parsed.data.requestId,
+    signerId: signer.id,
+    expiresAt: request.expires_at,
+  });
+  let deliveryMessage = "L'ancien lien est invalidé. Copiez le nouveau lien pour le transmettre.";
+  if (delivery.status !== "not_configured") {
+    const { error: trackingError } = await access.supabase.rpc("record_signature_invitation_delivery", {
+      target_request_id: parsed.data.requestId,
+      target_signer_id: signer.id,
+      target_delivery_status: delivery.status,
+      target_provider_message_id: delivery.status === "sent" ? delivery.providerMessageId : null,
+      target_error_code: delivery.status === "failed" ? delivery.errorCode : null,
+    });
+    deliveryMessage = trackingError
+      ? "L'ancien lien est invalidé. L'envoi a été tenté, mais son suivi doit être vérifié."
+      : delivery.status === "sent"
+        ? "Le nouveau lien a été transmis au fournisseur d'e-mail. La remise en boîte de réception n'est pas garantie."
+        : "L'ancien lien est invalidé. L'envoi e-mail a échoué ; copiez le nouveau lien pour le transmettre manuellement.";
+  }
+
   revalidatePath(`/app/${parsed.data.organizationId}/files/${parsed.data.documentId}`);
   return {
-    success: `Nouvelle invitation créée pour ${signer.display_name}. L'ancien lien est invalidé.`,
-    invitationUrl: new URL(`/sign/${token}`, origin).toString(),
+    success: `Invitation renouvelée pour ${signer.display_name}. ${deliveryMessage}`,
+    invitationUrl,
   };
 }
