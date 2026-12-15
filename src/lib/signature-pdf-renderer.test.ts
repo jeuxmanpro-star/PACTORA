@@ -135,4 +135,20 @@ describe("Pactora final signed PDF renderer", () => {
       code: "duplicate_asset",
     });
   });
+  it("refuses assets that are not attached to any placement", async () => {
+    const input = await validInput();
+    input.placements = [];
+    await expect(renderFinalSignedPdf(input)).rejects.toMatchObject({
+      code: "unreferenced_asset",
+    });
+  });
+
+  it("refuses duplicate placement identifiers before drawing", async () => {
+    const input = await validInput();
+    input.placements = [placement, { ...placement, pageNumber: 1 }];
+    await expect(renderFinalSignedPdf(input)).rejects.toMatchObject({
+      code: "readiness_blocked",
+    });
+  });
+
 });
