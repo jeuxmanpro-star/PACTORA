@@ -2457,10 +2457,26 @@ insert into public.personal_document_versions(
   auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
   'identity.pdf','application/pdf',1024,repeat('a',64)
 );
-select 1 / case when count(*) = 1 then 1 else 0 end
+
+-- The registration RPC serializes concurrent writes and allocates the next version number.
+select gen_random_uuid() as personal_version_two_id \\gset
+select set_config('pactora.test.personal_version_two_id', :'personal_version_two_id', false);
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_two_id' || '/identity-v2.pdf'
+);
+select 1 / case when public.register_personal_document_version(
+  :'personal_document_id'::uuid,
+  :'personal_version_two_id'::uuid,
+  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_two_id' || '/identity-v2.pdf',
+  'identity-v2.pdf','application/pdf',2048,repeat('b',64)
+) = 2 then 1 else 0 end;
+
+select 1 / case when count(*) = 2 then 1 else 0 end
 from storage.objects
 where bucket_id = 'pactora-personal-documents'
-  and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
+  and name like auth.uid()::text || '/' || :'personal_document_id' || '/%';
 
 -- The owner can archive and restore without losing the version or event history.
 update public.personal_documents set status='archived',archived_at=now()
