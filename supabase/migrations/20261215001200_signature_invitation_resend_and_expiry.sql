@@ -24,6 +24,7 @@ language plpgsql security definer
 set search_path = pg_catalog, public
 as $$
 declare
+  request_candidate record;
   request_row record;
   signer_row record;
   expired_requests integer := 0;
@@ -33,11 +34,27 @@ begin
     raise exception 'Service role required' using errcode = '42501';
   end if;
 
-  for request_row in
+  -- Match respond_to_signature_invitation lock order: signer rows first, request second.
+  for request_candidate in
     select id,organization_id from public.signature_requests
     where status in ('pending','partially_signed') and expires_at <= now()
-    order by expires_at,id for update
+    order by id
   loop
+    perform 1 from public.signature_signers
+    where signature_request_id = request_candidate.id
+      and organization_id = request_candidate.organization_id
+      and status in ('pending','viewed')
+    order by id for update;
+
+    select id,organization_id into request_row
+    from public.signature_requests
+    where id = request_candidate.id
+      and organization_id = request_candidate.organization_id
+      and status in ('pending','partially_signed')
+      and expires_at <= now()
+    for update;
+    if not found then continue; end if;
+
     update public.signature_requests set status = 'expired'
     where id = request_row.id and organization_id = request_row.organization_id;
     insert into public.signature_events(
