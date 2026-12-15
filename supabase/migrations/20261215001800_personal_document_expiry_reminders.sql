@@ -150,7 +150,14 @@ begin
       item.owner_user_id, item.document_id, item.expires_on,
       checkpoint_name, reminder_title, reminder_body
     )
-    on conflict (owner_user_id, document_id, expires_on, checkpoint) do nothing;
+    on conflict (owner_user_id, document_id, expires_on, checkpoint)
+    do update set
+      superseded_at = null,
+      read_at = case
+        when public.personal_document_reminders.superseded_at is not null then null
+        else public.personal_document_reminders.read_at
+      end
+    where public.personal_document_reminders.superseded_at is not null;
     get diagnostics inserted_count = row_count;
     created_count := created_count + inserted_count;
   end loop;
