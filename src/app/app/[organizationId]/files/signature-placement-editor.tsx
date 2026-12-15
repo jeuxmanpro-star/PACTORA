@@ -109,7 +109,7 @@ export function SignaturePlacementEditor({
         const response = await fetch(sourceUrl, { credentials: "same-origin", cache: "no-store" });
         if (!response.ok) throw new Error("Le PDF source n'est pas accessible.");
         const bytes = new Uint8Array(await response.arrayBuffer());
-        const pdfjs = await import("pdfjs-dist/build/pdf.mjs");
+        const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
         const pdfDocument = await pdfjs.getDocument({ data: bytes }).promise;
         loadedDocument = pdfDocument;
