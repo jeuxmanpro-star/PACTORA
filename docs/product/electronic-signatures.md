@@ -8,7 +8,11 @@ The reusable `SignatureImageStudio` browser component accepts PNG, JPEG and WebP
 
 The algorithm is tolerant of warm/off-white paper and antialiased ink. It is not a general-purpose AI segmentation model: shadows, ruled paper, colored backgrounds, faint ink and textured paper may require manual cleanup or a more advanced segmentation method. The original image is not modified.
 
-## Document composition and PDF export (implemented block)
+## Existing PDF signing (implemented block)
+
+The multi-page PDF studio uses PDF.js to render existing PDF pages and pdf-lib to add a transparent PNG/JPEG signature image to selected pages while retaining the original page tree and existing content. Users can navigate up to 100 pages, place one signature on each selected page, drag it, resize it and rotate it, then export a new PDF copy. The PDF.js worker is copied to the public asset directory during the npm postinstall step so the rendering worker matches the installed package version. The operation is a visual signature overlay; it does not by itself capture signer identity, consent or a qualified electronic signature.
+
+## Image-page composition and PDF export (implemented fallback)
 
 The signature placement studio currently accepts a single-page document image (PNG, JPEG or WebP) and a signature image. It supports drag positioning, scale, rotation and opacity controls. It composites the page and signature into a canvas, then builds a one-page PDF with an embedded JPEG image stream and a valid cross-reference table. PNG export is also available. The PDF is flattened/rasterized: the source page must be an image; existing multi-page PDF import, selectable text preservation, multi-page output and editable PDF form fields are not implemented yet.
 
