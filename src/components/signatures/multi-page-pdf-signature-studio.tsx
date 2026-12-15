@@ -210,6 +210,6 @@ export function MultiPagePdfSignatureStudio() {
     <div className="signature-placement-actions">
       <button type="button" className="primary-button" disabled={!pageCount || !signatureReady || !placements.length || busy} onClick={() => void exportPdf()}>{busy ? "Création du PDF…" : "Exporter le PDF signé"}</button>
     </div>
-    <p className="signature-studio-note">L'export préserve les pages, textes et éléments PDF existants, puis ajoute les images de signature aux pages sélectionnées. Une image de signature reste une signature graphique : le circuit de consentement et le dossier de preuve électronique sont distincts.</p>
+    <p className="signature-studio-note">L&apos;export préserve les pages, textes et éléments PDF existants, puis ajoute les images de signature aux pages sélectionnées. Une image de signature reste une signature graphique : le circuit de consentement et le dossier de preuve électronique sont distincts.</p>
   </section>;
 }
