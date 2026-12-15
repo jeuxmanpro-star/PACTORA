@@ -38,8 +38,13 @@ describe("signature PDF upload preflight", () => {
 
   it("rejects path separators and control characters in filenames", () => {
     expect(() => inspectPdfUpload(candidate({ fileName: "../contrat.pdf" }))).toThrow(/safe .pdf filename/);
-    expect(() => inspectPdfUpload(candidate({ fileName: "contrat\\r\\n.pdf" }))).toThrow(/safe .pdf filename/);
+    expect(() => inspectPdfUpload(candidate({ fileName: "contrat" + String.fromCharCode(13, 10) + ".pdf" }))).toThrow(/safe .pdf filename/);
     expect(() => inspectPdfUpload(candidate({ fileName: `${"a".repeat(252)}.pdf` }))).toThrow(/safe .pdf filename/);
+  });
+
+  it("accepts a case-insensitive PDF media type", () => {
+    expect(inspectPdfUpload(candidate({ contentType: "APPLICATION/PDF" })).mediaType)
+      .toBe("application/pdf");
   });
 
   it("rejects a mismatched declared media type", () => {
