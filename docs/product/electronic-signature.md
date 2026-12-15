@@ -85,3 +85,10 @@ The product roadmap separates:
 3. Public verification of document integrity and signature status without exposing private document contents or unnecessary signer personal data.
 
 Government launch reference: https://gouvernement.gov.bf/actualites/dematerialisation-des-procedures-administratives-un-nouveau-cap-franchi-avec-fasosign/
+
+
+## Proof dossier and public integrity check
+
+For each request, the authenticated organization workspace exposes a proof view with the request state, exact source version, document SHA-256, signer order, declared identities, authentication method, consent version and timestamp, signature-payload digest, signature representation and append-only event timeline. The view is printable from the browser so an authorized user can save it as PDF without changing the source file.
+
+A separate public verification page is deliberately minimal. It reveals only that a request is complete, the document digest, completion timestamp and number of signatures. It does not reveal signer names, e-mail addresses, signature images, the document itself or private event details. Verification succeeds only when every configured signer is marked signed and every stored signature references the exact request digest.

@@ -19,6 +19,25 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
   ]);
   if (error || !document) notFound();
   const canManageSignatures = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
+  type SignatureRequestRow = { id: string; title: string; status: string; created_at: string; expires_at: string; completed_at: string | null };
+  type SignatureSignerRow = { id: string; request_id: string; signer_order: number; signer_name: string; signer_email: string; status: string };
+  let signatureRequests: SignatureRequestRow[] = [];
+  let signatureSigners: SignatureSignerRow[] = [];
+  if (canManageSignatures) {
+    const { data: requests } = await supabase.from("signature_requests")
+      .select("id,title,status,created_at,expires_at,completed_at")
+      .eq("organization_id", organizationId)
+      .eq("document_id", documentId)
+      .order("created_at", { ascending: false });
+    signatureRequests = (requests ?? []) as SignatureRequestRow[];
+    if (signatureRequests.length > 0) {
+      const { data: signers } = await supabase.from("signature_signers")
+        .select("id,request_id,signer_order,signer_name,signer_email,status")
+        .in("request_id", signatureRequests.map((request) => request.id))
+        .order("signer_order", { ascending: true });
+      signatureSigners = (signers ?? []) as SignatureSignerRow[];
+    }
+  }
 
   return <main className="workspace-shell">
     <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}/files`}><span className="wordmark-mark">P</span> PACTORA</Link><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></header>
@@ -27,6 +46,19 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
       {versions && versions.length ? <div className="file-list">{versions.map((version) => <div className="file-card" key={version.id}><span className="file-icon">V{version.version_number}</span><div><h3>{version.original_filename}</h3><p>{version.mime_type} · {(version.byte_size / 1024).toFixed(0)} Ko · {new Date(version.created_at).toLocaleString("fr-FR")}</p></div><Link className="file-open" href={`/app/${organizationId}/files/${documentId}/versions/${version.id}`}>Télécharger ↗</Link></div>)}</div> : <div className="workspace-empty"><p>Aucune version enregistrée.</p></div>}
     </section>
 
+    {canManageSignatures && signatureRequests.length > 0 && <section className="workspace-section">
+      <div className="workspace-section-heading"><div><p className="eyebrow">SUIVI ET PREUVES</p><h2>Demandes de signature</h2></div><span>{signatureRequests.length} demande(s)</span></div>
+      <div className="file-list">{signatureRequests.map((request) => {
+        const requestSigners = signatureSigners.filter((signer) => signer.request_id === request.id);
+        const signedCount = requestSigners.filter((signer) => signer.status === "signed").length;
+        const statusLabel = request.status === "completed" ? "Terminée" : request.status === "open" ? "En attente" : request.status === "expired" ? "Expirée" : "Annulée";
+        return <div className="file-card" key={request.id}>
+          <span className="file-icon">{signedCount}/{requestSigners.length}</span>
+          <div><h3>{request.title}</h3><p>{statusLabel} · {new Date(request.created_at).toLocaleDateString("fr-FR")} · {requestSigners.map((signer) => signer.signer_name + " : " + (signer.status === "signed" ? "signé" : "en attente")).join(" · ")}</p></div>
+          <Link className="file-open" href={"/app/" + organizationId + "/files/" + documentId + "/signatures/" + request.id + "/proof"}>{request.status === "completed" ? "Dossier de preuve ↗" : "Suivre ↗"}</Link>
+        </div>;
+      })}</div>
+    </section>}
     {canManageSignatures && versions && versions.length > 0 && <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">SIGNATURE ÉLECTRONIQUE</p><h2>Faire signer ce document</h2></div></div>
       <p className="team-governance-note">La demande sera liée à une version précise du fichier. Le signataire externe recevra un lien unique à transmettre manuellement.</p>
