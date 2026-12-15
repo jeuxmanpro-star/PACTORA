@@ -204,7 +204,7 @@ export function MultiPagePdfSignatureStudio() {
     </div>}
     <div className="signature-placement-preview">
       <canvas ref={canvasRef} aria-label="Aperçu du PDF avec signature" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp}/>
-      {!pageCount && <span>L'aperçu du PDF apparaîtra ici</span>}
+      {!pageCount && <span>L&apos;aperçu du PDF apparaîtra ici</span>}
     </div>
     <p className="signature-status" role="status" aria-live="polite">{message}</p>
     <div className="signature-placement-actions">
