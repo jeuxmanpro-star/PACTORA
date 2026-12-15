@@ -14,7 +14,7 @@ const schema = z.object({
   requestId: z.string().uuid(),
 });
 
-export async function cancelSignatureRequestAction(formData: FormData): Promise<CancelSignatureRequestState> {
+export async function cancelSignatureRequestAction(_previous: CancelSignatureRequestState, formData: FormData): Promise<CancelSignatureRequestState> {
   const parsed = schema.safeParse({
     organizationId: formData.get("organizationId"),
     requestId: formData.get("requestId"),
