@@ -45,7 +45,7 @@ select public.create_signature_request(
     'display_name','Destinataire renouvelable',
     'email','renewable@example.test',
     'signing_order',1,
-    'invitation_token_hash',encode(public.digest('old-lifecycle-token-ci','sha256'),'hex')
+    'invitation_token_hash',encode(public.digest('old-lifecycle-token-ci-0123456789','sha256'),'hex')
   )),
   now() + interval '7 days'
 ) as renewable_request_id \gset
@@ -57,11 +57,11 @@ where signature_request_id = :'renewable_request_id' \gset
 select public.renew_signature_invitation(
   :'renewable_request_id',
   :'renewable_signer_id',
-  encode(public.digest('new-lifecycle-token-ci','sha256'),'hex'),
+  encode(public.digest('new-lifecycle-token-ci-0123456789','sha256'),'hex'),
   now() + interval '5 days'
 );
 select 1 / case when
-  (select invitation_token_hash = encode(public.digest('new-lifecycle-token-ci','sha256'),'hex')
+  (select invitation_token_hash = encode(public.digest('new-lifecycle-token-ci-0123456789','sha256'),'hex')
    from public.signature_signers where id = :'renewable_signer_id')
   and (select status = 'pending' from public.signature_signers where id = :'renewable_signer_id')
   then 1 else 0 end;
@@ -71,7 +71,7 @@ set role anon;
 do $test$
 begin
   begin
-    perform public.respond_to_signature_invitation('old-lifecycle-token-ci','view',null,false);
+    perform public.respond_to_signature_invitation('old-lifecycle-token-ci-0123456789','view',null,false);
     raise exception 'Old invitation token unexpectedly remained valid after renewal';
   exception when no_data_found then null;
   end;
@@ -80,7 +80,7 @@ $test$;
 
 -- The replacement token works, then manager cancellation revokes it atomically.
 select 1 / case when
-  (public.respond_to_signature_invitation('new-lifecycle-token-ci','view',null,false) ->> 'result') = 'viewed'
+  (public.respond_to_signature_invitation('new-lifecycle-token-ci-0123456789','view',null,false) ->> 'result') = 'viewed'
   then 1 else 0 end;
 
 reset role;
@@ -98,7 +98,7 @@ set role anon;
 do $test$
 begin
   begin
-    perform public.respond_to_signature_invitation('new-lifecycle-token-ci','view',null,false);
+    perform public.respond_to_signature_invitation('new-lifecycle-token-ci-0123456789','view',null,false);
     raise exception 'Invitation token unexpectedly remained valid after request cancellation';
   exception when no_data_found then null;
   end;
