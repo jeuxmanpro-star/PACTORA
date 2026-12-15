@@ -186,6 +186,90 @@ end;
 $test$;
 set role authenticated;
 
+-- Signature requests require a manager, are pinned to the exact immutable version,
+-- store only a token hash, and can be completed once through the bearer-token RPC.
+do $test$
+begin
+  begin
+    perform public.create_signature_request(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.document_id')::uuid,
+      current_setting('pactora.test.version_id')::uuid,
+      'Signer Test', 'signer@example.test', now() + interval '7 days'
+    );
+    raise exception 'A regular member unexpectedly created a signature request';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select request_id as signature_request_id, signing_token as signature_token
+from public.create_signature_request(
+  :'org_a', :'document_id', :'version_id',
+  'Signer Test', 'signer@example.test', now() + interval '7 days'
+) \gset
+select set_config('pactora.test.signature_request_id', :'signature_request_id', false);
+select set_config('pactora.test.signature_token', :'signature_token', false);
+select 1 / case when (
+  select signing_token_hash <> :'signature_token'
+     and char_length(signing_token_hash) = 64
+     and document_version_id = :'version_id'::uuid
+     and status = 'pending'
+  from public.signature_requests
+  where id = :'signature_request_id'
+) then 1 else 0 end;
+
+reset role;
+set role anon;
+select public.complete_signature_request(:'signature_token', repeat('c', 64));
+do $test$
+begin
+  begin
+    perform public.complete_signature_request(
+      current_setting('pactora.test.signature_token', true),
+      repeat('c', 64)
+    );
+    raise exception 'A signature bearer token was reused';
+  exception when no_data_found then null;
+  end;
+end;
+$test$;
+reset role;
+
+do $test$
+begin
+  if not exists (
+    select 1 from public.signature_requests
+    where id = current_setting('pactora.test.signature_request_id')::uuid
+      and status = 'signed' and signature_sha256 = repeat('c', 64) and signed_at is not null
+  ) then
+    raise exception 'Signature request did not reach the signed state';
+  end if;
+  if (select count(*) from public.signature_events
+      where signature_request_id = current_setting('pactora.test.signature_request_id')::uuid
+        and event_type in ('request.created','request.signed')) <> 2 then
+    raise exception 'Signature event history is incomplete';
+  end if;
+  begin
+    update public.signature_events set details = '{}'::jsonb
+    where signature_request_id = current_setting('pactora.test.signature_request_id')::uuid;
+    raise exception 'Signature event history was mutable';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.signature_events
+    where signature_request_id = current_setting('pactora.test.signature_request_id')::uuid;
+    raise exception 'Signature event history was deletable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+set role authenticated;
+
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects
 where bucket_id = 'pactora-private-documents'
@@ -2424,3 +2508,134 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Private reusable signature assets are tenant-scoped and immutable to clients.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select set_config('pactora.test.signature_asset_id', '30000000-0000-4000-8000-000000000001', false);
+insert into public.signature_assets (
+  id, organization_id, created_by, display_name, storage_path, mime_type,
+  byte_size, width, height, checksum_sha256, upload_status
+) values (
+  current_setting('pactora.test.signature_asset_id')::uuid,
+  current_setting('pactora.test.org_a')::uuid,
+  auth.uid(),
+  'Signature test',
+  current_setting('pactora.test.org_a') || '/' ||
+    current_setting('pactora.test.signature_asset_id') || '/signature.png',
+  'image/png', 128, 600, 180, repeat('d', 64), 'pending'
+);
+select 1 / case when exists (
+  select 1 from public.signature_assets
+  where id = current_setting('pactora.test.signature_asset_id')::uuid
+    and upload_status = 'pending'
+    and created_by = auth.uid()
+) then 1 else 0 end;
+do $test$
+begin
+  begin
+    update public.signature_assets
+    set display_name = 'Tampered'
+    where id = current_setting('pactora.test.signature_asset_id')::uuid;
+    raise exception 'A client unexpectedly modified a signature asset';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+select 1 / case when exists (
+  select 1 from public.signature_assets
+  where id = current_setting('pactora.test.signature_asset_id')::uuid
+    and upload_status = 'pending'
+) then 1 else 0 end;
+select 1 / case when exists (
+  select 1 from storage.buckets
+  where id = 'pactora-signature-assets'
+    and public = false
+    and file_size_limit = 5242880
+) then 1 else 0 end;
+
+
+-- Signature request lifecycle: bearer decline, manager cancellation and bounded expiry.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select gen_random_uuid() as lifecycle_document_id, gen_random_uuid() as lifecycle_version_id \gset
+insert into public.documents (
+  id, organization_id, title, document_type, status, created_by
+) values (
+  :'lifecycle_document_id', :'org_a', 'Signature lifecycle test', 'contract', 'active', auth.uid()
+);
+insert into public.document_versions (
+  id, document_id, organization_id, version_number, storage_path,
+  original_filename, mime_type, byte_size, checksum_sha256, created_by
+) values (
+  :'lifecycle_version_id', :'lifecycle_document_id', :'org_a', 1,
+  :'org_a' || '/' || :'lifecycle_document_id' || '/' || :'lifecycle_version_id' || '/lifecycle.pdf',
+  'lifecycle.pdf', 'application/pdf', 1024, repeat('e', 64), auth.uid()
+);
+select request_id as decline_request_id, signing_token as decline_token
+from public.create_signature_request(
+  :'org_a', :'lifecycle_document_id', :'lifecycle_version_id',
+  'Decline Signer', 'decline@example.test', now() + interval '7 days'
+) \gset
+select set_config('pactora.test.decline_request_id', :'decline_request_id', false);
+select set_config('pactora.test.decline_token', :'decline_token', false);
+reset role;
+set role anon;
+select public.decline_signature_request(current_setting('pactora.test.decline_token'), 'Terms not accepted');
+reset role;
+select 1 / case when exists (
+  select 1 from public.signature_requests
+  where id = current_setting('pactora.test.decline_request_id')::uuid
+    and status = 'declined' and declined_at is not null
+) then 1 else 0 end;
+select 1 / case when exists (
+  select 1 from public.signature_events
+  where signature_request_id = current_setting('pactora.test.decline_request_id')::uuid
+    and event_type = 'request.declined'
+    and details ->> 'reason' = 'Terms not accepted'
+) then 1 else 0 end;
+
+set role authenticated;
+select request_id as cancel_request_id
+from public.create_signature_request(
+  :'org_a', :'lifecycle_document_id', :'lifecycle_version_id',
+  'Cancel Signer', 'cancel@example.test', now() + interval '7 days'
+) \gset
+select public.cancel_signature_request(:'cancel_request_id');
+reset role;
+select 1 / case when exists (
+  select 1 from public.signature_requests
+  where id = :'cancel_request_id'::uuid and status = 'cancelled'
+) then 1 else 0 end;
+select 1 / case when exists (
+  select 1 from public.signature_events
+  where signature_request_id = :'cancel_request_id'::uuid
+    and event_type = 'request.cancelled'
+) then 1 else 0 end;
+
+set role authenticated;
+select request_id as expire_request_id
+from public.create_signature_request(
+  :'org_a', :'lifecycle_document_id', :'lifecycle_version_id',
+  'Expire Signer', 'expire@example.test', now() + interval '2 seconds'
+) \gset
+reset role;
+select pg_sleep(2.1);
+set role service_role;
+select 1 / case when public.expire_signature_requests(10) = 1 then 1 else 0 end;
+reset role;
+select 1 / case when exists (
+  select 1 from public.signature_requests
+  where id = :'expire_request_id'::uuid and status = 'expired'
+) then 1 else 0 end;
+select 1 / case when exists (
+  select 1 from public.signature_events
+  where signature_request_id = :'expire_request_id'::uuid
+    and event_type = 'request.expired'
+) then 1 else 0 end;
