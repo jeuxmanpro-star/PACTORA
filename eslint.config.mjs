@@ -11,7 +11,7 @@ const eslintConfig = [
   {
     ignores: [".next/**", "node_modules/**", "coverage/**",
       // Pinned third-party Liquid Glass sources are preserved verbatim upstream.
-      "src/components/liquid-glass/**"],
+      "src/components/liquid-glass/**", "public/pdf.worker.min.mjs"],
   },
 ];
 

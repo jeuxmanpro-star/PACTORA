@@ -60,7 +60,7 @@ export function CreateSignatureRequestForm({
         <label htmlFor="pactora-sign-invitation">Lien privé à transmettre</label>
         <input id="pactora-sign-invitation" readOnly value={state.invitationUrl} onFocus={(event) => event.currentTarget.select()} />
         <button type="button" className="quiet-button" onClick={() => navigator.clipboard.writeText(state.invitationUrl!)}>Copier le lien</button>
-        <p className="team-governance-note">Le lien contient un secret d&apos;accès. Ne le publiez pas et transmettez-le uniquement au destinataire prévu. L&apos;envoi automatique par e-mail n&apos;est pas encore activé.</p>
+        <p className="team-governance-note">Le lien contient un secret d&apos;accès. Ne le transmettez qu&apos;après avoir configuré les champs de signature, et uniquement au destinataire prévu. L&apos;envoi automatique par e-mail n&apos;est pas encore activé.</p>
       </div>}
     </form>
   );

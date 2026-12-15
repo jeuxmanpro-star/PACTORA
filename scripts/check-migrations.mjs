@@ -458,6 +458,49 @@ for (const [contract, label] of [
   }
 }
 
+
+const placementEditor = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-placement-editor.tsx"),
+  "utf8",
+);
+if (
+  !placementEditor.includes('import("pdfjs-dist/build/pdf.mjs")')
+  && !placementEditor.includes('import("pdfjs-dist")')
+) {
+  errors.push("Visual placement editor: missing supported PDF.js browser module import.");
+}
+for (const [contract, label] of [
+  ["GlobalWorkerOptions", "PDF.js worker configuration"],
+  ["getDocument", "PDF.js page renderer"],
+  ["setPointerCapture", "pointer-based placement movement"],
+  ["mode: \"move\" | \"resize\"", "placement move and resize modes"],
+  ["saveSignaturePlacementsAction", "atomic placement save action"],
+  ["readyToSave", "required signer placement gate"],
+]) {
+  if (!placementEditor.includes(contract)) errors.push("Visual placement editor: missing " + label + ".");
+}
+
+const placementAction = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-placement-actions.ts"),
+  "utf8",
+);
+if (!placementAction.includes('rpc("replace_signature_placements"')) {
+  errors.push("Visual placement editor does not persist through the manager-only replacement RPC.");
+}
+
+const pdfPreviewRoute = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "versions", "[versionId]", "preview", "route.ts"),
+  "utf8",
+);
+if (!pdfPreviewRoute.includes("checksum_sha256") || !pdfPreviewRoute.includes("createHash")) {
+  errors.push("Visual placement preview route does not verify the immutable PDF source digest.");
+}
+
+const packageManifest = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
+if (!packageManifest.dependencies?.["pdfjs-dist"] || packageManifest.scripts?.postinstall !== "node scripts/copy-pdf-worker.mjs") {
+  errors.push("PDF.js dependency or deterministic worker installation step is missing.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
