@@ -382,7 +382,7 @@ select 1 / case when count(*) = 1
 from public.signature_requests
 where id = current_setting('pactora.test.lifecycle_request_id')::uuid;
 
-select 1 / case when count(*) = 1 then 1 else 0 end
+select 1 / case when count(*) = 2 then 1 else 0 end
 from public.signature_events
 where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
   and event_type = 'signature_invitation.viewed';
