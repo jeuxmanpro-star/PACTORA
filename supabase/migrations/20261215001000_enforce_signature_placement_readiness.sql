@@ -1,7 +1,7 @@
 -- Enforce document placement readiness before any signer can view or sign.
 -- The server UI is not the security boundary: direct invitation RPC calls are gated too.
 
--- A request is ready only when every signer has an active required signature asset placement.
+-- A request is ready only when every signer has a required signature placement backed by a ready or archived asset.
 create or replace function public.signature_request_has_required_placements(
   target_request_id uuid,
   target_organization_id uuid
