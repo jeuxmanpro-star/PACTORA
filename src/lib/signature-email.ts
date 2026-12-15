@@ -59,6 +59,7 @@ function escapeHtml(value: string): string {
 export async function sendSignatureInvitationEmail(
   payload: SignatureInvitationEmailPayload,
   idempotencyKey: string,
+  emailKind: "invitation" | "reminder" = "invitation",
 ): Promise<{ id: string }> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.PACTORA_EMAIL_FROM;
@@ -73,8 +74,8 @@ export async function sendSignatureInvitationEmail(
     dateStyle: "long", timeStyle: "short", timeZone: "UTC",
   }));
   const link = escapeHtml(payload.invitationUrl);
-  const subject = `Action requise : signature du document « ${payload.documentTitle} »`;
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f5f5f2;padding:32px 12px;font-family:Arial,sans-serif;color:#191919"><main style="max-width:600px;margin:auto;background:#fff;border:1px solid #e7e7e2;border-radius:18px;padding:32px"><p style="font-size:12px;letter-spacing:2px;font-weight:bold;color:#666">PACTORA SIGN · ${organization}</p><h1 style="font-size:24px">Bonjour ${signer},</h1><p>Vous êtes invité(e) à signer le document <strong>${document}</strong>.</p><p>Votre passage correspond à l'étape ${payload.signingOrder} du circuit. Si d'autres personnes vous précèdent, votre accès s'activera automatiquement après leur signature.</p><p style="margin:28px 0"><a href="${link}" style="display:inline-block;background:#171717;color:#fff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:bold">Consulter et signer le document</a></p><p style="font-size:13px;color:#666">Ce lien est personnel. Il expire le ${expires} (UTC). Ne le transférez pas.</p><p style="font-size:12px;color:#888">Si vous n'attendez pas cette demande, vous pouvez ignorer ce message.</p></main></body></html>`;
+  const subject = `${emailKind === "reminder" ? "Rappel : " : "Action requise : "}signature du document « ${payload.documentTitle} »`;
+  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f5f5f2;padding:32px 12px;font-family:Arial,sans-serif;color:#191919"><main style="max-width:600px;margin:auto;background:#fff;border:1px solid #e7e7e2;border-radius:18px;padding:32px"><p style="font-size:12px;letter-spacing:2px;font-weight:bold;color:#666">PACTORA SIGN · ${organization}</p><h1 style="font-size:24px">Bonjour ${signer},</h1><p>${emailKind === "reminder" ? "Petit rappel : votre signature est toujours attendue pour le document" : "Vous êtes invité(e) à signer le document"} <strong>${document}</strong>.</p><p>Votre passage correspond à l'étape ${payload.signingOrder} du circuit. Si d'autres personnes vous précèdent, votre accès s'activera automatiquement après leur signature.</p><p style="margin:28px 0"><a href="${link}" style="display:inline-block;background:#171717;color:#fff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:bold">Consulter et signer le document</a></p><p style="font-size:13px;color:#666">Ce lien est personnel. Il expire le ${expires} (UTC). Ne le transférez pas.</p><p style="font-size:12px;color:#888">Si vous n'attendez pas cette demande, vous pouvez ignorer ce message.</p></main></body></html>`;
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
@@ -83,7 +84,7 @@ export async function sendSignatureInvitationEmail(
       to: [payload.recipientEmail],
       subject,
       html,
-      text: `Bonjour ${payload.signerName}, vous êtes invité(e) à signer « ${payload.documentTitle} » pour ${payload.organizationName}. Votre étape : ${payload.signingOrder}. Lien personnel : ${payload.invitationUrl}. Expiration : ${payload.expiresAt}.`,
+      text: `Bonjour ${payload.signerName}, ${emailKind === "reminder" ? "rappel : votre signature est toujours attendue pour" : "vous êtes invité(e) à signer"} « ${payload.documentTitle} » pour ${payload.organizationName}. Votre étape : ${payload.signingOrder}. Lien personnel : ${payload.invitationUrl}. Expiration : ${payload.expiresAt}.`,
     }),
     cache: "no-store",
   });
