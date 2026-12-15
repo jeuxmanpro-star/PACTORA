@@ -47,13 +47,13 @@ begin
       jsonb_build_object('expired_at',now())
     );
     for signer_row in
-      update public.signature_signers
-      set status = 'expired'
+      select id from public.signature_signers
       where signature_request_id = request_row.id
         and organization_id = request_row.organization_id
         and status in ('pending','viewed')
-      returning id
+      for update
     loop
+      update public.signature_signers set status = 'expired' where id = signer_row.id;
       expired_signers := expired_signers + 1;
       insert into public.signature_events(
         organization_id,signature_request_id,signer_id,event_type,metadata
