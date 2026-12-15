@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSignatureRequestForm } from "./create-request-form";
 import { SignaturePad } from "@/components/signatures/signature-pad";
 import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
+import { SignatureAssetLibrary } from "@/components/signatures/signature-asset-library";
 
 export default async function SignatureWorkspacePage({
   params,
@@ -67,6 +68,7 @@ export default async function SignatureWorkspacePage({
         <section className="workspace-section">
           <SignaturePad />
           <div className="signature-studio-separator"><SignatureImageStudio /></div>
+          <div className="signature-studio-separator"><SignatureAssetLibrary organizationId={organizationId} /></div>
         </section>
 
         <section className="workspace-section">

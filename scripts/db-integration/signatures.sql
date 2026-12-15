@@ -8,6 +8,56 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
+-- Private signature library: pending metadata gates the upload, then the
+-- owner-only finalizer makes it visible to active members of this organization.
+select id as signature_test_org_id
+from public.organizations where slug = 'pactora-test-org' \gset
+select gen_random_uuid() as signature_test_asset_id \gset
+insert into public.signature_assets (
+  id, organization_id, created_by, display_name, storage_path, mime_type,
+  byte_size, width, height, checksum_sha256, upload_status
+) values (
+  :'signature_test_asset_id', :'signature_test_org_id', auth.uid(),
+  'Signature test asset',
+  :'signature_test_org_id' || '/' || :'signature_test_asset_id' || '/signature.png',
+  'image/png', 128, 320, 120,
+  encode(public.digest('signature-library-test-bytes', 'sha256'), 'hex'),
+  'pending'
+);
+
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-signature-assets',
+  :'signature_test_org_id' || '/' || :'signature_test_asset_id' || '/signature.png'
+);
+
+select public.complete_signature_asset_upload(:'signature_test_asset_id');
+
+select 1 / case when count(*) = 1
+  and min(upload_status) = 'ready'
+  and min(ready_at) is not null
+  then 1 else 0 end
+from public.signature_assets where id = :'signature_test_asset_id';
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-signature-assets'
+  and name = :'signature_test_org_id' || '/' || :'signature_test_asset_id' || '/signature.png';
+
+-- An authenticated non-member cannot discover the organization's asset metadata.
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.signature_assets where id = :'signature_test_asset_id';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-signature-assets'
+  and name = :'signature_test_org_id' || '/' || :'signature_test_asset_id' || '/signature.png';
+
+-- Restore the owner identity for the signature-request integration contract.
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
 select gen_random_uuid() as sign_document_id \gset
 select gen_random_uuid() as sign_version_id \gset
 
