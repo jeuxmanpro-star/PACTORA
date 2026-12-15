@@ -22,17 +22,16 @@ export async function GET(
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+  if (!supabaseUrl || !serviceRoleKey) {
     return NextResponse.json({ error: "Le service de consultation sécurisée n'est pas configuré." }, { status: 503 });
   }
 
-  const publicClient = createClient(supabaseUrl, anonKey, {
+  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data: invitation, error: invitationError } = await publicClient.rpc(
-    "open_signature_invitation",
+  const { data: invitation, error: invitationError } = await adminClient.rpc(
+    "get_signature_invitation_document",
     { raw_invitation_token: token },
   );
   if (invitationError || !invitation) {
@@ -52,9 +51,6 @@ export async function GET(
     return NextResponse.json({ error: "Le document associé à cette invitation est invalide." }, { status: 422 });
   }
 
-  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const { data: file, error: downloadError } = await adminClient.storage
     .from("pactora-private-documents")
     .download(storagePath);
