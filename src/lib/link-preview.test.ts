@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata, remainingRequestTime, secondsUntilNextUtcMidnight } from "./link-preview";
 import { safeExternalHttpUrl } from "./safe-external-url";
+import { PACTORA_PREVIEW_VARIANTS } from "./pactora-preview-variants";
 import { resolvePublicMetadataBase } from "./metadata-base";
 
 describe("link preview URL safety", () => {
@@ -179,10 +180,16 @@ describe("canonical PACTORA social preview contract", () => {
     expect(layout).toContain('images: [{ url: PACTORA_SOCIAL_IMAGE, alt: "PACTORA — One platform. Every operation." }]');
   });
 
-  it("uses the same static banner for in-app loading and error fallbacks", () => {
-    expect(imageCss).toContain('background-image: url("/brand/pactora-social-preview.webp")');
-    expect(imageCss).toContain('background: url("/brand/pactora-social-preview.webp") center / cover no-repeat');
-    expect(imageCss.match(/pactora-social-preview\.webp/g) ?? []).toHaveLength(2);
+  it("uses deterministic in-app visuals without changing the canonical social banner", () => {
+    const card = readFileSync(resolve(process.cwd(), "src/components/link-preview-card.tsx"), "utf8");
+    expect(card).toContain("selectPactoraPreviewVariant");
+    expect(card).toContain("src={brandVariant.src}");
+    expect(imageCss).toContain(".link-preview-brand-image { object-fit: cover; }");
+    expect(imageCss).not.toContain("pactora-social-preview.webp");
+    expect(PACTORA_PREVIEW_VARIANTS).toHaveLength(9);
+    for (const asset of PACTORA_PREVIEW_VARIANTS) {
+      expect(existsSync(resolve(process.cwd(), "public", asset.replace(/^\\//, "")))).toBe(true);
+    }
   });
 
   it("verifies the committed WebP bytes and their 1200 by 630 dimensions", () => {
