@@ -98,7 +98,7 @@ const signatureRequestSchema = z.object({
     name: z.string().trim().min(2).max(120),
     email: z.email().max(254),
   })).min(1).max(10),
-  expiresInDays: z.coerce.number().int().min(1).max(30),
+  expiresInDays: z.coerce.number().int().min(1).max(7),
 });
 
 export interface SignatureRequestState {
