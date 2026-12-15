@@ -410,6 +410,7 @@ export async function renewSignatureInvitationAction(
     requestId: parsed.data.requestId,
     signerId: signer.id,
     expiresAt: request.expires_at,
+    deliveryAttemptId: tokenHash.slice(0, 16),
   });
   let deliveryMessage = "L'ancien lien est invalidé. Copiez le nouveau lien pour le transmettre.";
   if (delivery.status !== "not_configured") {
