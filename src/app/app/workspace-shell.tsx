@@ -9,15 +9,16 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications" | "billing";
+  active?: "overview" | "files" | "signatures" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications" | "billing";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
 };
 
-function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" | "billing" }) {
+function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "signatures" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" | "billing" }) {
   if (name === "overview") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5a1 1 0 0 1-1 1h-5.2v-7h-4.6v7H4.5a1 1 0 0 1-1-1V10Z" /></svg>;
   if (name === "files") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5v12H5z" /><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7" /></svg>;
+  if (name === "signatures") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5c2.2-1.8 3.1-7.4 4.8-7.4 1.4 0 .7 7.4 2.2 7.4 1.1 0 2-4.1 3.3-4.1 1.1 0 .8 3.2 2.1 3.2 1 0 1.8-1.2 2.8-2.6" /><path d="M3 21h18" /></svg>;
   if (name === "contacts") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20c.5-3.6 2.7-5.4 6.2-5.4s5.7 1.8 6.2 5.4M16 5.3a3.2 3.2 0 0 1 0 6.2M17.2 14.7c2.3.7 3.6 2.4 4 5.3" /></svg>;
   if (name === "cash") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M7 9h.01M17 15h.01" /></svg>;
   if (name === "expenses") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v15H4zM8 3.5v4M16 3.5v4M4 10h16M8 14h3M8 17h6" /></svg>;
@@ -34,6 +35,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
     ...(organizationId ? [
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
+      { label: "Pactora Sign", href: `${base}/signatures`, key: "signatures", icon: "signatures" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
       ...(canManageFinance ? [
