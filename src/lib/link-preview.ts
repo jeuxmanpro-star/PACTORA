@@ -155,7 +155,8 @@ function requestOnce(
       const location = response.headers.location ?? null;
       const contentType = String(response.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
       if ([301, 302, 303, 307, 308].includes(status)) {
-        response.resume();
+        // Redirect bodies are irrelevant; close the socket instead of draining an untrusted stream.
+        response.destroy();
         if (settled) return;
         settled = true;
         if (totalTimeout) clearTimeout(totalTimeout);
@@ -163,7 +164,8 @@ function requestOnce(
         return;
       }
       if (status !== 200 && status !== 206) {
-        response.resume();
+        // Rejected response bodies are never consumed; terminate them immediately.
+        response.destroy();
         finishError(new LinkPreviewError("Le site distant n'a pas fourni de contenu exploitable."));
         return;
       }
