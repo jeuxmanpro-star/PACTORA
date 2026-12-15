@@ -109,6 +109,60 @@ select gen_random_uuid() as version_id \gset
 insert into public.documents (id, organization_id, title, created_by)
 values (:'document_id', :'org_a', 'Member-created document', auth.uid());
 
+-- Metadata editing follows RLS: creator and managers may edit, not viewers,
+-- other members or outsiders. Roll the fixtures and audit entries back afterward.
+begin;
+with changed as (
+  update public.documents set title = 'Creator edit', description = 'Private note'
+  where id = :'document_id' and organization_id = :'org_a' and status = 'active'
+  returning id
+) select 1 / case when count(*) = 1 then 1 else 0 end from changed;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', true);
+with changed as (
+  update public.documents set title = 'Owner edit' where id = :'document_id' returning id
+) select 1 / case when count(*) = 1 then 1 else 0 end from changed;
+select gen_random_uuid() as owner_document_id \gset
+insert into public.documents (id, organization_id, title, created_by)
+values (:'owner_document_id', :'org_a', 'Owner document', auth.uid());
+select 1 / case when count(*) = 2 then 1 else 0 end from public.audit_logs
+where entity_id = :'document_id' and action = 'document.updated';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', true);
+with changed as (
+  update public.documents set title = 'Forbidden' where id = :'owner_document_id' returning id
+) select 1 / case when count(*) = 0 then 1 else 0 end from changed;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', true);
+with changed as (
+  update public.documents set title = 'Forbidden' where id = :'document_id' returning id
+) select 1 / case when count(*) = 0 then 1 else 0 end from changed;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', true);
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'viewer', 'active');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', true);
+with changed as (
+  update public.documents set title = 'Forbidden' where id = :'document_id' returning id
+) select 1 / case when count(*) = 0 then 1 else 0 end from changed;
+rollback;
+-- The session identity and member role revert to the pre-test member.
+
+
 -- Uploaded objects remain unreadable until a matching immutable version is registered.
 insert into storage.objects (bucket_id, name)
 values ('pactora-private-documents', :'org_a' || '/' || :'document_id' || '/' || :'version_id' || '/document.pdf');

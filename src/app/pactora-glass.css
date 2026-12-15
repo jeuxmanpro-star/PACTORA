@@ -103,3 +103,13 @@ html[data-theme="dark"] .auth-v2-glass { background:rgba(42,45,58,.9); border-co
 @media(forced-colors:active) { .auth-v2-glass,.auth-v2-body,.auth-v2-field input,.auth-v2-submit { border:1px solid CanvasText; }.auth-v2 a:focus-visible,.auth-v2 button:focus-visible,.auth-v2 input:focus-visible { outline-color:Highlight; } }
 html[data-theme="dark"] .auth-v2-submit,
 html[data-theme="dark"] .auth-v2 .invite-auth-link { background:#5941b2; border-color:#9b87ec; }
+
+/* Readable document detail in both workspace themes. */
+.document-detail .document-edit-form textarea { width:100%; min-height:112px; resize:vertical; border:1px solid var(--workspace-line); border-radius:10px; padding:12px; color:var(--workspace-ink); background:var(--workspace-panel); font:inherit; }
+.document-detail .document-edit-form textarea:focus-visible { outline:2px solid var(--workspace-ink); outline-offset:2px; }
+.document-detail .document-optional { color:var(--workspace-muted); font-weight:400; }
+.document-detail .document-readonly { display:grid; gap:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.document-detail .file-card > div { min-width:0; flex:1; overflow-wrap:anywhere; }
+.document-detail .file-checksum code { overflow-wrap:anywhere; }
+@media (max-width:560px) { .document-detail .file-card { flex-wrap:wrap; } .document-detail .file-open { margin-left:auto; } }
+@media (forced-colors:active) { .document-detail .document-edit-form textarea:focus-visible { outline:2px solid Highlight; } }

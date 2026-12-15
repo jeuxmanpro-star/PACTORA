@@ -40,12 +40,12 @@ The first two path segments bind an upload to an existing document and tenant. T
 4. Validate file size, MIME allowlist, filename and a basic file signature check on the server. Malware scanning and full archive/content inspection remain outstanding.
 5. Insert the immutable version row only after the Storage upload succeeds.
 6. Serve downloads through an authenticated route that issues a 60-second signed URL after checking organization membership and the registered version.
-7. On failure after upload, archive the incomplete document so the object remains inaccessible; privileged cleanup/reconciliation is still required. Do not grant client-wide delete access.
+7. On failure after upload, attempt to archive the incomplete document; archival may fail and privileged cleanup/reconciliation is still required. Do not grant client-wide delete access.
 
 ## Authorization rules
 
 - Active organization members can read documents and registered versions in that organization.
-- Active members can create documents and add versions to active documents.
+- Active owners, admins, managers and members can create documents and add versions to active documents; viewers are read-only.
 - The document creator, an organization owner/admin, or an active manager can update document metadata and archive it.
 - Archived documents are not returned by the normal active-document query and their object download policy is disabled.
 - Version rows and storage objects are not mutable/deletable by ordinary client roles.
@@ -64,7 +64,7 @@ Before production:
 - Implement server-side audit events, upload orchestration, signed download handling and cleanup reconciliation.
 - Add malware scanning and operational alerting before accepting untrusted files at scale.
 
-The branch includes a user-facing private upload vault, authenticated signed-download route, commercial document numbering, and PostgreSQL migration/security integration tests. The upload action archives incomplete records on failure, but orphan cleanup, malware scanning, SHA-256 calculation, live Supabase staging validation and production deployment are still required.
+The branch includes a user-facing private upload vault, authenticated signed-download route, commercial document numbering, and PostgreSQL migration/security integration tests. The upload action archives incomplete records on failure, but orphan cleanup, malware scanning, live Supabase staging validation and production deployment are still required.
 
 
 ## Credit notes and cash refunds
@@ -95,3 +95,10 @@ Every new upload is hashed server-side with SHA-256 over the exact bytes read fr
 La route de téléchargement exige une session, un document actif et une version de la même organisation ; les politiques RLS restent la source d'autorité, y compris pour Storage. Elle émet une redirection non mise en cache vers une URL signée de 60 secondes et une politique de référent restrictive. Une URL déjà délivrée est un jeton au porteur : elle peut rester utilisable jusqu'à son expiration même après révocation d'accès ou archivage. Ces en-têtes concernent la réponse PACTORA, pas ceux de l'objet servi par Storage ; la configuration de cache du service de stockage doit être vérifiée séparément en production.
 
 Le téléversement vérifie le rôle actif avant de lire le contenu ; RLS vérifie de nouveau chaque opération. Les opérations document, objet et version ne forment pas une transaction distribuée. En cas d'échec, l'archivage est tenté mais peut lui-même échouer, ou un objet privé orphelin subsister : le message ne prétend pas que le nettoyage a réussi. Une réconciliation administrative et des essais sur une instance Supabase réelle restent nécessaires.
+
+
+### Édition de la fiche
+
+La fiche du coffre organisationnel permet de modifier le titre, le type et une description facultative (2 000 caractères maximum). Un membre actif peut modifier sa propre fiche ; owner, admin et manager peuvent modifier les fiches de leur organisation. Les viewers et les autres membres sont en lecture seule. Le serveur vérifie la session et cible uniquement un document actif de l'organisation demandée ; la politique RLS existante reste l'autorité au moment de l'écriture. Le trigger existant journalise `document.updated`, incluant notamment le titre et le type mais pas la description : le titre peut donc figurer dans le journal consultable par les administrateurs. L'édition ne modifie ni fichier, ni version, ni empreinte.
+
+Les tests unitaires couvrent la validation, les erreurs et les requêtes bornées ; les assertions PostgreSQL couvrent les rôles et l'audit dans une transaction annulée. Les tests locaux sans PostgreSQL ne remplacent pas leur exécution réelle en CI ou sur une instance isolée.
