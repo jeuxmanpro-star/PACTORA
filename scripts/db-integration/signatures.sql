@@ -331,10 +331,15 @@ select set_config('pactora.test.lifecycle_request_id', :'lifecycle_request_id', 
 reset role;
 set role anon;
 
--- Opening an invitation records a view event without exposing document storage paths.
-select public.respond_to_signature_invitation(
-  'second-external-token-for-ci-2026','view',null,false
-);
+-- Public invitation resolution returns signer/document metadata but never a Storage path.
+select 1 / case when
+  invitation->>'document_title' = 'Contrat signé — cycle de vie'
+  and not (invitation ? 'document_storage_path')
+  and not (invitation ? 'document_mime_type')
+  then 1 else 0 end
+from (
+  select public.open_signature_invitation('second-external-token-for-ci-2026') as invitation
+) resolved;
 -- The anonymous role can invoke the narrowly scoped RPC but cannot read the audit table.
 reset role;
 select 1 / case when count(*) = 1 then 1 else 0 end
