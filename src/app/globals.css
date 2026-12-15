@@ -1419,3 +1419,14 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 @keyframes workspace-loading-travel { 0% { transform:translateX(-110%); } 100% { transform:translateX(300%); } }
 @media (prefers-reduced-motion:reduce) { .workspace-loading-progress span { width:100%; transform:none; } }
 @media(max-width:520px) { .workspace-loading { padding:14px; } .workspace-loading-panel { border-radius:14px; } }
+
+
+/* Independent personal vault */
+.personal-vault-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}
+.personal-vault-metric{display:grid;gap:7px;padding:17px;border:1px solid var(--workspace-line);border-radius:12px;background:var(--workspace-panel)}
+.personal-vault-metric span{color:var(--workspace-muted);font-size:10px}
+.personal-vault-metric strong{color:var(--workspace-ink);font:650 27px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.personal-vault-metric small{color:var(--workspace-muted);font-size:9px}
+.personal-vault-entry>p{color:var(--workspace-muted);font-size:12px;line-height:1.7}
+@media(max-width:680px){.personal-vault-metrics{grid-template-columns:1fr;gap:8px}.personal-vault-metric{grid-template-columns:1fr auto;align-items:center}.personal-vault-metric small{grid-column:1/-1}}
+html[data-theme="dark"] .personal-vault-metric{border-color:var(--workspace-line);background:var(--workspace-panel)}
