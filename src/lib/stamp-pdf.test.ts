@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { PDFDocument } from "pdf-lib";
+import { degrees, PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { applyStampToPdf, StampPdfError } from "./stamp-pdf";
 
@@ -54,4 +54,26 @@ describe("Pactora PDF stamp rendering", () => {
       pageNumber: 2, x: 0.7, y: 0.75, width: 0.2, height: 0.15,
     })).rejects.toMatchObject({ code: "page_not_found" });
   });
+
+  it("maps normalized coordinates on a page rotated by 90 degrees", async () => {
+    const sourceDoc = await PDFDocument.create();
+    const rotatedPage = sourceDoc.addPage([600, 800]);
+    rotatedPage.setRotation(degrees(90));
+    const source = await sourceDoc.save();
+    const result = await applyStampToPdf({
+      sourcePdf: source, expectedSourceSha256: digest(source), stampPng: png,
+      pageNumber: 1, x: 0.7, y: 0.72, width: 0.18, height: 0.12,
+    });
+    const rendered = await PDFDocument.load(result.pdfBytes);
+    expect(rendered.getPage(0).getRotation().angle).toBe(90);
+  });
+
+  it("rejects non-PNG stamp bytes", async () => {
+    const source = await sourcePdf();
+    await expect(applyStampToPdf({
+      sourcePdf: source, expectedSourceSha256: digest(source), stampPng: new Uint8Array([1, 2, 3]),
+      pageNumber: 1, x: 0.7, y: 0.75, width: 0.2, height: 0.15,
+    })).rejects.toMatchObject({ code: "invalid_stamp" });
+  });
+
 });
