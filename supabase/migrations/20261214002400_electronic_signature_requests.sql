@@ -126,14 +126,14 @@ begin
     raise exception 'An active document version in this organization is required' using errcode = '23503';
   end if;
 
-  raw_token := encode(extensions.gen_random_bytes(32), 'hex');
+  raw_token := encode(gen_random_bytes(32), 'hex');
   insert into public.signature_requests (
     organization_id, document_id, document_version_id, created_by,
     signer_name, signer_email, signing_token_hash, expires_at
   ) values (
     target_organization_id, target_document_id, target_document_version_id, auth.uid(),
     btrim(target_signer_name), lower(btrim(target_signer_email)),
-    encode(extensions.digest(raw_token, 'sha256'), 'hex'), target_expires_at
+    encode(digest(raw_token, 'sha256'), 'hex'), target_expires_at
   ) returning id into new_request_id;
 
   insert into public.signature_events(signature_request_id, organization_id, event_type, actor_user_id, details)
@@ -169,7 +169,7 @@ begin
   set status = 'signed',
       signed_at = now(),
       signature_sha256 = target_signature_sha256
-  where signing_token_hash = encode(extensions.digest(target_signing_token, 'sha256'), 'hex')
+  where signing_token_hash = encode(digest(target_signing_token, 'sha256'), 'hex')
     and status = 'pending'
     and expires_at > now()
   returning * into matched_request;
