@@ -335,11 +335,6 @@ set role anon;
 select public.respond_to_signature_invitation(
   'second-external-token-for-ci-2026','view',null,false
 );
-select 1 / case when count(*) = 1 then 1 else 0 end
-from public.signature_events
-where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
-  and event_type = 'signature_invitation.viewed';
-
 -- A later signer cannot sign before earlier signers.
 do $test$
 begin
@@ -386,6 +381,11 @@ select 1 / case when count(*) = 1
   then 1 else 0 end
 from public.signature_requests
 where id = current_setting('pactora.test.lifecycle_request_id')::uuid;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.signature_events
+where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
+  and event_type = 'signature_invitation.viewed';
 
 select 1 / case when count(*) = 2
   and count(*) filter (where status = 'signed' and consented_at is not null
