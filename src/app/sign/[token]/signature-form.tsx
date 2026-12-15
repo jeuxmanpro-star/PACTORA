@@ -16,7 +16,7 @@ export function PublicSignatureForm({ token, signerName }: { token: string; sign
       <label><input type="radio" name="intent" value="sign" defaultChecked /> Je souhaite signer le document</label>
       <label><input type="radio" name="intent" value="decline" /> Je refuse de signer le document</label>
     </fieldset>
-    <label className="public-sign-consent"><input type="checkbox" name="consent" /> Je confirme avoir lu le document et, si je choisis de signer, je consens à utiliser cette signature électronique par saisie de mon nom. Je reconnais que ma décision sera horodatée et associée à l'empreinte du document.</label>
+    <label className="public-sign-consent"><input type="checkbox" name="consent" /> Je confirme avoir lu le document et, si je choisis de signer, je consens à utiliser cette signature électronique par saisie de mon nom. Je reconnais que ma décision sera horodatée et associée à l&apos;empreinte du document.</label>
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Confirmer ma décision"}</button>
     <p className="auth-copy">Votre décision ne pourra pas être annulée depuis ce lien après son enregistrement.</p>
