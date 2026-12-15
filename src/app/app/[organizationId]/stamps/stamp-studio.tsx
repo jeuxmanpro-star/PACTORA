@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import styles from "./stamp-studio.module.css";
-import { saveStampAssetAction } from "./actions";
+import { archiveStampAssetAction, saveStampAssetAction } from "./actions";
 
 type Shape = "circle" | "rectangle";
 type StampColor = "navy" | "black" | "green" | "red";
@@ -19,7 +20,9 @@ function safeFileName(value: string) {
 }
 
 export function StampStudio({ organizationId, organizationName, savedStamps }: { organizationId: string; organizationName: string; savedStamps: Array<{ id: string; name: string; url: string; createdAt: string }> }) {
+  const router = useRouter();
   const svgRef = useRef<SVGSVGElement>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
   const [shape, setShape] = useState<Shape>("circle");
   const [organization, setOrganization] = useState(organizationName.slice(0, 48));
   const [topLine, setTopLine] = useState("DOCUMENT OFFICIEL");
@@ -148,6 +151,23 @@ export function StampStudio({ organizationId, organizationName, savedStamps }: {
     }
   }
 
+  async function archiveStamp(stampId: string) {
+    if (archivingId || !window.confirm("Archiver ce cachet ? Il sera retiré de la bibliothèque active, sans supprimer le fichier historique.")) return;
+    setArchivingId(stampId);
+    const formData = new FormData();
+    formData.set("organizationId", organizationId);
+    formData.set("stampId", stampId);
+    try {
+      const result = await archiveStampAssetAction(formData);
+      setMessage(result.success ?? result.error ?? "Archivage terminé.");
+      if (result.success) router.refresh();
+    } catch {
+      setMessage("L’archivage a échoué. Réessayez.");
+    } finally {
+      setArchivingId(null);
+    }
+  }
+
   const circle = shape === "circle";
   return (
     <div className={styles.studio}>
@@ -233,7 +253,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps }: {
       </section>
       <section className={styles.library} aria-label="Bibliothèque privée de cachets">
         <div className={styles.previewHeader}><div><span className={styles.kicker}>ESPACE ORGANISATION</span><h2>Ma bibliothèque</h2></div><span className={styles.step}>{savedStamps.length} / 50</span></div>
-        {savedStamps.length ? <div className={styles.libraryGrid}>{savedStamps.map((stamp) => <article className={styles.libraryItem} key={stamp.id}><img src={stamp.url} alt={stamp.name} /><div><strong>{stamp.name}</strong><small>Fichier privé de l’organisation</small></div></article>)}</div> : <p className={styles.emptyLibrary}>Aucun cachet enregistré. Créez un cachet puis enregistrez-le ici.</p>}
+        {savedStamps.length ? <div className={styles.libraryGrid}>{savedStamps.map((stamp) => <article className={styles.libraryItem} key={stamp.id}><img src={stamp.url} alt={stamp.name} /><div><strong>{stamp.name}</strong><small>Fichier privé de l’organisation</small><button type="button" className={styles.archiveButton} disabled={archivingId !== null} onClick={() => archiveStamp(stamp.id)}>{archivingId === stamp.id ? "Archivage…" : "Archiver"}</button></div></article>)}</div> : <p className={styles.emptyLibrary}>Aucun cachet enregistré. Créez un cachet puis enregistrez-le ici.</p>}
       </section>
     </div>
   );
