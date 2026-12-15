@@ -213,6 +213,7 @@ from public.create_signature_request(
   'Signer Test', 'signer@example.test', now() + interval '7 days'
 ) \gset
 select set_config('pactora.test.signature_request_id', :'signature_request_id', false);
+select set_config('pactora.test.signature_token', :'signature_token', false);
 select 1 / case when (
   select signing_token_hash <> :'signature_token'
      and char_length(signing_token_hash) = 64
