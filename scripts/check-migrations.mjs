@@ -364,6 +364,34 @@ if (!signLifecycleFile) {
     if (!source.includes(contract)) errors.push(signLifecycleFile + ": missing external signing lifecycle contract: " + label + ".");
   }
 }
+const signRequestLifecycleFile = files.find((file) => file.startsWith("20261215000500_pactora_sign_request_lifecycle"));
+if (!signRequestLifecycleFile) {
+  errors.push("Missing Pactora Sign request cancellation and invitation renewal migration (20261215000500).");
+} else {
+  const source = readFileSync(join(directory, signRequestLifecycleFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.cancel_signature_request", "manager-only request cancellation RPC"],
+    ["create or replace function public.renew_signature_invitation", "manager-only invitation renewal RPC"],
+    ["public.digest(gen_random_uuid()::text, 'sha256')", "token invalidation without storing a raw bearer token"],
+    ["invitation_token_hash = replacement_token_hash", "atomic invitation token digest rotation"],
+    ["signature_request.cancelled", "append-only cancellation event"],
+    ["signature_invitation.renewed", "append-only renewal event"],
+    ["revoke all on function public.cancel_signature_request", "restricted cancellation RPC execution"],
+    ["revoke all on function public.renew_signature_invitation", "restricted renewal RPC execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signRequestLifecycleFile + ": missing request lifecycle contract: " + label + ".");
+  }
+}
+const signatureLifecycleTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "signature-lifecycle.sql"), "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["old invitation token unexpectedly remained valid after renewal", "old token invalidation after renewal"],
+  ["new-lifecycle-token-ci", "replacement token redemption"],
+  ["invitation token unexpectedly remained valid after request cancellation", "token invalidation after cancellation"],
+  ["status = 'cancelled'", "cancelled request state assertion"],
+  ["status = 'revoked'", "revoked signer state assertion"],
+]) {
+  if (!signatureLifecycleTest.includes(contract)) errors.push("Signature lifecycle integration suite: missing " + label + ".");
+}
 const signatureTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "signatures.sql"), "utf8").toLowerCase();
 for (const [contract, label] of [
   ["out-of-order signature unexpectedly succeeded", "sequential signing order rejection test"],
