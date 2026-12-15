@@ -230,7 +230,10 @@ begin
 
   if finalization_row.status = 'ready'
      and finalization_row.final_pdf_sha256 = target_final_pdf_sha256
-     and finalization_row.evidence_sha256 = target_evidence_sha256 then
+     and finalization_row.evidence_sha256 = target_evidence_sha256
+     and finalization_row.byte_size = target_byte_size
+     and finalization_row.page_count = target_page_count
+     and finalization_row.placed_graphic_count = target_placed_graphic_count then
     return;
   end if;
 
