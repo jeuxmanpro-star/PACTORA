@@ -20,7 +20,7 @@ Invitation delivery uses a server-side Resend adapter and an encrypted queue:
 - The sender checks request state, signer state and expiry before claiming work. Expired, revoked or already-actioned invitations are cancelled instead of being sent.
 - Up to two reminder emails are queued at 48-hour intervals only for the active signer, while the request and invitation remain valid. A signer who has already signed, declined or is waiting for an earlier signer is not reminded.
 - The scheduled lifecycle marks overdue requests and their still-pending signers as expired. A manager can resend a previously accepted/delayed invitation or retry a permanently failed delivery, but only while the request and signer invitation remain actionable.
-- Configure `RESEND_API_KEY`, `PACTORA_EMAIL_FROM`, `PACTORA_EMAIL_ENCRYPTION_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` as server-only secrets. The encryption key is 32 random bytes encoded as 64 hexadecimal characters. Never commit real values or expose them through `NEXT_PUBLIC_*`.
+- Configure `RESEND_API_KEY`, `PACTORA_EMAIL_FROM`, `PACTORA_EMAIL_ENCRYPTION_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` as server-only secrets. Until all delivery secrets are present, request creation safely falls back to one-time manual links rather than silently queueing mail. The encryption key is 32 random bytes encoded as 64 hexadecimal characters. Never commit real values or expose them through `NEXT_PUBLIC_*`.
 
 A signed Resend webhook verifies the Svix signature and timestamp, deduplicates provider event IDs and records delivered, delayed, bounced and complained states in the signer dossier. Bounce and complaint events are terminal delivery states; they do not silently trigger another send. Provider-domain verification and an operator-facing webhook health view remain follow-up work. Invitation validity is capped at seven days by the current external invitation lifecycle. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
 
@@ -55,7 +55,7 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name action 
 
 - Complete automated security validation for invitation expiry, replay, cross-tenant isolation, early access by later signers and document-byte mismatch.
 - Configure the server-only Supabase environment and run the real private-document invitation flow end to end.
-- Add invitation reminder emails, signed webhook processing for delivered/bounced/complained events, and provider-domain verification.
+- Complete provider-domain verification and add an operator-facing webhook health view.
 - Add automated browser tests for PDF.js rendering, touch dragging, resizing, rotated pages and invitation-lock behavior.
 - Harden asset upload reconciliation and retention cleanup for abandoned objects.
 - Add public verification and an appropriate stronger identity-assurance path where required.
