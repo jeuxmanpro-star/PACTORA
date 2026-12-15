@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSignatureRequestForm } from "./create-request-form";
 import { SignaturePad } from "@/components/signatures/signature-pad";
 import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
+import { SignatureAssetUploadForm } from "./asset-upload-form";
+import { archiveSignatureAssetAction } from "./asset-actions";
 
 export default async function SignatureWorkspacePage({
   params,
@@ -29,10 +31,16 @@ export default async function SignatureWorkspacePage({
 
   if (!organization || membership?.status !== "active") redirect("/app");
   const canManage = ["owner", "admin", "manager"].includes(membership.role);
-  const [{ data: versions }, { data: requests, error: requestsError }] = await Promise.all([
+  const [{ data: versions }, { data: requests, error: requestsError }, { data: assets, error: assetsError }] = await Promise.all([
     supabase.from("document_versions").select("id,document_id,version_number").eq("organization_id", organizationId).order("version_number", { ascending: false }),
     supabase.from("signature_requests").select("id,document_id,status,created_at,expires_at,signature_signers(display_name,email,status,signing_order)").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(30),
+    supabase.from("signature_assets").select("id,asset_type,label,storage_path,byte_size,image_width,image_height,created_at").eq("organization_id", organizationId).eq("status", "ready").order("created_at", { ascending: false }),
   ]);
+
+  const assetCards = await Promise.all((assets ?? []).map(async (asset) => {
+    const { data } = await supabase.storage.from("pactora-signature-assets").createSignedUrl(asset.storage_path, 60);
+    return { ...asset, signedUrl: data?.signedUrl ?? null };
+  }));
 
   return (
     <WorkspaceShell
@@ -63,6 +71,33 @@ export default async function SignatureWorkspacePage({
         ) : (
           <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d&apos;en créer.</p></section>
         )}
+
+        <section className="workspace-section signature-asset-library">
+          <div className="workspace-section-heading"><div><p className="eyebrow">BIBLIOTHÈQUE PRIVÉE</p><h2>Signatures et tampons enregistrés</h2></div><span>{assetCards.length} actif(s)</span></div>
+          {canManage ? <div className="workspace-create"><SignatureAssetUploadForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle permet de consulter les actifs, mais pas d’en ajouter ou d’en archiver.</p>}
+          {assetsError ? <p className="auth-error">Impossible de charger la bibliothèque. Vérifiez la migration de stockage des actifs Pactora Sign.</p> : assetCards.length ? (
+            <div className="signature-asset-grid">
+              {assetCards.map((asset) => (
+                <article className="signature-asset-card" key={asset.id}>
+                  <div className="signature-asset-preview">
+                    {asset.signedUrl ? <img src={asset.signedUrl} alt={asset.label} /> : <span>Aperçu temporairement indisponible</span>}
+                  </div>
+                  <div className="signature-asset-copy">
+                    <strong>{asset.label}</strong>
+                    <span>{asset.asset_type === "stamp" ? "Tampon / cachet" : "Signature"} · {asset.image_width} × {asset.image_height} px</span>
+                    <small>{(asset.byte_size / 1024).toFixed(0)} Ko · {new Date(asset.created_at).toLocaleDateString("fr-FR")}</small>
+                  </div>
+                  {canManage && <form action={archiveSignatureAssetAction}>
+                    <input type="hidden" name="organizationId" value={organizationId} />
+                    <input type="hidden" name="assetId" value={asset.id} />
+                    <button className="quiet-button" type="submit">Archiver</button>
+                  </form>}
+                </article>
+              ))}
+            </div>
+          ) : <div className="workspace-empty"><h3>Votre bibliothèque est vide.</h3><p>Ajoutez une signature ou un tampon PNG pour le réutiliser dans les prochains documents.</p></div>}
+          <p className="team-governance-note">Les actifs archivés restent conservés dans le stockage privé et dans l’historique d’audit. Ils ne sont plus proposés dans la bibliothèque active.</p>
+        </section>
 
         <section className="workspace-section">
           <SignaturePad />
