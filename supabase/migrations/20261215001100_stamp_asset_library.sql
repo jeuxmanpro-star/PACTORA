@@ -85,7 +85,7 @@ on storage.objects for insert to authenticated
 with check (
   bucket_id = 'pactora-private-stamps'
   and array_length(storage.foldername(name), 1) = 2
-  and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)
+  and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\.(png|jpg|webp)$'
   and exists (
     select 1 from public.organization_memberships m
     where m.organization_id::text = (storage.foldername(name))[1]
