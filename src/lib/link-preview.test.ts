@@ -74,11 +74,53 @@ describe("Open Graph metadata parsing", () => {
     expect(result.imageUrl).toBeNull();
   });
 
+  it("uses Twitter fallbacks, keeps the first metadata value and ignores body metadata", () => {
+    const html = `<html><head>
+      <meta name="twitter:title" content="Twitter title">
+      <meta property="og:title" content="Later duplicate">
+      <meta name="twitter:description" content="Twitter description">
+      <meta name="twitter:image" content="../social/card.png">
+    </head><body><meta property="og:title" content="Body title"></body></html>`;
+    expect(parseOpenGraphMetadata(html, "https://example.com/articles/current")).toEqual({
+      title: "Twitter title",
+      description: "Twitter description",
+      siteName: "",
+      imageUrl: "https://example.com/social/card.png",
+    });
+  });
+
   it("bounds extracted metadata and strips encoded control characters", () => {
     const html = `<head><meta property="og:title" content="${"x".repeat(300)}"><meta property="og:description" content="Safe&#x1f; text"></head>`;
     const result = parseOpenGraphMetadata(html, "https://example.com/");
     expect(result.title).toHaveLength(180);
     expect(result.description).toBe("Safe text");
+  });
+});
+
+describe("additional network boundary cases", () => {
+  it.each([
+    "192.0.0.1", "192.0.2.10", "192.88.99.1", "198.18.0.1",
+    "198.51.100.10", "203.0.113.10", "240.0.0.1",
+  ])("blocks reserved IPv4 range %s", address => {
+    expect(isPublicIpAddress(address, 4)).toBe(false);
+  });
+
+  it.each(["2001:10::1", "2001:db8:1::1", "2002:c000:0201::1", "3fff::1", "2620:4f:8000::1"])(
+    "blocks special-purpose IPv6 range %s", address => {
+      expect(isPublicIpAddress(address, 6)).toBe(false);
+    },
+  );
+
+  it("preserves query parameters while removing fragments from cache identity", () => {
+    expect(normalizePreviewUrl("https://Example.com/catalog?ref=share#details").toString())
+      .toBe("https://example.com/catalog?ref=share");
+  });
+
+  it("rejects oversized and malformed preview URL inputs", () => {
+    expect(() => normalizePreviewUrl("https://example.com/" + "a".repeat(2048))).toThrow();
+    expect(() => normalizePreviewUrl("")).toThrow();
+    expect(() => normalizePreviewUrl("https://example.com:8080/")).toThrow();
+    expect(() => normalizePreviewUrl("http://example.com:443/")).toThrow();
   });
 });
 
