@@ -70,7 +70,7 @@ export default async function SignaturePlacementPage({
 
   const assetCards = await Promise.all((assets ?? []).map(async (asset) => {
     const { data } = await supabase.storage.from("pactora-signature-assets")
-      .createSignedUrl(asset.storage_path, 300);
+      .createSignedUrl(asset.storage_path, 3600);
     return { ...asset, signedUrl: data?.signedUrl ?? null };
   }));
 
@@ -87,7 +87,9 @@ export default async function SignaturePlacementPage({
     rotationDegrees: placement.rotation_degrees,
     required: placement.required,
   }));
-  const canEdit = request.status === "pending" && (signers ?? []).every((signer) => signer.status === "pending");
+  const canEdit = request.status === "pending"
+    && new Date(request.expires_at).getTime() > Date.now()
+    && (signers ?? []).every((signer) => signer.status === "pending");
 
   return (
     <main className="workspace-shell">
