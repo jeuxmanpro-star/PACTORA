@@ -345,7 +345,7 @@ export async function renderFinalSignedPdf(
     modificationDate: generatedAt,
   });
 
-  const pdfBytes = await pdf.save({ useObjectStreams: true });
+  const pdfBytes = await pdf.save({ useObjectStreams: false });
   return {
     pdfBytes,
     sourceSha256,
