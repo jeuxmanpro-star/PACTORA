@@ -334,15 +334,17 @@ set role anon;
 -- Public invitation resolution returns signer/document metadata but never a Storage path.
 select 1 / case when
   invitation->>'document_title' = 'Contrat à signer — intégration'
+  and invitation->>'can_sign_now' = 'false'
+  and (invitation->>'waiting_for_signers_count')::integer = 1
   and not (invitation ? 'document_storage_path')
   and not (invitation ? 'document_mime_type')
   then 1 else 0 end
 from (
   select public.open_signature_invitation('second-external-token-for-ci-2026') as invitation
 ) resolved;
--- The anonymous role can invoke the narrowly scoped RPC but cannot read the audit table.
+-- A later signer is not marked as having viewed the actionable document before prior signers complete.
 reset role;
-select 1 / case when count(*) = 1 then 1 else 0 end
+select 1 / case when count(*) = 0 then 1 else 0 end
 from public.signature_events
 where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
   and event_type = 'signature_invitation.viewed';
