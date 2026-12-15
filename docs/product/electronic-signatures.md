@@ -8,7 +8,7 @@ A manager creates a signature request against one active document and one exact 
 - Each signer has a distinct email address, display name and individual bearer invitation token.
 - Signing order is explicit and sequential. A signer cannot preview, mark the invitation as viewed or complete the signature while any earlier signer remains unsigned. The database also rejects a direct signing RPC call until that signer has opened the eligible invitation.
 - The database stores only the SHA-256 digest of each invitation token, never the bearer token.
-- The public resolver exposes the document title, signer metadata and version digest, but not private Storage coordinates.
+- The invitation resolver exposes the document title, signer metadata and version digest, but not private Storage coordinates.
 - A server-only route obtains the private object through the service role and verifies its downloaded bytes against the recorded SHA-256 digest before streaming it. Only after that verification does the server record the invitation as viewed; a direct signing RPC cannot skip this step.
 - Explicit consent and sign/decline actions use the restricted database RPC. A declined signer closes the request; all signers must sign for the request to complete.
 
