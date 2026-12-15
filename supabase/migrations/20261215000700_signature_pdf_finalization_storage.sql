@@ -159,8 +159,18 @@ begin
     and f.status = 'upload_pending'
   order by f.attempt_number desc limit 1 for update;
   if found then
-    return query select pending_row.id, pending_row.storage_path, pending_row.attempt_number;
-    return;
+    if pending_row.created_at > now() - interval '15 minutes' then
+      raise exception 'A PDF finalization attempt is already in progress' using errcode = '55000';
+    end if;
+    update public.signature_pdf_finalizations
+    set status = 'failed', failure_code = 'reservation_expired'
+    where id = pending_row.id;
+    insert into public.audit_logs(organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+    values (
+      request_row.organization_id, actor_id, 'signature_pdf.finalization_failed',
+      'signature_pdf_finalization', pending_row.id,
+      jsonb_build_object('signature_request_id', request_row.id, 'failure_code', 'reservation_expired')
+    );
   end if;
 
   select coalesce(max(f.attempt_number), 0) + 1 into next_attempt
