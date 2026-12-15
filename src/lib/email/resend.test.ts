@@ -61,6 +61,17 @@ describe("Resend signature invitation delivery", () => {
     expect(requestBody.html).toContain("https://pactora.example/sign/secure-token");
   });
 
+  it("uses a new idempotency key for each rotated invitation token", async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ id: "email_renewed" }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendSignatureInvitationEmail({ ...input, deliveryAttemptId: "a1b2c3d4e5f60718" });
+    const requestInit = fetchMock.mock.calls[0]?.[1];
+    expect(requestInit?.headers).toEqual(expect.objectContaining({
+      "Idempotency-Key": "pactora-signature-10000000-0000-4000-8000-000000000001-20000000-0000-4000-8000-000000000002-a1b2c3d4e5f60718",
+    }));
+  });
+
   it("records a stable provider error code for HTTP failures", async () => {
     const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ message: "rate limited" }), { status: 429 }));
     vi.stubGlobal("fetch", fetchMock);
