@@ -55,7 +55,7 @@ export async function GET(request: Request) {
     }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
-  const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", { target_limit: 30, target_action: "metadata" });
+  const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", { target_action: "metadata" });
   if (quotaError) {
     console.error("Link preview quota check failed:", quotaError.code);
     return NextResponse.json({ error: "Limite de prévisualisation indisponible." }, { status: 503 });
