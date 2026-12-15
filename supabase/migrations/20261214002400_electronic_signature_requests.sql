@@ -27,7 +27,7 @@ create table public.signature_requests (
   constraint signature_requests_signer_name check (char_length(btrim(signer_name)) between 2 and 160),
   constraint signature_requests_signer_email check (
     char_length(signer_email) between 5 and 254 and signer_email = lower(btrim(signer_email))
-    and signer_email ~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+    and signer_email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
   ),
   constraint signature_requests_token_hash check (signing_token_hash ~ '^[a-f0-9]{64}$'),
   constraint signature_requests_status check (status in ('pending','signed','declined','cancelled','expired')),
