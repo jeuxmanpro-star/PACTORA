@@ -3,6 +3,7 @@
 import { useRef, useState, type PointerEvent } from "react";
 import { degrees, PDFDocument } from "pdf-lib";
 import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { toPdfImagePlacement } from "@/lib/signature-pdf-placement";
 
 GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
 
@@ -153,13 +154,12 @@ export function MultiPagePdfSignatureStudio() {
       for (const placement of placementsRef.current) {
         const page = pdfDocument.getPage(placement.pageNumber - 1);
         const size = page.getSize();
-        const width = placement.width * size.width;
-        const height = width * bitmap.height / bitmap.width;
-        page.drawImage(embedded, {
-          x: placement.x * size.width - width / 2,
-          y: size.height - placement.y * size.height - height / 2,
-          width, height, rotate: degrees(placement.rotation),
+        const mapped = toPdfImagePlacement({
+          centerX: placement.x, centerY: placement.y, widthRatio: placement.width,
+          imageWidth: bitmap.width, imageHeight: bitmap.height,
+          pageWidth: size.width, pageHeight: size.height,
         });
+        page.drawImage(embedded, { ...mapped, rotate: degrees(placement.rotation) });
       }
       const output = await pdfDocument.save({ useObjectStreams: false });
       const buffer = output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer;
