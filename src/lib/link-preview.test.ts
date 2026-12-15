@@ -185,10 +185,16 @@ describe("canonical PACTORA social preview contract", () => {
     expect(imageCss.match(/pactora-social-preview\.webp/g) ?? []).toHaveLength(3);
   });
 
-  it("keeps the public image contract at 1200 by 630", () => {
+  it("verifies the committed WebP bytes and their 1200 by 630 dimensions", () => {
     expect(layout).toContain("width: 1200");
     expect(layout).toContain("height: 630");
     expect(existsSync(publicImage)).toBe(true);
+    const image = readFileSync(publicImage);
+    expect(image.toString("ascii", 0, 4)).toBe("RIFF");
+    expect(image.toString("ascii", 8, 12)).toBe("WEBP");
+    expect(image.toString("ascii", 12, 16)).toBe("VP8X");
+    expect(image.readUIntLE(24, 3) + 1).toBe(1200);
+    expect(image.readUIntLE(27, 3) + 1).toBe(630);
   });
 });
 
