@@ -27,6 +27,8 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
   const [color, setColor] = useState<StampColor>("navy");
   const [logo, setLogo] = useState<string | null>(null);
   const [logoName, setLogoName] = useState("");
+  const [importedStamp, setImportedStamp] = useState<string | null>(null);
+  const [importedStampName, setImportedStampName] = useState("");
   const [message, setMessage] = useState("");
   const ink = colors[color];
   const stampName = useMemo(() => safeFileName(organization), [organization]);
@@ -50,6 +52,31 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
         setLogo(reader.result);
         setLogoName(file.name);
         setMessage("Logo importé dans l’aperçu. Il ne sera pas envoyé au serveur.");
+      }
+    };
+    reader.onerror = () => setMessage("Impossible de lire ce fichier.");
+    reader.readAsDataURL(file);
+  }
+
+  function importExistingStamp(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setMessage("Format non pris en charge. Utilisez PNG, JPEG ou WebP.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMessage("Le cachet importé doit peser 5 Mo maximum.");
+      event.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setImportedStamp(reader.result);
+        setImportedStampName(file.name);
+        setMessage("Cachet importé. Vous pouvez l’exporter sans le transmettre au serveur.");
       }
     };
     reader.onerror = () => setMessage("Impossible de lire ce fichier.");
@@ -134,6 +161,12 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
           </div>
         </div>
         <div className={styles.field}>
+          <label htmlFor="stamp-import">Importer un cachet existant</label>
+          <input id="stamp-import" type="file" accept="image/png,image/jpeg,image/webp" onChange={importExistingStamp} />
+          <small>PNG, JPEG ou WebP · 5 Mo maximum · import local</small>
+          {importedStampName ? <div className={styles.logoFile}>{importedStampName}<button type="button" onClick={() => { setImportedStamp(null); setImportedStampName(""); }}>Revenir à la création</button></div> : null}
+        </div>
+        <div className={styles.field}>
           <label htmlFor="stamp-logo">Logo de l’organisation</label>
           <input id="stamp-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={importLogo} />
           <small>PNG, JPEG ou WebP · 2 Mo maximum · traitement local</small>
@@ -154,7 +187,7 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
               <path id="stamp-top-arc" d="M 250 450 A 350 350 0 0 1 950 450" />
               <path id="stamp-bottom-arc" d="M 950 450 A 350 350 0 0 1 250 450" />
             </defs>
-            {circle ? <>
+            {importedStamp ? <image href={importedStamp} x="0" y="0" width="1200" height="900" preserveAspectRatio="xMidYMid meet"/> : circle ? <>
               <circle cx="600" cy="450" r="340" fill="none" stroke={ink} strokeWidth="18"/>
               <circle cx="600" cy="450" r="300" fill="none" stroke={ink} strokeWidth="5"/>
               <text fill={ink} fontSize="48" fontWeight="700" letterSpacing="5"><textPath href="#stamp-top-arc" startOffset="50%" textAnchor="middle">{organization.toUpperCase() || "VOTRE ORGANISATION"}</textPath></text>
