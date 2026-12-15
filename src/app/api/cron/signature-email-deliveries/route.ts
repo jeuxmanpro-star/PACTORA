@@ -30,6 +30,12 @@ export async function GET(request: Request) {
   try { supabase = createSupabaseAdminClient(); }
   catch { return NextResponse.json({ error: "Delivery service is not configured." }, { status: 503 }); }
 
+  const { error: reminderError } = await supabase.rpc("queue_signature_email_reminders");
+  if (reminderError) {
+    console.error("Signature email reminder scheduling failed:", reminderError.code);
+    return NextResponse.json({ error: "Reminder scheduling failed." }, { status: 500 });
+  }
+
   const { data: deliveries, error } = await supabase.rpc("claim_signature_email_deliveries", {
     target_limit: 20,
   });
@@ -46,7 +52,7 @@ export async function GET(request: Request) {
     let errorCode: string | null = null;
     try {
       const payload = decryptSignatureEmailPayload(delivery.encrypted_payload);
-      const result = await sendSignatureInvitationEmail(payload, delivery.id);
+      const result = await sendSignatureInvitationEmail(payload, delivery.id, delivery.email_kind === "reminder" ? "reminder" : "invitation");
       success = true;
       providerId = result.id;
     } catch (caught) {
