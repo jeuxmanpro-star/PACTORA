@@ -784,6 +784,52 @@ where signature_request_id = :'final_pdf_request_id'
   and email = 'final.signer@example.test' \gset
 select set_config('pactora.test.final_pdf_signer_id', :'final_pdf_signer_id', false);
 
+-- No invitation may reveal or accept the source document before every signer has a required field.
+reset role;
+set role anon;
+select 1 / case when
+  invitation->>'placements_ready' = 'false'
+  and invitation->>'can_sign_now' = 'false'
+  and not (invitation ? 'document_sha256')
+  then 1 else 0 end
+from (
+  select public.open_signature_invitation('pactora-final-pdf-token-2026-0123456789') as invitation
+) not_ready;
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'pactora-final-pdf-token-2026-0123456789','sign','Signataire final',true
+    );
+    raise exception 'A signer signed before required fields were configured';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role service_role;
+do $test$
+begin
+  begin
+    perform public.get_signature_invitation_document('pactora-final-pdf-token-2026-0123456789');
+    raise exception 'The source PDF was exposed before required fields were configured';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.signature_events
+where signature_request_id = :'final_pdf_request_id'
+  and event_type = 'signature_invitation.viewed';
+
+
+
 select public.replace_signature_placements(
   :'final_pdf_request_id',
   jsonb_build_array(jsonb_build_object(
@@ -795,6 +841,24 @@ select public.replace_signature_placements(
     'rotation_degrees', 0, 'required', true
   ))
 );
+
+reset role;
+set role anon;
+select 1 / case when
+  invitation->>'placements_ready' = 'true'
+  and invitation->>'can_sign_now' = 'true'
+  then 1 else 0 end
+from (
+  select public.open_signature_invitation('pactora-final-pdf-token-2026-0123456789') as invitation
+) ready;
+reset role;
+set role service_role;
+select 1 / case when
+  public.get_signature_invitation_document('pactora-final-pdf-token-2026-0123456789')->>'document_storage_path' is not null
+  then 1 else 0 end;
+reset role;
+set role anon;
+
 
 select public.respond_to_signature_invitation(
   'pactora-final-pdf-token-2026-0123456789',
