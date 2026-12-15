@@ -528,6 +528,14 @@ if (
   errors.push("Public signature invitation page must explain placement preparation and stay out of search indexes.");
 }
 
+const invitationDocumentRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "signature-invitations", "[token]", "document", "route.ts"),
+  "utf8",
+);
+if (!invitationDocumentRoute.includes('"X-Robots-Tag": "noindex, nofollow, noarchive"')) {
+  errors.push("Private invitation PDF response must prevent search indexing.");
+}
+
 const placementReadinessTests = readFileSync(
   join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
   "utf8",
