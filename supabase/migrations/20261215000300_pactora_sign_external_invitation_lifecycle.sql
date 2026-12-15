@@ -119,7 +119,11 @@ begin
       'result','viewed',
       'signer_status','viewed',
       'request_status',request_row.status,
-      'document_sha256',request_row.document_sha256
+      'document_sha256',request_row.document_sha256,
+      'document_id',request_row.document_id,
+      'document_version_id',request_row.document_version_id,
+      'signer_name',signer_row.display_name,
+      'signing_order',signer_row.signing_order
     );
   end if;
 
