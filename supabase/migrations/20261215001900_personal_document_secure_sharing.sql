@@ -111,3 +111,51 @@ revoke all on function public.resolve_personal_document_share(text, boolean)
 from public, anon, authenticated;
 grant execute on function public.resolve_personal_document_share(text, boolean)
 to service_role;
+
+
+-- Read-only metadata lookup for the public landing page; does not consume an access.
+create or replace function public.inspect_personal_document_share(p_token_hash text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  share_row public.personal_document_shares%rowtype;
+  document_title text;
+begin
+  if coalesce(auth.jwt() ->> 'role','') <> 'service_role' then
+    raise exception 'Service role required to inspect personal shares'
+      using errcode = '42501';
+  end if;
+  if p_token_hash !~ '^[a-f0-9]{64}$' then
+    return null;
+  end if;
+
+  select s.*, d.title
+    into share_row, document_title
+  from public.personal_document_shares s
+  join public.personal_documents d
+    on d.id = s.document_id and d.owner_user_id = s.owner_user_id
+  where s.token_hash = p_token_hash
+    and s.revoked_at is null
+    and s.expires_at > now()
+    and s.access_count < s.max_access_count
+    and d.status = 'active';
+
+  if not found then
+    return null;
+  end if;
+
+  return jsonb_build_object(
+    'title', document_title,
+    'permission', share_row.permission,
+    'expires_at', share_row.expires_at,
+    'remaining_accesses', share_row.max_access_count - share_row.access_count
+  );
+end;
+$$;
+revoke all on function public.inspect_personal_document_share(text)
+from public, anon, authenticated;
+grant execute on function public.inspect_personal_document_share(text)
+to service_role;
