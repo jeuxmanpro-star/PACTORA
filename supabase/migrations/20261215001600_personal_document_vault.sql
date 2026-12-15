@@ -166,6 +166,65 @@ create trigger personal_document_versions_audit_insert
 after insert on public.personal_document_versions
 for each row execute function public.audit_personal_document_version();
 
+
+-- Atomic version registration: serialize writers per document and assign the next sequence number.
+create or replace function public.register_personal_document_version(
+  p_document_id uuid,
+  p_version_id uuid,
+  p_storage_path text,
+  p_original_filename text,
+  p_mime_type text,
+  p_byte_size bigint,
+  p_checksum_sha256 text
+)
+returns integer
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_owner uuid;
+  v_status text;
+  v_version_number integer;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+
+  select owner_user_id, status
+    into v_owner, v_status
+    from public.personal_documents
+    where id = p_document_id
+    for update;
+
+  if not found or v_owner <> auth.uid() or v_status <> 'active' then
+    raise exception 'Personal document unavailable' using errcode = '42501';
+  end if;
+
+  if p_storage_path <> auth.uid()::text || '/' || p_document_id::text || '/' ||
+      p_version_id::text || '/' || p_original_filename then
+    raise exception 'Invalid personal document storage path' using errcode = '23514';
+  end if;
+
+  select coalesce(max(version_number), 0) + 1
+    into v_version_number
+    from public.personal_document_versions
+    where document_id = p_document_id and owner_user_id = auth.uid();
+
+  insert into public.personal_document_versions(
+    id, document_id, owner_user_id, version_number, storage_path,
+    original_filename, mime_type, byte_size, checksum_sha256
+  ) values (
+    p_version_id, p_document_id, auth.uid(), v_version_number, p_storage_path,
+    p_original_filename, p_mime_type, p_byte_size, p_checksum_sha256
+  );
+
+  return v_version_number;
+end;
+$;
+revoke all on function public.register_personal_document_version(uuid, uuid, text, text, text, bigint, text) from public;
+grant execute on function public.register_personal_document_version(uuid, uuid, text, text, text, bigint, text) to authenticated;
+
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values (
   'pactora-personal-documents','pactora-personal-documents',false,52428800,
