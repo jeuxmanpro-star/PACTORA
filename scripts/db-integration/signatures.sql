@@ -333,7 +333,7 @@ set role anon;
 
 -- Public invitation resolution returns signer/document metadata but never a Storage path.
 select 1 / case when
-  invitation->>'document_title' = 'Contrat signé — cycle de vie'
+  invitation->>'document_title' = 'Contrat à signer — intégration'
   and not (invitation ? 'document_storage_path')
   and not (invitation ? 'document_mime_type')
   then 1 else 0 end
