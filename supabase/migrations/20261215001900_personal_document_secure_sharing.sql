@@ -1,0 +1,106 @@
+-- Time-limited, revocable sharing for personal document versions.
+-- Raw bearer tokens are never stored; only SHA-256 digests are persisted.
+
+create unique index if not exists personal_document_versions_document_id_id_owner_unique
+  on public.personal_document_versions(document_id, id, owner_user_id);
+
+create table public.personal_document_shares (
+  id uuid primary key default gen_random_uuid(),
+  owner_user_id uuid not null references auth.users(id) on delete restrict,
+  document_id uuid not null,
+  version_id uuid not null,
+  token_hash text not null unique check (token_hash ~ '^[a-f0-9]{64}$'),
+  permission text not null check (permission in ('view','download')),
+  expires_at timestamptz not null,
+  max_access_count integer not null default 20 check (max_access_count between 1 and 100),
+  access_count integer not null default 0 check (access_count >= 0),
+  created_at timestamptz not null default now(),
+  last_accessed_at timestamptz,
+  revoked_at timestamptz,
+  constraint personal_document_shares_document_owner_fk
+    foreign key (document_id, owner_user_id)
+    references public.personal_documents(id, owner_user_id) on delete restrict,
+  constraint personal_document_shares_version_document_owner_fk
+    foreign key (document_id, version_id, owner_user_id)
+    references public.personal_document_versions(document_id, id, owner_user_id) on delete restrict,
+  constraint personal_document_shares_expiry check (
+    expires_at > created_at and expires_at <= created_at + interval '30 days'
+  )
+);
+
+create index personal_document_shares_owner_document_idx
+  on public.personal_document_shares(owner_user_id, document_id, created_at desc);
+create index personal_document_shares_active_expiry_idx
+  on public.personal_document_shares(expires_at)
+  where revoked_at is null;
+
+alter table public.personal_document_shares enable row level security;
+revoke all on public.personal_document_shares from anon, authenticated;
+
+-- Public links are bearer capabilities. Resolution is only available to trusted server code.
+create or replace function public.resolve_personal_document_share(p_token_hash text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  share_row public.personal_document_shares%rowtype;
+  document_title text;
+  file_row public.personal_document_versions%rowtype;
+begin
+  if coalesce(auth.jwt() ->> 'role','') <> 'service_role' then
+    raise exception 'Service role required to resolve personal shares'
+      using errcode = '42501';
+  end if;
+
+  if p_token_hash !~ '^[a-f0-9]{64}$' then
+    return null;
+  end if;
+
+  select * into share_row
+  from public.personal_document_shares
+  where token_hash = p_token_hash
+  for update;
+
+  if not found
+    or share_row.revoked_at is not null
+    or share_row.expires_at <= now()
+    or share_row.access_count >= share_row.max_access_count then
+    return null;
+  end if;
+
+  select d.title, v.*
+    into document_title, file_row
+  from public.personal_documents d
+  join public.personal_document_versions v
+    on v.document_id = d.id and v.owner_user_id = d.owner_user_id
+  where d.id = share_row.document_id
+    and d.owner_user_id = share_row.owner_user_id
+    and d.status = 'active'
+    and v.id = share_row.version_id;
+
+  if not found then
+    return null;
+  end if;
+
+  update public.personal_document_shares
+  set access_count = access_count + 1,
+      last_accessed_at = now()
+  where id = share_row.id;
+
+  return jsonb_build_object(
+    'title', document_title,
+    'original_filename', file_row.original_filename,
+    'mime_type', file_row.mime_type,
+    'storage_path', file_row.storage_path,
+    'permission', share_row.permission,
+    'access_count', share_row.access_count + 1,
+    'expires_at', share_row.expires_at
+  );
+end;
+$$;
+revoke all on function public.resolve_personal_document_share(text)
+from public, anon, authenticated;
+grant execute on function public.resolve_personal_document_share(text)
+to service_role;
