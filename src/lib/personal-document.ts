@@ -14,7 +14,10 @@ export const personalDocumentCategorySchema = z.enum([
 ]);
 export const personalDocumentTitleSchema = z.string().trim().min(2).max(160);
 export const personalDocumentDescriptionSchema = z.string().trim().max(2000).optional();
-export const personalDocumentExpirySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal(""));
+export const personalDocumentExpirySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}, "Date calendrier invalide.").optional().or(z.literal(""));
 
 export function buildPersonalDocumentStoragePath(input: {
   userId: string; documentId: string; versionId: string; filename: string;
