@@ -6,7 +6,7 @@
 create table public.personal_document_reminders (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid not null references auth.users(id) on delete restrict,
-  document_id uuid not null references public.personal_documents(id) on delete restrict,
+  document_id uuid not null,
   expires_on date not null,
   checkpoint text not null check (checkpoint in (
     'expires_30d','expires_7d','expires_1d','expires_today',
@@ -18,6 +18,9 @@ create table public.personal_document_reminders (
   read_at timestamptz,
   superseded_at timestamptz,
   unique(owner_user_id, document_id, expires_on, checkpoint),
+  constraint personal_document_reminders_document_owner_fk
+    foreign key (document_id, owner_user_id)
+    references public.personal_documents(id, owner_user_id) on delete restrict,
   constraint personal_document_reminders_read_state check (
     read_at is null or read_at >= created_at
   )
