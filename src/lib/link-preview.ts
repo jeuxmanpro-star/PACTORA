@@ -37,6 +37,32 @@ export class LinkPreviewError extends Error {
   }
 }
 
+export function remainingRequestTime(deadline: number, now = Date.now()): number {
+  const remaining = deadline - now;
+  if (remaining <= 0) {
+    throw new LinkPreviewError("Le délai global de prévisualisation est dépassé.");
+  }
+  return Math.max(1, remaining);
+}
+
+async function withRequestDeadline<T>(operation: Promise<T>, deadline: number): Promise<T> {
+  const timeoutMs = remainingRequestTime(deadline);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new LinkPreviewError("La résolution réseau a dépassé le délai autorisé.")),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export type LinkPreviewMetadata = {
   requestedUrl: string;
   finalUrl: string;
@@ -75,10 +101,17 @@ export function normalizePreviewUrl(value: string): URL {
   return url;
 }
 
-async function resolvePublicAddress(url: URL) {
+async function resolvePublicAddress(url: URL, deadline: number) {
   let records;
-  try { records = await lookup(url.hostname, { all: true, verbatim: true }); }
-  catch { throw new LinkPreviewError("Le domaine ne peut pas être résolu."); }
+  try {
+    records = await withRequestDeadline(
+      lookup(url.hostname, { all: true, verbatim: true }),
+      deadline,
+    );
+  } catch (error) {
+    if (error instanceof LinkPreviewError) throw error;
+    throw new LinkPreviewError("Le domaine ne peut pas être résolu.");
+  }
   if (!records.length || records.some(record => !isPublicIpAddress(record.address, record.family))) {
     throw new LinkPreviewError("Le domaine pointe vers une adresse réseau non publique.");
   }
@@ -87,7 +120,12 @@ async function resolvePublicAddress(url: URL) {
 
 type RemoteResponse = { status: number; location: string | null; contentType: string; body: Buffer };
 
-function requestOnce(url: URL, address: { address: string; family: number }, maxBytes: number): Promise<RemoteResponse> {
+function requestOnce(
+  url: URL,
+  address: { address: string; family: number },
+  maxBytes: number,
+  timeoutMs: number,
+): Promise<RemoteResponse> {
   return new Promise((resolve, reject) => {
     const transport = url.protocol === "https:" ? https : http;
     let settled = false;
@@ -160,7 +198,7 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
     // server must not keep this request alive indefinitely by trickling bytes.
     const totalTimeout = setTimeout(
       () => request.destroy(new LinkPreviewError("Le site distant a dépassé le délai autorisé.")),
-      REQUEST_TIMEOUT_MS,
+      timeoutMs,
     );
     request.on("error", finishError);
     request.end();
@@ -168,11 +206,18 @@ function requestOnce(url: URL, address: { address: string; family: number }, max
 }
 
 async function fetchRemote(urlValue: string, kind: "html" | "image"): Promise<{ url: URL; contentType: string; body: Buffer }> {
+  // One wall-clock budget covers DNS, TCP/TLS, response streaming and every redirect.
+  const deadline = Date.now() + REQUEST_TIMEOUT_MS;
   let current = normalizePreviewUrl(urlValue);
   const maxBytes = kind === "html" ? MAX_HTML_BYTES : MAX_IMAGE_BYTES;
   for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects += 1) {
-    const address = await resolvePublicAddress(current);
-    const response = await requestOnce(current, address, maxBytes);
+    const address = await resolvePublicAddress(current, deadline);
+    const response = await requestOnce(
+      current,
+      address,
+      maxBytes,
+      remainingRequestTime(deadline),
+    );
     if (response.location) {
       if (redirects === MAX_REDIRECTS) throw new LinkPreviewError("Trop de redirections.");
       const next = normalizePreviewUrl(new URL(response.location, current).toString());
