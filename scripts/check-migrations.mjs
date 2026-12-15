@@ -494,6 +494,67 @@ if (!packageManifest.dependencies?.["pdfjs-dist"] || packageManifest.scripts?.po
   errors.push("PDF.js dependency or deterministic worker installation step is missing.");
 }
 
+
+const signaturePublicVerificationFile = files.find((file) => file.startsWith("20261215000800_signature_public_verification"));
+if (!signaturePublicVerificationFile) {
+  errors.push("Missing opt-in public signature verification migration.");
+} else {
+  const source = readFileSync(join(directory, signaturePublicVerificationFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.signature_public_verifications", "public verification token registry"],
+    ["token_sha256 text not null unique", "unique hashed bearer tokens"],
+    ["signature_public_verifications_one_active_per_finalization", "single active link per finalized PDF"],
+    ["create policy signature_public_verifications_select_managers", "manager-only verification registry reads"],
+    ["create or replace function public.create_signature_public_verification", "transactional verification link creation and rotation"],
+    ["create or replace function public.revoke_signature_public_verification", "transactional verification link revocation"],
+    ["set search_path = pg_catalog, public", "pinned verification SECURITY DEFINER search paths"],
+    ["revoke all on public.signature_public_verifications from anon, authenticated", "no direct client token registry access"],
+    ["grant execute on function public.create_signature_public_verification(uuid, text) to authenticated", "authenticated manager creation RPC"],
+    ["grant execute on function public.revoke_signature_public_verification(uuid) to authenticated", "authenticated manager revocation RPC"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(signaturePublicVerificationFile + ": missing public verification contract: " + label + ".");
+  }
+}
+
+const publicVerificationAction = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-public-verification-actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["createPublicVerificationToken()", "cryptographically random token generation"],
+  ["hashPublicVerificationToken(token)", "server-side token digest storage"],
+  ['rpc("create_signature_public_verification"', "transactional link creation"],
+  ['rpc("revoke_signature_public_verification"', "transactional link revocation"],
+  ['membership?.status !== "active"', "active manager authorization"],
+]) {
+  if (!publicVerificationAction.includes(contract)) errors.push("Public verification actions: missing " + label + ".");
+}
+
+const publicVerificationRoute = readFileSync(
+  join(process.cwd(), "src", "app", "verify", "[token]", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["isPublicVerificationToken(token)", "strict bearer token format validation"],
+  ['.eq("status", "active")', "revoked-link rejection"],
+  ['.from("pactora-finalized-signatures")', "private final PDF retrieval"],
+  ["createHash", "independent final PDF digest verification"],
+  ["finalization.byte_size", "final PDF size verification"],
+  ['robots: { index: false, follow: false }', "search engine exclusion"],
+]) {
+  if (!publicVerificationRoute.includes(contract)) errors.push("Public verification page: missing " + label + ".");
+}
+
+const publicVerificationTests = readFileSync(
+  join(process.cwd(), "src", "lib", "signature-public-verification.test.ts"),
+  "utf8",
+);
+if (!publicVerificationTests.includes("rejects malformed bearer tokens")
+  || !publicVerificationTests.includes("creates high-entropy URL-safe tokens")) {
+  errors.push("Public verification token tests are missing core entropy and malformed-token cases.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
