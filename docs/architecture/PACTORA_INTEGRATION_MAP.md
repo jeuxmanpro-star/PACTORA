@@ -36,7 +36,7 @@ The graph is a review aid, not an instruction to merge all branches in this exac
 
 | Conflict | Evidence | Required resolution |
 |---|---|---|
-| Duplicate migration version | #37 and #38 both add version `20261215000800` | Renumber one migration uniquely; update static migration checks and SQL integration suite |
+| Migration version collision (resolved in current heads) | #37 retains `20261215000800_signature_public_verification.sql`; #38 now uses `20261215000900_enforce_signature_signing_order.sql` | Unique versions are now visible in the current PR file lists; verify both are preserved in the combined migration chain and static checks |
 | Stale child branches | #37/#38 based on editor SHA `c1d2bf0`; #36 advanced after that | Incorporate current #36 fixes safely; no force-push |
 | Shared editor file | #37 and #38 both modify `signature-placement-editor.tsx` | Merge worker typing and rotation preview without dropping either |
 | Duplicate PDF.js declarations | #36 has `pdfjs-dist.d.ts`; #37 adds `pdfjs-dist-build.d.ts` | Retain one canonical declaration strategy |
@@ -48,9 +48,10 @@ The graph is a review aid, not an instruction to merge all branches in this exac
 
 - PR #1 foundation head `708d28d`: Build/quality and Supabase Auth/RLS/Storage checks passed.
 - PR #34 head `f6b9fc0`: Build/quality and Supabase Auth/RLS/Storage checks passed.
-- PR #36 head `741fc92`: TypeScript failed because PDF.js `GlobalWorkerOptions` was not exposed by the module declaration. A targeted fix is now committed as `f51a826`; its CI result is pending.
-- PR #37 current head `993d486`: no check runs returned at audit time.
-- PR #38 head `c2c73f4`: prior Build/quality run failed on the older editor typing; a newer run was queued at audit time. No green result is established.
+- PR #36 current head `77474a2`: an earlier TypeScript issue exposed missing PDF.js worker typing; the branch now also updates the migration contract to accept supported PDF.js module entries. CI runs `49632333011` and `49632323360` are in progress.
+- PR #37 current head `9903d84`: CI run `49632423202` is in progress. The branch adds public integrity verification and a PDF.js declaration file.
+- PR #38 current head `bbb9102`: CI runs `49632221633` and `49632208661` are in progress. The migration was renumbered to `20261215000900`, resolving the duplicate version observed earlier.
+- PR #37 and #38 remain diverged from the latest PR #36 branch: each comparison reports 5 commits behind and separate commits ahead. They still need a reviewed dependency synchronization before consolidation.
 - Earlier Sign blocks #27, #29 and #33 had green CI on their recorded heads. Their dependency stack is still unmerged.
 
 ## Product-design completion boundary
@@ -76,3 +77,12 @@ The following are still designed targets or partial work, not shipped capabiliti
 For every module, specify users, screens, records, state machine, business rules, permissions, tenant boundaries, validation, failure states, audit events, notifications, exports, integrations, responsive/accessibility behavior, analytics, retention, acceptance criteria and release gates.
 
 Designing the full product does not mean postponing targeted tests during implementation. Focused checks protect the work as it is built; full browser/security/release validation remains a separate final wave.
+
+
+## Live audit delta — 15 December 2026, 19:52 UTC
+
+- The duplicate migration version was corrected in PR #38: sequential signing now uses `20261215000900`, while public verification remains `20261215000800`. The original conflict is therefore resolved in the latest file lists, subject to checking the final combined migration chain.
+- Current observed heads: #36 `77474a2`, #37 `9903d84`, #38 `bbb9102`.
+- Their latest GitHub Actions runs were still in progress when checked. No green result is claimed for these heads.
+- #37 and #38 are still behind/diverged from the latest #36 branch. Their PR base SHA remains the older editor revision; synchronize dependencies before merging.
+- PR #39 now carries the A–Z functional blueprint on the glass/auth branch. PR #40 intentionally carries only this integration map on the agent-instructions branch to avoid duplicating the blueprint file.
