@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import styles from "./signature-asset-library.module.css";
 
@@ -118,7 +119,7 @@ export function SignatureAssetLibrary({ organizationId }: { organizationId: stri
     <p role="status" aria-live="polite" className={error ? "signature-error" : "signature-status"}>{error || message}</p>
     {busy && <p className="signature-status">Enregistrement sécurisé en cours…</p>}
     {assets.length ? <div className={styles.grid}>{assets.map((asset) => <article className={styles.card} key={asset.id}>
-      <div className={styles.preview}>{urls[asset.id] ? <img src={urls[asset.id]} alt={asset.display_name} /> : <span>Aperçu privé indisponible</span>}</div>
+      <div className={styles.preview}>{urls[asset.id] ? <Image src={urls[asset.id]} alt={asset.display_name} width={800} height={400} unoptimized /> : <span>Aperçu privé indisponible</span>}</div>
       <div><h3>{asset.display_name}</h3><p>{new Date(asset.created_at).toLocaleDateString("fr-FR")} · {(asset.byte_size / 1024).toFixed(0)} Ko</p></div>
       <button type="button" className="quiet-button" onClick={() => void download(asset)}>Télécharger</button>
     </article>)}</div> : <div className="workspace-empty"><h3>Aucune signature enregistrée.</h3><p>Importez un PNG transparent créé dans l’atelier pour constituer la bibliothèque de l’organisation.</p></div>}
