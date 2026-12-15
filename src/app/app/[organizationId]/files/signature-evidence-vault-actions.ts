@@ -156,7 +156,7 @@ export async function createSignatureEvidenceVaultAction(
       finalPdfSha256: finalization.final_pdf_sha256,
       sourceDocumentSha256: finalization.source_document_sha256,
       embeddedEvidenceSha256: finalization.evidence_sha256,
-      snapshotDigestScope: "PostgreSQL jsonb canonical text representation of snapshot_payload",
+      snapshotDigestScope: "Exact UTF-8 bytes of canonicalJson; independently reproducible from the JSON export.",
       note: "This dossier records Pactora application evidence and integrity digests. It is not an identity certificate, qualified electronic signature, or qualified external timestamp.",
     },
   };
@@ -164,6 +164,7 @@ export async function createSignatureEvidenceVaultAction(
   const { data: created, error } = await supabase.rpc("create_signature_evidence_vault", {
     target_finalization_id: finalization.id,
     target_snapshot_payload: payload,
+    target_snapshot_canonical_json: JSON.stringify(payload),
     target_event_count: timeline.length,
     target_signer_count: signers.length,
   });
