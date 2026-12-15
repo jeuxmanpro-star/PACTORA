@@ -186,6 +186,89 @@ end;
 $test$;
 set role authenticated;
 
+-- Signature requests require a manager, are pinned to the exact immutable version,
+-- store only a token hash, and can be completed once through the bearer-token RPC.
+do $test$
+begin
+  begin
+    perform public.create_signature_request(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.document_id')::uuid,
+      current_setting('pactora.test.version_id')::uuid,
+      'Signer Test', 'signer@example.test', now() + interval '7 days'
+    );
+    raise exception 'A regular member unexpectedly created a signature request';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select request_id as signature_request_id, signing_token as signature_token
+from public.create_signature_request(
+  :'org_a', :'document_id', :'version_id',
+  'Signer Test', 'signer@example.test', now() + interval '7 days'
+) \gset
+select set_config('pactora.test.signature_request_id', :'signature_request_id', false);
+select 1 / case when (
+  select signing_token_hash <> :'signature_token'
+     and char_length(signing_token_hash) = 64
+     and document_version_id = :'version_id'::uuid
+     and status = 'pending'
+  from public.signature_requests
+  where id = :'signature_request_id'
+) then 1 else 0 end;
+
+reset role;
+set role anon;
+select public.complete_signature_request(:'signature_token', repeat('c', 64));
+do $test$
+begin
+  begin
+    perform public.complete_signature_request(
+      current_setting('pactora.test.signature_token', true),
+      repeat('c', 64)
+    );
+    raise exception 'A signature bearer token was reused';
+  exception when no_data_found then null;
+  end;
+end;
+$test$;
+reset role;
+
+do $test$
+begin
+  if not exists (
+    select 1 from public.signature_requests
+    where id = current_setting('pactora.test.signature_request_id')::uuid
+      and status = 'signed' and signature_sha256 = repeat('c', 64) and signed_at is not null
+  ) then
+    raise exception 'Signature request did not reach the signed state';
+  end if;
+  if (select count(*) from public.signature_events
+      where signature_request_id = current_setting('pactora.test.signature_request_id')::uuid
+        and event_type in ('request.created','request.signed')) <> 2 then
+    raise exception 'Signature event history is incomplete';
+  end if;
+  begin
+    update public.signature_events set details = '{}'::jsonb
+    where signature_request_id = current_setting('pactora.test.signature_request_id')::uuid;
+    raise exception 'Signature event history was mutable';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.signature_events
+    where signature_request_id = current_setting('pactora.test.signature_request_id')::uuid;
+    raise exception 'Signature event history was deletable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+set role authenticated;
+
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects
 where bucket_id = 'pactora-private-documents'
