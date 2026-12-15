@@ -419,3 +419,88 @@ end;
 $test$;
 
 reset role;
+
+
+-- Private signature/stamp asset library: tenant metadata and Storage access
+-- must both be scoped to an active organization manager.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select gen_random_uuid() as signature_asset_id \\gset
+select set_config('pactora.test.signature_asset_id', :'signature_asset_id', false);
+select (select id from public.organizations where slug = 'pactora-test-org') as signature_asset_org_id \\gset
+select set_config('pactora.test.signature_asset_org_id', :'signature_asset_org_id', false);
+
+insert into public.signature_assets (
+  id, organization_id, created_by, asset_type, label, storage_path,
+  mime_type, byte_size, checksum_sha256, image_width, image_height, status
+) values (
+  :'signature_asset_id',
+  :'signature_asset_org_id',
+  auth.uid(),
+  'signature',
+  'Signature du test',
+  :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png',
+  'image/png',
+  256,
+  encode(public.digest('test-signature-png-bytes', 'sha256'), 'hex'),
+  1200,
+  420,
+  'upload_pending'
+);
+
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-signature-assets',
+  :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png'
+);
+
+update public.signature_assets
+set status = 'ready'
+where id = :'signature_asset_id'
+  and organization_id = :'signature_asset_org_id';
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.signature_assets
+where id = :'signature_asset_id'
+  and status = 'ready'
+  and checksum_sha256 = encode(public.digest('test-signature-png-bytes', 'sha256'), 'hex');
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-signature-assets'
+  and name = :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png';
+
+-- Authenticated users cannot overwrite or delete private signature objects.
+do $test$
+begin
+  begin
+    delete from storage.objects
+    where bucket_id = 'pactora-signature-assets'
+      and name = current_setting('pactora.test.signature_asset_org_id') || '/'
+        || current_setting('pactora.test.signature_asset_id') || '/'
+        || current_setting('pactora.test.signature_asset_id') || '.png';
+    raise exception 'Authenticated user unexpectedly deleted a signature asset object';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Archiving is non-destructive but immediately removes the asset from Storage reads.
+update public.signature_assets
+set status = 'archived', archived_at = now()
+where id = :'signature_asset_id'
+  and organization_id = :'signature_asset_org_id';
+
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.signature_assets
+where id = :'signature_asset_id';
+
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-signature-assets'
+  and name = :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png';
+
+reset role;
