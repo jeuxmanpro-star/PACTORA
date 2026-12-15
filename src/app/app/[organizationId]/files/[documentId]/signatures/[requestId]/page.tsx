@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SignatureFinalizationForm } from "@/app/app/[organizationId]/files/signature-finalization-form";
+import { SignaturePublicVerificationManager } from "@/app/app/[organizationId]/files/signature-public-verification-manager";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function SignatureRequestPage({
@@ -50,6 +51,17 @@ export default async function SignatureRequestPage({
   ]);
 
   if (!request || !document) notFound();
+
+  const activeVerificationResult = finalization
+    ? await supabase.from("signature_public_verifications")
+      .select("id,created_at")
+      .eq("finalization_id", finalization.id)
+      .eq("status", "active")
+      .maybeSingle()
+    : { data: null };
+  const activeVerification = activeVerificationResult.data
+    ? { id: activeVerificationResult.data.id, createdAt: activeVerificationResult.data.created_at }
+    : null;
 
   const signedCount = (signers ?? []).filter((signer) => signer.status === "signed").length;
   const completed = request.status === "completed" && signedCount === (signers?.length ?? 0);
