@@ -446,6 +446,23 @@ for (const [source, contracts, label] of [
   }
 }
 
+const signatureLifecycleControls = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-request-controls.tsx"), "utf8");
+for (const [contract, label] of [
+  ["cancelSignatureRequestAction", "manager cancellation action wiring"],
+  ["renewSignatureInvitationAction", "manager invitation renewal action wiring"],
+  ["Copier le nouveau lien", "one-time renewed link copy interface"],
+  ["Annuler la demande", "request cancellation interface"],
+]) {
+  if (!signatureLifecycleControls.includes(contract)) errors.push("Signature lifecycle controls: missing " + label + ".");
+}
+for (const [contract, label] of [
+  ["cancel_signature_request", "cancellation RPC invocation"],
+  ["renew_signature_invitation", "invitation renewal RPC invocation"],
+  ["randomBytes(32)", "cryptographically random replacement invitation"],
+  ["invitation_token_hash", "hashed-only token persistence"],
+]) {
+  if (!signatureManagerAction.includes(contract)) errors.push("Manager signature actions: missing " + label + ".");
+}
 const signatureEvidenceRoute = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "signatures", "[requestId]", "evidence", "route.ts"), "utf8");
 for (const [contract, label] of [
   ["auth.getUser()", "authenticated evidence export"],
