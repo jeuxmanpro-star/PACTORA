@@ -14,5 +14,5 @@ export async function GET(_request:NextRequest,{params}:{params:Promise<{documen
   const {data,error:signError}=await supabase.storage.from("pactora-personal-documents")
     .createSignedUrl(version.storage_path,60,{download:version.original_filename});
   if(signError||!data?.signedUrl)return NextResponse.json({error:"Download unavailable"},{status:403});
-  return NextResponse.redirect(data.signedUrl);
+  return NextResponse.redirect(data.signedUrl, {\n    headers: {\n      "Cache-Control": "private, no-store",\n      "Referrer-Policy": "no-referrer",\n      "X-Content-Type-Options": "nosniff",\n    },\n  });
 }
