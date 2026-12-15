@@ -52,6 +52,15 @@ using (
   and public.can_manage_org(organization_id)
 );
 
+-- Managers retain read access to archived metadata for audit and recovery;
+-- the active library and Storage policies still expose ready assets only.
+create policy signature_assets_select_archived_managers
+on public.signature_assets for select to authenticated
+using (
+  status = 'archived'
+  and public.can_manage_org(organization_id)
+);
+
 create policy signature_assets_insert_managers
 on public.signature_assets for insert to authenticated
 with check (
