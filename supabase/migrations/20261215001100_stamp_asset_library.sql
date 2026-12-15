@@ -52,7 +52,7 @@ with check (
 
 create policy stamp_assets_archive_managers
 on public.stamp_assets for update to authenticated
-using (
+using (\n  archived_at is null\n  and
   exists (
     select 1 from public.organization_memberships m
     where m.organization_id = stamp_assets.organization_id
@@ -82,7 +82,62 @@ create policy pactora_stamp_objects_insert_managers
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'pactora-private-stamps'
-  and array_length(storage.foldername(name), 1) = 2
+  and array_length(storage.foldername(name), 1) = 2\n  and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)
+  and exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id::text = (storage.foldername(name))[1]
+      and m.user_id = auth.uid()
+      and m.status = 'active'
+      and m.role in ('owner','admin','manager')
+  )
+);
+
+create policy pactora_stamp_objects_select_members
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'pactora-private-stamps'
+  and exists (
+    select 1 from public.stamp_assets s
+    where s.storage_path = storage.objects.name
+      and s.archived_at is null
+      and public.is_org_member(s.organization_id)
+  )
+);
+
+
+create or replace function public.audit_stamp_asset_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    new.organization_id,
+    auth.uid(),
+    case when tg_op = 'INSERT' then 'stamp.asset_created' else 'stamp.asset_archived' end,
+    'stamp_asset',
+    new.id,
+    jsonb_build_object('name', new.name, 'mime_type', new.mime_type, 'byte_size', new.byte_size)
+  );
+  return new;
+end;
+$;
+
+revoke all on function public.audit_stamp_asset_change() from public;
+
+create trigger stamp_assets_audit_insert
+after insert on public.stamp_assets
+for each row execute function public.audit_stamp_asset_change();
+
+create trigger stamp_assets_audit_archive
+after update of archived_at on public.stamp_assets
+for each row when (old.archived_at is null and new.archived_at is not null)
+execute function public.audit_stamp_asset_change();
+
+-- Storage objects and asset rows are retained for auditability; no client delete policy.
+
   and exists (
     select 1 from public.organization_memberships m
     where m.organization_id::text = (storage.foldername(name))[1]
