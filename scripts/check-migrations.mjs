@@ -450,7 +450,7 @@ const signatureProductDocs = readFileSync(join(process.cwd(), "docs", "product",
 for (const [contract, label] of [
   ["les gestionnaires disposent désormais de contrôles", "documented manager lifecycle controls"],
   ["ancien lien cesse immédiatement de fonctionner", "documented old-token invalidation"],
-  ["renvoi e-mail automatisé après rotation du jeton reste à intégrer", "documented manual delivery limitation"],
+  ["chaque renouvellement utilise une clé d'idempotence distincte", "documented unique delivery idempotency for rotated token"],
 ]) {
   if (!signatureProductDocs.includes(contract)) errors.push("Pactora Sign product documentation: missing " + label + ".");
 }
