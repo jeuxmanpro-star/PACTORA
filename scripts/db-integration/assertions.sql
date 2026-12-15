@@ -2459,7 +2459,7 @@ insert into public.personal_document_versions(
 );
 
 -- The registration RPC serializes concurrent writes and allocates the next version number.
-select gen_random_uuid() as personal_version_two_id \\gset
+select gen_random_uuid() as personal_version_two_id \gset
 select set_config('pactora.test.personal_version_two_id', :'personal_version_two_id', false);
 insert into storage.objects(bucket_id,name)
 values (
