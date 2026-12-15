@@ -14,7 +14,7 @@ Le destinataire n'a pas besoin de compte Pactora. La page publique :
 - demande le nom déclaré, le choix de signer/refuser et le consentement explicite en cas de signature ;
 - refuse l'action si un signataire précédent n'a pas terminé.
 
-Les gestionnaires voient les demandes créées et le statut de chaque signataire dans la fiche du document. Les liens ne sont affichés qu'une seule fois à la création : il faut les copier et les transmettre immédiatement. Aucun jeton brut n'est récupérable depuis la base.
+Les gestionnaires voient les demandes créées et le statut de chaque signataire dans la fiche du document. Les anciennes versions qui n'avaient pas encore de checksum sont vérifiées côté serveur depuis le stockage privé et reçoivent leur empreinte SHA-256 avant la création de la demande ; les nouveaux téléversements enregistrent cette empreinte dès l'import. Les liens ne sont affichés qu'une seule fois à la création : il faut les copier et les transmettre immédiatement. Aucun jeton brut n'est récupérable depuis la base.
 
 ## Limites de livraison
 
