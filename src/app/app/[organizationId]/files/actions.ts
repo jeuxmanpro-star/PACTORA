@@ -11,7 +11,6 @@ import {
   hasExpectedDocumentSignature,
 } from "@/lib/document";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { publicEnv } from "@/lib/env";
 import { createSigningToken, hashSigningToken, sha256Hex } from "@/lib/signature";
 
 export interface UploadDocumentState { error?: string; success?: string; documentId?: string; }
@@ -180,7 +179,13 @@ export async function createExternalSignatureRequestAction(
     if (requestError || !requestId) return { error: "La demande n'a pas pu être créée. Vérifiez les droits et réessayez." };
 
     revalidatePath("/app/" + input.data.organizationId + "/files/" + input.data.documentId);
-    const origin = publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+    const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL
+      ? "https://" + process.env.VERCEL_URL
+      : process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
+    if (!configuredOrigin) return { error: "L'URL publique de Pactora doit être configurée avant de créer un lien externe." };
+    let origin: string;
+    try { origin = new URL(configuredOrigin).origin; }
+    catch { return { error: "L'URL publique de Pactora est invalide. Vérifiez sa configuration." }; }
     return {
       success: "Demande créée. Copiez le lien maintenant : le jeton secret ne sera pas affiché une seconde fois.",
       signingUrl: origin + "/sign/" + token,
