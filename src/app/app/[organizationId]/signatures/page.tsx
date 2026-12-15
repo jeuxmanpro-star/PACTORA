@@ -7,7 +7,7 @@ import { SignaturePad } from "@/components/signatures/signature-pad";
 import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
 import { SignatureAssetUploadForm } from "./asset-upload-form";
 import { archiveSignatureAssetAction } from "./asset-actions";
-import { retrySignatureInvitationEmailAction } from "./email-actions";
+import { resendSignatureInvitationEmailAction, retrySignatureInvitationEmailAction } from "./email-actions";
 
 export default async function SignatureWorkspacePage({
   params,
@@ -130,7 +130,8 @@ export default async function SignatureWorkspacePage({
                           : delivery.status === "sending" ? "En cours d'envoi"
                           : delivery.status === "retry_wait" ? "Nouvelle tentative programmée"
                           : delivery.status === "failed" ? "Échec définitif"
-                          : "Invitation annulée";
+                          : delivery.status === "cancelled" ? "Invitation annulée"
+                          : "État inconnu";
                         return (
                           <div key={signer.id}>
                             <p>{signer.signing_order}. {signer.display_name} · {signer.email} · {signer.status}</p>
@@ -143,6 +144,13 @@ export default async function SignatureWorkspacePage({
                                 <input type="hidden" name="organizationId" value={organizationId} />
                                 <input type="hidden" name="deliveryId" value={delivery.id} />
                                 <button className="quiet-button" type="submit">Relancer l'e-mail</button>
+                              </form>
+                            ) : null}
+                            {canManage && ["sent", "delivered", "delivery_delayed"].includes(delivery?.status ?? "") ? (
+                              <form action={resendSignatureInvitationEmailAction}>
+                                <input type="hidden" name="organizationId" value={organizationId} />
+                                <input type="hidden" name="deliveryId" value={delivery.id} />
+                                <button className="quiet-button" type="submit">Renvoyer l'invitation</button>
                               </form>
                             ) : null}
                           </div>
