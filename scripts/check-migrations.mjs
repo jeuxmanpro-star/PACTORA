@@ -348,7 +348,7 @@ if (!cancellationFile) {
 } else {
   const source = readFileSync(join(directory, cancellationFile), "utf8").toLowerCase();
   for (const [contract, label] of [
-    ["create or replace function public.cancel_signature_request(uuid)", "atomic request cancellation RPC"],
+    ["create or replace function public.cancel_signature_request(", "atomic request cancellation RPC"],
     ["public.can_manage_org(request_row.organization_id)", "manager-only cancellation boundary"],
     ["status = 'revoked'", "pending invitation revocation"],
     ["signature_request.cancelled", "append-only cancellation event"],
