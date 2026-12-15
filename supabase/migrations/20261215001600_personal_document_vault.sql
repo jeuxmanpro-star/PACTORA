@@ -199,8 +199,13 @@ for select to authenticated using (
     join public.personal_documents d on d.id = v.document_id and d.owner_user_id = v.owner_user_id
     where v.storage_path = storage.objects.name
       and v.owner_user_id::text = (storage.foldername(storage.objects.name))[1]
-      and d.status = 'active'
       and v.owner_user_id = auth.uid()
   )
 );
+-- No client delete/update policy: versions and objects remain immutable.
+      and v.owner_user_id = auth.uid()
+  )
+);
+-- Archived records remain downloadable by their owner; archival hides them from the active list,
+-- but must not revoke access to retained personal evidence.
 -- No client delete/update policy: versions and objects remain immutable.
