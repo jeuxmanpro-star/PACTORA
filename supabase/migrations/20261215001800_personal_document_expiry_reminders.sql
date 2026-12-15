@@ -154,10 +154,10 @@ begin
     do update set
       superseded_at = null,
       read_at = case
-        when public.personal_document_reminders.superseded_at is not null then null
-        else public.personal_document_reminders.read_at
+        when personal_document_reminders.superseded_at is not null then null
+        else personal_document_reminders.read_at
       end
-    where public.personal_document_reminders.superseded_at is not null;
+    where personal_document_reminders.superseded_at is not null;
     get diagnostics inserted_count = row_count;
     created_count := created_count + inserted_count;
   end loop;
