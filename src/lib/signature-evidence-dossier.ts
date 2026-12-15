@@ -17,6 +17,10 @@ export interface EvidenceDossierInput {
   documentSha256: string;
   createdAt: string;
   generatedAt?: string;
+  requestId?: string;
+  requestStatus?: "pending" | "partially_signed" | "completed" | "declined" | "cancelled" | "expired";
+  requestExpiresAt?: string | null;
+  requestCompletedAt?: string | null;
   signers: Array<{
     signerId: string;
     displayName: string;
@@ -48,7 +52,7 @@ export type EvidenceDossier = {
     filename: string;
     sha256: string;
   };
-  request: { createdAt: string };
+  request: { id?: string; status?: EvidenceDossierInput["requestStatus"]; createdAt: string; expiresAt?: string | null; completedAt?: string | null };
   signers: EvidenceDossierInput["signers"];
   events: EvidenceDossierInput["events"];
   integrity: { eventCount: number; dossierSha256: string };
@@ -122,6 +126,8 @@ export function createEvidenceDossier(input: EvidenceDossierInput): EvidenceDoss
 
   const generatedAt = input.generatedAt ?? input.createdAt;
   assertIsoTimestamp(generatedAt, "Dossier generatedAt");
+  if (input.requestExpiresAt) assertIsoTimestamp(input.requestExpiresAt, "Request expiresAt");
+  if (input.requestCompletedAt) assertIsoTimestamp(input.requestCompletedAt, "Request completedAt");
   const unsigned = {
     schema: "pactora-sign-evidence-v1" as const,
     assurance: "workflow-evidence-not-qualified-signature" as const,
@@ -131,7 +137,13 @@ export function createEvidenceDossier(input: EvidenceDossierInput): EvidenceDoss
       filename: input.documentName,
       sha256: input.documentSha256,
     },
-    request: { createdAt: input.createdAt },
+    request: {
+      ...(input.requestId ? { id: input.requestId } : {}),
+      ...(input.requestStatus ? { status: input.requestStatus } : {}),
+      createdAt: input.createdAt,
+      ...(input.requestExpiresAt !== undefined ? { expiresAt: input.requestExpiresAt } : {}),
+      ...(input.requestCompletedAt !== undefined ? { completedAt: input.requestCompletedAt } : {}),
+    },
     signers,
     events,
     integrity: { eventCount: events.length },
