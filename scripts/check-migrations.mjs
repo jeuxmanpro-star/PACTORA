@@ -324,6 +324,7 @@ if (!personalExpiryMigration) {
   const source = readFileSync(join(directory, personalExpiryMigration), "utf8").toLowerCase();
   for (const [contract, label] of [
     ["create table public.personal_document_reminders", "owner-scoped reminder ledger"],
+    ["foreign key (document_id, owner_user_id)", "composite document-owner integrity"],
     ["owner_user_id = auth.uid()", "owner-only reminder reads"],
     ["create or replace function public.process_personal_document_expiry_reminders", "scheduled personal expiry processor"],
     ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only reminder processor"],
