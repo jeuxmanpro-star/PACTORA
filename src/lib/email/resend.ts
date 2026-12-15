@@ -12,6 +12,7 @@ export interface SignatureInvitationEmailInput {
   requestId: string;
   signerId: string;
   expiresAt: string;
+  deliveryAttemptId?: string;
 }
 
 const htmlEntities: Record<string, string> = {
@@ -59,7 +60,7 @@ export async function sendSignatureInvitationEmail(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": `pactora-signature-${input.requestId}-${input.signerId}`,
+        "Idempotency-Key": `pactora-signature-${input.requestId}-${input.signerId}${input.deliveryAttemptId ? `-${input.deliveryAttemptId}` : ""}`,
       },
       body: JSON.stringify({ from, to: [input.to], subject, html, text }),
       cache: "no-store",
