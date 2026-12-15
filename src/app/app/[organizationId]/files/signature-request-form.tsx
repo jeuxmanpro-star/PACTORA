@@ -86,7 +86,7 @@ export function CreateSignatureRequestForm({
         <button type="button" className="quiet-button" onClick={copyLink}>{copied ? "Lien copié" : "Copier le lien"}</button>
       </div>}
     </div>}
-    <p className="team-governance-note">{signerKind === "external" ? "Le lien est secret et à usage unique. L&apos;envoi par e-mail ou SMS n&apos;est pas encore activé : transmettez-le par un canal sûr." : "Le membre doit se connecter à son compte Pactora. Aucun jeton externe n&apos;est créé."}</p>
+    <p className="team-governance-note">{signerKind === "external" ? "Le lien est secret et à usage unique. L'envoi par e-mail ou SMS n'est pas encore activé : transmettez-le par un canal sûr." : "Le membre doit se connecter à son compte Pactora. Aucun jeton externe n'est créé."}</p>
     <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Création sécurisée…" : "Créer la demande de signature"}</button>
   </form>;
 }
