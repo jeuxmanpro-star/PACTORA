@@ -1,0 +1,14 @@
+.library { display:grid; gap:18px; max-width:1000px; }
+.upload { display:grid; grid-template-columns:minmax(180px,1fr) minmax(260px,1.5fr); align-items:end; gap:12px; }
+.upload > label:first-child { display:grid; gap:8px; color:var(--muted); font-size:12px; font-weight:700; }
+.nameInput { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:7px; background:var(--panel,white); color:var(--ink); font:inherit; font-size:13px; }
+.grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.card { display:grid; gap:11px; min-width:0; padding:14px; border:1px solid var(--line); border-radius:12px; background:var(--panel,white); }
+.preview { display:grid; min-height:112px; place-items:center; overflow:hidden; border:1px solid var(--line); border-radius:8px; background-color:var(--panel,white); background-image:linear-gradient(45deg,#00000008 25%,transparent 25%),linear-gradient(-45deg,#00000008 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#00000008 75%),linear-gradient(-45deg,transparent 75%,#00000008 75%); background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; }
+.preview img { display:block; width:100%; max-height:130px; object-fit:contain; }
+.preview span { padding:12px; color:var(--muted); font-size:10px; text-align:center; }
+.card h3 { margin:0 0 4px; overflow-wrap:anywhere; font-size:12px; }
+.card p { margin:0; color:var(--muted); font-size:10px; }
+.card button { justify-self:start; }
+@media(max-width:760px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .upload,.grid { grid-template-columns:1fr; } .preview { min-height:130px; } }
