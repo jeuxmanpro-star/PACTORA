@@ -864,7 +864,7 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 select public.create_signature_public_verification(
   current_setting('pactora.test.final_pdf_finalization_id')::uuid,
   encode(public.digest('public-verification-token-one-ci', 'sha256'), 'hex')
-) as public_verification_first_id \\gset
+) as public_verification_first_id \gset
 select set_config('pactora.test.public_verification_first_id', :'public_verification_first_id', false);
 
 select 1 / case when count(*) = 1
@@ -878,7 +878,7 @@ where id = current_setting('pactora.test.public_verification_first_id')::uuid;
 select public.create_signature_public_verification(
   current_setting('pactora.test.final_pdf_finalization_id')::uuid,
   encode(public.digest('public-verification-token-two-ci', 'sha256'), 'hex')
-) as public_verification_second_id \\gset
+) as public_verification_second_id \gset
 select set_config('pactora.test.public_verification_second_id', :'public_verification_second_id', false);
 
 select 1 / case when
