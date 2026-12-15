@@ -92,19 +92,26 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $$
+as $
+declare
+  action_name text;
 begin
+  if tg_op = 'INSERT' then
+    action_name := 'signature_asset.upload_started';
+  elsif new.status = 'ready' and old.status <> 'ready' then
+    action_name := 'signature_asset.created';
+  elsif new.status = 'archived' and old.status <> 'archived' then
+    action_name := 'signature_asset.archived';
+  else
+    action_name := 'signature_asset.updated';
+  end if;
+
   insert into public.audit_logs (
     organization_id, actor_user_id, action, entity_type, entity_id, metadata
   ) values (
     new.organization_id,
     auth.uid(),
-    case
-      when tg_op = 'INSERT' then 'signature_asset.upload_started'
-      when new.status = 'ready' and old.status <> 'ready' then 'signature_asset.created'
-      when new.status = 'archived' and old.status <> 'archived' then 'signature_asset.archived'
-      else 'signature_asset.updated'
-    end,
+    action_name,
     'signature_asset',
     new.id,
     jsonb_build_object(
@@ -119,7 +126,7 @@ begin
   );
   return new;
 end;
-$$;
+$;
 
 revoke all on function public.audit_signature_asset_change() from public;
 create trigger signature_assets_audit_insert
