@@ -384,8 +384,8 @@ for (const [contract, label] of [
 }
 
 if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\\n`);
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
