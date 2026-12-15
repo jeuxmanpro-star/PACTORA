@@ -335,7 +335,7 @@ begin
     if signer_kind_value not in ('internal','external') or signer_name is null
       or char_length(signer_name) not between 2 and 160
       or signer_email_value is null or char_length(signer_email_value) not between 3 and 254
-      or signer_email_value !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+
+      or signer_email_value !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' then
       raise exception 'Invalid signer identity' using errcode = '22023';
     end if;
     if signer_kind_value = 'internal' then
@@ -367,53 +367,6 @@ begin
     ) values (
       target_organization_id, created_request_id, signer_index, signer_kind_value, signer_user_id,
       signer_name, signer_email_value, token_hash
-    ) returning id into signer_id;
-    insert into public.signature_events(organization_id, request_id, signer_id, event_type, actor_user_id, details)
-    values (target_organization_id, created_request_id, signer_id, 'signature.signer_invited', actor_id,
-      jsonb_build_object('signer_order', signer_index, 'signer_kind', signer_kind_value));
-  end loop;
-  insert into public.signature_events(organization_id, request_id, event_type, actor_user_id, details)
-  values (target_organization_id, created_request_id, 'signature.request_created', actor_id,
-    jsonb_build_object('document_id', target_document_id, 'document_version_id', target_document_version_id,
-      'document_sha256', target_document_sha256, 'signer_count', signer_count, 'expires_at', target_expires_at));
-  insert into public.audit_logs(organization_id, actor_user_id, action, entity_type, entity_id, metadata)
-  values (target_organization_id, actor_id, 'signature.request_created', 'signature_request', created_request_id,
-    jsonb_build_object('document_id', target_document_id, 'signer_count', signer_count));
-  return created_request_id;
-end;
-$$;
- then
-      raise exception 'Invalid signer identity' using errcode = '22023';
-    end if;
-    if signer_kind_value = 'internal' then
-      if coalesce(signer ->> 'user_id','') !~* '^[0-9a-f-]{36}$' or signer ? 'token_hash' then
-        raise exception 'Internal signer must use an authenticated account and no access token' using errcode = '22023';
-      end if;
-      signer_user_id := (signer ->> 'user_id')::uuid;
-      if not exists (
-        select 1 from public.organization_memberships m
-        join auth.users u on u.id = m.user_id
-        where m.organization_id = target_organization_id and m.user_id = signer_user_id
-          and m.status = 'active' and lower(u.email) = signer_email
-      ) then raise exception 'Internal signer must be an active member with the matching email' using errcode = '42501'; end if;
-      token_hash := null;
-    else
-      if signer ? 'user_id' then raise exception 'External signer cannot be bound to an account' using errcode = '22023'; end if;
-      token_hash := signer ->> 'token_hash';
-      if token_hash is null or token_hash !~ '^[a-f0-9]{64}$' then
-        raise exception 'External signer requires a SHA-256 access-token digest' using errcode = '22023';
-      end if;
-      signer_user_id := null;
-    end if;
-    if exists (select 1 from public.signature_signers s where s.request_id = created_request_id and s.signer_email = signer_email) then
-      raise exception 'Signer email addresses must be unique within a request' using errcode = '23505';
-    end if;
-    insert into public.signature_signers(
-      organization_id, request_id, signer_order, signer_kind, signer_user_id,
-      signer_name, signer_email, access_token_hash
-    ) values (
-      target_organization_id, created_request_id, signer_index, signer_kind_value, signer_user_id,
-      signer_name, signer_email, token_hash
     ) returning id into signer_id;
     insert into public.signature_events(organization_id, request_id, signer_id, event_type, actor_user_id, details)
     values (target_organization_id, created_request_id, signer_id, 'signature.signer_invited', actor_id,
