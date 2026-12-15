@@ -249,12 +249,14 @@ This is a first-class document workflow, not a decorative signature image tool.
 ### Existing foundation and open work
 
 - Signature request/signer/event foundation, hashed invitations, RLS and private document access.
+- Ordered multi-signer invitation workflow is proposed in open PR #38 (branch `feature/pactora-sign-multi-signer-workflow-v2`, based on the visual placement editor branch); verify its final sequencing, concurrency and notification behavior before integration.
 - Touch-ready drawing studio and local signature-image import/cleanup.
 - Organization-scoped private signature/stamp asset library.
 - Placement geometry, normalized coordinates and rotation conversion.
 - Placement persistence/freeze, PDF renderer/finalization and private final artifact storage.
 - Evidence dossier export, cancellation and expiry.
 - Multi-page visual placement editor is in PR #36 and needs its current TypeScript/build issues resolved and its real browser journey verified.
+- Revocable public PDF integrity verification is proposed in open PR #37 (branch `feature/pactora-sign-public-verification-v1`, also based on PR #36); its public disclosure, anti-enumeration, revocation and rate-limit behavior must be reviewed before integration.
 
 ### Critical legal and security distinctions
 
@@ -464,9 +466,9 @@ A module is not considered fully designed until it has:
 | Expenses/budgets | PR #3 and PR #1 migrations/UI | Foundation present | Procurement, reimbursements, OCR, approval policies |
 | Treasury | PR #1 migrations/UI | Foundation present | Bank import, matching, reconciliation sessions, providers |
 | Contracts | PR #1 migrations/UI and product docs | Foundation present | Editing/versioning, counterparty collaboration, templates |
-| Pactora Sign | PR #12–#36 lineage | Broad feature set, active integration | Resolve editor build issues, delivery, identity assurance, legal review |
+| Pactora Sign | PR #12–#38 lineage, including ordered signers (#38) and visual editor (#36) | Broad feature set, active integration | Resolve editor build issues, verify multi-signer ordering, delivery, identity assurance, legal review |
 | Stamps/seals | PR #18/#25 asset library | Asset foundation present | Full visual designer and governance |
-| Verification | Sign public verification lineage exists as branch | Partial / verify exact PR integration | Full public portal, issuer registry, anti-enumeration, revocation UX |
+| Verification | Revocable public PDF integrity verification proposed in open PR #37 | Partial / PR under review | Issuer registry, public portal completeness, anti-enumeration and revocation UX review |
 | Link Preview | PR #10 lineage | Strong bounded feature | Reuse in more surfaces, telemetry |
 | Notifications | PR #1 contract reminders | In-app foundation present | Email/SMS/WhatsApp, preferences, delivery receipts |
 | Automation | Cron and event primitives | Partial | User-configurable rules, retries, task engine |
