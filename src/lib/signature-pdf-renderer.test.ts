@@ -137,8 +137,11 @@ describe("Pactora final signed PDF renderer", () => {
   });
   it("refuses assets that are not attached to any placement", async () => {
     const input = await validInput();
-    input.placements = [];
-    await expect(renderFinalSignedPdf(input)).rejects.toMatchObject({
+    const withUnusedAsset = {
+      ...input,
+      assets: [...input.assets, { assetId: "unused-asset", bytes: png, sha256: digest(png) }],
+    };
+    await expect(renderFinalSignedPdf(withUnusedAsset)).rejects.toMatchObject({
       code: "unreferenced_asset",
     });
   });
