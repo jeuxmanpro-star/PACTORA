@@ -58,7 +58,10 @@ create table public.signature_signers (
     (signer_kind = 'internal' and signer_user_id is not null and access_token_hash is null)
     or (
       signer_kind = 'external' and signer_user_id is null
-      and access_token_hash is not null and access_token_hash ~ '^[a-f0-9]{64}$'
+      and (
+        (status in ('pending','viewed') and access_token_hash is not null and access_token_hash ~ '^[a-f0-9]{64}$')
+        or (status in ('signed','declined','revoked','expired') and access_token_hash is null)
+      )
     )
   ),
   check ((status = 'signed' and signed_at is not null) or (status <> 'signed' and signed_at is null)),
