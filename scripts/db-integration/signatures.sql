@@ -451,3 +451,53 @@ select 1 / case when count(*) = 1 and min(status) = 'declined'
   then 1 else 0 end
 from public.signature_signers
 where signature_request_id = current_setting('pactora.test.declined_request_id')::uuid;
+
+
+-- Email delivery evidence is append-only and cannot downgrade a provider-accepted send.
+select public.record_signature_invitation_delivery(
+  current_setting('pactora.test.declined_request_id')::uuid,
+  (select id from public.signature_signers
+   where signature_request_id = current_setting('pactora.test.declined_request_id')::uuid
+   limit 1),
+  'sent','resend_message_decline_001',null
+);
+select 1 / case when count(*) = 1
+  and min(invitation_email_status) = 'sent'
+  and bool_and(invitation_email_sent_at is not null)
+  and min(invitation_email_provider_id) = 'resend_message_decline_001'
+  then 1 else 0 end
+from public.signature_signers
+where signature_request_id = current_setting('pactora.test.declined_request_id')::uuid;
+
+select public.record_signature_invitation_delivery(
+  current_setting('pactora.test.declined_request_id')::uuid,
+  (select id from public.signature_signers
+   where signature_request_id = current_setting('pactora.test.declined_request_id')::uuid
+   limit 1),
+  'failed',null,'http_429'
+);
+select 1 / case when count(*) = 1
+  and min(invitation_email_status) = 'sent'
+  and count(*) filter (where event_type = 'signature_invitation.email_sent') = 1
+  and count(*) filter (where event_type = 'signature_invitation.email_failed') = 0
+  then 1 else 0 end
+from public.signature_signers s
+join public.signature_events e on e.signer_id = s.id
+where s.signature_request_id = current_setting('pactora.test.declined_request_id')::uuid;
+
+-- A transient provider failure is stored as a safe code, without storing a raw token or response body.
+select public.record_signature_invitation_delivery(
+  current_setting('pactora.test.lifecycle_request_id')::uuid,
+  (select id from public.signature_signers
+   where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
+   order by signing_order limit 1),
+  'failed',null,'http_429'
+);
+select 1 / case when count(*) = 1
+  and min(invitation_email_status) = 'failed'
+  and min(invitation_email_error_code) = 'http_429'
+  and bool_and(invitation_email_sent_at is null)
+  then 1 else 0 end
+from public.signature_signers
+where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
+  and signing_order = 1;
