@@ -516,4 +516,66 @@ from storage.objects
 where bucket_id = 'pactora-signature-assets'
   and name = :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png';
 
+
+-- Manager cancellation atomically revokes every outstanding external invitation.
 reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.create_signature_request(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'sign_document_id',
+  :'sign_version_id',
+  jsonb_build_array(jsonb_build_object(
+    'signer_type','external',
+    'display_name','Signataire à révoquer',
+    'email','cancelled.signer@example.test',
+    'signing_order',1,
+    'invitation_token_hash',encode(public.digest('cancel-this-signature-token-ci','sha256'),'hex')
+  )),
+  now() + interval '7 days'
+) as cancellable_request_id \\gset
+select set_config('pactora.test.cancellable_request_id', :'cancellable_request_id', false);
+
+select public.cancel_signature_request(
+  current_setting('pactora.test.cancellable_request_id')::uuid
+);
+
+select 1 / case when count(*) = 1 and min(status) = 'cancelled'
+  and bool_and(completed_at is null) then 1 else 0 end
+from public.signature_requests
+where id = current_setting('pactora.test.cancellable_request_id')::uuid;
+
+select 1 / case when count(*) = 1 and min(status) = 'revoked'
+  then 1 else 0 end
+from public.signature_signers
+where signature_request_id = current_setting('pactora.test.cancellable_request_id')::uuid;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.signature_events
+where signature_request_id = current_setting('pactora.test.cancellable_request_id')::uuid
+  and event_type = 'signature_request.cancelled';
+
+reset role;
+set role anon;
+do $test$
+begin
+  begin
+    perform public.open_signature_invitation('cancel-this-signature-token-ci');
+    raise exception 'A cancelled invitation unexpectedly remained readable';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+
+  begin
+    perform public.respond_to_signature_invitation(
+      'cancel-this-signature-token-ci','sign','Signataire à révoquer',true
+    );
+    raise exception 'A cancelled invitation unexpectedly remained actionable';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+
