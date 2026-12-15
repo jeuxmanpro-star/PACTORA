@@ -238,6 +238,88 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
+
+const personalVaultMigration = files.find((file) => file.startsWith("20261215001600_personal_document_vault"));
+if (!personalVaultMigration) {
+  errors.push("Missing isolated personal document vault migration (20261215001600).");
+} else {
+  const source = readFileSync(join(directory, personalVaultMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.personal_documents", "personal document records"],
+    ["owner_user_id uuid not null references auth.users(id)", "direct account ownership"],
+    ["create table public.personal_document_versions", "immutable personal file versions"],
+    ["create or replace function public.register_personal_document_version", "atomic owner-only version registration"],
+    ["checksum_sha256 text not null", "required server-computed file digest"],
+    ["create table public.personal_document_events", "private append-only event history"],
+    ["owner_user_id = auth.uid()", "owner-only row-level security"],
+    ["create policy pactora_personal_objects_insert_owner", "owner-only private object upload"],
+    ["create policy pactora_personal_objects_select_registered_owner", "registered-version-only private object reads"],
+    ["'pactora-personal-documents','pactora-personal-documents',false", "private personal Storage bucket"],
+    ["create trigger personal_documents_audit_change", "audited personal document lifecycle"],
+    ["create trigger personal_document_versions_audit_insert", "audited immutable version creation"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalVaultMigration + ": missing personal vault security contract: " + label + ".");
+  }
+  if (/create policy [^;]+ for delete on public\\.personal_document_versions/i.test(source)) {
+    errors.push(personalVaultMigration + ": personal document versions must not be client-deletable.");
+  }
+}
+
+const personalUploadAction = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["supabase.auth.getUser()", "verified account identity"],
+  ["hasExpectedDocumentSignature", "actual file signature validation"],
+  ["sha256Hex(bytes)", "server-computed SHA-256"],
+  ['.from("pactora-personal-documents")', "separate private personal Storage bucket"],
+  ['.eq("owner_user_id", auth.user.id)', "owner-bound lifecycle mutation"],
+]) {
+  if (!personalUploadAction.includes(contract)) errors.push("Personal vault actions: missing " + label + ".");
+}
+const personalDownloadRoute = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "versions", "[versionId]", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  [".eq(\"owner_user_id\", auth.user.id)", "owner-only download lookup"],
+  [".createSignedUrl(version.storage_path, 60", "short-lived private download URL"],
+]) {
+  if (!personalDownloadRoute.includes(contract)) errors.push("Personal vault download route: missing " + label + ".");
+}
+const personalVaultDatabaseTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
+  ["a member impersonated another personal vault owner", "owner impersonation rejection"],
+  ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
+  ["registration rpc serializes concurrent writes", "atomic version numbering scenario"],
+  ["archiving hides the record from active listings but preserves owner access", "archived owner download scenario"],
+  ["a personal document version checksum was mutable", "immutable version checksum scenario"],
+  ["pactora-personal-documents", "private Storage bucket integration scenario"],
+]) {
+  if (!personalVaultDatabaseTests.includes(contract)) {
+    errors.push("Personal vault database integration suite: missing " + label + ".");
+  }
+}
+
+const workflowSource = readFileSync(join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
+if (!workflowSource.includes('"feature/**"') || !workflowSource.includes('"arena/**"')) {
+  errors.push("CI must run on feature and arena branch pushes so stacked feature PRs receive quality gates.");
+}
+
+const personalVaultTests = readFileSync(
+  join(process.cwd(), "src", "lib", "personal-document.test.ts"),
+  "utf8",
+);
+for (const contract of ["rejects path traversal", "accepts only the declared personal categories", "validates bounded titles"]) {
+  if (!personalVaultTests.includes(contract)) errors.push("Personal vault unit tests: missing " + contract + ".");
+}
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
