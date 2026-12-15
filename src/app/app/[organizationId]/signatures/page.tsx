@@ -7,6 +7,7 @@ import { SignaturePad } from "@/components/signatures/signature-pad";
 import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
 import { SignatureAssetUploadForm } from "./asset-upload-form";
 import { archiveSignatureAssetAction } from "./asset-actions";
+import { CancelSignatureRequestForm } from "./cancel-request-form";
 
 export default async function SignatureWorkspacePage({
   params,
@@ -116,6 +117,9 @@ export default async function SignatureWorkspacePage({
                     <p>{request.signature_signers?.[0]?.email ?? "E-mail indisponible"} · {request.status.replaceAll("_", " ")} · Expire le {new Date(request.expires_at).toLocaleDateString("fr-FR")}</p>
                     <p>Créée le {new Date(request.created_at).toLocaleString("fr-FR")}</p>
                   </div>
+                  {canManage && ["pending", "partially_signed"].includes(request.status) && (
+                    <CancelSignatureRequestForm organizationId={organizationId} requestId={request.id} />
+                  )}
                 </article>
               ))}
             </div>

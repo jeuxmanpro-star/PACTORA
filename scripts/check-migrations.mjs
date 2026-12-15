@@ -320,13 +320,6 @@ if (!databaseRunner.includes("scripts/db-integration/platform-entitlements.sql")
   errors.push("Database integration runner does not execute the platform entitlements suite.");
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-
 const signFile = files.find((file) => file.startsWith("20261215000200_pactora_sign_foundation"));
 if (!signFile) {
   errors.push("Missing Pactora Sign foundation migration (20261215000200).");
@@ -347,4 +340,81 @@ if (!signFile) {
   for (const [contract, label] of contracts) {
     if (!source.includes(contract)) errors.push(signFile + ": missing Pactora Sign security contract: " + label + ".");
   }
+}
+
+const cancellationFile = files.find((file) => file.startsWith("20261215000600_signature_request_cancellation"));
+if (!cancellationFile) {
+  errors.push("Missing signature request cancellation migration (20261215000600).");
+} else {
+  const source = readFileSync(join(directory, cancellationFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.cancel_signature_request(", "atomic request cancellation RPC"],
+    ["public.can_manage_org(request_row.organization_id)", "manager-only cancellation boundary"],
+    ["status = 'revoked'", "pending invitation revocation"],
+    ["signature_request.cancelled", "append-only cancellation event"],
+    ["revoke all on function public.cancel_signature_request(uuid) from public, anon", "no anonymous cancellation"],
+    ["grant execute on function public.cancel_signature_request(uuid) to authenticated", "authenticated RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(cancellationFile + ": missing cancellation security contract: " + label + ".");
+  }
+}
+
+const signatureIntegration = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["manager cancellation atomically revokes every outstanding external invitation", "request cancellation integration scenario"],
+  ["cancel-this-signature-token-ci", "cancelled invitation replay denial"],
+  ["signature_request.cancelled", "cancellation event assertion"],
+]) {
+  if (!signatureIntegration.includes(contract)) errors.push("Pactora Sign integration suite: missing " + label + ".");
+}
+
+const expiryFile = files.find((file) => file.startsWith("20261215000700_expire_signature_requests"));
+if (!expiryFile) {
+  errors.push("Missing scheduled signature request expiry migration (20261215000700).");
+} else {
+  const source = readFileSync(join(directory, expiryFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.expire_signature_requests", "scheduled expiry RPC"],
+    ["coalesce(auth.jwt() ->> 'role', '') <> 'service_role'", "service-role-only execution guard"],
+    ["for update skip locked", "concurrent worker-safe row locking"],
+    ["target_batch_limit > 500", "bounded batch size"],
+    ["status = 'revoked'", "expired invitation revocation"],
+    ["signature_request.expired", "append-only expiry event"],
+    ["add constraint signature_events_event_type_check", "expiry event is admitted by the append-only event type constraint"],
+    ["grant execute on function public.expire_signature_requests(timestamptz, integer) to service_role", "service-role-only RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(expiryFile + ": missing expiry security contract: " + label + ".");
+  }
+}
+
+const expiryRoutePath = join(process.cwd(), "src", "app", "api", "cron", "signature-expiry", "route.ts");
+const expiryRoute = readFileSync(expiryRoutePath, "utf8");
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "cron bearer secret"],
+  ["timingSafeEqual", "constant-time cron authorization"],
+  ["process.env.SUPABASE_SERVICE_ROLE_KEY", "server-only service-role credential"],
+  ['rpc("expire_signature_requests"', "database expiry processor invocation"],
+]) {
+  if (!expiryRoute.includes(contract)) errors.push("Signature expiry route: missing " + label + ".");
+}
+const cronConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+if (!cronConfig.crons?.some((cron) => cron.path === "/api/cron/signature-expiry" && cron.schedule === "13 1 * * *")) {
+  errors.push("Hourly signature expiry schedule is missing or has changed.");
+}
+
+for (const [contract, label] of [
+  ["scheduled expiry marks stale requests and revokes their invitation links", "scheduled expiry integration scenario"],
+  ["expire-this-signature-token-ci", "expired invitation replay denial"],
+]) {
+  if (!signatureIntegration.includes(contract)) errors.push("Pactora Sign integration suite: missing " + label + ".");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
