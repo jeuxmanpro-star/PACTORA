@@ -29,7 +29,7 @@ export default async function PersonalSharedDocumentPage({
       p_token_hash: tokenHash,
     });
     if (!error && data && typeof data === "object") {
-      share = data as typeof share;
+      share = data as { title: string; permission: "view" | "download"; expires_at: string; remaining_accesses: number };
     }
   } catch {
     // Fail closed: never expose a document if the privileged lookup is unavailable.
