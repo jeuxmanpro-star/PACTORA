@@ -56,7 +56,7 @@
   width: 17px;
   height: 17px;
   flex: 0 0 auto;
-  border: 2px solid rgba(86, 52, 213, .2);
+  border: 2px solid rgba(117, 133, 121, .2);
   border-top-color: #758579;
   border-right-color: #A66E58;
   border-radius: 50%;
@@ -70,7 +70,7 @@
   margin-left: 2px;
   border-radius: 50%;
   background: #758579;
-  box-shadow: 0 0 0 4px rgba(86, 52, 213, .1);
+  box-shadow: 0 0 0 4px rgba(117, 133, 121, .12);
 }
 
 .link-preview-loading-copy { display: grid; gap: 10px; padding: 17px 18px 19px; }
@@ -103,7 +103,7 @@
 .link-preview-error strong { font-size: 12px; }
 .link-preview-error span { color: var(--muted,#737982); font-size: 11px; line-height: 1.5; }
 .link-preview-error a { width: fit-content; color: var(--accent,#758579); font-size: 11px; font-weight: 700; }
-.link-preview-error button { align-self: end; flex: 0 0 auto; min-height: 36px; margin: 0 18px 16px 0; padding: 0 13px; border: 1px solid rgba(117,133,121,.28); border-radius: 8px; background: rgba(117,133,121,.08); color: #4930b8; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
+.link-preview-error button { align-self: end; flex: 0 0 auto; min-height: 36px; margin: 0 18px 16px 0; padding: 0 13px; border: 1px solid rgba(117,133,121,.28); border-radius: 8px; background: rgba(117,133,121,.08); color: #5F7164; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }
 .link-preview-error button:hover { background: rgba(117,133,121,.14); }
 .link-preview-error button:focus-visible,.link-preview-card:focus-visible { outline: 3px solid rgba(117,133,121,.42); outline-offset: 3px; }
 .link-preview-fallback { color: var(--accent,#758579); font-size: 11px; overflow-wrap: anywhere; }
