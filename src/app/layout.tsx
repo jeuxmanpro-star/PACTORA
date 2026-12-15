@@ -4,10 +4,21 @@ import { resolvePublicMetadataBase } from "@/lib/metadata-base";
 import "./globals.css";
 import "../components/link-preview-card.css";
 
+const metadataCandidates = process.env.VERCEL_ENV === "production"
+  ? [
+      process.env.NEXT_PUBLIC_APP_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL,
+      process.env.VERCEL_URL,
+    ]
+  : [
+      process.env.NEXT_PUBLIC_APP_URL,
+      process.env.VERCEL_BRANCH_URL,
+      process.env.VERCEL_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    ];
+
 const metadataBase = resolvePublicMetadataBase(
-  process.env.NEXT_PUBLIC_APP_URL
-    ?? process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ?? process.env.VERCEL_URL,
+  metadataCandidates,
   process.env.NODE_ENV === "production" ? "production" : "development",
 );
 

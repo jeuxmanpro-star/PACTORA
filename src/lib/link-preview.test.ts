@@ -213,4 +213,22 @@ describe("public social metadata origin", () => {
     expect(resolvePublicMetadataBase("http://localhost:3000", "development")?.href).toBe("http://localhost:3000/");
     expect(resolvePublicMetadataBase("http://localhost:3000", "production")).toBeUndefined();
   });
+  it("falls through an invalid local override to the production Vercel origin", () => {
+    expect(resolvePublicMetadataBase(
+      ["http://localhost:3000", "pactora.vercel.app", "deployment.vercel.app"],
+      "production",
+    )?.href).toBe("https://pactora.vercel.app/");
+  });
+  it("selects the first valid deployment origin", () => {
+    expect(resolvePublicMetadataBase(
+      ["not a url", "https://feature-branch.vercel.app", "https://pactora.com"],
+      "production",
+    )?.href).toBe("https://feature-branch.vercel.app/");
+  });
+  it("returns undefined only when every candidate is invalid", () => {
+    expect(resolvePublicMetadataBase(
+      ["http://localhost:3000", "http://example.com", "https://app.internal"],
+      "production",
+    )).toBeUndefined();
+  });
 });
