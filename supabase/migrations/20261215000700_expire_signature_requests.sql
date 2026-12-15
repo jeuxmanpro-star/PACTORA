@@ -1,4 +1,23 @@
 -- Scheduled expiry of outstanding signature requests.
+
+alter table public.signature_events
+  drop constraint signature_events_event_type_check;
+
+alter table public.signature_events
+  add constraint signature_events_event_type_check
+  check (event_type in (
+    'signature_request.created',
+    'signature_signer.added',
+    'signature_invitation.viewed',
+    'signature_consent.accepted',
+    'signature_signer.signed',
+    'signature_signer.declined',
+    'signature_request.completed',
+    'signature_request.declined',
+    'signature_request.cancelled',
+    'signature_request.expired'
+  ));
+
 -- Only the Supabase service role may run this bounded, lock-safe processor.
 
 create or replace function public.expire_signature_requests(
@@ -30,8 +49,8 @@ begin
     where r.status in ('pending', 'partially_signed')
       and r.expires_at <= target_now
     order by r.expires_at, r.id
-    for update skip locked
     limit target_batch_limit
+    for update skip locked
   loop
     update public.signature_signers
     set status = 'revoked'
