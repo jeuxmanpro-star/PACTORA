@@ -20,6 +20,9 @@ export function resolvePublicMetadataBase(
     const isSingleLabelHost = !hostname.includes(".");
 
     if (parsed.username || parsed.password || parsed.search || parsed.hash) return undefined;
+    // Public social crawlers should receive a conventional HTTPS origin, not a custom port.
+    // Local development may still use an explicit loopback port (for example :3000).
+    if (environment === "production" && parsed.port) return undefined;
     if (parsed.protocol !== "https:" && !(environment !== "production" && parsed.protocol === "http:" && isLoopback)) {
       return undefined;
     }
