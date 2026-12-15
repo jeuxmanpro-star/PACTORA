@@ -24,7 +24,7 @@ export default async function WorkspaceHomePage() {
         <h1>Bonjour{authData.user.user_metadata.full_name ? `, ${String(authData.user.user_metadata.full_name).split(" ")[0]}` : ""}.</h1>
         <p>Vos organisations et vos opérations commencent ici.</p>
       </section>
-      {error ? (
+      <section className="workspace-section personal-vault-entry">\n        <div className="workspace-section-heading"><div><p className="eyebrow">VOTRE ESPACE PRIVÉ</p><h2>Espace personnel</h2></div><Link className="quiet-button" href="/app/personal">Ouvrir ↗</Link></div>\n        <p>Un coffre documentaire indépendant de vos organisations, réservé à votre compte : identité, diplômes, attestations et documents personnels.</p>\n      </section>\n      {error ? (
         <p className="auth-error" role="alert">Impossible de charger vos espaces. Vérifiez que les migrations PACTORA sont appliquées dans Supabase.</p>
       ) : (
         <section className="workspace-section">
