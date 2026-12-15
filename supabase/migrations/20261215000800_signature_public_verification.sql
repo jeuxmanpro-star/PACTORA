@@ -39,3 +39,102 @@ using (
 
 -- No public table grants or policies are created. Public lookups run through a
 -- server-only service-role client after hashing a high-entropy bearer token.
+
+create or replace function public.create_signature_public_verification(
+  target_finalization_id uuid,
+  target_token_sha256 text
+)
+returns uuid
+language plpgsql security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  actor_id uuid := auth.uid();
+  finalization_row public.signature_pdf_finalizations%rowtype;
+  verification_id uuid;
+begin
+  if actor_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+  if target_token_sha256 is null or target_token_sha256 !~ '^[a-f0-9]{64}$' then
+    raise exception 'A valid token digest is required' using errcode = '22023';
+  end if;
+
+  select * into finalization_row
+  from public.signature_pdf_finalizations
+  where id = target_finalization_id
+  for update;
+
+  if not found or finalization_row.status <> 'ready'
+     or not public.can_manage_org(finalization_row.organization_id) then
+    raise exception 'Finalized document is unavailable' using errcode = '42501';
+  end if;
+
+  update public.signature_public_verifications
+  set status = 'revoked', revoked_at = now()
+  where finalization_id = finalization_row.id and status = 'active';
+
+  insert into public.signature_public_verifications(finalization_id, token_sha256, created_by)
+  values (finalization_row.id, target_token_sha256, actor_id)
+  returning id into verification_id;
+
+  insert into public.audit_logs(organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    finalization_row.organization_id, actor_id, 'signature_public_verification.created',
+    'signature_pdf_finalization', finalization_row.id,
+    jsonb_build_object('verification_id', verification_id, 'previous_links_revoked', true)
+  );
+  return verification_id;
+end;
+$$;
+
+create or replace function public.revoke_signature_public_verification(
+  target_verification_id uuid
+)
+returns void
+language plpgsql security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  actor_id uuid := auth.uid();
+  verification_row public.signature_public_verifications%rowtype;
+  finalization_row public.signature_pdf_finalizations%rowtype;
+begin
+  if actor_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  select * into verification_row
+  from public.signature_public_verifications
+  where id = target_verification_id
+  for update;
+  if not found then
+    raise exception 'Verification link is unavailable' using errcode = 'P0002';
+  end if;
+
+  select * into finalization_row
+  from public.signature_pdf_finalizations
+  where id = verification_row.finalization_id
+  for update;
+  if not found or not public.can_manage_org(finalization_row.organization_id) then
+    raise exception 'Verification link is unavailable' using errcode = '42501';
+  end if;
+
+  if verification_row.status = 'revoked' then return; end if;
+  update public.signature_public_verifications
+  set status = 'revoked', revoked_at = now()
+  where id = verification_row.id;
+
+  insert into public.audit_logs(organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    finalization_row.organization_id, actor_id, 'signature_public_verification.revoked',
+    'signature_pdf_finalization', finalization_row.id,
+    jsonb_build_object('verification_id', verification_row.id)
+  );
+end;
+$$;
+
+revoke all on function public.create_signature_public_verification(uuid, text) from public;
+revoke all on function public.revoke_signature_public_verification(uuid) from public;
+grant execute on function public.create_signature_public_verification(uuid, text) to authenticated;
+grant execute on function public.revoke_signature_public_verification(uuid) to authenticated;
