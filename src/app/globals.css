@@ -1308,3 +1308,25 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .link-preview-skeleton i:nth-child(2) { width:95%; }
 .link-preview-skeleton i:nth-child(3) { width:48%; }
 @media(max-width:520px) { .link-preview-card { grid-template-columns:96px minmax(0,1fr) auto; gap:9px; padding:8px; } .link-preview-image,.link-preview-monogram { width:96px; height:78px; } .link-preview-skeleton { grid-template-columns:96px minmax(0,1fr); gap:9px; } .link-preview-skeleton > span { height:78px; } }
+
+/* Pactora Sign — browser-local signature drawing studio */
+.signature-pad { display:grid; gap:14px; max-width:900px; }
+.signature-studio-heading { display:grid; gap:7px; }
+.signature-studio-heading h2 { margin:0; font-size:clamp(21px,3vw,28px); letter-spacing:-.035em; }
+.signature-studio-heading p:last-child { max-width:760px; margin:0; color:var(--muted); font-size:13px; line-height:1.7; }
+.signature-studio-controls { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
+.signature-studio-controls label { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+.signature-studio-controls input[type="range"] { width:110px; accent-color:var(--accent); }
+.signature-studio-controls input[type="color"] { width:34px; height:28px; padding:2px; border:1px solid var(--line); border-radius:6px; background:var(--panel,white); }
+.signature-pad-paper { position:relative; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--panel,white); }
+.signature-pad-paper canvas { display:block; width:100%; height:auto; aspect-ratio:3 / 1; touch-action:none; cursor:crosshair; }
+.signature-pad-paper > span { position:absolute; inset:0; display:grid; place-items:center; padding:12px; color:var(--muted); font-size:12px; text-align:center; pointer-events:none; }
+.signature-pad-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.signature-pad-footer p,.signature-studio-note { margin:0; color:var(--muted); font-size:11px; line-height:1.6; }
+.signature-pad button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:560px) {
+  .signature-studio-controls { align-items:flex-start; flex-direction:column; }
+  .signature-pad-footer { align-items:stretch; flex-direction:column; }
+  .signature-pad-footer button { width:100%; }
+  .signature-pad-paper canvas { min-height:120px; }
+}
