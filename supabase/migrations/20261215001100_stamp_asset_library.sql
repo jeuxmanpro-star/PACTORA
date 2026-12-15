@@ -16,7 +16,7 @@ create table public.stamp_assets (
   constraint stamp_assets_mime_allowed check (mime_type in ('image/png','image/jpeg','image/webp')),
   constraint stamp_assets_size_limit check (byte_size between 1 and 5242880),
   constraint stamp_assets_storage_path_shape check (
-    storage_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/(stamp\\.png|stamp\\.jpg|stamp\\.webp)$'
+    storage_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/(stamp\.png|stamp\.jpg|stamp\.webp)$'
   ),
   constraint stamp_assets_storage_path_org check (
     split_part(storage_path, '/', 1) = organization_id::text
