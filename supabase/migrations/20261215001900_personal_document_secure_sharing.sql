@@ -132,7 +132,7 @@ begin
     return null;
   end if;
 
-  select s.*, d.title
+  select s, d.title
     into share_row, document_title
   from public.personal_document_shares s
   join public.personal_documents d
