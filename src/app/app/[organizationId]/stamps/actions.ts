@@ -97,10 +97,11 @@ export async function applyStampToPdfAction(
   _previous: ApplyStampToPdfState,
   formData: FormData,
 ): Promise<ApplyStampToPdfState> {
+  const [documentId, documentVersionId] = String(formData.get("documentVersion") ?? "").split(":");
   const parsed = applyStampSchema.safeParse({
     organizationId: formData.get("organizationId"),
-    documentId: formData.get("documentId"),
-    documentVersionId: formData.get("documentVersionId"),
+    documentId,
+    documentVersionId,
     stampId: formData.get("stampId"),
     pageNumber: formData.get("pageNumber"),
     x: formData.get("x"),
