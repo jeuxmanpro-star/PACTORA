@@ -108,6 +108,181 @@ from public.signature_events
 where signature_request_id = :'created_signature_request_id'
   and event_type = 'signature_request.created';
 
+-- Authenticated clients cannot mutate or delete immutable signature history.
+do $test$
+begin
+  begin
+    update public.signature_events
+    set metadata = '{"tampered":true}'::jsonb
+    where signature_request_id = current_setting('pactora.test.signature_request')::uuid;
+    raise exception 'Authenticated user unexpectedly updated signature history';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    delete from public.signature_events
+    where signature_request_id = current_setting('pactora.test.signature_request')::uuid;
+    raise exception 'Authenticated user unexpectedly deleted signature history';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Duplicate signer order must roll back the entire request atomically.
+do $test$
+begin
+  begin
+    perform public.create_signature_request(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'sign_document_id',
+      :'sign_version_id',
+      jsonb_build_array(
+        jsonb_build_object(
+          'signer_type', 'internal', 'display_name', 'Owner',
+          'email', 'owner@example.test',
+          'user_id', '10000000-0000-4000-8000-000000000001',
+          'signing_order', 1
+        ),
+        jsonb_build_object(
+          'signer_type', 'internal', 'display_name', 'Viewer',
+          'email', 'viewer@example.test',
+          'user_id', '20000000-0000-4000-8000-000000000002',
+          'signing_order', 1
+        )
+      ),
+      now() + interval '7 days'
+    );
+    raise exception 'Duplicate signer order unexpectedly succeeded';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+
+-- A version without a registered SHA-256 digest cannot be signed.
+select gen_random_uuid() as unsigned_version_id \\gset
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-private-documents',
+  (select id::text from public.organizations where slug = 'pactora-test-org')
+    || '/' || :'sign_document_id' || '/' || :'unsigned_version_id' || '/unsigned.pdf'
+);
+insert into public.document_versions (
+  id, document_id, organization_id, version_number, storage_path,
+  original_filename, mime_type, byte_size, checksum_sha256, created_by
+) values (
+  :'unsigned_version_id',
+  :'sign_document_id',
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  2,
+  (select id::text from public.organizations where slug = 'pactora-test-org')
+    || '/' || :'sign_document_id' || '/' || :'unsigned_version_id' || '/unsigned.pdf',
+  'unsigned.pdf', 'application/pdf', 512, null, auth.uid()
+);
+do $test$
+begin
+  begin
+    perform public.create_signature_request(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'sign_document_id',
+      :'unsigned_version_id',
+      jsonb_build_array(jsonb_build_object(
+        'signer_type', 'internal', 'display_name', 'Owner',
+        'email', 'owner@example.test',
+        'user_id', '10000000-0000-4000-8000-000000000001',
+        'signing_order', 1
+      )),
+      now() + interval '7 days'
+    );
+    raise exception 'A document version without SHA-256 was unexpectedly accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Prepare a document in a second organization as that organization's owner.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select gen_random_uuid() as foreign_document_id \\gset
+select gen_random_uuid() as foreign_version_id \\gset
+insert into public.documents (id, organization_id, title, document_type, created_by)
+values (
+  :'foreign_document_id',
+  (select id from public.organizations where slug = 'second-test-org'),
+  'Document d’une autre organisation',
+  'contract',
+  auth.uid()
+);
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-private-documents',
+  (select id::text from public.organizations where slug = 'second-test-org')
+    || '/' || :'foreign_document_id' || '/' || :'foreign_version_id' || '/foreign.pdf'
+);
+insert into public.document_versions (
+  id, document_id, organization_id, version_number, storage_path,
+  original_filename, mime_type, byte_size, checksum_sha256, created_by
+) values (
+  :'foreign_version_id',
+  :'foreign_document_id',
+  (select id from public.organizations where slug = 'second-test-org'),
+  1,
+  (select id::text from public.organizations where slug = 'second-test-org')
+    || '/' || :'foreign_document_id' || '/' || :'foreign_version_id' || '/foreign.pdf',
+  'foreign.pdf', 'application/pdf', 1024,
+  encode(public.digest('foreign-organization-document', 'sha256'), 'hex'),
+  auth.uid()
+);
+
+-- A manager cannot nominate a member who belongs only to another organization.
+do $test$
+begin
+  begin
+    perform public.create_signature_request(
+      (select id from public.organizations where slug = 'second-test-org'),
+      :'foreign_document_id',
+      :'foreign_version_id',
+      jsonb_build_array(jsonb_build_object(
+        'signer_type', 'internal', 'display_name', 'Owner from another org',
+        'email', 'owner@example.test',
+        'user_id', '10000000-0000-4000-8000-000000000001',
+        'signing_order', 1
+      )),
+      now() + interval '7 days'
+    );
+    raise exception 'Cross-organization internal signer unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- A document/version from another organization cannot be rebound to this tenant.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.create_signature_request(
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      :'foreign_document_id',
+      :'foreign_version_id',
+      jsonb_build_array(jsonb_build_object(
+        'signer_type', 'internal', 'display_name', 'Owner',
+        'email', 'owner@example.test',
+        'user_id', '10000000-0000-4000-8000-000000000001',
+        'signing_order', 1
+      )),
+      now() + interval '7 days'
+    );
+    raise exception 'Cross-organization document binding unexpectedly succeeded';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 -- A non-manager member cannot read the manager-only signing dossier.
 select public.update_org_member((select id from public.organizations where slug = 'pactora-test-org'), '20000000-0000-4000-8000-000000000002', 'member', 'active');
 reset role;
