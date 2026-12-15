@@ -474,11 +474,18 @@ where bucket_id = 'pactora-signature-assets'
   and name = :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png';
 
 -- Authenticated users cannot delete private signature objects (RLS filters the row).
-delete from storage.objects
-where bucket_id = 'pactora-signature-assets'
-  and name = current_setting('pactora.test.signature_asset_org_id') || '/'
-    || current_setting('pactora.test.signature_asset_id') || '/'
-    || current_setting('pactora.test.signature_asset_id') || '.png';
+do $test$
+begin
+  begin
+    delete from storage.objects
+    where bucket_id = 'pactora-signature-assets'
+      and name = current_setting('pactora.test.signature_asset_org_id') || '/'
+        || current_setting('pactora.test.signature_asset_id') || '/'
+        || current_setting('pactora.test.signature_asset_id') || '.png';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
 
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects
