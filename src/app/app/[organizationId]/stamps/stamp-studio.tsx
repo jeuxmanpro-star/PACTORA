@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import styles from "./stamp-studio.module.css";
+import { saveStampAssetAction } from "./actions";
 
 type Shape = "circle" | "rectangle";
 type StampColor = "navy" | "black" | "green" | "red";
@@ -17,7 +18,7 @@ function safeFileName(value: string) {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "pactora-cachet";
 }
 
-export function StampStudio({ organizationName }: { organizationName: string }) {
+export function StampStudio({ organizationId, organizationName, savedStamps }: { organizationId: string; organizationName: string; savedStamps: Array<{ id: string; name: string; url: string; createdAt: string }> }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [shape, setShape] = useState<Shape>("circle");
   const [organization, setOrganization] = useState(organizationName.slice(0, 48));
@@ -81,6 +82,26 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
     };
     reader.onerror = () => setMessage("Impossible de lire ce fichier.");
     reader.readAsDataURL(file);
+  }
+
+  async function saveToLibrary() {
+    if (!svgRef.current) return;
+    const source = new XMLSerializer().serializeToString(svgRef.current);
+    const url = URL.createObjectURL(new Blob([source], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      const image = new Image(); image.src = url; await image.decode();
+      const canvas = document.createElement("canvas"); canvas.width = 1200; canvas.height = 900;
+      const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible");
+      context.drawImage(image, 0, 0, 1200, 900);
+      const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG impossible")), "image/png"));
+      const formData = new FormData();
+      formData.set("organizationId", organizationId);
+      formData.set("name", organization.trim() || "Cachet sans nom");
+      formData.set("file", new File([png], `${stampName}.png`, { type: "image/png" }));
+      const result = await saveStampAssetAction(formData);
+      setMessage(result.success ?? result.error ?? "Enregistrement terminé.");
+    } catch { setMessage("Impossible de préparer le cachet pour la bibliothèque."); }
+    finally { URL.revokeObjectURL(url); }
   }
 
   function downloadSvg() {
@@ -174,6 +195,7 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
         </div>
         {message ? <p className={styles.message} role="status">{message}</p> : null}
         <div className={styles.exportActions}>
+          <button type="button" className={styles.primaryButton} onClick={saveToLibrary}>Enregistrer dans ma bibliothèque</button>
           <button type="button" className={styles.primaryButton} onClick={downloadPng}>Exporter en PNG</button>
           <button type="button" className={styles.secondaryButton} onClick={downloadSvg}>Exporter en SVG</button>
         </div>
@@ -208,6 +230,10 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
           </svg>
         </div>
         <div className={styles.previewFoot}><span>Fond transparent</span><span>Format vectoriel · 1200 × 900</span><span>Usage documentaire</span></div>
+      </section>
+      <section className={styles.library} aria-label="Bibliothèque privée de cachets">
+        <div className={styles.previewHeader}><div><span className={styles.kicker}>ESPACE ORGANISATION</span><h2>Ma bibliothèque</h2></div><span className={styles.step}>{savedStamps.length} / 50</span></div>
+        {savedStamps.length ? <div className={styles.libraryGrid}>{savedStamps.map((stamp) => <article className={styles.libraryItem} key={stamp.id}><img src={stamp.url} alt={stamp.name} /><div><strong>{stamp.name}</strong><small>Fichier privé de l’organisation</small></div></article>)}</div> : <p className={styles.emptyLibrary}>Aucun cachet enregistré. Créez un cachet puis enregistrez-le ici.</p>}
       </section>
     </div>
   );
