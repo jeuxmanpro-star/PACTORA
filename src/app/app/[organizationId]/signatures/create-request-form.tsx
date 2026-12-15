@@ -117,24 +117,26 @@ export function CreateSignatureRequestForm({
       </label>
 
       <button type="submit" className="primary-button" disabled={pending || !documents.length || !availableVersions.length || !signers.length}>
-        {pending ? "Création de la demande…" : `Créer le circuit et générer ${signers.length} lien(s)`}
+        {pending ? "Création de la demande…" : `Créer le circuit et préparer ${signers.length} invitation(s)`}
       </button>
       {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
       {state.success ? <p className="team-governance-note" role="status">{state.success}</p> : null}
+      {state.requestId ? (
+        <section className="workspace-section" aria-label="Préparation de la demande">
+          <p className="team-governance-note">
+            Avant l'envoi, configurez un champ de signature obligatoire pour chaque signataire. Le serveur bloque la consultation et la signature tant que tous les emplacements ne sont pas prêts.
+          </p>
+          <a
+            className="quiet-button"
+            href={`/app/${organizationId}/files/${documentId}/signatures/${state.requestId}/placements`}
+          >
+            Configurer les champs du PDF
+          </a>
+        </section>
+      ) : null}
       {state.invitations?.length ? (
         <section className="workspace-section" aria-label="Liens d'invitation privés">
           <h3>Liens privés à transmettre individuellement</h3>
-          <p className="team-governance-note">
-            Avant de transmettre ces liens, configurez un champ de signature obligatoire pour chaque signataire. Le serveur bloque la consultation et la signature tant que tous les emplacements ne sont pas prêts.
-          </p>
-          {state.requestId ? (
-            <a
-              className="quiet-button"
-              href={`/app/${organizationId}/files/${documentId}/signatures/${state.requestId}/placements`}
-            >
-              Configurer les champs du PDF
-            </a>
-          ) : null}
           {state.invitations.map((invitation) => (
             <div className="workspace-create" key={invitation.signingOrder}>
               <strong>Étape {invitation.signingOrder} · {invitation.signerName}</strong>
@@ -155,7 +157,7 @@ export function CreateSignatureRequestForm({
             </div>
           ))}
           <p className="team-governance-note">
-            Chaque lien est un secret individuel, affiché uniquement après sa création. Transmettez-le seulement au destinataire correspondant. L'envoi automatique par e-mail sera un chantier distinct.
+            Chaque lien est un secret individuel, affiché uniquement lorsque l'envoi automatique n'est pas configuré. Transmettez-le seulement au destinataire correspondant.
           </p>
         </section>
       ) : null}
