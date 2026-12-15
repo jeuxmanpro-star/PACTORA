@@ -914,6 +914,27 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from public.signature_public_verifications
 where finalization_id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
 
+do $test$
+begin
+  begin
+    perform public.create_signature_public_verification(
+      current_setting('pactora.test.final_pdf_finalization_id')::uuid,
+      encode(public.digest('viewer-must-not-create-this-link', 'sha256'), 'hex')
+    );
+    raise exception 'A regular member unexpectedly created a public verification link';
+  exception when insufficient_privilege then null;
+  end;
+
+  begin
+    perform public.revoke_signature_public_verification(
+      current_setting('pactora.test.public_verification_second_id')::uuid
+    );
+    raise exception 'A regular member unexpectedly revoked a public verification link';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
 -- Only an active manager can revoke the currently active link.
 reset role;
 set role authenticated;
