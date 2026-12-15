@@ -375,6 +375,10 @@ select public.replace_signature_placements(
   )
 );
 
+-- Archiving an asset after placement is non-destructive for the request that references it.
+update public.signature_assets
+set status = 'archived', archived_at = now()
+where id = :'lifecycle_signature_asset_id';
 
 reset role;
 set role anon;
