@@ -536,6 +536,9 @@ where signature_request_id = :'created_signature_request_id'
   and email = 'client@example.test' \\gset
 select gen_random_uuid() as placement_signature_asset_id \\gset
 select gen_random_uuid() as placement_stamp_asset_id \\gset
+select set_config('pactora.test.placement_internal_signer_id', :'placement_internal_signer_id', false);
+select set_config('pactora.test.placement_signature_asset_id', :'placement_signature_asset_id', false);
+select set_config('pactora.test.placement_stamp_asset_id', :'placement_stamp_asset_id', false);
 
 insert into public.signature_assets (
   id, organization_id, created_by, asset_type, label, storage_path,
@@ -634,8 +637,8 @@ begin
     perform public.replace_signature_placements(
       current_setting('pactora.test.signature_request')::uuid,
       jsonb_build_array(jsonb_build_object(
-        'signer_id', current_setting('pactora.test.signature_request')::uuid,
-        'asset_id', current_setting('pactora.test.signature_asset_id')::uuid,
+        'signer_id', current_setting('pactora.test.placement_internal_signer_id')::uuid,
+        'asset_id', current_setting('pactora.test.placement_signature_asset_id')::uuid,
         'kind', 'stamp', 'page_number', 1,
         'x', 0.1, 'y', 0.1, 'width', 0.2, 'height', 0.2,
         'rotation_degrees', 0, 'required', true
@@ -678,8 +681,8 @@ begin
     perform public.replace_signature_placements(
       current_setting('pactora.test.lifecycle_request_id')::uuid,
       jsonb_build_array(jsonb_build_object(
-        'signer_id', :'placement_internal_signer_id',
-        'asset_id', :'placement_signature_asset_id',
+        'signer_id', current_setting('pactora.test.placement_internal_signer_id')::uuid,
+        'asset_id', current_setting('pactora.test.placement_signature_asset_id')::uuid,
         'kind', 'signature', 'page_number', 1,
         'x', 0.1, 'y', 0.1, 'width', 0.2, 'height', 0.1,
         'rotation_degrees', 0, 'required', true
