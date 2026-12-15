@@ -35,7 +35,7 @@ export async function createSignatureEvidenceVaultAction(
   const { data: membership } = await supabase.from("organization_memberships")
     .select("role,status").eq("organization_id", parsed.data.organizationId)
     .eq("user_id", auth.user.id).maybeSingle();
-  if (membership?.status !== "active" || !["owner","admin","manager"].includes(membership.role)) {
+  if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
     return { error: "Accès gestionnaire requis pour constituer le coffre de preuve." };
   }
 
@@ -43,30 +43,43 @@ export async function createSignatureEvidenceVaultAction(
   try { admin = createSupabaseAdminClient(); }
   catch { return { error: "Le service sécurisé de données n’est pas configuré." }; }
 
-  const [{ data: finalization }, { data: request }, { data: signers, error: signerError }, { data: events, error: eventError }, { data: placements, error: placementError }, { data: document }, { data: auditEvents, error: auditError }] = await Promise.all([
+  const [
+    { data: finalization },
+    { data: request },
+    { data: signers, error: signerError },
+    { data: events, error: eventError },
+    { data: placements, error: placementError },
+    { data: document },
+    { data: auditEvents, error: auditError },
+  ] = await Promise.all([
     admin.from("signature_pdf_finalizations")
       .select("id,organization_id,signature_request_id,document_id,document_version_id,source_document_sha256,final_pdf_sha256,evidence_sha256,byte_size,page_count,placed_graphic_count,status,created_at,ready_at")
       .eq("id", parsed.data.finalizationId).eq("organization_id", parsed.data.organizationId)
       .eq("document_id", parsed.data.documentId).eq("signature_request_id", parsed.data.requestId)
-      .eq("status","ready").maybeSingle(),
+      .eq("status", "ready").maybeSingle(),
     admin.from("signature_requests")
       .select("id,organization_id,document_id,document_version_id,document_sha256,status,completed_at,created_at,expires_at")
-      .eq("id",parsed.data.requestId).eq("organization_id",parsed.data.organizationId)
-      .eq("document_id",parsed.data.documentId).maybeSingle(),
+      .eq("id", parsed.data.requestId).eq("organization_id", parsed.data.organizationId)
+      .eq("document_id", parsed.data.documentId).maybeSingle(),
     admin.from("signature_signers")
       .select("id,display_name,status,signing_order,consented_at,consent_version,signed_at,typed_signature_name,invitation_expires_at")
-      .eq("signature_request_id",parsed.data.requestId).eq("organization_id",parsed.data.organizationId)
-      .order("signing_order",{ascending:true}),
+      .eq("signature_request_id", parsed.data.requestId).eq("organization_id", parsed.data.organizationId)
+      .order("signing_order", { ascending: true }),
     admin.from("signature_events")
       .select("id,signer_id,event_type,actor_user_id,metadata,created_at")
-      .eq("signature_request_id",parsed.data.requestId).eq("organization_id",parsed.data.organizationId)
-      .order("created_at",{ascending:true}).order("id",{ascending:true}),
+      .eq("signature_request_id", parsed.data.requestId).eq("organization_id", parsed.data.organizationId)
+      .order("created_at", { ascending: true }).order("id", { ascending: true }),
     admin.from("signature_placements")
       .select("id,signer_id,placement_kind,page_number,x,y,width,height,rotation_degrees,required")
-      .eq("signature_request_id",parsed.data.requestId).eq("organization_id",parsed.data.organizationId)
-      .order("page_number",{ascending:true}),
+      .eq("signature_request_id", parsed.data.requestId).eq("organization_id", parsed.data.organizationId)
+      .order("page_number", { ascending: true }),
     admin.from("documents").select("id,title")
-      .eq("id",parsed.data.documentId).eq("organization_id",parsed.data.organizationId).maybeSingle(),
+      .eq("id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
+    admin.from("audit_logs")
+      .select("id,actor_user_id,action,entity_type,entity_id,metadata,created_at")
+      .eq("organization_id", parsed.data.organizationId)
+      .in("entity_id", [parsed.data.requestId, parsed.data.finalizationId])
+      .order("created_at", { ascending: true }).order("id", { ascending: true }),
   ]);
 
   if (!finalization || !request || request.status !== "completed" || !request.completed_at || !document) {
@@ -79,11 +92,34 @@ export async function createSignatureEvidenceVaultAction(
     return { error: "Chaque signataire doit posséder une preuve complète de consentement et de signature." };
   }
 
-  const timeline = [\n    ...events.map((e) => ({\n      eventId: e.id, source: "signature_event", type: e.event_type, occurredAt: e.created_at,\n      signerId: e.signer_id, actorUserId: e.actor_user_id, metadata: e.metadata,\n    })),\n    ...auditEvents.map((e) => ({\n      eventId: e.id, source: "audit_log", type: e.action, occurredAt: e.created_at,\n      entityType: e.entity_type, entityId: e.entity_id, actorUserId: e.actor_user_id, metadata: e.metadata,\n    })),\n  ].sort((a,b) => a.occurredAt.localeCompare(b.occurredAt) || a.eventId.localeCompare(b.eventId));\n\n  const payload = {
+  const timeline = [
+    ...events.map((event) => ({
+      eventId: event.id,
+      source: "signature_event",
+      type: event.event_type,
+      occurredAt: event.created_at,
+      signerId: event.signer_id,
+      actorUserId: event.actor_user_id,
+      metadata: event.metadata,
+    })),
+    ...auditEvents.map((event) => ({
+      eventId: event.id,
+      source: "audit_log",
+      type: event.action,
+      occurredAt: event.created_at,
+      entityType: event.entity_type,
+      entityId: event.entity_id,
+      actorUserId: event.actor_user_id,
+      metadata: event.metadata,
+    })),
+  ].sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.eventId.localeCompare(b.eventId));
+
+  const payload = {
     schema: "pactora.signature-evidence-vault",
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     organizationId: parsed.data.organizationId,
+    requestId: request.id,
     document: { id: document.id, title: document.title },
     request: {
       id: request.id, status: request.status, createdAt: request.created_at,
@@ -102,28 +138,26 @@ export async function createSignatureEvidenceVaultAction(
     finalPdfSha256: finalization.final_pdf_sha256,
     sourceDocumentSha256: finalization.source_document_sha256,
     evidenceSha256: finalization.evidence_sha256,
-    signers: signers.map((s) => ({
-      signerId: s.id, displayName: s.display_name, signingOrder: s.signing_order,
-      status: s.status, consentedAt: s.consented_at, consentVersion: s.consent_version,
-      signedAt: s.signed_at, typedSignatureName: s.typed_signature_name,
-      invitationExpiresAt: s.invitation_expires_at,
+    signers: signers.map((signer) => ({
+      signerId: signer.id, displayName: signer.display_name, signingOrder: signer.signing_order,
+      status: signer.status, consentedAt: signer.consented_at, consentVersion: signer.consent_version,
+      signedAt: signer.signed_at, typedSignatureName: signer.typed_signature_name,
+      invitationExpiresAt: signer.invitation_expires_at,
     })),
-    placements: placements.map((p) => ({
-      id: p.id, signerId: p.signer_id, kind: p.placement_kind, page: p.page_number,
-      x: p.x, y: p.y, width: p.width, height: p.height,
-      rotationDegrees: p.rotation_degrees, required: p.required,
+    placements: placements.map((placement) => ({
+      id: placement.id, signerId: placement.signer_id, kind: placement.placement_kind,
+      page: placement.page_number, x: placement.x, y: placement.y,
+      width: placement.width, height: placement.height,
+      rotationDegrees: placement.rotation_degrees, required: placement.required,
     })),
-    timeline: events.map((e) => ({
-      eventId: e.id, type: e.event_type, occurredAt: e.created_at,
-      signerId: e.signer_id, actorUserId: e.actor_user_id, metadata: e.metadata,
-    })),
+    timeline,
     integrity: {
       algorithm: "SHA-256",
       finalPdfSha256: finalization.final_pdf_sha256,
       sourceDocumentSha256: finalization.source_document_sha256,
       embeddedEvidenceSha256: finalization.evidence_sha256,
       snapshotDigestScope: "PostgreSQL jsonb canonical text representation of snapshot_payload",
-      note: "This dossier records Pactora's application evidence and integrity digests. It is not an identity certificate, qualified electronic signature, or qualified external timestamp.",
+      note: "This dossier records Pactora application evidence and integrity digests. It is not an identity certificate, qualified electronic signature, or qualified external timestamp.",
     },
   };
 
@@ -134,8 +168,13 @@ export async function createSignatureEvidenceVaultAction(
     target_signer_count: signers.length,
   });
   const vault = Array.isArray(created) ? created[0] : created;
-  if (error || !vault?.vault_id) return { error: "Le coffre immuable n’a pas pu être créé. Vérifiez que la migration Evidence Vault est disponible." };
+  if (error || !vault?.vault_id) {
+    return { error: "Le coffre immuable n’a pas pu être créé. Vérifiez que la migration Evidence Vault est disponible." };
+  }
 
   revalidatePath(`/app/${parsed.data.organizationId}/files/${parsed.data.documentId}/signatures/${parsed.data.requestId}`);
-  return { success: "Dossier de preuve scellé. Son instantané et son empreinte sont désormais immuables.", vaultId: vault.vault_id };
+  return {
+    success: "Dossier de preuve scellé. Son instantané et son empreinte sont désormais immuables.",
+    vaultId: vault.vault_id,
+  };
 }
