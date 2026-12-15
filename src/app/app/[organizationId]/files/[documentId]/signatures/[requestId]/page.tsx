@@ -37,7 +37,7 @@ export default async function SignatureRequestPage({
       .eq("organization_id", organizationId)
       .order("signing_order", { ascending: true }),
     supabase.from("signature_placements")
-      .select("id,placement_kind,page_number,required")
+      .select("id,signer_id,placement_kind,page_number,required")
       .eq("signature_request_id", requestId)
       .eq("organization_id", organizationId)
       .order("page_number", { ascending: true }),
@@ -53,6 +53,9 @@ export default async function SignatureRequestPage({
 
   const signedCount = (signers ?? []).filter((signer) => signer.status === "signed").length;
   const completed = request.status === "completed" && signedCount === (signers?.length ?? 0);
+  const placementsReady = (signers ?? []).length > 0 && (signers ?? []).every((signer) =>
+    (placements ?? []).some((placement) => placement.signer_id === signer.id && placement.placement_kind === "signature" && placement.required),
+  );
   const downloadHref = `/app/${organizationId}/files/${documentId}/signatures/${requestId}/finalized`;
 
   return (
@@ -110,11 +113,15 @@ export default async function SignatureRequestPage({
             </div>
             <Link className="file-open" href={downloadHref}>Télécharger le PDF ↗</Link>
           </div>
-        ) : completed ? (
+        ) : completed && placementsReady ? (
           <>
             <p>Tous les signataires ont terminé. Le moteur va vérifier le document source, les actifs, les placements et les preuves avant de produire le PDF final.</p>
             <SignatureFinalizationForm organizationId={organizationId} documentId={documentId} requestId={requestId} />
           </>
+        ) : completed ? (
+          <div className="workspace-empty">
+            <p>La signature est terminée, mais chaque signataire doit d’abord disposer d’un champ de signature obligatoire positionné sur le PDF. L’éditeur de placement visuel reste à intégrer.</p>
+          </div>
         ) : (
           <div className="workspace-empty">
             <p>La génération restera verrouillée jusqu&apos;à la signature de tous les participants et la présence de placements valides.</p>
