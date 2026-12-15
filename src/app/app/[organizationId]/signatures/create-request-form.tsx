@@ -124,6 +124,17 @@ export function CreateSignatureRequestForm({
       {state.invitations?.length ? (
         <section className="workspace-section" aria-label="Liens d'invitation privés">
           <h3>Liens privés à transmettre individuellement</h3>
+          <p className="team-governance-note">
+            Avant de transmettre ces liens, configurez un champ de signature obligatoire pour chaque signataire. Le serveur bloque la consultation et la signature tant que tous les emplacements ne sont pas prêts.
+          </p>
+          {state.requestId ? (
+            <a
+              className="quiet-button"
+              href={`/app/${organizationId}/files/${documentId}/signatures/${state.requestId}/placements`}
+            >
+              Configurer les champs du PDF
+            </a>
+          ) : null}
           {state.invitations.map((invitation) => (
             <div className="workspace-create" key={invitation.signingOrder}>
               <strong>Étape {invitation.signingOrder} · {invitation.signerName}</strong>
