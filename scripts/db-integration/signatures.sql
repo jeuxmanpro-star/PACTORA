@@ -473,20 +473,19 @@ from storage.objects
 where bucket_id = 'pactora-signature-assets'
   and name = :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png';
 
--- Authenticated users cannot overwrite or delete private signature objects.
-do $test$
-begin
-  begin
-    delete from storage.objects
-    where bucket_id = 'pactora-signature-assets'
-      and name = current_setting('pactora.test.signature_asset_org_id') || '/'
-        || current_setting('pactora.test.signature_asset_id') || '/'
-        || current_setting('pactora.test.signature_asset_id') || '.png';
-    raise exception 'Authenticated user unexpectedly deleted a signature asset object';
-  exception when insufficient_privilege then null;
-  end;
-end;
-$test$;
+-- Authenticated users cannot delete private signature objects (RLS filters the row).
+delete from storage.objects
+where bucket_id = 'pactora-signature-assets'
+  and name = current_setting('pactora.test.signature_asset_org_id') || '/'
+    || current_setting('pactora.test.signature_asset_id') || '/'
+    || current_setting('pactora.test.signature_asset_id') || '.png';
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-signature-assets'
+  and name = current_setting('pactora.test.signature_asset_org_id') || '/'
+    || current_setting('pactora.test.signature_asset_id') || '/'
+    || current_setting('pactora.test.signature_asset_id') || '.png';
 
 -- Archiving is non-destructive but immediately removes the asset from Storage reads.
 update public.signature_assets
