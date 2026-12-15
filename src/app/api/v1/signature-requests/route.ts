@@ -120,7 +120,7 @@ export async function POST(request: Request) {
   }
 
   const keyHash = sha256Hex(new TextEncoder().encode(idempotencyKey));
-  const fingerprint = sha256Hex(new TextEncoder().encode(JSON.stringify(input)));
+  const fingerprint = sha256Hex(new TextEncoder().encode(JSON.stringify({ ...input, documentSha256: documentDigest })));
   const expiresAt = new Date(Date.now() + input.expiresInDays * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase.rpc("create_signature_request_idempotent", {
     target_organization_id: input.organizationId,
@@ -144,6 +144,12 @@ export async function POST(request: Request) {
   const row = Array.isArray(data) ? data[0] : data;
   if (!row?.request_id) return signatureApiError(500, "invalid_api_response", "The signature service returned no request identifier.");
   const replayed = Boolean(row.replayed);
+  const { data: requestMeta, error: requestMetaError } = await supabase.from("signature_requests")
+    .select("status,expires_at,document_sha256")
+    .eq("id", row.request_id)
+    .maybeSingle();
+  if (requestMetaError || !requestMeta) return signatureApiError(500, "request_lookup_failed", "The created request status could not be loaded.");
+
   const signingPath = signingToken
     ? "/sign/" + signingToken
     : "/app/" + input.organizationId + "/signatures/" + row.request_id + "/sign";
@@ -151,8 +157,9 @@ export async function POST(request: Request) {
 
   return Response.json({
     id: row.request_id,
-    status: "open",
-    expiresAt,
+    status: requestMeta.status,
+    expiresAt: requestMeta.expires_at,
+    documentSha256: requestMeta.document_sha256,
     replayed,
     signingUrl,
     ...(signingToken && replayed ? { note: "The one-time external link is only returned in the original creation response." } : {}),
