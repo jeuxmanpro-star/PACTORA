@@ -23,7 +23,7 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
   ]);
   if(!document) notFound();
   const archived=document.status==="archived";
-  return <WorkspaceShell><main className="workspace-content">
+  return <WorkspaceShell active="personal"><main className="workspace-content">
     <section className="workspace-intro"><p className="eyebrow">ESPACE PERSONNEL / {categoryLabels[document.category] ?? "DOCUMENT"}</p><h1>{document.title}</h1><p>{document.description || "Aucune note personnelle."}</p></section>
     <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">ÉTAT DU DOCUMENT</p><h2>{archived?"Document archivé":"Document actif"}</h2></div><Link className="quiet-button" href="/app/personal">Retour au coffre</Link></div>
