@@ -2245,8 +2245,26 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select gen_random_uuid() as signature_document_id \gset
+select gen_random_uuid() as signature_version_id \gset
+insert into public.documents (id, organization_id, title, document_type, created_by)
+values (:'signature_document_id', :'org_a', 'Signature test source', 'other', auth.uid());
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-private-documents',
+  :'org_a' || '/' || :'signature_document_id' || '/' || :'signature_version_id' || '/signature-test.pdf'
+);
+insert into public.document_versions (
+  id, document_id, organization_id, version_number, storage_path,
+  original_filename, mime_type, byte_size, checksum_sha256, created_by
+) values (
+  :'signature_version_id', :'signature_document_id', :'org_a', 1,
+  :'org_a' || '/' || :'signature_document_id' || '/' || :'signature_version_id' || '/signature-test.pdf',
+  'signature-test.pdf', 'application/pdf', 1024,
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'), auth.uid()
+);
 select public.create_signature_request(
-  :'org_a', :'document_id', :'version_id',
+  :'org_a', :'signature_document_id', :'signature_version_id',
   encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
   'Member-created document signature test', now() + interval '2 days',
   jsonb_build_array(
