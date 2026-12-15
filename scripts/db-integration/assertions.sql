@@ -2306,6 +2306,8 @@ select 1 / case when (
   and (select count(*) = 2 from public.signature_events where request_id = :'signature_request_id' and event_type = 'signature.signed')
 ) then 1 else 0 end;
 
+reset role;
+set role service_role;
 do $test$
 begin
   begin
