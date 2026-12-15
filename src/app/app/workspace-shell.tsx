@@ -9,13 +9,13 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications" | "billing";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications" | "billing" | "signatures";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
 };
 
-function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" | "billing" }) {
+function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" | "billing" | "signatures" }) {
   if (name === "overview") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5a1 1 0 0 1-1 1h-5.2v-7h-4.6v7H4.5a1 1 0 0 1-1-1V10Z" /></svg>;
   if (name === "files") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5v12H5z" /><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7" /></svg>;
   if (name === "contacts") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20c.5-3.6 2.7-5.4 6.2-5.4s5.7 1.8 6.2 5.4M16 5.3a3.2 3.2 0 0 1 0 6.2M17.2 14.7c2.3.7 3.6 2.4 4 5.3" /></svg>;
@@ -24,6 +24,7 @@ function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | 
   if (name === "budgets") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6 16V9.5M12 16V4.5M18 16v-4.5" /><path d="M4 9.5h4M10 4.5h4M16 11.5h4" /></svg>;
   if (name === "notifications") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>;
   if (name === "billing") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></svg>;
+  if (name === "signatures") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5 9.8-9.8a2.1 2.1 0 0 1 3 3L7 19.5 3.5 20.5 4 16.5Z" /><path d="m12.5 8 3 3M4 21h16" /></svg>;
   if (name === "settings") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z" /><path d="m19.4 13.5 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-3l-.3-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.5-1.5-2.6 1.1-.9a7.5 7.5 0 0 1 0-2l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.7-1l.3-1.5h3l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.5 1.5 2.6-1.1.9a7.5 7.5 0 0 1 0 2Z" /></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" /><path d="M3.5 3.8v4.7h4.7M12 7v5l3.2 2" /></svg>;
 }
@@ -34,6 +35,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
     ...(organizationId ? [
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
+      { label: "Pactora Sign", href: `${base}/signatures`, key: "signatures", icon: "signatures" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
       ...(canManageFinance ? [
