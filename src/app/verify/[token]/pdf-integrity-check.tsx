@@ -7,7 +7,8 @@ export function PdfIntegrityCheck({ expectedDigest }: { expectedDigest: string }
   const [busy, setBusy] = useState(false);
 
   async function inspect(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     setState(null);
     if (!file) return;
     if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
@@ -29,7 +30,7 @@ export function PdfIntegrityCheck({ expectedDigest }: { expectedDigest: string }
       setState({ label: "Le navigateur n’a pas pu calculer l’empreinte du fichier." });
     } finally {
       setBusy(false);
-      event.currentTarget.value = "";
+      input.value = "";
     }
   }
 
@@ -37,7 +38,7 @@ export function PdfIntegrityCheck({ expectedDigest }: { expectedDigest: string }
     <section className="workspace-section">
       <h2>Comparer un fichier PDF</h2>
       <p>Le calcul SHA-256 est effectué localement dans votre navigateur. Le fichier sélectionné n’est pas téléversé.</p>
-      <label className="field-label" htmlFor="verification-pdf">Choisir le PDF à contrôler</label>
+      <label htmlFor="verification-pdf">Choisir le PDF à contrôler</label>
       <input id="verification-pdf" type="file" accept="application/pdf,.pdf" onChange={inspect} disabled={busy} />
       {busy ? <p role="status">Calcul de l’empreinte…</p> : null}
       {state ? (
