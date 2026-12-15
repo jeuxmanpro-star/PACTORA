@@ -89,3 +89,9 @@ Invoice workflow status is reconciled from the net commercial receivable and net
 ## File integrity fingerprints
 
 Every new upload is hashed server-side with SHA-256 over the exact bytes read from the submitted file. The lowercase 64-character digest is stored with the immutable version row and displayed in the document version history. PostgreSQL rejects new version rows without a well-formed digest and rejects every update or deletion of a registered version. Historical versions created before this control may retain a NULL digest; the system does not fabricate fingerprints for files it can no longer independently verify. The digest detects byte-level changes when compared with a freshly computed hash, but it is not a digital signature, timestamp authority or proof of who authored the file.
+
+### Téléchargement et échecs du coffre organisationnel
+
+La route de téléchargement exige une session, un document actif et une version de la même organisation ; les politiques RLS restent la source d'autorité, y compris pour Storage. Elle émet une redirection non mise en cache vers une URL signée de 60 secondes et une politique de référent restrictive. Une URL déjà délivrée est un jeton au porteur : elle peut rester utilisable jusqu'à son expiration même après révocation d'accès ou archivage. Ces en-têtes concernent la réponse PACTORA, pas ceux de l'objet servi par Storage ; la configuration de cache du service de stockage doit être vérifiée séparément en production.
+
+Le téléversement vérifie le rôle actif avant de lire le contenu ; RLS vérifie de nouveau chaque opération. Les opérations document, objet et version ne forment pas une transaction distribuée. En cas d'échec, l'archivage est tenté mais peut lui-même échouer, ou un objet privé orphelin subsister : le message ne prétend pas que le nettoyage a réussi. Une réconciliation administrative et des essais sur une instance Supabase réelle restent nécessaires.
