@@ -2450,13 +2450,12 @@ from storage.objects
 where bucket_id = 'pactora-personal-documents'
   and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
 
-insert into public.personal_document_versions(
-  id,document_id,owner_user_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256
-) values (
-  :'personal_version_id', :'personal_document_id', auth.uid(), 1,
+select 1 / case when public.register_personal_document_version(
+  :'personal_document_id'::uuid,
+  :'personal_version_id'::uuid,
   auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
   'identity.pdf','application/pdf',1024,repeat('a',64)
-);
+) = 1 then 1 else 0 end;
 
 -- The registration RPC serializes concurrent writes and allocates the next version number.
 select gen_random_uuid() as personal_version_two_id \gset
