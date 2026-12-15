@@ -2656,6 +2656,23 @@ from public.personal_document_reminders
 where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
   and checkpoint = 'expires_30d' and superseded_at is not null;
 
+-- Restoring the previous expiry date reactivates the existing reminder without duplicating it.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+update public.personal_documents
+set expires_on = current_date + 30
+where id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid;
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
+  and checkpoint = 'expires_30d' and superseded_at is null;
+
 -- Only the owner can acknowledge a personal expiry reminder.
 reset role;
 set role authenticated;
