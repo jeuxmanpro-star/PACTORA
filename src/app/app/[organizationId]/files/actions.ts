@@ -1,5 +1,6 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import {
@@ -11,6 +12,7 @@ import {
   hasExpectedDocumentSignature,
 } from "@/lib/document";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { inspectPdfUpload } from "@/lib/signature-pdf-upload";
 
 export interface UploadDocumentState { error?: string; success?: string; documentId?: string; }
 
@@ -34,6 +36,21 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
   const signatureBytes = new Uint8Array(await file.arrayBuffer());
   if (!hasExpectedDocumentSignature(metadata.data.mimeType, signatureBytes)) {
     return { error: "Le contenu du fichier ne correspond pas à son type déclaré." };
+  }
+
+  let checksumSha256: string;
+  if (metadata.data.mimeType === "application/pdf") {
+    try {
+      checksumSha256 = inspectPdfUpload({
+        fileName: metadata.data.originalFilename,
+        contentType: metadata.data.mimeType,
+        bytes: signatureBytes,
+      }).sha256;
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : "Le fichier PDF a été refusé." };
+    }
+  } else {
+    checksumSha256 = createHash("sha256").update(signatureBytes).digest("hex");
   }
 
   const supabase = await createSupabaseServerClient();
@@ -74,6 +91,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
     original_filename: metadata.data.originalFilename,
     mime_type: metadata.data.mimeType,
     byte_size: metadata.data.byteSize,
+    checksum_sha256: checksumSha256,
     created_by: auth.user.id,
   });
 
