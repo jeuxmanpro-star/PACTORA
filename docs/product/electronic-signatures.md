@@ -12,7 +12,17 @@ A manager creates a signature request against one active document and one exact 
 - A server-only route obtains the private object through the service role and verifies its downloaded bytes against the recorded SHA-256 digest before streaming it.
 - Explicit consent and sign/decline actions use the restricted database RPC. A declined signer closes the request; all signers must sign for the request to complete.
 
-The workspace displays each invitation link once after creation so the manager can deliver it to the corresponding recipient. Invitation links currently require manual delivery; automatic email delivery and delivery/bounce handling remain a separate product slice. Invitation validity is capped at seven days by the current external invitation lifecycle. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
+Invitation delivery uses a server-side Resend adapter and an encrypted queue:
+- The bearer URL is encrypted with AES-256-GCM before it is persisted in the queue. The invitation table continues to store only the SHA-256 token digest.
+- A scheduled worker claims due jobs atomically with `FOR UPDATE SKIP LOCKED`, processes bounded batches and records provider message IDs without exposing them to public invitees.
+- Transient provider errors use bounded exponential backoff (up to five attempts); permanently failed messages can be retried by an authorized organization manager while the invitation remains valid.
+- The manager workspace shows queued, sending, accepted-by-provider, delivered, delayed, bounced, complained, retrying and failed states. “Sent” means accepted by the provider, not read or delivered to the recipient.
+- The sender checks request state, signer state and expiry before claiming work. Expired, revoked or already-actioned invitations are cancelled instead of being sent.
+- Up to two reminder emails are queued at 48-hour intervals only for the active signer, while the request and invitation remain valid. A signer who has already signed, declined or is waiting for an earlier signer is not reminded.
+- The scheduled lifecycle marks overdue requests and their still-pending signers as expired. A manager can resend a previously accepted/delayed invitation or retry a permanently failed delivery, but only while the request and signer invitation remain actionable.
+- Configure `RESEND_API_KEY`, `PACTORA_EMAIL_FROM`, `PACTORA_EMAIL_ENCRYPTION_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` as server-only secrets. Until all delivery secrets are present, request creation safely falls back to one-time manual links rather than silently queueing mail. The encryption key is 32 random bytes encoded as 64 hexadecimal characters. Never commit real values or expose them through `NEXT_PUBLIC_*`.
+
+A signed Resend webhook verifies the Svix signature and timestamp, deduplicates provider event IDs and records delivered, delayed, bounced and complained states in the signer dossier. Bounce and complaint events are terminal delivery states; they do not silently trigger another send. Provider-domain verification and an operator-facing webhook health view remain follow-up work. Invitation validity is capped at seven days by the current external invitation lifecycle. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
 
 ## Signature graphics workspace
 
