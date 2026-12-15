@@ -3,6 +3,9 @@
 -- only to the owning account. The daily cron uses the same service-only scheduler
 -- infrastructure as contract obligation reminders.
 
+create unique index if not exists personal_documents_id_owner_unique
+  on public.personal_documents(id, owner_user_id);
+
 create table public.personal_document_reminders (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid not null references auth.users(id) on delete restrict,
