@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SignatureFinalizationForm } from "@/app/app/[organizationId]/files/signature-finalization-form";
 import { SignaturePublicVerificationManager } from "@/app/app/[organizationId]/files/signature-public-verification-manager";
+import { SignatureEvidenceVault } from "@/app/app/[organizationId]/files/signature-evidence-vault";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function SignatureRequestPage({
@@ -72,6 +73,13 @@ export default async function SignatureRequestPage({
         createdAt: activeVerificationResult.data.created_at,
       }
     : null;
+
+  const { data: evidenceVaults } = finalization && canManage
+    ? await supabase.from("signature_evidence_vaults")
+      .select("id,snapshot_sha256,event_count,signer_count,created_at")
+      .eq("finalization_id", finalization.id)
+      .order("created_at", { ascending: false })
+    : { data: [] };
 
   const signedCount = (signers ?? []).filter((signer) => signer.status === "signed").length;
   const completed = request.status === "completed" && signedCount === (signers?.length ?? 0);
@@ -151,6 +159,15 @@ export default async function SignatureRequestPage({
           </div>
         )}
       </section>
+      {finalization && canManage ? (
+        <SignatureEvidenceVault
+          organizationId={organizationId}
+          documentId={documentId}
+          requestId={requestId}
+          finalizationId={finalization.id}
+          vaults={evidenceVaults ?? []}
+        />
+      ) : null}
       {finalization && canManage ? (
         <SignaturePublicVerificationManager
           organizationId={organizationId}
