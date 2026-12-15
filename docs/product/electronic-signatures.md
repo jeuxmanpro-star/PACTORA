@@ -37,6 +37,18 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name or draw
 - Configure the server-only Supabase environment and run the real private-document invitation flow end to end.
 - Add email delivery and delivery/bounce handling.
 - Extend the private asset library with controlled reuse in PDF field placement, retention and reconciliation for failed uploads.
-- Add robust PDF field placement and final signed-PDF generation.\n- Connect the versioned evidence dossier builder to persisted append-only events and provide a downloadable JSON evidence export.
+- Add robust PDF field placement and final signed-PDF generation.
+- Connect the versioned evidence dossier builder to persisted append-only events and provide a downloadable JSON evidence export.
 - Add public verification and an appropriate stronger identity-assurance path where required.
-\n\n## Evidence dossier foundation\n\nThe current evidence-dossier builder produces a deterministic, versioned JSON record bound to the source document SHA-256 digest. It validates signer/event references, canonical timestamps, unique identifiers, invitation records and consistency between signer status and signed/declined events. This is a structured workflow record, not a cryptographic attestation of identity, consent, document integrity after export, or a qualified electronic signature. Persistence, server-side authorization, tamper-evident signing and PDF embedding remain separate implementation requirements.\n
+
+
+## Evidence dossier foundation
+
+The current evidence-dossier builder produces a deterministic, versioned JSON record bound to the source document SHA-256 digest. It validates signer/event references, canonical timestamps, unique identifiers, invitation records and consistency between signer status and signed/declined events. This is a structured workflow record, not a cryptographic attestation of identity, consent, document integrity after export, or a qualified electronic signature. Persistence, server-side authorization, tamper-evident signing and PDF embedding remain separate implementation requirements.
+
+
+## PDF upload preflight
+
+The first PDF-ingestion guard accepts only a `.pdf` filename, the declared `application/pdf` media type, a supported `%PDF-` header (1.0–1.7 or 2.0), a final `%%EOF` marker, and files up to 25 MiB. It calculates SHA-256 before the file is admitted to a later storage/rendering stage.
+
+This is deliberately a preflight envelope check, not a complete PDF parser or malware scanner. A structurally plausible header and EOF marker do not prove that the cross-reference table, page tree, embedded resources or active content are safe. A real PDF parser and isolated rendering pipeline remain mandatory before display, signing or finalization.
