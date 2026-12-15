@@ -423,7 +423,7 @@ select public.create_signature_request(
   jsonb_build_array(jsonb_build_object(
     'signer_type','external','display_name','Destinataire refusant',
     'email','declining.signer@example.test','signing_order',1,
-    'invitation_token_hash',encode(public.digest('external-decline-token-ci-2026','sha256'),'hex')
+    'invitation_token_hash',encode(public.digest('external-decline-token-ci-2026-xyz','sha256'),'hex')
   )),
   now() + interval '7 days'
 ) as declined_request_id \gset
@@ -432,7 +432,7 @@ select set_config('pactora.test.declined_request_id', :'declined_request_id', fa
 reset role;
 set role anon;
 select public.respond_to_signature_invitation(
-  'external-decline-token-ci-2026','decline','Destinataire refusant',false
+  'external-decline-token-ci-2026-xyz','decline','Destinataire refusant',false
 );
 
 reset role;
