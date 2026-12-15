@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, type PDFImage } from "pdf-lib";
 
 export interface StampPdfInput {
   sourcePdf: Uint8Array;
@@ -75,7 +75,7 @@ export async function applyStampToPdf(input: StampPdfInput): Promise<StampPdfRes
   const page = pages[input.pageNumber - 1];
   if (!page) throw new StampPdfError("La page choisie est introuvable.", "page_not_found");
 
-  let image;
+  let image: PDFImage;
   try {
     image = await pdf.embedPng(input.stampPng);
   } catch {
