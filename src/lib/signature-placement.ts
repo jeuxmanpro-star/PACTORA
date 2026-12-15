@@ -230,7 +230,8 @@ export interface PdfFinalizationBlocker {
     | "duplicate_signer"
     | "unknown_placement_signer"
     | "missing_required_signature"
-    | "signer_not_signed";
+    | "signer_not_signed"
+    | "invalid_placement";
   signerId?: string;
   placementId?: string;
 }
@@ -286,7 +287,7 @@ export function getPdfFinalizationBlockers(
       try {
         assertSignaturePlacement(placement, pages);
       } catch {
-        blockers.push({ code: "unknown_placement_signer", signerId: placement.signerId, placementId: placement.id });
+        blockers.push({ code: "invalid_placement", signerId: placement.signerId, placementId: placement.id });
       }
     }
   }
