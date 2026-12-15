@@ -2497,6 +2497,8 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
+-- The second version registration receives the next sequential version number.
+-- The RPC returns 2 only when it allocates the next immutable version.
 -- The second version is also registered through the trusted server boundary.
 select gen_random_uuid() as personal_version_two_id \gset
 select set_config('pactora.test.personal_version_two_id', :'personal_version_two_id', false);
