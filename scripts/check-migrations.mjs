@@ -545,6 +545,9 @@ for (const [contract, label] of [
   ["the source pdf was exposed before required fields were configured", "private PDF access rejection before placements"],
   ["invitation->>'placements_ready' = 'false'", "not-ready invitation state assertion"],
   ["invitation->>'placements_ready' = 'true'", "ready invitation state assertion"],
+  ["a later signer was marked viewed before earlier signers completed", "later signer view-order rejection"],
+  ["a signer signed without first opening the document", "document-view-before-sign rejection"],
+  ["second_signer_turn", "second signer can open only after the prior signer completes"],
 ]) {
   if (!placementReadinessTests.includes(contract)) {
     errors.push("Signature placement readiness integration suite: missing " + label + ".");
