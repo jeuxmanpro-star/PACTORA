@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   createPersonalDocumentShareAction,
   revokePersonalDocumentShareAction,
@@ -29,6 +29,7 @@ export function PersonalDocumentSharePanel({
   shares: ShareSummary[];
 }) {
   const [state, action, pending] = useActionState(createPersonalDocumentShareAction, initialState);
+  const [copied, setCopied] = useState(false);
 
   return <section className="workspace-section">
     <div className="workspace-section-heading">
@@ -58,7 +59,15 @@ export function PersonalDocumentSharePanel({
     {state.url ? <div className="workspace-empty" role="status">
       <h3>Lien créé. Copiez-le maintenant.</h3>
       <p>Pour des raisons de sécurité, le lien complet ne sera plus affiché après avoir quitté cette page.</p>
-      <a href={state.url}>{state.url}</a>
+      <p><code>{state.url}</code></p>
+      <button className="quiet-button" type="button" onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(new URL(state.url!, window.location.origin).toString());
+          setCopied(true);
+        } catch {
+          setCopied(false);
+        }
+      }}>{copied ? "Lien copié" : "Copier le lien complet"}</button>
     </div> : null}
     <div className="file-list">
       {shares.map(share => <article className="file-card" key={share.id}>
