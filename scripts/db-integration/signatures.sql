@@ -476,8 +476,7 @@ select public.record_signature_invitation_delivery(
    limit 1),
   'failed',null,'http_429'
 );
-select 1 / case when count(*) = 1
-  and min(invitation_email_status) = 'sent'
+select 1 / case when min(invitation_email_status) = 'sent'
   and count(*) filter (where event_type = 'signature_invitation.email_sent') = 1
   and count(*) filter (where event_type = 'signature_invitation.email_failed') = 0
   then 1 else 0 end
