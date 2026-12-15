@@ -115,6 +115,10 @@ PACTORA contrôle ses réponses HTTP, son HTML et son image. PACTORA ne contrôl
 
 ## État initial
 
-- CI automatisée de la PR #10 : réussie sur le commit `8e67f2e930a93961f9e90289633ef9759590dde0`.
+- CI automatisée de la PR #10 : réussie sur le HEAD `72d1cb111b96d33e0c4cc03fb2d728e9e1e9dba9`.
+- Run Pull Request : `49539315438` — succès complet (build/qualité et intégration Supabase Auth, RLS, Storage).
+- Run Push : `49539311856` — succès complet (build/qualité et intégration Supabase Auth, RLS, Storage).
+- Contrôles automatisés couverts : migrations, tests PostgreSQL et sécurité, TypeScript, lint, tests unitaires, build de production et smoke tests Supabase locaux.
 - Validation publique : en attente d'une URL HTTPS déployée et d'une autorisation explicite.
 - Aucun test Meta, LinkedIn ou WhatsApp réel n'est déclaré réussi à ce stade.
+- La bannière WebP canonique reste l'unique image référencée par Open Graph et Twitter. Les dix exports PNG alternatifs conservés à la racine du dépôt sont des sources de sélection ultérieure ; ils ne remplacent pas automatiquement la bannière canonique.
