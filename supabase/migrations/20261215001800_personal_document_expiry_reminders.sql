@@ -101,8 +101,7 @@ begin
   where d.id = r.document_id
     and r.owner_user_id = d.owner_user_id
     and r.superseded_at is null
-    and (d.status <> 'active' or d.expires_on is distinct from r.expires_on)
-    and r.read_at is null;
+    and (d.status <> 'active' or d.expires_on is distinct from r.expires_on);
 
   for item in
     select d.id as document_id, d.owner_user_id, d.title, d.expires_on
