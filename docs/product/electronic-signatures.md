@@ -1,16 +1,39 @@
 # Pactora Sign — electronic signatures
 
-Pactora Sign introduces a signing workflow distinct from the internal four-eyes contract approval process.
+Pactora Sign separates an electronic-signature ceremony from reusable signature graphics. A drawn or imported image is an editable visual asset; it is not proof that a particular person consented to sign a particular document.
 
-## First foundation release
-A manager creates a signature request against an active document and one exact registered version. The version must have a SHA-256 checksum. The request may include up to ten ordered signers:
-- Internal signer: an active member of the same organization, matched to the member's verified account email.
-- External signer: a named email recipient without a Pactora account. The database stores only the SHA-256 digest of the invitation token, never the bearer token.
+## Request and invitation workflow
 
-Requests, signers and event history are organization-scoped. Creation is atomic. The event journal is append-only. Direct client writes are denied.
+A manager creates a signature request against one active document and one exact registered version. The version must have a SHA-256 checksum. The request may include ordered signers:
+- Internal signer: an active member of the same organization.
+- External signer: a named recipient without a Pactora account. The database stores only the SHA-256 digest of the invitation token, never the bearer token.
 
-## What this release does not yet do
-This foundation does not yet send invitations, redeem external links, capture consent, store signature images, generate a final signed PDF or export a proof dossier. Those are subsequent implementation slices. A request record is not evidence that a signer has signed.
+The current workspace supports request creation and status listing. External invitations resolve only while valid and actionable. The public resolver exposes the document title, signer metadata and version digest, but not private Storage coordinates. A server-only route obtains the private object through the service role and verifies its downloaded bytes against the recorded SHA-256 digest before streaming it. Explicit consent and sign/decline actions use the restricted database RPC.
 
-## Assurance and legal status
-A drawn or typed mark is not, by itself, identity proof. A reliable signing process must connect the signatory, their intent and the exact data signed, and make later alteration detectable. The baseline native flow is an electronic-signature workflow with evidence; it is not represented as a qualified electronic signature. Qualified services and jurisdiction-specific legal analysis require an appropriate trust-service provider and separate validation.
+The invitation URL is currently shown once for manual delivery. Automatic email delivery and a fully configured end-to-end preview environment remain follow-up work. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
+
+## Signature graphics workspace
+
+The workspace currently offers two browser-local ways to create a reusable signature graphic:
+
+1. **Draw a signature:** pointer input for touch, mouse and stylus, ink color/width controls, undo, clear and transparent PNG export.
+2. **Import and clean a photo:** PNG/JPEG/WebP import, paper-tone estimation from border pixels, adjustable cleanup threshold, ink recoloring and transparent PNG export.
+
+Image processing is performed in the browser. The import path limits files to 12 MiB and images to 20 megapixels / 6,000 pixels per dimension. The original image and processed pixels are not uploaded or persisted by these tools. Paper removal is an approximation; users must inspect the exported result and retain their original photo.
+
+These PNG tools do not yet provide a persistent organization signature library, multi-signer PDF field placement, or automatic insertion into a finalized signed PDF.
+
+## Evidence, assurance and legal status
+
+The signature request foundation records immutable document-version references, signer actions and append-only events. The request workflow must continue to preserve the relationship between signer, intent and the exact bytes presented for signature.
+
+A drawn or imported mark is not, by itself, identity proof. A typed-name or drawn-mark action is not represented as a qualified electronic signature. The current evidence record does not independently certify identity or provide a qualified external timestamp. Qualified services and jurisdiction-specific legal analysis require an appropriate trust-service provider and separate validation.
+
+## Remaining product slices
+
+- Complete automated security validation for invitation expiry, replay, cross-tenant isolation and document-byte mismatch.
+- Configure the server-only Supabase environment and run the real private-document invitation flow end to end.
+- Add email delivery and delivery/bounce handling.
+- Add a persistent organization-scoped signature asset library with private Storage lifecycle controls.
+- Add robust PDF field placement, final signed-PDF generation and downloadable evidence dossier.
+- Add public verification and an appropriate stronger identity-assurance path where required.
