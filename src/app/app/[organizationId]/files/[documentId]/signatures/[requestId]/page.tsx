@@ -117,7 +117,7 @@ export default async function SignatureRequestPage({
           </>
         ) : (
           <div className="workspace-empty">
-            <p>La génération restera verrouillée jusqu'à la signature de tous les participants et la présence de placements valides.</p>
+            <p>La génération restera verrouillée jusqu&apos;à la signature de tous les participants et la présence de placements valides.</p>
           </div>
         )}
       </section>
