@@ -300,7 +300,7 @@ export function SignaturePlacementEditor({
                   }}
                   onPointerDown={(event) => startDrag(event, placement, "move")}
                 >
-                  {asset?.signedUrl ? <img src={asset.signedUrl} alt="" draggable={false} /> : <span>{placement.kind === "stamp" ? "TAMPON" : "SIGNATURE"}</span>}
+                  {asset?.signedUrl ? <img src={asset.signedUrl} alt="" draggable={false} style={{ transform: `rotate(${placement.rotationDegrees}deg)` }} /> : <span>{placement.kind === "stamp" ? "TAMPON" : "SIGNATURE"}</span>}
                   <small>{signers.find((signer) => signer.id === placement.signerId)?.display_name ?? "Signataire"}</small>
                   <button
                     type="button"
