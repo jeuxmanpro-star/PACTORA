@@ -48,10 +48,12 @@ The graph is a review aid, not an instruction to merge all branches in this exac
 
 - PR #1 foundation head `708d28d`: Build/quality and Supabase Auth/RLS/Storage checks passed.
 - PR #34 head `f6b9fc0`: Build/quality and Supabase Auth/RLS/Storage checks passed.
-- PR #36 current head `77474a2`: an earlier TypeScript issue exposed missing PDF.js worker typing; the branch now also updates the migration contract to accept supported PDF.js module entries. CI runs `49632333011` and `49632323360` are in progress.
-- PR #37 current head `9903d84`: CI run `49632423202` is in progress. The branch adds public integrity verification and a PDF.js declaration file.
-- PR #38 current head `bbb9102`: CI runs `49632221633` and `49632208661` are in progress. The migration was renumbered to `20261215000900`, resolving the duplicate version observed earlier.
-- PR #37 and #38 remain diverged from the latest PR #36 branch: each comparison reports 5 commits behind and separate commits ahead. They still need a reviewed dependency synchronization before consolidation.
+- PR #36 current head `753240c`; latest CI runs `49632747379` and `49632733988` are in progress.
+- PR #37 current head `9e64001`; latest CI run `49632751196` is in progress.
+- PR #38 current head `c34f57d`; latest CI runs `49632766976` and `49632759386` are in progress. Its signing-order migration is now version `20261215000900`.
+- Earlier CI attempts exposed two integration-contract issues: ESLint scanned the generated third-party `public/pdf.worker.min.mjs` and raised `no-this-alias` errors; PR #36, #37 and #38 now include an ESLint ignore for that generated worker. An earlier #38 migration-check run also expected only the `pdfjs-dist/build/pdf.mjs` import; its current checker accepts both supported module entry forms.
+- The latest runs must confirm these fixes. No green result is established on the current heads.
+- PR #37 and #38 remain diverged from the latest PR #36 branch: each comparison reports 6 commits behind and separate commits ahead. They still need a reviewed dependency synchronization before consolidation.
 - Earlier Sign blocks #27, #29 and #33 had green CI on their recorded heads. Their dependency stack is still unmerged.
 
 ## Product-design completion boundary
@@ -86,3 +88,8 @@ Designing the full product does not mean postponing targeted tests during implem
 - Their latest GitHub Actions runs were still in progress when checked. No green result is claimed for these heads.
 - #37 and #38 are still behind/diverged from the latest #36 branch. Their PR base SHA remains the older editor revision; synchronize dependencies before merging.
 - PR #39 now carries the A–Z functional blueprint on the glass/auth branch. PR #40 intentionally carries only this integration map on the agent-instructions branch to avoid duplicating the blueprint file.
+
+
+## Live audit delta — 15 December 2026, 19:54 UTC
+
+The parallel Sign contributors are actively updating the three branches. The latest heads observed are #36 `753240c`, #37 `9e64001` and #38 `c34f57d`. The generated PDF.js worker is now excluded from ESLint on all three branches, and the #38 static migration contract accepts both PDF.js import forms. The current CI runs listed above remain in progress. Migration versions are unique in the latest file lists (#37 = `20261215000800`, #38 = `20261215000900`). The remaining structural blocker is branch ancestry: #37 and #38 are still six commits behind and diverged from #36, so the final combined stack must be synchronized and reviewed before merge.
