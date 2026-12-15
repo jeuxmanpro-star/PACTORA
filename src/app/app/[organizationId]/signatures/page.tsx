@@ -38,7 +38,7 @@ export default async function SignatureWorkspacePage({
   ]);
 
   const assetCards = await Promise.all((assets ?? []).map(async (asset) => {
-    const { data } = await supabase.storage.from("pactora-signature-assets").createSignedUrl(asset.storage_path, 60);
+    const { data } = await supabase.storage.from("pactora-signature-assets").createSignedUrl(asset.storage_path, 300);
     return { ...asset, signedUrl: data?.signedUrl ?? null };
   }));
 
