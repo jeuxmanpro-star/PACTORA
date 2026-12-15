@@ -36,6 +36,12 @@ describe("signature PDF upload preflight", () => {
     expect(() => inspectPdfUpload(candidate({ fileName: "   " }))).toThrow(/\.pdf/);
   });
 
+  it("rejects path separators and control characters in filenames", () => {
+    expect(() => inspectPdfUpload(candidate({ fileName: "../contrat.pdf" }))).toThrow(/safe .pdf filename/);
+    expect(() => inspectPdfUpload(candidate({ fileName: "contrat\\r\\n.pdf" }))).toThrow(/safe .pdf filename/);
+    expect(() => inspectPdfUpload(candidate({ fileName: `${"a".repeat(252)}.pdf` }))).toThrow(/safe .pdf filename/);
+  });
+
   it("rejects a mismatched declared media type", () => {
     expect(() => inspectPdfUpload(candidate({ contentType: "image/png" }))).toThrow(/application\/pdf/);
   });
