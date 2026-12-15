@@ -265,7 +265,6 @@ if (!personalVaultMigration) {
   }
 }
 
-
 const personalVaultIntegrityMigration = files.find((file) => file.startsWith("20261215001700_harden_personal_document_version_integrity"));
 if (!personalVaultIntegrityMigration) {
   errors.push("Missing server-only personal version integrity migration (20261215001700).");
@@ -277,7 +276,8 @@ if (!personalVaultIntegrityMigration) {
     ["set search_path = pg_catalog, public", "pinned privileged function search path"],
     ["for update", "document-row lock before version allocation"],
     ["o.bucket_id = 'pactora-personal-documents'", "verification of uploaded private object"],
-    ["p_checksum_sha256 !~ '^[a-f0-9]{64}  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+    ["p_checksum_sha256 !~ '^[a-f0-9]{64}
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
   "utf8",
 );
 for (const [contract, label] of [
@@ -307,7 +307,7 @@ for (const [contract, label] of [
   ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
   ["a member impersonated another personal vault owner", "owner impersonation rejection"],
   ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
-  ["the second version registration receives the next sequential version number", "sequential version numbering scenario"],
+  ["registration rpc serializes concurrent writes", "atomic version numbering scenario"],
   ["archiving hides the record from active listings but preserves owner access", "archived owner download scenario"],
   ["a personal document version checksum was mutable", "immutable version checksum scenario"],
   ["pactora-personal-documents", "private Storage bucket integration scenario"],
@@ -345,7 +345,6 @@ if (errors.length) {
   }
 }
 
-
 const personalUploadAction = readFileSync(
   join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
   "utf8",
@@ -377,7 +376,7 @@ for (const [contract, label] of [
   ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
   ["a member impersonated another personal vault owner", "owner impersonation rejection"],
   ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
-  ["the second version registration receives the next sequential version number", "sequential version numbering scenario"],
+  ["registration rpc serializes concurrent writes", "atomic version numbering scenario"],
   ["archiving hides the record from active listings but preserves owner access", "archived owner download scenario"],
   ["a personal document version checksum was mutable", "immutable version checksum scenario"],
   ["pactora-personal-documents", "private Storage bucket integration scenario"],
