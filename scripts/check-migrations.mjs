@@ -546,6 +546,21 @@ for (const [contract, label] of [
   if (!publicVerificationRoute.includes(contract)) errors.push("Public verification page: missing " + label + ".");
 }
 
+const publicVerificationDatabaseTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["public-verification-token-one-ci", "stored token digest assertion"],
+  ["public-verification-token-two-ci", "atomic token rotation scenario"],
+  ["anonymous users unexpectedly read public verification token records", "anonymous registry isolation test"],
+  ["only an active manager can revoke the currently active link", "manager-only revocation scenario"],
+]) {
+  if (!publicVerificationDatabaseTests.includes(contract)) {
+    errors.push("Public verification database integration suite: missing " + label + ".");
+  }
+}
+
 const publicVerificationTests = readFileSync(
   join(process.cwd(), "src", "lib", "signature-public-verification.test.ts"),
   "utf8",
