@@ -2564,9 +2564,23 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select gen_random_uuid() as lifecycle_document_id, gen_random_uuid() as lifecycle_version_id \\gset
+insert into public.documents (
+  id, organization_id, title, document_type, status, created_by
+) values (
+  :'lifecycle_document_id', :'org_a', 'Signature lifecycle test', 'contract', 'active', auth.uid()
+);
+insert into public.document_versions (
+  id, document_id, organization_id, version_number, storage_path,
+  original_filename, mime_type, byte_size, checksum_sha256, created_by
+) values (
+  :'lifecycle_version_id', :'lifecycle_document_id', :'org_a', 1,
+  :'org_a' || '/' || :'lifecycle_document_id' || '/' || :'lifecycle_version_id' || '/lifecycle.pdf',
+  'lifecycle.pdf', 'application/pdf', 1024, repeat('e', 64), auth.uid()
+);
 select request_id as decline_request_id, signing_token as decline_token
 from public.create_signature_request(
-  :'org_a', :'document_id', :'version_id',
+  :'org_a', :'lifecycle_document_id', :'lifecycle_version_id',
   'Decline Signer', 'decline@example.test', now() + interval '7 days'
 ) \gset
 select set_config('pactora.test.decline_request_id', :'decline_request_id', false);
@@ -2590,7 +2604,7 @@ select 1 / case when exists (
 set role authenticated;
 select request_id as cancel_request_id
 from public.create_signature_request(
-  :'org_a', :'document_id', :'version_id',
+  :'org_a', :'lifecycle_document_id', :'lifecycle_version_id',
   'Cancel Signer', 'cancel@example.test', now() + interval '7 days'
 ) \gset
 select public.cancel_signature_request(:'cancel_request_id');
@@ -2608,7 +2622,7 @@ select 1 / case when exists (
 set role authenticated;
 select request_id as expire_request_id
 from public.create_signature_request(
-  :'org_a', :'document_id', :'version_id',
+  :'org_a', :'lifecycle_document_id', :'lifecycle_version_id',
   'Expire Signer', 'expire@example.test', now() + interval '2 seconds'
 ) \gset
 reset role;
