@@ -181,7 +181,7 @@ returns integer
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_owner uuid;
   v_status text;
@@ -229,7 +229,7 @@ begin
 
   return v_version_number;
 end;
-$;
+$$;
 revoke all on function public.register_personal_document_version(uuid, uuid, text, text, text, bigint, text) from public;
 grant execute on function public.register_personal_document_version(uuid, uuid, text, text, text, bigint, text) to authenticated;
 
