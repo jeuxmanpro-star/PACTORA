@@ -46,7 +46,7 @@ export default async function SignatureWorkspacePage({
     <WorkspaceShell
       organizationId={organizationId}
       organizationName={organization.name}
-      active="files"
+      active="signatures"
       canViewAudit={["owner", "admin"].includes(membership.role)}
       canManageTeam={["owner", "admin"].includes(membership.role)}
       canManageFinance={canManage}
@@ -55,7 +55,7 @@ export default async function SignatureWorkspacePage({
         <section className="workspace-intro">
           <p className="eyebrow">{organization.name} / PACTORA SIGN</p>
           <h1>Signature électronique.</h1>
-          <p>Créez une demande liée à une version immuable de document, transmettez un lien privé au signataire et conservez les événements de signature.</p>
+          <p>Créez un circuit ordonné jusqu'à dix signataires, lié à une version immuable du document, puis suivez chaque action dans un dossier d'audit.</p>
           <div className="workspace-actions">
             <Link className="quiet-button" href={`/app/${organizationId}/files`}>Ouvrir le coffre documentaire</Link>
           </div>
@@ -66,15 +66,15 @@ export default async function SignatureWorkspacePage({
             <div className="workspace-section-heading"><div><p className="eyebrow">NOUVELLE DEMANDE</p><h2>Faire signer un document</h2></div></div>
             {documentsError ? <p className="auth-error">Impossible de charger les documents disponibles.</p> : documents?.length ? (
               <CreateSignatureRequestForm organizationId={organizationId} documents={documents} versions={versions ?? []} />
-            ) : <div className="workspace-empty"><h3>Aucun document disponible.</h3><p>Ajoutez d&apos;abord un document actif au coffre privé.</p></div>}
+            ) : <div className="workspace-empty"><h3>Aucun document disponible.</h3><p>Ajoutez d'abord un document actif au coffre privé.</p></div>}
           </section>
         ) : (
-          <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d&apos;en créer.</p></section>
+          <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d'en créer.</p></section>
         )}
 
         <section className="workspace-section signature-asset-library">
           <div className="workspace-section-heading"><div><p className="eyebrow">BIBLIOTHÈQUE PRIVÉE</p><h2>Signatures et tampons enregistrés</h2></div><span>{assetCards.length} actif(s)</span></div>
-          {canManage ? <div className="workspace-create"><SignatureAssetUploadForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle permet de consulter les actifs, mais pas d’en ajouter ou d’en archiver.</p>}
+          {canManage ? <div className="workspace-create"><SignatureAssetUploadForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle permet de consulter les actifs, mais pas d'en ajouter ou d'en archiver.</p>}
           {assetsError ? <p className="auth-error">Impossible de charger la bibliothèque. Vérifiez la migration de stockage des actifs Pactora Sign.</p> : assetCards.length ? (
             <div className="signature-asset-grid">
               {assetCards.map((asset) => (
@@ -96,7 +96,7 @@ export default async function SignatureWorkspacePage({
               ))}
             </div>
           ) : <div className="workspace-empty"><h3>Votre bibliothèque est vide.</h3><p>Ajoutez une signature ou un tampon PNG pour le réutiliser dans les prochains documents.</p></div>}
-          <p className="team-governance-note">Les actifs archivés restent conservés dans le stockage privé et dans l’historique d’audit. Ils ne sont plus proposés dans la bibliothèque active.</p>
+          <p className="team-governance-note">Les actifs archivés restent conservés dans le stockage privé et dans l'historique d'audit. Ils ne sont plus proposés dans la bibliothèque active.</p>
         </section>
 
         <section className="workspace-section">
@@ -108,22 +108,29 @@ export default async function SignatureWorkspacePage({
           <div className="workspace-section-heading"><div><p className="eyebrow">SUIVI ET TRAÇABILITÉ</p><h2>Demandes récentes</h2></div><span>{requests?.length ?? 0}</span></div>
           {requestsError ? <p className="auth-error">Impossible de charger les demandes de signature.</p> : requests?.length ? (
             <div className="file-list">
-              {requests.map((request) => (
-                <article className="file-card" key={request.id}>
-                  <span className="file-icon">SIGN</span>
-                  <div>
-                    <h3>{request.signature_signers?.[0]?.display_name ?? "Signataire"}</h3>
-                    <p>{request.signature_signers?.[0]?.email ?? "E-mail indisponible"} · {request.status.replaceAll("_", " ")} · Expire le {new Date(request.expires_at).toLocaleDateString("fr-FR")}</p>
-                    <p>Créée le {new Date(request.created_at).toLocaleString("fr-FR")}</p>
-                  </div>
-                  <Link className="file-open" href={`/app/${organizationId}/files/${request.document_id}/signatures/${request.id}/placements`}>Positionner ↗</Link>
-                  <Link className="file-open" href={`/app/${organizationId}/files/${request.document_id}/signatures/${request.id}`}>Ouvrir le dossier ↗</Link>
-                </article>
-              ))}
+              {requests.map((request) => {
+                const orderedSigners = [...(request.signature_signers ?? [])].sort((a, b) => a.signing_order - b.signing_order);
+                return (
+                  <article className="file-card" key={request.id}>
+                    <span className="file-icon">SIGN</span>
+                    <div>
+                      <h3>{orderedSigners.length} signataire(s) · {request.status.replaceAll("_", " ")}</h3>
+                      {orderedSigners.map((signer) => (
+                        <p key={signer.email}>{signer.signing_order}. {signer.display_name} · {signer.email} · {signer.status}</p>
+                      ))}
+                      <p>Expiration : {new Date(request.expires_at).toLocaleDateString("fr-FR")} · Créée le {new Date(request.created_at).toLocaleString("fr-FR")}</p>
+                    </div>
+                    {request.status === "pending" ? (
+                      <Link className="file-open" href={`/app/${organizationId}/files/${request.document_id}/signatures/${request.id}/placements`}>Configurer le PDF ↗</Link>
+                    ) : null}
+                    <Link className="file-open" href={`/app/${organizationId}/files/${request.document_id}/signatures/${request.id}`}>Ouvrir le dossier ↗</Link>
+                  </article>
+                );
+              })}
             </div>
           ) : <div className="workspace-empty"><h3>Aucune demande pour le moment.</h3><p>Les demandes créées apparaîtront ici avec leur statut.</p></div>}
         </section>
-        <p className="team-governance-note">Limite actuelle : le lien est généré pour transmission manuelle. L&apos;envoi automatique d&apos;e-mails, la signature graphique dans le PDF final et le dossier de preuve exportable restent des étapes distinctes à terminer.</p>
+        <p className="team-governance-note">Les invitations sont actuellement transmises manuellement, avec un lien individuel par signataire. L'envoi automatique par e-mail et le suivi de livraison seront traités dans un chantier dédié.</p>
       </main>
     </WorkspaceShell>
   );
