@@ -40,6 +40,8 @@ declare
   request_row public.signature_requests%rowtype;
   new_id uuid;
   digest_value text;
+  actual_event_count integer;
+  actual_signer_count integer;
 begin
   if actor_id is null then raise exception 'Authentication required' using errcode = '28000'; end if;
   if target_snapshot_payload is null or jsonb_typeof(target_snapshot_payload) <> 'object'
@@ -63,8 +65,37 @@ begin
      or target_snapshot_payload->>'finalPdfSha256' <> finalization_row.final_pdf_sha256
      or target_snapshot_payload->>'sourceDocumentSha256' <> finalization_row.source_document_sha256
      or target_snapshot_payload->>'evidenceSha256' <> finalization_row.evidence_sha256
-     or target_snapshot_payload->>'requestId' <> request_row.id::text then
+     or target_snapshot_payload->>'requestId' <> request_row.id::text
+     or target_snapshot_payload->>'organizationId' <> finalization_row.organization_id::text
+     or jsonb_typeof(target_snapshot_payload->'signers') is distinct from 'array'
+     or jsonb_typeof(target_snapshot_payload->'timeline') is distinct from 'array'
+     or case when jsonb_typeof(target_snapshot_payload->'signers') = 'array'
+       then jsonb_array_length(target_snapshot_payload->'signers') <> target_signer_count else true end
+     or case when jsonb_typeof(target_snapshot_payload->'timeline') = 'array'
+       then jsonb_array_length(target_snapshot_payload->'timeline') <> target_event_count else true end then
     raise exception 'Snapshot does not match the immutable finalization record' using errcode = '23514';
+  end if;
+
+  select count(*) into actual_signer_count from public.signature_signers s
+  where s.signature_request_id = request_row.id and s.organization_id = request_row.organization_id
+    and s.status = 'signed' and s.consented_at is not null and s.consent_version is not null
+    and s.signed_at is not null and s.typed_signature_name is not null;
+  if actual_signer_count <> target_signer_count or actual_signer_count <> (
+    select count(*) from public.signature_signers s
+    where s.signature_request_id = request_row.id and s.organization_id = request_row.organization_id
+  ) then
+    raise exception 'Complete signer evidence is required for the vault' using errcode = '23514';
+  end if;
+
+  select
+    (select count(*) from public.signature_events e
+      where e.signature_request_id = request_row.id and e.organization_id = request_row.organization_id)
+    + (select count(*) from public.audit_logs a
+      where a.organization_id = request_row.organization_id
+        and a.entity_id in (request_row.id, finalization_row.id))
+  into actual_event_count;
+  if actual_event_count <> target_event_count then
+    raise exception 'Timeline event count does not match the persisted audit trail' using errcode = '23514';
   end if;
 
   digest_value := encode(public.digest(convert_to(target_snapshot_payload::text, 'UTF8'), 'sha256'), 'hex');
