@@ -41,3 +41,14 @@
 .libraryItem strong{font-size:12px;overflow-wrap:anywhere;color:var(--text,#182033)}
 .libraryItem small{font-size:10px;color:var(--muted,#777)}
 .emptyLibrary{margin:0;padding:22px;border:1px dashed var(--line,#dfe3e9);border-radius:14px;color:var(--muted,#777);font-size:12px;text-align:center}
+
+.applyPanel{grid-column:1/-1;border:1px solid var(--line,#e5e7eb);border-radius:24px;background:var(--surface,#fff);padding:24px;display:grid;gap:18px}
+.applyForm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.applyForm .field select{width:100%;min-height:44px;border:1px solid var(--line,#dfe3e9);border-radius:12px;padding:0 12px;background:var(--surface-soft,#fafafa);color:var(--text,#182033);font:inherit;font-weight:500}
+.applyForm .field select:focus-visible{border-color:#4722d9;box-shadow:0 0 0 3px rgba(71,34,217,.12);outline:none}
+.placementGrid{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.applyForm .disclaimer,.applyForm .message,.applyForm button{grid-column:1/-1}
+.applyForm button:disabled{opacity:.6;cursor:wait}
+.archiveButton{margin-top:6px;border:0;background:none;padding:4px 0;color:#9c3434;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.archiveButton:disabled{opacity:.5;cursor:wait}
+@media(max-width:760px){.applyPanel{padding:18px;border-radius:18px}.applyForm{grid-template-columns:1fr}.placementGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
