@@ -30,7 +30,7 @@ export default async function PersonalVaultPage() {
   const expiring = (documents ?? []).filter(d=>d.expires_on && d.expires_on >= today && d.expires_on <= new Date(Date.now()+30*86400000).toISOString().slice(0,10)).length;
   const expired = (documents ?? []).filter(d=>d.expires_on && d.expires_on < today).length;
 
-  return <WorkspaceShell><main className="workspace-content">
+  return <WorkspaceShell active="personal"><main className="workspace-content">
     <section className="workspace-intro">
       <p className="eyebrow">ESPACE PERSONNEL / COFFRE PRIVÉ</p>
       <h1>Vos documents, votre espace.</h1>
