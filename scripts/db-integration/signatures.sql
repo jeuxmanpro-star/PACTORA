@@ -428,9 +428,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
-select gen_random_uuid() as signature_asset_id \\gset
+select gen_random_uuid() as signature_asset_id \gset
 select set_config('pactora.test.signature_asset_id', :'signature_asset_id', false);
-select (select id from public.organizations where slug = 'pactora-test-org') as signature_asset_org_id \\gset
+select (select id from public.organizations where slug = 'pactora-test-org') as signature_asset_org_id \gset
 select set_config('pactora.test.signature_asset_org_id', :'signature_asset_org_id', false);
 
 insert into public.signature_assets (
