@@ -466,7 +466,7 @@ const placementEditor = readFileSync(
 for (const [contract, label] of [
   ["pdfjs-dist/build/pdf.mjs", "PDF.js page renderer"],
   ["setPointerCapture", "pointer-based placement movement"],
-  ["mode: \"resize\"", "placement resize mode"],
+  ["mode: \"move\" | \"resize\"", "placement move and resize modes"],
   ["saveSignaturePlacementsAction", "atomic placement save action"],
   ["readyToSave", "required signer placement gate"],
 ]) {
