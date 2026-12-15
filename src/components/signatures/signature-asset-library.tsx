@@ -94,6 +94,16 @@ export function SignatureAssetLibrary({ organizationId }: { organizationId: stri
     }
   }
 
+  async function chooseForPdf(asset: SignatureAsset) {
+    const supabase = createSupabaseBrowserClient();
+    const { data, error: urlError } = await supabase.storage.from(BUCKET).createSignedUrl(asset.storage_path, 60 * 5);
+    if (urlError || !data?.signedUrl) { setError("Impossible de préparer cette signature pour le PDF."); return; }
+    window.dispatchEvent(new CustomEvent("pactora:signature-asset-selected", {
+      detail: { url: data.signedUrl, mimeType: asset.mime_type, displayName: asset.display_name },
+    }));
+    setMessage("Signature transmise à l’éditeur PDF. Vous pouvez la positionner sur le document.");
+  }
+
   async function download(asset: SignatureAsset) {
     const supabase = createSupabaseBrowserClient();
     const { data, error: downloadError } = await supabase.storage.from(BUCKET).download(asset.storage_path);
@@ -101,7 +111,8 @@ export function SignatureAssetLibrary({ organizationId }: { organizationId: stri
     const url = URL.createObjectURL(data);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${asset.display_name.replace(/[^\p{L}\p{N}._-]+/gu, "-") || "signature"}.png`;
+    const extension = asset.mime_type === "image/jpeg" ? "jpg" : asset.mime_type === "image/webp" ? "webp" : "png";
+    link.download = `${asset.display_name.replace(/[^\\p{L}\\p{N}._-]+/gu, "-") || "signature"}.${extension}`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -121,7 +132,7 @@ export function SignatureAssetLibrary({ organizationId }: { organizationId: stri
     {assets.length ? <div className={styles.grid}>{assets.map((asset) => <article className={styles.card} key={asset.id}>
       <div className={styles.preview}>{urls[asset.id] ? <Image src={urls[asset.id]} alt={asset.display_name} width={800} height={400} unoptimized /> : <span>Aperçu privé indisponible</span>}</div>
       <div><h3>{asset.display_name}</h3><p>{new Date(asset.created_at).toLocaleDateString("fr-FR")} · {(asset.byte_size / 1024).toFixed(0)} Ko</p></div>
-      <button type="button" className="quiet-button" onClick={() => void download(asset)}>Télécharger</button>
+      <div className={styles.actions}><button type="button" className="quiet-button" onClick={() => void chooseForPdf(asset)}>Utiliser dans le PDF</button><button type="button" className="quiet-button" onClick={() => void download(asset)}>Télécharger</button></div>
     </article>)}</div> : <div className="workspace-empty"><h3>Aucune signature enregistrée.</h3><p>Importez un PNG transparent créé dans l’atelier pour constituer la bibliothèque de l’organisation.</p></div>}
     <p className="signature-studio-note">Le fichier est privé et téléchargeable via une URL temporaire. Son empreinte SHA-256 est calculée dans le navigateur à l’import ; le service de preuve devra la recalculer côté serveur avant de l’utiliser comme preuve.</p>
   </section>;
