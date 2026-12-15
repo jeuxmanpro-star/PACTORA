@@ -500,11 +500,14 @@ set status = 'archived', archived_at = now()
 where id = :'signature_asset_id'
   and organization_id = :'signature_asset_org_id';
 
-select 1 / case when count(*) = 1 then 1 else 0 end
+-- Managers retain access to archived metadata for audit/recovery, but the
+-- archived asset must no longer appear as ready in the active library.
+select 1 / case when count(*) = 1
+  and min(status) = 'archived'
+  and bool_and(archived_at is not null)
+  then 1 else 0 end
 from public.signature_assets
-where id = :'signature_asset_id'
-  and status = 'archived'
-  and archived_at is not null;
+where id = :'signature_asset_id';
 
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.signature_assets
