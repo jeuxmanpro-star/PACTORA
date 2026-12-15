@@ -1391,3 +1391,10 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .signature-placement-required input{width:16px;height:16px;accent-color:#698b66}
 .signature-placement-save{display:grid;gap:10px;justify-items:start}
 @media(max-width:700px){.signature-placement-toolbar{grid-template-columns:1fr}.signature-placement-properties{grid-template-columns:1fr}.signature-placement-number-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.signature-placement-navigation{flex-wrap:wrap}.signature-placement-navigation .quiet-button{font-size:11px;padding:8px}}
+
+
+.verification-digest {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
