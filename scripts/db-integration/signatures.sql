@@ -272,8 +272,8 @@ begin
   begin
     perform public.create_signature_request(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'foreign_document_id',
-      :'foreign_version_id',
+      current_setting('pactora.test.foreign_document_id')::uuid,
+      current_setting('pactora.test.foreign_version_id')::uuid,
       jsonb_build_array(jsonb_build_object(
         'signer_type', 'internal', 'display_name', 'Owner',
         'email', 'owner@example.test',
