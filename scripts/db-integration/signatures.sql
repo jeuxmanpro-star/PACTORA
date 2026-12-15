@@ -299,3 +299,115 @@ from public.signature_requests
 where id = :'created_signature_request_id';
 
 reset role;
+
+
+-- External invitation lifecycle: public bearer-token redemption, ordered signing,
+-- explicit consent, typed-name confirmation, completion and replay rejection.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.create_signature_request(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'sign_document_id',
+  :'sign_version_id',
+  jsonb_build_array(
+    jsonb_build_object(
+      'signer_type','external','display_name','Premier signataire',
+      'email','first.signer@example.test','signing_order',1,
+      'invitation_token_hash',encode(public.digest('external-signing-token-for-ci-2026','sha256'),'hex')
+    ),
+    jsonb_build_object(
+      'signer_type','external','display_name','Deuxième signataire',
+      'email','second.signer@example.test','signing_order',2,
+      'invitation_token_hash',encode(public.digest('second-external-token-for-ci-2026','sha256'),'hex')
+    )
+  ),
+  now() + interval '7 days'
+) as lifecycle_request_id \gset
+select set_config('pactora.test.lifecycle_request_id', :'lifecycle_request_id', false);
+
+reset role;
+set role anon;
+
+-- Opening an invitation records a view event without exposing document storage paths.
+select public.respond_to_signature_invitation(
+  'second-external-token-for-ci-2026','view',null,false
+);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.signature_events
+where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
+  and event_type = 'signature_invitation.viewed';
+
+-- A later signer cannot sign before earlier signers.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'second-external-token-for-ci-2026','sign','Deuxième signataire',true
+    );
+    raise exception 'Out-of-order signature unexpectedly succeeded';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+-- A typed name without affirmative consent is not a signature.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'external-signing-token-for-ci-2026','sign','Premier signataire',false
+    );
+    raise exception 'Signature without explicit consent unexpectedly succeeded';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$test$;
+
+select public.respond_to_signature_invitation(
+  'external-signing-token-for-ci-2026','view',null,false
+);
+select public.respond_to_signature_invitation(
+  'external-signing-token-for-ci-2026','sign','Premier signataire',true
+);
+select public.respond_to_signature_invitation(
+  'second-external-token-for-ci-2026','sign','Deuxième signataire',true
+);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1
+  and min(status) = 'completed'
+  and min(completed_at is not null::boolean) is not false
+  then 1 else 0 end
+from public.signature_requests
+where id = current_setting('pactora.test.lifecycle_request_id')::uuid;
+
+select 1 / case when count(*) = 2
+  and count(*) filter (where status = 'signed' and consented_at is not null
+    and consent_version = 'pactora-sign-consent-v1'
+    and typed_signature_name = display_name) = 2
+  then 1 else 0 end
+from public.signature_signers
+where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid;
+
+-- The bearer token is single-use after the signer has completed their action.
+reset role;
+set role anon;
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'external-signing-token-for-ci-2026','sign','Premier signataire',true
+    );
+    raise exception 'A completed invitation token was unexpectedly reusable';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
