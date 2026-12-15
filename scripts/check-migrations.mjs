@@ -555,6 +555,8 @@ for (const [contract, label] of [
   ["public-verification-token-two-ci", "atomic token rotation scenario"],
   ["anonymous users unexpectedly read public verification token records", "anonymous registry isolation test"],
   ["only an active manager can revoke the currently active link", "manager-only revocation scenario"],
+  ["a regular member unexpectedly created a public verification link", "non-manager creation rejection"],
+  ["a regular member unexpectedly revoked a public verification link", "non-manager revocation rejection"],
 ]) {
   if (!publicVerificationDatabaseTests.includes(contract)) {
     errors.push("Public verification database integration suite: missing " + label + ".");
