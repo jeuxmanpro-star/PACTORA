@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "Cron service is not configured." }, { status: 503 });
   if (!authorized(request, secret)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  if (!process.env.RESEND_API_KEY || !process.env.PACTORA_EMAIL_FROM || !process.env.PACTORA_EMAIL_ENCRYPTION_KEY) {
+  if (!process.env.RESEND_API_KEY || !process.env.PACTORA_EMAIL_FROM || !process.env.PACTORA_EMAIL_ENCRYPTION_KEY || !process.env.RESEND_WEBHOOK_SECRET) {
     return NextResponse.json({ error: "Signature email delivery is not configured." }, { status: 503 });
   }
 
