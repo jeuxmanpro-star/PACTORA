@@ -11,7 +11,7 @@ const metadataBase = resolvePublicMetadataBase(
   process.env.NODE_ENV === "production" ? "production" : "development",
 );
 
-const PACTORA_SOCIAL_IMAGE = "/opengraph-image";
+const PACTORA_SOCIAL_IMAGE = "/brand/pactora-social-preview.webp";
 
 export const metadata: Metadata = {
   metadataBase,
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
       url: PACTORA_SOCIAL_IMAGE,
       width: 1200,
       height: 630,
-      type: "image/png",
+      type: "image/webp",
       alt: "PACTORA — One platform. Every operation.",
     }],
   },
