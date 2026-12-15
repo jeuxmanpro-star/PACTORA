@@ -59,7 +59,7 @@ select 1 / case when public.consume_link_preview_quota('metadata') then 1 else 0
 do $test$
 begin
   begin
-    perform public.consume_link_preview_quota(30, 'arbitrary');
+    perform public.consume_link_preview_quota('arbitrary');
     raise exception 'Unknown quota action was accepted';
   exception when invalid_parameter_value then null;
   end;
