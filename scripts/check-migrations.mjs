@@ -373,6 +373,9 @@ for (const [contract, label] of [
   ["signature_invitation.viewed", "invitation view audit test"],
   ["bool_and(completed_at is not null)", "completed request timestamp test"],
   ["pactora-sign-consent-v1", "versioned consent persistence test"],
+  ["resend_message_decline_001", "email provider acceptance persistence test"],
+  ["http_429", "safe provider failure persistence test"],
+  ["signature_invitation.email_sent", "email sent append-only audit test"],
   ["can_sign_now", "public signer readiness integration assertion"],
 ]) {
   if (!signatureTest.includes(contract)) errors.push("Signature integration suite: missing " + label + ".");
