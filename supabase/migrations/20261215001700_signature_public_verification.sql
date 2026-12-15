@@ -171,7 +171,7 @@ begin
   token_digest := encode(public.digest(raw_token, 'sha256'), 'hex');
 
   select jsonb_build_object(
-    'verification_id', f.id,
+    'finalization_id', f.id,
     'public_reference', v.public_reference,
     'final_pdf_sha256', f.final_pdf_sha256,
     'source_document_sha256', f.source_document_sha256,
