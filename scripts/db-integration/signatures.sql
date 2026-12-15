@@ -785,7 +785,7 @@ select 1 / case when count(*) = 1
   and min(evidence_sha256) = encode(public.digest('embedded-evidence-for-ci', 'sha256'), 'hex')
   and min(page_count) = 1
   and min(placed_graphic_count) = 1
-  and min(ready_at is not null::boolean) = true
+  and bool_and(ready_at is not null)
   then 1 else 0 end
 from public.signature_pdf_finalizations
 where id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
