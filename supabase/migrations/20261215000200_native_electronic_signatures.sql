@@ -66,6 +66,37 @@ create index signature_signers_request_order_idx
 create index signature_signers_user_idx
   on public.signature_signers(organization_id, signer_user_id) where signer_user_id is not null;
 
+create or replace function public.is_valid_signature_payload(payload jsonb)
+returns boolean language plpgsql immutable
+set search_path = pg_catalog, public
+as $
+declare
+  stroke jsonb;
+  point jsonb;
+begin
+  if payload is null or jsonb_typeof(payload) <> 'object'
+    or octet_length(payload::text) > 50000 then return false; end if;
+  if payload ->> 'mode' = 'typed' then
+    return jsonb_typeof(payload -> 'text') = 'string'
+      and char_length(btrim(payload ->> 'text')) between 2 and 120;
+  end if;
+  if payload ->> 'mode' <> 'drawn' or jsonb_typeof(payload -> 'strokes') <> 'array'
+    or jsonb_array_length(payload -> 'strokes') not between 1 and 12 then return false; end if;
+  for stroke in select value from jsonb_array_elements(payload -> 'strokes') loop
+    if jsonb_typeof(stroke) <> 'array' or jsonb_array_length(stroke) not between 2 and 150 then return false; end if;
+    for point in select value from jsonb_array_elements(stroke) loop
+      if jsonb_typeof(point) <> 'object'
+        or jsonb_typeof(point -> 'x') is distinct from 'number'
+        or jsonb_typeof(point -> 'y') is distinct from 'number'
+        or (point ->> 'x')::numeric not between 0 and 1
+        or (point ->> 'y')::numeric not between 0 and 1 then return false; end if;
+    end loop;
+  end loop;
+  return true;
+end;
+$;
+revoke all on function public.is_valid_signature_payload(jsonb) from public;
+grant execute on function public.is_valid_signature_payload(jsonb) to authenticated, service_role;
 create table public.electronic_signatures (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
@@ -78,19 +109,7 @@ create table public.electronic_signatures (
   consented_at timestamptz not null,
   signed_at timestamptz not null default now(),
   document_sha256 text not null check (document_sha256 ~ '^[a-f0-9]{64}$'),
-  signature_payload jsonb not null check (
-    jsonb_typeof(signature_payload) = 'object'
-    and octet_length(signature_payload::text) <= 50000
-    and (
-      (signature_payload ->> 'mode' = 'typed'
-        and jsonb_typeof(signature_payload -> 'text') is not distinct from 'string'
-        and char_length(btrim(signature_payload ->> 'text')) between 2 and 120)
-      or
-      (signature_payload ->> 'mode' = 'drawn'
-        and jsonb_typeof(signature_payload -> 'strokes') is not distinct from 'array'
-        and jsonb_array_length(signature_payload -> 'strokes') between 1 and 12)
-    )
-  ),
+  signature_payload jsonb not null check (public.is_valid_signature_payload(signature_payload)),
   signature_payload_sha256 text generated always as
     (encode(digest(signature_payload::text, 'sha256'), 'hex')) stored,
   created_at timestamptz not null default now(),
@@ -406,6 +425,8 @@ begin
   end if;
   if target_consent is distinct from true or target_consent_text_version is null
     or char_length(target_consent_text_version) not between 1 and 80
+    or target_consent_text_version <> request_row.consent_text_version
+    or not public.is_valid_signature_payload(target_signature_payload)
     or target_signer_name is null or char_length(btrim(target_signer_name)) not between 2 and 160
     or lower(btrim(coalesce(target_signer_email,''))) <> signer_row.signer_email
     or jsonb_typeof(target_signature_payload) <> 'object'
