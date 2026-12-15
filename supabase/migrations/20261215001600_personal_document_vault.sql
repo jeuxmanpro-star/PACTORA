@@ -63,7 +63,7 @@ alter table public.personal_document_versions enable row level security;
 alter table public.personal_document_events enable row level security;
 
 grant select, insert, update on public.personal_documents to authenticated;
-grant select, insert on public.personal_document_versions to authenticated;
+grant select on public.personal_document_versions to authenticated;
 grant select on public.personal_document_events to authenticated;
 
 create policy personal_documents_select_owner on public.personal_documents
