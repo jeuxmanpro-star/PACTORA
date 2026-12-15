@@ -124,6 +124,14 @@ begin
     raise exception 'Invalid batch size' using errcode = '22023';
   end if;
 
+  -- Recover jobs abandoned by a worker crash before claiming new work.
+  update public.signature_email_deliveries
+  set status = case when attempts >= max_attempts then 'failed' else 'retry_wait' end,
+      next_attempt_at = now(),
+      last_error_code = 'worker_timeout',
+      updated_at = now()
+  where status = 'sending' and last_attempt_at < now() - interval '10 minutes';
+
   update public.signature_email_deliveries d
   set status = 'cancelled', updated_at = now(), last_error_code = 'invitation_not_actionable'
   from public.signature_requests r, public.signature_signers s
