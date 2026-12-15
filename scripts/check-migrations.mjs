@@ -401,7 +401,7 @@ for (const [contract, label] of [
   if (!expiryRoute.includes(contract)) errors.push("Signature expiry route: missing " + label + ".");
 }
 const cronConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
-if (!cronConfig.crons?.some((cron) => cron.path === "/api/cron/signature-expiry" && cron.schedule === "13 * * * *")) {
+if (!cronConfig.crons?.some((cron) => cron.path === "/api/cron/signature-expiry" && cron.schedule === "13 1 * * *")) {
   errors.push("Hourly signature expiry schedule is missing or has changed.");
 }
 
