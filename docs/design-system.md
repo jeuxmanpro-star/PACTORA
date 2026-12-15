@@ -55,3 +55,9 @@ La page publique et la navigation de l'espace de travail utilisent des bases neu
 Le sélecteur de thème réutilise `GlassLayer` du pilote WebGL déjà présent ; le verre de l'enveloppe et des cartes flottantes de l'accueil est du CSS `backdrop-filter`, pas une réfraction WebGL. Les préférences de réduction de mouvement/transparence, le contraste renforcé, les couleurs forcées et l'absence de support du filtre disposent de replis. La préférence de thème reste utilisable pour la page courante si le stockage local est refusé.
 
 Ces règles ne valent pas preuve de conformité WCAG : une validation visuelle et de contraste sur les deux thèmes, au clavier et sur appareils mobiles, ainsi qu'un profilage WebGL et des effets pendant le défilement restent nécessaires. Les espaces authentifiés nécessitent Supabase et n'ont pas été vérifiés de bout en bout par cette modification.
+
+## Authentification et invitation
+
+La connexion, l'inscription et l'acceptation d'invitation partagent une enveloppe claire/sombre responsive : éléments de marque et carte de verre CSS sur le côté, texte et champs sur une surface opaque. Le bouton de thème reprend le pilote WebGL déjà utilisé ; l'interface reste utilisable sans cet effet. Les formulaires disposent d'états de chargement, de retour serveur et d'un contrôle accessible pour afficher/masquer le mot de passe. Les erreurs réseau du fournisseur affichent un message générique et récupérable.
+
+Les polices DM Sans et Manrope sont distribuées localement via Fontsource (fichiers et licences OFL dans leurs paquets npm), sans requête Google Fonts du navigateur. Les tests Playwright exercent navigation, thème, affichage du mot de passe, erreur sans configuration et pages publiques, sur Chromium desktop et émulation mobile. Axe est exécuté sur ces trois écrans en clair et sombre. Ces vérifications automatiques ne constituent ni une certification WCAG ni un test de tous les navigateurs, ni une connexion à un Supabase réel.

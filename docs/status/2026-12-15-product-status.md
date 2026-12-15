@@ -7,6 +7,7 @@ Cet état est une photographie, pas une estimation globale du produit. Le périm
 - `main` au point de départ `b723322` contient le README, pas l'application. Le socle applicatif est proposé dans la PR #1, ouverte.
 - La PR #1 décrit des parcours pour organisations, contacts, documents, opérations commerciales, trésorerie, contrats et notifications. Leur présence sur une branche ne prouve ni leur acceptation fonctionnelle, ni leur disponibilité en production.
 - Link Preview (#10) et les travaux Sign (#12, #14, #23, #25, #26 et successeurs) sont des PR ouvertes et empilées. Ils ne sont pas intégrés à `main`. Leur état et leurs dépendances doivent être revérifiés avant intégration.
+- Les PR #35–#38 proposent notamment l’annulation, un éditeur visuel PDF, la vérification publique et un circuit multi-signataires. Elles restent ouvertes et empilées ; la PR #38 indique que ses tests automatisés et sa revue de sécurité restent à effectuer.
 - L'accueil et l'enveloppe de navigation glass de cette branche sont un premier bloc d'interface, pas une refonte complète de tous les formulaires et écrans ni une validation d'accessibilité.
 - Les visuels fournis servent de référence ; le SVG du dépôt reste une approximation à faire valider, pas un master officiel.
 
