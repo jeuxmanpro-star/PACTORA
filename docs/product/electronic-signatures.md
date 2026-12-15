@@ -18,7 +18,7 @@ Les gestionnaires voient les demandes créées et le statut de chaque signataire
 
 ## Limites de livraison
 
-L'envoi transactionnel est intégré via Resend lorsque \`RESEND_API_KEY\` et \`PACTORA_FROM_EMAIL\` sont configurés côté serveur. Le fournisseur doit accepter l'adresse expéditrice (domaine vérifié en production). Les appels utilisent une clé d'idempotence par invitation et le statut de transmission est journalisé. Sans ces variables, la distribution reste manuelle via les liens copiables. Le PDF final consolidé, le dossier de preuve exportable, les certificats, la signature dessinée, la vérification d'identité renforcée et l'intégration à un prestataire de services de confiance restent à réaliser.
+L'envoi transactionnel est intégré via Resend lorsque \`RESEND_API_KEY\` et \`PACTORA_FROM_EMAIL\` sont configurés côté serveur. Le fournisseur doit accepter l'adresse expéditrice (domaine vérifié en production). Les appels utilisent une clé d'idempotence par invitation et le statut de transmission est journalisé. Sans ces variables, la distribution reste manuelle via les liens copiables. Le PDF final consolidé, le dossier de preuve exportable, les certificats, la signature dessinée, la vérification d'identité renforcée et l'intégration à un prestataire de services de confiance restent à réaliser. Le statut `sent` signifie que Resend a accepté la requête ; il ne garantit pas que le message est arrivé dans la boîte de réception. Le suivi réel de livraison, des rebonds et des plaintes nécessitera des webhooks.
 
 La signature par nom saisi est une méthode de signature électronique avec traces d'audit. Elle n'est pas présentée comme une signature qualifiée ni comme une garantie universelle de validité juridique. Le niveau d'assurance requis dépend du pays, du type d'acte et du risque.
 
@@ -28,7 +28,7 @@ Les tables `signature_requests`, `signature_signers` et `signature_events` sont 
 
 Le jeton porteur est généré et haché côté serveur ; il n'est jamais persisté. La page publique utilise un client Supabase à rôle de service uniquement côté serveur pour générer une URL de téléchargement temporaire, après vérification de l'organisation logique, de l'identifiant de version et du checksum. La clé de service ne doit jamais être exposée au navigateur.
 
-La page publique dépend de `SUPABASE_SERVICE_ROLE_KEY` côté serveur et de `NEXT_PUBLIC_APP_URL` correctement configuré en production pour construire les invitations. L'envoi d'e-mail reste une intégration ultérieure.
+La page publique dépend de `SUPABASE_SERVICE_ROLE_KEY` côté serveur et de `NEXT_PUBLIC_APP_URL` correctement configuré en production pour construire les invitations.\n\nL'envoi transactionnel utilise Resend si `RESEND_API_KEY` et `PACTORA_FROM_EMAIL` sont configurés côté serveur. L'adresse expéditrice doit être autorisée par le fournisseur (domaine vérifié en production). Chaque destinataire utilise une clé d'idempotence stable ; le résultat est journalisé avec l'identifiant fournisseur ou un code d'erreur neutre. Sans configuration Resend, les liens restent copiables et aucun envoi n'est simulé.
 
 ## Preuves enregistrées
 
