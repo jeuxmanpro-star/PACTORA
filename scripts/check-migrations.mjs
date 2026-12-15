@@ -238,6 +238,34 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
+const stampAssetsFile = files.find((file) => file.startsWith("20261215001100_stamp_asset_library"));
+if (!stampAssetsFile) {
+  errors.push("Missing private Stamp Studio asset library migration (20261215001100).");
+} else {
+  const source = readFileSync(join(directory, stampAssetsFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.stamp_assets", "organization-scoped stamp asset registry"],
+    ["alter table public.stamp_assets enable row level security", "stamp metadata RLS"],
+    ["grant update (archived_at)", "archive-only update privilege"],
+    ["archived_at is null", "one-way archive transition"],
+    ["create policy pactora_stamp_objects_insert_managers", "manager-only private storage upload"],
+    ["name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
+}
+", "strict tenant-scoped storage object path"],
+    ["values ('pactora-private-stamps','pactora-private-stamps',false", "private stamp storage bucket"],
+    ["create or replace function public.audit_stamp_asset_change()", "stamp audit trigger function"],
+    ["insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)", "canonical audit event schema"],
+    ["as $", "valid dollar-quoted audit function body"],
+    ["$;", "valid dollar-quoted audit function terminator"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${stampAssetsFile}: missing stamp security contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
