@@ -45,7 +45,7 @@ export function CreateSignatureRequestForm({
           {versions.map((version) => <option value={version.id} key={version.id}>V{version.version_number} — {version.original_filename}</option>)}
         </select>
       </label>
-      <label>Expiration du lien
+      <label>Délai de signature
         <select name="expiryDays" defaultValue="7">
           <option value="1">24 heures</option>
           <option value="3">3 jours</option>
@@ -86,7 +86,7 @@ export function CreateSignatureRequestForm({
         <button type="button" className="quiet-button" onClick={copyLink}>{copied ? "Lien copié" : "Copier le lien"}</button>
       </div>}
     </div>}
-    <p className="team-governance-note">Le lien est secret et à usage unique. L&apos;envoi par e-mail ou SMS n&apos;est pas encore activé : transmettez-le au signataire par un canal sûr.</p>
+    <p className="team-governance-note">{signerKind === "external" ? "Le lien est secret et à usage unique. L&apos;envoi par e-mail ou SMS n&apos;est pas encore activé : transmettez-le par un canal sûr." : "Le membre doit se connecter à son compte Pactora. Aucun jeton externe n&apos;est créé."}</p>
     <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Création sécurisée…" : "Créer la demande de signature"}</button>
   </form>;
 }

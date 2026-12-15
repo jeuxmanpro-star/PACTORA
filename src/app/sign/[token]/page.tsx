@@ -75,7 +75,7 @@ export default async function ExternalSignaturePage({
         <div><span>Expiration</span><strong>{new Date(request.expires_at).toLocaleString("fr-FR")}</strong></div>
       </div>
       <SignatureCeremony
-        mode="external"
+        signerMode="external"
         submitAction={submitExternalSignatureAction}
         token={token}
         signerName={signer.signer_name}

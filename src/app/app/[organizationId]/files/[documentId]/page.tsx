@@ -48,7 +48,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
     }
   }
   type SignatureRequestRow = { id: string; title: string; status: string; created_at: string; expires_at: string; completed_at: string | null };
-  type SignatureSignerRow = { id: string; request_id: string; signer_order: number; signer_name: string; signer_email: string; status: string };
+  type SignatureSignerRow = { id: string; request_id: string; signer_order: number; signer_kind: string; signer_name: string; signer_email: string; status: string };
   let signatureRequests: SignatureRequestRow[] = [];
   let signatureSigners: SignatureSignerRow[] = [];
   if (canManageSignatures) {
@@ -60,7 +60,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
     signatureRequests = (requests ?? []) as SignatureRequestRow[];
     if (signatureRequests.length > 0) {
       const { data: signers } = await supabase.from("signature_signers")
-        .select("id,request_id,signer_order,signer_name,signer_email,status")
+        .select("id,request_id,signer_order,signer_kind,signer_name,signer_email,status")
         .in("request_id", signatureRequests.map((request) => request.id))
         .order("signer_order", { ascending: true });
       signatureSigners = (signers ?? []) as SignatureSignerRow[];
@@ -83,13 +83,13 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
         return <div className="file-card" key={request.id}>
           <span className="file-icon">{signedCount}/{requestSigners.length}</span>
           <div><h3>{request.title}</h3><p>{statusLabel} · {new Date(request.created_at).toLocaleDateString("fr-FR")} · {requestSigners.map((signer) => signer.signer_name + " : " + (signer.status === "signed" ? "signé" : "en attente")).join(" · ")}</p></div>
-          <Link className="file-open" href={"/app/" + organizationId + "/files/" + documentId + "/signatures/" + request.id + "/proof"}>{request.status === "completed" ? "Dossier de preuve ↗" : "Suivre ↗"}</Link>
+          <div className="file-actions">{requestSigners.some((signer) => signer.signer_kind === "internal" && signer.status !== "signed") && <Link className="file-open" href={"/app/" + organizationId + "/signatures/" + request.id + "/sign"}>Accès interne ↗</Link>}<Link className="file-open" href={"/app/" + organizationId + "/files/" + documentId + "/signatures/" + request.id + "/proof"}>{request.status === "completed" ? "Dossier de preuve ↗" : "Suivre ↗"}</Link></div>
         </div>;
       })}</div>
     </section>}
     {canManageSignatures && versions && versions.length > 0 && <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">SIGNATURE ÉLECTRONIQUE</p><h2>Faire signer ce document</h2></div></div>
-      <p className="team-governance-note">La demande sera liée à une version précise du fichier. Le signataire externe recevra un lien unique à transmettre manuellement.</p>
+      <p className="team-governance-note">La demande sera liée à une version précise du fichier. Le signataire recevra un accès adapté à son type de compte.</p>
       <div className="workspace-create">
         <CreateSignatureRequestForm
           organizationId={organizationId}

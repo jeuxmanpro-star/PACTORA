@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sha256Hex } from "@/lib/signature";
 import { SignatureCeremony } from "@/app/sign/[token]/signature-ceremony";
-import { submitInternalSignatureAction } from "../actions";
+import { submitInternalSignatureAction } from "../../actions";
 import styles from "@/app/sign/[token]/signature-ceremony.module.css";
 
 export const dynamic = "force-dynamic";
@@ -84,7 +84,7 @@ export default async function InternalSignaturePage({
         <div><span>Expiration</span><strong>{new Date(request.expires_at).toLocaleString("fr-FR")}</strong></div>
       </div>
       <SignatureCeremony
-        mode="internal"
+        signerMode="internal"
         submitAction={submitInternalSignatureAction}
         signerId={signer.id}
         signerName={signer.signer_name}
@@ -93,7 +93,7 @@ export default async function InternalSignaturePage({
         documentMimeType={version.mime_type}
         documentFilename={version.original_filename}
       />
-      <p className={styles.disclaimer}>La session Pactora authentifie le compte attribué, mais ne constitue pas à elle seule une vérification officielle de l'identité civile ni une signature électronique qualifiée.</p>
+      <p className={styles.disclaimer}>La session Pactora authentifie le compte attribué, mais ne constitue pas à elle seule une vérification officielle de l&apos;identité civile ni une signature électronique qualifiée.</p>
     </section>
   </main>;
 }

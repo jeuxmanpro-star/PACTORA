@@ -13,7 +13,7 @@ type SignatureSubmitAction = (previous: SignatureActionState, formData: FormData
 const initialState: SignatureActionState = {};
 
 export function SignatureCeremony({
-  mode,
+  signerMode,
   submitAction,
   token,
   signerId,
@@ -23,7 +23,7 @@ export function SignatureCeremony({
   documentMimeType,
   documentFilename,
 }: {
-  mode: "external" | "internal";
+  signerMode: "external" | "internal";
   submitAction: SignatureSubmitAction;
   token?: string;
   signerId?: string;
@@ -115,12 +115,12 @@ export function SignatureCeremony({
     </section>
 
     <form action={action} className={styles.form}>
-      {mode === "external" ? <input type="hidden" name="token" value={token ?? ""} /> : <input type="hidden" name="signerId" value={signerId ?? ""} />}
+      {signerMode === "external" ? <input type="hidden" name="token" value={token ?? ""} /> : <input type="hidden" name="signerId" value={signerId ?? ""} />}
       <input type="hidden" name="signerName" value={signerName} />
       <input type="hidden" name="signerEmail" value={signerEmail} />
       <input type="hidden" name="signaturePayload" value={signaturePayload} />
       <div className={styles.signer}>
-        <span className={styles.eyebrow}>{mode === "internal" ? "COMPTE PACTORA AUTHENTIFIÉ" : "IDENTITÉ DÉCLARÉE"}</span>
+        <span className={styles.eyebrow}>{signerMode === "internal" ? "COMPTE PACTORA AUTHENTIFIÉ" : "IDENTITÉ DÉCLARÉE"}</span>
         <strong>{signerName}</strong>
         <span>{signerEmail}</span>
       </div>
@@ -156,7 +156,7 @@ export function SignatureCeremony({
       <button className={styles.submit} type="submit" disabled={pending || (mode === "drawn" && validStrokes.length === 0) || (mode === "typed" && typedName.trim().length < 2)}>
         {pending ? "Enregistrement sécurisé…" : "Confirmer et signer"}
       </button>
-      <p className={styles.helper}>Votre signature est liée à l&apos;empreinte SHA-256 de cette version du document. {mode === "external" ? "Le lien est à usage unique." : "Votre compte Pactora authentifie cette étape."}</p>
+      <p className={styles.helper}>Votre signature est liée à l&apos;empreinte SHA-256 de cette version du document. {signerMode === "external" ? "Le lien est à usage unique." : "Votre compte Pactora authentifie cette étape."}</p>
     </form>
   </div>;
 }
