@@ -75,5 +75,3 @@ $$;
 revoke all on function public.consume_link_preview_quota(text) from public, anon;
 grant execute on function public.consume_link_preview_quota(text) to authenticated;
 
-revoke all on function public.consume_link_preview_quota(integer, text) from public, anon;
-grant execute on function public.consume_link_preview_quota(integer, text) to authenticated;
