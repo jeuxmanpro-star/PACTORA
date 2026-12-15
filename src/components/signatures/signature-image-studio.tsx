@@ -71,14 +71,14 @@ export function SignatureImageStudio() {
     <div className="signature-studio-heading">
       <p className="eyebrow">ATELIER DE SIGNATURE</p>
       <h2 id="signature-studio-title">Convertir une photo en signature transparente</h2>
-      <p>Le traitement est effectué dans votre navigateur : la photo originale n'est pas téléversée.</p>
+      <p>Le traitement est effectué dans votre navigateur : la photo originale n&apos;est pas téléversée.</p>
     </div>
     <label className="signature-upload">
       <span>Choisir une photo (PNG, JPG, WebP · 12 Mio max.)</span>
       <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void processFile(event.target.files?.[0])}/>
     </label>
     <div className="signature-studio-controls">
-      <label>Couleur de l'encre <input aria-label="Couleur de l'encre" type="color" value={inkColor} onChange={(event) => { setInkColor(event.target.value); applyCleanup(threshold, event.target.value); }}/></label>
+      <label>Couleur de l&apos;encre <input aria-label="Couleur de l'encre" type="color" value={inkColor} onChange={(event) => { setInkColor(event.target.value); applyCleanup(threshold, event.target.value); }}/></label>
       <label>Seuil de nettoyage <input aria-label="Seuil de nettoyage" type="range" min="5" max="70" value={threshold} onChange={(event) => { const value = Number(event.target.value); setThreshold(value); applyCleanup(value); }}/><output>{threshold}</output></label>
       <button type="button" className="quiet-button" onClick={() => { setThreshold(22); setInkColor("#181918"); applyCleanup(22, "#181918"); }}>Réinitialiser</button>
     </div>
@@ -88,6 +88,6 @@ export function SignatureImageStudio() {
     </div>
     <p role="status" aria-live="polite" className={status === "error" ? "signature-error" : "signature-status"}>{message}</p>
     <button type="button" className="primary-button" onClick={download} disabled={status !== "ready"}>Télécharger la signature PNG</button>
-    <p className="signature-studio-note">Cette exportation produit une image réutilisable, pas une preuve d'identité ni une signature électronique qualifiée. Vérifiez le rendu et conservez l'original.</p>
+    <p className="signature-studio-note">Cette exportation produit une image réutilisable, pas une preuve d&apos;identité ni une signature électronique qualifiée. Vérifiez le rendu et conservez l'original.</p>
   </section>;
 }
