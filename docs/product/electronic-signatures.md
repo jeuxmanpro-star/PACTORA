@@ -6,7 +6,7 @@ Pactora Sign separates an electronic-signature ceremony from reusable signature 
 
 A manager creates a signature request against one active document and one exact registered version. The version must have a SHA-256 checksum. A request supports up to ten ordered external signers:
 - Each signer has a distinct email address, display name and individual bearer invitation token.
-- Signing order is explicit and sequential. A signer cannot complete the signature while any earlier signer remains unsigned.
+- Signing order is explicit and sequential. A signer cannot preview, mark the invitation as viewed or complete the signature while any earlier signer remains unsigned. The database also rejects a direct signing RPC call until that signer has opened the eligible invitation.
 - The database stores only the SHA-256 digest of each invitation token, never the bearer token.
 - The public resolver exposes the document title, signer metadata and version digest, but not private Storage coordinates.
 - A server-only route obtains the private object through the service role and verifies its downloaded bytes against the recorded SHA-256 digest before streaming it.
