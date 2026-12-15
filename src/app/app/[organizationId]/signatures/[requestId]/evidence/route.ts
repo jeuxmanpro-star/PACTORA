@@ -119,6 +119,10 @@ export async function GET(
       documentSha256: actualDigest,
       createdAt: new Date(signatureRequest.created_at).toISOString(),
       generatedAt: new Date().toISOString(),
+      requestId: signatureRequest.id,
+      requestStatus: signatureRequest.status as "pending" | "partially_signed" | "completed" | "declined" | "cancelled" | "expired",
+      requestExpiresAt: signatureRequest.expires_at ? new Date(signatureRequest.expires_at).toISOString() : null,
+      requestCompletedAt: signatureRequest.completed_at ? new Date(signatureRequest.completed_at).toISOString() : null,
       signers: signers.map((signer) => ({
         signerId: signer.id,
         displayName: signer.display_name,
