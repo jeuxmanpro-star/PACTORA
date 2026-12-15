@@ -121,7 +121,7 @@ export default async function SignatureWorkspacePage({
             </div>
           ) : <div className="workspace-empty"><h3>Aucune demande pour le moment.</h3><p>Les demandes créées apparaîtront ici avec leur statut.</p></div>}
         </section>
-        <p className="team-governance-note">Limite actuelle : le lien est généré pour transmission manuelle. L&apos;envoi automatique d&apos;e-mails, la signature graphique dans le PDF final et le dossier de preuve exportable restent des étapes distinctes à terminer.</p>
+        <p className="team-governance-note">Le lien d&apos;invitation reste à transmettre manuellement. L&apos;envoi automatique d&apos;e-mails et l&apos;intégration graphique des signatures dans le PDF final restent à terminer.</p>
       </main>
     </WorkspaceShell>
   );
