@@ -141,6 +141,15 @@ export default async function SignatureRequestPage({
           </div>
         )}
       </section>
+      {finalization ? (
+        <SignaturePublicVerificationManager
+          organizationId={organizationId}
+          documentId={documentId}
+          requestId={requestId}
+          finalizationId={finalization.id}
+          activeVerification={activeVerification}
+        />
+      ) : null}
     </main>
   );
 }
