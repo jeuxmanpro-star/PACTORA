@@ -83,7 +83,7 @@ describe("Open Graph metadata parsing", () => {
   it("uses Twitter fallbacks, keeps the first metadata value and ignores body metadata", () => {
     const html = `<html><head>
       <meta name="twitter:title" content="Twitter title">
-      <meta property="og:title" content="Later duplicate">
+      <meta name="twitter:title" content="Later duplicate">
       <meta name="twitter:description" content="Twitter description">
       <meta name="twitter:image" content="../social/card.png">
     </head><body><meta property="og:title" content="Body title"></body></html>`;
