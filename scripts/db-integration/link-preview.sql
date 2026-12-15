@@ -55,13 +55,20 @@ select set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000007
 select set_config('request.jwt.claims', '{"sub":"70000000-0000-4000-8000-000000000007","email":"preview-other@example.test"}', false);
 select 1 / case when public.consume_link_preview_quota(30, 'metadata') then 1 else 0 end;
 
--- The public API exposes no caller-controlled quota-limit overloads.
+-- Invalid action names and limits are rejected by the database function.
 do $test$
 begin
-  if to_regprocedure('public.consume_link_preview_quota(integer)') is not null
-    or to_regprocedure('public.consume_link_preview_quota(integer,text)') is not null then
-    raise exception 'Caller-controlled quota signature remains exposed';
-  end if;
+  begin
+    perform public.consume_link_preview_quota(30, 'arbitrary');
+    raise exception 'Unknown quota action was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+
+  begin
+    perform public.consume_link_preview_quota(101, 'metadata');
+    raise exception 'Out-of-range quota limit was accepted';
+  exception when invalid_parameter_value then null;
+  end;
 end;
 $test$;
 
