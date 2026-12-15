@@ -95,6 +95,45 @@ with check (
   )
 );
 
+create policy pactora_stamp_objects_delete_unregistered_managers
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'pactora-private-stamps'
+  and array_length(storage.foldername(name), 1) = 2
+  and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\.(png|jpg|webp)$'
+  and not exists (
+    select 1 from public.stamp_assets s where s.storage_path = storage.objects.name
+  )
+  and exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id::text = (storage.foldername(name))[1]
+      and m.user_id = auth.uid()
+      and m.status = 'active'
+      and m.role in ('owner','admin','manager')
+  )
+);
+
+create policy pactora_document_objects_delete_unregistered_stamp_outputs
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'pactora-private-documents'
+  and array_length(storage.foldername(name), 1) = 3
+  and not exists (
+    select 1 from public.document_versions v where v.storage_path = storage.objects.name
+  )
+  and exists (
+    select 1
+    from public.documents d
+    join public.organization_memberships m on m.organization_id = d.organization_id
+    where d.id::text = (storage.foldername(name))[2]
+      and d.organization_id::text = (storage.foldername(name))[1]
+      and d.status = 'active'
+      and m.user_id = auth.uid()
+      and m.status = 'active'
+      and m.role in ('owner','admin','manager')
+  )
+);
+
 create policy pactora_stamp_objects_select_members
 on storage.objects for select to authenticated
 using (
@@ -139,4 +178,4 @@ after update of archived_at on public.stamp_assets
 for each row when (old.archived_at is null and new.archived_at is not null)
 execute function public.audit_stamp_asset_change();
 
--- Storage objects and asset rows are retained for auditability; no client delete policy.
+-- Registered stamp assets and document versions are immutable; managers may only clean up unregistered orphan uploads.
