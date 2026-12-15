@@ -92,11 +92,6 @@ begin
   where r.id = target_request_id
     and r.organization_id = signer_row.organization_id
   for update;
-  if request_row.status not in ('pending','partially_signed')
-     or signer_row.status not in ('pending','viewed') then
-    raise exception 'Invitation is no longer actionable' using errcode = '55000';
-  end if;
-
   -- A confirmed provider acceptance cannot be downgraded by a late failure response.
   if signer_row.invitation_email_status = 'sent' then
     return;
