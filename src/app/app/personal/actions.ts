@@ -80,16 +80,14 @@ export async function uploadPersonalDocumentAction(
     return { error: "Le fichier n'a pas été téléversé. Le dossier incomplet a été archivé." };
   }
 
-  const { error: versionError } = await supabase.from("personal_document_versions").insert({
-    id: versionId,
-    document_id: document.id,
-    owner_user_id: auth.user.id,
-    version_number: 1,
-    storage_path: storagePath,
-    original_filename: metadata.data.originalFilename,
-    mime_type: metadata.data.mimeType,
-    byte_size: metadata.data.byteSize,
-    checksum_sha256: sha256Hex(bytes),
+  const { error: versionError } = await supabase.rpc("register_personal_document_version", {
+    p_document_id: document.id,
+    p_version_id: versionId,
+    p_storage_path: storagePath,
+    p_original_filename: metadata.data.originalFilename,
+    p_mime_type: metadata.data.mimeType,
+    p_byte_size: metadata.data.byteSize,
+    p_checksum_sha256: sha256Hex(bytes),
   });
   if (versionError) {
     try {
@@ -104,6 +102,79 @@ export async function uploadPersonalDocumentAction(
   }
   revalidatePath("/app/personal");
   return { success: "Document ajouté à votre espace personnel privé.", documentId: document.id };
+}
+
+
+export async function uploadPersonalDocumentVersionAction(
+  documentId: string,
+  formData: FormData,
+): Promise<PersonalDocumentActionState> {
+  const parsedDocumentId = z.string().uuid().safeParse(documentId);
+  const file = formData.get("file");
+  if (!parsedDocumentId.success || !(file instanceof File)) {
+    return { error: "Document ou fichier invalide." };
+  }
+  if (file.size > MAX_DOCUMENT_BYTES) return { error: "Le fichier dépasse la limite de 50 Mio." };
+
+  const metadata = documentUploadMetadataSchema.safeParse({
+    originalFilename: file.name,
+    mimeType: file.type,
+    byteSize: file.size,
+  });
+  if (!metadata.success) return { error: "Format ou nom de fichier non autorisé." };
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!hasExpectedDocumentSignature(metadata.data.mimeType, bytes)) {
+    return { error: "Le contenu réel du fichier ne correspond pas au format déclaré." };
+  }
+
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); }
+  catch { return { error: "Le service documentaire est indisponible." }; }
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data: document } = await supabase.from("personal_documents")
+    .select("id,status")
+    .eq("id", parsedDocumentId.data)
+    .eq("owner_user_id", auth.user.id)
+    .maybeSingle();
+  if (!document || document.status !== "active") {
+    return { error: "Ce document est introuvable ou archivé." };
+  }
+
+  const versionId = crypto.randomUUID();
+  const storagePath = buildPersonalDocumentStoragePath({
+    userId: auth.user.id,
+    documentId: document.id,
+    versionId,
+    filename: metadata.data.originalFilename,
+  });
+  const { error: uploadError } = await supabase.storage
+    .from("pactora-personal-documents")
+    .upload(storagePath, file, { contentType: metadata.data.mimeType, upsert: false });
+  if (uploadError) return { error: "Le nouveau fichier n'a pas pu être téléversé." };
+
+  const { error: registrationError } = await supabase.rpc("register_personal_document_version", {
+    p_document_id: document.id,
+    p_version_id: versionId,
+    p_storage_path: storagePath,
+    p_original_filename: metadata.data.originalFilename,
+    p_mime_type: metadata.data.mimeType,
+    p_byte_size: metadata.data.byteSize,
+    p_checksum_sha256: sha256Hex(bytes),
+  });
+  if (registrationError) {
+    try {
+      await createSupabaseAdminClient().storage.from("pactora-personal-documents").remove([storagePath]);
+    } catch {
+      // Keep any unregistered object private; privileged cleanup can reconcile it later.
+    }
+    return { error: "Le fichier a été reçu mais la nouvelle version n'a pas pu être enregistrée." };
+  }
+
+  revalidatePath("/app/personal");
+  revalidatePath(`/app/personal/${document.id}`);
+  return { success: "Nouvelle version enregistrée et conservée dans l'historique.", documentId: document.id };
 }
 
 const lifecycleSchema = z.object({ documentId: z.string().uuid(), intent: z.enum(["archive","restore"]) });
