@@ -8,7 +8,7 @@ A manager creates a signature request against one active document and one exact 
 - Each signer has a distinct email address, display name and individual bearer invitation token.
 - Signing order is explicit and sequential. A signer cannot preview, mark the invitation as viewed or complete the signature while any earlier signer remains unsigned. The database also rejects a direct signing RPC call until that signer has opened the eligible invitation.
 - The database stores only the SHA-256 digest of each invitation token, never the bearer token.
-- The public resolver exposes the document title, signer metadata and version digest, but not private Storage coordinates.
+- The invitation resolver exposes the document title, signer metadata and version digest, but not private Storage coordinates.
 - A server-only route obtains the private object through the service role and verifies its downloaded bytes against the recorded SHA-256 digest before streaming it. Only after that verification does the server record the invitation as viewed; a direct signing RPC cannot skip this step.
 - Explicit consent and sign/decline actions use the restricted database RPC. A declined signer closes the request; all signers must sign for the request to complete.
 
@@ -52,6 +52,8 @@ The signature request foundation records immutable document-version references, 
 
 A drawn or imported mark is not, by itself, identity proof. A typed-name action is not represented as a qualified electronic signature. The current evidence record does not independently certify identity or provide a qualified external timestamp. Qualified services and jurisdiction-specific legal analysis require an appropriate trust-service provider and separate validation.
 
+**Public verification:** a manager can issue, revoke or renew a public verification link for a ready final PDF. The URL contains a 256-bit random bearer token; only its SHA-256 digest is stored. Replacing a link revokes the previous one. The public resolver returns only an opaque reference, technical hashes, file dimensions, signer count and completion/finalization times; it does not reveal the document title, signer names, e-mail addresses or private Storage paths. On every visit, Pactora downloads the private final PDF and recomputes its SHA-256 and byte size. A visitor can also select a separately received PDF; its SHA-256 is calculated locally in the browser and compared without uploading the file. Invalid or revoked tokens return not found. The public page is excluded from search indexing and uses a no-referrer policy. This verifies byte integrity only, not signer identity or qualified-signature status.
+
 ## Remaining product slices
 
 - Complete automated security validation for invitation expiry, replay, cross-tenant isolation, early access by later signers and document-byte mismatch.
@@ -59,4 +61,4 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name action 
 - Add email delivery and delivery/bounce handling.
 - Add automated browser tests for PDF.js rendering, touch dragging, resizing, rotated pages and invitation-lock behavior.
 - Harden asset upload reconciliation and retention cleanup for abandoned objects.
-- Add public verification and an appropriate stronger identity-assurance path where required.
+- Add an appropriate stronger identity-assurance path where required.

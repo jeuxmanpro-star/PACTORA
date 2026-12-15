@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { SignatureFinalizationForm } from "@/app/app/[organizationId]/files/signature-finalization-form";
+import { SignaturePublicVerificationManager } from "@/app/app/[organizationId]/files/signature-public-verification-manager";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function SignatureRequestPage({
@@ -18,6 +19,12 @@ export default async function SignatureRequestPage({
 
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/auth/sign-in");
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("role,status")
+    .eq("organization_id", organizationId)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  const canManage = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
 
   const [{ data: request }, { data: document }, { data: signers }, { data: placements }, { data: finalization }] = await Promise.all([
     supabase.from("signature_requests")
@@ -50,6 +57,21 @@ export default async function SignatureRequestPage({
   ]);
 
   if (!request || !document) notFound();
+
+  const activeVerificationResult = finalization && canManage
+    ? await supabase.from("signature_public_verifications")
+      .select("id,public_reference,created_at")
+      .eq("finalization_id", finalization.id)
+      .eq("status", "active")
+      .maybeSingle()
+    : { data: null };
+  const activeVerification = activeVerificationResult.data
+    ? {
+        id: activeVerificationResult.data.id,
+        publicReference: activeVerificationResult.data.public_reference,
+        createdAt: activeVerificationResult.data.created_at,
+      }
+    : null;
 
   const signedCount = (signers ?? []).filter((signer) => signer.status === "signed").length;
   const completed = request.status === "completed" && signedCount === (signers?.length ?? 0);
@@ -129,6 +151,15 @@ export default async function SignatureRequestPage({
           </div>
         )}
       </section>
+      {finalization && canManage ? (
+        <SignaturePublicVerificationManager
+          organizationId={organizationId}
+          documentId={documentId}
+          requestId={requestId}
+          finalizationId={finalization.id}
+          activeVerification={activeVerification}
+        />
+      ) : null}
     </main>
   );
 }
