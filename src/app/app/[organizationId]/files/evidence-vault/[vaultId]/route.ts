@@ -18,7 +18,7 @@ export async function GET(
   if (authError || !auth.user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
 
   const { data: vault, error } = await supabase.from("signature_evidence_vaults")
-    .select("id,organization_id,signature_request_id,finalization_id,snapshot_version,snapshot_payload,snapshot_sha256,event_count,signer_count,created_at")
+    .select("id,organization_id,signature_request_id,finalization_id,snapshot_version,snapshot_payload,snapshot_canonical_json,snapshot_sha256,event_count,signer_count,created_at")
     .eq("id", vaultId).maybeSingle();
   if (error || !vault) return NextResponse.json({ error: "Evidence vault not found" }, { status: 404 });
 
