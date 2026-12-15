@@ -287,6 +287,27 @@ for (const [contract, label] of [
 ]) {
   if (!personalDownloadRoute.includes(contract)) errors.push("Personal vault download route: missing " + label + ".");
 }
+const personalVaultDatabaseTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
+  ["a member impersonated another personal vault owner", "owner impersonation rejection"],
+  ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
+  ["a personal document version checksum was mutable", "immutable version checksum scenario"],
+  ["pactora-personal-documents", "private Storage bucket integration scenario"],
+]) {
+  if (!personalVaultDatabaseTests.includes(contract)) {
+    errors.push("Personal vault database integration suite: missing " + label + ".");
+  }
+}
+
+const workflowSource = readFileSync(join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
+if (!workflowSource.includes('"feature/**"') || !workflowSource.includes('"arena/**"')) {
+  errors.push("CI must run on feature and arena branch pushes so stacked feature PRs receive quality gates.");
+}
+
 const personalVaultTests = readFileSync(
   join(process.cwd(), "src", "lib", "personal-document.test.ts"),
   "utf8",
