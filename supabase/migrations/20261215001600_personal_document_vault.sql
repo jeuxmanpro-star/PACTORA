@@ -202,10 +202,6 @@ for select to authenticated using (
       and v.owner_user_id = auth.uid()
   )
 );
--- No client delete/update policy: versions and objects remain immutable.
-      and v.owner_user_id = auth.uid()
-  )
-);
 -- Archived records remain downloadable by their owner; archival hides them from the active list,
 -- but must not revoke access to retained personal evidence.
 -- No client delete/update policy: versions and objects remain immutable.
