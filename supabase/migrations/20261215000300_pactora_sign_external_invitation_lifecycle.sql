@@ -14,6 +14,8 @@ alter table public.signature_signers
   add column declined_at timestamptz;
 
 alter table public.signature_signers
+  add constraint signature_signers_external_token_required
+    check (signer_type <> 'external' or (invitation_token_hash is not null and invitation_expires_at is not null)),
   add constraint signature_signers_declined_at_check
   check ((status = 'declined' and declined_at is not null) or (status <> 'declined' and declined_at is null)),
   add constraint signature_signers_typed_signature_check
@@ -69,6 +71,7 @@ declare
   now_at timestamptz := now();
 begin
   if raw_invitation_token is null
+     or signer_action is null
      or char_length(raw_invitation_token) < 32
      or char_length(raw_invitation_token) > 256
      or signer_action not in ('view','sign','decline') then
