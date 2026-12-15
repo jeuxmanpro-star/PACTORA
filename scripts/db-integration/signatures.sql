@@ -853,3 +853,77 @@ from public.signature_pdf_finalizations
 where id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
 
 reset role;
+
+
+-- Public verification links store only token digests, rotate atomically and remain revocable.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.create_signature_public_verification(
+  current_setting('pactora.test.final_pdf_finalization_id')::uuid,
+  encode(public.digest('public-verification-token-one-ci', 'sha256'), 'hex')
+) as public_verification_first_id \\gset
+select set_config('pactora.test.public_verification_first_id', :'public_verification_first_id', false);
+
+select 1 / case when count(*) = 1
+  and min(token_sha256) = encode(public.digest('public-verification-token-one-ci', 'sha256'), 'hex')
+  and bool_and(status = 'active')
+  then 1 else 0 end
+from public.signature_public_verifications
+where id = current_setting('pactora.test.public_verification_first_id')::uuid;
+
+-- Rotating the public link revokes the old bearer token before inserting the new one.
+select public.create_signature_public_verification(
+  current_setting('pactora.test.final_pdf_finalization_id')::uuid,
+  encode(public.digest('public-verification-token-two-ci', 'sha256'), 'hex')
+) as public_verification_second_id \\gset
+select set_config('pactora.test.public_verification_second_id', :'public_verification_second_id', false);
+
+select 1 / case when
+  (select status from public.signature_public_verifications
+   where id = current_setting('pactora.test.public_verification_first_id')::uuid) = 'revoked'
+  and
+  (select status from public.signature_public_verifications
+   where id = current_setting('pactora.test.public_verification_second_id')::uuid) = 'active'
+  and
+  (select count(*) from public.signature_public_verifications
+   where finalization_id = current_setting('pactora.test.final_pdf_finalization_id')::uuid
+     and status = 'active') = 1
+  then 1 else 0 end;
+
+-- Anonymous and ordinary organization members cannot enumerate bearer-token digests.
+reset role;
+set role anon;
+do $test$
+begin
+  begin
+    perform 1 from public.signature_public_verifications;
+    raise exception 'Anonymous users unexpectedly read public verification token records';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.signature_public_verifications
+where finalization_id = current_setting('pactora.test.final_pdf_finalization_id')::uuid;
+
+-- Only an active manager can revoke the currently active link.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.revoke_signature_public_verification(
+  current_setting('pactora.test.public_verification_second_id')::uuid
+);
+select 1 / case when count(*) = 1 and min(status) = 'revoked' and min(revoked_at) is not null
+  then 1 else 0 end
+from public.signature_public_verifications
+where id = current_setting('pactora.test.public_verification_second_id')::uuid;
+reset role;
