@@ -876,6 +876,16 @@ begin
 end;
 $test$;
 
+do $test$
+begin
+  begin
+    perform public.mark_signature_invitation_document_viewed('pactora-final-pdf-token-2026-0123456789');
+    raise exception 'An invitation was marked viewed before required fields were configured';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
@@ -913,6 +923,7 @@ set role service_role;
 select 1 / case when
   public.get_signature_invitation_document('pactora-final-pdf-token-2026-0123456789')->>'document_storage_path' is not null
   then 1 else 0 end;
+select public.mark_signature_invitation_document_viewed('pactora-final-pdf-token-2026-0123456789');
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
