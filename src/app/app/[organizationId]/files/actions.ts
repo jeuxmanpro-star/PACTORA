@@ -90,6 +90,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
 
 import { createHash, randomBytes } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { sendSignatureInvitationEmail } from "@/lib/email/resend";
 
 const signatureRequestSchema = z.object({
   organizationId: z.string().uuid(),
@@ -105,7 +106,7 @@ const signatureRequestSchema = z.object({
 export interface SignatureRequestState {
   error?: string;
   success?: string;
-  invitationLinks?: Array<{ name: string; email: string; url: string }>;
+  invitationLinks?: Array<{ name: string; email: string; url: string; emailStatus: "sent" | "failed" | "not_configured" | "tracking_failed" }>;
 }
 
 export async function createSignatureRequestAction(
@@ -145,10 +146,10 @@ export async function createSignatureRequestAction(
 
   const admin = createSupabaseAdminClient();
   const [{ data: sourceDocument }, { data: sourceVersion, error: versionLookupError }] = await Promise.all([
-    admin.from("documents").select("id,status").eq("id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
+    admin.from("documents").select("id,status,title").eq("id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
     admin.from("document_versions").select("id,storage_path,checksum_sha256").eq("id", parsed.data.documentVersionId).eq("document_id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
   ]);
-  if (versionLookupError || !sourceDocument || sourceDocument.status !== "active" || !sourceVersion) {
+  const { data: organization } = await admin.from("organizations").select("name").eq("id", parsed.data.organizationId).maybeSingle();\n  if (versionLookupError || !sourceDocument || sourceDocument.status !== "active" || !sourceVersion) {
     return { error: "Le document ou sa version active est introuvable." };
   }
   if (!sourceVersion.checksum_sha256) {
@@ -219,12 +220,60 @@ export async function createSignatureRequestAction(
     return { error: "La demande n'a pas pu être créée. Vérifiez votre rôle, la version du document et les adresses des signataires." };
   }
 
-  return {
-    success: "Demande créée. Copiez immédiatement chaque lien : Pactora ne conserve que son empreinte sécurisée.",
-    invitationLinks: invitationLinks.map((signer) => ({
+  const { data: storedSigners, error: signerLookupError } = await supabase.from("signature_signers")
+    .select("id,email")
+    .eq("signature_request_id", requestId)
+    .eq("organization_id", parsed.data.organizationId);
+  const signerIdByEmail = new Map((storedSigners ?? []).map((signer) => [signer.email.toLowerCase(), signer.id]));
+  const deliveryResults: Array<{ name: string; email: string; url: string; emailStatus: "sent" | "failed" | "not_configured" | "tracking_failed" }> = [];
+
+  for (const signer of invitationLinks) {
+    const url = new URL(`/sign/${signer.token}`, origin).toString();
+    const signerId = signerIdByEmail.get(signer.email);
+    if (signerLookupError || !signerId) {
+      deliveryResults.push({ name: signer.name, email: signer.email, url, emailStatus: "tracking_failed" });
+      continue;
+    }
+
+    const delivery = await sendSignatureInvitationEmail({
+      to: signer.email,
+      signerName: signer.name,
+      organizationName: organization?.name ?? "Votre organisation",
+      documentTitle: sourceDocument.title,
+      invitationUrl: url,
+      requestId: String(requestId),
+      signerId,
+      expiresAt,
+    });
+
+    if (delivery.status === "not_configured") {
+      deliveryResults.push({ name: signer.name, email: signer.email, url, emailStatus: "not_configured" });
+      continue;
+    }
+
+    const { error: trackingError } = await supabase.rpc("record_signature_invitation_delivery", {
+      target_request_id: requestId,
+      target_signer_id: signerId,
+      target_delivery_status: delivery.status,
+      target_provider_message_id: delivery.status === "sent" ? delivery.providerMessageId : null,
+      target_error_code: delivery.status === "failed" ? delivery.errorCode : null,
+    });
+    deliveryResults.push({
       name: signer.name,
       email: signer.email,
-      url: new URL(`/sign/${signer.token}`, origin).toString(),
-    })),
-  };
+      url,
+      emailStatus: trackingError ? "tracking_failed" : delivery.status,
+    });
+  }
+
+  const sentCount = deliveryResults.filter((item) => item.emailStatus === "sent").length;
+  const notConfiguredCount = deliveryResults.filter((item) => item.emailStatus === "not_configured").length;
+  const failedCount = deliveryResults.length - sentCount - notConfiguredCount;
+  const success = notConfiguredCount === deliveryResults.length
+    ? "Demande créée. L'envoi d'e-mails n'est pas configuré : copiez les liens individuels."
+    : failedCount > 0
+      ? `Demande créée. ${sentCount} e-mail(s) transmis au fournisseur ; ${failedCount} envoi(s) à vérifier. Les liens restent copiables ci-dessous.`
+      : `Demande créée. ${sentCount} invitation(s) transmise(s) au fournisseur d'e-mail.`;
+
+  return { success, invitationLinks: deliveryResults };
 }
