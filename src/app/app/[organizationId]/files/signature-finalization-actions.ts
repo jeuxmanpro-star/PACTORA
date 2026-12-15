@@ -270,11 +270,21 @@ export async function finalizeSignaturePdfAction(
     return { error: "Le chemin de stockage retourné par le serveur est incohérent." };
   }
 
+  const { data: failedAttempts } = await admin.from("signature_pdf_finalizations")
+    .select("storage_path")
+    .eq("signature_request_id", request.id)
+    .eq("organization_id", request.organization_id)
+    .eq("status", "failed");
+  if (failedAttempts?.length) {
+    await admin.storage.from("pactora-finalized-signatures")
+      .remove(failedAttempts.map((attempt) => attempt.storage_path));
+  }
+
   const { error: uploadError } = await admin.storage
     .from("pactora-finalized-signatures")
     .upload(reservation.storage_path, rendered.pdfBytes, {
       contentType: "application/pdf",
-      upsert: true,
+      upsert: false,
     });
   if (uploadError) {
     await markFinalizationFailed(supabase, reservation.finalization_id, "storage_upload_failed");
