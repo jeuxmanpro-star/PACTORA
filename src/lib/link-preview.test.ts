@@ -205,6 +205,10 @@ describe("public social metadata origin", () => {
   it.each(["http://pactora.example", "https://localhost", "https://127.0.0.1", "https://192.168.1.2", "https://[::1]", "https://[fc00::1]", "https://app.internal", "https://app.test", "https://app.example", "https://singlelabel", "https://2130706433", "https://0x7f000001", "https://0177.0.0.1", "https://user:pass@example.com", "https://example.com/?x=1", "https://example.com/#x"])("rejects unsafe production metadata base %s", value => {
     expect(resolvePublicMetadataBase(value, "production")).toBeUndefined();
   });
+  it("rejects nonstandard ports for production metadata origins", () => {
+    expect(resolvePublicMetadataBase("https://pactora.example:8443", "production")).toBeUndefined();
+    expect(resolvePublicMetadataBase("https://pactora.example:443", "production")?.href).toBe("https://pactora.example/");
+  });
   it("permits HTTP loopback only in development", () => {
     expect(resolvePublicMetadataBase("http://localhost:3000", "development")?.href).toBe("http://localhost:3000/");
     expect(resolvePublicMetadataBase("http://localhost:3000", "production")).toBeUndefined();
