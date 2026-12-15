@@ -332,9 +332,11 @@ reset role;
 set role anon;
 
 -- Opening an invitation records a view event without exposing document storage paths.
-select public.respond_to_signature_invitation(
-  'second-external-token-for-ci-2026','view',null,false
-);
+select 1 / case when (
+  public.respond_to_signature_invitation(
+    'second-external-token-for-ci-2026','view',null,false
+  ) ->> 'can_sign_now'
+) = 'false' then 1 else 0 end;
 -- A later signer cannot sign before earlier signers.
 do $test$
 begin
@@ -361,9 +363,11 @@ begin
 end;
 $test$;
 
-select public.respond_to_signature_invitation(
-  'external-signing-token-for-ci-2026','view',null,false
-);
+select 1 / case when (
+  public.respond_to_signature_invitation(
+    'external-signing-token-for-ci-2026','view',null,false
+  ) ->> 'can_sign_now'
+) = 'true' then 1 else 0 end;
 select public.respond_to_signature_invitation(
   'external-signing-token-for-ci-2026','sign','Premier signataire',true
 );
