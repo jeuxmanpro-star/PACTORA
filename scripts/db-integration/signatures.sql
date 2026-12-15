@@ -517,3 +517,190 @@ where bucket_id = 'pactora-signature-assets'
   and name = :'signature_asset_org_id' || '/' || :'signature_asset_id' || '/' || :'signature_asset_id' || '.png';
 
 reset role;
+
+
+-- Persistent PDF placements: manager-only atomic replacement before any signer
+-- opens the invitation; placements are frozen once the signing ceremony starts.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select id as placement_internal_signer_id
+from public.signature_signers
+where signature_request_id = :'created_signature_request_id'
+  and email = 'viewer@example.test' \gset
+select id as placement_external_signer_id
+from public.signature_signers
+where signature_request_id = :'created_signature_request_id'
+  and email = 'client@example.test' \gset
+select gen_random_uuid() as placement_signature_asset_id \gset
+select gen_random_uuid() as placement_stamp_asset_id \gset
+select set_config('pactora.test.placement_internal_signer_id', :'placement_internal_signer_id', false);
+select set_config('pactora.test.placement_signature_asset_id', :'placement_signature_asset_id', false);
+select set_config('pactora.test.placement_stamp_asset_id', :'placement_stamp_asset_id', false);
+
+insert into public.signature_assets (
+  id, organization_id, created_by, asset_type, label, storage_path,
+  mime_type, byte_size, checksum_sha256, image_width, image_height, status
+) values
+(
+  :'placement_signature_asset_id',
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  auth.uid(), 'signature', 'Signature pour placement',
+  (select id::text from public.organizations where slug = 'pactora-test-org')
+    || '/' || :'placement_signature_asset_id' || '/' || :'placement_signature_asset_id' || '.png',
+  'image/png', 256, encode(public.digest('placement-signature-png', 'sha256'), 'hex'),
+  1200, 420, 'upload_pending'
+),
+(
+  :'placement_stamp_asset_id',
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  auth.uid(), 'stamp', 'Tampon pour placement',
+  (select id::text from public.organizations where slug = 'pactora-test-org')
+    || '/' || :'placement_stamp_asset_id' || '/' || :'placement_stamp_asset_id' || '.png',
+  'image/png', 256, encode(public.digest('placement-stamp-png', 'sha256'), 'hex'),
+  800, 800, 'upload_pending'
+);
+
+insert into storage.objects (bucket_id, name)
+select 'pactora-signature-assets', a.storage_path
+from public.signature_assets a
+where a.id in (:'placement_signature_asset_id', :'placement_stamp_asset_id');
+
+update public.signature_assets
+set status = 'ready'
+where id in (:'placement_signature_asset_id', :'placement_stamp_asset_id');
+
+select public.replace_signature_placements(
+  :'created_signature_request_id',
+  jsonb_build_array(
+    jsonb_build_object(
+      'signer_id', :'placement_internal_signer_id',
+      'asset_id', :'placement_signature_asset_id',
+      'kind', 'signature', 'page_number', 1,
+      'x', 0.12, 'y', 0.72, 'width', 0.28, 'height', 0.08,
+      'rotation_degrees', 0, 'required', true
+    ),
+    jsonb_build_object(
+      'signer_id', :'placement_external_signer_id',
+      'asset_id', :'placement_signature_asset_id',
+      'kind', 'signature', 'page_number', 2,
+      'x', 0.58, 'y', 0.70, 'width', 0.30, 'height', 0.10,
+      'rotation_degrees', 4, 'required', true
+    ),
+    jsonb_build_object(
+      'signer_id', :'placement_internal_signer_id',
+      'asset_id', :'placement_stamp_asset_id',
+      'kind', 'stamp', 'page_number', 2,
+      'x', 0.70, 'y', 0.12, 'width', 0.18, 'height', 0.18,
+      'rotation_degrees', 0, 'required', false
+    )
+  )
+);
+
+select 1 / case when count(*) = 3
+  and count(*) filter (where placement_kind = 'signature' and required) = 2
+  and count(*) filter (where placement_kind = 'stamp' and not required) = 1
+  then 1 else 0 end
+from public.signature_placements
+where signature_request_id = :'created_signature_request_id';
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where action = 'signature_placements.replaced'
+  and entity_id = :'created_signature_request_id';
+
+-- Invalid geometry and mismatched asset type must roll back the replacement.
+do $test$
+begin
+  begin
+    perform public.replace_signature_placements(
+      current_setting('pactora.test.signature_request')::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'signer_id', current_setting('pactora.test.signature_request')::uuid,
+        'asset_id', current_setting('pactora.test.signature_asset_id')::uuid,
+        'kind', 'signature', 'page_number', 1,
+        'x', 0.9, 'y', 0.9, 'width', 0.3, 'height', 0.3,
+        'rotation_degrees', 0, 'required', true
+      ))
+    );
+    raise exception 'Out-of-page placement unexpectedly succeeded';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$test$;
+
+do $test$
+begin
+  begin
+    perform public.replace_signature_placements(
+      current_setting('pactora.test.signature_request')::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'signer_id', current_setting('pactora.test.placement_internal_signer_id')::uuid,
+        'asset_id', current_setting('pactora.test.placement_signature_asset_id')::uuid,
+        'kind', 'stamp', 'page_number', 1,
+        'x', 0.1, 'y', 0.1, 'width', 0.2, 'height', 0.2,
+        'rotation_degrees', 0, 'required', true
+      ))
+    );
+    raise exception 'Mismatched asset kind unexpectedly succeeded';
+  exception when foreign_key_violation then null;
+  end;
+end;
+$test$;
+
+select 1 / case when count(*) = 3 then 1 else 0 end
+from public.signature_placements
+where signature_request_id = :'created_signature_request_id';
+
+-- Direct table writes are forbidden even for a manager; all writes go through the RPC.
+do $test$
+begin
+  begin
+    insert into public.signature_placements (
+      organization_id, signature_request_id, signer_id, asset_id,
+      placement_kind, page_number, x, y, width, height, rotation_degrees, required
+    ) values (
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      current_setting('pactora.test.signature_request')::uuid,
+      current_setting('pactora.test.signature_request')::uuid,
+      current_setting('pactora.test.signature_asset_id')::uuid,
+      'signature', 1, 0.1, 0.1, 0.2, 0.1, 0, true
+    );
+    raise exception 'Direct placement insert unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- A completed signing request can never have its PDF placement geometry changed.
+do $test$
+begin
+  begin
+    perform public.replace_signature_placements(
+      current_setting('pactora.test.lifecycle_request_id')::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'signer_id', current_setting('pactora.test.placement_internal_signer_id')::uuid,
+        'asset_id', current_setting('pactora.test.placement_signature_asset_id')::uuid,
+        'kind', 'signature', 'page_number', 1,
+        'x', 0.1, 'y', 0.1, 'width', 0.2, 'height', 0.1,
+        'rotation_degrees', 0, 'required', true
+      ))
+    );
+    raise exception 'Completed request placements unexpectedly changed';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+-- A non-manager member cannot read placement records.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.signature_placements
+where signature_request_id = :'created_signature_request_id';
+
+reset role;

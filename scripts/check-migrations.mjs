@@ -320,13 +320,6 @@ if (!databaseRunner.includes("scripts/db-integration/platform-entitlements.sql")
   errors.push("Database integration runner does not execute the platform entitlements suite.");
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-
 const signFile = files.find((file) => file.startsWith("20261215000200_pactora_sign_foundation"));
 if (!signFile) {
   errors.push("Missing Pactora Sign foundation migration (20261215000200).");
@@ -347,4 +340,65 @@ if (!signFile) {
   for (const [contract, label] of contracts) {
     if (!source.includes(contract)) errors.push(signFile + ": missing Pactora Sign security contract: " + label + ".");
   }
+}
+
+const signaturePlacementFile = files.find((file) => file.startsWith("20261215000600_signature_pdf_placement_persistence"));
+if (!signaturePlacementFile) {
+  errors.push("Missing tenant-scoped signature PDF placement persistence migration.");
+} else {
+  const source = readFileSync(join(directory, signaturePlacementFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.signature_placements", "tenant-scoped normalized placement records"],
+    ["foreign key (signer_id, signature_request_id, organization_id)", "placement signer/request binding"],
+    ["foreign key (asset_id, organization_id)", "placement asset/tenant binding"],
+    ["create policy signature_placements_select_managers", "manager-only placement reads"],
+    ["create or replace function public.replace_signature_placements", "atomic placement replacement RPC"],
+    ["request_row.status <> 'pending'", "placement freeze after signing starts"],
+    ["s.status <> 'pending'", "placement freeze after signer interaction"],
+    ["a.status = 'ready'", "only ready private assets can be placed"],
+    ["a.asset_type = kind_value", "signature/stamp asset type binding"],
+    ["revoke all on public.signature_placements from anon, authenticated", "no direct client placement writes"],
+    ["grant execute on function public.replace_signature_placements(uuid, jsonb) to authenticated", "authenticated manager RPC entry point"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(signaturePlacementFile + ": missing placement contract: " + label + ".");
+  }
+}
+
+const signaturePlacementTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["out-of-page placement unexpectedly succeeded", "out-of-page placement rejection test"],
+  ["mismatched asset kind unexpectedly succeeded", "signature/stamp asset type test"],
+  ["completed request placements unexpectedly changed", "post-ceremony placement freeze test"],
+  ["direct placement insert unexpectedly succeeded", "no direct placement writes test"],
+]) {
+  if (!signaturePlacementTests.includes(contract)) {
+    errors.push("Signature placement integration suite: missing " + label + ".");
+  }
+}
+
+const signaturePdfRenderer = readFileSync(
+  join(process.cwd(), "src", "lib", "signature-pdf-renderer.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["PDFDocument.load", "source PDF parser"],
+  ["source_checksum_mismatch", "approved source checksum enforcement"],
+  ["asset_checksum_mismatch", "private asset checksum enforcement"],
+  ["pdf.attach", "embedded machine-readable evidence dossier"],
+  ["finalPdfSha256", "separate final PDF digest"],
+]) {
+  if (!signaturePdfRenderer.includes(contract)) {
+    errors.push("Signature PDF renderer: missing " + label + ".");
+  }
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
