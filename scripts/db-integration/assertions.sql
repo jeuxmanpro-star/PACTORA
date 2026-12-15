@@ -2318,11 +2318,15 @@ select public.record_electronic_signature(
   'pactora-sign-consent-v1',
   '{"mode":"drawn","strokes":[[{"x":0.1,"y":0.5},{"x":0.9,"y":0.4}]]}'::jsonb
 );
-select 1 / case when (
+select 1 / case when
   (select status = 'completed' from public.signature_requests where id = :'signature_request_id')
-  and (select count(*) = 2 from public.electronic_signatures where request_id = :'signature_request_id')
-  and (select count(*) = 2 from public.signature_events where request_id = :'signature_request_id' and event_type = 'signature.signed')
-) then 1 else 0 end;
+  then 1 else 0 end as signature_request_completed;
+select 1 / case when
+  (select count(*) = 2 from public.electronic_signatures where request_id = :'signature_request_id')
+  then 1 else 0 end as both_signatures_recorded;
+select 1 / case when
+  (select count(*) = 2 from public.signature_events where request_id = :'signature_request_id' and event_type = 'signature.signed')
+  then 1 else 0 end as both_signing_events_recorded;
 
 reset role;
 set role service_role;
