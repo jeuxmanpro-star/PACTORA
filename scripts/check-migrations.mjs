@@ -396,6 +396,68 @@ for (const [contract, label] of [
   }
 }
 
+
+const signatureFinalizationFile = files.find((file) => file.startsWith("20261215000700_signature_pdf_finalization_storage"));
+if (!signatureFinalizationFile) {
+  errors.push("Missing private finalized PDF storage migration.");
+} else {
+  const source = readFileSync(join(directory, signatureFinalizationFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.signature_pdf_finalizations", "immutable final PDF attempt records"],
+    ["create unique index signature_pdf_finalizations_one_ready_per_request", "one ready PDF per signing request"],
+    ["create or replace function public.reserve_signature_pdf_finalization", "manager-only finalization reservation"],
+    ["create or replace function public.complete_signature_pdf_finalization", "integrity-bound final PDF completion"],
+    ["create or replace function public.fail_signature_pdf_finalization", "audited finalization failure lifecycle"],
+    ["r.status = 'completed'", "completed signing ceremony required"],
+    ["s.consent_version is not null", "consent evidence required before reservation"],
+    ["bucket_id = 'pactora-finalized-signatures'", "private final PDF storage bucket"],
+    ["revoke all on public.signature_pdf_finalizations from anon, authenticated", "no direct finalization record writes"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(signatureFinalizationFile + ": missing final PDF contract: " + label + ".");
+  }
+}
+
+for (const [contract, label] of [
+  ["finalized pdf evidence unexpectedly changed", "finalization record immutability test"],
+  ["a duplicate finalized pdf was unexpectedly reserved", "one final PDF per request test"],
+  ["regular member cannot enumerate finalized pdf records", "final PDF tenant role isolation test"],
+]) {
+  if (!signaturePlacementTests.includes(contract)) {
+    errors.push("Final PDF persistence integration suite: missing " + label + ".");
+  }
+}
+
+const signatureFinalizationAction = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-finalization-actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["membership?.status !== \"active\"", "active manager authorization"],
+  ["renderFinalSignedPdf(", "server-side PDF rendering"],
+  ["reserve_signature_pdf_finalization", "atomic finalization reservation"],
+  ["complete_signature_pdf_finalization", "persisted finalization completion"],
+  ["pactora-finalized-signatures", "private final PDF upload"],
+]) {
+  if (!signatureFinalizationAction.includes(contract)) {
+    errors.push("Signature finalization action: missing " + label + ".");
+  }
+}
+
+const signatureFinalizedDownload = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "signatures", "[requestId]", "finalized", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["createHash", "download checksum verification"],
+  ["final_pdf_sha256", "registered output digest comparison"],
+  ["Cache-Control", "private no-store download response"],
+]) {
+  if (!signatureFinalizedDownload.includes(contract)) {
+    errors.push("Final PDF download route: missing " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;

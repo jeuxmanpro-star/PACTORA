@@ -69,6 +69,7 @@ describe("Pactora final signed PDF renderer", () => {
     const result = await renderFinalSignedPdf(input);
     expect(result.sourceSha256).toBe(input.expectedSourceSha256);
     expect(result.finalPdfSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.evidenceSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(result.pageCount).toBe(1);
     expect(result.placedGraphicCount).toBe(1);
     expect(result.evidenceAttachmentName).toContain("pactora-signature-evidence-");

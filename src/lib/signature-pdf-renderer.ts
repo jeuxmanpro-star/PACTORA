@@ -42,6 +42,7 @@ export interface SignatureRenderResult {
   pdfBytes: Uint8Array;
   sourceSha256: string;
   finalPdfSha256: string;
+  evidenceSha256: string;
   pageCount: number;
   placedGraphicCount: number;
   evidenceAttachmentName: string;
@@ -317,7 +318,7 @@ export async function renderFinalSignedPdf(
       signed_at: signer.signedAt,
       typed_signature_name: signer.typedSignatureName,
     })),
-    assets: [...assetsById.values()].map((asset) => ({
+    assets: [...assetsById.values()].sort((a, b) => a.assetId.localeCompare(b.assetId)).map((asset) => ({
       asset_id: asset.assetId,
       sha256: asset.sha256,
       mime_type: "image/png",
@@ -338,7 +339,8 @@ export async function renderFinalSignedPdf(
   pdf.setKeywords(["Pactora", "signature électronique", "dossier de preuve", input.requestId]);
   pdf.setCreationDate(generatedAt);
   pdf.setModificationDate(generatedAt);
-  await pdf.attach(new TextEncoder().encode(JSON.stringify(evidence, null, 2)), evidenceAttachmentName, {
+  const evidenceBytes = new TextEncoder().encode(JSON.stringify(evidence, null, 2));
+  await pdf.attach(evidenceBytes, evidenceAttachmentName, {
     mimeType: "application/json",
     description: "Dossier de preuve Pactora Sign — données de signature et empreintes.",
     creationDate: generatedAt,
@@ -350,6 +352,7 @@ export async function renderFinalSignedPdf(
     pdfBytes,
     sourceSha256,
     finalPdfSha256: sha256(pdfBytes),
+    evidenceSha256: sha256(evidenceBytes),
     pageCount: pdfPages.length,
     placedGraphicCount: orderedPlacements.length,
     evidenceAttachmentName,
