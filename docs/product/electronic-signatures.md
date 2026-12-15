@@ -12,7 +12,15 @@ A manager creates a signature request against one active document and one exact 
 - A server-only route obtains the private object through the service role and verifies its downloaded bytes against the recorded SHA-256 digest before streaming it.
 - Explicit consent and sign/decline actions use the restricted database RPC. A declined signer closes the request; all signers must sign for the request to complete.
 
-The workspace displays each invitation link once after creation so the manager can deliver it to the corresponding recipient. Invitation links currently require manual delivery; automatic email delivery and delivery/bounce handling remain a separate product slice. Invitation validity is capped at seven days by the current external invitation lifecycle. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
+Invitation delivery uses a server-side Resend adapter and an encrypted queue:
+- The bearer URL is encrypted with AES-256-GCM before it is persisted in the queue. The invitation table continues to store only the SHA-256 token digest.
+- A scheduled worker claims due jobs atomically with `FOR UPDATE SKIP LOCKED`, processes bounded batches and records provider message IDs without exposing them to public invitees.
+- Transient provider errors use bounded exponential backoff (up to five attempts); permanently failed messages can be retried by an authorized organization manager while the invitation remains valid.
+- The manager workspace shows queued, sending, accepted-by-provider, retrying and failed states. “Sent” means accepted by the provider, not read or delivered to the recipient.
+- The sender checks request state, signer state and expiry before claiming work. Expired, revoked or already-actioned invitations are cancelled instead of being sent.
+- Configure `RESEND_API_KEY`, `PACTORA_EMAIL_FROM`, `PACTORA_EMAIL_ENCRYPTION_KEY`, `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` as server-only secrets. The encryption key is 32 random bytes encoded as 64 hexadecimal characters. Never commit real values or expose them through `NEXT_PUBLIC_*`.
+
+The Resend webhook for delivered, bounced, complained and delayed events, as well as reminder emails and provider-domain verification, remain follow-up work. Invitation validity is capped at seven days by the current external invitation lifecycle. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
 
 ## Signature graphics workspace
 
@@ -45,7 +53,7 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name action 
 
 - Complete automated security validation for invitation expiry, replay, cross-tenant isolation, early access by later signers and document-byte mismatch.
 - Configure the server-only Supabase environment and run the real private-document invitation flow end to end.
-- Add email delivery and delivery/bounce handling.
+- Add invitation reminder emails, signed webhook processing for delivered/bounced/complained events, and provider-domain verification.
 - Add automated browser tests for PDF.js rendering, touch dragging, resizing, rotated pages and invitation-lock behavior.
 - Harden asset upload reconciliation and retention cleanup for abandoned objects.
 - Add public verification and an appropriate stronger identity-assurance path where required.
