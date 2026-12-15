@@ -211,6 +211,16 @@ export async function createSignatureRequestAction(
       successMessage = "Demande créée. Le membre devra se connecter à son compte Pactora pour signer.";
     }
 
+    const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL
+      ? "https://" + process.env.VERCEL_URL
+      : process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
+    let origin: string | null = null;
+    if (configuredOrigin) {
+      try { origin = new URL(configuredOrigin).origin; }
+      catch { if (signingToken) return { error: "L'URL publique de Pactora est invalide. Vérifiez sa configuration." }; }
+    }
+    if (signingToken && !origin) return { error: "L'URL publique de Pactora doit être configurée avant de créer un lien externe." };
+
     const expiresAt = new Date(Date.now() + input.data.expiryDays * 24 * 60 * 60 * 1000).toISOString();
     const { data: requestId, error: requestError } = await supabase.rpc("create_signature_request", {
       target_organization_id: input.data.organizationId,
@@ -224,18 +234,10 @@ export async function createSignatureRequestAction(
     if (requestError || !requestId) return { error: "La demande n'a pas pu être créée. Vérifiez les droits et réessayez." };
 
     revalidatePath("/app/" + input.data.organizationId + "/files/" + input.data.documentId);
-    const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL
-      ? "https://" + process.env.VERCEL_URL
-      : process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
-    if (!configuredOrigin) return { error: "L'URL publique de Pactora doit être configurée avant de créer un lien." };
-    let origin: string;
-    try { origin = new URL(configuredOrigin).origin; }
-    catch { return { error: "L'URL publique de Pactora est invalide. Vérifiez sa configuration." }; }
-
     const signingPath = signingToken
       ? "/sign/" + signingToken
       : "/app/" + input.data.organizationId + "/signatures/" + requestId + "/sign";
-    return { success: successMessage, signingUrl: origin + signingPath };
+    return { success: successMessage, signingUrl: (origin ?? "") + signingPath };
   } catch {
     return { error: "Une erreur sécurisée a empêché la création de la demande. Réessayez." };
   }

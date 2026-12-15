@@ -61,7 +61,7 @@ export function CreateSignatureRequestForm({
     <label>Type de signataire
       <select name="signerKind" value={signerKind} onChange={(event) => setSignerKind(event.target.value as "external" | "internal")}>
         <option value="external">Externe — lien sécurisé à usage unique</option>
-        <option value="internal">Membre de l'organisation — compte Pactora</option>
+        <option value="internal">Membre de l&apos;organisation — compte Pactora</option>
       </select>
     </label>
     {signerKind === "external" ? <div className="sales-form-grid">
