@@ -132,7 +132,12 @@ export async function createExternalSignatureRequestAction(
   }
 
   let emailQueuedCount = 0;
-  if (process.env.PACTORA_EMAIL_ENCRYPTION_KEY) {
+  const emailDeliveryConfigured = Boolean(
+    process.env.PACTORA_EMAIL_ENCRYPTION_KEY && process.env.RESEND_API_KEY
+    && process.env.PACTORA_EMAIL_FROM && process.env.RESEND_WEBHOOK_SECRET
+    && process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.CRON_SECRET,
+  );
+  if (emailDeliveryConfigured) {
     const { data: signerRows } = await supabase.from("signature_signers")
       .select("id,signing_order").eq("signature_request_id", requestId).order("signing_order");
     const signerIdByOrder = new Map((signerRows ?? []).map((row) => [row.signing_order, row.id]));
