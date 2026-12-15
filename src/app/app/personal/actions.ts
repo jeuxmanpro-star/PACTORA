@@ -14,6 +14,7 @@ import {
 } from "@/lib/personal-document";
 import { documentUploadMetadataSchema } from "@/lib/document";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export interface PersonalDocumentActionState {
   error?: string;
@@ -91,6 +92,11 @@ export async function uploadPersonalDocumentAction(
     checksum_sha256: sha256Hex(bytes),
   });
   if (versionError) {
+    try {
+      await createSupabaseAdminClient().storage.from("pactora-personal-documents").remove([storagePath]);
+    } catch {
+      // Keep the record archived if privileged orphan cleanup is not configured.
+    }
     await supabase.from("personal_documents")
       .update({ status: "archived", archived_at: new Date().toISOString() })
       .eq("id", document.id);
