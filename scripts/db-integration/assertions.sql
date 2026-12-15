@@ -2348,3 +2348,71 @@ begin
   end;
 end;
 $test$;
+
+
+-- Signature API idempotency: one key creates one request, replay returns the same ID,
+-- and reusing the key for a different payload is rejected.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select encode(public.digest('pactora-signature-api-idempotency-key', 'sha256'), 'hex') as signature_api_key_hash \gset
+select encode(public.digest('pactora-signature-api-idempotency-fingerprint', 'sha256'), 'hex') as signature_api_fingerprint \gset
+select request_id as signature_api_request_id, replayed as signature_api_first_replayed
+from public.create_signature_request_idempotent(
+  :'org_a', :'signature_document_id', :'signature_version_id',
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+  'API idempotency integration test', now() + interval '2 days',
+  jsonb_build_array(jsonb_build_object(
+    'kind','external','name','API Client','email','api-client@example.test',
+    'token_hash', encode(public.digest('api-idempotent-token', 'sha256'), 'hex')
+  )),
+  :'signature_api_key_hash', :'signature_api_fingerprint'
+) \gset
+select request_id as signature_api_replay_request_id, replayed as signature_api_second_replayed
+from public.create_signature_request_idempotent(
+  :'org_a', :'signature_document_id', :'signature_version_id',
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+  'API idempotency integration test', now() + interval '2 days',
+  jsonb_build_array(jsonb_build_object(
+    'kind','external','name','API Client','email','api-client@example.test',
+    'token_hash', encode(public.digest('api-idempotent-token', 'sha256'), 'hex')
+  )),
+  :'signature_api_key_hash', :'signature_api_fingerprint'
+) \gset
+select 1 / case when
+  :'signature_api_first_replayed' = 'f'
+  and :'signature_api_second_replayed' = 't'
+  and :'signature_api_request_id' = :'signature_api_replay_request_id'
+  then 1 else 0 end as idempotent_replay_returns_original_request;
+
+select set_config('pactora.test.signature_api_org', :'org_a', false);
+select set_config('pactora.test.signature_api_document', :'signature_document_id', false);
+select set_config('pactora.test.signature_api_version', :'signature_version_id', false);
+select set_config('pactora.test.signature_api_key_hash', :'signature_api_key_hash', false);
+do $test$
+begin
+  begin
+    perform * from public.create_signature_request_idempotent(
+      current_setting('pactora.test.signature_api_org')::uuid,
+      current_setting('pactora.test.signature_api_document')::uuid,
+      current_setting('pactora.test.signature_api_version')::uuid,
+      encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+      'API idempotency integration test', now() + interval '2 days',
+      jsonb_build_array(jsonb_build_object(
+        'kind','external','name','API Client','email','api-client@example.test',
+        'token_hash', encode(public.digest('api-idempotent-token', 'sha256'), 'hex')
+      )),
+      current_setting('pactora.test.signature_api_key_hash'),
+      encode(public.digest('different-request-fingerprint', 'sha256'), 'hex')
+    );
+    raise exception 'Idempotency key accepted a different request payload';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform 1 from public.signature_api_idempotency;
+    raise exception 'Authenticated role unexpectedly read API idempotency records';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;

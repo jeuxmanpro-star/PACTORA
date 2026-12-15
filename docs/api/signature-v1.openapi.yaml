@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: PACTORA Signature API
+  version: 1.0.0
+  description: Authenticated server-to-server API for creating and tracking electronic signature requests.
+servers:
+  - url: https://your-pactora-domain.example/api/v1
+security:
+  - supabaseBearer: []
+paths:
+  /signature-requests:
+    post:
+      summary: Create an external or internal signature request
+      operationId: createSignatureRequest
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organizationId, documentId, documentVersionId, title, signer]
+              properties:
+                organizationId: { type: string, format: uuid }
+                documentId: { type: string, format: uuid }
+                documentVersionId: { type: string, format: uuid }
+                title: { type: string, minLength: 2, maxLength: 180 }
+                expiresInDays: { type: integer, minimum: 1, maximum: 30, default: 7 }
+                signer:
+                  oneOf:
+                    - type: object
+                      required: [kind, name, email]
+                      properties:
+                        kind: { const: external }
+                        name: { type: string, minLength: 2, maxLength: 160 }
+                        email: { type: string, format: email }
+                    - type: object
+                      required: [kind, userId]
+                      properties:
+                        kind: { const: internal }
+                        userId: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Request created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignatureRequest"
+        "200":
+          description: Idempotent replay
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignatureRequest"
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /signature-requests/{requestId}:
+    get:
+      summary: Retrieve request status and signer progress
+      operationId: getSignatureRequest
+      parameters:
+        - in: path
+          name: requestId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Signature request status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+                  status: { type: string, enum: [open, completed, cancelled, expired] }
+                  documentSha256: { type: string, pattern: "^[a-f0-9]{64}$" }
+                  signers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        signer_order: { type: integer }
+                        signer_kind: { type: string, enum: [internal, external] }
+                        status: { type: string, enum: [pending, viewed, signed, declined, revoked, expired] }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    supabaseBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase user access token for an active organization owner, admin or manager.
+  schemas:
+    SignatureRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [open] }
+        expiresAt: { type: string, format: date-time }
+        replayed: { type: boolean }
+        signingUrl: { type: [string, "null"], format: uri }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    Error:
+      description: API error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
