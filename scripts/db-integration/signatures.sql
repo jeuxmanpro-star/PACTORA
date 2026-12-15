@@ -328,12 +328,61 @@ select public.create_signature_request(
 ) as lifecycle_request_id \gset
 select set_config('pactora.test.lifecycle_request_id', :'lifecycle_request_id', false);
 
+-- Prepare required signature fields before the sequential invitation lifecycle begins.
+select gen_random_uuid() as lifecycle_signature_asset_id \gset
+select (select id from public.organizations where slug = 'pactora-test-org') as lifecycle_signature_org_id \gset
+insert into public.signature_assets (
+  id, organization_id, created_by, asset_type, label, storage_path,
+  mime_type, byte_size, checksum_sha256, image_width, image_height, status
+) values (
+  :'lifecycle_signature_asset_id',
+  :'lifecycle_signature_org_id',
+  auth.uid(),
+  'signature',
+  'Signature séquentielle',
+  :'lifecycle_signature_org_id' || '/' || :'lifecycle_signature_asset_id' || '/' || :'lifecycle_signature_asset_id' || '.png',
+  'image/png', 256, encode(public.digest('lifecycle-signature-asset', 'sha256'), 'hex'),
+  1200, 420, 'upload_pending'
+);
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-signature-assets',
+  :'lifecycle_signature_org_id' || '/' || :'lifecycle_signature_asset_id' || '/' || :'lifecycle_signature_asset_id' || '.png'
+);
+update public.signature_assets set status = 'ready'
+where id = :'lifecycle_signature_asset_id';
+select id as lifecycle_first_signer_id from public.signature_signers
+where signature_request_id = :'lifecycle_request_id' and email = 'first.signer@example.test' \gset
+select id as lifecycle_second_signer_id from public.signature_signers
+where signature_request_id = :'lifecycle_request_id' and email = 'second.signer@example.test' \gset
+select public.replace_signature_placements(
+  :'lifecycle_request_id',
+  jsonb_build_array(
+    jsonb_build_object(
+      'signer_id', :'lifecycle_first_signer_id',
+      'asset_id', :'lifecycle_signature_asset_id',
+      'kind', 'signature', 'page_number', 1,
+      'x', 0.12, 'y', 0.70, 'width', 0.30, 'height', 0.10,
+      'rotation_degrees', 0, 'required', true
+    ),
+    jsonb_build_object(
+      'signer_id', :'lifecycle_second_signer_id',
+      'asset_id', :'lifecycle_signature_asset_id',
+      'kind', 'signature', 'page_number', 1,
+      'x', 0.55, 'y', 0.70, 'width', 0.30, 'height', 0.10,
+      'rotation_degrees', 0, 'required', true
+    )
+  )
+);
+
+
 reset role;
 set role anon;
 
 -- Public invitation resolution returns signer/document metadata but never a Storage path.
 select 1 / case when
   invitation->>'document_title' = 'Contrat à signer — intégration'
+  and invitation->>'placements_ready' = 'true'
   and invitation->>'can_sign_now' = 'false'
   and (invitation->>'waiting_for_signers_count')::integer = 1
   and not (invitation ? 'document_storage_path')
