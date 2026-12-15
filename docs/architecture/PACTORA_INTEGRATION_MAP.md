@@ -5,6 +5,8 @@
 
 ## Repository truth
 
+- The full A–Z functional blueprint is already proposed separately in PR #39. This PR deliberately contains only the integration/dependency map to avoid competing copies of that document.
+
 - `main` is not the application integration branch yet; PR #1 contains the operational foundation and remains open.
 - Open PRs are not merged functionality. CI green on a branch is not production acceptance.
 - Do not merge, deploy, apply live migrations or rewrite shared branch history without explicit owner authorization.
