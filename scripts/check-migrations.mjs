@@ -320,9 +320,217 @@ if (!databaseRunner.includes("scripts/db-integration/platform-entitlements.sql")
   errors.push("Database integration runner does not execute the platform entitlements suite.");
 }
 
+const signFile = files.find((file) => file.startsWith("20261215000200_pactora_sign_foundation"));
+if (!signFile) {
+  errors.push("Missing Pactora Sign foundation migration (20261215000200).");
+} else {
+  const source = readFileSync(join(directory, signFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.signature_requests", "tenant-scoped signing requests"],
+    ["create table public.signature_signers", "ordered internal and external signers"],
+    ["create table public.signature_events", "append-only signature event stream"],
+    ["invitation_token_hash", "hashed external invitation tokens"],
+    ["document_sha256", "immutable source document digest"],
+    ["create or replace function public.create_signature_request", "atomic manager-only request creation"],
+    ["security definer", "privileged request creation boundary"],
+    ["set search_path = pg_catalog, public", "pinned SECURITY DEFINER search path"],
+    ["create trigger signature_events_immutable", "immutable signature event history"],
+    ["revoke all on public.signature_requests, public.signature_signers, public.signature_events from anon, authenticated", "no direct authenticated writes"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(signFile + ": missing Pactora Sign security contract: " + label + ".");
+  }
+}
+
+const signLifecycleFile = files.find((file) => file.startsWith("20261215000300_pactora_sign_external_invitation_lifecycle"));
+if (!signLifecycleFile) {
+  errors.push("Missing Pactora Sign external invitation lifecycle migration (20261215000300).");
+} else {
+  const source = readFileSync(join(directory, signLifecycleFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create or replace function public.respond_to_signature_invitation", "public external invitation response RPC"],
+    ["public.digest(raw_invitation_token, 'sha256')", "server-side token digest verification"],
+    ["grant execute on function public.respond_to_signature_invitation(text,text,text,boolean) to anon, authenticated", "anonymous and authenticated bearer-token redemption"],
+    ["signer_action is null", "explicit action validation"],
+    ["earlier.status <> 'signed'", "sequential signer ordering"],
+    ["consent_accepted is not true", "affirmative signer consent"],
+    ["pactora-sign-consent-v1", "versioned consent record"],
+    ["create unique index signature_signers_invitation_hash_uidx", "unique invitation token digest"],
+    ["signature_signers_external_token_required", "non-null external invitation token invariant"],
+    ["signature_request.completed", "completion event"],
+    ["signature_request.declined", "decline terminal event"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(signLifecycleFile + ": missing external signing lifecycle contract: " + label + ".");
+  }
+}
+const signRequestLifecycleFile = files.find((file) => file.startsWith("20261215000500_pactora_sign_request_lifecycle"));
+if (!signRequestLifecycleFile) {
+  errors.push("Missing Pactora Sign request cancellation and invitation renewal migration (20261215000500).");
+} else {
+  const source = readFileSync(join(directory, signRequestLifecycleFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.cancel_signature_request", "manager-only request cancellation RPC"],
+    ["create or replace function public.renew_signature_invitation", "manager-only invitation renewal RPC"],
+    ["public.digest(gen_random_uuid()::text, 'sha256')", "token invalidation without storing a raw bearer token"],
+    ["invitation_token_hash = replacement_token_hash", "atomic invitation token digest rotation"],
+    ["signature_request.cancelled", "append-only cancellation event"],
+    ["signature_invitation.renewed", "append-only renewal event"],
+    ["revoke all on function public.cancel_signature_request", "restricted cancellation RPC execution"],
+    ["revoke all on function public.renew_signature_invitation", "restricted renewal RPC execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signRequestLifecycleFile + ": missing request lifecycle contract: " + label + ".");
+  }
+}
+const signatureLifecycleTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "signature-lifecycle.sql"), "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["old invitation token unexpectedly remained valid after renewal", "old token invalidation after renewal"],
+  ["new-lifecycle-token-ci", "replacement token redemption"],
+  ["invitation token unexpectedly remained valid after request cancellation", "token invalidation after cancellation"],
+  ["status = 'cancelled'", "cancelled request state assertion"],
+  ["status = 'revoked'", "revoked signer state assertion"],
+]) {
+  if (!signatureLifecycleTest.includes(contract)) errors.push("Signature lifecycle integration suite: missing " + label + ".");
+}
+const signatureTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "signatures.sql"), "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["out-of-order signature unexpectedly succeeded", "sequential signing order rejection test"],
+  ["signature without explicit consent unexpectedly succeeded", "explicit consent rejection test"],
+  ["completed invitation token was unexpectedly reusable", "single-use invitation token test"],
+  ["external-decline-token-ci-2026-xyz", "external signer decline integration test"],
+  ["signature_invitation.viewed", "invitation view audit test"],
+  ["bool_and(completed_at is not null)", "completed request timestamp test"],
+  ["pactora-sign-consent-v1", "versioned consent persistence test"],
+  ["resend_message_decline_001", "email provider acceptance persistence test"],
+  ["http_429", "safe provider failure persistence test"],
+  ["signature_invitation.email_sent", "email sent append-only audit test"],
+  ["can_sign_now", "public signer readiness integration assertion"],
+]) {
+  if (!signatureTest.includes(contract)) errors.push("Signature integration suite: missing " + label + ".");
+}
+
+const publicSignaturePage = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"), "utf8");
+const publicSignatureAction = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "actions.ts"), "utf8");
+const signatureManagerAction = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "actions.ts"), "utf8");
+const signatureManagerForm = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-request-form.tsx"), "utf8");
+for (const [source, contracts, label] of [
+  [publicSignaturePage, [
+    ["createSupabaseAdminClient", "server-only privileged storage access"],
+    ["createSignedUrl", "short-lived private document URL"],
+    ["checksum_sha256 !== invitation.document_sha256", "exact version checksum verification"],
+    ["can_sign_now", "ordered signer waiting state"],
+  ], "Public signing page"],
+  [publicSignatureAction, [
+    ["respond_to_signature_invitation", "public invitation decision RPC"],
+    ["consent_accepted", "explicit consent submission"],
+  ], "Public signing action"],
+  [signatureManagerAction, [
+    ["randomBytes(32)", "cryptographically random invitation tokens"],
+    ["createHash(" + '"sha256"' + ")", "server-side token hashing"],
+    ["invitation_token_hash", "digest-only database payload"],
+    ["checksum_sha256: createHash", "checksum persistence for new uploads"],
+    [".download(sourceVersion.storage_path)", "legacy document checksum backfill from private storage"],
+    ["update({ checksum_sha256: digest })", "one-time checksum backfill write"],
+    ["NEXT_PUBLIC_APP_URL", "canonical public invitation origin"],
+    ["sendSignatureInvitationEmail", "transactional invitation email delivery"],
+    ["record_signature_invitation_delivery", "persisted provider delivery evidence"],
+  ], "Manager signature action"],
+  [signatureManagerForm, [
+    ["navigator.clipboard.writeText", "copyable one-time invitation links"],
+    ["ordre obligatoire de signature", "ordered signer interface"],
+    ["emailStatus", "per-invitation email delivery result"],
+  ], "Manager signature form"],
+]) {
+  for (const [contract, description] of contracts) {
+    if (!source.includes(contract)) errors.push(label + ": missing " + description + ".");
+  }
+}
+
+const signatureProductDocs = readFileSync(join(process.cwd(), "docs", "product", "electronic-signatures.md"), "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["les gestionnaires disposent désormais de contrôles", "documented manager lifecycle controls"],
+  ["ancien lien cesse immédiatement de fonctionner", "documented old-token invalidation"],
+  ["chaque renouvellement utilise une clé d'idempotence distincte", "documented unique delivery idempotency for rotated token"],
+]) {
+  if (!signatureProductDocs.includes(contract)) errors.push("Pactora Sign product documentation: missing " + label + ".");
+}
+const signatureLifecycleControls = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-request-controls.tsx"), "utf8");
+for (const [contract, label] of [
+  ["cancelSignatureRequestAction", "manager cancellation action wiring"],
+  ["renewSignatureInvitationAction", "manager invitation renewal action wiring"],
+  ["Copier le nouveau lien", "one-time renewed link copy interface"],
+  ["Annuler la demande", "request cancellation interface"],
+]) {
+  if (!signatureLifecycleControls.includes(contract)) errors.push("Signature lifecycle controls: missing " + label + ".");
+}
+for (const [contract, label] of [
+  ["cancel_signature_request", "cancellation RPC invocation"],
+  ["renew_signature_invitation", "invitation renewal RPC invocation"],
+  ["randomBytes(32)", "cryptographically random replacement invitation"],
+  ["invitation_token_hash", "hashed-only token persistence"],
+]) {
+  if (!signatureManagerAction.includes(contract)) errors.push("Manager signature actions: missing " + label + ".");
+}
+const signatureEvidenceRoute = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "signatures", "[requestId]", "evidence", "route.ts"), "utf8");
+for (const [contract, label] of [
+  ["auth.getUser()", "authenticated evidence export"],
+  ["organization_memberships", "organization membership lookup"],
+  ["[" + '"owner", "admin", "manager"' + "]", "manager-only evidence export"],
+  ["sha256: request.document_sha256", "document snapshot digest in evidence dossier"],
+  ["checksum_sha256 !== request.document_sha256", "evidence/version checksum consistency"],
+  ['"signature_events"', "append-only event history export"],
+  ["invitation_email_provider_id", "email provider receipt metadata"],
+  ['"Cache-Control": "private, no-store, max-age=0"', "non-cacheable private evidence response"],
+  ["Content-Disposition", "downloadable JSON dossier"],
+]) {
+  if (!signatureEvidenceRoute.includes(contract)) errors.push("Signature evidence export: missing " + label + ".");
+}
+const publicSignatureMetadata = publicSignaturePage;
+if (!publicSignatureMetadata.includes('referrer: "no-referrer"') || !publicSignatureMetadata.includes("index: false")) {
+  errors.push("Public signing page: invitation bearer token referrer and indexing protections are missing.");
+}
+const signEmailMigration = files.find((file) => file.startsWith("20261215000400_pactora_sign_invitation_email_delivery"));
+if (!signEmailMigration) {
+  errors.push("Missing Pactora Sign invitation email delivery migration (20261215000400).");
+} else {
+  const source = readFileSync(join(directory, signEmailMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["invitation_email_status", "persisted provider delivery status"],
+    ["signature_invitation.email_sent", "email sent audit event"],
+    ["signature_invitation.email_failed", "email failure audit event"],
+    ["create or replace function public.record_signature_invitation_delivery", "manager-only delivery evidence RPC"],
+    ["set search_path = pg_catalog, public", "pinned delivery RPC search path"],
+    ["revoke all on function public.record_signature_invitation_delivery", "restricted delivery RPC execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signEmailMigration + ": missing email delivery contract: " + label + ".");
+  }
+}
+const resendAdapter = readFileSync(join(process.cwd(), "src", "lib", "email", "resend.ts"), "utf8");
+for (const [contract, label] of [
+  ["https://api.resend.com/emails", "official Resend email endpoint"],
+  ['"Idempotency-Key"', "provider idempotency header"],
+  ["process.env.RESEND_API_KEY", "server-only Resend API key"],
+  ["process.env.PACTORA_FROM_EMAIL", "configurable sender identity"],
+  ["deliveryAttemptId", "distinct idempotency key for renewed invitation delivery"],
+  ["escapeHtml", "HTML-escaped invitation content"],
+  ["status: \"not_configured\"", "safe no-provider fallback"],
+]) {
+  if (!resendAdapter.includes(contract)) errors.push("Resend adapter: missing " + label + ".");
+}
+const resendTest = readFileSync(join(process.cwd(), "src", "lib", "email", "resend.test.ts"), "utf8");
+for (const [contract, label] of [
+  ["stable idempotency key", "provider idempotency regression test"],
+  ["uses a new idempotency key for each rotated invitation token", "renewed invitation idempotency regression test"],
+  ["http_429", "provider rate-limit handling test"],
+  ["network_error", "network failure handling test"],
+  ["not_configured", "no-credentials fallback test"],
+]) {
+  if (!resendTest.includes(contract)) errors.push("Resend adapter tests: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
+  process.stdout.write(`Validated ${files.length} migration files and Pactora Sign security contracts.\n`);
 }
