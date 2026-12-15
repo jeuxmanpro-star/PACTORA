@@ -39,7 +39,7 @@ describe("Resend signature invitation delivery", () => {
   });
 
   it("sends an escaped transactional email with a stable idempotency key", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ id: "email_123" }), { status: 200 }));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ id: "email_123" }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(sendSignatureInvitationEmail(input)).resolves.toEqual({
@@ -62,7 +62,7 @@ describe("Resend signature invitation delivery", () => {
   });
 
   it("records a stable provider error code for HTTP failures", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ message: "rate limited" }), { status: 429 }));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({ message: "rate limited" }), { status: 429 }));
     vi.stubGlobal("fetch", fetchMock);
     await expect(sendSignatureInvitationEmail(input)).resolves.toEqual({
       status: "failed",
@@ -71,7 +71,7 @@ describe("Resend signature invitation delivery", () => {
   });
 
   it("converts network failures into a safe error code", async () => {
-    const fetchMock = vi.fn(async () => { throw new Error("private network detail"); });
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => { throw new Error("private network detail"); });
     vi.stubGlobal("fetch", fetchMock);
     await expect(sendSignatureInvitationEmail(input)).resolves.toEqual({
       status: "failed",
@@ -80,7 +80,7 @@ describe("Resend signature invitation delivery", () => {
   });
 
   it("rejects a successful provider response without a message identifier", async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({}), { status: 200 }));
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => new Response(JSON.stringify({}), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     await expect(sendSignatureInvitationEmail(input)).resolves.toEqual({
       status: "failed",
