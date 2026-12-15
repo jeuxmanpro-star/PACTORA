@@ -1,10 +1,11 @@
 -- Pactora Sign foundation: tenant-scoped signing requests and ordered signers.
 -- This migration creates evidence records, not a claim of qualified electronic signature.
 
-create unique index documents_id_organization_uidx
+-- Use feature-scoped names to avoid collisions with legacy/branch-local indexes.
+create unique index documents_id_org_signature_fk_uidx
   on public.documents(id, organization_id);
 
-create unique index document_versions_id_document_org_uidx
+create unique index doc_versions_id_doc_org_sign_fk_uidx
   on public.document_versions(id, document_id, organization_id);
 
 create table public.signature_requests (
