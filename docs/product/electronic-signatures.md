@@ -14,3 +14,8 @@ This foundation does not yet send invitations, redeem external links, capture co
 
 ## Assurance and legal status
 A drawn or typed mark is not, by itself, identity proof. A reliable signing process must connect the signatory, their intent and the exact data signed, and make later alteration detectable. The baseline native flow is an electronic-signature workflow with evidence; it is not represented as a qualified electronic signature. Qualified services and jurisdiction-specific legal analysis require an appropriate trust-service provider and separate validation.
+
+## External invitation lifecycle (database release)
+The public invitation response RPC accepts a bearer token only for the duration of the call and hashes it server-side before lookup. A token is unique to one external signer and becomes non-actionable after that signer signs or declines. Opening an invitation records a view event. Signing requires affirmative consent, a typed name matching the invited signer, and completion of all earlier signing-order steps. The signer decision, consent version and document checksum are recorded in the append-only event stream; the request becomes completed only after every signer has signed. A decline closes the request.
+
+This slice establishes the database state machine, not the complete public signing experience. It does not yet deliver email, expose a document download URL, render a signer page, or produce the final signed PDF and evidence dossier. The typed-name method is an electronic signature workflow with recorded evidence, not a claim of qualified signature status.
