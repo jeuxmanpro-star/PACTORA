@@ -29,7 +29,8 @@ create index stamp_assets_org_created_idx
   where archived_at is null;
 
 alter table public.stamp_assets enable row level security;
-grant select, insert, update on public.stamp_assets to authenticated;
+grant select, insert on public.stamp_assets to authenticated;
+grant update (archived_at) on public.stamp_assets to authenticated;
 
 create policy stamp_assets_select_active_members
 on public.stamp_assets for select to authenticated
@@ -102,5 +103,37 @@ using (
       and public.is_org_member(s.organization_id)
   )
 );
+
+
+create or replace function public.audit_stamp_asset_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (
+    new.organization_id,
+    auth.uid(),
+    case when tg_op = 'INSERT' then 'stamp.asset_created' else 'stamp.asset_archived' end,
+    'stamp_asset',
+    new.id,
+    jsonb_build_object('name', new.name, 'mime_type', new.mime_type, 'byte_size', new.byte_size)
+  );
+  return new;
+end;
+$;
+
+revoke all on function public.audit_stamp_asset_change() from public;
+
+create trigger stamp_assets_audit_insert
+after insert on public.stamp_assets
+for each row execute function public.audit_stamp_asset_change();
+
+create trigger stamp_assets_audit_archive
+after update of archived_at on public.stamp_assets
+for each row when (old.archived_at is null and new.archived_at is not null)
+execute function public.audit_stamp_asset_change();
 
 -- Storage objects and asset rows are retained for auditability; no client delete policy.
