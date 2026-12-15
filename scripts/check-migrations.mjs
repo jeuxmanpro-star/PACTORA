@@ -446,6 +446,14 @@ for (const [source, contracts, label] of [
   }
 }
 
+const signatureProductDocs = readFileSync(join(process.cwd(), "docs", "product", "electronic-signatures.md"), "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["les gestionnaires disposent désormais de contrôles", "documented manager lifecycle controls"],
+  ["ancien lien est invalidé", "documented old-token invalidation"],
+  ["renouvellement e-mail automatisé", "documented manual delivery limitation"],
+]) {
+  if (!signatureProductDocs.includes(contract)) errors.push("Pactora Sign product documentation: missing " + label + ".");
+}
 const signatureLifecycleControls = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-request-controls.tsx"), "utf8");
 for (const [contract, label] of [
   ["cancelSignatureRequestAction", "manager cancellation action wiring"],
