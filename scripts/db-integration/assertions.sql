@@ -2450,14 +2450,56 @@ from storage.objects
 where bucket_id = 'pactora-personal-documents'
   and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
 
-select 1 / case when public.register_personal_document_version(
+-- Authenticated clients cannot forge immutable version metadata or invoke the registration RPC.
+do $test$
+begin
+  begin
+    insert into public.personal_document_versions(
+      id,document_id,owner_user_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256
+    ) values (
+      current_setting('pactora.test.personal_version_id')::uuid,
+      current_setting('pactora.test.personal_document_id')::uuid,
+      auth.uid(), 1,
+      auth.uid()::text || '/' || current_setting('pactora.test.personal_document_id') || '/' ||
+        current_setting('pactora.test.personal_version_id') || '/identity.pdf',
+      'identity.pdf','application/pdf',1024,repeat('a',64)
+    );
+    raise exception 'An authenticated client forged an immutable personal version';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.register_personal_document_version(
+      auth.uid(),
+      current_setting('pactora.test.personal_document_id')::uuid,
+      current_setting('pactora.test.personal_version_id')::uuid,
+      auth.uid()::text || '/' || current_setting('pactora.test.personal_document_id') || '/' ||
+        current_setting('pactora.test.personal_version_id') || '/identity.pdf',
+      'identity.pdf','application/pdf',1024,repeat('a',64)
+    );
+    raise exception 'An authenticated client invoked the server-only registration RPC';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Trusted server registration allocates the first immutable version.
+reset role;
+set role service_role;
+select public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
   :'personal_document_id'::uuid,
   :'personal_version_id'::uuid,
-  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
+  '10000000-0000-4000-8000-000000000001/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
   'identity.pdf','application/pdf',1024,repeat('a',64)
-) = 1 then 1 else 0 end;
+);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
--- The registration RPC serializes concurrent writes and allocates the next version number.
+-- The second version registration receives the next sequential version number.
+-- The RPC returns 2 only when it allocates the next immutable version.
+-- The second version is also registered through the trusted server boundary.
 select gen_random_uuid() as personal_version_two_id \gset
 select set_config('pactora.test.personal_version_two_id', :'personal_version_two_id', false);
 insert into storage.objects(bucket_id,name)
@@ -2465,12 +2507,19 @@ values (
   'pactora-personal-documents',
   auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_two_id' || '/identity-v2.pdf'
 );
+reset role;
+set role service_role;
 select 1 / case when public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
   :'personal_document_id'::uuid,
   :'personal_version_two_id'::uuid,
-  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_two_id' || '/identity-v2.pdf',
+  '10000000-0000-4000-8000-000000000001/' || :'personal_document_id' || '/' || :'personal_version_two_id' || '/identity-v2.pdf',
   'identity-v2.pdf','application/pdf',2048,repeat('b',64)
 ) = 2 then 1 else 0 end;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
 select 1 / case when count(*) = 2 then 1 else 0 end
 from storage.objects

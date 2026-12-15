@@ -16,6 +16,33 @@ import { documentUploadMetadataSchema } from "@/lib/document";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+async function registerPersonalDocumentVersion(input: {
+  ownerUserId: string;
+  documentId: string;
+  versionId: string;
+  storagePath: string;
+  originalFilename: string;
+  mimeType: string;
+  byteSize: number;
+  checksumSha256: string;
+}): Promise<boolean> {
+  try {
+    const { error } = await createSupabaseAdminClient().rpc("register_personal_document_version", {
+      p_owner_user_id: input.ownerUserId,
+      p_document_id: input.documentId,
+      p_version_id: input.versionId,
+      p_storage_path: input.storagePath,
+      p_original_filename: input.originalFilename,
+      p_mime_type: input.mimeType,
+      p_byte_size: input.byteSize,
+      p_checksum_sha256: input.checksumSha256,
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
 export interface PersonalDocumentActionState {
   error?: string;
   success?: string;
@@ -80,16 +107,18 @@ export async function uploadPersonalDocumentAction(
     return { error: "Le fichier n'a pas été téléversé. Le dossier incomplet a été archivé." };
   }
 
-  const { error: versionError } = await supabase.rpc("register_personal_document_version", {
-    p_document_id: document.id,
-    p_version_id: versionId,
-    p_storage_path: storagePath,
-    p_original_filename: metadata.data.originalFilename,
-    p_mime_type: metadata.data.mimeType,
-    p_byte_size: metadata.data.byteSize,
-    p_checksum_sha256: sha256Hex(bytes),
+  // Only trusted server code may submit the digest and immutable version metadata.
+  const versionSaved = await registerPersonalDocumentVersion({
+    ownerUserId: auth.user.id,
+    documentId: document.id,
+    versionId,
+    storagePath,
+    originalFilename: metadata.data.originalFilename,
+    mimeType: metadata.data.mimeType,
+    byteSize: metadata.data.byteSize,
+    checksumSha256: sha256Hex(bytes),
   });
-  if (versionError) {
+  if (!versionSaved) {
     try {
       await createSupabaseAdminClient().storage.from("pactora-personal-documents").remove([storagePath]);
     } catch {
@@ -155,16 +184,18 @@ export async function uploadPersonalDocumentVersionAction(
     .upload(storagePath, file, { contentType: metadata.data.mimeType, upsert: false });
   if (uploadError) return { error: "Le nouveau fichier n'a pas pu être téléversé." };
 
-  const { error: registrationError } = await supabase.rpc("register_personal_document_version", {
-    p_document_id: document.id,
-    p_version_id: versionId,
-    p_storage_path: storagePath,
-    p_original_filename: metadata.data.originalFilename,
-    p_mime_type: metadata.data.mimeType,
-    p_byte_size: metadata.data.byteSize,
-    p_checksum_sha256: sha256Hex(bytes),
+  // Only trusted server code may submit the digest and immutable version metadata.
+  const versionSaved = await registerPersonalDocumentVersion({
+    ownerUserId: auth.user.id,
+    documentId: document.id,
+    versionId,
+    storagePath,
+    originalFilename: metadata.data.originalFilename,
+    mimeType: metadata.data.mimeType,
+    byteSize: metadata.data.byteSize,
+    checksumSha256: sha256Hex(bytes),
   });
-  if (registrationError) {
+  if (!versionSaved) {
     try {
       await createSupabaseAdminClient().storage.from("pactora-personal-documents").remove([storagePath]);
     } catch {
