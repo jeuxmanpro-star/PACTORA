@@ -411,6 +411,44 @@ for (const [source, contracts, label] of [
     if (!source.includes(contract)) errors.push(label + ": missing " + description + ".");
   }
 }
+
+const signEmailMigration = files.find((file) => file.startsWith("20261215000400_pactora_sign_invitation_email_delivery"));
+if (!signEmailMigration) {
+  errors.push("Missing Pactora Sign invitation email delivery migration (20261215000400).");
+} else {
+  const source = readFileSync(join(directory, signEmailMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["invitation_email_status", "persisted provider delivery status"],
+    ["signature_invitation.email_sent", "email sent audit event"],
+    ["signature_invitation.email_failed", "email failure audit event"],
+    ["create or replace function public.record_signature_invitation_delivery", "manager-only delivery evidence RPC"],
+    ["set search_path = pg_catalog, public", "pinned delivery RPC search path"],
+    ["revoke all on function public.record_signature_invitation_delivery", "restricted delivery RPC execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signEmailMigration + ": missing email delivery contract: " + label + ".");
+  }
+}
+const resendAdapter = readFileSync(join(process.cwd(), "src", "lib", "email", "resend.ts"), "utf8");
+for (const [contract, label] of [
+  ["https://api.resend.com/emails", "official Resend email endpoint"],
+  ['"Idempotency-Key"', "provider idempotency header"],
+  ["process.env.RESEND_API_KEY", "server-only Resend API key"],
+  ["process.env.PACTORA_FROM_EMAIL", "configurable sender identity"],
+  ["escapeHtml", "HTML-escaped invitation content"],
+  ["status: \"not_configured\"", "safe no-provider fallback"],
+]) {
+  if (!resendAdapter.includes(contract)) errors.push("Resend adapter: missing " + label + ".");
+}
+const resendTest = readFileSync(join(process.cwd(), "src", "lib", "email", "resend.test.ts"), "utf8");
+for (const [contract, label] of [
+  ["stable idempotency key", "provider idempotency regression test"],
+  ["http_429", "provider rate-limit handling test"],
+  ["network_error", "network failure handling test"],
+  ["not_configured", "no-credentials fallback test"],
+]) {
+  if (!resendTest.includes(contract)) errors.push("Resend adapter tests: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
