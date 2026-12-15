@@ -89,8 +89,8 @@ describe("Pactora final signed PDF renderer", () => {
 
   it("refuses incomplete consent or signature evidence", async () => {
     const input = await validInput();
-    input.signers[0] = { ...input.signers[0], consentVersion: null };
-    await expect(renderFinalSignedPdf(input)).rejects.toMatchObject({
+    const incomplete = { ...input, signers: input.signers.map((signer) => ({ ...signer, consentVersion: null })) };
+    await expect(renderFinalSignedPdf(incomplete)).rejects.toMatchObject({
       code: "signer_evidence_incomplete",
     });
   });
@@ -105,8 +105,8 @@ describe("Pactora final signed PDF renderer", () => {
 
   it("refuses a PNG whose bytes differ from its registered checksum", async () => {
     const input = await validInput();
-    input.assets[0] = { ...input.assets[0], bytes: new Uint8Array([...png, 1]) };
-    await expect(renderFinalSignedPdf(input)).rejects.toMatchObject({
+    const tampered = { ...input, assets: input.assets.map((asset) => ({ ...asset, bytes: new Uint8Array([...png, 1]) })) };
+    await expect(renderFinalSignedPdf(tampered)).rejects.toMatchObject({
       code: "asset_checksum_mismatch",
     });
   });
@@ -121,9 +121,9 @@ describe("Pactora final signed PDF renderer", () => {
 
   it("refuses unsigned signers before attempting to create a PDF", async () => {
     const input = await validInput();
-    input.signers[0] = { ...input.signers[0], status: "pending" };
-    await expect(renderFinalSignedPdf(input)).rejects.toBeInstanceOf(PdfFinalizationError);
-    await expect(renderFinalSignedPdf(input)).rejects.toMatchObject({
+    const unsigned = { ...input, signers: input.signers.map((signer) => ({ ...signer, status: "pending" as const })) };
+    await expect(renderFinalSignedPdf(unsigned)).rejects.toBeInstanceOf(PdfFinalizationError);
+    await expect(renderFinalSignedPdf(unsigned)).rejects.toMatchObject({
       code: "readiness_blocked",
     });
   });
