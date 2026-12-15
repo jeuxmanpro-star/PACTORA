@@ -5,38 +5,76 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+export interface CreatedInvitation {
+  signerName: string;
+  signerEmail: string;
+  signingOrder: number;
+  invitationUrl: string;
+}
+
 export interface CreateSignatureRequestState {
   error?: string;
   success?: string;
-  invitationUrl?: string;
   requestId?: string;
+  invitations?: CreatedInvitation[];
 }
+
+const signerSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(254),
+});
 
 const inputSchema = z.object({
   organizationId: z.string().uuid(),
   documentId: z.string().uuid(),
   documentVersionId: z.string().uuid(),
-  signerName: z.string().trim().min(2).max(120),
-  signerEmail: z.string().trim().email().max(254),
-  expirationDays: z.coerce.number().int().min(1).max(30),
+  signers: z.array(signerSchema).min(1).max(10),
+  expirationDays: z.coerce.number().int().min(1).max(7),
+}).superRefine((value, context) => {
+  const emails = new Set<string>();
+  value.signers.forEach((signer, index) => {
+    const email = signer.email.trim().toLowerCase();
+    if (emails.has(email)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["signers", index, "email"],
+        message: "Chaque signataire doit avoir une adresse e-mail distincte.",
+      });
+    }
+    emails.add(email);
+  });
 });
 
 export async function createExternalSignatureRequestAction(
   _previous: CreateSignatureRequestState,
   formData: FormData,
 ): Promise<CreateSignatureRequestState> {
+  let signersInput: unknown;
+  try {
+    signersInput = JSON.parse(String(formData.get("signers") ?? "[]"));
+  } catch {
+    return { error: "La liste des signataires est invalide." };
+  }
+
   const parsed = inputSchema.safeParse({
     organizationId: formData.get("organizationId"),
     documentId: formData.get("documentId"),
     documentVersionId: formData.get("documentVersionId"),
-    signerName: formData.get("signerName"),
-    signerEmail: formData.get("signerEmail"),
+    signers: signersInput,
     expirationDays: formData.get("expirationDays"),
   });
-  if (!parsed.success) return { error: "Vérifiez le document, le signataire et la durée de validité." };
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Vérifiez le document, les signataires et la durée de validité." };
+  }
 
   const input = parsed.data;
-  const supabase = await createSupabaseServerClient();
+  let supabase;
+  try {
+    supabase = await createSupabaseServerClient();
+  } catch {
+    return { error: "Le service d'authentification est momentanément indisponible." };
+  }
+
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." };
 
@@ -62,7 +100,7 @@ export async function createExternalSignatureRequestAction(
 
   const { data: version } = await supabase
     .from("document_versions")
-    .select("id,document_id,organization_id,version_number,checksum_sha256")
+    .select("id,document_id,organization_id,checksum_sha256")
     .eq("id", input.documentVersionId)
     .eq("document_id", input.documentId)
     .eq("organization_id", input.organizationId)
@@ -74,20 +112,40 @@ export async function createExternalSignatureRequestAction(
   const origin = process.env.NEXT_PUBLIC_APP_URL;
   if (!origin) return { error: "NEXT_PUBLIC_APP_URL doit être configurée avant de créer une invitation." };
 
-  const rawToken = randomBytes(32).toString("base64url");
-  const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+  let appOrigin: string;
+  try {
+    const parsedOrigin = new URL(origin);
+    if (parsedOrigin.protocol !== "https:" && process.env.NODE_ENV === "production") {
+      return { error: "L'URL publique Pactora doit utiliser HTTPS en production." };
+    }
+    appOrigin = parsedOrigin.origin;
+  } catch {
+    return { error: "NEXT_PUBLIC_APP_URL n'est pas une URL valide." };
+  }
+
+  const invitations = input.signers.map((signer, index) => {
+    const rawToken = randomBytes(32).toString("base64url");
+    return {
+      signerName: signer.name,
+      signerEmail: signer.email.trim().toLowerCase(),
+      signingOrder: index + 1,
+      rawToken,
+      tokenHash: createHash("sha256").update(rawToken).digest("hex"),
+    };
+  });
+
   const expiresAt = new Date(Date.now() + input.expirationDays * 24 * 60 * 60 * 1000).toISOString();
   const { data: requestId, error } = await supabase.rpc("create_signature_request", {
     target_organization_id: input.organizationId,
     target_document_id: input.documentId,
     target_document_version_id: input.documentVersionId,
-    target_signers: [{
+    target_signers: invitations.map((invitation) => ({
       signer_type: "external",
-      display_name: input.signerName,
-      email: input.signerEmail.toLowerCase(),
-      signing_order: 1,
-      invitation_token_hash: tokenHash,
-    }],
+      display_name: invitation.signerName,
+      email: invitation.signerEmail,
+      signing_order: invitation.signingOrder,
+      invitation_token_hash: invitation.tokenHash,
+    })),
     target_expires_at: expiresAt,
   });
 
@@ -97,8 +155,13 @@ export async function createExternalSignatureRequestAction(
 
   revalidatePath(`/app/${input.organizationId}/signatures`);
   return {
-    success: "Demande créée. Le lien d'invitation est affiché une seule fois : copiez-le et transmettez-le au signataire.",
+    success: `Demande créée pour ${invitations.length} signataire(s), dans l'ordre défini. Chaque lien privé est affiché une seule fois.`,
     requestId,
-    invitationUrl: `${origin.replace(/\/$/, "")}/sign/${rawToken}`,
+    invitations: invitations.map(({ signerName, signerEmail, signingOrder, rawToken }) => ({
+      signerName,
+      signerEmail,
+      signingOrder,
+      invitationUrl: `${appOrigin}/sign/${rawToken}`,
+    })),
   };
 }
