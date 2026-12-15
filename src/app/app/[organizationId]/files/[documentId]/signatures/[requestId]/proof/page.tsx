@@ -6,6 +6,7 @@ import { PrintProofButton } from "./print-button";
 import styles from "./signature-proof.module.css";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const dateLabel = (value: string) => new Intl.DateTimeFormat("fr-FR", {
   dateStyle: "medium",
@@ -127,7 +128,7 @@ export default async function SignatureProofPage({
               {evidence ? <div className={styles.evidence}>
                 <SignatureMark value={evidence.signature_payload} />
                 <dl className={styles.details}>
-                  <div><dt>Méthode d'authentification</dt><dd>{evidence.authentication_method === "authenticated_account" ? "Compte authentifié" : "Lien externe à usage unique"}</dd></div>
+                  <div><dt>Méthode d&apos;authentification</dt><dd>{evidence.authentication_method === "authenticated_account" ? "Compte authentifié" : "Lien externe à usage unique"}</dd></div>
                   <div><dt>Consentement affirmatif</dt><dd>{dateLabel(evidence.consented_at)} · {evidence.consent_text_version}</dd></div>
                   <div><dt>Signature enregistrée</dt><dd>{dateLabel(evidence.signed_at)}</dd></div>
                   <div><dt>Empreinte de la représentation</dt><dd className={styles.hash}>{evidence.signature_payload_sha256}</dd></div>
@@ -148,11 +149,11 @@ export default async function SignatureProofPage({
         </ol>
       </section>
 
-      <section className={styles.verification}>
-        <h2>Vérification publique de l'intégrité</h2>
-        <p>La page publique confirme uniquement l'état final, l'empreinte du document et le nombre de signatures. Elle ne divulgue pas les identités ni le contenu du fichier.</p>
+      {completed && <section className={styles.verification}>
+        <h2>Vérification publique de l&apos;intégrité</h2>
+        <p>La page publique confirme uniquement l&apos;état final, l&apos;empreinte du document et le nombre de signatures. Elle ne divulgue pas les identités ni le contenu du fichier.</p>
         <Link href={"/verify/signature/" + request.id}>Ouvrir la vérification publique ↗</Link>
-      </section>
+      </section>}
       <footer className={styles.footer}>PACTORA conserve les éléments de preuve présentés ci-dessus. Ce dossier ne constitue pas un certificat qualifié ni un avis juridique.</footer>
     </article>
   </main>;
