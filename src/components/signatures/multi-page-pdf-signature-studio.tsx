@@ -4,6 +4,8 @@ import { useRef, useState, type PointerEvent } from "react";
 import { degrees, PDFDocument } from "pdf-lib";
 import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
 
+GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
+
 type Placement = { pageNumber: number; x: number; y: number; width: number; rotation: number };
 const PDF_SCALE = 1.35;
 
@@ -49,6 +51,7 @@ export function MultiPagePdfSignatureStudio() {
     if (!pdf || !canvas) return;
     const page = await pdf.getPage(nextPage);
     const viewport = page.getViewport({ scale: PDF_SCALE, rotation: 0 });
+    if (viewport.width * viewport.height > 18_000_000) throw new Error("Cette page PDF dépasse la limite de prévisualisation de 18 mégapixels.");
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d", { willReadFrequently: true });
@@ -145,10 +148,10 @@ export function MultiPagePdfSignatureStudio() {
     if (!source || !signature || !bitmap || !placementsRef.current.length) return;
     setBusy(true);
     try {
-      const document = await PDFDocument.load(source);
-      const embedded = signatureType === "jpg" ? await document.embedJpg(signature) : await document.embedPng(signature);
+      const pdfDocument = await PDFDocument.load(source);
+      const embedded = signatureType === "jpg" ? await pdfDocument.embedJpg(signature) : await pdfDocument.embedPng(signature);
       for (const placement of placementsRef.current) {
-        const page = document.getPage(placement.pageNumber - 1);
+        const page = pdfDocument.getPage(placement.pageNumber - 1);
         const size = page.getSize();
         const width = placement.width * size.width;
         const height = width * bitmap.height / bitmap.width;
@@ -158,7 +161,7 @@ export function MultiPagePdfSignatureStudio() {
           width, height, rotate: degrees(placement.rotation),
         });
       }
-      const output = await document.save({ useObjectStreams: false });
+      const output = await pdfDocument.save({ useObjectStreams: false });
       const buffer = output.buffer.slice(output.byteOffset, output.byteOffset + output.byteLength) as ArrayBuffer;
       const url = URL.createObjectURL(new Blob([buffer], { type: "application/pdf" }));
       const link = document.createElement("a"); link.href = url; link.download = "pactora-document-signe.pdf"; link.click();
