@@ -18,7 +18,7 @@ export default async function InstitutionalVerificationPage({
   const { data: membership } = await supabase.from("organization_memberships")
     .select("role,status").eq("organization_id", organizationId)
     .eq("user_id", auth.user.id).maybeSingle();
-  if (membership?.status !== "active") notFound();
+  if (membership?.status !== "active" || !["owner","admin"].includes(membership.role)) notFound();
 
   const [{ data: organization }, { data: profile, error }] = await Promise.all([
     supabase.from("organizations").select("id,name").eq("id", organizationId).maybeSingle(),

@@ -49,7 +49,7 @@ grant select on public.organization_verification_events to authenticated;
 
 create policy organization_verification_profiles_member_read
 on public.organization_verification_profiles for select to authenticated
-using (public.is_org_member(organization_id));
+using (public.is_org_admin(organization_id));
 create policy organization_verification_events_admin_read
 on public.organization_verification_events for select to authenticated
 using (public.is_org_admin(organization_id));
