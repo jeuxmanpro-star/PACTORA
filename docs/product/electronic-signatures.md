@@ -8,6 +8,10 @@ The reusable `SignatureImageStudio` browser component accepts PNG, JPEG and WebP
 
 The algorithm is tolerant of warm/off-white paper and antialiased ink. It is not a general-purpose AI segmentation model: shadows, ruled paper, colored backgrounds, faint ink and textured paper may require manual cleanup or a more advanced segmentation method. The original image is not modified.
 
+## Document composition and PDF export (implemented block)
+
+The signature placement studio currently accepts a single-page document image (PNG, JPEG or WebP) and a signature image. It supports drag positioning, scale, rotation and opacity controls. It composites the page and signature into a canvas, then builds a one-page PDF with an embedded JPEG image stream and a valid cross-reference table. PNG export is also available. The PDF is flattened/rasterized: the source page must be an image; existing multi-page PDF import, selectable text preservation, multi-page output and editable PDF form fields are not implemented yet.
+
 ## Planned editor capabilities
 
 - Draw a signature with mouse, touch or stylus; undo, clear and choose ink width/color.
