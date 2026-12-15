@@ -1359,3 +1359,6 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   .public-sign-document-heading { align-items: flex-start; flex-direction: column; }
   .public-sign-pdf { height: 62vh; }
 }
+
+.signature-request-card ul { display: grid; gap: 5px; margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 11px; }
+.signature-request-card li { line-height: 1.5; }
