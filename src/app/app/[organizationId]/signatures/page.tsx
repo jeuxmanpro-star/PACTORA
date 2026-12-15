@@ -116,6 +116,7 @@ export default async function SignatureWorkspacePage({
                     <p>{request.signature_signers?.[0]?.email ?? "E-mail indisponible"} · {request.status.replaceAll("_", " ")} · Expire le {new Date(request.expires_at).toLocaleDateString("fr-FR")}</p>
                     <p>Créée le {new Date(request.created_at).toLocaleString("fr-FR")}</p>
                   </div>
+                  <Link className="file-open" href={`/app/${organizationId}/files/${request.document_id}/signatures/${request.id}`}>Ouvrir le dossier ↗</Link>
                 </article>
               ))}
             </div>
