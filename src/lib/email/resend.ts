@@ -42,7 +42,8 @@ export async function sendSignatureInvitationEmail(
     timeStyle: "short",
     timeZone: "UTC",
   }));
-  const safeSubject = input.documentTitle.replace(/[\\r\\n]+/g, " ").slice(0, 140);\n  const subject = `Invitation à signer : ${safeSubject}`;
+  const safeSubject = input.documentTitle.replace(/[\\r\\n]+/g, " ").slice(0, 140);
+  const subject = `Invitation à signer : ${safeSubject}`;
   const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:32px;background:#f7f7f5;color:#17191d;font-family:Arial,sans-serif"><main style="max-width:600px;margin:auto;padding:32px;background:#fff;border:1px solid #e8e9ec;border-radius:12px"><p style="font-size:12px;font-weight:700;letter-spacing:.12em;color:#c9343a">PACTORA SIGN</p><h1 style="font-size:26px">Bonjour ${signerName},</h1><p>${organizationName} vous invite à consulter et signer le document suivant :</p><p style="padding:16px;background:#f7f7f5;border-radius:8px"><strong>${documentTitle}</strong></p><p style="margin:28px 0"><a href="${invitationUrl}" style="display:inline-block;padding:14px 20px;background:#17191d;color:#fff;text-decoration:none;border-radius:6px;font-weight:700">Consulter et répondre</a></p><p>Ce lien est personnel et expire le <strong>${expiresAt} UTC</strong>. Vous n'avez pas besoin de créer un compte Pactora.</p><p style="font-size:12px;color:#737982">La signature par nom saisi est une signature électronique avec traces d'audit ; elle n'est pas présentée comme une signature qualifiée.</p></main></body></html>`;
   const text = [
     `Bonjour ${input.signerName},`,
