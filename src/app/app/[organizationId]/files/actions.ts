@@ -149,7 +149,8 @@ export async function createSignatureRequestAction(
     admin.from("documents").select("id,status,title").eq("id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
     admin.from("document_versions").select("id,storage_path,checksum_sha256").eq("id", parsed.data.documentVersionId).eq("document_id", parsed.data.documentId).eq("organization_id", parsed.data.organizationId).maybeSingle(),
   ]);
-  const { data: organization } = await admin.from("organizations").select("name").eq("id", parsed.data.organizationId).maybeSingle();\n  if (versionLookupError || !sourceDocument || sourceDocument.status !== "active" || !sourceVersion) {
+  const { data: organization } = await admin.from("organizations").select("name").eq("id", parsed.data.organizationId).maybeSingle();
+  if (versionLookupError || !sourceDocument || sourceDocument.status !== "active" || !sourceVersion) {
     return { error: "Le document ou sa version active est introuvable." };
   }
   if (!sourceVersion.checksum_sha256) {
