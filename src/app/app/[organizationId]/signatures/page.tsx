@@ -121,7 +121,11 @@ export default async function SignatureWorkspacePage({
                           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
                         const delivery = deliveries[0];
                         const deliveryLabel = !delivery ? "Non envoyé par e-mail"
-                          : delivery.status === "sent" ? "E-mail accepté par le fournisseur"
+                          : delivery.status === "sent" ? "Accepté par le fournisseur"
+                          : delivery.status === "delivered" ? "Livré au serveur destinataire"
+                          : delivery.status === "delivery_delayed" ? "Livraison retardée"
+                          : delivery.status === "bounced" ? "E-mail rejeté (bounce)"
+                          : delivery.status === "complained" ? "Signalé comme indésirable"
                           : delivery.status === "queued" ? "En attente d'envoi"
                           : delivery.status === "sending" ? "En cours d'envoi"
                           : delivery.status === "retry_wait" ? "Nouvelle tentative programmée"
