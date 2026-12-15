@@ -62,7 +62,10 @@ begin
   where id = target_request_id
   for update;
 
-  if not found or not public.can_manage_org(matched_request.organization_id) then
+  if not found then
+    raise exception 'Signature request was not found' using errcode = 'P0002';
+  end if;
+  if not public.can_manage_org(matched_request.organization_id) then
     raise exception 'A manager role is required to cancel this request' using errcode = '42501';
   end if;
 
