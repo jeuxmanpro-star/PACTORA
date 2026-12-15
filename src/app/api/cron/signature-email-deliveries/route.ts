@@ -30,6 +30,12 @@ export async function GET(request: Request) {
   try { supabase = createSupabaseAdminClient(); }
   catch { return NextResponse.json({ error: "Delivery service is not configured." }, { status: 503 }); }
 
+  const { error: expiryError } = await supabase.rpc("expire_signature_requests");
+  if (expiryError) {
+    console.error("Signature request expiry processing failed:", expiryError.code);
+    return NextResponse.json({ error: "Expiry processing failed." }, { status: 500 });
+  }
+
   const { error: reminderError } = await supabase.rpc("queue_signature_email_reminders");
   if (reminderError) {
     console.error("Signature email reminder scheduling failed:", reminderError.code);
