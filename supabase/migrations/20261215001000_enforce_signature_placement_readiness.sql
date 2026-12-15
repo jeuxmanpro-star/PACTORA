@@ -34,7 +34,6 @@ as $$
           and p.placement_kind = 'signature'
           and p.required
           and a.asset_type = 'signature'
-          and a.status = 'ready'
       )
   );
 $$;
