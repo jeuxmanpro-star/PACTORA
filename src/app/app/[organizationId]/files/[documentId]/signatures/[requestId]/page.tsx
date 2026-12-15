@@ -96,7 +96,7 @@ export default async function SignatureRequestPage({
           <div><p className="eyebrow">PLACEMENTS PDF FIGÉS</p><h2>{placements?.length ?? 0} élément(s) positionné(s)</h2></div>
         </div>
         <p>Les placements sont liés aux signataires et aux actifs privés. Leur modification est bloquée dès que la procédure de signature commence.</p>
-        {request.status === "pending" ? <Link className="quiet-button" href={`/app/${organizationId}/files/${documentId}/signatures/${requestId}/placements`}>Ouvrir l'éditeur visuel ↗</Link> : null}
+        {request.status === "pending" ? <Link className="quiet-button" href={`/app/${organizationId}/files/${documentId}/signatures/${requestId}/placements`}>Ouvrir l&apos;éditeur visuel ↗</Link> : null}
       </section>
 
       <section className="workspace-section">
