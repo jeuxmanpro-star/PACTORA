@@ -416,6 +416,20 @@ begin
 end;
 $test$;
 
+reset role;
+set role service_role;
+do $test$
+begin
+  begin
+    perform public.mark_signature_invitation_document_viewed('second-external-token-for-ci-2026');
+    raise exception 'A later signer received document access before earlier signers completed';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+reset role;
+set role anon;
+
 -- A later signer cannot sign before earlier signers.
 do $test$
 begin
