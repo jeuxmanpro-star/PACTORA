@@ -57,10 +57,11 @@ export async function archiveStampAssetAction(formData: FormData): Promise<Stamp
   }
   const access = await authorize(organizationId);
   if ("error" in access) return { error: access.error };
-  const { error } = await access.supabase.from("stamp_assets")
+  const { data, error } = await access.supabase.from("stamp_assets")
     .update({ archived_at: new Date().toISOString() })
-    .eq("id", stampId).eq("organization_id", organizationId).is("archived_at", null);
-  if (error) return { error: "Impossible d’archiver ce cachet." };
+    .eq("id", stampId).eq("organization_id", organizationId).is("archived_at", null)
+    .select("id").maybeSingle();
+  if (error || !data) return { error: "Ce cachet est introuvable, déjà archivé ou inaccessible." };
   revalidatePath(`/app/${organizationId}/stamps`);
   return { success: "Cachet archivé. Le fichier est conservé pour audit." };
 }
