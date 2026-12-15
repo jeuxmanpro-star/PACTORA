@@ -20,7 +20,7 @@ export function SignaturePlacementStudio() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Importez une page de document et une signature PNG.");
 
-  function redraw() {
+  function redraw(nextLeft = left, nextTop = top, nextScale = scale, nextRotation = rotation, nextOpacity = opacity) {
     const canvas = canvasRef.current;
     const doc = documentRef.current;
     const signature = signatureRef.current;
@@ -29,12 +29,12 @@ export function SignaturePlacementStudio() {
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.fillStyle = "#fff"; context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(doc, 0, 0, canvas.width, canvas.height);
-    const signatureWidth = canvas.width * scale;
+    const signatureWidth = canvas.width * nextScale;
     const signatureHeight = signatureWidth * signature.naturalHeight / signature.naturalWidth;
     context.save();
-    context.globalAlpha = opacity;
-    context.translate(left * canvas.width, top * canvas.height);
-    context.rotate(rotation * Math.PI / 180);
+    context.globalAlpha = nextOpacity;
+    context.translate(nextLeft * canvas.width, nextTop * canvas.height);
+    context.rotate(nextRotation * Math.PI / 180);
     context.drawImage(signature, -signatureWidth / 2, -signatureHeight / 2, signatureWidth, signatureHeight);
     context.restore();
   }
@@ -65,7 +65,6 @@ export function SignaturePlacementStudio() {
 
   function pointerDown(event: PointerEvent<HTMLCanvasElement>) {
     if (!signatureReady) return;
-    const rect = event.currentTarget.getBoundingClientRect();
     dragRef.current = { x: event.clientX, y: event.clientY, left, top };
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -73,9 +72,9 @@ export function SignaturePlacementStudio() {
   function pointerMove(event: PointerEvent<HTMLCanvasElement>) {
     if (!dragRef.current || !canvasRef.current) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    setLeft(Math.max(0, Math.min(1, dragRef.current.left + (event.clientX - dragRef.current.x) / rect.width)));
-    setTop(Math.max(0, Math.min(1, dragRef.current.top + (event.clientY - dragRef.current.y) / rect.height)));
-    redraw();
+    const nextLeft = Math.max(0, Math.min(1, dragRef.current.left + (event.clientX - dragRef.current.x) / rect.width));
+    const nextTop = Math.max(0, Math.min(1, dragRef.current.top + (event.clientY - dragRef.current.y) / rect.height));
+    setLeft(nextLeft); setTop(nextTop); redraw(nextLeft, nextTop);
   }
   function pointerUp() { dragRef.current = null; redraw(); }
 
@@ -116,10 +115,10 @@ export function SignaturePlacementStudio() {
       <label>2. Signature PNG <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file = e.target.files?.[0]; if (file) loadImage(file, "signature"); }}/></label>
     </div>
     <div className="signature-placement-controls">
-      <label>Taille <input type="range" min="6" max="55" value={Math.round(scale * 100)} onChange={(e) => { setScale(Number(e.target.value) / 100); redraw(); }}/><output>{Math.round(scale * 100)}%</output></label>
-      <label>Rotation <input type="range" min="-45" max="45" value={rotation} onChange={(e) => { setRotation(Number(e.target.value)); redraw(); }}/><output>{rotation}°</output></label>
-      <label>Opacité <input type="range" min="20" max="100" value={Math.round(opacity * 100)} onChange={(e) => { setOpacity(Number(e.target.value) / 100); redraw(); }}/><output>{Math.round(opacity * 100)}%</output></label>
-      <button type="button" className="quiet-button" onClick={() => { setLeft(.58); setTop(.76); setScale(.22); setRotation(0); setOpacity(1); redraw(); }}>Réinitialiser la position</button>
+      <label>Taille <input type="range" min="6" max="55" value={Math.round(scale * 100)} onChange={(e) => { const value = Number(e.target.value) / 100; setScale(value); redraw(left, top, value); }}/><output>{Math.round(scale * 100)}%</output></label>
+      <label>Rotation <input type="range" min="-45" max="45" value={rotation} onChange={(e) => { const value = Number(e.target.value); setRotation(value); redraw(left, top, scale, value); }}/><output>{rotation}°</output></label>
+      <label>Opacité <input type="range" min="20" max="100" value={Math.round(opacity * 100)} onChange={(e) => { const value = Number(e.target.value) / 100; setOpacity(value); redraw(left, top, scale, rotation, value); }}/><output>{Math.round(opacity * 100)}%</output></label>
+      <button type="button" className="quiet-button" onClick={() => { setLeft(.58); setTop(.76); setScale(.22); setRotation(0); setOpacity(1); redraw(.58, .76, .22, 0, 1); }}>Réinitialiser la position</button>
     </div>
     <div className="signature-placement-preview">
       <canvas ref={canvasRef} aria-label="Aperçu de la page avec signature" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp}/>
