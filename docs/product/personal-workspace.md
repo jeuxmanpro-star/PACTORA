@@ -38,3 +38,10 @@ La création, la consultation, le téléchargement, l'archivage/restauration, le
 - Les fichiers ne sont pas publiés et les liens de téléchargement expirent rapidement.
 - Les versions sont identifiées par SHA-256 et ne sont pas modifiables via les privilèges client.
 - L'archivage est non destructif et les transitions sont journalisées.
+
+
+## Partage externe à durée limitée
+
+Le propriétaire peut créer un lien pour une version précise du document, avec permission de consultation ou de consultation+téléchargement. Chaque lien expire au plus tard après 30 jours, possède un plafond d'accès, et peut être révoqué immédiatement. Le jeton aléatoire de 256 bits n'est jamais stocké en clair : seule son empreinte SHA-256 est conservée. La résolution publique passe par une route serveur sans session utilisateur et par une fonction SQL réservée à `service_role`. Les liens ne donnent jamais accès au coffre, aux autres versions ou à l'historique. Les URL de partage sont exclues de l'indexation et les réponses de fichiers sont privées, sans cache et sans referrer.
+
+La permission « consultation » évite de proposer le téléchargement dans l'interface et force une réponse inline ; elle ne peut toutefois pas empêcher une personne autorisée de faire une capture d'écran ou de copier le contenu affiché. Le plafond d'accès compte les résolutions de lien, y compris les chargements d'aperçu. Le propriétaire peut consulter l'état des liens depuis la fiche du document et révoquer chacun d'eux.
