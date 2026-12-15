@@ -2,32 +2,50 @@
 
 **ONE PLATFORM. EVERY OPERATION.**
 
-PACTORA is a multi-tenant business and personal operations platform designed to connect documents, commercial workflows, agreements, signatures, payments, verification and automation in one auditable workspace.
+PACTORA is a multi-tenant business and personal operations platform connecting documents, commercial workflows, agreements, signatures, payments, verification and automation in one auditable workspace.
 
 ## Product direction
 
-PACTORA is being built as a production-oriented platform, not a static demo. Its initial engineering priorities are:
+The platform is built around shared workspaces and a reliable record of business activity:
 
-1. Secure identity, organizations, memberships and role-based access.
-2. A reliable document foundation: metadata, versions, private storage references and audit history.
-3. Commercial workflows: customers, quotes, invoices and payment records.
-4. Agreement and obligation tracking.
-5. Signature workflows with evidence and jurisdiction-aware provider integrations.
+1. Identity, organizations, memberships and role-based access.
+2. Private documents, files, immutable versions and audit history.
+3. Customers, quotes, invoices and payment records.
+4. Contracts, obligations, deadlines, deliverables and evidence.
+5. Signature workflows with jurisdiction-aware provider integrations.
 6. Automation and AI assistance under explicit human control.
 
-## Engineering principles
+## Current implementation
 
-- Tenant isolation is enforced server-side; client-supplied tenant identifiers are never trusted for authorization.
-- Private files remain private by default.
-- Every sensitive mutation is attributable and auditable.
-- Financial and signature states are explicit, validated transitions.
-- External integrations are isolated behind provider interfaces.
-- No secrets, production credentials or personal data are committed to this repository.
+- Next.js 15 / React 19 / TypeScript application with responsive French landing and workspace interfaces.
+- Supabase SSR authentication: email/password sign-up/sign-in, email confirmation callback, session refresh and sign-out.
+- Organization onboarding with RLS-backed membership and atomic owner creation.
+- Private document vault with bounded uploads, MIME/signature checks, immutable versions and short-lived signed downloads.
+- Commercial workspace with customer/supplier records, multi-line quote/invoice drafts, database-calculated totals, document issuance and invoice payment recording.
+- Append-only audit events for organization, document, contact, status and payment events.
+- Treasury accounts for cash, bank, Mobile Money and other cash-equivalent holdings; account-attributed receipts, refunds and supplier payments; historical movement attribution; immutable internal transfers; derived per-account balances.
+- Contract and obligation register with annual numbering, lifecycle controls, deadlines, evidence metadata and immutable event history.
+- Currency-aware amount formatting, print/save-as-PDF layout, Zod validation and unit tests.
+- GitHub Actions checks for migration safety, TypeScript, lint, unit tests, production build, PostgreSQL security integration and a disposable Supabase Auth/RLS/Storage smoke test.
+- Safe link previews with SSRF-resistant fetches, an organization-scoped cache, per-user quota and scheduled retention cleanup.
 
-## Current status
+## Important status
 
-Repository initialized. The implementation plan and architecture decision records are maintained in `docs/`.
+The feature work currently lives on `foundation/pactora-platform-foundation` and is proposed in [PR #1](https://github.com/jeuxmanpro-star/PACTORA/pull/1). The `main` branch has not been changed.
 
-## Development
+This branch contains usable application flows when connected to a correctly configured Supabase project. It is **not yet a production-ready SaaS**. Migrations have not been applied to a live project; PostgreSQL/Storage integration tests, end-to-end tests, malware scanning, PDF legal validation, monitoring, backups and deployment remain release gates.
 
-The application stack and local setup instructions will be documented as the foundation is added.
+## Local development
+
+See [docs/development/setup.md](docs/development/setup.md).
+
+## Project documentation
+
+- [Initial product scope](docs/product/initial-scope.md)
+- [Commercial domain](docs/product/commercial-domain.md)
+- [Documents domain](docs/product/documents-domain.md)
+- [Treasury domain](docs/product/treasury-domain.md)
+- [Contracts and obligations](docs/product/contracts-and-obligations.md)
+- [Authentication and workspaces](docs/security/authentication-and-workspaces.md)
+- [Architecture decisions](docs/architecture/)
+- [Threat model](docs/security/threat-model.md)
