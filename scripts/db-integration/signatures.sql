@@ -382,7 +382,7 @@ select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select 1 / case when count(*) = 1
   and min(status) = 'completed'
-  and min(completed_at is not null::boolean) is not false
+  and bool_and(completed_at is not null)
   then 1 else 0 end
 from public.signature_requests
 where id = current_setting('pactora.test.lifecycle_request_id')::uuid;
