@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 
   let signerPayload: Record<string, string>;
   let signingToken: string | null = null;
-  let origin: string | null = publicOrigin();
+  const origin = publicOrigin();
   if (input.signer.kind === "external") {
     if (!origin) return signatureApiError(503, "public_origin_not_configured", "Configure NEXT_PUBLIC_APP_URL before creating external signing links.");
     signingToken = createSigningToken();
