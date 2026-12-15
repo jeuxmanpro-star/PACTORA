@@ -29,6 +29,7 @@ describe("personal document vault contracts",()=>{
     expect(personalDocumentTitleSchema.safeParse("x").success).toBe(false);
     expect(personalDocumentExpirySchema.safeParse("2027-06-30").success).toBe(true);
     expect(personalDocumentExpirySchema.safeParse("30/06/2027").success).toBe(false);
+    expect(personalDocumentExpirySchema.safeParse("2027-02-31").success).toBe(false);
     expect(personalDocumentExpirySchema.safeParse("").success).toBe(true);
   });
 });
