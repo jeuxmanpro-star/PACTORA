@@ -125,11 +125,26 @@ export async function createSignatureRequestAction(
     signers: signersInput,
     expiresInDays: formData.get("expiresInDays"),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Paramètres de signature invalides." };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Paramètres de signature invalides." };\n  const normalizedEmails = parsed.data.signers.map((signer) => signer.email.trim().toLowerCase());\n  if (new Set(normalizedEmails).size !== normalizedEmails.length) return { error: "Chaque signataire doit avoir une adresse e-mail différente." };
 
   const supabase = await createSupabaseServerClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const headerStore = await headers();
+  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
+  const forwardedHost = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const forwardedProto = headerStore.get("x-forwarded-proto");
+  let origin = configuredOrigin;
+  if (!origin && forwardedHost) {
+    const protocol = forwardedProto === "http" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(forwardedHost)
+      ? "http"
+      : "https";
+    origin = `${protocol}://${forwardedHost}`;
+  }
+  if (!origin) {
+    return { error: "Impossible de déterminer l'URL publique. Configurez NEXT_PUBLIC_APP_URL avant de créer la demande." };
+  }
 
   const invitationLinks = parsed.data.signers.map((signer, index) => {
     const token = randomBytes(32).toString("base64url");
