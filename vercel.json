@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/signature-expiry",
-      "schedule": "13 * * * *"
+      "schedule": "13 1 * * *"
     }
   ]
 }
