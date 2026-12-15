@@ -188,7 +188,7 @@ describe("canonical PACTORA social preview contract", () => {
     expect(imageCss).not.toContain("pactora-social-preview.webp");
     expect(PACTORA_PREVIEW_VARIANTS).toHaveLength(9);
     for (const asset of PACTORA_PREVIEW_VARIANTS) {
-      expect(existsSync(resolve(process.cwd(), "public", asset.replace(/^\\//, "")))).toBe(true);
+      expect(existsSync(resolve(process.cwd(), "public", asset.slice(1)))).toBe(true);
     }
   });
 
