@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:db": "bash scripts/test-database.sh",
     "test:supabase:local": "bash scripts/test-supabase-local.sh",
-    "supabase:preflight": "node scripts/check-supabase-env.mjs"
+    "supabase:preflight": "node scripts/check-supabase-env.mjs",
+    "postinstall": "node scripts/copy-pdf-worker.mjs"
   },
   "dependencies": {
     "next": "^15.5.7",
@@ -24,7 +25,8 @@
     "zod": "^4.1.12",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.89.0",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
