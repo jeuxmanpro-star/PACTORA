@@ -596,7 +596,7 @@ select public.create_signature_request(
     'invitation_token_hash',encode(public.digest('expire-this-signature-token-ci','sha256'),'hex')
   )),
   now() + interval '7 days'
-) as expiring_request_id \\gset
+) as expiring_request_id \gset
 select set_config('pactora.test.expiring_request_id', :'expiring_request_id', false);
 
 reset role;
