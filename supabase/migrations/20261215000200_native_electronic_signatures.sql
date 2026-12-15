@@ -56,7 +56,11 @@ create table public.signature_signers (
     references public.signature_requests(id, organization_id) on delete restrict,
   check (
     (signer_kind = 'internal' and signer_user_id is not null and access_token_hash is null)
-    or (signer_kind = 'external' and signer_user_id is null and access_token_hash is not null and access_token_hash ~ '^[a-f0-9]{64}
+    or (
+      signer_kind = 'external' and signer_user_id is null
+      and access_token_hash is not null and access_token_hash ~ '^[a-f0-9]{64}$'
+    )
+  ),
   check ((status = 'signed' and signed_at is not null) or (status <> 'signed' and signed_at is null)),
   check (viewed_at is null or viewed_at >= invited_at)
 );
