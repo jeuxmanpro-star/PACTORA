@@ -2469,6 +2469,7 @@ begin
   end;
   begin
     perform public.register_personal_document_version(
+      auth.uid(),
       current_setting('pactora.test.personal_document_id')::uuid,
       current_setting('pactora.test.personal_version_id')::uuid,
       auth.uid()::text || '/' || current_setting('pactora.test.personal_document_id') || '/' ||
