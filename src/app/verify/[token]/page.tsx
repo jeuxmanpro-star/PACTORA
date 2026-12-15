@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -70,7 +71,7 @@ export default async function PublicSignatureVerificationPage({
   return (
     <main className="workspace-shell">
       <header className="workspace-topbar">
-        <a className="auth-brand" href="/"><span className="wordmark-mark">P</span> PACTORA</a>
+        <Link className="auth-brand" href="/"><span className="wordmark-mark">P</span> PACTORA</Link>
         <span className="team-governance-note">Vérification publique</span>
       </header>
       <section className="workspace-intro">
