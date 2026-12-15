@@ -383,6 +383,7 @@ if (!expiryFile) {
     ["target_batch_limit > 500", "bounded batch size"],
     ["status = 'revoked'", "expired invitation revocation"],
     ["signature_request.expired", "append-only expiry event"],
+    ["add constraint signature_events_event_type_check", "expiry event is admitted by the append-only event type constraint"],
     ["grant execute on function public.expire_signature_requests(timestamptz, integer) to service_role", "service-role-only RPC grant"],
   ]) {
     if (!source.includes(contract)) errors.push(expiryFile + ": missing expiry security contract: " + label + ".");
