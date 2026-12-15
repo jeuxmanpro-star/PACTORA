@@ -86,6 +86,7 @@ where signature_request_id = :'created_signature_request_id'
   and invitation_token_hash = 'opaque-token-test-value';
 
 -- Direct authenticated writes to signing tables are forbidden.
+select set_config('pactora.test.signature_request', :'created_signature_request_id', false);
 do $test$
 begin
   begin
@@ -93,7 +94,7 @@ begin
       organization_id, signature_request_id, event_type, actor_user_id, metadata
     ) values (
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'created_signature_request_id', 'forged.event', auth.uid(), '{}'::jsonb
+      current_setting('pactora.test.signature_request')::uuid, 'forged.event', auth.uid(), '{}'::jsonb
     );
     raise exception 'Authenticated user unexpectedly forged a signature event';
   exception when insufficient_privilege then null;
