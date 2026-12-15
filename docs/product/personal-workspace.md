@@ -10,8 +10,9 @@ L'espace personnel est distinct des espaces d'organisation. Il permet à un util
 4. Le fichier est envoyé dans le bucket privé `pactora-personal-documents`, sous un chemin contenant l'identifiant du propriétaire, du document et de la version.
 5. Le serveur calcule SHA-256 et enregistre une version immuable.
 6. Le propriétaire consulte les métadonnées, le journal des événements et l'historique, puis télécharge via une URL signée de courte durée.
-7. Il peut archiver ou restaurer le dossier sans effacer ses versions ni son historique.
-8. Les dates d'expiration sont visibles dans le coffre et les documents expirés/à renouveler sont comptabilisés.
+7. Il peut téléverser une nouvelle version : le serveur sérialise les écritures par document, attribue le numéro suivant et conserve chaque fichier précédent avec son SHA-256.
+8. Il peut archiver ou restaurer le dossier sans effacer ses versions ni son historique ; l'archivage ne révoque pas le téléchargement des fichiers par leur propriétaire.
+9. Les dates d'expiration sont visibles dans le coffre et les documents expirés/à renouveler sont comptabilisés.
 
 ## Catégories
 Identité, études, emploi, finances, documents administratifs de santé, logement, juridique, attestations/certificats et autre.
@@ -25,7 +26,7 @@ Identité, études, emploi, finances, documents administratifs de santé, logeme
 - Les espaces personnels ne sont pas liés à une organisation et ne sont jamais visibles par un membre d'organisation par simple appartenance.
 
 ## Limites actuelles
-La création, la consultation, le téléchargement, l'archivage/restauration, le versionnement initial, le hash et l'historique sont inclus. Le téléversement d'une nouvelle version d'un dossier existant, les rappels automatiques d'expiration, le partage explicite à durée limitée, l'export complet et la politique de conservation/suppression sont des chantiers ultérieurs. Le contrôle du type de fichier n'est pas un antivirus ni une analyse approfondie de contenu.
+La création, la consultation, le téléchargement, l'archivage/restauration, le versionnement immuable, le hash et l'historique sont inclus. Les rappels automatiques d'expiration, le partage explicite à durée limitée, l'export complet et la politique de conservation/suppression sont des chantiers ultérieurs. Le contrôle du type de fichier n'est pas un antivirus ni une analyse approfondie de contenu.
 
 ## Critères de complétion de cette tranche
 - Un utilisateur peut créer et consulter son coffre personnel.
