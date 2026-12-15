@@ -2508,3 +2508,46 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Private reusable signature assets are tenant-scoped and immutable to clients.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select set_config('pactora.test.signature_asset_id', '30000000-0000-4000-8000-000000000001', false);
+insert into public.signature_assets (
+  id, organization_id, created_by, display_name, storage_path, mime_type,
+  byte_size, width, height, checksum_sha256, upload_status
+) values (
+  current_setting('pactora.test.signature_asset_id')::uuid,
+  current_setting('pactora.test.org_a')::uuid,
+  auth.uid(),
+  'Signature test',
+  current_setting('pactora.test.org_a') || '/' ||
+    current_setting('pactora.test.signature_asset_id') || '/signature.png',
+  'image/png', 128, 600, 180, repeat('d', 64), 'pending'
+);
+select 1 / case when exists (
+  select 1 from public.signature_assets
+  where id = current_setting('pactora.test.signature_asset_id')::uuid
+    and upload_status = 'pending'
+) then 1 else 0 end;
+do $test$
+begin
+  begin
+    update public.signature_assets
+    set display_name = 'Tampered'
+    where id = current_setting('pactora.test.signature_asset_id')::uuid;
+    raise exception 'A client unexpectedly modified a signature asset';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+select 1 / case when exists (
+  select 1 from storage.buckets
+  where id = 'pactora-signature-assets'
+    and public = false
+    and file_size_limit = 5242880
+) then 1 else 0 end;
