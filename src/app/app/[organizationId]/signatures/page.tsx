@@ -7,6 +7,7 @@ import { SignaturePad } from "@/components/signatures/signature-pad";
 import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
 import { SignatureAssetUploadForm } from "./asset-upload-form";
 import { archiveSignatureAssetAction } from "./asset-actions";
+import { resendSignatureInvitationEmailAction, retrySignatureInvitationEmailAction } from "./email-actions";
 
 export default async function SignatureWorkspacePage({
   params,
@@ -33,7 +34,7 @@ export default async function SignatureWorkspacePage({
   const canManage = ["owner", "admin", "manager"].includes(membership.role);
   const [{ data: versions }, { data: requests, error: requestsError }, { data: assets, error: assetsError }] = await Promise.all([
     supabase.from("document_versions").select("id,document_id,version_number").eq("organization_id", organizationId).order("version_number", { ascending: false }),
-    supabase.from("signature_requests").select("id,document_id,status,created_at,expires_at,signature_signers(display_name,email,status,signing_order)").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(30),
+    supabase.from("signature_requests").select("id,document_id,status,created_at,expires_at,signature_signers(id,display_name,email,status,signing_order,signature_email_deliveries(id,status,attempts,max_attempts,sent_at,last_error_code,created_at))").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(30),
     supabase.from("signature_assets").select("id,asset_type,label,storage_path,byte_size,image_width,image_height,created_at").eq("organization_id", organizationId).eq("status", "ready").order("created_at", { ascending: false }),
   ]);
 
@@ -115,9 +116,46 @@ export default async function SignatureWorkspacePage({
                     <span className="file-icon">SIGN</span>
                     <div>
                       <h3>{orderedSigners.length} signataire(s) · {request.status.replaceAll("_", " ")}</h3>
-                      {orderedSigners.map((signer) => (
-                        <p key={signer.email}>{signer.signing_order}. {signer.display_name} · {signer.email} · {signer.status}</p>
-                      ))}
+                      {orderedSigners.map((signer) => {
+                        const deliveries = [...(signer.signature_email_deliveries ?? [])]
+                          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+                        const delivery = deliveries[0];
+                        const deliveryLabel = !delivery ? "Non envoyé par e-mail"
+                          : delivery.status === "sent" ? "Accepté par le fournisseur"
+                          : delivery.status === "delivered" ? "Livré au serveur destinataire"
+                          : delivery.status === "delivery_delayed" ? "Livraison retardée"
+                          : delivery.status === "bounced" ? "E-mail rejeté (bounce)"
+                          : delivery.status === "complained" ? "Signalé comme indésirable"
+                          : delivery.status === "queued" ? "En attente d'envoi"
+                          : delivery.status === "sending" ? "En cours d'envoi"
+                          : delivery.status === "retry_wait" ? "Nouvelle tentative programmée"
+                          : delivery.status === "failed" ? "Échec définitif"
+                          : delivery.status === "cancelled" ? "Invitation annulée"
+                          : "État inconnu";
+                        return (
+                          <div key={signer.id}>
+                            <p>{signer.signing_order}. {signer.display_name} · {signer.email} · {signer.status}</p>
+                            <p className="team-governance-note">E-mail : {deliveryLabel}
+                              {delivery?.sent_at ? " · " + new Date(delivery.sent_at).toLocaleString("fr-FR") : ""}
+                              {delivery?.last_error_code ? " · Code : " + delivery.last_error_code : ""}
+                            </p>
+                            {canManage && delivery?.status === "failed" ? (
+                              <form action={retrySignatureInvitationEmailAction}>
+                                <input type="hidden" name="organizationId" value={organizationId} />
+                                <input type="hidden" name="deliveryId" value={delivery.id} />
+                                <button className="quiet-button" type="submit">Relancer l'e-mail</button>
+                              </form>
+                            ) : null}
+                            {canManage && ["sent", "delivered", "delivery_delayed"].includes(delivery?.status ?? "") ? (
+                              <form action={resendSignatureInvitationEmailAction}>
+                                <input type="hidden" name="organizationId" value={organizationId} />
+                                <input type="hidden" name="deliveryId" value={delivery.id} />
+                                <button className="quiet-button" type="submit">Renvoyer l'invitation</button>
+                              </form>
+                            ) : null}
+                          </div>
+                        );
+                      })}
                       <p>Expiration : {new Date(request.expires_at).toLocaleDateString("fr-FR")} · Créée le {new Date(request.created_at).toLocaleString("fr-FR")}</p>
                     </div>
                     {request.status === "pending" ? (
@@ -130,7 +168,7 @@ export default async function SignatureWorkspacePage({
             </div>
           ) : <div className="workspace-empty"><h3>Aucune demande pour le moment.</h3><p>Les demandes créées apparaîtront ici avec leur statut.</p></div>}
         </section>
-        <p className="team-governance-note">Les invitations sont actuellement transmises manuellement, avec un lien individuel par signataire. L'envoi automatique par e-mail et le suivi de livraison seront traités dans un chantier dédié.</p>
+        <p className="team-governance-note">Le statut « accepté par le fournisseur » ne signifie pas que le destinataire a lu le message. Les statuts livré, retardé, rejeté et signalé comme indésirable sont actualisés à partir des webhooks signés de Resend.</p>
       </main>
     </WorkspaceShell>
   );
