@@ -328,24 +328,107 @@ select public.create_signature_request(
 ) as lifecycle_request_id \gset
 select set_config('pactora.test.lifecycle_request_id', :'lifecycle_request_id', false);
 
+-- Prepare required signature fields before the sequential invitation lifecycle begins.
+select gen_random_uuid() as lifecycle_signature_asset_id \gset
+select (select id from public.organizations where slug = 'pactora-test-org') as lifecycle_signature_org_id \gset
+insert into public.signature_assets (
+  id, organization_id, created_by, asset_type, label, storage_path,
+  mime_type, byte_size, checksum_sha256, image_width, image_height, status
+) values (
+  :'lifecycle_signature_asset_id',
+  :'lifecycle_signature_org_id',
+  auth.uid(),
+  'signature',
+  'Signature séquentielle',
+  :'lifecycle_signature_org_id' || '/' || :'lifecycle_signature_asset_id' || '/' || :'lifecycle_signature_asset_id' || '.png',
+  'image/png', 256, encode(public.digest('lifecycle-signature-asset', 'sha256'), 'hex'),
+  1200, 420, 'upload_pending'
+);
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-signature-assets',
+  :'lifecycle_signature_org_id' || '/' || :'lifecycle_signature_asset_id' || '/' || :'lifecycle_signature_asset_id' || '.png'
+);
+update public.signature_assets set status = 'ready'
+where id = :'lifecycle_signature_asset_id';
+select id as lifecycle_first_signer_id from public.signature_signers
+where signature_request_id = :'lifecycle_request_id' and email = 'first.signer@example.test' \gset
+select id as lifecycle_second_signer_id from public.signature_signers
+where signature_request_id = :'lifecycle_request_id' and email = 'second.signer@example.test' \gset
+select public.replace_signature_placements(
+  :'lifecycle_request_id',
+  jsonb_build_array(
+    jsonb_build_object(
+      'signer_id', :'lifecycle_first_signer_id',
+      'asset_id', :'lifecycle_signature_asset_id',
+      'kind', 'signature', 'page_number', 1,
+      'x', 0.12, 'y', 0.70, 'width', 0.30, 'height', 0.10,
+      'rotation_degrees', 0, 'required', true
+    ),
+    jsonb_build_object(
+      'signer_id', :'lifecycle_second_signer_id',
+      'asset_id', :'lifecycle_signature_asset_id',
+      'kind', 'signature', 'page_number', 1,
+      'x', 0.55, 'y', 0.70, 'width', 0.30, 'height', 0.10,
+      'rotation_degrees', 0, 'required', true
+    )
+  )
+);
+
+-- Archiving an asset after placement is non-destructive for the request that references it.
+update public.signature_assets
+set status = 'archived', archived_at = now()
+where id = :'lifecycle_signature_asset_id';
+
 reset role;
 set role anon;
 
 -- Public invitation resolution returns signer/document metadata but never a Storage path.
 select 1 / case when
   invitation->>'document_title' = 'Contrat à signer — intégration'
+  and invitation->>'placements_ready' = 'true'
+  and invitation->>'can_sign_now' = 'false'
+  and (invitation->>'waiting_for_signers_count')::integer = 1
   and not (invitation ? 'document_storage_path')
   and not (invitation ? 'document_mime_type')
+  and not (invitation ? 'signer_email')
   then 1 else 0 end
 from (
   select public.open_signature_invitation('second-external-token-for-ci-2026') as invitation
 ) resolved;
--- The anonymous role can invoke the narrowly scoped RPC but cannot read the audit table.
+-- A later signer is not marked as having viewed the actionable document before prior signers complete.
 reset role;
-select 1 / case when count(*) = 1 then 1 else 0 end
+select 1 / case when count(*) = 0 then 1 else 0 end
 from public.signature_events
 where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
   and event_type = 'signature_invitation.viewed';
+set role anon;
+
+-- A later signer cannot mark the invitation as viewed before earlier signers complete.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'second-external-token-for-ci-2026','view',null,false
+    );
+    raise exception 'A later signer was marked viewed before earlier signers completed';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role service_role;
+do $test$
+begin
+  begin
+    perform public.mark_signature_invitation_document_viewed('second-external-token-for-ci-2026');
+    raise exception 'A later signer received document access before earlier signers completed';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+reset role;
 set role anon;
 
 -- A later signer cannot sign before earlier signers.
@@ -374,12 +457,54 @@ begin
 end;
 $test$;
 
-select public.respond_to_signature_invitation(
-  'external-signing-token-for-ci-2026','view',null,false
-);
+-- A signer cannot bypass the document-view step by calling the signing RPC directly.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'external-signing-token-for-ci-2026','sign','Premier signataire',true
+    );
+    raise exception 'A signer signed without first opening the document';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+-- A public RPC cannot mark the invitation viewed without the verified private-document route.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'external-signing-token-for-ci-2026','view',null,false
+    );
+    raise exception 'A direct public view RPC bypassed private PDF verification';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role service_role;
+select public.get_signature_invitation_document('external-signing-token-for-ci-2026');
+select public.mark_signature_invitation_document_viewed('external-signing-token-for-ci-2026');
+reset role;
+set role anon;
 select public.respond_to_signature_invitation(
   'external-signing-token-for-ci-2026','sign','Premier signataire',true
 );
+select 1 / case when
+  invitation->>'placements_ready' = 'true'
+  and invitation->>'can_sign_now' = 'true'
+  then 1 else 0 end
+from (
+  select public.open_signature_invitation('second-external-token-for-ci-2026') as invitation
+) second_signer_turn;
+reset role;
+set role service_role;
+select public.get_signature_invitation_document('second-external-token-for-ci-2026');
+select public.mark_signature_invitation_document_viewed('second-external-token-for-ci-2026');
+reset role;
+set role anon;
 select public.respond_to_signature_invitation(
   'second-external-token-for-ci-2026','sign','Deuxième signataire',true
 );
@@ -733,6 +858,62 @@ where signature_request_id = :'final_pdf_request_id'
   and email = 'final.signer@example.test' \gset
 select set_config('pactora.test.final_pdf_signer_id', :'final_pdf_signer_id', false);
 
+-- No invitation may reveal or accept the source document before every signer has a required field.
+reset role;
+set role anon;
+select 1 / case when
+  invitation->>'placements_ready' = 'false'
+  and invitation->>'can_sign_now' = 'false'
+  and invitation->>'document_sha256' is null
+  then 1 else 0 end
+from (
+  select public.open_signature_invitation('pactora-final-pdf-token-2026-0123456789') as invitation
+) not_ready;
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'pactora-final-pdf-token-2026-0123456789','sign','Signataire final',true
+    );
+    raise exception 'A signer signed before required fields were configured';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role service_role;
+do $test$
+begin
+  begin
+    perform public.get_signature_invitation_document('pactora-final-pdf-token-2026-0123456789');
+    raise exception 'The source PDF was exposed before required fields were configured';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+do $test$
+begin
+  begin
+    perform public.mark_signature_invitation_document_viewed('pactora-final-pdf-token-2026-0123456789');
+    raise exception 'An invitation was marked viewed before required fields were configured';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.signature_events
+where signature_request_id = :'final_pdf_request_id'
+  and event_type = 'signature_invitation.viewed';
+
+
+
 select public.replace_signature_placements(
   :'final_pdf_request_id',
   jsonb_build_array(jsonb_build_object(
@@ -744,6 +925,27 @@ select public.replace_signature_placements(
     'rotation_degrees', 0, 'required', true
   ))
 );
+
+reset role;
+set role anon;
+select 1 / case when
+  invitation->>'placements_ready' = 'true'
+  and invitation->>'can_sign_now' = 'true'
+  then 1 else 0 end
+from (
+  select public.open_signature_invitation('pactora-final-pdf-token-2026-0123456789') as invitation
+) ready;
+reset role;
+set role service_role;
+select 1 / case when
+  public.get_signature_invitation_document('pactora-final-pdf-token-2026-0123456789')->>'document_storage_path' is not null
+  then 1 else 0 end;
+select public.mark_signature_invitation_document_viewed('pactora-final-pdf-token-2026-0123456789');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
 
 select public.respond_to_signature_invitation(
   'pactora-final-pdf-token-2026-0123456789',

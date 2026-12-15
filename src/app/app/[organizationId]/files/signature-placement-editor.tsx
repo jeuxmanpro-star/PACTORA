@@ -298,6 +298,8 @@ export function SignaturePlacementEditor({
                     top: `${placement.y * 100}%`,
                     width: `${placement.width * 100}%`,
                     height: `${placement.height * 100}%`,
+                    transform: `rotate(${placement.rotationDegrees}deg)`,
+                    transformOrigin: "center center",
                   }}
                   onPointerDown={(event) => startDrag(event, placement, "move")}
                 >

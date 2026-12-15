@@ -1,0 +1,205 @@
+-- Enforce ordered access to external signature invitations.
+-- A later signer must not preview or mark an invitation as viewed until all earlier signers have signed.
+
+create or replace function public.open_signature_invitation(raw_invitation_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  token_digest text;
+  signer_row public.signature_signers%rowtype;
+  request_row public.signature_requests%rowtype;
+  document_row public.documents%rowtype;
+  version_row public.document_versions%rowtype;
+  waiting_count integer := 0;
+  can_sign_now boolean := false;
+begin
+  if raw_invitation_token is null
+     or char_length(raw_invitation_token) < 32
+     or char_length(raw_invitation_token) > 256
+     or raw_invitation_token !~ '^[A-Za-z0-9_-]+$' then
+    raise exception 'Invalid invitation token' using errcode = '22023';
+  end if;
+
+  token_digest := encode(public.digest(raw_invitation_token, 'sha256'), 'hex');
+  select s.* into signer_row
+  from public.signature_signers s
+  where s.invitation_token_hash = token_digest
+    and s.signer_type = 'external'
+  for update;
+
+  if not found then
+    raise exception 'Invitation is invalid or unavailable' using errcode = 'P0002';
+  end if;
+
+  select r.* into request_row
+  from public.signature_requests r
+  where r.id = signer_row.signature_request_id
+    and r.organization_id = signer_row.organization_id
+  for share;
+
+  if not found
+     or request_row.status not in ('pending','partially_signed')
+     or request_row.expires_at <= now()
+     or signer_row.invitation_expires_at <= now()
+     or signer_row.status not in ('pending','viewed') then
+    raise exception 'Invitation has expired or is no longer actionable' using errcode = '55000';
+  end if;
+
+  select d.* into document_row
+  from public.documents d
+  where d.id = request_row.document_id
+    and d.organization_id = request_row.organization_id
+    and d.status = 'active'
+    and d.archived_at is null;
+  if not found then
+    raise exception 'The signed document is no longer available' using errcode = 'P0002';
+  end if;
+
+  select count(*) into waiting_count
+  from public.signature_signers earlier
+  where earlier.signature_request_id = signer_row.signature_request_id
+    and earlier.organization_id = signer_row.organization_id
+    and earlier.signing_order < signer_row.signing_order
+    and earlier.status <> 'signed';
+
+  can_sign_now := waiting_count = 0;
+
+  if can_sign_now then
+    select v.* into version_row
+    from public.document_versions v
+    where v.id = request_row.document_version_id
+      and v.document_id = request_row.document_id
+      and v.organization_id = request_row.organization_id
+      and v.checksum_sha256 = request_row.document_sha256;
+    if not found then
+      raise exception 'The immutable document version could not be verified' using errcode = '23514';
+    end if;
+
+    if signer_row.status = 'pending' then
+      update public.signature_signers set status = 'viewed' where id = signer_row.id;
+      insert into public.signature_events(
+        organization_id, signature_request_id, signer_id, event_type, metadata
+      ) values (
+        signer_row.organization_id, signer_row.signature_request_id, signer_row.id,
+        'signature_invitation.viewed', jsonb_build_object('channel','public_invitation_document')
+      );
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'document_title', document_row.title,
+    'document_sha256', case when can_sign_now then request_row.document_sha256 else null end,
+    'signer_display_name', signer_row.display_name,
+    'signer_email', signer_row.email,
+    'signer_status', case when can_sign_now and signer_row.status = 'pending' then 'viewed' else signer_row.status end,
+    'request_expires_at', request_row.expires_at,
+    'can_sign_now', can_sign_now,
+    'waiting_for_signers_count', waiting_count
+  );
+end;
+$$;
+
+revoke all on function public.open_signature_invitation(text) from public;
+grant execute on function public.open_signature_invitation(text) to anon, authenticated;
+
+
+create or replace function public.get_signature_invitation_document(raw_invitation_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  token_digest text;
+  signer_row public.signature_signers%rowtype;
+  request_row public.signature_requests%rowtype;
+  version_row public.document_versions%rowtype;
+  document_row public.documents%rowtype;
+begin
+  if raw_invitation_token is null
+     or char_length(raw_invitation_token) < 32
+     or char_length(raw_invitation_token) > 256
+     or raw_invitation_token !~ '^[A-Za-z0-9_-]+$' then
+    raise exception 'Invalid invitation token' using errcode = '22023';
+  end if;
+
+  token_digest := encode(public.digest(raw_invitation_token, 'sha256'), 'hex');
+  select s.* into signer_row
+  from public.signature_signers s
+  where s.invitation_token_hash = token_digest
+    and s.signer_type = 'external'
+  for share;
+
+  if not found then
+    raise exception 'Invitation is invalid or unavailable' using errcode = 'P0002';
+  end if;
+
+  select r.* into request_row
+  from public.signature_requests r
+  where r.id = signer_row.signature_request_id
+    and r.organization_id = signer_row.organization_id;
+
+  if not found
+     or request_row.status not in ('pending','partially_signed')
+     or request_row.expires_at <= now()
+     or signer_row.invitation_expires_at <= now()
+     or signer_row.status not in ('pending','viewed') then
+    raise exception 'Invitation has expired or is no longer actionable' using errcode = '55000';
+  end if;
+
+  if exists (
+    select 1
+    from public.signature_signers earlier
+    where earlier.signature_request_id = signer_row.signature_request_id
+      and earlier.organization_id = signer_row.organization_id
+      and earlier.signing_order < signer_row.signing_order
+      and earlier.status <> 'signed'
+  ) then
+    raise exception 'Earlier signers must complete before this document can be accessed'
+      using errcode = '55000';
+  end if;
+
+  select d.* into document_row
+  from public.documents d
+  where d.id = request_row.document_id
+    and d.organization_id = request_row.organization_id
+    and d.status = 'active'
+    and d.archived_at is null;
+  if not found then
+    raise exception 'The signed document is no longer available' using errcode = 'P0002';
+  end if;
+
+  select v.* into version_row
+  from public.document_versions v
+  where v.id = request_row.document_version_id
+    and v.document_id = request_row.document_id
+    and v.organization_id = request_row.organization_id
+    and v.checksum_sha256 = request_row.document_sha256;
+
+  if not found then
+    raise exception 'The immutable document version could not be verified' using errcode = '23514';
+  end if;
+
+  return jsonb_build_object(
+    'document_storage_path', version_row.storage_path,
+    'document_mime_type', version_row.mime_type,
+    'document_filename', version_row.original_filename,
+    'document_sha256', version_row.checksum_sha256
+  );
+end;
+$$;
+
+revoke all on function public.get_signature_invitation_document(text) from public, anon, authenticated;
+grant execute on function public.get_signature_invitation_document(text) to service_role;
+
+
+-- The workflow order and recipient identity must be unique within one request,
+-- even when a future server action or an authenticated manager calls the RPC directly.
+create unique index if not exists signature_signers_request_order_uidx
+  on public.signature_signers(signature_request_id, signing_order);
+
+create unique index if not exists signature_signers_request_email_uidx
+  on public.signature_signers(signature_request_id, lower(email));
