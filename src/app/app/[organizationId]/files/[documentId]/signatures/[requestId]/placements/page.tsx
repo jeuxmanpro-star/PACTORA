@@ -115,7 +115,7 @@ export default async function SignaturePlacementPage({
       ) : (
         <div className="workspace-empty">
           <h2>Les placements sont verrouillés.</h2>
-          <p>Un signataire a déjà ouvert son invitation ou la demande n'est plus en attente. Les champs ne peuvent plus être modifiés pendant la procédure de signature.</p>
+          <p>Un signataire a déjà ouvert son invitation ou la demande n&apos;est plus en attente. Les champs ne peuvent plus être modifiés pendant la procédure de signature.</p>
         </div>
       )}
     </main>
