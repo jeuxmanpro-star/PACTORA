@@ -23,6 +23,7 @@ export const metadata: Metadata = {
     "Documents, commercial operations and agreements in one secure workspace.",
   openGraph: {
     type: "website",
+    url: "/",
     locale: "fr_FR",
     siteName: "PACTORA",
     title: "PACTORA — One platform. Every operation.",
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "PACTORA — One platform. Every operation.",
     description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
-    images: [PACTORA_SOCIAL_IMAGE],
+    images: [{ url: PACTORA_SOCIAL_IMAGE, alt: "PACTORA — One platform. Every operation." }],
   },
 };
 

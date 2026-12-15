@@ -173,6 +173,12 @@ describe("canonical PACTORA social preview contract", () => {
     expect(existsSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"))).toBe(false);
   });
 
+
+  it("publishes an absolute canonical page URL and descriptive Twitter image alt", () => {
+    expect(layout).toContain('url: "/"');
+    expect(layout).toContain('images: [{ url: PACTORA_SOCIAL_IMAGE, alt: "PACTORA — One platform. Every operation." }]');
+  });
+
   it("uses the same static banner for in-app loading and error fallbacks", () => {
     expect(imageCss).toContain('background-image: url("/brand/pactora-social-preview.webp")');
     expect(imageCss).toContain('background: url("/brand/pactora-social-preview.webp") center / cover no-repeat');
