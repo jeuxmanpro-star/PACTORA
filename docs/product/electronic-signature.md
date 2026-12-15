@@ -55,3 +55,33 @@ Audit events are append-only. A completed signature cannot be edited or deleted 
 ## Explicit exclusions
 
 The first release does not provide qualified electronic signatures, certificate-based identity verification, biometric identity proof, legal advice, SMS OTP, email delivery guarantees or a third-party trust-provider integration. It must never claim that email-only verification establishes a signer's legal identity.
+
+
+## Burkina Faso: legal boundary and trust-provider interoperability
+
+The product must distinguish admissibility of an electronic record from the stronger statutory presumption attached to a qualified signature.
+
+The Burkina Faso Law No. 045-2009/AN provides that:
+- Article 8 recognizes electronic signatures generally, but the presumption of reliability applies when the process uses a secure electronic signature, a secure signature-creation device and a qualified certificate.
+- Article 10 says a signature cannot be rejected solely because it is electronic, lacks a qualified certificate or was not created by a secure device. The statutory assimilation to a handwritten signature is reserved for a secure electronic signature linked to a qualified certificate.
+- Article 34 admits an electronic writing as evidence on the same basis as paper, subject to due identification of the person from whom it originates and conditions that guarantee integrity.
+- Articles 13 and 125–130 establish accreditation requirements for providers issuing qualified certificates.
+- Article 15 excludes certain categories from the general electronic-form chapter, including authentic instruments, certain real-property acts, family and succession matters, and judicial proceedings.
+
+Official references:
+- Law No. 045-2009/AN, published in the Journal Officiel No. 01 of 7 January 2010: https://www.mdenp.gov.bf/fileadmin/user_upload/storages/documents/Loi_N___045-2009_portant_reglementation_des_services_de_transactions_electroniques_au_BF.pdf
+- ARCEP electronic-certification and trust-service documents: https://www.arcep.bf/download-category/certification-electronique-2/
+- OHADA Revised Uniform Act on General Commercial Law, Articles 82–85: https://www.wipo.int/wipolex/fr/text/490622
+
+### FasoSign strategy
+
+The Government announced the official launch of FasoSign on 15 September 2026 as the national electronic-signature platform for administrative acts. Its stated guarantees include authenticity, integrity and traceability. Public launch material does not itself establish a third-party developer API or commercial integration right.
+
+PACTORA therefore must not claim that it is integrated with FasoSign, must not imitate a qualified certificate, and must not market its native workflow as a qualified signature. The architecture should keep a provider adapter boundary so that a duly accredited trust-service provider can be connected when official API documentation, authorization, service terms and technical conformance requirements are available.
+
+The product roadmap separates:
+1. PACTORA evidence-backed electronic signatures for suitable private workflows, with clear identity-assurance limits and a downloadable evidence dossier.
+2. Qualified signatures through an accredited provider, only after formal provider and jurisdiction validation.
+3. Public verification of document integrity and signature status without exposing private document contents or unnecessary signer personal data.
+
+Government launch reference: https://gouvernement.gov.bf/actualites/dematerialisation-des-procedures-administratives-un-nouveau-cap-franchi-avec-fasosign/

@@ -11,6 +11,8 @@ import {
   hasExpectedDocumentSignature,
 } from "@/lib/document";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { publicEnv } from "@/lib/env";
+import { createSigningToken, hashSigningToken, sha256Hex } from "@/lib/signature";
 
 export interface UploadDocumentState { error?: string; success?: string; documentId?: string; }
 
@@ -74,6 +76,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
     original_filename: metadata.data.originalFilename,
     mime_type: metadata.data.mimeType,
     byte_size: metadata.data.byteSize,
+    checksum_sha256: sha256Hex(signatureBytes),
     created_by: auth.user.id,
   });
 
@@ -84,4 +87,105 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
 
   revalidatePath(`/app/${organizationId.data}/files`);
   return { success: "Document téléversé dans le coffre privé.", documentId: document.id };
+}
+
+
+export interface CreateSignatureRequestState {
+  error?: string;
+  success?: string;
+  signingUrl?: string;
+}
+
+const createSignatureRequestInputSchema = z.object({
+  organizationId: z.string().uuid(),
+  documentId: z.string().uuid(),
+  documentVersionId: z.string().uuid(),
+  title: z.string().trim().min(2).max(180),
+  signerName: z.string().trim().min(2).max(160),
+  signerEmail: z.string().trim().email().max(254),
+  expiryDays: z.coerce.number().int().min(1).max(30),
+});
+
+export async function createExternalSignatureRequestAction(
+  _previous: CreateSignatureRequestState,
+  formData: FormData,
+): Promise<CreateSignatureRequestState> {
+  const input = createSignatureRequestInputSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    documentId: formData.get("documentId"),
+    documentVersionId: formData.get("documentVersionId"),
+    title: formData.get("title"),
+    signerName: formData.get("signerName"),
+    signerEmail: formData.get("signerEmail"),
+    expiryDays: formData.get("expiryDays") ?? "7",
+  });
+  if (!input.success) return { error: "Vérifiez le titre, le signataire, son adresse e-mail et la durée du lien." };
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) return { error: "Votre session a expiré. Reconnectez-vous." };
+
+    const { data: membership } = await supabase.from("organization_memberships")
+      .select("role,status")
+      .eq("organization_id", input.data.organizationId)
+      .eq("user_id", auth.user.id)
+      .maybeSingle();
+    if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
+      return { error: "Seuls les responsables de l'organisation peuvent demander une signature." };
+    }
+
+    const [{ data: document }, { data: version }] = await Promise.all([
+      supabase.from("documents").select("id,status,archived_at")
+        .eq("id", input.data.documentId)
+        .eq("organization_id", input.data.organizationId)
+        .maybeSingle(),
+      supabase.from("document_versions").select("id,storage_path,checksum_sha256")
+        .eq("id", input.data.documentVersionId)
+        .eq("document_id", input.data.documentId)
+        .eq("organization_id", input.data.organizationId)
+        .maybeSingle(),
+    ]);
+    if (!document || document.status !== "active" || document.archived_at || !version) {
+      return { error: "Le document ou la version sélectionnée n'est plus disponible pour signature." };
+    }
+
+    const { data: sourceFile, error: downloadError } = await supabase.storage
+      .from("pactora-private-documents")
+      .download(version.storage_path);
+    if (downloadError || !sourceFile) return { error: "Impossible de lire la version source dans le coffre privé." };
+
+    const documentDigest = sha256Hex(new Uint8Array(await sourceFile.arrayBuffer()));
+    if (version.checksum_sha256 && version.checksum_sha256 !== documentDigest) {
+      return { error: "L'empreinte du fichier ne correspond plus à la version enregistrée. Signature bloquée." };
+    }
+
+    const token = createSigningToken();
+    const tokenHash = hashSigningToken(token);
+    const expiresAt = new Date(Date.now() + input.data.expiryDays * 24 * 60 * 60 * 1000).toISOString();
+    const { data: requestId, error: requestError } = await supabase.rpc("create_signature_request", {
+      target_organization_id: input.data.organizationId,
+      target_document_id: input.data.documentId,
+      target_document_version_id: input.data.documentVersionId,
+      target_document_sha256: documentDigest,
+      target_title: input.data.title,
+      target_expires_at: expiresAt,
+      target_signers: [{
+        kind: "external",
+        name: input.data.signerName,
+        email: input.data.signerEmail.toLowerCase(),
+        token_hash: tokenHash,
+      }],
+    });
+    if (requestError || !requestId) return { error: "La demande n'a pas pu être créée. Vérifiez les droits et réessayez." };
+
+    revalidatePath("/app/" + input.data.organizationId + "/files/" + input.data.documentId);
+    const origin = publicEnv.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+    return {
+      success: "Demande créée. Copiez le lien maintenant : le jeton secret ne sera pas affiché une seconde fois.",
+      signingUrl: origin + "/sign/" + token,
+    };
+  } catch {
+    return { error: "Une erreur sécurisée a empêché la création de la demande. Réessayez." };
+  }
 }
