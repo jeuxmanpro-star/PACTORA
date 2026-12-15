@@ -125,7 +125,9 @@ export async function createSignatureRequestAction(
     signers: signersInput,
     expiresInDays: formData.get("expiresInDays"),
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Paramètres de signature invalides." };\n  const normalizedEmails = parsed.data.signers.map((signer) => signer.email.trim().toLowerCase());\n  if (new Set(normalizedEmails).size !== normalizedEmails.length) return { error: "Chaque signataire doit avoir une adresse e-mail différente." };
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Paramètres de signature invalides." };
+  const normalizedEmails = parsed.data.signers.map((signer) => signer.email.trim().toLowerCase());
+  if (new Set(normalizedEmails).size !== normalizedEmails.length) return { error: "Chaque signataire doit avoir une adresse e-mail différente." };
 
   const supabase = await createSupabaseServerClient();
   const { data: auth, error: authError } = await supabase.auth.getUser();
@@ -174,21 +176,6 @@ export async function createSignatureRequestAction(
 
   if (error || !requestId) {
     return { error: "La demande n'a pas pu être créée. Vérifiez votre rôle, la version du document et les adresses des signataires." };
-  }
-
-  const headerStore = await headers();
-  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
-  const forwardedHost = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const forwardedProto = headerStore.get("x-forwarded-proto");
-  let origin = configuredOrigin;
-  if (!origin && forwardedHost) {
-    const protocol = forwardedProto === "http" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(forwardedHost)
-      ? "http"
-      : "https";
-    origin = `${protocol}://${forwardedHost}`;
-  }
-  if (!origin) {
-    return { error: "Demande créée, mais l'URL publique est indisponible. Configurez NEXT_PUBLIC_APP_URL avant de distribuer les invitations." };
   }
 
   return {
