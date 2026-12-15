@@ -110,7 +110,7 @@ begin
   ) values (
     previous.organization_id,previous.signature_request_id,previous.signer_id,
     previous.recipient_email,previous.encrypted_payload,
-    previous.email_kind,previous.reminder_sequence
+    'invitation',0
   ) returning id into next_id;
   insert into public.signature_events(
     organization_id,signature_request_id,signer_id,event_type,metadata
