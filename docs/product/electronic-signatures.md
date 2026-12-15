@@ -33,12 +33,12 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name or draw
 
 ## Remaining product slices
 
-- Complete automated security validation for invitation expiry, replay, cross-tenant isolation and document-byte mismatch.
+- Complete end-to-end security validation for cross-tenant isolation and document-byte mismatch.
 - Configure the server-only Supabase environment and run the real private-document invitation flow end to end.
 - Add email delivery and delivery/bounce handling.
 - Extend the private asset library with controlled reuse in PDF field placement, retention and reconciliation for failed uploads.
 - Add robust PDF field placement and final signed-PDF generation.
-- Connect the versioned evidence dossier builder to persisted append-only events and provide a downloadable JSON evidence export.
+- Add tamper-evident signing and stronger independent verification for exported evidence.
 - Add public verification and an appropriate stronger identity-assurance path where required.
 
 
@@ -52,3 +52,12 @@ The current evidence-dossier builder produces a deterministic, versioned JSON re
 The private document upload action now invokes the PDF-ingestion guard before storage. It accepts only a safe `.pdf` filename, the declared `application/pdf` media type, a supported `%PDF-` header (1.0–1.7 or 2.0), a final `%%EOF` marker, and PDF files up to 25 MiB. It stores a SHA-256 checksum in the immutable document-version metadata; non-PDF uploads also receive a SHA-256 checksum so the same version-integrity contract applies.
 
 This is deliberately a preflight envelope check, not a complete PDF parser or malware scanner. A structurally plausible header and EOF marker do not prove that the cross-reference table, page tree, embedded resources or active content are safe. A real PDF parser and isolated rendering pipeline remain mandatory before display, signing or finalization.
+
+
+## Request cancellation and automatic expiry
+
+Organization owners, administrators and managers can cancel a request while it is pending or partially signed. Cancellation is performed by a transactionally locked database function, revokes every signer who is still pending or has only viewed the invitation, appends a cancellation event and writes an audit entry. Completed, declined, expired or already cancelled requests cannot be cancelled.
+
+A server-only scheduled processor expires outstanding requests whose request deadline has passed. It processes a bounded batch with row-level `SKIP LOCKED` coordination, revokes outstanding signers, appends an expiry event and writes an audit entry. The hourly Vercel route requires the cron bearer secret and a server-only Supabase service-role key. Public invitation resolution and response RPCs reject revoked signers, so cancellation and expiry invalidate old links without deleting their hashes or historical evidence.
+
+The scheduled processor updates lifecycle state; the public invitation endpoints independently enforce expiry timestamps as a second boundary. This remains a simple typed-name electronic-signature workflow and is not a qualified-signature or identity-certification service.
