@@ -56,10 +56,10 @@ export default async function SignatureWorkspacePage({
             <div className="workspace-section-heading"><div><p className="eyebrow">NOUVELLE DEMANDE</p><h2>Faire signer un document</h2></div></div>
             {documentsError ? <p className="auth-error">Impossible de charger les documents disponibles.</p> : documents?.length ? (
               <CreateSignatureRequestForm organizationId={organizationId} documents={documents} versions={versions ?? []} />
-            ) : <div className="workspace-empty"><h3>Aucun document disponible.</h3><p>Ajoutez d'abord un document actif au coffre privé.</p></div>}
+            ) : <div className="workspace-empty"><h3>Aucun document disponible.</h3><p>Ajoutez d&apos;abord un document actif au coffre privé.</p></div>}
           </section>
         ) : (
-          <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d'en créer.</p></section>
+          <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d&apos;en créer.</p></section>
         )}
 
         <section className="workspace-section">
@@ -79,7 +79,7 @@ export default async function SignatureWorkspacePage({
             </div>
           ) : <div className="workspace-empty"><h3>Aucune demande pour le moment.</h3><p>Les demandes créées apparaîtront ici avec leur statut.</p></div>}
         </section>
-        <p className="team-governance-note">Limite actuelle : le lien est généré pour transmission manuelle. L'envoi automatique d'e-mails, la signature graphique dans le PDF final et le dossier de preuve exportable restent des étapes distinctes à terminer.</p>
+        <p className="team-governance-note">Limite actuelle : le lien est généré pour transmission manuelle. L&apos;envoi automatique d&apos;e-mails, la signature graphique dans le PDF final et le dossier de preuve exportable restent des étapes distinctes à terminer.</p>
       </main>
     </WorkspaceShell>
   );
