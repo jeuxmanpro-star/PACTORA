@@ -80,18 +80,27 @@ export async function uploadPersonalDocumentAction(
     return { error: "Le fichier n'a pas été téléversé. Le dossier incomplet a été archivé." };
   }
 
-  const { error: versionError } = await supabase.from("personal_document_versions").insert({
-    id: versionId,
-    document_id: document.id,
-    owner_user_id: auth.user.id,
-    version_number: 1,
-    storage_path: storagePath,
-    original_filename: metadata.data.originalFilename,
-    mime_type: metadata.data.mimeType,
-    byte_size: metadata.data.byteSize,
-    checksum_sha256: sha256Hex(bytes),
-  });
-  if (versionError) {
+  // Version metadata and its checksum are written only with the server-role client.
+  // Authenticated clients deliberately have no INSERT grant on this immutable ledger.
+  let versionSaved = false;
+  try {
+    const admin = createSupabaseAdminClient();
+    const { error } = await admin.from("personal_document_versions").insert({
+      id: versionId,
+      document_id: document.id,
+      owner_user_id: auth.user.id,
+      version_number: 1,
+      storage_path: storagePath,
+      original_filename: metadata.data.originalFilename,
+      mime_type: metadata.data.mimeType,
+      byte_size: metadata.data.byteSize,
+      checksum_sha256: sha256Hex(bytes),
+    });
+    versionSaved = !error;
+  } catch {
+    versionSaved = false;
+  }
+  if (!versionSaved) {
     try {
       await createSupabaseAdminClient().storage.from("pactora-personal-documents").remove([storagePath]);
     } catch {
