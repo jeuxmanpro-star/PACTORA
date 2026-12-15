@@ -501,7 +501,7 @@ if (!packageManifest.dependencies?.["pdfjs-dist"] || packageManifest.scripts?.po
   errors.push("PDF.js dependency or deterministic worker installation step is missing.");
 }
 
-const placementReadinessMigration = files.find((file) => file.startsWith("20261215001000_enforce_signature_placement_readiness"));
+const placementReadinessMigration = files.find((file) => file.startsWith("20261215001100_enforce_signature_placement_readiness"));
 if (!placementReadinessMigration) {
   errors.push("Missing database-enforced signature placement readiness migration.");
 } else {
