@@ -160,31 +160,31 @@ describe("organization-scoped cache conflict target", () => {
 
 describe("canonical PACTORA social preview contract", () => {
   const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
-  const imageRoute = readFileSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"), "utf8");
   const imageCss = readFileSync(resolve(process.cwd(), "src/components/link-preview-card.css"), "utf8");
+  const publicImage = resolve(process.cwd(), "public/brand/pactora-social-preview.webp");
 
-  it("uses one canonical image URL for Open Graph and Twitter", () => {
-    expect(layout).toContain('const PACTORA_SOCIAL_IMAGE = "/opengraph-image"');
+  it("uses one canonical static WebP for Open Graph and Twitter", () => {
+    expect(layout).toContain('const PACTORA_SOCIAL_IMAGE = "/brand/pactora-social-preview.webp"');
     expect(layout).toContain("url: PACTORA_SOCIAL_IMAGE");
     expect(layout).toContain("images: [PACTORA_SOCIAL_IMAGE]");
-    expect(imageRoute).toContain('export const contentType = "image/png"');
-    expect(imageRoute).toContain("return createPactoraSocialImage()");
+    expect(layout).toContain('type: "image/webp"');
+    expect(existsSync(publicImage)).toBe(true);
     expect(existsSync(resolve(process.cwd(), "src/app/twitter-image.tsx"))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"))).toBe(false);
   });
 
-  it("uses that same canonical route for in-app loading and error fallbacks", () => {
-    expect(imageCss).toContain('background-image: url("/opengraph-image")');
-    expect(imageCss).toContain('background: url("/opengraph-image") center / cover no-repeat');
-    expect(imageCss.match(/\/opengraph-image/g)).toHaveLength(2);
+  it("uses the same static banner for in-app loading and error fallbacks", () => {
+    expect(imageCss).toContain('background-image: url("/brand/pactora-social-preview.webp")');
+    expect(imageCss).toContain('background: url("/brand/pactora-social-preview.webp") center / cover no-repeat');
+    expect(imageCss.match(/pactora-social-preview\\.webp/g)).toHaveLength(3);
   });
 
   it("keeps the public image contract at 1200 by 630", () => {
     expect(layout).toContain("width: 1200");
     expect(layout).toContain("height: 630");
-    expect(imageRoute).toContain("PACTORA_SOCIAL_IMAGE_SIZE");
+    expect(existsSync(publicImage)).toBe(true);
   });
 });
-
 
 describe("public social metadata origin", () => {
   it("uses a normalized HTTPS origin for production metadata", () => {
