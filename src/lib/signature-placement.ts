@@ -215,3 +215,82 @@ export function serializePlacementDocument(
 ): string {
   return JSON.stringify(createPlacementDocument(placements, pages));
 }
+
+
+export type SignatureParticipantStatus = "pending" | "viewed" | "signed" | "declined";
+
+export interface SignatureParticipantState {
+  signerId: string;
+  status: SignatureParticipantStatus;
+}
+
+export interface PdfFinalizationBlocker {
+  code:
+    | "no_signers"
+    | "duplicate_signer"
+    | "unknown_placement_signer"
+    | "missing_required_signature"
+    | "signer_not_signed"
+    | "invalid_placement";
+  signerId?: string;
+  placementId?: string;
+}
+
+/**
+ * Returns deterministic blockers before a signed PDF can be finalized.
+ * This is a workflow gate, not cryptographic signature validation.
+ */
+export function getPdfFinalizationBlockers(
+  placements: readonly SignaturePlacement[],
+  pages: readonly PdfPageGeometry[],
+  signers: readonly SignatureParticipantState[],
+): PdfFinalizationBlocker[] {
+  if (signers.length === 0) return [{ code: "no_signers" }];
+
+  const blockers: PdfFinalizationBlocker[] = [];
+  const signerIds = new Set<string>();
+
+  for (const signer of signers) {
+    if (!signer.signerId.trim() || signerIds.has(signer.signerId)) {
+      blockers.push({ code: "duplicate_signer", signerId: signer.signerId });
+    }
+    signerIds.add(signer.signerId);
+  }
+
+  for (const placement of placements) {
+    if (!signerIds.has(placement.signerId)) {
+      blockers.push({
+        code: "unknown_placement_signer",
+        signerId: placement.signerId,
+        placementId: placement.id,
+      });
+    }
+  }
+
+  for (const signer of signers) {
+    const signerPlacements = placements.filter((placement) => placement.signerId === signer.signerId);
+    const hasRequiredSignature = signerPlacements.some(
+      (placement) => placement.kind === "signature" && placement.required,
+    );
+
+    if (!hasRequiredSignature) {
+      blockers.push({ code: "missing_required_signature", signerId: signer.signerId });
+    }
+    if (signer.status !== "signed") {
+      blockers.push({ code: "signer_not_signed", signerId: signer.signerId });
+    }
+  }
+
+  // Validate geometry only when all references can be meaningfully evaluated.
+  for (const placement of placements) {
+    if (signerIds.has(placement.signerId)) {
+      try {
+        assertSignaturePlacement(placement, pages);
+      } catch {
+        blockers.push({ code: "invalid_placement", signerId: placement.signerId, placementId: placement.id });
+      }
+    }
+  }
+
+  return blockers;
+}

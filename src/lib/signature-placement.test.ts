@@ -3,6 +3,7 @@ import {
   assertSignaturePlacement,
   createPlacementDocument,
   getDisplayedPageSize,
+  getPdfFinalizationBlockers,
   serializePlacementDocument,
   toPdfPointRect,
   type PdfPageGeometry,
@@ -86,5 +87,67 @@ describe("PDF signature placement geometry", () => {
   it("rejects duplicate page and placement identifiers", () => {
     expect(() => createPlacementDocument([], [page(), page()])).toThrow(/page numbers must be unique/);
     expect(() => createPlacementDocument([placement(), placement()], [page()])).toThrow(/identifiers must be unique/);
+  });
+});
+
+
+describe("PDF finalization readiness gate", () => {
+  const signed = [{ signerId: "signer-1", status: "signed" as const }];
+  const requiredSignature = [placement()];
+
+  it("allows finalization only when every signer has a required signature field and is signed", () => {
+    expect(getPdfFinalizationBlockers(requiredSignature, [page()], signed)).toEqual([]);
+  });
+
+  it("blocks an empty signer list", () => {
+    expect(getPdfFinalizationBlockers([], [page()], [])).toEqual([{ code: "no_signers" }]);
+  });
+
+  it("blocks unsigned signers and missing required signature fields independently", () => {
+    expect(getPdfFinalizationBlockers([], [page()], [
+      { signerId: "signer-1", status: "pending" },
+    ])).toEqual([
+      { code: "missing_required_signature", signerId: "signer-1" },
+      { code: "signer_not_signed", signerId: "signer-1" },
+    ]);
+  });
+
+  it("blocks placements assigned to unknown signers", () => {
+    expect(getPdfFinalizationBlockers(
+      [placement({ signerId: "outsider" })],
+      [page()],
+      signed,
+    )).toContainEqual({
+      code: "unknown_placement_signer",
+      signerId: "outsider",
+      placementId: "placement-1",
+    });
+  });
+
+  it("blocks duplicate signer identities", () => {
+    expect(getPdfFinalizationBlockers(requiredSignature, [page()], [
+      ...signed,
+      { signerId: "signer-1", status: "signed" },
+    ])).toContainEqual({ code: "duplicate_signer", signerId: "signer-1" });
+  });
+
+  it("blocks invalid geometry before PDF finalization", () => {
+    expect(getPdfFinalizationBlockers(
+      [placement({ rect: { x: 0.9, y: 0.9, width: 0.3, height: 0.3 } })],
+      [page()],
+      signed,
+    )).toContainEqual({
+      code: "invalid_placement",
+      signerId: "signer-1",
+      placementId: "placement-1",
+    });
+  });
+
+  it("requires a signature mark, not only a stamp, for each signer", () => {
+    expect(getPdfFinalizationBlockers(
+      [placement({ kind: "stamp" })],
+      [page()],
+      signed,
+    )).toContainEqual({ code: "missing_required_signature", signerId: "signer-1" });
   });
 });
