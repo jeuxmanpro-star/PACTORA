@@ -2,7 +2,7 @@
 
 import { useRef, useState, type PointerEvent } from "react";
 import { degrees, PDFDocument } from "pdf-lib";
-import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { toPdfImagePlacement } from "@/lib/signature-pdf-placement";
 
 GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
@@ -13,6 +13,8 @@ const PDF_SCALE = 1.35;
 export function MultiPagePdfSignatureStudio() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pdfJsRef = useRef<PDFDocumentProxy | null>(null);
+  const renderTaskRef = useRef<RenderTask | null>(null);
+  const renderSequenceRef = useRef(0);
   const pdfBytesRef = useRef<Uint8Array | null>(null);
   const signatureBytesRef = useRef<Uint8Array | null>(null);
   const signatureBitmapRef = useRef<ImageBitmap | null>(null);
@@ -50,14 +52,21 @@ export function MultiPagePdfSignatureStudio() {
     const pdf = pdfJsRef.current;
     const canvas = canvasRef.current;
     if (!pdf || !canvas) return;
+    const sequence = ++renderSequenceRef.current;
+    renderTaskRef.current?.cancel();
     const page = await pdf.getPage(nextPage);
+    if (sequence !== renderSequenceRef.current) return;
     const viewport = page.getViewport({ scale: PDF_SCALE, rotation: 0 });
     if (viewport.width * viewport.height > 18_000_000) throw new Error("Cette page PDF dépasse la limite de prévisualisation de 18 mégapixels.");
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) throw new Error("Canvas indisponible dans ce navigateur.");
-    await page.render({ canvasContext: context, viewport }).promise;
+    const task = page.render({ canvasContext: context, viewport });
+    renderTaskRef.current = task;
+    try { await task.promise; } catch (error) { if (sequence !== renderSequenceRef.current) return; throw error; }
+    if (sequence !== renderSequenceRef.current) return;
+    renderTaskRef.current = null;
     basePixelsRef.current = context.getImageData(0, 0, canvas.width, canvas.height);
     drawOverlay(placementsRef.current.find((item) => item.pageNumber === nextPage));
   }
@@ -68,14 +77,17 @@ export function MultiPagePdfSignatureStudio() {
       setMessage("Choisissez un PDF de 35 Mio maximum."); return;
     }
     try {
+      const previousPdf = pdfJsRef.current;
+      if (previousPdf) await previousPdf.destroy();
       const bytes = new Uint8Array(await file.arrayBuffer());
       const task = getDocument({ data: bytes.slice(), isEvalSupported: false });
       const pdf = await task.promise;
       if (pdf.numPages > 100) { await pdf.destroy(); throw new Error("Limite de 100 pages par document."); }
       pdfJsRef.current = pdf;
       pdfBytesRef.current = bytes;
-      placementsRef.current = [];
-      setPlacements([]); setPageCount(pdf.numPages); setPageNumber(1);
+      const initialPlacements = signatureReady ? [{ pageNumber: 1, x: 0.72, y: 0.82, width: 0.24, rotation: 0 }] : [];
+      placementsRef.current = initialPlacements;
+      setPlacements(initialPlacements); setPageCount(pdf.numPages); setPageNumber(1);
       await renderPage(1);
       setMessage(`PDF chargé : ${pdf.numPages} page(s). Importez une signature PNG pour commencer.`);
     } catch (error) {
@@ -111,11 +123,11 @@ export function MultiPagePdfSignatureStudio() {
   function changePage(value: number) {
     const next = Math.max(1, Math.min(pageCount, value));
     setPageNumber(next);
-    void renderPage(next).catch((error) => setMessage(error instanceof Error ? error.message : "Impossible d'afficher cette page."));
     if (signatureReady && !placementsRef.current.some((item) => item.pageNumber === next)) {
       const nextPlacements = [...placementsRef.current, { pageNumber: next, x: 0.72, y: 0.82, width: 0.24, rotation: 0 }];
       placementsRef.current = nextPlacements; setPlacements(nextPlacements);
     }
+    void renderPage(next).catch((error) => setMessage(error instanceof Error ? error.message : "Impossible d'afficher cette page."));
   }
 
   function updatePlacement(patch: Partial<Placement>) {
