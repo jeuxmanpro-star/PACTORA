@@ -2557,3 +2557,71 @@ select 1 / case when exists (
     and public = false
     and file_size_limit = 5242880
 ) then 1 else 0 end;
+
+
+-- Signature request lifecycle: bearer decline, manager cancellation and bounded expiry.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select request_id as decline_request_id, signing_token as decline_token
+from public.create_signature_request(
+  :'org_a', :'document_id', :'version_id',
+  'Decline Signer', 'decline@example.test', now() + interval '7 days'
+) \gset
+select set_config('pactora.test.decline_request_id', :'decline_request_id', false);
+select set_config('pactora.test.decline_token', :'decline_token', false);
+reset role;
+set role anon;
+select public.decline_signature_request(current_setting('pactora.test.decline_token'), 'Terms not accepted');
+reset role;
+select 1 / case when exists (
+  select 1 from public.signature_requests
+  where id = current_setting('pactora.test.decline_request_id')::uuid
+    and status = 'declined' and declined_at is not null
+) then 1 else 0 end;
+select 1 / case when exists (
+  select 1 from public.signature_events
+  where signature_request_id = current_setting('pactora.test.decline_request_id')::uuid
+    and event_type = 'request.declined'
+    and details ->> 'reason' = 'Terms not accepted'
+) then 1 else 0 end;
+
+set role authenticated;
+select request_id as cancel_request_id
+from public.create_signature_request(
+  :'org_a', :'document_id', :'version_id',
+  'Cancel Signer', 'cancel@example.test', now() + interval '7 days'
+) \gset
+select public.cancel_signature_request(:'cancel_request_id');
+reset role;
+select 1 / case when exists (
+  select 1 from public.signature_requests
+  where id = :'cancel_request_id'::uuid and status = 'cancelled'
+) then 1 else 0 end;
+select 1 / case when exists (
+  select 1 from public.signature_events
+  where signature_request_id = :'cancel_request_id'::uuid
+    and event_type = 'request.cancelled'
+) then 1 else 0 end;
+
+set role authenticated;
+select request_id as expire_request_id
+from public.create_signature_request(
+  :'org_a', :'document_id', :'version_id',
+  'Expire Signer', 'expire@example.test', now() + interval '2 seconds'
+) \gset
+reset role;
+select pg_sleep(2.1);
+set role service_role;
+select 1 / case when public.expire_signature_requests(10) = 1 then 1 else 0 end;
+reset role;
+select 1 / case when exists (
+  select 1 from public.signature_requests
+  where id = :'expire_request_id'::uuid and status = 'expired'
+) then 1 else 0 end;
+select 1 / case when exists (
+  select 1 from public.signature_events
+  where signature_request_id = :'expire_request_id'::uuid
+    and event_type = 'request.expired'
+) then 1 else 0 end;
