@@ -348,3 +348,44 @@ if (!signFile) {
     if (!source.includes(contract)) errors.push(signFile + ": missing Pactora Sign security contract: " + label + ".");
   }
 }
+
+const signLifecycleFile = files.find((file) => file.startsWith("20261215000300_pactora_sign_external_invitation_lifecycle"));
+if (!signLifecycleFile) {
+  errors.push("Missing Pactora Sign external invitation lifecycle migration (20261215000300).");
+} else {
+  const source = readFileSync(join(directory, signLifecycleFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create or replace function public.respond_to_signature_invitation", "public external invitation response RPC"],
+    ["public.digest(raw_invitation_token, 'sha256')", "server-side token digest verification"],
+    ["grant execute on function public.respond_to_signature_invitation(text,text,text,boolean) to anon, authenticated", "anonymous and authenticated bearer-token redemption"],
+    ["signer_action is null", "explicit action validation"],
+    ["earlier.status <> 'signed'", "sequential signer ordering"],
+    ["consent_accepted is not true", "affirmative signer consent"],
+    ["pactora-sign-consent-v1", "versioned consent record"],
+    ["create unique index signature_signers_invitation_hash_uidx", "unique invitation token digest"],
+    ["signature_signers_external_token_required", "non-null external invitation token invariant"],
+    ["signature_request.completed", "completion event"],
+    ["signature_request.declined", "decline terminal event"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(signLifecycleFile + ": missing external signing lifecycle contract: " + label + ".");
+  }
+}
+const signatureTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "signatures.sql"), "utf8").toLowerCase();
+for (const [contract, label] of [
+  ["out-of-order signature unexpectedly succeeded", "sequential signing order rejection test"],
+  ["signature without explicit consent unexpectedly succeeded", "explicit consent rejection test"],
+  ["completed invitation token was unexpectedly reusable", "single-use invitation token test"],
+  ["signature_invitation.viewed", "invitation view audit test"],
+  ["bool_and(completed_at is not null)", "completed request timestamp test"],
+  ["pactora-sign-consent-v1", "versioned consent persistence test"],
+]) {
+  if (!signatureTest.includes(contract)) errors.push("Signature integration suite: missing " + label + ".");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\\n`);
+}
