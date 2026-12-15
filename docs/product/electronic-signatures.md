@@ -18,9 +18,9 @@ Invitation delivery uses a server-side Resend adapter and an encrypted queue:
 - Transient provider errors use bounded exponential backoff (up to five attempts); permanently failed messages can be retried by an authorized organization manager while the invitation remains valid.
 - The manager workspace shows queued, sending, accepted-by-provider, retrying and failed states. “Sent” means accepted by the provider, not read or delivered to the recipient.
 - The sender checks request state, signer state and expiry before claiming work. Expired, revoked or already-actioned invitations are cancelled instead of being sent.
-- Configure `RESEND_API_KEY`, `PACTORA_EMAIL_FROM`, `PACTORA_EMAIL_ENCRYPTION_KEY`, `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` as server-only secrets. The encryption key is 32 random bytes encoded as 64 hexadecimal characters. Never commit real values or expose them through `NEXT_PUBLIC_*`.
+- Configure `RESEND_API_KEY`, `PACTORA_EMAIL_FROM`, `PACTORA_EMAIL_ENCRYPTION_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` as server-only secrets. The encryption key is 32 random bytes encoded as 64 hexadecimal characters. Never commit real values or expose them through `NEXT_PUBLIC_*`.
 
-The Resend webhook for delivered, bounced, complained and delayed events, as well as reminder emails and provider-domain verification, remain follow-up work. Invitation validity is capped at seven days by the current external invitation lifecycle. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
+A signed Resend webhook verifies the Svix signature and timestamp, deduplicates provider event IDs and records delivered, delayed, bounced and complained states in the signer dossier. Bounce and complaint events are terminal delivery states; they do not silently trigger another send. Reminder emails, provider-domain verification and an operator-facing webhook health view remain follow-up work. Invitation validity is capped at seven days by the current external invitation lifecycle. The server-only document route requires `SUPABASE_SERVICE_ROLE_KEY`; this secret must never be exposed to the browser.
 
 ## Signature graphics workspace
 
