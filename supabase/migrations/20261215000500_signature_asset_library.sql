@@ -92,7 +92,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   action_name text;
 begin
@@ -126,8 +126,7 @@ begin
   );
   return new;
 end;
-$;
-
+$$;
 revoke all on function public.audit_signature_asset_change() from public;
 create trigger signature_assets_audit_insert
 after insert on public.signature_assets
