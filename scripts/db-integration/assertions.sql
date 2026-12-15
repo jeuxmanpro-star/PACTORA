@@ -2457,8 +2457,11 @@ begin
     insert into public.personal_document_versions(
       id,document_id,owner_user_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256
     ) values (
-      :'personal_version_id', :'personal_document_id', auth.uid(), 1,
-      auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
+      current_setting('pactora.test.personal_version_id')::uuid,
+      current_setting('pactora.test.personal_document_id')::uuid,
+      auth.uid(), 1,
+      auth.uid()::text || '/' || current_setting('pactora.test.personal_document_id') || '/' ||
+        current_setting('pactora.test.personal_version_id') || '/identity.pdf',
       'identity.pdf','application/pdf',1024,repeat('a',64)
     );
     raise exception 'An authenticated client forged an immutable personal version';
