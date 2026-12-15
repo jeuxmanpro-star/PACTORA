@@ -117,6 +117,7 @@ declare
   signer_row public.signature_signers%rowtype;
   request_row public.signature_requests%rowtype;
   version_row public.document_versions%rowtype;
+  document_row public.documents%rowtype;
 begin
   if raw_invitation_token is null
      or char_length(raw_invitation_token) < 32
@@ -161,6 +162,16 @@ begin
       using errcode = '55000';
   end if;
 
+  select d.* into document_row
+  from public.documents d
+  where d.id = request_row.document_id
+    and d.organization_id = request_row.organization_id
+    and d.status = 'active'
+    and d.archived_at is null;
+  if not found then
+    raise exception 'The signed document is no longer available' using errcode = 'P0002';
+  end if;
+
   select v.* into version_row
   from public.document_versions v
   where v.id = request_row.document_version_id
@@ -183,3 +194,12 @@ $$;
 
 revoke all on function public.get_signature_invitation_document(text) from public, anon, authenticated;
 grant execute on function public.get_signature_invitation_document(text) to service_role;
+
+
+-- The workflow order and recipient identity must be unique within one request,
+-- even when a future server action or an authenticated manager calls the RPC directly.
+create unique index if not exists signature_signers_request_order_uidx
+  on public.signature_signers(signature_request_id, signing_order);
+
+create unique index if not exists signature_signers_request_email_uidx
+  on public.signature_signers(signature_request_id, lower(email));
