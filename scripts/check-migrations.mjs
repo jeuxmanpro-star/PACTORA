@@ -248,6 +248,7 @@ if (!personalVaultMigration) {
     ["create table public.personal_documents", "personal document records"],
     ["owner_user_id uuid not null references auth.users(id)", "direct account ownership"],
     ["create table public.personal_document_versions", "immutable personal file versions"],
+    ["create or replace function public.register_personal_document_version", "atomic owner-only version registration"],
     ["checksum_sha256 text not null", "required server-computed file digest"],
     ["create table public.personal_document_events", "private append-only event history"],
     ["owner_user_id = auth.uid()", "owner-only row-level security"],
@@ -295,6 +296,8 @@ for (const [contract, label] of [
   ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
   ["a member impersonated another personal vault owner", "owner impersonation rejection"],
   ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
+  ["registration rpc serializes concurrent writes", "atomic version numbering scenario"],
+  ["archiving hides the record from active listings but preserves owner access", "archived owner download scenario"],
   ["a personal document version checksum was mutable", "immutable version checksum scenario"],
   ["pactora-personal-documents", "private Storage bucket integration scenario"],
 ]) {
