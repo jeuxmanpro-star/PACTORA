@@ -397,6 +397,9 @@ for (const [source, contracts, label] of [
     ["randomBytes(32)", "cryptographically random invitation tokens"],
     ["createHash(" + '"sha256"' + ")", "server-side token hashing"],
     ["invitation_token_hash", "digest-only database payload"],
+    ["checksum_sha256: createHash", "checksum persistence for new uploads"],
+    [".download(sourceVersion.storage_path)", "legacy document checksum backfill from private storage"],
+    ["update({ checksum_sha256: digest })", "one-time checksum backfill write"],
     ["NEXT_PUBLIC_APP_URL", "canonical public invitation origin"],
   ], "Manager signature action"],
   [signatureManagerForm, [
