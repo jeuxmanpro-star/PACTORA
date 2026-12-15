@@ -124,13 +124,13 @@ export function SignaturePlacementStudio() {
     </div>
     <div className="signature-placement-preview">
       <canvas ref={canvasRef} aria-label="Aperçu de la page avec signature" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp}/>
-      {!documentReady && <span>L'aperçu du document apparaîtra ici</span>}
+      {!documentReady && <span>L&apos;aperçu du document apparaîtra ici</span>}
     </div>
     <p className="signature-status" role="status" aria-live="polite">{message}</p>
     <div className="signature-placement-actions">
       <button type="button" className="primary-button" disabled={!documentReady || !signatureReady || busy} onClick={() => void exportPdf()}>{busy ? "Création du PDF…" : "Télécharger le PDF"}</button>
       <button type="button" className="quiet-button" disabled={!documentReady || !signatureReady} onClick={exportPng}>Exporter aussi en PNG</button>
     </div>
-    <p className="signature-studio-note">Cette première composition prend en charge une page image (photo ou scan), pas encore les PDF multipages importés. Le résultat est aplati : il ne constitue pas une signature cryptographique ni une preuve d'identité.</p>
+    <p className="signature-studio-note">Cette première composition prend en charge une page image (photo ou scan), pas encore les PDF multipages importés. Le résultat est aplati : il ne constitue pas une signature cryptographique ni une preuve d&apos;identité.</p>
   </section>;
 }
