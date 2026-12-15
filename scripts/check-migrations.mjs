@@ -421,6 +421,7 @@ const personalShareRoute = readFileSync(
 );
 for (const [contract, label] of [
   ["createHash(\"sha256\")", "hash-only bearer token lookup"],
+  ["resolve_personal_document_share", "privileged share resolution"],
   ['rpc("resolve_personal_document_share"', "privileged server-side token resolution"],
   ['share.permission !== "download"', "download permission enforcement"],
   ['"Cache-Control": "private, no-store', "no-store shared file response"],
