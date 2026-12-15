@@ -18,6 +18,13 @@ describe("PACTORA preview visual selection", () => {
     }
   });
 
+  it("distributes a stable sample across all nine visuals", () => {
+    const selected = new Set(Array.from({ length: 100 }, (_, index) =>
+      pactoraPreviewVariantIndex(`https://example.com/contracts/${index}`),
+    ));
+    expect(selected.size).toBe(9);
+  });
+
   it("uses nine distinct asset paths", () => {
     expect(new Set(PACTORA_PREVIEW_VARIANTS).size).toBe(9);
     expect(PACTORA_PREVIEW_VARIANTS).toHaveLength(9);
