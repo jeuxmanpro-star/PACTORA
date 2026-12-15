@@ -70,7 +70,7 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
     return (
       <div className="link-preview-loading" aria-busy="true" aria-live="polite">
         <div className="link-preview-loading-banner" role="img" aria-label="Visuel de prévisualisation PACTORA">
-          <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" priority unoptimized className="link-preview-brand-image" />
+          <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" priority className="link-preview-brand-image" />
           <div className="link-preview-glass-status">
             <span className="link-preview-spinner" aria-hidden="true" />
             <span>Préparation de l’aperçu</span>
@@ -90,7 +90,7 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
     return (
       <div className="link-preview-error">
         <div className="link-preview-error-banner" role="img" aria-label="Visuel de prévisualisation PACTORA">
-          <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" unoptimized className="link-preview-brand-image" />
+          <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" className="link-preview-brand-image" />
           <span className="link-preview-glass-status">
             <span className="link-preview-status-dot" aria-hidden="true" />
             <span>Prévisualisation momentanément indisponible</span>
@@ -133,7 +133,7 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
           />
         ) : (
           <span className="link-preview-brand-fallback" role="img" aria-label="Visuel de prévisualisation PACTORA">
-            <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" unoptimized className="link-preview-brand-image" />
+            <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" className="link-preview-brand-image" />
           </span>
         )}
       </span>
