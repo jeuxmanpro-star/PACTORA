@@ -21,13 +21,33 @@ export default async function StampsPage({ params }: { params: Promise<{ organiz
     .select("id,name").eq("id", organizationId).maybeSingle();
   if (error || !organization) notFound();
 
-  const { data: assets } = await supabase.from("stamp_assets")
-    .select("id,name,storage_path,created_at").eq("organization_id", organizationId)
-    .is("archived_at", null).order("created_at", { ascending: false }).limit(50);
+  const [{ data: assets }, { data: documents }, { data: pdfVersions }] = await Promise.all([
+    supabase.from("stamp_assets").select("id,name,storage_path,created_at")
+      .eq("organization_id", organizationId).is("archived_at", null)
+      .order("created_at", { ascending: false }).limit(50),
+    supabase.from("documents").select("id,title")
+      .eq("organization_id", organizationId).eq("status", "active")
+      .is("archived_at", null).order("updated_at", { ascending: false }).limit(100),
+    supabase.from("document_versions").select("id,document_id,version_number,original_filename")
+      .eq("organization_id", organizationId).eq("mime_type", "application/pdf")
+      .order("version_number", { ascending: false }).limit(300),
+  ]);
   const stamps = await Promise.all((assets ?? []).map(async (asset) => {
     const { data } = await supabase.storage.from("pactora-private-stamps").createSignedUrl(asset.storage_path, 300);
     return data?.signedUrl ? { id: asset.id, name: asset.name, url: data.signedUrl, createdAt: asset.created_at } : null;
   }));
+  const latestPdfByDocument = new Map<string, { versionId: string; versionNumber: number; filename: string }>();
+  for (const version of pdfVersions ?? []) {
+    if (!latestPdfByDocument.has(version.document_id)) {
+      latestPdfByDocument.set(version.document_id, {
+        versionId: version.id, versionNumber: version.version_number, filename: version.original_filename,
+      });
+    }
+  }
+  const pdfDocuments = (documents ?? []).flatMap((document) => {
+    const latest = latestPdfByDocument.get(document.id);
+    return latest ? [{ id: document.id, title: document.title, ...latest }] : [];
+  });
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="stamps" canManageFinance>
     <main className="workspace-content stamp-studio-page">
@@ -36,7 +56,7 @@ export default async function StampsPage({ params }: { params: Promise<{ organiz
         <h1>Stamp Studio</h1>
         <p>Créez un cachet visuel cohérent avec votre organisation, puis exportez-le pour vos documents.</p>
       </section>
-      <StampStudio organizationId={organizationId} organizationName={organization.name} savedStamps={stamps.filter((item): item is NonNullable<typeof item> => item !== null)} />
+      <StampStudio organizationId={organizationId} organizationName={organization.name} savedStamps={stamps.filter((item): item is NonNullable<typeof item> => item !== null)} pdfDocuments={pdfDocuments} />
     </main>
   </WorkspaceShell>;
 }
