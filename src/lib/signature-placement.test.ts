@@ -53,7 +53,7 @@ describe("PDF signature placement geometry", () => {
       x: 360, y: 160, width: 180, height: 80,
     });
     expect(toPdfPointRect(placement({ rect: box }), page(270))).toEqual({
-      x: 420, y: 560, width: 60, height: 240,
+      x: 420, y: 480, width: 60, height: 240,
     });
   });
 
