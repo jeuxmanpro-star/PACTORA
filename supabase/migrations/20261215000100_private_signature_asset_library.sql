@@ -41,8 +41,11 @@ grant select, insert on public.signature_assets to authenticated;
 create policy "signature_assets_select_org_members"
 on public.signature_assets for select to authenticated
 using (
-  upload_status = 'ready'
-  and public.is_org_member(organization_id)
+  public.is_org_member(organization_id)
+  and (
+    upload_status = 'ready'
+    or (upload_status = 'pending' and created_by = auth.uid())
+  )
 );
 
 create policy "signature_assets_insert_org_members"
