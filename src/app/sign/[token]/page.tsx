@@ -9,6 +9,7 @@ export const revalidate = 0;
 export const metadata = {
   title: "Signature sécurisée | PACTORA",
   robots: { index: false, follow: false },
+  referrer: "no-referrer",
 };
 
 export default async function ExternalSignaturePage({
@@ -65,7 +66,7 @@ export default async function ExternalSignaturePage({
     <section className={styles.card}>
       <p className={styles.eyebrow}>{organization?.name ?? "Organisation"}</p>
       <h1>{request.title}</h1>
-      <p className={styles.description}>Vous êtes invité(e) à signer une version précise d'un document. Vérifiez son contenu avant de confirmer.</p>
+      <p className={styles.description}>Vous êtes invité(e) à signer une version précise d&apos;un document. Vérifiez son contenu avant de confirmer.</p>
       <div className={styles.documentMeta}>
         <div><span>Document</span><strong>{document.title}</strong></div>
         <div><span>Fichier</span><strong>{version.original_filename}</strong></div>
@@ -80,7 +81,7 @@ export default async function ExternalSignaturePage({
         documentMimeType={version.mime_type}
         documentFilename={version.original_filename}
       />
-      <p className={styles.disclaimer}>La signature dessinée ou saisie ne constitue pas, à elle seule, une vérification officielle de votre identité civile.</p>
+      <p className={styles.disclaimer}>La signature dessinée ou saisie ne constitue pas, à elle seule, une vérification officielle de votre identité civile. Cette cérémonie ne délivre pas de signature électronique qualifiée.</p>
     </section>
   </main>;
 }
