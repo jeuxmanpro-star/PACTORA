@@ -283,7 +283,7 @@ const personalDownloadRoute = readFileSync(
 );
 for (const [contract, label] of [
   ['.eq("owner_user_id",auth.user.id)', "owner-only download lookup"],
-  [".createSignedUrl(version.storage_path,60", "short-lived private download URL"],
+  [".createSignedUrl(version.storage_path, 60", "short-lived private download URL"],
 ]) {
   if (!personalDownloadRoute.includes(contract)) errors.push("Personal vault download route: missing " + label + ".");
 }
