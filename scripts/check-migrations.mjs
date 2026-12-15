@@ -238,7 +238,7 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
-const stampAssetsFile = files.find((file) => file.startsWith("20261215001100_stamp_asset_library"));
+const stampAssetsFile = files.find((file) => file.startsWith("20261215001200_stamp_asset_library"));
 if (!stampAssetsFile) {
   errors.push("Missing private Stamp Studio asset library migration (20261215001100).");
 } else {
