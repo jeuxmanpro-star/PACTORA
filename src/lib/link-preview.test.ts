@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata, secondsUntilNextUtcMidnight } from "./link-preview";
+import { isPublicIpAddress, normalizePreviewUrl, parseOpenGraphMetadata, remainingRequestTime, secondsUntilNextUtcMidnight } from "./link-preview";
 import { safeExternalHttpUrl } from "./safe-external-url";
 import { resolvePublicMetadataBase } from "./metadata-base";
 
@@ -48,6 +48,12 @@ describe("link preview URL safety", () => {
   it("calculates the real UTC quota reset boundary", () => {
     expect(secondsUntilNextUtcMidnight(new Date("2026-12-14T23:59:30.000Z"))).toBe(30);
     expect(secondsUntilNextUtcMidnight(new Date("2026-12-14T00:00:00.000Z"))).toBe(86400);
+  });
+
+  it("keeps DNS and every redirect inside one shared wall-clock budget", () => {
+    expect(remainingRequestTime(10_000, 6_000)).toBe(4_000);
+    expect(() => remainingRequestTime(10_000, 10_000)).toThrow("délai global");
+    expect(() => remainingRequestTime(10_000, 10_001)).toThrow("délai global");
   });
 });
 
