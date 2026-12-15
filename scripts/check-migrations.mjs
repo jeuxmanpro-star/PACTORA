@@ -423,7 +423,7 @@ for (const [contract, label] of [
   ["auth.getUser()", "authenticated evidence export"],
   ["organization_memberships", "organization membership lookup"],
   ["[" + '"owner", "admin", "manager"' + "]", "manager-only evidence export"],
-  ['"document_sha256"', "document snapshot digest in evidence dossier"],
+  ["sha256: request.document_sha256", "document snapshot digest in evidence dossier"],
   ["checksum_sha256 !== request.document_sha256", "evidence/version checksum consistency"],
   ['"signature_events"', "append-only event history export"],
   ["invitation_email_provider_id", "email provider receipt metadata"],
