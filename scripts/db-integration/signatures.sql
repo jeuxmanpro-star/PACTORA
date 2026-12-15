@@ -535,7 +535,7 @@ select public.create_signature_request(
     'invitation_token_hash',encode(public.digest('cancel-this-signature-token-ci','sha256'),'hex')
   )),
   now() + interval '7 days'
-) as cancellable_request_id \\gset
+) as cancellable_request_id \gset
 select set_config('pactora.test.cancellable_request_id', :'cancellable_request_id', false);
 
 select public.cancel_signature_request(
