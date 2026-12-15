@@ -30,3 +30,10 @@ The signature placement studio currently accepts a single-page document image (P
 ## Trust and legal boundary
 
 A transparent PNG is a reusable graphic, not proof that its owner signed a particular document. A signature request must bind consent and signer events to one immutable document version. A SHA-256 digest detects byte-level changes; it does not prove identity or legal qualification. Advanced or qualified signature status requires jurisdiction-specific identity assurance and, where applicable, an appropriate trust-service provider.
+
+
+## Private organization signature library (new block)
+
+The signature workspace includes a private `pactora-signature-assets` Storage bucket and an organization-scoped `signature_assets` registry. PNG, JPEG and WebP assets are limited to 5 MiB and 4,000 pixels per dimension. An upload starts as pending metadata, the object is uploaded beneath an organization/asset UUID path, and a database RPC finalizes the record only after confirming that the object exists. Pending objects are not readable by other members; ready assets can be read by active organization members through short-lived signed URLs. Client-side update/delete is not granted.
+
+The workspace can import, preview and download saved signature images. The browser computes an SHA-256 digest during import for inventory metadata. This value is not yet a server-verified evidence digest: the future signing/evidence service must independently hash the stored bytes before relying on it. An image in this library remains a reusable graphic and does not prove signer identity, consent or legal qualification.
