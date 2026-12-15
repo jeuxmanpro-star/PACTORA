@@ -93,3 +93,13 @@ Designing the full product does not mean postponing targeted tests during implem
 ## Live audit delta — 15 December 2026, 19:54 UTC
 
 The parallel Sign contributors are actively updating the three branches. The latest heads observed are #36 `753240c`, #37 `9e64001` and #38 `c34f57d`. The generated PDF.js worker is now excluded from ESLint on all three branches, and the #38 static migration contract accepts both PDF.js import forms. The current CI runs listed above remain in progress. Migration versions are unique in the latest file lists (#37 = `20261215000800`, #38 = `20261215000900`). The remaining structural blocker is branch ancestry: #37 and #38 are still six commits behind and diverged from #36, so the final combined stack must be synchronized and reviewed before merge.
+
+
+## Live audit delta — 15 December 2026, 20:06 UTC
+
+- PR #36 head `753240c`: GitHub Actions CI completed successfully (run `49632747379`). This confirms the CI workflow on that exact commit only; browser E2E, real Supabase staging and security review are still separate.
+- PR #37 head `9e64001`: no pull-request workflow run was returned for that exact head. Do not infer pass or failure.
+- PR #38 head `c34c5e3`: CI run `49634842563` is pending. Do not infer pass or failure.
+- Fresh comparisons against the current #36 branch show #37 is **21 commits ahead and 6 behind**, and #38 is **46 commits ahead and 6 behind**; both are genuinely diverged from merge base `c1d2bf0`. Both change shared files `signature-placement-editor.tsx`, `electronic-signatures.md`, `eslint.config.mjs`, `scripts/check-migrations.mjs` and `scripts/db-integration/signatures.sql`. #37 adds a second PDF.js ambient declaration file while #36 already has its own declaration; resolve to one canonical type declaration before integration.
+- The #38 branch now includes migration `20261215000900_enforce_signature_signing_order.sql` and a further `20261215001000_enforce_signature_placement_readiness.sql`. Preserve ordering and verify the complete migration chain after dependency synchronization.
+- PR #42 adds `docs/product/PACTORA_AUTOMATION_AND_DELIVERY_SPEC.md` (416 lines) on top of PR #39's functional blueprint. It defines event/outbox contracts, notification delivery, email/SMS/WhatsApp consent and receipts, task lifecycle, automation rules, idempotency, retries, dead-letter handling, tenant security and acceptance criteria. It is documentation only; no application implementation is claimed. PR #42 is open/draft and currently reports mergeable after GitHub recalculation.
