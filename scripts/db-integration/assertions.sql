@@ -2603,3 +2603,107 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Personal document expiry reminders are private, idempotent and superseded when expiry changes.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+update public.personal_documents
+set expires_on = current_date + 7
+where id = current_setting('pactora.test.personal_document_id')::uuid;
+
+insert into public.personal_documents(owner_user_id,title,category,expires_on)
+values (auth.uid(),'Reminder supersede test','identity',current_date + 30)
+returning id as personal_reminder_supersede_document_id \gset
+select set_config('pactora.test.personal_reminder_supersede_document_id', :'personal_reminder_supersede_document_id', false);
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d' and superseded_at is null;
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
+  and checkpoint = 'expires_30d' and superseded_at is null;
+
+-- Re-running the scheduler cannot create duplicate reminders for the same expiry checkpoint.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d';
+
+-- An expiry edit supersedes the old pending reminder without deleting its history.
+update public.personal_documents
+set expires_on = current_date + 60
+where id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid;
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
+  and checkpoint = 'expires_30d' and superseded_at is not null;
+
+-- Restoring the previous expiry date reactivates the existing reminder without duplicating it.
+update public.personal_documents
+set expires_on = current_date + 30
+where id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid;
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
+  and checkpoint = 'expires_30d' and superseded_at is null;
+
+-- Only the owner can acknowledge a personal expiry reminder.
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d' and superseded_at is null;
+select public.mark_personal_document_reminder_read((
+  select id from public.personal_document_reminders
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+    and checkpoint = 'expires_7d'
+));
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d' and read_at is not null;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid;
+reset role;

@@ -324,6 +324,59 @@ for (const [contract, label] of [
   }
 }
 
+const personalExpiryMigration = files.find((file) => file.startsWith("20261215001800_personal_document_expiry_reminders"));
+if (!personalExpiryMigration) {
+  errors.push("Missing personal document expiry reminder migration (20261215001800).");
+} else {
+  const source = readFileSync(join(directory, personalExpiryMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.personal_document_reminders", "owner-scoped reminder ledger"],
+    ["foreign key (document_id, owner_user_id)", "composite document-owner integrity"],
+    ["owner_user_id = auth.uid()", "owner-only reminder reads"],
+    ["create or replace function public.process_personal_document_expiry_reminders", "scheduled personal expiry processor"],
+    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only reminder processor"],
+    ["grant execute on function public.process_personal_document_expiry_reminders(date)", "scheduled processor grant"],
+    ["to service_role", "service-role-only processor grant"],
+    ["create or replace function public.mark_personal_document_reminder_read", "owner-only reminder acknowledgement"],
+    ["on conflict (owner_user_id, document_id, expires_on, checkpoint)", "idempotent expiry checkpoint"],
+    ["superseded_at = null", "reactivation after expiry restoration"],
+    ["when days_until_expiry between 28 and 30 then 'expires_30d'", "30-day pre-expiry checkpoint"],
+    ["when days_until_expiry between -31 and -30 then 'overdue_30d'", "30-day overdue checkpoint"],
+    ["d.expires_on is distinct from r.expires_on", "stale expiry reminder supersession"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalExpiryMigration + ": missing personal reminder contract: " + label + ".");
+  }
+}
+
+const personalReminderCron = readFileSync(
+  join(process.cwd(), "src", "app", "api", "cron", "contract-reminders", "route.ts"),
+  "utf8",
+);
+if (!personalReminderCron.includes('rpc(\n    "process_personal_document_expiry_reminders"')) {
+  errors.push("Daily reminder scheduler: missing personal document expiry processor invocation.");
+}
+const personalReminderPage = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "reminders", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["personal_document_reminders", "private personal reminder history"],
+  ["markPersonalDocumentReminderReadAction", "owner acknowledgement action"],
+  ["superseded_at", "hidden superseded reminders"],
+]) {
+  if (!personalReminderPage.includes(contract)) errors.push("Personal reminder UI: missing " + label + ".");
+}
+for (const [contract, label] of [
+  ["process_personal_document_expiry_reminders(current_date)", "personal expiry scheduler integration scenario"],
+  ["mark_personal_document_reminder_read", "owner reminder acknowledgement scenario"],
+  ["checkpoint = 'expires_7d' and superseded_at is null", "idempotent active expiry reminder scenario"],
+  ["checkpoint = 'expires_30d' and superseded_at is not null", "expiry-change supersession scenario"],
+  ["checkpoint = 'expires_30d' and superseded_at is null", "reminder reactivation scenario"],
+]) {
+  if (!personalVaultDatabaseTests.includes(contract)) {
+    errors.push("Personal vault database integration suite: missing " + label + ".");
+  }
+}
 const workflowSource = readFileSync(join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
 if (!workflowSource.includes('"feature/**"') || !workflowSource.includes('"arena/**"')) {
   errors.push("CI must run on feature and arena branch pushes so stacked feature PRs receive quality gates.");
