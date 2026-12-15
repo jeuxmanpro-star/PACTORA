@@ -28,6 +28,7 @@ using (public.can_manage_org(organization_id));
 create or replace function public.create_signature_evidence_vault(
   target_finalization_id uuid,
   target_snapshot_payload jsonb,
+  target_snapshot_canonical_json text,
   target_event_count integer,
   target_signer_count integer
 )
@@ -44,24 +45,37 @@ declare
   actual_event_count integer;
   actual_signer_count integer;
 begin
-  if actor_id is null then raise exception 'Authentication required' using errcode = '28000'; end if;
-  if target_snapshot_payload is null or jsonb_typeof(target_snapshot_payload) <> 'object'
-     or target_event_count < 0 or target_signer_count not between 1 and 10 then
+  if actor_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+  if target_snapshot_payload is null
+     or jsonb_typeof(target_snapshot_payload) <> 'object'
+     or target_snapshot_canonical_json is null
+     or char_length(target_snapshot_canonical_json) < 2
+     or target_snapshot_canonical_json::jsonb <> target_snapshot_payload
+     or target_event_count < 0
+     or target_signer_count not between 1 and 10 then
     raise exception 'Evidence snapshot is invalid' using errcode = '22023';
   end if;
 
-  select * into finalization_row from public.signature_pdf_finalizations
-  where id = target_finalization_id for share;
+  select * into finalization_row
+  from public.signature_pdf_finalizations
+  where id = target_finalization_id
+  for share;
   if not found or finalization_row.status <> 'ready'
      or not public.can_manage_org(finalization_row.organization_id) then
     raise exception 'Finalized document is unavailable' using errcode = '42501';
   end if;
-  select * into request_row from public.signature_requests
+
+  select * into request_row
+  from public.signature_requests
   where id = finalization_row.signature_request_id
-    and organization_id = finalization_row.organization_id for share;
+    and organization_id = finalization_row.organization_id
+  for share;
   if not found or request_row.status <> 'completed' or request_row.completed_at is null then
     raise exception 'Completed signature request is required' using errcode = '23514';
   end if;
+
   if target_snapshot_payload->>'finalizationId' <> finalization_row.id::text
      or target_snapshot_payload->>'finalPdfSha256' <> finalization_row.final_pdf_sha256
      or target_snapshot_payload->>'sourceDocumentSha256' <> finalization_row.source_document_sha256
@@ -77,20 +91,27 @@ begin
     raise exception 'Snapshot does not match the immutable finalization record' using errcode = '23514';
   end if;
 
-  select count(*) into actual_signer_count from public.signature_signers s
-  where s.signature_request_id = request_row.id and s.organization_id = request_row.organization_id
-    and s.status = 'signed' and s.consented_at is not null and s.consent_version is not null
-    and s.signed_at is not null and s.typed_signature_name is not null;
+  select count(*) into actual_signer_count
+  from public.signature_signers s
+  where s.signature_request_id = request_row.id
+    and s.organization_id = request_row.organization_id
+    and s.status = 'signed'
+    and s.consented_at is not null
+    and s.consent_version is not null
+    and s.signed_at is not null
+    and s.typed_signature_name is not null;
   if actual_signer_count <> target_signer_count or actual_signer_count <> (
     select count(*) from public.signature_signers s
-    where s.signature_request_id = request_row.id and s.organization_id = request_row.organization_id
+    where s.signature_request_id = request_row.id
+      and s.organization_id = request_row.organization_id
   ) then
     raise exception 'Complete signer evidence is required for the vault' using errcode = '23514';
   end if;
 
   select
     (select count(*) from public.signature_events e
-      where e.signature_request_id = request_row.id and e.organization_id = request_row.organization_id)
+      where e.signature_request_id = request_row.id
+        and e.organization_id = request_row.organization_id)
     + (select count(*) from public.audit_logs a
       where a.organization_id = request_row.organization_id
         and a.entity_id in (request_row.id, finalization_row.id))
@@ -101,26 +122,34 @@ begin
 
   digest_value := encode(public.digest(convert_to(target_snapshot_canonical_json, 'UTF8'), 'sha256'), 'hex');
   insert into public.signature_evidence_vaults(
-    organization_id,signature_request_id,finalization_id,snapshot_payload,
-    snapshot_sha256,event_count,signer_count,created_by
+    organization_id, signature_request_id, finalization_id,
+    snapshot_payload, snapshot_canonical_json, snapshot_sha256,
+    event_count, signer_count, created_by
   ) values (
-    finalization_row.organization_id,request_row.id,finalization_row.id,
-    target_snapshot_payload,digest_value,target_event_count,target_signer_count,actor_id
+    finalization_row.organization_id, request_row.id, finalization_row.id,
+    target_snapshot_payload, target_snapshot_canonical_json, digest_value,
+    target_event_count, target_signer_count, actor_id
   ) returning id into new_id;
 
-  insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
-  values (
-    finalization_row.organization_id,actor_id,'signature_evidence_vault.created',
-    'signature_evidence_vault',new_id,
-    jsonb_build_object('finalization_id',finalization_row.id,'snapshot_sha256',digest_value,
-      'event_count',target_event_count,'signer_count',target_signer_count)
+  insert into public.audit_logs(
+    organization_id, actor_user_id, action, entity_type, entity_id, metadata
+  ) values (
+    finalization_row.organization_id, actor_id, 'signature_evidence_vault.created',
+    'signature_evidence_vault', new_id,
+    jsonb_build_object(
+      'finalization_id', finalization_row.id,
+      'snapshot_sha256', digest_value,
+      'event_count', target_event_count,
+      'signer_count', target_signer_count
+    )
   );
-  return query select new_id,digest_value;
+  return query select new_id, digest_value;
 end;
 $$;
 
 create or replace function public.prevent_signature_evidence_vault_mutation()
-returns trigger language plpgsql
+returns trigger
+language plpgsql
 set search_path = pg_catalog, public
 as $$
 begin
@@ -131,5 +160,5 @@ create trigger signature_evidence_vaults_immutable
 before update or delete on public.signature_evidence_vaults
 for each row execute function public.prevent_signature_evidence_vault_mutation();
 
-revoke all on function public.create_signature_evidence_vault(uuid,jsonb,text,integer,integer) from public,anon;
-grant execute on function public.create_signature_evidence_vault(uuid,jsonb,integer,integer) to authenticated;
+revoke all on function public.create_signature_evidence_vault(uuid, jsonb, text, integer, integer) from public, anon;
+grant execute on function public.create_signature_evidence_vault(uuid, jsonb, text, integer, integer) to authenticated;
