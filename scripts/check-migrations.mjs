@@ -320,13 +320,6 @@ if (!databaseRunner.includes("scripts/db-integration/platform-entitlements.sql")
   errors.push("Database integration runner does not execute the platform entitlements suite.");
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-
 const signFile = files.find((file) => file.startsWith("20261215000200_pactora_sign_foundation"));
 if (!signFile) {
   errors.push("Missing Pactora Sign foundation migration (20261215000200).");
@@ -414,7 +407,7 @@ for (const [source, contracts, label] of [
   ], "Manager signature action"],
   [signatureManagerForm, [
     ["navigator.clipboard.writeText", "copyable one-time invitation links"],
-    ["signing order", "ordered signer interface"],
+    ["ordre obligatoire de signature", "ordered signer interface"],
   ], "Manager signature form"],
 ]) {
   for (const [contract, description] of contracts) {
