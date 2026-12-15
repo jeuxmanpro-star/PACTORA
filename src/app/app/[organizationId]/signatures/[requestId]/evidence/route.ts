@@ -103,6 +103,9 @@ export async function GET(
   if (downloadError || !originalFile) return jsonError("Le document source n'est plus accessible.", 404);
 
   const originalBytes = new Uint8Array(await originalFile.arrayBuffer());
+  if (originalBytes.byteLength !== Number(version.byte_size)) {
+    return jsonError("La taille du document source ne correspond plus aux métadonnées de la version.", 409);
+  }
   const actualDigest = createHash("sha256").update(originalBytes).digest("hex");
   if (actualDigest !== signatureRequest.document_sha256) {
     return jsonError("L'intégrité du document source ne correspond plus à l'empreinte enregistrée.", 409);
@@ -117,6 +120,8 @@ export async function GET(
       documentVersionId: version.id,
       documentName: version.original_filename || document.title,
       documentSha256: actualDigest,
+      documentByteSize: originalBytes.byteLength,
+      documentMimeType: version.mime_type,
       createdAt: new Date(signatureRequest.created_at).toISOString(),
       generatedAt: new Date().toISOString(),
       requestId: signatureRequest.id,
