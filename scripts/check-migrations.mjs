@@ -509,6 +509,8 @@ if (!placementReadinessMigration) {
   for (const [contract, label] of [
     ["create or replace function public.signature_request_has_required_placements", "all-signer required placement predicate"],
     ["create trigger signature_signers_placement_readiness_guard", "direct RPC signing/viewing guard"],
+    ["create or replace function public.mark_signature_invitation_document_viewed", "server-only verified document view transition"],
+    ["current_setting('pactora.signature_document_verified', true) is distinct from 'true'", "verified-delivery-only viewed state"],
     ["'placements_ready', placements_ready", "public invitation readiness state"],
     ["required signature placements are not configured yet", "private PDF access rejection before placement"],
   ]) {
@@ -543,8 +545,12 @@ const invitationDocumentRoute = readFileSync(
   join(process.cwd(), "src", "app", "api", "signature-invitations", "[token]", "document", "route.ts"),
   "utf8",
 );
-if (!invitationDocumentRoute.includes('"X-Robots-Tag": "noindex, nofollow, noarchive"')) {
-  errors.push("Private invitation PDF response must prevent search indexing.");
+if (
+  !invitationDocumentRoute.includes('"X-Robots-Tag": "noindex, nofollow, noarchive"')
+  || !invitationDocumentRoute.includes('rpc("mark_signature_invitation_document_viewed"')
+  || !invitationDocumentRoute.includes('"X-Document-Verified": "true"')
+) {
+  errors.push("Private invitation PDF response must be verified, marked viewed server-side and excluded from search indexing.");
 }
 
 const placementReadinessTests = readFileSync(
@@ -557,6 +563,8 @@ for (const [contract, label] of [
   ["invitation->>'placements_ready' = 'false'", "not-ready invitation state assertion"],
   ["invitation->>'placements_ready' = 'true'", "ready invitation state assertion"],
   ["a later signer was marked viewed before earlier signers completed", "later signer view-order rejection"],
+  ["a later signer received document access before earlier signers completed", "server-side later signer document-access rejection"],
+  ["a direct public view rpc bypassed private pdf verification", "server-only view transition"],
   ["a signer signed without first opening the document", "document-view-before-sign rejection"],
   ["second_signer_turn", "second signer can open only after the prior signer completes"],
 ]) {
