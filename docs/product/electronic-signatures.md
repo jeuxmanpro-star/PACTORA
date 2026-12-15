@@ -54,6 +54,10 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name action 
 
 **Public verification:** a manager can issue, revoke or renew a public verification link for a ready final PDF. The URL contains a 256-bit random bearer token; only its SHA-256 digest is stored. Replacing a link revokes the previous one. The public resolver returns only an opaque reference, technical hashes, file dimensions, signer count and completion/finalization times; it does not reveal the document title, signer names, e-mail addresses or private Storage paths. On every visit, Pactora downloads the private final PDF and recomputes its SHA-256 and byte size. A visitor can also select a separately received PDF; its SHA-256 is calculated locally in the browser and compared without uploading the file. Invalid or revoked tokens return not found. The public page is excluded from search indexing and uses a no-referrer policy. This verifies byte integrity only, not signer identity or qualified-signature status.
 
+**Pactora Evidence Vault:** from a ready finalization, an active organization manager can seal an immutable evidence snapshot. The snapshot includes the document/version reference, source/final/evidence SHA-256 digests, final PDF dimensions, signer order and typed consent/signature evidence, frozen placements, the complete signature-event timeline and matching organization audit-log entries for the request/finalization. PostgreSQL computes the snapshot SHA-256 over its canonical JSONB text representation and stores the payload, digest, counts and creator in a dedicated table. Update and delete operations are blocked by a database trigger. The manager-only workspace lists prior snapshots and exports each one as JSON or as a printable PDF technical report. Exports are private, non-cacheable and re-check the active manager role; the JSON contains the full structured dossier while the PDF is a human-readable report. Creating another snapshot never overwrites an earlier one.
+
+The vault is an application evidence container, not an independent trust-service attestation. Its digest proves the integrity of the stored snapshot representation; the PDF/source hashes allow separate byte-integrity comparison. It does not independently prove a signer's civil identity, legal capacity or intent, and it is not a qualified electronic signature or qualified timestamp. Retention policy, external trust-provider anchoring and institutional verification remain separate future integrations.
+
 ## Remaining product slices
 
 - Complete automated security validation for invitation expiry, replay, cross-tenant isolation, early access by later signers and document-byte mismatch.
@@ -61,4 +65,4 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name action 
 - Add email delivery and delivery/bounce handling.
 - Add automated browser tests for PDF.js rendering, touch dragging, resizing, rotated pages and invitation-lock behavior.
 - Harden asset upload reconciliation and retention cleanup for abandoned objects.
-- Add an appropriate stronger identity-assurance path where required.
+- Add an appropriate stronger identity-assurance path where required.\n- Add automated export and vault immutability/security validation, including cross-tenant access and JSONB digest recomputation.
