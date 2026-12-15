@@ -6,6 +6,7 @@ create table public.signature_evidence_vaults (
   finalization_id uuid not null references public.signature_pdf_finalizations(id) on delete restrict,
   snapshot_version integer not null default 1 check (snapshot_version = 1),
   snapshot_payload jsonb not null check (jsonb_typeof(snapshot_payload) = 'object'),
+  snapshot_canonical_json text not null,
   snapshot_sha256 text not null check (snapshot_sha256 ~ '^[a-f0-9]{64}$'),
   event_count integer not null check (event_count >= 0),
   signer_count integer not null check (signer_count between 1 and 10),
@@ -98,7 +99,7 @@ begin
     raise exception 'Timeline event count does not match the persisted audit trail' using errcode = '23514';
   end if;
 
-  digest_value := encode(public.digest(convert_to(target_snapshot_payload::text, 'UTF8'), 'sha256'), 'hex');
+  digest_value := encode(public.digest(convert_to(target_snapshot_canonical_json, 'UTF8'), 'sha256'), 'hex');
   insert into public.signature_evidence_vaults(
     organization_id,signature_request_id,finalization_id,snapshot_payload,
     snapshot_sha256,event_count,signer_count,created_by
@@ -130,5 +131,5 @@ create trigger signature_evidence_vaults_immutable
 before update or delete on public.signature_evidence_vaults
 for each row execute function public.prevent_signature_evidence_vault_mutation();
 
-revoke all on function public.create_signature_evidence_vault(uuid,jsonb,integer,integer) from public,anon;
+revoke all on function public.create_signature_evidence_vault(uuid,jsonb,text,integer,integer) from public,anon;
 grant execute on function public.create_signature_evidence_vault(uuid,jsonb,integer,integer) to authenticated;
