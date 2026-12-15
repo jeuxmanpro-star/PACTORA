@@ -207,7 +207,7 @@ describe("public social metadata origin", () => {
   });
   it("rejects nonstandard ports for production metadata origins", () => {
     expect(resolvePublicMetadataBase("https://pactora.example:8443", "production")).toBeUndefined();
-    expect(resolvePublicMetadataBase("https://pactora.example:443", "production")?.href).toBe("https://pactora.example/");
+    expect(resolvePublicMetadataBase("https://pactora.com:443", "production")?.href).toBe("https://pactora.com/");
   });
   it("permits HTTP loopback only in development", () => {
     expect(resolvePublicMetadataBase("http://localhost:3000", "development")?.href).toBe("http://localhost:3000/");
