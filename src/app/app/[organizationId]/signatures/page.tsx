@@ -31,6 +31,7 @@ export default async function SignatureWorkspacePage({
 
   if (!organization || membership?.status !== "active") redirect("/app");
   const canManage = ["owner", "admin", "manager"].includes(membership.role);
+  const canExportEvidence = ["owner", "admin"].includes(membership.role);
   const [{ data: versions }, { data: requests, error: requestsError }, { data: assets, error: assetsError }] = await Promise.all([
     supabase.from("document_versions").select("id,document_id,version_number").eq("organization_id", organizationId).order("version_number", { ascending: false }),
     supabase.from("signature_requests").select("id,document_id,status,created_at,expires_at,signature_signers(display_name,email,status,signing_order)").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(30),
@@ -115,6 +116,7 @@ export default async function SignatureWorkspacePage({
                     <h3>{request.signature_signers?.[0]?.display_name ?? "Signataire"}</h3>
                     <p>{request.signature_signers?.[0]?.email ?? "E-mail indisponible"} · {request.status.replaceAll("_", " ")} · Expire le {new Date(request.expires_at).toLocaleDateString("fr-FR")}</p>
                     <p>Créée le {new Date(request.created_at).toLocaleString("fr-FR")}</p>
+                    {canExportEvidence && <a className="quiet-button" href={`/app/${organizationId}/signatures/${request.id}/evidence`}>Exporter le dossier de preuve (JSON)</a>}
                   </div>
                 </article>
               ))}
