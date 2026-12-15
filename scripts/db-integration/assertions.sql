@@ -2269,6 +2269,8 @@ reset role;
 select set_config('request.jwt.claim.sub', '', false);
 select set_config('request.jwt.claims', '{}', false);
 set role service_role;
+select set_config('pactora.test.external_signer_id', :'external_signer_id', false);
+select set_config('pactora.test.signature_request_id', :'signature_request_id', false);
 select public.record_electronic_signature(
   :'external_signer_id', encode(public.digest('external-test-token', 'sha256'), 'hex'),
   'External Client', 'client@example.test', true, 'pactora-sign-consent-v1',
@@ -2278,7 +2280,7 @@ do $test$
 begin
   begin
     perform public.record_electronic_signature(
-      :'external_signer_id', encode(public.digest('external-test-token', 'sha256'), 'hex'),
+      current_setting('pactora.test.external_signer_id')::uuid, encode(public.digest('external-test-token', 'sha256'), 'hex'),
       'External Client', 'client@example.test', true, 'pactora-sign-consent-v1',
       '{"mode":"typed","text":"External Client"}'::jsonb
     );
@@ -2308,12 +2310,12 @@ do $test$
 begin
   begin
     update public.electronic_signatures set signature_payload = '{"mode":"typed","text":"tampered"}'::jsonb
-    where request_id = :'signature_request_id';
+    where request_id = current_setting('pactora.test.signature_request_id')::uuid;
     raise exception 'Electronic signature evidence was modified';
   exception when check_violation then null;
   end;
   begin
-    delete from public.signature_events where request_id = :'signature_request_id';
+    delete from public.signature_events where request_id = current_setting('pactora.test.signature_request_id')::uuid;
     raise exception 'Signature event history was deleted';
   exception when check_violation then null;
   end;
