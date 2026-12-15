@@ -62,7 +62,7 @@ begin
   if actor_id is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
-  if target_delivery_status not in ('sent','failed') then
+  if target_delivery_status is null or target_delivery_status not in ('sent','failed') then
     raise exception 'Invalid invitation delivery status' using errcode = '22023';
   end if;
   if (target_delivery_status = 'sent'
@@ -92,8 +92,15 @@ begin
   where r.id = target_request_id
     and r.organization_id = signer_row.organization_id
   for update;
-  -- A confirmed provider acceptance cannot be downgraded by a late failure response.
-  if signer_row.invitation_email_status = 'sent' then
+  if not found then
+    raise exception 'Signature request not found' using errcode = 'P0002';
+  end if;
+
+  -- Delivery recording is idempotent and a provider acceptance cannot be downgraded.
+  if signer_row.invitation_email_status = 'sent'
+     or (signer_row.invitation_email_status = 'failed'
+       and target_delivery_status = 'failed'
+       and signer_row.invitation_email_error_code = target_error_code) then
     return;
   end if;
 
