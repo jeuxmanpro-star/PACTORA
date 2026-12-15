@@ -2238,3 +2238,84 @@ begin
   end;
 end;
 $test$;
+
+-- Native electronic signatures: exact document version, external one-time link,
+-- authenticated member signing, replay rejection and immutable evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.create_signature_request(
+  :'org_a', :'document_id', :'version_id',
+  encode(public.digest('member-created-document-bytes', 'sha256'), 'hex'),
+  'Member-created document signature test', now() + interval '2 days',
+  jsonb_build_array(
+    jsonb_build_object('kind','external','name','External Client','email','client@example.test',
+      'token_hash', encode(public.digest('external-test-token', 'sha256'), 'hex')),
+    jsonb_build_object('kind','internal','name','Viewer','email','viewer@example.test',
+      'user_id','20000000-0000-4000-8000-000000000002')
+  )
+) as signature_request_id \gset
+select id as external_signer_id from public.signature_signers
+where request_id = :'signature_request_id' and signer_order = 1 \gset
+select id as internal_signer_id from public.signature_signers
+where request_id = :'signature_request_id' and signer_order = 2 \gset
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.signature_signers where request_id = :'signature_request_id';
+
+-- External signers have no direct table access; the trusted server role submits
+-- only the digest derived from the one-time raw link token.
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claims', '{}', false);
+set role service_role;
+select public.record_electronic_signature(
+  :'external_signer_id', encode(public.digest('external-test-token', 'sha256'), 'hex'),
+  'External Client', 'client@example.test', true, 'pactora-sign-consent-v1',
+  '{"mode":"typed","text":"External Client"}'::jsonb
+);
+do $test$
+begin
+  begin
+    perform public.record_electronic_signature(
+      :'external_signer_id', encode(public.digest('external-test-token', 'sha256'), 'hex'),
+      'External Client', 'client@example.test', true, 'pactora-sign-consent-v1',
+      '{"mode":"typed","text":"External Client"}'::jsonb
+    );
+    raise exception 'An external signing link was replayed successfully';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Internal member must authenticate as the exact account bound to the signer.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select public.record_electronic_signature(
+  :'internal_signer_id', null, 'Viewer', 'viewer@example.test', true,
+  'pactora-sign-consent-v1',
+  '{"mode":"drawn","strokes":[[{"x":0.1,"y":0.5},{"x":0.9,"y":0.4}]]}'::jsonb
+);
+select 1 / case when (
+  (select status = 'completed' from public.signature_requests where id = :'signature_request_id')
+  and (select count(*) = 2 from public.electronic_signatures where request_id = :'signature_request_id')
+  and (select count(*) = 2 from public.signature_events where request_id = :'signature_request_id' and event_type = 'signature.signed')
+) then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    update public.electronic_signatures set signature_payload = '{"mode":"typed","text":"tampered"}'::jsonb
+    where request_id = :'signature_request_id';
+    raise exception 'Electronic signature evidence was modified';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.signature_events where request_id = :'signature_request_id';
+    raise exception 'Signature event history was deleted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
