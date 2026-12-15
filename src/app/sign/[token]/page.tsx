@@ -26,6 +26,8 @@ export default async function PublicSignatureInvitationPage({
   });
   if (error || !invitation) notFound();
 
+  const canSignNow = invitation.can_sign_now !== false;
+
   return (
     <main className="auth-shell">
       <section className="auth-card" style={{ width: "min(920px, 100%)" }}>
@@ -33,16 +35,29 @@ export default async function PublicSignatureInvitationPage({
         <h1>Document à signer</h1>
         <p>{invitation.document_title}</p>
         <p>Signataire : {invitation.signer_display_name} · Expiration : {new Date(invitation.request_expires_at).toLocaleString("fr-FR")}</p>
-        <div style={{ width: "100%", minHeight: 520, border: "1px solid var(--border, #d9dce5)", borderRadius: 12, overflow: "hidden" }}>
-          <iframe
-            title="Document original à consulter avant signature"
-            src={`/api/signature-invitations/${token}/document`}
-            style={{ width: "100%", height: 600, border: 0 }}
-            referrerPolicy="no-referrer"
-          />
-        </div>
-        <p className="team-governance-note">Empreinte SHA-256 de la version présentée : <code>{invitation.document_sha256}</code></p>
-        <InvitationResponseForm token={token} signerName={invitation.signer_display_name} />
+
+        {canSignNow ? (
+          <>
+            <div style={{ width: "100%", minHeight: 520, border: "1px solid var(--border, #d9dce5)", borderRadius: 12, overflow: "hidden" }}>
+              <iframe
+                title="Document original à consulter avant signature"
+                src={`/api/signature-invitations/${token}/document`}
+                style={{ width: "100%", height: 600, border: 0 }}
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            <p className="team-governance-note">Empreinte SHA-256 de la version présentée : <code>{invitation.document_sha256}</code></p>
+            <InvitationResponseForm token={token} signerName={invitation.signer_display_name} />
+          </>
+        ) : (
+          <div className="workspace-empty">
+            <p className="eyebrow">SIGNATURE SÉQUENTIELLE</p>
+            <h2>Votre tour n'est pas encore arrivé.</h2>
+            <p>{invitation.waiting_for_signers_count} signataire(s) précédent(s) doivent terminer avant que vous puissiez consulter et signer ce document.</p>
+            <p>Votre lien reste individuel et sera disponible lorsque les étapes précédentes seront terminées.</p>
+            <a className="quiet-button" href={`/sign/${token}`}>Actualiser le statut</a>
+          </div>
+        )}
       </section>
     </main>
   );
