@@ -206,6 +206,14 @@ begin
     raise exception 'Invalid personal document storage path' using errcode = '23514';
   end if;
 
+  if not exists (
+    select 1 from storage.objects
+    where bucket_id = 'pactora-personal-documents'
+      and name = p_storage_path
+  ) then
+    raise exception 'Uploaded personal object does not exist' using errcode = '23503';
+  end if;
+
   select coalesce(max(version_number), 0) + 1
     into v_version_number
     from public.personal_document_versions
