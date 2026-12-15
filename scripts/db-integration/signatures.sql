@@ -790,7 +790,7 @@ set role anon;
 select 1 / case when
   invitation->>'placements_ready' = 'false'
   and invitation->>'can_sign_now' = 'false'
-  and not (invitation ? 'document_sha256')
+  and invitation->>'document_sha256' is null
   then 1 else 0 end
 from (
   select public.open_signature_invitation('pactora-final-pdf-token-2026-0123456789') as invitation
