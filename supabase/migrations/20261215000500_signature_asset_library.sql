@@ -43,6 +43,15 @@ using (
   and public.is_org_member(organization_id)
 );
 
+-- Managers must be able to see their own pending metadata row so the Storage
+-- INSERT policy can confirm the reservation before accepting the private object.
+create policy signature_assets_select_pending_managers
+on public.signature_assets for select to authenticated
+using (
+  status in ('upload_pending','failed')
+  and public.can_manage_org(organization_id)
+);
+
 create policy signature_assets_insert_managers
 on public.signature_assets for insert to authenticated
 with check (
