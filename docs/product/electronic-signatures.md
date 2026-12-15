@@ -23,7 +23,7 @@ Image processing is performed in the browser. The import path limits files to 12
 
 **Private organization library:** managers can upload reusable signature or stamp PNG assets into a tenant-scoped private Storage bucket. The first release accepts PNG files up to 8 MiB and 4,000 × 4,000 pixels, records a SHA-256 digest and dimensions, issues short-lived preview URLs, and supports non-destructive archival. Metadata and Storage reads are both organization-scoped; client-side object updates/deletes are not allowed. The initial library is for asset custody and reuse; it does not yet insert these images into a signed PDF.
 
-These tools do not yet provide multi-signer PDF field placement or automatic insertion into a finalized signed PDF.
+**PDF placement geometry foundation:** placements are stored in normalized page coordinates, bound to a page and signer, and validated to remain inside the displayed page. The geometry layer accounts for 0°, 90°, 180° and 270° page rotations and converts placements to PDF bottom-left point coordinates. Placement serialization is versioned and deterministic so a later PDF renderer can consume an auditable field layout. This foundation does not yet render PDFs or embed signature graphics.
 
 ## Evidence, assurance and legal status
 
