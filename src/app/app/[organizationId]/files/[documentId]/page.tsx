@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { SignatureRequestForm } from "../signature-request-form";
 
 export default async function PrivateDocumentPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -10,12 +11,12 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/auth/sign-in");
 
-  const [{ data: document, error }, { data: versions }, { data: organization }] = await Promise.all([
-    supabase.from("documents").select("id, title, document_type, description, created_at").eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
+  const [{ data: document, error }, { data: versions }, { data: organization }, { data: membership }] = await Promise.all([
+    supabase.from("documents").select("id, title, document_type, description, status, created_at").eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
     supabase.from("document_versions").select("id, version_number, original_filename, mime_type, byte_size, created_at").eq("document_id", documentId).eq("organization_id", organizationId).order("version_number", { ascending: false }),
     supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
   ]);
-  if (error || !document) notFound();
+  if (error || !document) notFound();\n  const canManageSignatures = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);\n  const latestVersion = versions?.[0];
 
   return <main className="workspace-shell">
     <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}/files`}><span className="wordmark-mark">P</span> PACTORA</Link><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></header>
