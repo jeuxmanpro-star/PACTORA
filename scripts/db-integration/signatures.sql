@@ -335,10 +335,13 @@ set role anon;
 select public.respond_to_signature_invitation(
   'second-external-token-for-ci-2026','view',null,false
 );
+-- The anonymous role can invoke the narrowly scoped RPC but cannot read the audit table.
+reset role;
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.signature_events
 where signature_request_id = current_setting('pactora.test.lifecycle_request_id')::uuid
   and event_type = 'signature_invitation.viewed';
+set role anon;
 
 -- A later signer cannot sign before earlier signers.
 do $test$
