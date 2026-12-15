@@ -5,7 +5,7 @@ import {
   documentFilenameSchema,
   documentUploadMetadataSchema,
   hasExpectedDocumentSignature,
-} from "@/lib/document";
+} from "./document";
 
 export { MAX_DOCUMENT_BYTES, allowedDocumentMimeTypes, documentUploadMetadataSchema, hasExpectedDocumentSignature };
 
