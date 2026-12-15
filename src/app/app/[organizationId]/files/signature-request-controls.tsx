@@ -9,7 +9,7 @@ import {
 
 type SignerControl = {
   id: string;
-  signer_type: "internal" | "external";
+  signer_type: string;
   display_name: string;
   email: string;
   status: string;
