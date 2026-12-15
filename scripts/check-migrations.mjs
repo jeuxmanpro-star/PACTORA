@@ -528,6 +528,17 @@ if (
   errors.push("Public signature invitation page must explain placement preparation and stay out of search indexes.");
 }
 
+const signatureRequestForm = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "signatures", "create-request-form.tsx"),
+  "utf8",
+);
+if (
+  !signatureRequestForm.includes("Configurer les champs du PDF")
+  || !signatureRequestForm.includes("Le serveur bloque la consultation et la signature")
+) {
+  errors.push("Signature request form must direct managers to complete required PDF placements before sharing links.");
+}
+
 const invitationDocumentRoute = readFileSync(
   join(process.cwd(), "src", "app", "api", "signature-invitations", "[token]", "document", "route.ts"),
   "utf8",
