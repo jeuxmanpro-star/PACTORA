@@ -34,4 +34,4 @@ L'envoi transactionnel utilise Resend si `RESEND_API_KEY` et `PACTORA_FROM_EMAIL
 
 ## Preuves enregistrées
 
-Les événements comprennent la création, l'ajout des signataires, l'ouverture de l'invitation, l'acceptation versionnée du consentement, la signature, le refus et la complétion. Chaque décision est associée à l'empreinte SHA-256 du document exact. Un lien est non réutilisable après signature ou refus.
+Les événements comprennent la création, l'ajout des signataires, l'ouverture de l'invitation, l'acceptation versionnée du consentement, la signature, le refus, la complétion, ainsi que l'acceptation ou l'échec de transmission des invitations par e-mail. Chaque décision est associée à l'empreinte SHA-256 du document exact. Un lien est non réutilisable après signature ou refus.
