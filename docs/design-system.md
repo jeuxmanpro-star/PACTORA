@@ -47,3 +47,11 @@ Tailwind CSS v4 is configured for the component utilities without importing Tail
 - A short violet/blue success burst is added by PACTORA CSS around the component's success state; the upstream component itself remains untouched.
 - Other Liquid Glass controls are not yet installed into application screens. Integrate them one workflow at a time after CI and browser verification.
 - The WebGL2 engine is present through the upstream component dependency closure; browser rendering, WebGL fallback and mobile performance still require real browser QA.
+
+## Direction glass : accueil et enveloppe de travail
+
+La page publique et la navigation de l'espace de travail utilisent des bases neutres, des accents inspirés du monogramme violet/bleu et des surfaces flottantes translucides. Les cartes de contenu et surfaces de données restent opaques. La maquette dans l'accueil est explicitement marquée comme illustrative et ne représente pas de vraies données ; les signatures et automatisations sont identifiées comme futures.
+
+Le sélecteur de thème réutilise `GlassLayer` du pilote WebGL déjà présent ; le verre de l'enveloppe et des cartes flottantes de l'accueil est du CSS `backdrop-filter`, pas une réfraction WebGL. Les préférences de réduction de mouvement/transparence, le contraste renforcé, les couleurs forcées et l'absence de support du filtre disposent de replis. La préférence de thème reste utilisable pour la page courante si le stockage local est refusé.
+
+Ces règles ne valent pas preuve de conformité WCAG : une validation visuelle et de contraste sur les deux thèmes, au clavier et sur appareils mobiles, ainsi qu'un profilage WebGL et des effets pendant le défilement restent nécessaires. Les espaces authentifiés nécessitent Supabase et n'ont pas été vérifiés de bout en bout par cette modification.
