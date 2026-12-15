@@ -71,6 +71,9 @@ export async function createExternalSignatureRequestAction(
     return { error: "Cette version ne possède pas d'empreinte SHA-256 exploitable. Elle ne peut pas être envoyée à la signature." };
   }
 
+  const origin = process.env.NEXT_PUBLIC_APP_URL;
+  if (!origin) return { error: "NEXT_PUBLIC_APP_URL doit être configurée avant de créer une invitation." };
+
   const rawToken = randomBytes(32).toString("base64url");
   const tokenHash = createHash("sha256").update(rawToken).digest("hex");
   const expiresAt = new Date(Date.now() + input.expirationDays * 24 * 60 * 60 * 1000).toISOString();
@@ -92,10 +95,6 @@ export async function createExternalSignatureRequestAction(
     return { error: "La demande n'a pas pu être créée. Vérifiez les droits, la version du document et les migrations Pactora Sign." };
   }
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL;
-  if (!origin) {
-    return { error: "La demande a été créée, mais l'URL publique n'est pas configurée. Configurez NEXT_PUBLIC_APP_URL avant de distribuer les invitations." };
-  }
   revalidatePath(`/app/${input.organizationId}/signatures`);
   return {
     success: "Demande créée. Le lien d'invitation est affiché une seule fois : copiez-le et transmettez-le au signataire.",
