@@ -132,7 +132,8 @@ export async function applyStampToPdfAction(
   if (!document || document.status !== "active" || document.archived_at) {
     return { error: "Le document est introuvable, archivé ou inactif." };
   }
-  if (!version || version.mime_type !== "application/pdf" || !/^[a-f0-9]{64}$/.test(version.checksum_sha256 ?? "")) {
+  const expectedChecksum = version?.checksum_sha256;
+  if (!version || version.mime_type !== "application/pdf" || !expectedChecksum || !/^[a-f0-9]{64}$/.test(expectedChecksum)) {
     return { error: "La version choisie doit être un PDF privé avec une empreinte SHA-256 vérifiable." };
   }
   if (!stamp || stamp.mime_type !== "image/png") {
@@ -156,7 +157,7 @@ export async function applyStampToPdfAction(
   try {
     rendered = await applyStampToPdf({
       sourcePdf,
-      expectedSourceSha256: version.checksum_sha256,
+      expectedSourceSha256: expectedChecksum,
       stampPng,
       pageNumber: input.pageNumber,
       x: input.x,
