@@ -500,9 +500,16 @@ set status = 'archived', archived_at = now()
 where id = :'signature_asset_id'
   and organization_id = :'signature_asset_org_id';
 
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.signature_assets
+where id = :'signature_asset_id'
+  and status = 'archived'
+  and archived_at is not null;
+
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.signature_assets
-where id = :'signature_asset_id';
+where id = :'signature_asset_id'
+  and status = 'ready';
 
 select 1 / case when count(*) = 0 then 1 else 0 end
 from storage.objects
