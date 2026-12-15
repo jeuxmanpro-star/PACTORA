@@ -109,6 +109,7 @@ where signature_request_id = :'created_signature_request_id'
   and event_type = 'signature_request.created';
 
 -- A non-manager member cannot read the manager-only signing dossier.
+select public.update_org_member((select id from public.organizations where slug = 'pactora-test-org'), '20000000-0000-4000-8000-000000000002', 'member', 'active');
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
