@@ -2318,6 +2318,9 @@ select public.record_electronic_signature(
   'pactora-sign-consent-v1',
   '{"mode":"drawn","strokes":[[{"x":0.1,"y":0.5},{"x":0.9,"y":0.4}]]}'::jsonb
 );
+
+reset role;
+set role service_role;
 select 1 / case when
   (select status = 'completed' from public.signature_requests where id = :'signature_request_id')
   then 1 else 0 end as signature_request_completed;
