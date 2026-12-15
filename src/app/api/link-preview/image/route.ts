@@ -52,7 +52,7 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": image.contentType,
         "Content-Length": String(image.body.byteLength),
-        "Cache-Control": "private, max-age=1800",
+        "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",
         "Cross-Origin-Resource-Policy": "same-origin",

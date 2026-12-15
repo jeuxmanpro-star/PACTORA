@@ -44,6 +44,7 @@ The Open Graph protocol defines `og:title`, `og:type`, `og:image` and `og:url` a
 ## Security controls
 
 - Authenticated access to metadata and image endpoints.
+- API responses containing organization-scoped metadata or proxied evidence imagery use `Cache-Control: private, no-store`; the server-side 24-hour metadata cache remains separate. This prevents browser/shared-device caches from retaining organization content after a user switches accounts or loses membership.
 - 30 uncached metadata fetches per user per UTC day and 100 image-proxy fetches per user per UTC day, enforced atomically in independent PostgreSQL counters.
 - Service-role-only organization-scoped metadata cache; no direct cache or quota-table access from browser roles.
 - Reject localhost, private, loopback, link-local, carrier-grade NAT, documentation, multicast, reserved and non-global IP ranges.

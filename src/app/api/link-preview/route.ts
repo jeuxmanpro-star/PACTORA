@@ -52,7 +52,7 @@ export async function GET(request: Request) {
       siteName: cached.site_name,
       imageUrl: cached.image_url,
       cached: true,
-    }, { headers: { "Cache-Control": "private, max-age=300" } });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   const { data: allowed, error: quotaError } = await supabase.rpc("consume_link_preview_quota", { target_limit: 30, target_action: "metadata" });
@@ -84,7 +84,7 @@ export async function GET(request: Request) {
     }, { onConflict: "organization_id,url_hash" });
     if (cacheWriteError) console.error("Link preview cache write failed:", cacheWriteError.code);
     return NextResponse.json({ ...preview, cached: false }, {
-      headers: { "Cache-Control": "private, max-age=300" },
+      headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
     const message = error instanceof LinkPreviewError ? error.message : "La prévisualisation n'a pas pu être chargée.";
