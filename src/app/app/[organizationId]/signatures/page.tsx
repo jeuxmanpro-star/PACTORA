@@ -47,7 +47,7 @@ export default async function SignatureWorkspacePage({
     <WorkspaceShell
       organizationId={organizationId}
       organizationName={organization.name}
-      active="files"
+      active="signatures"
       canViewAudit={["owner", "admin"].includes(membership.role)}
       canManageTeam={["owner", "admin"].includes(membership.role)}
       canManageFinance={canManage}
