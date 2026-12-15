@@ -411,3 +411,39 @@ end;
 $test$;
 
 reset role;
+
+-- Declining an invitation is an explicit terminal decision for the request.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.create_signature_request(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  :'sign_document_id',
+  :'sign_version_id',
+  jsonb_build_array(jsonb_build_object(
+    'signer_type','external','display_name','Destinataire refusant',
+    'email','declining.signer@example.test','signing_order',1,
+    'invitation_token_hash',encode(public.digest('external-decline-token-ci-2026','sha256'),'hex')
+  )),
+  now() + interval '7 days'
+) as declined_request_id \gset
+select set_config('pactora.test.declined_request_id', :'declined_request_id', false);
+
+reset role;
+set role anon;
+select public.respond_to_signature_invitation(
+  'external-decline-token-ci-2026','decline','Destinataire refusant',false
+);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 and min(status) = 'declined'
+  then 1 else 0 end
+from public.signature_requests
+where id = current_setting('pactora.test.declined_request_id')::uuid;
+select 1 / case when count(*) = 1 and min(status) = 'declined'
+  then 1 else 0 end
+from public.signature_signers
+where signature_request_id = current_setting('pactora.test.declined_request_id')::uuid;
