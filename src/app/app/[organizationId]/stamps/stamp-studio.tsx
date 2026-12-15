@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import styles from "./stamp-studio.module.css";
 
 type Shape = "circle" | "rectangle";
@@ -130,7 +130,7 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
         <div className={styles.field}>
           <span>Couleur d’encre</span>
           <div className={styles.swatches}>
-            {(Object.keys(colors) as StampColor[]).map((name) => <button key={name} type="button" aria-label={name} aria-pressed={color === name} className={color === name ? styles.swatchSelected : styles.swatch} style={{ "--swatch": colors[name] } as React.CSSProperties} onClick={() => setColor(name)} />)}
+            {(Object.keys(colors) as StampColor[]).map((name) => <button key={name} type="button" aria-label={name} aria-pressed={color === name} className={color === name ? styles.swatchSelected : styles.swatch} style={{ "--swatch": colors[name] } as CSSProperties} onClick={() => setColor(name)} />)}
           </div>
         </div>
         <div className={styles.field}>
@@ -149,7 +149,7 @@ export function StampStudio({ organizationName }: { organizationName: string }) 
       <section className={styles.preview} aria-label="Aperçu du cachet">
         <div className={styles.previewHeader}><div><span className={styles.kicker}>APERÇU EN DIRECT</span><h2>Votre identité documentaire</h2></div><span className={styles.live}><i /> EN DIRECT</span></div>
         <div className={styles.canvas}>
-          <svg ref={svgRef} className={styles.stamp} viewBox="0 0 1200 900" role="img" aria-label={`Aperçu du cachet ${organization}`}>
+          <svg ref={svgRef} className={styles.stamp} width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-label={`Aperçu du cachet ${organization}`}>
             <defs>
               <path id="stamp-top-arc" d="M 250 450 A 350 350 0 0 1 950 450" />
               <path id="stamp-bottom-arc" d="M 950 450 A 350 350 0 0 1 250 450" />
