@@ -1,21 +1,35 @@
-# Pactora Sign — electronic signatures
+# Pactora Sign — signatures électroniques
 
-Pactora Sign introduces a signing workflow distinct from the internal four-eyes contract approval process.
+Pactora Sign sépare la signature des parties de l'approbation interne à quatre yeux.
 
-## First foundation release
-A manager creates a signature request against an active document and one exact registered version. The version must have a SHA-256 checksum. The request may include up to ten ordered signers:
-- Internal signer: an active member of the same organization, matched to the member's verified account email.
-- External signer: a named email recipient without a Pactora account. The database stores only the SHA-256 digest of the invitation token, never the bearer token.
+## Parcours livré dans cette tranche
 
-Requests, signers and event history are organization-scoped. Creation is atomic. The event journal is append-only. Direct client writes are denied.
+Un gestionnaire d'organisation ouvre un document du coffre privé, choisit une version précise et ajoute jusqu'à dix signataires externes. Chaque signataire reçoit un lien individuel généré avec 256 bits d'aléa cryptographique. Seule l'empreinte SHA-256 du jeton est stockée. Les adresses e-mail doivent être distinctes. L'expiration sélectionnable dans l'interface est comprise entre un et sept jours.
 
-## What this release does not yet do
-This foundation does not yet send invitations, redeem external links, capture consent, store signature images, generate a final signed PDF or export a proof dossier. Those are subsequent implementation slices. A request record is not evidence that a signer has signed.
+Le destinataire n'a pas besoin de compte Pactora. La page publique :
+- vérifie le jeton auprès de la fonction SQL de redemption ;
+- produit côté serveur une URL Storage signée de cinq minutes vers la version exacte ;
+- vérifie que le checksum de cette version correspond à l'empreinte enregistrée dans la demande ;
+- affiche un PDF ou une image dans la page, ou un lien d'ouverture pour les autres formats ;
+- demande le nom déclaré, le choix de signer/refuser et le consentement explicite en cas de signature ;
+- refuse l'action si un signataire précédent n'a pas terminé.
 
-## Assurance and legal status
-A drawn or typed mark is not, by itself, identity proof. A reliable signing process must connect the signatory, their intent and the exact data signed, and make later alteration detectable. The baseline native flow is an electronic-signature workflow with evidence; it is not represented as a qualified electronic signature. Qualified services and jurisdiction-specific legal analysis require an appropriate trust-service provider and separate validation.
+Les gestionnaires voient les demandes créées et le statut de chaque signataire dans la fiche du document. Les liens ne sont affichés qu'une seule fois à la création : il faut les copier et les transmettre immédiatement. Aucun jeton brut n'est récupérable depuis la base.
 
-## External invitation lifecycle (database release)
-The public invitation response RPC accepts a bearer token only for the duration of the call and hashes it server-side before lookup. A token is unique to one external signer and becomes non-actionable after that signer signs or declines. Opening an invitation records a view event. Signing requires affirmative consent, a typed name matching the invited signer, and completion of all earlier signing-order steps. The signer decision, consent version and document checksum are recorded in the append-only event stream; the request becomes completed only after every signer has signed. A decline closes the request.
+## Limites de livraison
 
-This slice establishes the database state machine, not the complete public signing experience. It does not yet deliver email, expose a document download URL, render a signer page, or produce the final signed PDF and evidence dossier. The typed-name method is an electronic signature workflow with recorded evidence, not a claim of qualified signature status.
+L'envoi automatique d'e-mails n'est pas inclus : la distribution des liens est manuelle dans cette tranche. Le PDF final consolidé, le dossier de preuve exportable, les certificats, la signature dessinée, la vérification d'identité renforcée et l'intégration à un prestataire de services de confiance restent à réaliser.
+
+La signature par nom saisi est une méthode de signature électronique avec traces d'audit. Elle n'est pas présentée comme une signature qualifiée ni comme une garantie universelle de validité juridique. Le niveau d'assurance requis dépend du pays, du type d'acte et du risque.
+
+## Architecture et sécurité
+
+Les tables `signature_requests`, `signature_signers` et `signature_events` sont cloisonnées par organisation. La création est atomique et réservée aux gestionnaires. Les événements sont append-only. Les écritures directes côté client sont révoquées.
+
+Le jeton porteur est généré et haché côté serveur ; il n'est jamais persisté. La page publique utilise un client Supabase à rôle de service uniquement côté serveur pour générer une URL de téléchargement temporaire, après vérification de l'organisation logique, de l'identifiant de version et du checksum. La clé de service ne doit jamais être exposée au navigateur.
+
+La page publique dépend de `SUPABASE_SERVICE_ROLE_KEY` côté serveur et de `NEXT_PUBLIC_APP_URL` correctement configuré en production pour construire les invitations. L'envoi d'e-mail reste une intégration ultérieure.
+
+## Preuves enregistrées
+
+Les événements comprennent la création, l'ajout des signataires, l'ouverture de l'invitation, l'acceptation versionnée du consentement, la signature, le refus et la complétion. Chaque décision est associée à l'empreinte SHA-256 du document exact. Un lien est non réutilisable après signature ou refus.
