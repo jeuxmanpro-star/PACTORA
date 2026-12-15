@@ -57,7 +57,7 @@ export async function GET(
   const margin = 48;
   const payload = vault.snapshot_payload as Record<string, any>;
   const write = (value: string, strong = false, size = 9) => {
-    const safe = value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^\\x20-\\x7E]/g, " ");
+    const safe = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ");
     const chunks = safe.match(/.{1,92}/g) ?? [safe];
     for (const chunk of chunks) {
       if (y < 54) { page = pdf.addPage([595.28, 841.89]); y = 790; }
