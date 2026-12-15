@@ -162,7 +162,7 @@ export async function applyStampToPdfAction(
     return { error: "Le PDF ou le cachet dépasse la limite de traitement autorisée." };
   }
 
-  let rendered;
+  let rendered: Awaited<ReturnType<typeof applyStampToPdf>>;
   try {
     rendered = await applyStampToPdf({
       sourcePdf,
