@@ -404,10 +404,13 @@ for (const [source, contracts, label] of [
     [".download(sourceVersion.storage_path)", "legacy document checksum backfill from private storage"],
     ["update({ checksum_sha256: digest })", "one-time checksum backfill write"],
     ["NEXT_PUBLIC_APP_URL", "canonical public invitation origin"],
+    ["sendSignatureInvitationEmail", "transactional invitation email delivery"],
+    ["record_signature_invitation_delivery", "persisted provider delivery evidence"],
   ], "Manager signature action"],
   [signatureManagerForm, [
     ["navigator.clipboard.writeText", "copyable one-time invitation links"],
     ["ordre obligatoire de signature", "ordered signer interface"],
+    ["emailStatus", "per-invitation email delivery result"],
   ], "Manager signature form"],
 ]) {
   for (const [contract, description] of contracts) {
