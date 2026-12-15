@@ -123,7 +123,13 @@ begin
       'document_id',request_row.document_id,
       'document_version_id',request_row.document_version_id,
       'signer_name',signer_row.display_name,
-      'signing_order',signer_row.signing_order
+      'signing_order',signer_row.signing_order,
+      'can_sign_now',not exists (
+        select 1 from public.signature_signers earlier
+        where earlier.signature_request_id = signer_row.signature_request_id
+          and earlier.signing_order < signer_row.signing_order
+          and earlier.status <> 'signed'
+      )
     );
   end if;
 
