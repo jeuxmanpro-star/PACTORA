@@ -15,7 +15,7 @@ export default async function PublicSignatureInvitationPage({
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) {
-    return <main className="auth-shell"><section className="auth-card"><h1>Service indisponible</h1><p>La consultation sécurisée des documents n'est pas configurée.</p></section></main>;
+    return <main className="auth-shell"><section className="auth-card"><h1>Service indisponible</h1><p>La consultation sécurisée des documents n&apos;est pas configurée.</p></section></main>;
   }
 
   const supabase = createClient(url, anonKey, {
