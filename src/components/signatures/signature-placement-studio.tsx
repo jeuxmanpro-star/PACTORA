@@ -46,6 +46,7 @@ export function SignaturePlacementStudio() {
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = () => {
+      URL.revokeObjectURL(url);
       if (image.width * image.height > 24_000_000) { URL.revokeObjectURL(url); setMessage("Image trop grande : maximum 24 mégapixels."); return; }
       if (kind === "document") {
         const ratio = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
@@ -87,7 +88,8 @@ export function SignaturePlacementStudio() {
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Échec de création de l'image PDF.")), "image/jpeg", 0.94));
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const pdf = buildSinglePagePdf(bytes, canvas.width, canvas.height);
-      const url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+      const pdfBuffer = pdf.buffer.slice(pdf.byteOffset, pdf.byteOffset + pdf.byteLength) as ArrayBuffer;
+      const url = URL.createObjectURL(new Blob([pdfBuffer], { type: "application/pdf" }));
       const link = document.createElement("a"); link.href = url; link.download = "document-signe-pactora.pdf"; link.click();
       URL.revokeObjectURL(url);
       setMessage("PDF créé. Le document et la signature sont aplatis sur une page.");
