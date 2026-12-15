@@ -69,32 +69,34 @@ create index signature_signers_user_idx
 create or replace function public.is_valid_signature_payload(payload jsonb)
 returns boolean language plpgsql immutable
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   stroke jsonb;
   point jsonb;
 begin
-  if payload is null or jsonb_typeof(payload) <> 'object'
+  if payload is null or jsonb_typeof(payload) is distinct from 'object'
     or octet_length(payload::text) > 50000 then return false; end if;
   if payload ->> 'mode' = 'typed' then
-    return jsonb_typeof(payload -> 'text') = 'string'
-      and char_length(btrim(payload ->> 'text')) between 2 and 120;
+    if jsonb_typeof(payload -> 'text') is distinct from 'string' then return false; end if;
+    return char_length(btrim(payload ->> 'text')) between 2 and 120;
   end if;
-  if payload ->> 'mode' <> 'drawn' or jsonb_typeof(payload -> 'strokes') <> 'array'
-    or jsonb_array_length(payload -> 'strokes') not between 1 and 12 then return false; end if;
+  if payload ->> 'mode' is distinct from 'drawn' then return false; end if;
+  if jsonb_typeof(payload -> 'strokes') is distinct from 'array' then return false; end if;
+  if jsonb_array_length(payload -> 'strokes') not between 1 and 12 then return false; end if;
   for stroke in select value from jsonb_array_elements(payload -> 'strokes') loop
-    if jsonb_typeof(stroke) <> 'array' or jsonb_array_length(stroke) not between 2 and 150 then return false; end if;
+    if jsonb_typeof(stroke) is distinct from 'array' then return false; end if;
+    if jsonb_array_length(stroke) not between 2 and 150 then return false; end if;
     for point in select value from jsonb_array_elements(stroke) loop
-      if jsonb_typeof(point) <> 'object'
-        or jsonb_typeof(point -> 'x') is distinct from 'number'
-        or jsonb_typeof(point -> 'y') is distinct from 'number'
-        or (point ->> 'x')::numeric not between 0 and 1
+      if jsonb_typeof(point) is distinct from 'object' then return false; end if;
+      if jsonb_typeof(point -> 'x') is distinct from 'number'
+        or jsonb_typeof(point -> 'y') is distinct from 'number' then return false; end if;
+      if (point ->> 'x')::numeric not between 0 and 1
         or (point ->> 'y')::numeric not between 0 and 1 then return false; end if;
     end loop;
   end loop;
   return true;
 end;
-$;
+$$;
 revoke all on function public.is_valid_signature_payload(jsonb) from public;
 grant execute on function public.is_valid_signature_payload(jsonb) to authenticated, service_role;
 create table public.electronic_signatures (
