@@ -15,6 +15,8 @@ export interface EvidenceDossierInput {
   documentVersionId: string;
   documentName: string;
   documentSha256: string;
+  documentByteSize?: number;
+  documentMimeType?: string;
   createdAt: string;
   generatedAt?: string;
   requestId?: string;
@@ -51,6 +53,8 @@ export type EvidenceDossier = {
     versionId: string;
     filename: string;
     sha256: string;
+    byteSize?: number;
+    mimeType?: string;
   };
   request: { id?: string; status?: EvidenceDossierInput["requestStatus"]; createdAt: string; expiresAt?: string | null; completedAt?: string | null };
   signers: EvidenceDossierInput["signers"];
@@ -72,6 +76,12 @@ function assertDigest(value: string, field: string): void {
 export function createEvidenceDossier(input: EvidenceDossierInput): EvidenceDossier {
   assertDigest(input.documentSha256, "Document SHA-256");
   assertIsoTimestamp(input.createdAt, "Dossier creation timestamp");
+  if (input.documentByteSize !== undefined && (!Number.isSafeInteger(input.documentByteSize) || input.documentByteSize <= 0)) {
+    throw new Error("Document byte size must be a positive safe integer.");
+  }
+  if (input.documentMimeType !== undefined && !input.documentMimeType.trim()) {
+    throw new Error("Document MIME type cannot be empty.");
+  }
   if (!input.documentVersionId.trim() || !input.documentName.trim()) {
     throw new Error("Document version and filename are required.");
   }
@@ -136,6 +146,8 @@ export function createEvidenceDossier(input: EvidenceDossierInput): EvidenceDoss
       versionId: input.documentVersionId,
       filename: input.documentName,
       sha256: input.documentSha256,
+      ...(input.documentByteSize !== undefined ? { byteSize: input.documentByteSize } : {}),
+      ...(input.documentMimeType ? { mimeType: input.documentMimeType } : {}),
     },
     request: {
       ...(input.requestId ? { id: input.requestId } : {}),
