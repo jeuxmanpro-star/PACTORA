@@ -95,22 +95,34 @@ with check (
   )
 );
 
+create or replace function public.can_delete_unregistered_stamp_object(target_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+  select target_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\.(png|jpg|webp)$'
+    and exists (
+      select 1 from public.organization_memberships m
+      where m.organization_id::text = split_part(target_path, '/', 1)
+        and m.user_id = auth.uid()
+        and m.status = 'active'
+        and m.role in ('owner','admin','manager')
+    )
+    and not exists (
+      select 1 from public.stamp_assets s where s.storage_path = target_path
+    );
+$$;
+revoke all on function public.can_delete_unregistered_stamp_object(text) from public;
+grant execute on function public.can_delete_unregistered_stamp_object(text) to authenticated;
+
 create policy pactora_stamp_objects_delete_unregistered_managers
 on storage.objects for delete to authenticated
 using (
   bucket_id = 'pactora-private-stamps'
   and array_length(storage.foldername(name), 1) = 2
-  and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\.(png|jpg|webp)$'
-  and not exists (
-    select 1 from public.stamp_assets s where s.storage_path = storage.objects.name
-  )
-  and exists (
-    select 1 from public.organization_memberships m
-    where m.organization_id::text = (storage.foldername(name))[1]
-      and m.user_id = auth.uid()
-      and m.status = 'active'
-      and m.role in ('owner','admin','manager')
-  )
+  and public.can_delete_unregistered_stamp_object(name)
 );
 
 create policy pactora_document_objects_delete_unregistered_stamp_outputs
