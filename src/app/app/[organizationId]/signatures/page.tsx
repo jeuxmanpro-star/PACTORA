@@ -168,7 +168,7 @@ export default async function SignatureWorkspacePage({
             </div>
           ) : <div className="workspace-empty"><h3>Aucune demande pour le moment.</h3><p>Les demandes créées apparaîtront ici avec leur statut.</p></div>}
         </section>
-        <p className="team-governance-note">Le statut « envoyé » confirme l’acceptation du message par le fournisseur d’e-mail, pas sa lecture par le destinataire. Les retours de rebond (bounce) du fournisseur ne sont pas encore intégrés.</p>
+        <p className="team-governance-note">Le statut « accepté par le fournisseur » ne signifie pas que le destinataire a lu le message. Les statuts livré, retardé, rejeté et signalé comme indésirable sont actualisés à partir des webhooks signés de Resend.</p>
       </main>
     </WorkspaceShell>
   );
