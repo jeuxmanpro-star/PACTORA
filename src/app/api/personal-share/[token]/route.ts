@@ -72,7 +72,8 @@ export async function GET(
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
       "X-Robots-Tag": "noindex, nofollow, noarchive",
-      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'self'; sandbox",
+      "Content-Security-Policy": "frame-ancestors 'self'",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 }
