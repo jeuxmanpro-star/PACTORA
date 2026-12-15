@@ -2465,6 +2465,11 @@ where bucket_id = 'pactora-personal-documents'
 -- The owner can archive and restore without losing the version or event history.
 update public.personal_documents set status='archived',archived_at=now()
 where id = :'personal_document_id';
+-- Archiving hides the record from active listings but preserves owner access to retained files.
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
 select 1 / case when count(*) = 1 and min(event_type) = 'document.archived' then 1 else 0 end
 from public.personal_document_events
 where document_id = :'personal_document_id' and event_type = 'document.archived';
