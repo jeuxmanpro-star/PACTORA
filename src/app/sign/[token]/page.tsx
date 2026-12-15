@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hashSigningToken, sha256Hex } from "@/lib/signature";
 import { SignatureCeremony } from "./signature-ceremony";
+import { submitExternalSignatureAction } from "../actions";
 import styles from "./signature-ceremony.module.css";
 
 export const dynamic = "force-dynamic";
@@ -74,6 +75,8 @@ export default async function ExternalSignaturePage({
         <div><span>Expiration</span><strong>{new Date(request.expires_at).toLocaleString("fr-FR")}</strong></div>
       </div>
       <SignatureCeremony
+        mode="external"
+        submitAction={submitExternalSignatureAction}
         token={token}
         signerName={signer.signer_name}
         signerEmail={signer.signer_email}

@@ -92,3 +92,6 @@ Government launch reference: https://gouvernement.gov.bf/actualites/dematerialis
 For each request, the authenticated organization workspace exposes a proof view with the request state, exact source version, document SHA-256, signer order, declared identities, authentication method, consent version and timestamp, signature-payload digest, signature representation and append-only event timeline. The view is printable from the browser so an authorized user can save it as PDF without changing the source file.
 
 A separate public verification page is deliberately minimal. It reveals only that a request is complete, the document digest, completion timestamp and number of signatures. It does not reveal signer names, e-mail addresses, signature images, the document itself or private event details. Verification succeeds only when every configured signer is marked signed and every stored signature references the exact request digest.
+
+
+Internal signers are supported through authenticated Pactora accounts. The request creator selects an active organization member; the database binds the signer to that member's user ID and matching account e-mail. The signing ceremony requires an active session and the assigned signer identity, while the signature RPC checks the authenticated user against the signer record. No external bearer token is issued for an internal signer.

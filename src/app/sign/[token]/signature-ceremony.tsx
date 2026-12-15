@@ -2,30 +2,38 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { submitExternalSignatureAction, type ExternalSignatureState } from "../actions";
 import styles from "./signature-ceremony.module.css";
 
 type Point = { x: number; y: number };
 type Mode = "drawn" | "typed";
 
-const initialState: ExternalSignatureState = {};
+type SignatureActionState = { error?: string; success?: string };
+type SignatureSubmitAction = (previous: SignatureActionState, formData: FormData) => Promise<SignatureActionState>;
+
+const initialState: SignatureActionState = {};
 
 export function SignatureCeremony({
+  mode,
+  submitAction,
   token,
+  signerId,
   signerName,
   signerEmail,
   documentUrl,
   documentMimeType,
   documentFilename,
 }: {
-  token: string;
+  mode: "external" | "internal";
+  submitAction: SignatureSubmitAction;
+  token?: string;
+  signerId?: string;
   signerName: string;
   signerEmail: string;
   documentUrl: string;
   documentMimeType: string;
   documentFilename: string;
 }) {
-  const [state, action, pending] = useActionState(submitExternalSignatureAction, initialState);
+  const [state, action, pending] = useActionState(submitAction, initialState);
   const [mode, setMode] = useState<Mode>("drawn");
   const [strokes, setStrokes] = useState<Point[][]>([]);
   const [typedName, setTypedName] = useState(signerName);
@@ -107,12 +115,12 @@ export function SignatureCeremony({
     </section>
 
     <form action={action} className={styles.form}>
-      <input type="hidden" name="token" value={token} />
+      {mode === "external" ? <input type="hidden" name="token" value={token ?? ""} /> : <input type="hidden" name="signerId" value={signerId ?? ""} />}
       <input type="hidden" name="signerName" value={signerName} />
       <input type="hidden" name="signerEmail" value={signerEmail} />
       <input type="hidden" name="signaturePayload" value={signaturePayload} />
       <div className={styles.signer}>
-        <span className={styles.eyebrow}>IDENTITÉ DÉCLARÉE</span>
+        <span className={styles.eyebrow}>{mode === "internal" ? "COMPTE PACTORA AUTHENTIFIÉ" : "IDENTITÉ DÉCLARÉE"}</span>
         <strong>{signerName}</strong>
         <span>{signerEmail}</span>
       </div>
@@ -148,7 +156,7 @@ export function SignatureCeremony({
       <button className={styles.submit} type="submit" disabled={pending || (mode === "drawn" && validStrokes.length === 0) || (mode === "typed" && typedName.trim().length < 2)}>
         {pending ? "Enregistrement sécurisé…" : "Confirmer et signer"}
       </button>
-      <p className={styles.helper}>Votre signature est liée à l&apos;empreinte SHA-256 de cette version du document. Le lien est à usage unique.</p>
+      <p className={styles.helper}>Votre signature est liée à l&apos;empreinte SHA-256 de cette version du document. {mode === "external" ? "Le lien est à usage unique." : "Votre compte Pactora authentifie cette étape."}</p>
     </form>
   </div>;
 }

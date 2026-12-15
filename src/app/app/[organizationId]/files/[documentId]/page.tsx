@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSignatureRequestForm } from "../signature-request-form";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export default async function PrivateDocumentPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -19,6 +20,33 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
   ]);
   if (error || !document) notFound();
   const canManageSignatures = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
+  type SigningMember = { userId: string; name: string; email: string };
+  let signingMembers: SigningMember[] = [];
+  if (canManageSignatures) {
+    const { data: activeMemberships } = await supabase.from("organization_memberships")
+      .select("user_id")
+      .eq("organization_id", organizationId)
+      .eq("status", "active");
+    const memberIds = (activeMemberships ?? []).map((item) => item.user_id);
+    if (memberIds.length > 0) {
+      const admin = createSupabaseAdminClient();
+      const members = await Promise.all(memberIds.map(async (userId) => {
+        const [{ data: profile }, userResult] = await Promise.all([
+          admin.from("profiles").select("display_name").eq("user_id", userId).maybeSingle(),
+          admin.auth.admin.getUserById(userId),
+        ]);
+        const user = userResult.data.user;
+        if (userResult.error || !user?.email) return null;
+        const metadataName = user.user_metadata?.full_name;
+        return {
+          userId,
+          name: profile?.display_name?.trim() || (typeof metadataName === "string" ? metadataName : "") || user.email,
+          email: user.email,
+        };
+      }));
+      signingMembers = members.filter((member): member is SigningMember => member !== null);
+    }
+  }
   type SignatureRequestRow = { id: string; title: string; status: string; created_at: string; expires_at: string; completed_at: string | null };
   type SignatureSignerRow = { id: string; request_id: string; signer_order: number; signer_name: string; signer_email: string; status: string };
   let signatureRequests: SignatureRequestRow[] = [];
@@ -68,6 +96,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
           documentId={documentId}
           documentTitle={document.title}
           versions={versions.map((version) => ({ id: version.id, version_number: version.version_number, original_filename: version.original_filename }))}
+          members={signingMembers}
         />
       </div>
     </section>}

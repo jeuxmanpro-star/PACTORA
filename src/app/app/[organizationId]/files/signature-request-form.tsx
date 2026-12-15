@@ -1,26 +1,30 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { createExternalSignatureRequestAction, type CreateSignatureRequestState } from "./actions";
+import { createSignatureRequestAction, type CreateSignatureRequestState } from "./actions";
 
 type VersionOption = { id: string; version_number: number; original_filename: string };
+type MemberOption = { userId: string; name: string; email: string };
 
 export function CreateSignatureRequestForm({
   organizationId,
   documentId,
   documentTitle,
   versions,
+  members,
 }: {
   organizationId: string;
   documentId: string;
   documentTitle: string;
   versions: VersionOption[];
+  members: MemberOption[];
 }) {
   const [state, action, pending] = useActionState<CreateSignatureRequestState, FormData>(
-    createExternalSignatureRequestAction,
+    createSignatureRequestAction,
     {},
   );
   const [copied, setCopied] = useState(false);
+  const [signerKind, setSignerKind] = useState<"external" | "internal">("external");
 
   async function copyLink() {
     if (!state.signingUrl) return;
@@ -54,14 +58,26 @@ export function CreateSignatureRequestForm({
     <label>Intitulé de la demande
       <input name="title" required minLength={2} maxLength={180} defaultValue={documentTitle} />
     </label>
-    <div className="sales-form-grid">
+    <label>Type de signataire
+      <select name="signerKind" value={signerKind} onChange={(event) => setSignerKind(event.target.value as "external" | "internal")}>
+        <option value="external">Externe — lien sécurisé à usage unique</option>
+        <option value="internal">Membre de l'organisation — compte Pactora</option>
+      </select>
+    </label>
+    {signerKind === "external" ? <div className="sales-form-grid">
       <label>Nom du signataire externe
         <input name="signerName" required minLength={2} maxLength={160} placeholder="Nom complet" />
       </label>
       <label>E-mail du signataire
         <input name="signerEmail" type="email" required maxLength={254} placeholder="signataire@exemple.com" />
       </label>
-    </div>
+    </div> : <label>Membre à inviter
+      <select name="internalUserId" required disabled={members.length === 0} defaultValue="">
+        <option value="" disabled>Choisir un membre actif</option>
+        {members.map((member) => <option key={member.userId} value={member.userId}>{member.name} — {member.email}</option>)}
+      </select>
+      {members.length === 0 && <span className="team-governance-note">Aucun membre actif disponible pour une signature interne.</span>}
+    </label>}
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <div className="auth-success" role="status">
       <p>{state.success}</p>
