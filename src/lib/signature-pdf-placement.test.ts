@@ -6,7 +6,7 @@ describe("toPdfImagePlacement", () => {
     expect(toPdfImagePlacement({
       centerX: .5, centerY: .75, widthRatio: .2,
       imageWidth: 200, imageHeight: 100, pageWidth: 600, pageHeight: 800,
-    })).toEqual({ x: 240, y: 280, width: 120, height: 60 });
+    })).toEqual({ x: 240, y: 170, width: 120, height: 60 });
   });
 
   it("rejects invalid dimensions and out-of-range positions", () => {
