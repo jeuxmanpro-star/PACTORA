@@ -73,7 +73,7 @@ export async function GET(
   write("Demande : " + vault.signature_request_id);
   write("Finalisation : " + vault.finalization_id);
   write("Créé le : " + new Date(vault.created_at).toISOString());
-  write("Empreinte SHA-256 de l’instantané :");
+  write("Empreinte SHA-256 du JSON canonique UTF-8 :");
   write(vault.snapshot_sha256, true);
   y -= 8;
   write("INTÉGRITÉ DU DOCUMENT", true, 12);
