@@ -38,15 +38,21 @@ export default async function PersonalRemindersPage() {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/auth/sign-in");
 
-  const { data, error } = await supabase.from("personal_document_reminders")
-    .select("id,document_id,expires_on,checkpoint,title,body,created_at,read_at,superseded_at")
-    .eq("owner_user_id", auth.user.id)
-    .is("superseded_at", null)
-    .order("created_at", { ascending: false })
-    .limit(100) as unknown as Promise<{ data: ReminderRow[] | null; error: { message: string } | null }>;
+  const [{ data, error }, { count: unreadCount }] = await Promise.all([
+    supabase.from("personal_document_reminders")
+      .select("id,document_id,expires_on,checkpoint,title,body,created_at,read_at,superseded_at")
+      .eq("owner_user_id", auth.user.id)
+      .is("superseded_at", null)
+      .order("created_at", { ascending: false })
+      .limit(100) as unknown as Promise<{ data: ReminderRow[] | null; error: { message: string } | null }>,
+    supabase.from("personal_document_reminders")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_user_id", auth.user.id)
+      .is("read_at", null)
+      .is("superseded_at", null),
+  ]);
 
   const reminders = data ?? [];
-  const unread = reminders.filter(item => !item.read_at).length;
 
   return <WorkspaceShell active="personal">
     <main className="workspace-content notification-page">
@@ -58,7 +64,7 @@ export default async function PersonalRemindersPage() {
       <section className="workspace-section">
         <div className="workspace-section-heading">
           <div><p className="eyebrow">RAPPELS PERSONNELS</p><h2>Échéances de mes documents</h2></div>
-          <span>{unread} non lu(s)</span>
+          <span>{unreadCount ?? 0} non lu(s)</span>
         </div>
         {error ? <p className="auth-error" role="alert">Impossible de charger les rappels personnels.</p> : null}
         {!reminders.length && !error ? <div className="workspace-empty"><h3>Aucun rappel pour le moment.</h3><p>Ajoutez une date d’expiration à un document pour activer son suivi automatique.</p><Link href="/app/personal">Retourner au coffre ↗</Link></div> : null}
