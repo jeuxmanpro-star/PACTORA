@@ -160,6 +160,15 @@ export default async function SignatureRequestPage({
         )}
       </section>
       {finalization && canManage ? (
+        <SignatureEvidenceVault
+          organizationId={organizationId}
+          documentId={documentId}
+          requestId={requestId}
+          finalizationId={finalization.id}
+          vaults={evidenceVaults ?? []}
+        />
+      ) : null}
+      {finalization && canManage ? (
         <SignaturePublicVerificationManager
           organizationId={organizationId}
           documentId={documentId}
