@@ -21,7 +21,9 @@ The workspace currently offers two browser-local ways to create a reusable signa
 
 Image processing is performed in the browser. The import path limits files to 12 MiB and images to 20 megapixels / 6,000 pixels per dimension. The original image and processed pixels are not uploaded or persisted by these tools. Paper removal is an approximation; users must inspect the exported result and retain their original photo.
 
-These PNG tools do not yet provide a persistent organization signature library, multi-signer PDF field placement, or automatic insertion into a finalized signed PDF.
+**Private organization library:** managers can upload reusable signature or stamp PNG assets into a tenant-scoped private Storage bucket. The first release accepts PNG files up to 8 MiB and 4,000 × 4,000 pixels, records a SHA-256 digest and dimensions, issues short-lived preview URLs, and supports non-destructive archival. Metadata and Storage reads are both organization-scoped; client-side object updates/deletes are not allowed. The initial library is for asset custody and reuse; it does not yet insert these images into a signed PDF.
+
+These tools do not yet provide multi-signer PDF field placement or automatic insertion into a finalized signed PDF.
 
 ## Evidence, assurance and legal status
 
@@ -34,6 +36,6 @@ A drawn or imported mark is not, by itself, identity proof. A typed-name or draw
 - Complete automated security validation for invitation expiry, replay, cross-tenant isolation and document-byte mismatch.
 - Configure the server-only Supabase environment and run the real private-document invitation flow end to end.
 - Add email delivery and delivery/bounce handling.
-- Add a persistent organization-scoped signature asset library with private Storage lifecycle controls.
+- Extend the private asset library with controlled reuse in PDF field placement, retention and reconciliation for failed uploads.
 - Add robust PDF field placement, final signed-PDF generation and downloadable evidence dossier.
 - Add public verification and an appropriate stronger identity-assurance path where required.
