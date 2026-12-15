@@ -376,6 +376,7 @@ for (const [contract, label] of [
   ["out-of-order signature unexpectedly succeeded", "sequential signing order rejection test"],
   ["signature without explicit consent unexpectedly succeeded", "explicit consent rejection test"],
   ["completed invitation token was unexpectedly reusable", "single-use invitation token test"],
+  ["external-decline-token-ci-2026", "external signer decline integration test"],
   ["signature_invitation.viewed", "invitation view audit test"],
   ["bool_and(completed_at is not null)", "completed request timestamp test"],
   ["pactora-sign-consent-v1", "versioned consent persistence test"],
