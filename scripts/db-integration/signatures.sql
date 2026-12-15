@@ -87,6 +87,8 @@ where signature_request_id = :'created_signature_request_id'
 
 -- Direct authenticated writes to signing tables are forbidden.
 select set_config('pactora.test.signature_request', :'created_signature_request_id', false);
+select set_config('pactora.test.sign_document_id', :'sign_document_id', false);
+select set_config('pactora.test.sign_version_id', :'sign_version_id', false);
 do $test$
 begin
   begin
@@ -134,8 +136,8 @@ begin
   begin
     perform public.create_signature_request(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'sign_document_id',
-      :'sign_version_id',
+      current_setting('pactora.test.sign_document_id')::uuid,
+      current_setting('pactora.test.sign_version_id')::uuid,
       jsonb_build_array(
         jsonb_build_object(
           'signer_type', 'internal', 'display_name', 'Owner',
@@ -159,7 +161,8 @@ end;
 $test$;
 
 -- A version without a registered SHA-256 digest cannot be signed.
-select gen_random_uuid() as unsigned_version_id \\gset
+select gen_random_uuid() as unsigned_version_id \gset
+select set_config('pactora.test.unsigned_version_id', :'unsigned_version_id', false);
 insert into storage.objects (bucket_id, name)
 values (
   'pactora-private-documents',
@@ -183,8 +186,8 @@ begin
   begin
     perform public.create_signature_request(
       (select id from public.organizations where slug = 'pactora-test-org'),
-      :'sign_document_id',
-      :'unsigned_version_id',
+      current_setting('pactora.test.sign_document_id')::uuid,
+      current_setting('pactora.test.unsigned_version_id')::uuid,
       jsonb_build_array(jsonb_build_object(
         'signer_type', 'internal', 'display_name', 'Owner',
         'email', 'owner@example.test',
@@ -204,8 +207,10 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
-select gen_random_uuid() as foreign_document_id \\gset
-select gen_random_uuid() as foreign_version_id \\gset
+select gen_random_uuid() as foreign_document_id \gset
+select gen_random_uuid() as foreign_version_id \gset
+select set_config('pactora.test.foreign_document_id', :'foreign_document_id', false);
+select set_config('pactora.test.foreign_version_id', :'foreign_version_id', false);
 insert into public.documents (id, organization_id, title, document_type, created_by)
 values (
   :'foreign_document_id',
@@ -241,8 +246,8 @@ begin
   begin
     perform public.create_signature_request(
       (select id from public.organizations where slug = 'second-test-org'),
-      :'foreign_document_id',
-      :'foreign_version_id',
+      current_setting('pactora.test.foreign_document_id')::uuid,
+      current_setting('pactora.test.foreign_version_id')::uuid,
       jsonb_build_array(jsonb_build_object(
         'signer_type', 'internal', 'display_name', 'Owner from another org',
         'email', 'owner@example.test',
