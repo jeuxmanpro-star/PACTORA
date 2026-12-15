@@ -5,8 +5,10 @@ import { createExternalSignatureRequestAction, type CreateSignatureRequestState 
 
 type DocumentOption = { id: string; title: string };
 type VersionOption = { id: string; document_id: string; version_number: number };
+type SignerDraft = { id: string; name: string; email: string };
 
 const initialState: CreateSignatureRequestState = {};
+const createSigner = (): SignerDraft => ({ id: crypto.randomUUID(), name: "", email: "" });
 
 export function CreateSignatureRequestForm({
   organizationId,
@@ -19,49 +21,133 @@ export function CreateSignatureRequestForm({
 }) {
   const [state, action, pending] = useActionState(createExternalSignatureRequestAction, initialState);
   const [documentId, setDocumentId] = useState("");
+  const [signers, setSigners] = useState<SignerDraft[]>([{ id: "signer-1", name: "", email: "" }]);
   const availableVersions = useMemo(
     () => versions.filter((version) => version.document_id === documentId),
     [documentId, versions],
   );
+  const signerPayload = JSON.stringify(signers.map(({ name, email }) => ({ name, email })));
+
+  function updateSigner(id: string, field: "name" | "email", value: string) {
+    setSigners((current) => current.map((signer) => signer.id === id ? { ...signer, [field]: value } : signer));
+  }
 
   return (
     <form action={action} className="workspace-create">
       <input type="hidden" name="organizationId" value={organizationId} />
-      <label>Document
+      <input type="hidden" name="signers" value={signerPayload} />
+
+      <label>Document à faire signer
         <select name="documentId" required value={documentId} onChange={(event) => setDocumentId(event.target.value)}>
           <option value="" disabled>Choisir un document actif</option>
           {documents.map((document) => <option key={document.id} value={document.id}>{document.title}</option>)}
         </select>
       </label>
-      <label>Version du document
+      <label>Version immuable du document
         <select name="documentVersionId" required defaultValue="" disabled={!availableVersions.length}>
           <option value="" disabled>Choisir une version</option>
           {availableVersions.map((version) => <option key={version.id} value={version.id}>Version {version.version_number}</option>)}
         </select>
       </label>
-      <label>Nom du signataire
-        <input name="signerName" required minLength={2} maxLength={120} autoComplete="name" />
-      </label>
-      <label>Adresse e-mail du signataire
-        <input name="signerEmail" type="email" required maxLength={254} autoComplete="email" />
-      </label>
-      <label>Validité du lien
+
+      <section className="workspace-section" aria-labelledby="pactora-signers-title">
+        <div className="workspace-section-heading">
+          <div>
+            <p className="eyebrow">CIRCUIT DE SIGNATURE</p>
+            <h3 id="pactora-signers-title">Signataires et ordre de passage</h3>
+          </div>
+          <span>{signers.length}/10</span>
+        </div>
+        <p className="team-governance-note">
+          Les personnes signeront dans l'ordre affiché. Le lien du signataire suivant ne pourra être utilisé qu'après la signature des précédents.
+        </p>
+        {signers.map((signer, index) => (
+          <div className="workspace-create" key={signer.id}>
+            <div className="workspace-section-heading">
+              <strong>Étape {index + 1}</strong>
+              {signers.length > 1 ? (
+                <button
+                  type="button"
+                  className="quiet-button"
+                  onClick={() => setSigners((current) => current.filter((item) => item.id !== signer.id))}
+                  disabled={pending}
+                >
+                  Retirer
+                </button>
+              ) : null}
+            </div>
+            <label>Nom complet
+              <input
+                required
+                minLength={2}
+                maxLength={120}
+                autoComplete="name"
+                value={signer.name}
+                onChange={(event) => updateSigner(signer.id, "name", event.target.value)}
+              />
+            </label>
+            <label>Adresse e-mail
+              <input
+                required
+                type="email"
+                maxLength={254}
+                autoComplete="email"
+                value={signer.email}
+                onChange={(event) => updateSigner(signer.id, "email", event.target.value)}
+              />
+            </label>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="quiet-button"
+          disabled={pending || signers.length >= 10}
+          onClick={() => setSigners((current) => [...current, createSigner()])}
+        >
+          + Ajouter un signataire
+        </button>
+      </section>
+
+      <label>Validité de la demande et des liens
         <select name="expirationDays" defaultValue="7">
-          <option value="1">1 jour</option><option value="3">3 jours</option>
-          <option value="7">7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option>
+          <option value="1">1 jour</option>
+          <option value="3">3 jours</option>
+          <option value="7">7 jours</option>
         </select>
       </label>
-      <button type="submit" className="primary-button" disabled={pending || !documents.length || !availableVersions.length}>
-        {pending ? "Création en cours…" : "Créer la demande et générer le lien"}
+
+      <button type="submit" className="primary-button" disabled={pending || !documents.length || !availableVersions.length || !signers.length}>
+        {pending ? "Création de la demande…" : `Créer le circuit et générer ${signers.length} lien(s)`}
       </button>
-      {state.error && <p className="auth-error" role="alert">{state.error}</p>}
-      {state.success && <p className="team-governance-note" role="status">{state.success}</p>}
-      {state.invitationUrl && <div className="workspace-section">
-        <label htmlFor="pactora-sign-invitation">Lien privé à transmettre</label>
-        <input id="pactora-sign-invitation" readOnly value={state.invitationUrl} onFocus={(event) => event.currentTarget.select()} />
-        <button type="button" className="quiet-button" onClick={() => navigator.clipboard.writeText(state.invitationUrl!)}>Copier le lien</button>
-        <p className="team-governance-note">Le lien contient un secret d&apos;accès. Ne le transmettez qu&apos;après avoir configuré les champs de signature, et uniquement au destinataire prévu. L&apos;envoi automatique par e-mail n&apos;est pas encore activé.</p>
-      </div>}
+      {state.error ? <p className="auth-error" role="alert">{state.error}</p> : null}
+      {state.success ? <p className="team-governance-note" role="status">{state.success}</p> : null}
+      {state.invitations?.length ? (
+        <section className="workspace-section" aria-label="Liens d'invitation privés">
+          <h3>Liens privés à transmettre individuellement</h3>
+          {state.invitations.map((invitation) => (
+            <div className="workspace-create" key={invitation.signingOrder}>
+              <strong>Étape {invitation.signingOrder} · {invitation.signerName}</strong>
+              <p>{invitation.signerEmail}</p>
+              <input
+                aria-label={`Lien privé de ${invitation.signerName}`}
+                readOnly
+                value={invitation.invitationUrl}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <button
+                type="button"
+                className="quiet-button"
+                onClick={() => void navigator.clipboard.writeText(invitation.invitationUrl)}
+              >
+                Copier le lien
+              </button>
+            </div>
+          ))}
+          <p className="team-governance-note">
+            Chaque lien est un secret individuel, affiché uniquement après sa création. Transmettez-le seulement au destinataire correspondant. L'envoi automatique par e-mail sera un chantier distinct.
+          </p>
+        </section>
+      ) : null}
     </form>
   );
 }
