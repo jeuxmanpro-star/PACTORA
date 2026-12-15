@@ -166,7 +166,7 @@ describe("canonical PACTORA social preview contract", () => {
   it("uses one canonical static WebP for Open Graph and Twitter", () => {
     expect(layout).toContain('const PACTORA_SOCIAL_IMAGE = "/brand/pactora-social-preview.webp"');
     expect(layout).toContain("url: PACTORA_SOCIAL_IMAGE");
-    expect(layout).toContain("images: [PACTORA_SOCIAL_IMAGE]");
+    expect(layout).toContain("images: [{ url: PACTORA_SOCIAL_IMAGE, alt: \"PACTORA — One platform. Every operation.\" }]");
     expect(layout).toContain('type: "image/webp"');
     expect(existsSync(publicImage)).toBe(true);
     expect(existsSync(resolve(process.cwd(), "src/app/twitter-image.tsx"))).toBe(false);
@@ -182,7 +182,7 @@ describe("canonical PACTORA social preview contract", () => {
   it("uses the same static banner for in-app loading and error fallbacks", () => {
     expect(imageCss).toContain('background-image: url("/brand/pactora-social-preview.webp")');
     expect(imageCss).toContain('background: url("/brand/pactora-social-preview.webp") center / cover no-repeat');
-    expect(imageCss.match(/pactora-social-preview\.webp/g) ?? []).toHaveLength(3);
+    expect(imageCss.match(/pactora-social-preview\.webp/g) ?? []).toHaveLength(2);
   });
 
   it("verifies the committed WebP bytes and their 1200 by 630 dimensions", () => {
