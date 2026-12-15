@@ -1,0 +1,49 @@
+import { createClient } from "@supabase/supabase-js";
+import { notFound } from "next/navigation";
+import { InvitationResponseForm } from "./invitation-response-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function PublicSignatureInvitationPage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const { token } = await params;
+  if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) notFound();
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) {
+    return <main className="auth-shell"><section className="auth-card"><h1>Service indisponible</h1><p>La consultation sécurisée des documents n'est pas configurée.</p></section></main>;
+  }
+
+  const supabase = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: invitation, error } = await supabase.rpc("open_signature_invitation", {
+    raw_invitation_token: token,
+  });
+  if (error || !invitation) notFound();
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-card" style={{ width: "min(920px, 100%)" }}>
+        <p className="eyebrow">PACTORA SIGN / INVITATION PRIVÉE</p>
+        <h1>Document à signer</h1>
+        <p>{invitation.document_title}</p>
+        <p>Signataire : {invitation.signer_display_name} · Expiration : {new Date(invitation.request_expires_at).toLocaleString("fr-FR")}</p>
+        <div style={{ width: "100%", minHeight: 520, border: "1px solid var(--border, #d9dce5)", borderRadius: 12, overflow: "hidden" }}>
+          <iframe
+            title="Document original à consulter avant signature"
+            src={`/api/signature-invitations/${token}/document`}
+            style={{ width: "100%", height: 600, border: 0 }}
+            referrerPolicy="no-referrer"
+          />
+        </div>
+        <p className="team-governance-note">Empreinte SHA-256 de la version présentée : <code>{invitation.document_sha256}</code></p>
+        <InvitationResponseForm token={token} signerName={invitation.signer_display_name} />
+      </section>
+    </main>
+  );
+}
