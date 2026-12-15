@@ -256,6 +256,7 @@ declare
   signer_row public.signature_signers%rowtype;
   request_row public.signature_requests%rowtype;
   version_row public.document_versions%rowtype;
+  document_row public.documents%rowtype;
   waiting_count integer := 0;
 begin
   if raw_invitation_token is null
@@ -365,6 +366,16 @@ for each row execute function public.guard_signature_signer_placement_readiness(
   if waiting_count > 0 then
     raise exception 'Earlier signers must complete before this document can be viewed'
       using errcode = '55000';
+  end if;
+
+  select d.* into document_row
+  from public.documents d
+  where d.id = request_row.document_id
+    and d.organization_id = request_row.organization_id
+    and d.status = 'active'
+    and d.archived_at is null;
+  if not found then
+    raise exception 'The signed document is no longer available' using errcode = 'P0002';
   end if;
 
   select v.* into version_row
