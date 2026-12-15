@@ -38,7 +38,10 @@ alter table public.personal_document_shares enable row level security;
 revoke all on public.personal_document_shares from anon, authenticated;
 
 -- Public links are bearer capabilities. Resolution is only available to trusted server code.
-create or replace function public.resolve_personal_document_share(p_token_hash text)
+create or replace function public.resolve_personal_document_share(
+  p_token_hash text,
+  p_download_requested boolean default false
+)
 returns jsonb
 language plpgsql
 security definer
@@ -67,6 +70,10 @@ begin
     or share_row.revoked_at is not null
     or share_row.expires_at <= now()
     or share_row.access_count >= share_row.max_access_count then
+    return null;
+  end if;
+
+  if p_download_requested and share_row.permission <> 'download' then
     return null;
   end if;
 
@@ -100,7 +107,7 @@ begin
   );
 end;
 $$;
-revoke all on function public.resolve_personal_document_share(text)
+revoke all on function public.resolve_personal_document_share(text, boolean)
 from public, anon, authenticated;
-grant execute on function public.resolve_personal_document_share(text)
+grant execute on function public.resolve_personal_document_share(text, boolean)
 to service_role;
