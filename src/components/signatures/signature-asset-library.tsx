@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import styles from "./signature-asset-library.module.css";
 
 type SignatureAsset = {
   id: string;
@@ -67,8 +68,10 @@ export function SignatureAssetLibrary({ organizationId }: { organizationId: stri
       const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/webp" ? "webp" : "png";
       const path = `${organizationId}/${id}/signature.${extension}`;
       const supabase = createSupabaseBrowserClient();
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Votre session a expiré. Reconnectez-vous.");
       const { error: insertError } = await supabase.from("signature_assets").insert({
-        id, organization_id: organizationId, created_by: (await supabase.auth.getUser()).data.user?.id,
+        id, organization_id: organizationId, created_by: auth.user.id,
         display_name: (name.trim() || file.name.replace(/\.[^.]+$/, "") || "Signature").slice(0, 120),
         storage_path: path, mime_type: file.type, byte_size: file.size, width, height,
         checksum_sha256: checksum, upload_status: "pending",
@@ -102,20 +105,20 @@ export function SignatureAssetLibrary({ organizationId }: { organizationId: stri
     URL.revokeObjectURL(url);
   }
 
-  return <section className="signature-asset-library" aria-labelledby="signature-assets-title">
+  return <section className={styles.library} aria-labelledby="signature-assets-title">
     <div className="signature-studio-heading">
       <p className="eyebrow">COFFRE PRIVÉ</p>
       <h2 id="signature-assets-title">Bibliothèque de signatures</h2>
       <p>Centralisez les images de signature de l’organisation. Seuls les membres actifs peuvent consulter les éléments enregistrés.</p>
     </div>
-    <div className="signature-asset-upload">
-      <label>Nom de la signature <input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="Ex. Signature du directeur" /></label>
+    <div className={styles.upload}>
+      <label>Nom de la signature <input className={styles.nameInput} value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="Ex. Signature du directeur" /></label>
       <label className="signature-upload"><span>Importer une signature (PNG, JPG, WebP · 5 Mio max.)</span><input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={(event) => { void saveFile(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
     </div>
     <p role="status" aria-live="polite" className={error ? "signature-error" : "signature-status"}>{error || message}</p>
     {busy && <p className="signature-status">Enregistrement sécurisé en cours…</p>}
-    {assets.length ? <div className="signature-asset-grid">{assets.map((asset) => <article className="signature-asset-card" key={asset.id}>
-      <div className="signature-asset-preview">{urls[asset.id] ? <img src={urls[asset.id]} alt={asset.display_name} /> : <span>Aperçu privé indisponible</span>}</div>
+    {assets.length ? <div className={styles.grid}>{assets.map((asset) => <article className={styles.card} key={asset.id}>
+      <div className={styles.preview}>{urls[asset.id] ? <img src={urls[asset.id]} alt={asset.display_name} /> : <span>Aperçu privé indisponible</span>}</div>
       <div><h3>{asset.display_name}</h3><p>{new Date(asset.created_at).toLocaleDateString("fr-FR")} · {(asset.byte_size / 1024).toFixed(0)} Ko</p></div>
       <button type="button" className="quiet-button" onClick={() => void download(asset)}>Télécharger</button>
     </article>)}</div> : <div className="workspace-empty"><h3>Aucune signature enregistrée.</h3><p>Importez un PNG transparent créé dans l’atelier pour constituer la bibliothèque de l’organisation.</p></div>}
