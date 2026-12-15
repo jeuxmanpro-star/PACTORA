@@ -408,7 +408,7 @@ if (!personalSharingMigration) {
     ["for update", "atomic access-cap enforcement"],
     ["share_row.access_count >= share_row.max_access_count", "access limit enforcement"],
     ["share_row.revoked_at is not null", "immediate revocation enforcement"],
-    ["grant execute on function public.resolve_personal_document_share(text) to service_role", "service-role-only public resolution"],
+    ["grant execute on function public.resolve_personal_document_share(text, boolean) to service_role", "service-role-only public resolution"],
   ]) {
     if (!source.includes(contract)) errors.push(personalSharingMigration + ": missing secure sharing contract: " + label + ".");
   }
