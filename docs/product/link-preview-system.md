@@ -7,12 +7,12 @@ This system has two distinct surfaces:
 1. **In-product preview cards** for URLs attached to contract evidence. They are interactive application UI and can animate while loading.
 2. **Public social previews** for PACTORA-owned URLs. These are static metadata and image responses read by external crawlers.
 
-The system uses one canonical, approved PACTORA brand banner at `public/brand/pactora-social-preview.webp`. The source asset is 1200 × 630 pixels. There is no rotation, random selection, URL hashing, or per-request image variation. Open Graph and Twitter reference the same stable public asset.
+Public social metadata uses one canonical, approved PACTORA brand banner at `public/brand/pactora-social-preview.webp` (1200 × 630). Open Graph and Twitter always reference this stable asset. In-product loading, unavailable and image-fallback states use nine distinct source visuals copied into `public/brand/link-preview-variants/`; selection is deterministic from the normalized link URL, so the same link always receives the same visual and reloads never randomize it.
 
 ## In-product preview states
 
-1. **Loading:** one branded banner is shown with a compact Liquid Glass status surface, restrained spinner and text skeletons. CSS animation uses transforms and opacity. It is not a WebGL scene and does not run continuously after loading.
-2. **Ready:** the remote publisher image is shown when available, followed by extracted title, description and publisher. If the remote image is missing or fails, the canonical PACTORA banner is used as fallback.
+1. **Loading:** a URL-selected PACTORA visual is shown with a compact Liquid Glass status surface, restrained spinner and text skeletons. CSS animation uses transforms and opacity. It is not a WebGL scene and does not run continuously after loading.
+2. **Ready:** the remote publisher image is shown when available, followed by extracted title, description and publisher. If the remote image is missing or fails, the same deterministic PACTORA visual selected for that URL is used as fallback.
 3. **Unavailable:** the same PACTORA banner remains visible, with a restrained glass status label, an explanatory message, a direct destination link and a retry action. The user can retry without refreshing the dossier.
 
 The glass treatment is limited to the transient loading status. Card content remains opaque and readable. Motion is disabled under `prefers-reduced-motion`. The UI is responsive and keyboard accessible.

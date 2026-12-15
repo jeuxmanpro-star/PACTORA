@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { safeExternalHttpUrl } from "@/lib/safe-external-url";
+import { selectPactoraPreviewVariant } from "@/lib/pactora-preview-variants";
 
 type Preview = {
   requestedUrl: string;
@@ -23,6 +24,7 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
   const [attempt, setAttempt] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const safeRequestedUrl = safeExternalHttpUrl(url);
+  const brandVariant = selectPactoraPreviewVariant(safeRequestedUrl ?? url);
 
   useEffect(() => {
     if (!safeRequestedUrl) return;
@@ -67,7 +69,8 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
   if (!stateIsCurrent || requestState.status === "loading") {
     return (
       <div className="link-preview-loading" aria-busy="true" aria-live="polite">
-        <div className="link-preview-loading-banner" role="img" aria-label="Bannière officielle PACTORA">
+        <div className="link-preview-loading-banner" role="img" aria-label="Visuel de prévisualisation PACTORA">
+          <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" priority unoptimized className="link-preview-brand-image" />
           <div className="link-preview-glass-status">
             <span className="link-preview-spinner" aria-hidden="true" />
             <span>Préparation de l’aperçu</span>
@@ -86,7 +89,8 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
   if (requestState.status === "error") {
     return (
       <div className="link-preview-error">
-        <div className="link-preview-error-banner" role="img" aria-label="Bannière officielle PACTORA">
+        <div className="link-preview-error-banner" role="img" aria-label="Visuel de prévisualisation PACTORA">
+          <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" unoptimized className="link-preview-brand-image" />
           <span className="link-preview-glass-status">
             <span className="link-preview-status-dot" aria-hidden="true" />
             <span>Prévisualisation momentanément indisponible</span>
@@ -128,11 +132,9 @@ export function LinkPreviewCard({ url, organizationId }: { url: string; organiza
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <span
-            className="link-preview-brand-fallback"
-            role="img"
-            aria-label="Bannière officielle PACTORA"
-          />
+          <span className="link-preview-brand-fallback" role="img" aria-label="Visuel de prévisualisation PACTORA">
+            <Image src={brandVariant.src} alt="" fill sizes="(max-width: 520px) 100vw, 720px" unoptimized className="link-preview-brand-image" />
+          </span>
         )}
       </span>
       <span className="link-preview-content">
