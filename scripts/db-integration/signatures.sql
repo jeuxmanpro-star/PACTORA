@@ -455,9 +455,24 @@ begin
 end;
 $test$;
 
-select public.respond_to_signature_invitation(
-  'external-signing-token-for-ci-2026','view',null,false
-);
+-- A public RPC cannot mark the invitation viewed without the verified private-document route.
+do $test$
+begin
+  begin
+    perform public.respond_to_signature_invitation(
+      'external-signing-token-for-ci-2026','view',null,false
+    );
+    raise exception 'A direct public view RPC bypassed private PDF verification';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role service_role;
+select public.mark_signature_invitation_document_viewed('external-signing-token-for-ci-2026');
+reset role;
+set role anon;
 select public.respond_to_signature_invitation(
   'external-signing-token-for-ci-2026','sign','Premier signataire',true
 );
@@ -468,6 +483,11 @@ select 1 / case when
 from (
   select public.open_signature_invitation('second-external-token-for-ci-2026') as invitation
 ) second_signer_turn;
+reset role;
+set role service_role;
+select public.mark_signature_invitation_document_viewed('second-external-token-for-ci-2026');
+reset role;
+set role anon;
 select public.respond_to_signature_invitation(
   'second-external-token-for-ci-2026','sign','Deuxième signataire',true
 );
