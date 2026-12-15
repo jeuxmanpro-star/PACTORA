@@ -126,13 +126,24 @@ export function MultiPagePdfSignatureStudio() {
   useEffect(() => {
     const listener = (event: Event) => {
       const detail = (event as CustomEvent<{ url: string; mimeType: string; displayName: string }>).detail;
-      if (!detail?.url || !["image/png", "image/jpeg"].includes(detail.mimeType)) return;
+      if (!detail?.url || !["image/png", "image/jpeg", "image/webp"].includes(detail.mimeType)) return;
       void (async () => {
         try {
           const response = await fetch(detail.url);
           if (!response.ok) throw new Error("La signature privée n’a pas pu être téléchargée.");
           const blob = await response.blob();
-          await importSignatureRef.current(new File([blob], detail.displayName, { type: detail.mimeType }));
+          if (detail.mimeType === "image/webp") {
+            const bitmap = await createImageBitmap(blob);
+            const canvas = document.createElement("canvas");
+            canvas.width = bitmap.width; canvas.height = bitmap.height;
+            const context = canvas.getContext("2d");
+            if (!context) { bitmap.close(); throw new Error("Conversion WebP indisponible."); }
+            context.drawImage(bitmap, 0, 0); bitmap.close();
+            const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Conversion WebP impossible.")), "image/png"));
+            await importSignatureRef.current(new File([png], `${detail.displayName}.png`, { type: "image/png" }));
+          } else {
+            await importSignatureRef.current(new File([blob], detail.displayName, { type: detail.mimeType }));
+          }
         } catch (error) {
           setMessage(error instanceof Error ? error.message : "Impossible de charger cette signature.");
         }
