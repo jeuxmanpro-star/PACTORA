@@ -276,7 +276,14 @@ if (!personalVaultIntegrityMigration) {
     ["set search_path = pg_catalog, public", "pinned privileged function search path"],
     ["for update", "document-row lock before version allocation"],
     ["o.bucket_id = 'pactora-personal-documents'", "verification of uploaded private object"],
-    ["p_checksum_sha256 !~ '^[a-f0-9]{64}
+    ["p_checksum_sha256 !~", "strict server digest format validation"],
+    ["revoke all on function public.register_personal_document_version", "revocation of public RPC execution"],
+    ["to service_role", "service-role-only registration execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalVaultIntegrityMigration + ": missing version integrity contract: " + label + ".");
+  }
+}
+const personalUploadAction = readFileSync(
   join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
   "utf8",
 );
@@ -367,76 +374,6 @@ for (const [contract, label] of [
     errors.push("Personal vault database integration suite: missing " + label + ".");
   }
 }
-
-const workflowSource = readFileSync(join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
-if (!workflowSource.includes('"feature/**"') || !workflowSource.includes('"arena/**"')) {
-  errors.push("CI must run on feature and arena branch pushes so stacked feature PRs receive quality gates.");
-}
-
-const personalVaultTests = readFileSync(
-  join(process.cwd(), "src", "lib", "personal-document.test.ts"),
-  "utf8",
-);
-for (const contract of ["rejects path traversal", "accepts only the declared personal categories", "validates bounded titles"]) {
-  if (!personalVaultTests.includes(contract)) errors.push("Personal vault unit tests: missing " + contract + ".");
-}
-
-
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
-}
-", "strict server digest format validation"],
-    ["revoke all on function public.register_personal_document_version", "revocation of public RPC execution"],
-    ["to service_role", "service-role-only registration execution"],
-  ]) {
-    if (!source.includes(contract)) errors.push(personalVaultIntegrityMigration + ": missing version integrity contract: " + label + ".");
-  }
-}
-
-const personalUploadAction = readFileSync(
-  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
-  "utf8",
-);
-for (const [contract, label] of [
-  ["supabase.auth.getUser()", "verified account identity"],
-  ["hasExpectedDocumentSignature", "actual file signature validation"],
-  ["sha256Hex(bytes)", "server-computed SHA-256"],
-  ['.from("pactora-personal-documents")', "separate private personal Storage bucket"],
-  ['.eq("owner_user_id", auth.user.id)', "owner-bound lifecycle mutation"],
-]) {
-  if (!personalUploadAction.includes(contract)) errors.push("Personal vault actions: missing " + label + ".");
-}
-const personalDownloadRoute = readFileSync(
-  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "versions", "[versionId]", "route.ts"),
-  "utf8",
-);
-for (const [contract, label] of [
-  [".eq(\"owner_user_id\", auth.user.id)", "owner-only download lookup"],
-  [".createSignedUrl(version.storage_path, 60", "short-lived private download URL"],
-]) {
-  if (!personalDownloadRoute.includes(contract)) errors.push("Personal vault download route: missing " + label + ".");
-}
-const personalVaultDatabaseTests = readFileSync(
-  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
-  "utf8",
-).toLowerCase();
-for (const [contract, label] of [
-  ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
-  ["a member impersonated another personal vault owner", "owner impersonation rejection"],
-  ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
-  ["registration rpc serializes concurrent writes", "atomic version numbering scenario"],
-  ["archiving hides the record from active listings but preserves owner access", "archived owner download scenario"],
-  ["a personal document version checksum was mutable", "immutable version checksum scenario"],
-  ["pactora-personal-documents", "private Storage bucket integration scenario"],
-]) {
-  if (!personalVaultDatabaseTests.includes(contract)) {
-    errors.push("Personal vault database integration suite: missing " + label + ".");
-  }
-}
-
 const workflowSource = readFileSync(join(process.cwd(), ".github", "workflows", "ci.yml"), "utf8");
 if (!workflowSource.includes('"feature/**"') || !workflowSource.includes('"arena/**"')) {
   errors.push("CI must run on feature and arena branch pushes so stacked feature PRs receive quality gates.");
