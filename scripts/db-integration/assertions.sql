@@ -2450,21 +2450,50 @@ from storage.objects
 where bucket_id = 'pactora-personal-documents'
   and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
 
+-- Authenticated clients cannot forge version metadata or checksums directly.
+do $test$
+begin
+  begin
+    insert into public.personal_document_versions(
+      id,document_id,owner_user_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256
+    ) values (
+      :'personal_version_id', :'personal_document_id', auth.uid(), 1,
+      auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
+      'identity.pdf','application/pdf',1024,repeat('a',64)
+    );
+    raise exception 'An authenticated client forged an immutable personal version';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- The trusted server role registers the checksum computed from the uploaded bytes.
+reset role;
+set role service_role;
 insert into public.personal_document_versions(
   id,document_id,owner_user_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256
 ) values (
-  :'personal_version_id', :'personal_document_id', auth.uid(), 1,
-  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
+  :'personal_version_id', :'personal_document_id',
+  '10000000-0000-4000-8000-000000000001', 1,
+  '10000000-0000-4000-8000-000000000001/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
   'identity.pdf','application/pdf',1024,repeat('a',64)
 );
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects
 where bucket_id = 'pactora-personal-documents'
   and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
 
--- The owner can archive and restore without losing the version or event history.
+-- The owner can archive and restore without losing access to the file or event history.
 update public.personal_documents set status='archived',archived_at=now()
 where id = :'personal_document_id';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
 select 1 / case when count(*) = 1 and min(event_type) = 'document.archived' then 1 else 0 end
 from public.personal_document_events
 where document_id = :'personal_document_id' and event_type = 'document.archived';
