@@ -2564,7 +2564,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
-select gen_random_uuid() as lifecycle_document_id, gen_random_uuid() as lifecycle_version_id \\gset
+select gen_random_uuid() as lifecycle_document_id, gen_random_uuid() as lifecycle_version_id \gset
 insert into public.documents (
   id, organization_id, title, document_type, status, created_by
 ) values (
