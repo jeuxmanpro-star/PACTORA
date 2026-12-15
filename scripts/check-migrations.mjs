@@ -314,7 +314,7 @@ for (const [contract, label] of [
   ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
   ["a member impersonated another personal vault owner", "owner impersonation rejection"],
   ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
-  ["registration rpc serializes concurrent writes", "atomic version numbering scenario"],
+  ["the second version registration receives the next sequential version number", "atomic version numbering scenario"],
   ["archiving hides the record from active listings but preserves owner access", "archived owner download scenario"],
   ["a personal document version checksum was mutable", "immutable version checksum scenario"],
   ["pactora-personal-documents", "private Storage bucket integration scenario"],
