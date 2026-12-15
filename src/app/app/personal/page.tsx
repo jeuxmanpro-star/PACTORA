@@ -36,8 +36,8 @@ export default async function PersonalVaultPage() {
       <h1>Vos documents, votre espace.</h1>
       <p>Un coffre indépendant de vos organisations. Vos fichiers personnels restent accessibles uniquement depuis votre compte.</p>
     </section>
-    <section className="workspace-metrics">
-      <article className="workspace-metric"><span>Documents actifs</span><strong>{documents?.length ?? 0}</strong><small>Versions conservées</small></article>
+    <section className="personal-vault-metrics">
+      <article className="personal-vault-metric"><span>Documents actifs</span><strong>{documents?.length ?? 0}</strong><small>Versions conservées</small></article>
       <article className="workspace-metric"><span>À renouveler sous 30 jours</span><strong>{expiring}</strong><small>Dates d’expiration renseignées</small></article>
       <article className="workspace-metric"><span>Expirés</span><strong>{expired}</strong><small>À vérifier ou renouveler</small></article>
     </section>
