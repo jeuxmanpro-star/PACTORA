@@ -390,3 +390,40 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
+
+const publicSignaturePage = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"), "utf8");
+const publicSignatureAction = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "actions.ts"), "utf8");
+const signatureManagerAction = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "actions.ts"), "utf8");
+const signatureManagerForm = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-request-form.tsx"), "utf8");
+for (const [source, contracts, label] of [
+  [publicSignaturePage, [
+    ["createSupabaseAdminClient", "server-only privileged storage access"],
+    ["createSignedUrl", "short-lived private document URL"],
+    ["checksum_sha256 !== invitation.document_sha256", "exact version checksum verification"],
+    ["can_sign_now", "ordered signer waiting state"],
+  ], "Public signing page"],
+  [publicSignatureAction, [
+    ["respond_to_signature_invitation", "public invitation decision RPC"],
+    ["consent_accepted", "explicit consent submission"],
+  ], "Public signing action"],
+  [signatureManagerAction, [
+    ["randomBytes(32)", "cryptographically random invitation tokens"],
+    ["createHash(" + '"sha256"' + ")", "server-side token hashing"],
+    ["invitation_token_hash", "digest-only database payload"],
+    ["NEXT_PUBLIC_APP_URL", "canonical public invitation origin"],
+  ], "Manager signature action"],
+  [signatureManagerForm, [
+    ["navigator.clipboard.writeText", "copyable one-time invitation links"],
+    ["signing order", "ordered signer interface"],
+  ], "Manager signature form"],
+]) {
+  for (const [contract, description] of contracts) {
+    if (!source.includes(contract)) errors.push(label + ": missing " + description + ".");
+  }
+}
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and Pactora Sign security contracts.\\n`);
+}
