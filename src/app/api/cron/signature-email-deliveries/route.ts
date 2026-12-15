@@ -46,7 +46,7 @@ export async function GET(request: Request) {
     let errorCode: string | null = null;
     try {
       const payload = decryptSignatureEmailPayload(delivery.encrypted_payload);
-      const result = await sendSignatureInvitationEmail(payload);
+      const result = await sendSignatureInvitationEmail(payload, delivery.id);
       success = true;
       providerId = result.id;
     } catch (caught) {
