@@ -418,6 +418,24 @@ for (const [source, contracts, label] of [
   }
 }
 
+const signatureEvidenceRoute = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "signatures", "[requestId]", "evidence", "route.ts"), "utf8");
+for (const [contract, label] of [
+  ["auth.getUser()", "authenticated evidence export"],
+  ["organization_memberships", "organization membership lookup"],
+  ["[" + '"owner", "admin", "manager"' + "]", "manager-only evidence export"],
+  ['"document_sha256"', "document snapshot digest in evidence dossier"],
+  ["checksum_sha256 !== request.document_sha256", "evidence/version checksum consistency"],
+  ['"signature_events"', "append-only event history export"],
+  ["invitation_email_provider_id", "email provider receipt metadata"],
+  ['"Cache-Control": "private, no-store, max-age=0"', "non-cacheable private evidence response"],
+  ["Content-Disposition", "downloadable JSON dossier"],
+]) {
+  if (!signatureEvidenceRoute.includes(contract)) errors.push("Signature evidence export: missing " + label + ".");
+}
+const publicSignatureMetadata = publicSignaturePage;
+if (!publicSignatureMetadata.includes('referrer: "no-referrer"') || !publicSignatureMetadata.includes("index: false")) {
+  errors.push("Public signing page: invitation bearer token referrer and indexing protections are missing.");
+}
 const signEmailMigration = files.find((file) => file.startsWith("20261215000400_pactora_sign_invitation_email_delivery"));
 if (!signEmailMigration) {
   errors.push("Missing Pactora Sign invitation email delivery migration (20261215000400).");
