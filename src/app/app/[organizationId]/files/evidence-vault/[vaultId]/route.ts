@@ -92,6 +92,12 @@ export async function GET(
     write("Signature : " + String(signer.signedAt) + " • Nom saisi : " + String(signer.typedSignatureName));
   }
   y -= 8;
+  write("EMPLACEMENTS ET SIGNATURES SUR LE PDF", true, 12);
+  for (const placement of (payload.placements ?? [])) {
+    write(`Page ${placement.page} • ${placement.kind} • signataire ${placement.signerId}`);
+    write(`Position x=${placement.x}, y=${placement.y} • taille ${placement.width} × ${placement.height} • rotation ${placement.rotationDegrees}° • obligatoire : ${placement.required ? "oui" : "non"}`);
+  }
+  y -= 8;
   write("CHRONOLOGIE DES ÉVÉNEMENTS", true, 12);
   for (const event of (payload.timeline ?? [])) {
     write(`${event.occurredAt} — ${event.type}`);
@@ -102,6 +108,10 @@ export async function GET(
   write("Ce dossier rassemble les éléments techniques enregistrés par Pactora : version du document, empreintes, consentements, signatures, placements et événements chronologiques.");
   write("Il ne certifie pas indépendamment l’identité ou la capacité des signataires, ne constitue pas une signature électronique qualifiée et ne fournit pas d’horodatage externe qualifié.");
   write("Pour une vérification des octets du PDF, comparez son empreinte SHA-256 à celle indiquée dans ce dossier.");
+  await pdf.attach(new TextEncoder().encode(vault.snapshot_canonical_json), `pactora-evidence-${vault.id}.json`, {
+    mimeType: "application/json",
+    description: "Snapshot canonique complet du dossier de preuve Pactora Evidence Vault.",
+  });
   const bytes = await pdf.save();
   return new Response(bytes, {
     headers: {
