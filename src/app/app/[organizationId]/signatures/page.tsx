@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
 import { SignaturePad } from "@/components/signatures/signature-pad";
 import { SignaturePlacementStudio } from "@/components/signatures/signature-placement-studio";
+import { MultiPagePdfSignatureStudio } from "@/components/signatures/multi-page-pdf-signature-studio";
 
 export default async function SignatureWorkspacePage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -31,6 +32,7 @@ export default async function SignatureWorkspacePage({ params }: { params: Promi
       </section>
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">SIGNATURE MANUSCRITE</p><h2>Dessiner une signature</h2></div></div><SignaturePad /></section>
       <section className="workspace-section"><SignatureImageStudio /></section>
+      <section className="workspace-section"><MultiPagePdfSignatureStudio /></section>
       <section className="workspace-section"><SignaturePlacementStudio /></section>
     </main>
   </WorkspaceShell>;
