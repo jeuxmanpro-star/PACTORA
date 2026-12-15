@@ -70,7 +70,7 @@ begin
     return null;
   end if;
 
-  select d.title, v.*
+  select d.title, v
     into document_title, file_row
   from public.personal_documents d
   join public.personal_document_versions v
