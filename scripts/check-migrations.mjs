@@ -463,8 +463,15 @@ const placementEditor = readFileSync(
   join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "signature-placement-editor.tsx"),
   "utf8",
 );
+if (
+  !placementEditor.includes('import("pdfjs-dist/build/pdf.mjs")')
+  && !placementEditor.includes('import("pdfjs-dist")')
+) {
+  errors.push("Visual placement editor: missing supported PDF.js browser module import.");
+}
 for (const [contract, label] of [
-  ["pdfjs-dist/build/pdf.mjs", "PDF.js page renderer"],
+  ["GlobalWorkerOptions", "PDF.js worker configuration"],
+  ["getDocument", "PDF.js page renderer"],
   ["setPointerCapture", "pointer-based placement movement"],
   ["mode: \"move\" | \"resize\"", "placement move and resize modes"],
   ["saveSignaturePlacementsAction", "atomic placement save action"],
