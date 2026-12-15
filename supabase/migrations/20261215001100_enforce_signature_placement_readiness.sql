@@ -127,7 +127,6 @@ begin
     'document_title', document_row.title,
     'document_sha256', case when can_sign_now then request_row.document_sha256 else null end,
     'signer_display_name', signer_row.display_name,
-    'signer_email', signer_row.email,
     'signer_status', signer_row.status,
     'request_expires_at', request_row.expires_at,
     'can_sign_now', can_sign_now,
