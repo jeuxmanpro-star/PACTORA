@@ -1,0 +1,181 @@
+"use client";
+
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import styles from "./stamp-studio.module.css";
+
+type Shape = "circle" | "rectangle";
+type StampColor = "navy" | "black" | "green" | "red";
+
+const colors: Record<StampColor, string> = {
+  navy: "#18284b",
+  black: "#242424",
+  green: "#24664d",
+  red: "#9c3434",
+};
+
+function safeFileName(value: string) {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "pactora-cachet";
+}
+
+export function StampStudio({ organizationName }: { organizationName: string }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [shape, setShape] = useState<Shape>("circle");
+  const [organization, setOrganization] = useState(organizationName.slice(0, 48));
+  const [topLine, setTopLine] = useState("DOCUMENT OFFICIEL");
+  const [bottomLine, setBottomLine] = useState("SERVICE ADMINISTRATIF");
+  const [reference, setReference] = useState("BURKINA FASO");
+  const [color, setColor] = useState<StampColor>("navy");
+  const [logo, setLogo] = useState<string | null>(null);
+  const [logoName, setLogoName] = useState("");
+  const [message, setMessage] = useState("");
+  const ink = colors[color];
+  const stampName = useMemo(() => safeFileName(organization), [organization]);
+
+  function importLogo(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setMessage("Format non pris en charge. Utilisez PNG, JPEG ou WebP.");
+      event.target.value = "";
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setMessage("Le logo doit peser 2 Mo maximum.");
+      event.target.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setLogo(reader.result);
+        setLogoName(file.name);
+        setMessage("Logo importé dans l’aperçu. Il ne sera pas envoyé au serveur.");
+      }
+    };
+    reader.onerror = () => setMessage("Impossible de lire ce fichier.");
+    reader.readAsDataURL(file);
+  }
+
+  function downloadSvg() {
+    if (!svgRef.current) return;
+    const source = new XMLSerializer().serializeToString(svgRef.current);
+    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${stampName}.svg`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setMessage("Fichier SVG exporté.");
+  }
+
+  async function downloadPng() {
+    if (!svgRef.current) return;
+    const source = new XMLSerializer().serializeToString(svgRef.current);
+    const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    try {
+      const image = new Image();
+      image.decoding = "async";
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 900;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas indisponible");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Export PNG impossible")), "image/png"));
+      const pngUrl = URL.createObjectURL(png);
+      const anchor = document.createElement("a");
+      anchor.href = pngUrl;
+      anchor.download = `${stampName}.png`;
+      anchor.click();
+      URL.revokeObjectURL(pngUrl);
+      setMessage("Fichier PNG haute résolution exporté.");
+    } catch {
+      setMessage("L’export PNG a échoué. Essayez l’export SVG.");
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  const circle = shape === "circle";
+  return (
+    <div className={styles.studio}>
+      <section className={styles.editor} aria-label="Paramètres du cachet">
+        <div className={styles.editorHeader}>
+          <div><span className={styles.kicker}>CONFIGURATION</span><h2>Votre cachet</h2></div>
+          <span className={styles.step}>01 / 02</span>
+        </div>
+        <label className={styles.field}>Nom de l’organisation
+          <input value={organization} maxLength={48} onChange={(event) => setOrganization(event.target.value)} />
+        </label>
+        <label className={styles.field}>Texte principal
+          <input value={topLine} maxLength={42} onChange={(event) => setTopLine(event.target.value)} />
+        </label>
+        <label className={styles.field}>Texte secondaire
+          <input value={bottomLine} maxLength={42} onChange={(event) => setBottomLine(event.target.value)} />
+        </label>
+        <label className={styles.field}>Mention complémentaire
+          <input value={reference} maxLength={36} onChange={(event) => setReference(event.target.value)} />
+        </label>
+        <div className={styles.field}>
+          <span>Forme du cachet</span>
+          <div className={styles.segmented}>
+            <button type="button" aria-pressed={circle} className={circle ? styles.selected : ""} onClick={() => setShape("circle")}>Circulaire</button>
+            <button type="button" aria-pressed={!circle} className={!circle ? styles.selected : ""} onClick={() => setShape("rectangle")}>Rectangulaire</button>
+          </div>
+        </div>
+        <div className={styles.field}>
+          <span>Couleur d’encre</span>
+          <div className={styles.swatches}>
+            {(Object.keys(colors) as StampColor[]).map((name) => <button key={name} type="button" aria-label={name} aria-pressed={color === name} className={color === name ? styles.swatchSelected : styles.swatch} style={{ "--swatch": colors[name] } as React.CSSProperties} onClick={() => setColor(name)} />)}
+          </div>
+        </div>
+        <div className={styles.field}>
+          <label htmlFor="stamp-logo">Logo de l’organisation</label>
+          <input id="stamp-logo" type="file" accept="image/png,image/jpeg,image/webp" onChange={importLogo} />
+          <small>PNG, JPEG ou WebP · 2 Mo maximum · traitement local</small>
+          {logoName ? <div className={styles.logoFile}>{logoName}<button type="button" onClick={() => { setLogo(null); setLogoName(""); }}>Retirer</button></div> : null}
+        </div>
+        {message ? <p className={styles.message} role="status">{message}</p> : null}
+        <div className={styles.exportActions}>
+          <button type="button" className={styles.primaryButton} onClick={downloadPng}>Exporter en PNG</button>
+          <button type="button" className={styles.secondaryButton} onClick={downloadSvg}>Exporter en SVG</button>
+        </div>
+        <p className={styles.disclaimer}>Ce cachet est un élément graphique. Sa création ne constitue ni une certification institutionnelle, ni une signature électronique, ni une preuve d’authenticité.</p>
+      </section>
+      <section className={styles.preview} aria-label="Aperçu du cachet">
+        <div className={styles.previewHeader}><div><span className={styles.kicker}>APERÇU EN DIRECT</span><h2>Votre identité documentaire</h2></div><span className={styles.live}><i /> EN DIRECT</span></div>
+        <div className={styles.canvas}>
+          <svg ref={svgRef} className={styles.stamp} viewBox="0 0 1200 900" role="img" aria-label={`Aperçu du cachet ${organization}`}>
+            <defs>
+              <path id="stamp-top-arc" d="M 250 450 A 350 350 0 0 1 950 450" />
+              <path id="stamp-bottom-arc" d="M 950 450 A 350 350 0 0 1 250 450" />
+            </defs>
+            {circle ? <>
+              <circle cx="600" cy="450" r="340" fill="none" stroke={ink} strokeWidth="18"/>
+              <circle cx="600" cy="450" r="300" fill="none" stroke={ink} strokeWidth="5"/>
+              <text fill={ink} fontSize="48" fontWeight="700" letterSpacing="5"><textPath href="#stamp-top-arc" startOffset="50%" textAnchor="middle">{organization.toUpperCase() || "VOTRE ORGANISATION"}</textPath></text>
+              <text fill={ink} fontSize="32" fontWeight="600" letterSpacing="3"><textPath href="#stamp-bottom-arc" startOffset="50%" textAnchor="middle">{reference.toUpperCase() || " "}</textPath></text>
+              <text x="600" y="330" fill={ink} fontSize="32" fontWeight="700" textAnchor="middle">{topLine.toUpperCase()}</text>
+              {logo ? <image href={logo} x="515" y="355" width="170" height="135" preserveAspectRatio="xMidYMid meet"/> : <path d="M600 370v125m-62-62h124" stroke={ink} strokeWidth="12" strokeLinecap="round"/>}
+              <text x="600" y="570" fill={ink} fontSize="27" fontWeight="600" textAnchor="middle">{bottomLine.toUpperCase()}</text>
+              <circle cx="600" cy="450" r="12" fill={ink}/>
+            </> : <>
+              <rect x="125" y="260" width="950" height="380" rx="22" fill="none" stroke={ink} strokeWidth="18"/>
+              <rect x="155" y="290" width="890" height="320" rx="12" fill="none" stroke={ink} strokeWidth="5"/>
+              <text x="600" y="365" fill={ink} fontSize="48" fontWeight="800" textAnchor="middle">{organization.toUpperCase() || "VOTRE ORGANISATION"}</text>
+              <path d="M245 395h710" stroke={ink} strokeWidth="5"/>
+              {logo ? <image href={logo} x="515" y="410" width="170" height="125" preserveAspectRatio="xMidYMid meet"/> : <path d="M600 420v105m-52-52h104" stroke={ink} strokeWidth="12" strokeLinecap="round"/>}
+              <text x="600" y="570" fill={ink} fontSize="38" fontWeight="700" textAnchor="middle">{topLine.toUpperCase()}</text>
+              <text x="600" y="615" fill={ink} fontSize="24" fontWeight="600" textAnchor="middle">{bottomLine.toUpperCase()} · {reference.toUpperCase()}</text>
+            </>}
+          </svg>
+        </div>
+        <div className={styles.previewFoot}><span>Fond transparent</span><span>Format vectoriel · 1200 × 900</span><span>Usage documentaire</span></div>
+      </section>
+    </div>
+  );
+}
