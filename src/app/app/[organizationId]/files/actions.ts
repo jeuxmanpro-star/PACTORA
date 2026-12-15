@@ -90,7 +90,6 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
 
 import { createHash, randomBytes } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { headers } from "next/headers";
 
 const signatureRequestSchema = z.object({
   organizationId: z.string().uuid(),
@@ -174,19 +173,20 @@ export async function createSignatureRequestAction(
     }
   }
 
-  const headerStore = await headers();
   const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL;
-  const forwardedHost = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
-  const forwardedProto = headerStore.get("x-forwarded-proto");
-  let origin = configuredOrigin;
-  if (!origin && forwardedHost) {
-    const protocol = forwardedProto === "http" && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(forwardedHost)
-      ? "http"
-      : "https";
-    origin = `${protocol}://${forwardedHost}`;
+  if (!configuredOrigin) {
+    return { error: "Configurez NEXT_PUBLIC_APP_URL avec l'URL publique officielle avant de créer les invitations." };
   }
-  if (!origin) {
-    return { error: "Impossible de déterminer l'URL publique. Configurez NEXT_PUBLIC_APP_URL avant de créer la demande." };
+  let origin: string;
+  try {
+    const parsedOrigin = new URL(configuredOrigin);
+    const localDevelopmentHost = ["localhost", "127.0.0.1"].includes(parsedOrigin.hostname);
+    if (parsedOrigin.protocol !== "https:" && !localDevelopmentHost) {
+      return { error: "L'URL publique doit utiliser HTTPS pour distribuer des invitations." };
+    }
+    origin = parsedOrigin.origin;
+  } catch {
+    return { error: "NEXT_PUBLIC_APP_URL n'est pas une URL valide." };
   }
 
   const invitationLinks = parsed.data.signers.map((signer, index) => {
