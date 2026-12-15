@@ -20,6 +20,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-billing.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-entitlements.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/link-preview.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/signatures.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/signature-lifecycle.sql
 bash scripts/db-integration/test-link-preview-quota-concurrency.sh
 
 bash scripts/db-integration/test-numbering-concurrency.sh
