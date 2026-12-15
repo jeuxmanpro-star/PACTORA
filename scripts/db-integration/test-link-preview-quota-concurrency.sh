@@ -9,7 +9,7 @@ consume_quota() {
 set role authenticated;
 select set_config('request.jwt.claim.sub', '80000000-0000-4000-8000-000000000008', false);
 select set_config('request.jwt.claims', '{"sub":"80000000-0000-4000-8000-000000000008","email":"preview-race@example.test"}', false);
-select public.consume_link_preview_quota('metadata');
+select public.consume_link_preview_quota(20, 'metadata');
 SQL
 }
 

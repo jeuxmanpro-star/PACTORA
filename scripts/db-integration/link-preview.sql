@@ -24,25 +24,25 @@ declare
   allowed boolean;
 begin
   for attempt in 1..30 loop
-    allowed := public.consume_link_preview_quota('metadata');
+    allowed := public.consume_link_preview_quota(30, 'metadata');
     if not allowed then
       raise exception 'Metadata quota blocked before the configured limit';
     end if;
   end loop;
 
-  if public.consume_link_preview_quota('metadata') then
+  if public.consume_link_preview_quota(30, 'metadata') then
     raise exception 'Metadata quota allowed a request beyond its configured limit';
   end if;
 
   -- Image requests have an independent budget and cannot consume metadata allowance.
   for attempt in 1..100 loop
-    allowed := public.consume_link_preview_quota('image');
+    allowed := public.consume_link_preview_quota(100, 'image');
     if not allowed then
       raise exception 'Image quota blocked before the configured limit';
     end if;
   end loop;
 
-  if public.consume_link_preview_quota('image') then
+  if public.consume_link_preview_quota(100, 'image') then
     raise exception 'Image quota allowed a request beyond its configured limit';
   end if;
 end;
@@ -53,19 +53,19 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '70000000-0000-4000-8000-000000000007', false);
 select set_config('request.jwt.claims', '{"sub":"70000000-0000-4000-8000-000000000007","email":"preview-other@example.test"}', false);
-select 1 / case when public.consume_link_preview_quota('metadata') then 1 else 0 end;
+select 1 / case when public.consume_link_preview_quota(30, 'metadata') then 1 else 0 end;
 
 -- Invalid action names and limits are rejected by the database function.
 do $test$
 begin
   begin
-    perform public.consume_link_preview_quota('arbitrary');
+    perform public.consume_link_preview_quota(30, 'arbitrary');
     raise exception 'Unknown quota action was accepted';
   exception when invalid_parameter_value then null;
   end;
 
   begin
-    perform public.consume_link_preview_quota('metadata', 101);
+    perform public.consume_link_preview_quota(101, 'metadata');
     raise exception 'Out-of-range quota limit was accepted';
   exception when invalid_parameter_value then null;
   end;

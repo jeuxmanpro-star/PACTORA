@@ -2218,11 +2218,11 @@ declare
   attempt integer;
 begin
   for attempt in 1..30 loop
-    if not public.consume_link_preview_quota(30) then
+    if not public.consume_link_preview_quota('metadata') then
       raise exception 'Link-preview quota was exhausted before request 30';
     end if;
   end loop;
-  if public.consume_link_preview_quota(30) then
+  if public.consume_link_preview_quota('metadata') then
     raise exception 'Link-preview quota allowed request 31';
   end if;
 
