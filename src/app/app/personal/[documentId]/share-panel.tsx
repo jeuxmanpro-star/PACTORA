@@ -50,7 +50,7 @@ export function PersonalDocumentSharePanel({
         </select>
       </label>
       <label>Expiration du lien
-        <input name="expiresOn" type="date" required min={new Date().toISOString().slice(0,10)} max={new Date(Date.now()+30*86400000).toISOString().slice(0,10)}/>
+        <input name="expiresOn" type="date" required min={new Date().toISOString().slice(0,10)} max={new Date(Date.now()+29*86400000).toISOString().slice(0,10)}/>
       </label>
       <button className="primary-button" type="submit" disabled={pending}>{pending ? "Création…" : "Créer un lien sécurisé"}</button>
     </form>}
