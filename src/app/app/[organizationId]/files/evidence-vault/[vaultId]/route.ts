@@ -35,7 +35,9 @@ export async function GET(
     return new Response(JSON.stringify({
       vault: {
         id: vault.id, snapshotVersion: vault.snapshot_version,
-        snapshotSha256: vault.snapshot_sha256, eventCount: vault.event_count,
+        snapshotSha256: vault.snapshot_sha256,
+        canonicalJson: vault.snapshot_canonical_json,
+        digestAlgorithm: "SHA-256", digestEncoding: "UTF-8", eventCount: vault.event_count,
         signerCount: vault.signer_count, createdAt: vault.created_at,
       },
       payload: vault.snapshot_payload,
