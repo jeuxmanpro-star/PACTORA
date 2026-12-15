@@ -70,7 +70,7 @@ export function CreateSignatureRequestForm({
         <button type="button" className="quiet-button" onClick={copyLink}>{copied ? "Lien copié" : "Copier le lien"}</button>
       </div>}
     </div>}
-    <p className="team-governance-note">Le lien est secret et à usage unique. L'envoi par e-mail ou SMS n'est pas encore activé : transmettez-le au signataire par un canal sûr.</p>
+    <p className="team-governance-note">Le lien est secret et à usage unique. L&apos;envoi par e-mail ou SMS n&apos;est pas encore activé : transmettez-le au signataire par un canal sûr.</p>
     <button className="sales-submit" type="submit" disabled={pending}>{pending ? "Création sécurisée…" : "Créer la demande de signature"}</button>
   </form>;
 }
