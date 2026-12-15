@@ -371,6 +371,46 @@ for (const [contract, label] of [
   if (!signatureIntegration.includes(contract)) errors.push("Pactora Sign integration suite: missing " + label + ".");
 }
 
+const expiryFile = files.find((file) => file.startsWith("20261215000700_expire_signature_requests"));
+if (!expiryFile) {
+  errors.push("Missing scheduled signature request expiry migration (20261215000700).");
+} else {
+  const source = readFileSync(join(directory, expiryFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.expire_signature_requests", "scheduled expiry RPC"],
+    ["coalesce(auth.jwt() ->> 'role', '') <> 'service_role'", "service-role-only execution guard"],
+    ["for update skip locked", "concurrent worker-safe row locking"],
+    ["target_batch_limit > 500", "bounded batch size"],
+    ["status = 'revoked'", "expired invitation revocation"],
+    ["signature_request.expired", "append-only expiry event"],
+    ["grant execute on function public.expire_signature_requests(timestamptz, integer) to service_role", "service-role-only RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(expiryFile + ": missing expiry security contract: " + label + ".");
+  }
+}
+
+const expiryRoutePath = join(process.cwd(), "src", "app", "api", "cron", "signature-expiry", "route.ts");
+const expiryRoute = readFileSync(expiryRoutePath, "utf8");
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "cron bearer secret"],
+  ["timingSafeEqual", "constant-time cron authorization"],
+  ["process.env.SUPABASE_SERVICE_ROLE_KEY", "server-only service-role credential"],
+  ['rpc("expire_signature_requests"', "database expiry processor invocation"],
+]) {
+  if (!expiryRoute.includes(contract)) errors.push("Signature expiry route: missing " + label + ".");
+}
+const cronConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+if (!cronConfig.crons?.some((cron) => cron.path === "/api/cron/signature-expiry" && cron.schedule === "13 * * * *")) {
+  errors.push("Hourly signature expiry schedule is missing or has changed.");
+}
+
+for (const [contract, label] of [
+  ["scheduled expiry marks stale requests and revokes their invitation links", "scheduled expiry integration scenario"],
+  ["expire-this-signature-token-ci", "expired invitation replay denial"],
+]) {
+  if (!signatureIntegration.includes(contract)) errors.push("Pactora Sign integration suite: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
