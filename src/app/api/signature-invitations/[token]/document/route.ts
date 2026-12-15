@@ -64,6 +64,13 @@ export async function GET(
     return NextResponse.json({ error: "L'intégrité du document n'a pas pu être vérifiée." }, { status: 409 });
   }
 
+  const { error: viewedError } = await adminClient.rpc("mark_signature_invitation_document_viewed", {
+    raw_invitation_token: token,
+  });
+  if (viewedError) {
+    return NextResponse.json({ error: "L'invitation n'est plus autorisée à consulter ce document." }, { status: 409 });
+  }
+
   const safeFilename = String(invitation.document_filename ?? "document")
     .replace(/[^A-Za-z0-9._-]/g, "_")
     .slice(0, 120) || "document";
@@ -78,6 +85,7 @@ export async function GET(
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
       "X-Robots-Tag": "noindex, nofollow, noarchive",
+      "X-Document-Verified": "true",
       "Content-Security-Policy": "sandbox; default-src 'none';",
     },
   });
