@@ -107,6 +107,7 @@ export async function uploadPersonalDocumentAction(
 
 export async function uploadPersonalDocumentVersionAction(
   documentId: string,
+  _previous: PersonalDocumentActionState,
   formData: FormData,
 ): Promise<PersonalDocumentActionState> {
   const parsedDocumentId = z.string().uuid().safeParse(documentId);
