@@ -337,7 +337,8 @@ if (!personalExpiryMigration) {
     ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only reminder processor"],
     ["grant execute on function public.process_personal_document_expiry_reminders(date) to service_role", "service-role-only processor grant"],
     ["create or replace function public.mark_personal_document_reminder_read", "owner-only reminder acknowledgement"],
-    ["on conflict (owner_user_id, document_id, expires_on, checkpoint) do nothing", "idempotent expiry checkpoint"],
+    ["on conflict (owner_user_id, document_id, expires_on, checkpoint)", "idempotent expiry checkpoint"],
+    ["superseded_at = null", "reactivation after expiry restoration"],
     ["when days_until_expiry between 28 and 30 then 'expires_30d'", "30-day pre-expiry checkpoint"],
     ["when days_until_expiry between -31 and -30 then 'overdue_30d'", "30-day overdue checkpoint"],
     ["d.expires_on is distinct from r.expires_on", "stale expiry reminder supersession"],
@@ -369,6 +370,7 @@ for (const [contract, label] of [
   ["mark_personal_document_reminder_read", "owner reminder acknowledgement scenario"],
   ["checkpoint = 'expires_7d' and superseded_at is null", "idempotent active expiry reminder scenario"],
   ["checkpoint = 'expires_30d' and superseded_at is not null", "expiry-change supersession scenario"],
+  ["checkpoint = 'expires_30d' and superseded_at is null", "reminder reactivation scenario"],
 ]) {
   if (!personalVaultDatabaseTests.includes(contract)) {
     errors.push("Personal vault database integration suite: missing " + label + ".");
