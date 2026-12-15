@@ -23,7 +23,7 @@ export function InvitationResponseForm({ token, signerName }: { token: string; s
       </div>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {state.success && <p className="team-governance-note" role="status">{state.success}</p>}
-      <p className="team-governance-note">La saisie du nom constitue une signature électronique simple dans Pactora. Elle ne représente pas, à elle seule, une signature électronique qualifiée ou une certification d'identité.</p>
+      <p className="team-governance-note">La saisie du nom constitue une signature électronique simple dans Pactora. Elle ne représente pas, à elle seule, une signature électronique qualifiée ou une certification d&apos;identité.</p>
     </form>
   );
 }
