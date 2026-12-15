@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { degrees, PDFDocument } from "pdf-lib";
 import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy, type RenderTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { toPdfImagePlacement } from "@/lib/signature-pdf-placement";
@@ -18,6 +18,7 @@ export function MultiPagePdfSignatureStudio() {
   const pdfBytesRef = useRef<Uint8Array | null>(null);
   const signatureBytesRef = useRef<Uint8Array | null>(null);
   const signatureBitmapRef = useRef<ImageBitmap | null>(null);
+  const importSignatureRef = useRef<(file?: File) => Promise<void>>(async () => undefined);
   const basePixelsRef = useRef<ImageData | null>(null);
   const placementsRef = useRef<Placement[]>([]);
   const dragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
@@ -119,6 +120,27 @@ export function MultiPagePdfSignatureStudio() {
       setMessage(error instanceof Error ? error.message : "Impossible de lire la signature.");
     }
   }
+
+  importSignatureRef.current = importSignature;
+
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ url: string; mimeType: string; displayName: string }>).detail;
+      if (!detail?.url || !["image/png", "image/jpeg"].includes(detail.mimeType)) return;
+      void (async () => {
+        try {
+          const response = await fetch(detail.url);
+          if (!response.ok) throw new Error("La signature privée n’a pas pu être téléchargée.");
+          const blob = await response.blob();
+          await importSignatureRef.current(new File([blob], detail.displayName, { type: detail.mimeType }));
+        } catch (error) {
+          setMessage(error instanceof Error ? error.message : "Impossible de charger cette signature.");
+        }
+      })();
+    };
+    window.addEventListener("pactora:signature-asset-selected", listener);
+    return () => window.removeEventListener("pactora:signature-asset-selected", listener);
+  }, []);
 
   function changePage(value: number) {
     const next = Math.max(1, Math.min(pageCount, value));
