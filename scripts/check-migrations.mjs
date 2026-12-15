@@ -326,3 +326,25 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
+
+const signFile = files.find((file) => file.startsWith("20261215000200_pactora_sign_foundation"));
+if (!signFile) {
+  errors.push("Missing Pactora Sign foundation migration (20261215000200).");
+} else {
+  const source = readFileSync(join(directory, signFile), "utf8").toLowerCase();
+  const contracts = [
+    ["create table public.signature_requests", "tenant-scoped signing requests"],
+    ["create table public.signature_signers", "ordered internal and external signers"],
+    ["create table public.signature_events", "append-only signature event stream"],
+    ["invitation_token_hash", "hashed external invitation tokens"],
+    ["document_sha256", "immutable source document digest"],
+    ["create or replace function public.create_signature_request", "atomic manager-only request creation"],
+    ["security definer", "privileged request creation boundary"],
+    ["set search_path = pg_catalog, public", "pinned SECURITY DEFINER search path"],
+    ["create trigger signature_events_immutable", "immutable signature event history"],
+    ["revoke all on public.signature_requests, public.signature_signers, public.signature_events from anon, authenticated", "no direct authenticated writes"],
+  ];
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract)) errors.push(signFile + ": missing Pactora Sign security contract: " + label + ".");
+  }
+}
