@@ -65,7 +65,7 @@ export default async function ExpensesPage({ params }: { params: Promise<{ organ
       <section className="workspace-section expense-create-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">NOUVEL ENGAGEMENT</p><h2>Enregistrer une dépense</h2></div><span className="expense-draft-count">{drafts} brouillon(s)</span></div>
         {error ? <p className="auth-error">Impossible de charger les dépenses. Vérifiez les migrations et les politiques d&apos;accès.</p> : canEdit ? <div className="workspace-create"><CreateExpenseForm organizationId={organizationId} currency={organization.currency_code} suppliers={suppliers ?? []} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation, mais pas la création de dépenses.</p>}
-        {supplierError && <p className="team-governance-note">La liste des fournisseurs n'a pas pu être chargée ; vous pouvez enregistrer une dépense sans fournisseur lié.</p>}
+        {supplierError && <p className="team-governance-note">La liste des fournisseurs n&apos;a pas pu être chargée ; vous pouvez enregistrer une dépense sans fournisseur lié.</p>}
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES DÉPENSES</p><h2>Engagements et règlements</h2></div><span>{rows.length} entrée(s)</span></div>
