@@ -77,6 +77,7 @@ export async function GET(
       "Pragma": "no-cache",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
+      "X-Robots-Tag": "noindex, nofollow, noarchive",
       "Content-Security-Policy": "sandbox; default-src 'none';",
     },
   });
