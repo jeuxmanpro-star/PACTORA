@@ -111,13 +111,14 @@ export function SignaturePlacementEditor({
         const bytes = new Uint8Array(await response.arrayBuffer());
         const pdfjs = await import("pdfjs-dist/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-        loadedDocument = await pdfjs.getDocument({ data: bytes }).promise;
+        const pdfDocument = await pdfjs.getDocument({ data: bytes }).promise;
+        loadedDocument = pdfDocument;
         if (cancelled) {
-          await loadedDocument.destroy();
+          await pdfDocument.destroy();
           return;
         }
-        pdfRef.current = loadedDocument;
-        setPageCount(loadedDocument.numPages);
+        pdfRef.current = pdfDocument;
+        setPageCount(pdfDocument.numPages);
         setLoading(false);
       } catch (error) {
         if (!cancelled) {
@@ -199,7 +200,7 @@ export function SignaturePlacementEditor({
     setSelectedPlacementId(placement.id);
   }
 
-  function startDrag(event: PointerEvent<HTMLDivElement>, placement: Placement, mode: "move" | "resize") {
+  function startDrag(event: PointerEvent<HTMLElement>, placement: Placement, mode: "move" | "resize") {
     event.preventDefault();
     event.stopPropagation();
     setSelectedPlacementId(placement.id);
