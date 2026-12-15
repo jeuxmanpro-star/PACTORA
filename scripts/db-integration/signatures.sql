@@ -391,6 +391,7 @@ select 1 / case when
   and (invitation->>'waiting_for_signers_count')::integer = 1
   and not (invitation ? 'document_storage_path')
   and not (invitation ? 'document_mime_type')
+  and not (invitation ? 'signer_email')
   then 1 else 0 end
 from (
   select public.open_signature_invitation('second-external-token-for-ci-2026') as invitation
