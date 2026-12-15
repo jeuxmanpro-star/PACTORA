@@ -93,10 +93,10 @@ begin
       using errcode = '55000';
   end if;
 
-  if target_placements is null
-     or jsonb_typeof(target_placements) <> 'array'
-     or jsonb_array_length(target_placements) < 1
-     or jsonb_array_length(target_placements) > 100 then
+  if target_placements is null or jsonb_typeof(target_placements) <> 'array' then
+    raise exception 'PDF placements must be supplied as a JSON array' using errcode = '22023';
+  end if;
+  if jsonb_array_length(target_placements) < 1 or jsonb_array_length(target_placements) > 100 then
     raise exception 'Between 1 and 100 PDF placements are required' using errcode = '22023';
   end if;
 
@@ -116,6 +116,200 @@ begin
        or jsonb_typeof(item -> 'width') <> 'number'
        or jsonb_typeof(item -> 'height') <> 'number'
        or jsonb_typeof(item -> 'rotation_degrees') <> 'number'
+       or (item ->> 'page_number') !~ '^[0-9]+
+      raise exception 'A PDF placement has missing or invalid typed fields' using errcode = '22023';
+    end if;
+
+    begin
+      signer_value := (item ->> 'signer_id')::uuid;
+      asset_value := (item ->> 'asset_id')::uuid;
+      page_value := (item ->> 'page_number')::integer;
+      x_value := (item ->> 'x')::numeric;
+      y_value := (item ->> 'y')::numeric;
+      width_value := (item ->> 'width')::numeric;
+      height_value := (item ->> 'height')::numeric;
+      rotation_value := (item ->> 'rotation_degrees')::integer;
+      required_value := (item ->> 'required')::boolean;
+    exception when others then
+      raise exception 'A PDF placement contains an invalid UUID or numeric value' using errcode = '22023';
+    end;
+
+    kind_value := item ->> 'kind';
+    if kind_value not in ('signature','stamp')
+       or page_value not between 1 and 1000
+       or x_value < 0 or y_value < 0
+       or width_value <= 0 or height_value <= 0
+       or x_value + width_value > 1
+       or y_value + height_value > 1
+       or rotation_value not between 0 and 359 then
+      raise exception 'A PDF placement is outside the permitted page geometry' using errcode = '22023';
+    end if;
+
+    if not exists (
+      select 1 from public.signature_signers s
+      where s.id = signer_value
+        and s.signature_request_id = request_row.id
+        and s.organization_id = request_row.organization_id
+        and s.status = 'pending'
+    ) then
+      raise exception 'A placement references a signer outside this pending request' using errcode = '23503';
+    end if;
+
+    if not exists (
+      select 1 from public.signature_assets a
+      where a.id = asset_value
+        and a.organization_id = request_row.organization_id
+        and a.status = 'ready'
+        and a.asset_type = kind_value
+    ) then
+      raise exception 'A placement references an unavailable or mismatched signature asset' using errcode = '23503';
+    end if;
+
+    insert into public.signature_placements(
+      organization_id, signature_request_id, signer_id, asset_id,
+      placement_kind, page_number, x, y, width, height, rotation_degrees, required
+    ) values (
+      request_row.organization_id, request_row.id, signer_value, asset_value,
+      kind_value, page_value, x_value, y_value, width_value, height_value, rotation_value, required_value
+    );
+    inserted_count := inserted_count + 1;
+  end loop;
+
+  select count(*) into signer_count
+  from public.signature_signers s
+  where s.signature_request_id = request_row.id
+    and s.organization_id = request_row.organization_id;
+
+  select count(*) into missing_required_count
+  from public.signature_signers s
+  where s.signature_request_id = request_row.id
+    and s.organization_id = request_row.organization_id
+    and not exists (
+      select 1 from public.signature_placements p
+      where p.signature_request_id = s.signature_request_id
+        and p.organization_id = s.organization_id
+        and p.signer_id = s.id
+        and p.placement_kind = 'signature'
+        and p.required
+    );
+
+  if signer_count = 0 or missing_required_count > 0 then
+    raise exception 'Every signer must have at least one required signature placement'
+      using errcode = '23514';
+  end if;
+
+  insert into public.audit_logs(
+    organization_id, actor_user_id, action, entity_type, entity_id, metadata
+  ) values (
+    request_row.organization_id, actor_id, 'signature_placements.replaced',
+    'signature_request', request_row.id,
+    jsonb_build_object('placement_count', inserted_count)
+  );
+
+  return inserted_count;
+end;
+$$;
+
+revoke all on function public.replace_signature_placements(uuid, jsonb) from public;
+grant execute on function public.replace_signature_placements(uuid, jsonb) to authenticated;
+
+       or (item ->> 'rotation_degrees') !~ '^[0-9]+
+      raise exception 'A PDF placement has missing or invalid typed fields' using errcode = '22023';
+    end if;
+
+    begin
+      signer_value := (item ->> 'signer_id')::uuid;
+      asset_value := (item ->> 'asset_id')::uuid;
+      page_value := (item ->> 'page_number')::integer;
+      x_value := (item ->> 'x')::numeric;
+      y_value := (item ->> 'y')::numeric;
+      width_value := (item ->> 'width')::numeric;
+      height_value := (item ->> 'height')::numeric;
+      rotation_value := (item ->> 'rotation_degrees')::integer;
+      required_value := (item ->> 'required')::boolean;
+    exception when others then
+      raise exception 'A PDF placement contains an invalid UUID or numeric value' using errcode = '22023';
+    end;
+
+    kind_value := item ->> 'kind';
+    if kind_value not in ('signature','stamp')
+       or page_value not between 1 and 1000
+       or x_value < 0 or y_value < 0
+       or width_value <= 0 or height_value <= 0
+       or x_value + width_value > 1
+       or y_value + height_value > 1
+       or rotation_value not between 0 and 359 then
+      raise exception 'A PDF placement is outside the permitted page geometry' using errcode = '22023';
+    end if;
+
+    if not exists (
+      select 1 from public.signature_signers s
+      where s.id = signer_value
+        and s.signature_request_id = request_row.id
+        and s.organization_id = request_row.organization_id
+        and s.status = 'pending'
+    ) then
+      raise exception 'A placement references a signer outside this pending request' using errcode = '23503';
+    end if;
+
+    if not exists (
+      select 1 from public.signature_assets a
+      where a.id = asset_value
+        and a.organization_id = request_row.organization_id
+        and a.status = 'ready'
+        and a.asset_type = kind_value
+    ) then
+      raise exception 'A placement references an unavailable or mismatched signature asset' using errcode = '23503';
+    end if;
+
+    insert into public.signature_placements(
+      organization_id, signature_request_id, signer_id, asset_id,
+      placement_kind, page_number, x, y, width, height, rotation_degrees, required
+    ) values (
+      request_row.organization_id, request_row.id, signer_value, asset_value,
+      kind_value, page_value, x_value, y_value, width_value, height_value, rotation_value, required_value
+    );
+    inserted_count := inserted_count + 1;
+  end loop;
+
+  select count(*) into signer_count
+  from public.signature_signers s
+  where s.signature_request_id = request_row.id
+    and s.organization_id = request_row.organization_id;
+
+  select count(*) into missing_required_count
+  from public.signature_signers s
+  where s.signature_request_id = request_row.id
+    and s.organization_id = request_row.organization_id
+    and not exists (
+      select 1 from public.signature_placements p
+      where p.signature_request_id = s.signature_request_id
+        and p.organization_id = s.organization_id
+        and p.signer_id = s.id
+        and p.placement_kind = 'signature'
+        and p.required
+    );
+
+  if signer_count = 0 or missing_required_count > 0 then
+    raise exception 'Every signer must have at least one required signature placement'
+      using errcode = '23514';
+  end if;
+
+  insert into public.audit_logs(
+    organization_id, actor_user_id, action, entity_type, entity_id, metadata
+  ) values (
+    request_row.organization_id, actor_id, 'signature_placements.replaced',
+    'signature_request', request_row.id,
+    jsonb_build_object('placement_count', inserted_count)
+  );
+
+  return inserted_count;
+end;
+$$;
+
+revoke all on function public.replace_signature_placements(uuid, jsonb) from public;
+grant execute on function public.replace_signature_placements(uuid, jsonb) to authenticated;
+
        or jsonb_typeof(item -> 'required') <> 'boolean' then
       raise exception 'A PDF placement has missing or invalid typed fields' using errcode = '22023';
     end if;
