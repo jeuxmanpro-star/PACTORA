@@ -1,7 +1,14 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PublicSignatureForm } from "./signature-form";
+
+export const metadata: Metadata = {
+  title: "Invitation de signature | Pactora",
+  referrer: "no-referrer",
+  robots: { index: false, follow: false, noarchive: true },
+};
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
