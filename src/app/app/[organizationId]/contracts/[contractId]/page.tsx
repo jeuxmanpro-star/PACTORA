@@ -10,7 +10,6 @@ import { LinkPreviewCard } from "@/components/link-preview-card";
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 type Search = { obligationsPage?: string; evidencePage?: string; approvalsPage?: string; eventsPage?: string };
-type Contract = { id:string; contract_number:string; title:string; counterparty_name:string; contract_type:string; status:string; currency:string; value_minor:number|string|null; start_date:string|null; end_date:string|null; notes:string|null; owner_user_id:string|null; created_at:string; updated_at:string };
 type Obligation = { id:string; contract_id:string; title:string; description:string|null; obligation_type:string; status:string; due_date:string|null; amount_minor:number|string|null; currency:string|null; responsible_user_id:string|null };
 type Evidence = { id:string; contract_id:string; obligation_id:string|null; evidence_type:string; label:string; reference:string; document_id:string|null; created_at:string };
 type Approval = { id:string; contract_id:string; requested_by:string; status:string; request_note:string|null; decision_note:string|null; decided_by:string|null; decided_at:string|null; created_at:string };
