@@ -33,7 +33,7 @@ export function SignatureRequestForm({ organizationId, documentId, documentVersi
     <div>
       <p className="eyebrow">DESTINATAIRES</p>
       <h3>Qui doit signer ?</h3>
-      <p className="auth-copy">Les signataires recevront un lien individuel. L'ordre indiqué ici est l'ordre obligatoire de signature.</p>
+      <p className="auth-copy">Les signataires recevront un lien individuel. L&apos;ordre indiqué ici est l&apos;ordre obligatoire de signature.</p>
     </div>
     {signers.map((signer, index) => <fieldset className="signature-signer-field" key={index}>
       <legend>Signataire {index + 1} · étape {index + 1}</legend>
