@@ -49,6 +49,6 @@ The current evidence-dossier builder produces a deterministic, versioned JSON re
 
 ## PDF upload preflight
 
-The first PDF-ingestion guard accepts only a `.pdf` filename, the declared `application/pdf` media type, a supported `%PDF-` header (1.0–1.7 or 2.0), a final `%%EOF` marker, and files up to 25 MiB. It calculates SHA-256 before the file is admitted to a later storage/rendering stage.
+The private document upload action now invokes the PDF-ingestion guard before storage. It accepts only a safe `.pdf` filename, the declared `application/pdf` media type, a supported `%PDF-` header (1.0–1.7 or 2.0), a final `%%EOF` marker, and PDF files up to 25 MiB. It stores a SHA-256 checksum in the immutable document-version metadata; non-PDF uploads also receive a SHA-256 checksum so the same version-integrity contract applies.
 
 This is deliberately a preflight envelope check, not a complete PDF parser or malware scanner. A structurally plausible header and EOF marker do not prove that the cross-reference table, page tree, embedded resources or active content are safe. A real PDF parser and isolated rendering pipeline remain mandatory before display, signing or finalization.
