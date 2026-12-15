@@ -64,6 +64,7 @@ export function SignatureCeremony({
   }
 
   function startDrawing(event: ReactPointerEvent<HTMLCanvasElement>) {
+    if (strokes.length >= 12) return;
     drawing.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
     setStrokes((current) => [...current, [getPoint(event)]]);
@@ -73,7 +74,7 @@ export function SignatureCeremony({
     if (!drawing.current) return;
     const point = getPoint(event);
     setStrokes((current) => current.map((stroke, index) =>
-      index === current.length - 1 ? [...stroke, point] : stroke
+      index === current.length - 1 && stroke.length < 150 ? [...stroke, point] : stroke
     ));
   }
 
@@ -141,13 +142,13 @@ export function SignatureCeremony({
       </label>}
       <label className={styles.consent}>
         <input type="checkbox" name="consentToSign" value="true" required />
-        <span>J'ai lu le document ci-dessus et je consens expressément à le signer électroniquement.</span>
+        <span>J&apos;ai lu le document ci-dessus et je consens expressément à le signer électroniquement.</span>
       </label>
       {state.error && <p className={styles.error} role="alert">{state.error}</p>}
       <button className={styles.submit} type="submit" disabled={pending || (mode === "drawn" && validStrokes.length === 0) || (mode === "typed" && typedName.trim().length < 2)}>
         {pending ? "Enregistrement sécurisé…" : "Confirmer et signer"}
       </button>
-      <p className={styles.helper}>Votre signature est liée à l'empreinte SHA-256 de cette version du document. Le lien est à usage unique.</p>
+      <p className={styles.helper}>Votre signature est liée à l&apos;empreinte SHA-256 de cette version du document. Le lien est à usage unique.</p>
     </form>
   </div>;
 }
