@@ -140,6 +140,15 @@ export async function applyStampToPdfAction(
     return { error: "Choisissez un cachet PNG actif de la bibliothèque de cette organisation." };
   }
 
+  const { data: latestVersion } = await access.supabase.from("document_versions")
+    .select("id,version_number").eq("document_id", input.documentId)
+    .eq("organization_id", input.organizationId)
+    .order("version_number", { ascending: false }).limit(1).maybeSingle();
+  if (!latestVersion || latestVersion.id !== version.id) {
+    return { error: "Cette version n’est plus la plus récente. Actualisez la page avant d’appliquer le cachet." };
+  }
+  const versionNumber = latestVersion.version_number + 1;
+
   const [{ data: sourceBlob, error: sourceError }, { data: stampBlob, error: stampError }] = await Promise.all([
     access.supabase.storage.from("pactora-private-documents").download(version.storage_path),
     access.supabase.storage.from("pactora-private-stamps").download(stamp.storage_path),
@@ -174,11 +183,6 @@ export async function applyStampToPdfAction(
     return { error: "Le PDF final dépasse la limite de stockage de 50 Mo." };
   }
 
-  const { data: latestVersion } = await access.supabase.from("document_versions")
-    .select("version_number").eq("document_id", input.documentId)
-    .eq("organization_id", input.organizationId)
-    .order("version_number", { ascending: false }).limit(1).maybeSingle();
-  const versionNumber = (latestVersion?.version_number ?? 0) + 1;
   const newVersionId = randomUUID();
   const safeBase = version.original_filename.replace(/\.pdf$/i, "")
     .replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 180) || "document";
