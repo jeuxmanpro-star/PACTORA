@@ -2571,7 +2571,7 @@ select public.save_automation_rule_version(
   '{"op":"and","children":[{"field":"payload.currency","operator":"eq","value":"XOF"}]}'::jsonb,
   '[
     {"type":"create_task","title":"Follow up issued invoice","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"high"},
-    {"type":"in_app_notice","title":"Invoice issued","body":"An invoice was issued and the automation ran."}
+    {"type":"in_app_notice","user_id":"20000000-0000-4000-8000-000000000002","title":"Invoice issued","body":"An invoice was issued and the automation ran."}
   ]'::jsonb,
   true
 ) as automation_rule_version_id \gset
