@@ -44,3 +44,12 @@ export async function linkPurchaseOrderExpenseAction(_p:State,fd:FormData):Promi
  if(error)return{error:error.code==="42501"?"Seul un responsable peut rapprocher une facture.":error.code==="23514"?"Rapprochement refusé : vérifiez le fournisseur, la devise, le statut et le montant restant.":"La facture n'a pas pu être rapprochée."};
  revalidatePath("/app/"+p.data.organizationId+"/procurement");revalidatePath("/app/"+p.data.organizationId+"/expenses");return{success:"Facture fournisseur rapprochée du bon de commande."};
 }
+
+export async function rejectPurchaseOrderAction(_p:State,fd:FormData):Promise<State>{
+ const p=z.object({organizationId:z.string().uuid(),purchaseOrderId:z.string().uuid(),reason:z.string().trim().min(5).max(1000)}).safeParse({organizationId:fd.get("organizationId"),purchaseOrderId:fd.get("purchaseOrderId"),reason:fd.get("reason")});
+ if(!p.success)return{error:"Le motif du rejet doit contenir entre 5 et 1 000 caractères."};
+ let db;try{db=await client();}catch{return{error:"Service indisponible."};}if(!db)return{error:"Session expirée."};
+ const {error}=await db.rpc("reject_purchase_order",{target_organization_id:p.data.organizationId,target_purchase_order_id:p.data.purchaseOrderId,target_reason:p.data.reason});
+ if(error)return{error:error.code==="42501"?"Seul un responsable peut rejeter une commande.":error.code==="23514"?"Seul un responsable distinct du créateur peut rejeter une commande en attente.":error.code==="22023"?"Le motif du rejet est invalide.":"Le rejet n'a pas été enregistré."};
+ revalidatePath("/app/"+p.data.organizationId+"/procurement");return{success:"Commande rejetée. Le motif est conservé dans son historique."};
+}
