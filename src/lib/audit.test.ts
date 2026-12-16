@@ -6,6 +6,7 @@ describe("presentAuditEvent", () => {
     ["organization.created", "team", "Espace créé"],
     ["document.version_uploaded", "documents", "Version documentaire ajoutée"],
     ["document.archived", "documents", "Document archivé"],
+    ["document.restored", "documents", "Document restauré"],
     ["contact.created", "commercial", "Contact créé"],
     ["contact.archived", "commercial", "Contact archivé"],
     ["contact.restored", "commercial", "Contact restauré"],
