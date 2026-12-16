@@ -28,8 +28,8 @@ begin
       and d.expires_at is not null
       and d.expires_at<=effective_today
     order by d.expires_at asc,d.id asc
-    for update skip locked
     limit batch_size
+    for update skip locked
   loop
     updated_id:=null;
     update public.organization_verification_documents
