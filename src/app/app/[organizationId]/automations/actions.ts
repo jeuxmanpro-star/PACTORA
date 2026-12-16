@@ -183,3 +183,53 @@ export async function saveAutomationRuleAction(
   revalidatePath("/app/" + organizationId.data + "/automations/new");
   return { success: publish ? "Nouvelle version enregistrée et activée." : "Version enregistrée en brouillon désactivé." };
 }
+
+type RecoveryActionState = { success?: string; error?: string };
+async function runAutomationRecovery(
+  formData: FormData,
+  rpcName: "retry_automation_execution" | "retry_automation_dead_letter",
+  idField: "executionId" | "eventId",
+): Promise<RecoveryActionState> {
+  const organizationId = uuid.safeParse(formData.get("organizationId"));
+  const targetId = uuid.safeParse(formData.get(idField));
+  if (!organizationId.success || !targetId.success) return { error: "Identifiants invalides." };
+
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); }
+  catch { return { error: "Votre session n’est plus disponible." }; }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Connectez-vous pour effectuer cette opération." };
+
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("role,status").eq("organization_id", organizationId.data)
+    .eq("user_id", auth.user.id).maybeSingle();
+  if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
+    return { error: "Cette opération est réservée aux responsables actifs." };
+  }
+
+  const args = rpcName === "retry_automation_execution"
+    ? { target_organization_id: organizationId.data, target_execution_id: targetId.data }
+    : { target_organization_id: organizationId.data, target_event_id: targetId.data };
+  const { error } = await supabase.rpc(rpcName, args);
+  if (error) {
+    if (error.code === "P0002") return { error: "L’élément demandé n’existe plus." };
+    if (error.code === "22023") return { error: "Cet élément ne peut plus être relancé dans son état actuel." };
+    return { error: "La relance a échoué. Actualisez la page et vérifiez les droits." };
+  }
+  revalidatePath("/app/" + organizationId.data + "/automations");
+  return { success: rpcName === "retry_automation_execution"
+    ? "Les actions en échec ont été remises en file."
+    : "L’événement a été remis en file de traitement." };
+}
+
+export async function retryAutomationExecutionAction(
+  _previous: RecoveryActionState, formData: FormData,
+): Promise<RecoveryActionState> {
+  return runAutomationRecovery(formData, "retry_automation_execution", "executionId");
+}
+
+export async function retryAutomationDeadLetterAction(
+  _previous: RecoveryActionState, formData: FormData,
+): Promise<RecoveryActionState> {
+  return runAutomationRecovery(formData, "retry_automation_dead_letter", "eventId");
+}
