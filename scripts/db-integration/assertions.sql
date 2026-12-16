@@ -3133,10 +3133,13 @@ select public.respond_to_purchase_order_supplier_claim(
   'We acknowledge the packaging issue and propose a supplier credit.'
 ) as claim_response_id \gset
 select set_config('pactora.test.claim_response_id', :'claim_response_id', false);
+reset role;
 select 1 / case when count(*)=1 and min(action)='procurement.supplier_claim_response_received'
 then 1 else 0 end
 from public.audit_logs where entity_type='purchase_order_supplier_claim'
   and entity_id=:'supplier_claim_id' and action='procurement.supplier_claim_response_received';
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
 do $test$
 begin
   begin
