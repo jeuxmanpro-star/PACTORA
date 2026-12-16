@@ -2817,3 +2817,137 @@ select 1 / case when (
   where document_id = current_setting('pactora.test.personal_document_id')::uuid
 ) then 1 else 0 end;
 reset role;
+
+
+-- Permanent personal document deletion is privileged, retry-safe, and keeps a minimal evidence tombstone.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+insert into public.personal_documents(owner_user_id,title,category)
+values (auth.uid(),'Retention test identity','identity')
+returning id as retention_document_id \\gset
+select gen_random_uuid() as retention_version_id \\gset
+select set_config('pactora.test.retention_document_id', :'retention_document_id', false);
+select set_config('pactora.test.retention_version_id', :'retention_version_id', false);
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}', false);
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.retention_document_id') || '/' ||
+  current_setting('pactora.test.retention_version_id') || '/retention.pdf'
+);
+select public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid,
+  current_setting('pactora.test.retention_version_id')::uuid,
+  '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.retention_document_id') || '/' ||
+    current_setting('pactora.test.retention_version_id') || '/retention.pdf',
+  'retention.pdf','application/pdf',1024,repeat('d',64)
+);
+insert into public.personal_document_shares(
+  owner_user_id,document_id,version_id,token_hash,permission,expires_at
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid,
+  current_setting('pactora.test.retention_version_id')::uuid,
+  repeat('e',64),'view',now() + interval '1 day'
+);
+
+select public.prepare_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+select 1 / case when count(*) = 1 and bool_and(revoked_at is not null)
+  then 1 else 0 end
+from public.personal_document_shares
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(event_type = 'revoked')
+  then 1 else 0 end
+from public.personal_document_share_events
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(status = 'deletion_pending')
+  then 1 else 0 end
+from public.personal_documents
+where id = current_setting('pactora.test.retention_document_id')::uuid;
+
+-- Finalization must fail closed until every private Storage object is gone.
+do $test$
+begin
+  begin
+    perform public.complete_personal_document_deletion(
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.retention_document_id')::uuid
+    );
+    raise exception 'Deletion finalized while a Storage object remained';
+  exception when object_not_in_prerequisite_state then
+    null;
+  end;
+end;
+$test$;
+
+delete from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.retention_document_id') || '/%';
+select public.complete_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+-- Repeating completion is safe and leaves the tombstone unchanged.
+select public.complete_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+select 1 / case when count(*) = 1 and bool_and(status = 'deleted')
+  and bool_and(title = 'Document supprimé') and bool_and(deleted_at is not null)
+  then 1 else 0 end
+from public.personal_documents
+where id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(checksum_sha256 = repeat('d',64))
+  then 1 else 0 end
+from public.personal_document_versions
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(event_type = 'document.deleted')
+  then 1 else 0 end
+from public.personal_document_events
+where document_id = current_setting('pactora.test.retention_document_id')::uuid
+  and event_type = 'document.deleted';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.retention_document_id') || '/%';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    update public.personal_documents set status = 'active'
+    where id = current_setting('pactora.test.retention_document_id')::uuid;
+    raise exception 'A deleted personal document was restored';
+  exception when object_not_in_prerequisite_state then
+    null;
+  end;
+end;
+$test$;
+
+-- Deletion orchestration is not executable by browser roles.
+select 1 / case when not has_function_privilege(
+  'authenticated','public.prepare_personal_document_deletion(uuid,uuid)','EXECUTE'
+) and not has_function_privilege(
+  'authenticated','public.complete_personal_document_deletion(uuid,uuid)','EXECUTE'
+) then 1 else 0 end;
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Personal document deletion is not exposed to authenticated clients.
+-- Deletion preparation revokes every active share.
+-- Deletion cannot finalize while storage objects remain.
+-- Deletion retains immutable version fingerprints.
+-- A deleted personal document cannot be restored.
