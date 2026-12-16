@@ -1,9 +1,17 @@
 -- Owner-visible, append-only verification history for immutable personal document versions.
+alter table public.personal_document_versions
+  add constraint personal_document_versions_integrity_scope_unique
+  unique (id, owner_user_id, document_id);
+
 create table public.personal_document_integrity_checks (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid not null references auth.users(id) on delete restrict,
   document_id uuid not null references public.personal_documents(id) on delete restrict,
-  version_id uuid not null references public.personal_document_versions(id) on delete restrict,
+  version_id uuid not null,
+  constraint personal_document_integrity_version_scope_fk
+    foreign key (version_id, owner_user_id, document_id)
+    references public.personal_document_versions(id, owner_user_id, document_id)
+    on delete restrict,
   result text not null check (result in ('verified','checksum_mismatch','size_mismatch','storage_error')),
   expected_checksum_sha256 text not null check (expected_checksum_sha256 ~ '^[a-f0-9]{64}$'),
   actual_checksum_sha256 text check (actual_checksum_sha256 is null or actual_checksum_sha256 ~ '^[a-f0-9]{64}$'),
@@ -33,7 +41,7 @@ create index personal_document_integrity_version_idx
   on public.personal_document_integrity_checks(owner_user_id,version_id,checked_at desc);
 
 alter table public.personal_document_integrity_checks enable row level security;
-revoke all on public.personal_document_integrity_checks from anon, authenticated;
+revoke all on public.personal_document_integrity_checks from public, anon, authenticated, service_role;
 grant select on public.personal_document_integrity_checks to authenticated;
 grant insert on public.personal_document_integrity_checks to service_role;
 
@@ -42,4 +50,4 @@ on public.personal_document_integrity_checks
 for select to authenticated
 using (owner_user_id = auth.uid());
 
--- Verification history is append-only: no client or service-role UPDATE/DELETE grants.
+-- Verification history is append-only: service_role receives INSERT only, never UPDATE/DELETE.
