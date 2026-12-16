@@ -49,3 +49,7 @@
  .task-form-grid { grid-template-columns:1fr; }
  .meta { flex-direction:column; gap:6px; }
 }
+
+.linkedRecord { margin:8px 0 0!important; padding:7px 10px; border:1px solid var(--line,#e5e7eb); border-radius:9px; background:var(--surface-muted,#f7f7f9); font-size:.74rem; }
+.linkedRecord strong { color:var(--foreground,#262b36); }
+.task-create-form label small { color:var(--muted,#697386); font-size:.7rem; font-weight:400; }
