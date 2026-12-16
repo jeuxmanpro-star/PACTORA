@@ -2612,18 +2612,36 @@ $test$;
 reset role;
 
 
--- Authenticated members can record a server-computed document integrity result.
+-- Integrity outcomes can only be written by the privileged server role, never forged by a client.
 reset role;
-set role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select document_id as integrity_document_id, id as integrity_version_id
 from public.document_versions
 where organization_id = :'org_a'
 order by created_at desc
 limit 1 \gset
-select public.record_document_version_integrity_check(:'org_a', :'integrity_document_id', :'integrity_version_id', true);
-select public.record_document_version_integrity_check(:'org_a', :'integrity_document_id', :'integrity_version_id', false);
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.record_document_version_integrity_check(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.document_id')::uuid,
+      current_setting('pactora.test.version_id')::uuid,
+      '10000000-0000-4000-8000-000000000001'::uuid,
+      true
+    );
+    raise exception 'Authenticated client forged an integrity audit event';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.record_document_version_integrity_check(:'org_a', :'integrity_document_id', :'integrity_version_id', '10000000-0000-4000-8000-000000000001', true);
+select public.record_document_version_integrity_check(:'org_a', :'integrity_document_id', :'integrity_version_id', '10000000-0000-4000-8000-000000000001', false);
 select 1 / case when count(*) = 2
   and bool_and(metadata ? 'matches')
   and bool_and(metadata->>'algorithm' = 'sha256')
