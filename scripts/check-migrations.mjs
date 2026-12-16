@@ -299,7 +299,7 @@ if (!supplierRfqFile) {
     ["create table public.supplier_rfq_quotes", "supplier offer ledger"],
     ["create table public.supplier_rfq_quote_lines", "comparable priced offer lines"],
     ["create or replace function public.create_supplier_rfq", "manager-only RFQ creation"],
-    ["array_length(target_supplier_ids,1) not between 2 and 50", "minimum two and bounded invited suppliers"],
+    ["coalesce(array_length(target_supplier_ids,1),0) not between 2 and 50", "minimum two and bounded invited suppliers"],
     ["create or replace function public.issue_supplier_rfq", "controlled RFQ issuance"],
     ["create or replace function public.record_supplier_rfq_quote", "supplier offer recording"],
     ["every requested line must be priced exactly once", "complete offer line coverage"],
