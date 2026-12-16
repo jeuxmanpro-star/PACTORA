@@ -103,3 +103,8 @@
 .contractMeta div { display:grid; gap:4px; }
 .contractMeta small { color:var(--print-accent); font-size:7px; font-weight:800; letter-spacing:.1em; }
 .contractMeta strong { color:var(--print-text); font-size:9px; }
+
+.customBlock table { width:100%; margin-top:7px; border-collapse:collapse; font-size:8px; }
+.customBlock th { padding:7px; background:var(--print-primary); color:white; text-align:left; }
+.customBlock td { padding:7px; border-bottom:1px solid var(--print-border); }
+.customBlock hr { margin:12px 0; border:0; border-top:1px solid var(--print-border); }
