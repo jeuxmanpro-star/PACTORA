@@ -56,7 +56,7 @@ export default async function SignatureWorkspacePage({
         <section className="workspace-intro">
           <p className="eyebrow">{organization.name} / PACTORA SIGN</p>
           <h1>Signature électronique.</h1>
-          <p>Créez un circuit ordonné jusqu&apos;à dix signataires, lié à une version immuable du document, puis suivez chaque action dans un dossier d'audit.</p>
+          <p>Créez un circuit ordonné jusqu&apos;à dix signataires, lié à une version immuable du document, puis suivez chaque action dans un dossier d&apos;audit.</p>
           <div className="workspace-actions">
             <Link className="quiet-button" href={`/app/${organizationId}/files`}>Ouvrir le coffre documentaire</Link>
           </div>
