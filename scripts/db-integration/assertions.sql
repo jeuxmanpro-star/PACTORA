@@ -2767,6 +2767,9 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.inspection_receipt_id', :'inspection_receipt_id', false);
+select set_config('pactora.test.inspection_receipt_line_id', :'inspection_receipt_line_id', false);
 select public.record_goods_receipt_inspection(
   :'org_a', :'inspection_receipt_id', :'inspection_receipt_line_id', 'accepted', 0.5, null
 ) as accepted_inspection_id \gset
