@@ -5,7 +5,7 @@ import { createPdfPreviewUrlAction } from "./actions";
 import styles from "./stamp-studio.module.css";
 
 type PdfChoice = { id: string; title: string; versionId: string; versionNumber: number; filename: string };
-type StampChoice = { id: string; name: string; url: string };
+type StampChoice = { id: string; name: string; url: string; mimeType: string };
 type Placement = { x: number; y: number; width: number; height: number };
 type Gesture = { mode: "move" | "resize"; pointerId: number; startX: number; startY: number; initial: Placement };
 
@@ -39,7 +39,8 @@ export function PdfStampPlacementEditor({
   const [containerWidth, setContainerWidth] = useState(760);
   const gestureRef = useRef<Gesture | null>(null);
 
-  const selectedStamp = stamps.find((stamp) => stamp.id === stampId);
+  const pngStamps = stamps.filter((stamp) => stamp.mimeType === "image/png");
+  const selectedStamp = pngStamps.find((stamp) => stamp.id === stampId);
   const selectedDocument = documents.find((document) => `${document.id}:${document.versionId}` === documentVersion);
 
   useEffect(() => {
@@ -204,8 +205,8 @@ export function PdfStampPlacementEditor({
         </label>
         <label className={styles.field}>Cachet à apposer
           <select required value={stampId} onChange={(event) => setStampId(event.target.value)}>
-            <option value="">Choisir un cachet…</option>
-            {stamps.map((stamp) => <option key={stamp.id} value={stamp.id}>{stamp.name}</option>)}
+            <option value="">Choisir un cachet PNG…</option>
+            {pngStamps.map((stamp) => <option key={stamp.id} value={stamp.id}>{stamp.name}</option>)}
           </select>
         </label>
       </div>
