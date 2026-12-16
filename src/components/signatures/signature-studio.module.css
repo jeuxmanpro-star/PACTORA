@@ -1,0 +1,24 @@
+.studio { display:grid; gap:16px; max-width:940px; }
+.heading { display:grid; gap:7px; }
+.heading h2 { margin:0; font-size:clamp(21px,3vw,28px); letter-spacing:-.035em; }
+.heading > p:last-child,.note { max-width:720px; margin:0; color:var(--muted); font-size:12px; line-height:1.7; }
+.controls { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
+.controls label { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+.controls input[type="range"] { width:125px; accent-color:var(--accent,var(--red)); }
+.controls input[type="color"] { width:38px; height:30px; padding:2px; border:1px solid var(--line); border-radius:7px; background:var(--panel,white); }
+.pad { position:relative; overflow:hidden; border:1px solid var(--line); border-radius:13px; background:var(--panel,white); }
+.pad canvas { display:block; width:100%; height:auto; aspect-ratio:3 / 1; touch-action:none; cursor:crosshair; }
+.pad > span { position:absolute; inset:0; display:grid; place-items:center; padding:12px; color:var(--muted); font-size:12px; text-align:center; pointer-events:none; }
+.footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.footer p { margin:0; color:var(--muted); font-size:11px; }
+.upload { display:grid; gap:9px; padding:17px; border:1px dashed var(--line); border-radius:12px; background:var(--panel,white); font-size:12px; font-weight:700; }
+.upload input { max-width:100%; font-size:11px; font-weight:400; }
+.preview { position:relative; display:grid; min-height:210px; place-items:center; overflow:auto; padding:16px; border:1px solid var(--line); border-radius:12px; background-color:var(--panel,white); background-image:linear-gradient(45deg,#0000000a 25%,transparent 25%),linear-gradient(-45deg,#0000000a 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#0000000a 75%),linear-gradient(-45deg,transparent 75%,#0000000a 75%); background-size:18px 18px; background-position:0 0,0 9px,9px -9px,-9px 0; }
+.preview canvas { display:block; max-width:100%; max-height:420px; object-fit:contain; }
+.preview > span { position:absolute; color:var(--muted); font-size:12px; pointer-events:none; }
+.status,.error { margin:0; font-size:12px; line-height:1.6; }
+.status { color:var(--muted); }
+.error { color:#b42318; }
+.note { font-size:11px; }
+.studio button:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:580px) { .controls { align-items:flex-start; flex-direction:column; } .preview { min-height:160px; padding:10px; } .footer { align-items:flex-start; flex-direction:column; } }
