@@ -17,6 +17,8 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
   switch (action) {
     case "organization.created":
       return { title: "Espace créé", description: "L’organisation a été initialisée.", category: "team", tone: "positive" };
+    case "document.version_integrity_checked":
+      return { title: "Intégrité d’une version vérifiée", description: "Les octets d’une version du coffre ont été comparés à leur empreinte SHA-256 de référence.", category: "documents", tone: "positive" };
     case "document.version_uploaded":
       return { title: "Version documentaire ajoutée", description: "Une nouvelle version a été déposée dans le coffre privé.", category: "documents", tone: "positive" };
     case "document.archived":
