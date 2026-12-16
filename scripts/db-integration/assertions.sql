@@ -2655,7 +2655,7 @@ where user_id = '20000000-0000-4000-8000-000000000002'
 reset role;
 set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
-select public.process_organization_task_reminders(now() + interval '1 day',500);
+select public.process_organization_task_reminders(now() + interval '2 days',500);
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
