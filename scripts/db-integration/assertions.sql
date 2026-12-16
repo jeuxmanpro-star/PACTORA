@@ -2424,3 +2424,80 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Procurement: independent approval, ordered receiving, append-only receipts and role boundaries.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+insert into public.business_contacts (organization_id,kind,display_name,created_by)
+values (:'org_a','supplier','Procurement Integration Supplier',auth.uid())
+returning id as procurement_supplier_id \gset
+select public.create_purchase_order(
+  :'org_a', :'procurement_supplier_id', 'Integration test purchase order', 'XOF',
+  current_date, current_date + 7, 'Procurement integration test',
+  '[{"description":"Test item","quantity":2.5,"unit_price_minor":10000,"tax_rate":18}]'::jsonb
+) as procurement_order_id \gset
+select 1 / case when count(*)=1 and min(order_number) ~ '^BC-[0-9]{4}-[0-9]{5}$'
+  and min(total_minor)=29500 and min(status)='draft'
+  then 1 else 0 end
+from public.purchase_orders where id=:'procurement_order_id';
+select public.submit_purchase_order(:'org_a',:'procurement_order_id');
+do $test$
+begin
+  begin
+    perform public.approve_purchase_order(current_setting('pactora.test.org_a')::uuid,current_setting('pactora.test.purchase_order_id')::uuid);
+    raise exception 'The purchase order creator unexpectedly approved their own order';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.purchase_order_id', :'procurement_order_id', false);
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.approve_purchase_order(:'org_a',:'procurement_order_id');
+select public.issue_purchase_order(:'org_a',:'procurement_order_id');
+select 1 / case when count(*)=1 and min(status)='issued' and min(approved_by)='10000000-0000-4000-8000-000000000001'::uuid
+  then 1 else 0 end from public.purchase_orders where id=:'procurement_order_id';
+select public.record_goods_receipt(
+  :'org_a',:'procurement_order_id',current_date,'First partial delivery',
+  '[{"line_id":(select id from public.purchase_order_lines where purchase_order_id="' || :'procurement_order_id' || '" limit 1),"quantity":1.0}]'::jsonb
+);
+
+select 1 / case when count(*)=1 and min(status)='partially_received' then 1 else 0 end
+from public.purchase_orders where id=:'procurement_order_id';
+select public.record_goods_receipt(
+  :'org_a',:'procurement_order_id',current_date,'Final delivery',
+  (select jsonb_build_array(jsonb_build_object('line_id',id,'quantity',1.5)) from public.purchase_order_lines where purchase_order_id=:'procurement_order_id' limit 1)
+);
+select 1 / case when count(*)=1 and min(status)='received' then 1 else 0 end
+from public.purchase_orders where id=:'procurement_order_id';
+do $test$
+begin
+  begin
+    perform public.record_goods_receipt(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_date,null,
+      (select jsonb_build_array(jsonb_build_object('line_id',id,'quantity',0.1))
+       from public.purchase_order_lines where purchase_order_id=current_setting('pactora.test.purchase_order_id')::uuid limit 1)
+    );
+    raise exception 'An additional receipt was accepted after the order was fully received';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+do $test$
+begin
+  begin
+    update public.goods_receipts set notes='tampered' where purchase_order_id=current_setting('pactora.test.purchase_order_id')::uuid;
+    raise exception 'Goods receipt history was mutable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
