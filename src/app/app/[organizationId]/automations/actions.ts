@@ -70,7 +70,7 @@ const eventTypes = [
 ] as const;
 
 const conditionInputSchema = z.object({
-  field: z.string().trim().min(1).max(160).regex(/^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,3}$/),
+  field: z.string().trim().min(1).max(160).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,3}$/),
   operator: z.enum(["exists", "eq", "neq", "contains", "gt", "gte", "lt", "lte", "in"]),
   value: z.string().max(500).optional().default(""),
 });
