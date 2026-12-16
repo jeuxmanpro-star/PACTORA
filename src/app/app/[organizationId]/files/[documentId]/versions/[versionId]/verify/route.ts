@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { sha256Hex } from "@/lib/document-checksum";
 import { documentIntegrityMatches } from "@/lib/document-integrity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 export async function POST(_request: NextRequest, { params }: {
   params: Promise<{ organizationId: string; documentId: string; versionId: string }>;
@@ -32,12 +33,20 @@ export async function POST(_request: NextRequest, { params }: {
 
   const actual = sha256Hex(new Uint8Array(await file.arrayBuffer()));
   const matches = documentIntegrityMatches(actual, version.checksum_sha256);
-  const { error: auditError } = await supabase.rpc("record_document_version_integrity_check", {
-    target_organization_id: organizationId,
-    target_document_id: documentId,
-    target_version_id: versionId,
-    target_matches: matches,
-  });
+  let auditError: { message: string } | null = null;
+  try {
+    const privileged = createSupabaseServiceClient();
+    const { error } = await privileged.rpc("record_document_version_integrity_check", {
+      target_organization_id: organizationId,
+      target_document_id: documentId,
+      target_version_id: versionId,
+      target_actor_user_id: auth.user.id,
+      target_matches: matches,
+    });
+    auditError = error;
+  } catch {
+    auditError = { message: "Privileged audit writer unavailable" };
+  }
   if (auditError) return NextResponse.json({ error: "Vérification effectuée, mais son journal n’a pas pu être enregistré." }, { status: 503 });
 
   return NextResponse.json({
