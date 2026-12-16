@@ -286,6 +286,52 @@ for (const [contract, label] of [
   if (!procurementPage.includes(contract)) errors.push(`Procurement page: missing ${label}.`);
 }
 
+
+const supplierRfqFile = files.find((file) => file.startsWith("20261216000600_supplier_rfq_comparison"));
+if (!supplierRfqFile) {
+  errors.push("Missing supplier RFQ comparison migration (20261216000600).");
+} else {
+  const source = readFileSync(join(directory, supplierRfqFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_rfqs", "organization-scoped RFQ register"],
+    ["create table public.supplier_rfq_suppliers", "invited supplier ledger"],
+    ["create table public.supplier_rfq_lines", "normalized requested items"],
+    ["create table public.supplier_rfq_quotes", "supplier offer ledger"],
+    ["create table public.supplier_rfq_quote_lines", "comparable priced offer lines"],
+    ["create or replace function public.create_supplier_rfq", "manager-only RFQ creation"],
+    ["array_length(target_supplier_ids,1) not between 2 and 50", "minimum two and bounded invited suppliers"],
+    ["create or replace function public.issue_supplier_rfq", "controlled RFQ issuance"],
+    ["create or replace function public.record_supplier_rfq_quote", "supplier offer recording"],
+    ["every requested line must be priced exactly once", "complete offer line coverage"],
+    ["create or replace function public.award_supplier_rfq_quote", "atomic offer award"],
+    ["public.create_purchase_order(", "award converts selected quote to purchase order"],
+    ["set status='awarded',awarded_quote_id=offer.id,purchase_order_id=po_id", "RFQ award and purchase order linkage"],
+    ["create trigger supplier_rfq_quotes_guard_update", "immutable submitted offer terms"],
+    ["alter table public.supplier_rfqs enable row level security", "RFQ row-level security"],
+    ["revoke all on public.supplier_rfq_sequences,public.supplier_rfqs,public.supplier_rfq_suppliers,public.supplier_rfq_lines,public.supplier_rfq_quotes,public.supplier_rfq_quote_lines from anon,authenticated", "direct client writes revoked"],
+    ["set search_path=pg_catalog,public", "pinned SECURITY DEFINER search path"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierRfqFile}: missing RFQ contract: ${label}.`);
+  }
+}
+const rfqActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "rfq-actions.ts"), "utf8");
+for (const [contract, label] of [
+  ["auth.getUser()", "authenticated server actions"],
+  ['rpc("create_supplier_rfq"', "RFQ creation RPC"],
+  ['rpc("record_supplier_rfq_quote"', "supplier offer RPC"],
+  ['rpc("award_supplier_rfq_quote"', "offer award RPC"],
+]) {
+  if (!rfqActions.includes(contract)) errors.push(`RFQ actions: missing ${label}.`);
+}
+const rfqPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ['from("supplier_rfqs")', "RFQ register query"],
+  ['from("supplier_rfq_quotes")', "supplier offer comparison query"],
+  ["SupplierRfqRegister", "RFQ comparison interface"],
+]) {
+  if (!rfqPage.includes(contract)) errors.push(`RFQ page: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
