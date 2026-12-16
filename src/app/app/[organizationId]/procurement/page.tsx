@@ -6,6 +6,7 @@ import { formatMinorAmount } from "@/lib/money";
 import { PurchaseOrderCreateForm, PurchaseOrderWorkflow } from "../procurement-forms";
 import { SupplierPortalAccess } from "../supplier-portal-access";
 import { SupplierResponseReview } from "../supplier-response-review";
+import { ReceiptQualityReview } from "../receipt-quality-review";
 
 export const dynamic = "force-dynamic";
 const statusLabels: Record<string,string> = {
@@ -40,13 +41,16 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   ]) : [{data:[],error:null},{data:[],error:null}];
   const receiptIds=(receipts??[]).map(r=>r.id);
   const {data:receiptLines,error:receiptLinesError}=receiptIds.length
-    ? await supabase.from("goods_receipt_lines").select("receipt_id,purchase_order_line_id,quantity").eq("organization_id",organizationId).in("receipt_id",receiptIds)
+    ? await supabase.from("goods_receipt_lines").select("id,receipt_id,purchase_order_line_id,quantity").eq("organization_id",organizationId).in("receipt_id",receiptIds)
+    : {data:[],error:null};
+  const {data:receiptInspections,error:receiptInspectionsError}=receiptIds.length
+    ? await supabase.from("goods_receipt_inspections").select("id,receipt_id,receipt_line_id,disposition,quantity,reason,inspected_at").eq("organization_id",organizationId).in("receipt_id",receiptIds).order("inspected_at",{ascending:false})
     : {data:[],error:null};
   const {data:supplierResponses,error:supplierResponsesError}=canManage
     ? await supabase.rpc("list_purchase_order_supplier_responses",{target_organization_id:organizationId})
     : {data:[],error:null};
   const supplierResponseList=Array.isArray(supplierResponses)?supplierResponses:[];
-  const loadError=ordersError??suppliersError??expensesError??linesError??receiptsError??receiptLinesError??supplierResponsesError;
+  const loadError=ordersError??suppliersError??expensesError??linesError??receiptsError??receiptLinesError??receiptInspectionsError??supplierResponsesError;
   const supplierMap=new Map((suppliers??[]).map(s=>[s.id,s.display_name]));
   const linesByOrder=new Map<string,NonNullable<typeof lines>>();
   for(const line of lines??[])linesByOrder.set(line.purchase_order_id,[...(linesByOrder.get(line.purchase_order_id)??[]),line]);
@@ -79,7 +83,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
             <PurchaseOrderWorkflow organizationId={organizationId} order={{id:order.id,status:order.status,createdBy:order.created_by}} lines={orderLines} today={today} canManage={canManage} currentUserId={auth.user.id} expenses={matchedExpenses}/>
             {canManage&&["issued","partially_received","received"].includes(order.status)&&<SupplierPortalAccess organizationId={organizationId} purchaseOrderId={order.id}/>}
             {canManage&&supplierResponseList.filter((response)=>response.purchase_order_id===order.id).map((response)=><details className="supplier-response-history" key={response.id}><summary>Réponse fournisseur · {response.decision==="accepted"?"Acceptée":response.decision==="declined"?"Déclinée":"Modification demandée"}</summary><p><strong>{response.supplier_name}</strong> · {new Date(response.submitted_at).toLocaleString("fr-FR")}</p>{response.proposed_delivery_date&&<p>Date proposée : {response.proposed_delivery_date}</p>}{response.message&&<p>{response.message}</p>}<SupplierResponseReview organizationId={organizationId} purchaseOrderId={order.id} responseId={response.id} review={response.review??null}/></details>)}
-            {orderReceipts.length>0&&<details className="procurement-receipt-history"><summary>{orderReceipts.length} réception(s) enregistrée(s)</summary>{orderReceipts.map(receipt=><div key={receipt.id}><strong>{receipt.receipt_number}</strong><span>{receipt.received_on}</span><small>{(receiptLinesByReceipt.get(receipt.id)??[]).map(x=>Number(x.quantity).toLocaleString("fr-FR")).join(" · ")} unité(s)</small></div>)}</details>}
+            {orderReceipts.length>0&&<details className="procurement-receipt-history"><summary>{orderReceipts.length} réception(s) enregistrée(s)</summary>{orderReceipts.map(receipt=><div key={receipt.id}><strong>{receipt.receipt_number}</strong><span>{receipt.received_on}</span><small>{(receiptLinesByReceipt.get(receipt.id)??[]).map(x=>Number(x.quantity).toLocaleString("fr-FR")).join(" · ")} unité(s)</small><ReceiptQualityReview organizationId={organizationId} receiptId={receipt.id} canManage={canManage} lines={(receiptLinesByReceipt.get(receipt.id)??[]).map(x=>({...x,description:orderLines.find(line=>line.id===x.purchase_order_line_id)?.description??null}))} inspections={(receiptInspections??[]).filter(item=>item.receipt_id===receipt.id)}/></div>)}</details>}
             <footer><span>Créée le {new Date(order.issue_date+"T12:00:00").toLocaleDateString("fr-FR")}</span><Link href={"/app/"+organizationId+"/expenses"}>Registre des dépenses ↗</Link></footer>
           </article>;
         })}</div>:<div className="workspace-empty"><h3>Aucune commande fournisseur.</h3><p>Créez un brouillon pour lancer le cycle d’approvisionnement de votre organisation.</p></div>}

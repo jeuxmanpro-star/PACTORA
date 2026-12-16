@@ -53,3 +53,35 @@ export async function rejectPurchaseOrderAction(_p:State,fd:FormData):Promise<St
  if(error)return{error:error.code==="42501"?"Seul un responsable peut rejeter une commande.":error.code==="23514"?"Seul un responsable distinct du créateur peut rejeter une commande en attente.":error.code==="22023"?"Le motif du rejet est invalide.":"Le rejet n'a pas été enregistré."};
  revalidatePath("/app/"+p.data.organizationId+"/procurement");return{success:"Commande rejetée. Le motif est conservé dans son historique."};
 }
+
+export async function recordGoodsReceiptInspectionAction(_p:State,fd:FormData):Promise<State>{
+ const p=z.object({
+  organizationId:z.string().uuid(),
+  receiptId:z.string().uuid(),
+  receiptLineId:z.string().uuid(),
+  disposition:z.enum(["accepted","rejected"]),
+  quantity:z.coerce.number().positive().max(1_000_000).refine(v=>Number.isInteger(v*1000)),
+  reason:z.string().trim().max(1000).nullable(),
+ }).safeParse({
+  organizationId:fd.get("organizationId"),
+  receiptId:fd.get("receiptId"),
+  receiptLineId:fd.get("receiptLineId"),
+  disposition:fd.get("disposition"),
+  quantity:fd.get("quantity"),
+  reason:fd.get("reason")||null,
+ });
+ if(!p.success)return{error:"Vérifiez le statut, la quantité et le motif du contrôle qualité."};
+ if(p.data.disposition==="rejected"&&(p.data.reason??"").length<5)return{error:"Un motif d'au moins 5 caractères est obligatoire pour une quantité rejetée."};
+ let db;try{db=await client();}catch{return{error:"Service indisponible."};}if(!db)return{error:"Session expirée."};
+ const {error}=await db.rpc("record_goods_receipt_inspection",{
+  target_organization_id:p.data.organizationId,
+  target_receipt_id:p.data.receiptId,
+  target_receipt_line_id:p.data.receiptLineId,
+  target_disposition:p.data.disposition,
+  target_quantity:p.data.quantity,
+  target_reason:p.data.reason,
+ });
+ if(error)return{error:error.code==="42501"?"Seul un responsable peut valider le contrôle qualité.":error.code==="23514"?"La quantité contrôlée dépasse le solde livré non encore inspecté.":error.code==="22023"?"Le motif ou la quantité du contrôle est invalide.":"Le contrôle qualité n'a pas été enregistré."};
+ revalidatePath("/app/"+p.data.organizationId+"/procurement");
+ return{success:p.data.disposition==="accepted"?"Quantité acceptée et enregistrée.":"Quantité rejetée ; le motif est conservé dans l'historique."};
+}
