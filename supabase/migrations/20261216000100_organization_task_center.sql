@@ -246,6 +246,9 @@ begin
       and m.user_id = actor_id and m.status = 'active'
       and m.role in ('owner','admin','manager')
   ) then raise exception 'Manager permission required' using errcode = '42501'; end if;
+  if task_row.status in ('completed','cancelled') then
+    raise exception 'Terminal tasks cannot be reassigned' using errcode = '23514';
+  end if;
   if not exists (
     select 1 from public.organization_memberships m
     where m.organization_id = task_row.organization_id
