@@ -4,6 +4,37 @@ alter table public.supplier_rfq_quotes
   add column submission_channel text not null default 'staff'
     constraint supplier_rfq_quotes_submission_channel check(submission_channel in ('staff','supplier_portal'));
 
+alter table public.supplier_rfq_quotes
+  add constraint supplier_rfq_quotes_submission_actor
+  check ((submission_channel='staff' and submitted_by is not null)
+      or (submission_channel='supplier_portal' and submitted_by is null));
+
+create or replace function public.guard_supplier_rfq_immutable()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $
+begin
+ if old.status<>'submitted' or new.status not in ('selected','declined') then
+  raise exception 'Supplier offer is immutable outside its single award transition' using errcode='55000';
+ end if;
+ if new.organization_id is distinct from old.organization_id
+  or new.rfq_id is distinct from old.rfq_id
+  or new.supplier_contact_id is distinct from old.supplier_contact_id
+  or new.quote_reference is distinct from old.quote_reference
+  or new.currency is distinct from old.currency
+  or new.delivery_days is distinct from old.delivery_days
+  or new.valid_until is distinct from old.valid_until
+  or new.notes is distinct from old.notes
+  or new.subtotal_minor is distinct from old.subtotal_minor
+  or new.tax_minor is distinct from old.tax_minor
+  or new.total_minor is distinct from old.total_minor
+  or new.submitted_by is distinct from old.submitted_by
+  or new.submitted_at is distinct from old.submitted_at
+  or new.submission_channel is distinct from old.submission_channel then
+  raise exception 'Supplier offer terms are immutable' using errcode='55000';
+ end if;
+ return new;
+end;
+$;
+
 create table public.supplier_rfq_portal_tokens (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
