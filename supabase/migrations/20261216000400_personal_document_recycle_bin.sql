@@ -51,6 +51,7 @@ begin
   if new.status = 'deleted' and (old.status <> 'deletion_pending' or not trusted) then raise exception 'Deletion must be prepared and finalized by the service role' using errcode = '42501'; end if;
   if old.status = 'archived' and new.status = 'active' then new.archived_at := null;
   elsif old.status = 'active' and new.status = 'archived' then new.archived_at := coalesce(new.archived_at, now());
+  elsif old.status = 'trashed' and new.status = 'archived' then new.archived_at := coalesce(new.archived_at, now());
   elsif new.status in ('trashed','deletion_pending','deleted') then new.archived_at := null;
   elsif new.status = old.status then new.archived_at := old.archived_at;
   end if;
