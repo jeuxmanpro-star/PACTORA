@@ -20,7 +20,7 @@ async function requireStudioManager(organizationId: string) {
   if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
     return { error: "La gestion du studio est réservée aux responsables de l’organisation." as const };
   }
-  return { supabase };
+  return { supabase, userId: auth.user.id };
 }
 
 export async function saveDocumentTemplateAction(formData: FormData): Promise<StudioActionState> {
@@ -57,7 +57,7 @@ export async function archiveDocumentTemplateAction(formData: FormData): Promise
   const access = await requireStudioManager(parsed.data.organizationId);
   if ("error" in access) return { error: access.error };
   const { data, error } = await access.supabase.from("organization_document_templates")
-    .update({ archived_at: new Date().toISOString(), is_default: false, updated_by: (await access.supabase.auth.getUser()).data.user?.id })
+    .update({ archived_at: new Date().toISOString(), is_default: false, updated_by: access.userId })
     .eq("id", parsed.data.templateId).eq("organization_id", parsed.data.organizationId).is("archived_at", null)
     .select("id").maybeSingle();
   if (error || !data) return { error: "Archivage impossible ou modèle déjà archivé." };
