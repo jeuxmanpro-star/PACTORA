@@ -484,6 +484,7 @@ end;
 $test$;
 
 reset role;
+grant update on public.signature_signers to service_role;
 set role service_role;
 select public.get_signature_invitation_document('external-signing-token-for-ci-2026');
 do $test$
