@@ -151,11 +151,12 @@ begin
       and document_id = p_document_id
       and superseded_at is null;
 
-  select coalesce(jsonb_agg(v.storage_path order by v.version_number), '[]'::jsonb)
+  -- Include unregistered orphan objects too, not only rows in the immutable version ledger.
+  select coalesce(jsonb_agg(o.name order by o.name), '[]'::jsonb)
     into paths
-  from public.personal_document_versions v
-  where v.owner_user_id = p_owner_user_id
-    and v.document_id = p_document_id;
+  from storage.objects o
+  where o.bucket_id = 'pactora-personal-documents'
+    and o.name like p_owner_user_id::text || '/' || p_document_id::text || '/%';
 
   return jsonb_build_object('status','deletion_pending','storage_paths',paths);
 end;
