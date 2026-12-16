@@ -325,6 +325,18 @@ for (const [source, contract, label] of [
 ]) {
   if (!source.includes(contract)) errors.push(`Supplier portal: missing ${label}.`);
 }
+const supplierPortalAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [contract, label] of [
+  ["supplier_portal_token_one", "one-way stored supplier token digest"],
+  ["supplier_portal_hash_one", "old capability revocation after link replacement"],
+  ["resolve_purchase_order_supplier_portal", "service-role-only public token resolution test"],
+  ["A second supplier response on the same capability was accepted", "single-response capability test"],
+  ["list_purchase_order_supplier_responses", "manager response history test"],
+  ["Supplier response history was mutable", "append-only supplier response update test"],
+  ["Supplier response history was deletable", "append-only supplier response delete test"],
+]) {
+  if (!supplierPortalAssertions.includes(contract)) errors.push(`Supplier portal integration tests: missing ${label}.`);
+}
 const procurementRejectionFile = files.find((file) => file.startsWith("20261216000600_procurement_rejection"));
 if (!procurementRejectionFile) {
   errors.push("Missing explicit purchase order rejection migration (20261216000600).");
