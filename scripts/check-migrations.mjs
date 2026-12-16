@@ -150,6 +150,7 @@ for (const [contract, label] of [
   ["timingSafeEqual", "constant-time cron authorization comparison"],
   ["process.env.SUPABASE_SERVICE_ROLE_KEY", "server-only Supabase service credential"],
   ['rpc("process_contract_obligation_reminders"', "scheduled database processor invocation"],
+  ['rpc("process_automation_obligation_events"', "scheduled automation event producer invocation"],
 ]) {
   if (!cronSource.includes(contract)) errors.push(`Contract reminder route: missing ${label}.`);
 }
@@ -400,6 +401,10 @@ if (!automationDomainProducers) {
     ["revoke all on function public.emit_sales_payment_automation_event() from public", "browser execution denied for payment trigger function"],
     ["revoke all on function public.emit_sales_refund_automation_event() from public", "browser execution denied for refund trigger function"],
     ["revoke all on function public.emit_expense_automation_event() from public", "browser execution denied for expense trigger function"],
+    ["create table public.automation_obligation_event_markers", "due-date-specific idempotency marker ledger"],
+    ["create or replace function public.process_automation_obligation_events", "bounded service-role obligation event worker"],
+    ["for update of o skip locked", "concurrent-safe obligation event claiming"],
+    ["grant execute on function public.process_automation_obligation_events(date,integer) to service_role", "service-role-only obligation event processing"],
   ]) {
     if (!source.includes(contract)) errors.push(`${automationDomainProducers}: missing domain event contract: ${label}.`);
   }
