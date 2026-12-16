@@ -204,7 +204,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
           </select>
         </label>
         <label>Période
-          <select value={config.period} onChange={(event) => { const value = event.target.value as VisualizationConfig["period"]; setConfig((current) => ({ ...current, period: value, comparison: value === "24m" ? "none" : current.comparison })); }}>
+          <select value={config.period} disabled={source === "documents_by_type" || source === "documents_by_status"} onChange={(event) => { const value = event.target.value as VisualizationConfig["period"]; setConfig((current) => ({ ...current, period: value, comparison: value === "24m" ? "none" : current.comparison })); }}>
             <option value="3m">3 derniers mois</option><option value="6m">6 derniers mois</option><option value="12m">12 derniers mois</option><option value="24m">24 derniers mois</option>
           </select>
         </label>
@@ -241,7 +241,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
 
     <section className={styles.visualCard} data-style={config.style} style={{ "--chart-accent": palette[0], "--chart-grid": "var(--workspace-line, #e9ebed)", "--chart-muted": "var(--workspace-muted, #737982)", "--chart-text": "var(--workspace-ink, #24282d)", "--chart-surface": "var(--workspace-panel, #ffffff)" } as CSSProperties}>
       <div className={styles.visualHeader}>
-        <div><p className={styles.eyebrow}>APERÇU EN DIRECT · {snapshot.currency}</p><h2>{config.title}</h2><p>{config.subtitle || currentDefinition?.description}</p></div>
+        <div><p className={styles.eyebrow}>APERÇU EN DIRECT · {snapshot.currency}</p><h2>{config.title}</h2><p>{source === "documents_by_type" || source === "documents_by_status" ? "Répartition de l’ensemble des documents de l’organisation." : config.subtitle || currentDefinition?.description}</p></div>
         <span className={styles.total}><strong>{dataset.total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</strong><small>{source === "payments_monthly" || source === "invoice_amounts_monthly" ? snapshot.currency : "éléments observés"}</small></span>
       </div>
       {currentDefinition ? <div className={styles.chartHint}><strong>{currentDefinition.label}</strong><span>{currentDefinition.bestFor}</span>{currentDefinition.caution ? <em>{currentDefinition.caution}</em> : null}</div> : null}
