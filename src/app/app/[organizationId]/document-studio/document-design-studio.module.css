@@ -116,3 +116,28 @@
 .blockCard textarea { resize:vertical; line-height:1.5; }
 @media(max-width:1050px) { .editorGrid { grid-template-columns:1fr; } .previewPanel { order:-1; } }
 @media(max-width:680px) { .libraryControls,.fieldGrid,.blockList { grid-template-columns:1fr; } .colorGrid { grid-template-columns:1fr 1fr; } .paperStage { padding:10px 4px; } .paper { min-height:680px; } }
+
+:global(html[data-theme="dark"]) .library,
+:global(html[data-theme="dark"]) .editor,
+:global(html[data-theme="dark"]) .previewPanel,
+:global(html[data-theme="dark"]) .blocksPanel {
+  border-color:var(--workspace-line); background:var(--workspace-panel); color:var(--workspace-ink);
+}
+:global(html[data-theme="dark"]) .libraryHeading h2,
+:global(html[data-theme="dark"]) .sectionHeading h2,
+:global(html[data-theme="dark"]) .previewHeading h2 { color:var(--workspace-ink); }
+:global(html[data-theme="dark"]) .libraryControls select,
+:global(html[data-theme="dark"]) .field input:not([type="checkbox"]):not([type="color"]):not([type="range"]),
+:global(html[data-theme="dark"]) .field select,
+:global(html[data-theme="dark"]) .blockCard > input,
+:global(html[data-theme="dark"]) .blockCard textarea {
+  border-color:var(--workspace-line); background:#1b1e1b; color:var(--workspace-ink);
+}
+:global(html[data-theme="dark"]) .secondaryButton,
+:global(html[data-theme="dark"]) .importButton,
+:global(html[data-theme="dark"]) .addBlockRow button,
+:global(html[data-theme="dark"]) .blockTools button {
+  border-color:var(--workspace-line); background:#1b1e1b; color:var(--workspace-ink);
+}
+:global(html[data-theme="dark"]) .defaultToggle { background:#1c201c; color:var(--workspace-muted); }
+:global(html[data-theme="dark"]) .paperStage { background:linear-gradient(135deg,#343934,#2a2e2a); }
