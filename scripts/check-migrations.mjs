@@ -238,6 +238,46 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
+
+const automationEngineMigration = files.find((file) => file.startsWith("20261216000300_automation_engine_core"));
+if (!automationEngineMigration) {
+  errors.push("Missing tenant-safe automation engine core migration (20261216000300).");
+} else {
+  const source = readFileSync(join(directory, automationEngineMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.automation_event_catalog", "allow-listed versioned event catalog"],
+    ["create table public.automation_event_outbox", "transactional tenant-scoped event outbox"],
+    ["automation_event_outbox_id_org_unique", "composite tenant key for outbox references"],
+    ["create table public.automation_rules", "organization-scoped automation rules"],
+    ["create table public.automation_rule_versions", "immutable rule-version history"],
+    ["create table public.automation_executions", "durable automation execution history"],
+    ["create table public.automation_execution_actions", "durable action-level execution history"],
+    ["create or replace function public.enqueue_automation_event", "trusted event producer entry point"],
+    ["create trigger sales_document_automation_event", "transactional invoice and quote issue event producer"],
+    ["create or replace function public.save_automation_rule_version", "role-checked rule version publication"],
+    ["create or replace function public.dispatch_automation_outbox", "bounded service-role outbox dispatcher"],
+    ["for update skip locked", "concurrent-safe worker claim"],
+    ["create or replace function public.recover_automation_outbox_leases", "expired worker lease recovery"],
+    ["grant execute on function public.dispatch_automation_outbox(integer) to service_role", "service-role-only event dispatcher"],
+    ["grant execute on function public.recover_automation_outbox_leases() to service_role", "service-role-only lease recovery"],
+    ["'create_task','in_app_notice','request_approval'", "restricted safe initial action catalog"],
+    ["unique (event_id, rule_version_id)", "event and immutable-version idempotency"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationEngineMigration}: missing automation engine contract: ${label}.`);
+  }
+  for (const table of [
+    "automation_event_outbox",
+    "automation_rules",
+    "automation_rule_versions",
+    "automation_executions",
+    "automation_execution_actions",
+  ]) {
+    if (!source.includes(`alter table public.${table} enable row level security`)) {
+      errors.push(`${automationEngineMigration}: RLS is not enabled for ${table}.`);
+    }
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
