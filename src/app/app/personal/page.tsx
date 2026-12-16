@@ -5,12 +5,6 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PersonalDocumentUploadForm } from "./upload-form";
 import { PersonalDocumentList } from "./document-list";
 
-const categoryLabels: Record<string,string> = {
-  identity:"Identité",education:"Études",employment:"Emploi",finance:"Finances",
-  health_admin:"Administratif santé",housing:"Logement",legal:"Juridique",
-  certificate:"Attestations",other:"Autre",
-};
-
 export default async function PersonalVaultPage() {
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch { redirect("/auth/sign-in"); }
