@@ -94,7 +94,7 @@ export function ChartRenderer({
     const scatterPoints = points.length ? points : labels.map((label, index) => ({ label, value: series[0]?.values[index] ?? 0, x: index, y: series[0]?.values[index] ?? 0, size: 1 }));
     const xMax = Math.max(1, ...scatterPoints.map((point) => point.x ?? 0));
     const yMax = Math.max(1, ...scatterPoints.map((point) => point.y ?? point.value));
-    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="60" x2="730" y1={45 + line * 65} y2={45 + line * 65} className={styles.gridLine}/>) : null}{scatterPoints.map((point, index) => <g key={point.label}><circle cx={70 + ((point.x ?? index) / xMax) * 640} cy={245 - ((point.y ?? point.value) / yMax) * 205} r={kind === "bubble" ? Math.max(5, Math.min(25, (point.size ?? point.value / maximum) * 22)) : 6} fill={point.color ?? paletteColors[index % paletteColors.length]} fillOpacity=".76"/><title>{point.label}: {number(point.value, locale, currency)}</title></g>)}</>)}</>;
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="60" x2="730" y1={45 + line * 65} y2={45 + line * 65} className={styles.gridLine}/>) : null}{scatterPoints.map((point, index) => <g key={point.label}><circle cx={70 + ((point.x ?? index) / xMax) * 640} cy={245 - ((point.y ?? point.value) / yMax) * 205} r={kind === "bubble" ? Math.max(5, Math.min(25, (point.size ?? point.value / maximum) * 22)) : 6} fill={point.color ?? paletteColors[index % paletteColors.length]} fillOpacity=".76"/><title>{point.label}: {number(point.value, locale, currency)}</title></g>)}</>)}{legend}</>;
   }
 
   if (kind === "radar") {
@@ -105,25 +105,25 @@ export function ChartRenderer({
       const radius = (Math.max(0, value) / maximum) * 100;
       return polar(380, 150, radius, angle);
     };
-    return <>{svg(<>{[25, 50, 75, 100].map((level) => <polygon key={level} points={labels.map((_, index) => { const p = polar(380, 150, level, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return `${p.x},${p.y}`; }).join(" ")} fill="none" className={styles.gridLine} />)}{radarSeries.map((item, index) => <polygon key={item.name} points={labels.map((_, i) => { const p = pointFor(item.values[i] ?? 0, i); return `${p.x},${p.y}`; }).join(" ")} fill={paletteColors[index % paletteColors.length]} fillOpacity=".12" stroke={paletteColors[index % paletteColors.length]} strokeWidth="2"/>)}{labels.map((label, index) => { const p = polar(380, 150, 118, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return <text key={label} x={p.x} y={p.y} textAnchor="middle" className={styles.axisLabel}>{label.length > 12 ? label.slice(0, 11) + "…" : label}</text>; })}</>)}</>;
+    return <>{svg(<>{[25, 50, 75, 100].map((level) => <polygon key={level} points={labels.map((_, index) => { const p = polar(380, 150, level, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return `${p.x},${p.y}`; }).join(" ")} fill="none" className={styles.gridLine} />)}{radarSeries.map((item, index) => <polygon key={item.name} points={labels.map((_, i) => { const p = pointFor(item.values[i] ?? 0, i); return `${p.x},${p.y}`; }).join(" ")} fill={paletteColors[index % paletteColors.length]} fillOpacity=".12" stroke={paletteColors[index % paletteColors.length]} strokeWidth="2"/>)}{labels.map((label, index) => { const p = polar(380, 150, 118, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return <text key={label} x={p.x} y={p.y} textAnchor="middle" className={styles.axisLabel}>{label.length > 12 ? label.slice(0, 11) + "…" : label}</text>; })}</>)}{legend}</>;
   }
 
   if (kind === "heatmap") {
     const cellWidth = 630 / rows;
     const heatSeries = series.slice(0, 12);
-    return <>{svg(<>{labels.map((label, col) => <text key={label} x={100 + col * cellWidth + cellWidth / 2} y="22" textAnchor="middle" className={styles.axisLabel}>{label.length > 9 ? label.slice(0, 8) + "…" : label}</text>)}{heatSeries.map((item, row) => <g key={item.name}><text x="5" y={53 + row * 34} className={styles.axisLabel}>{item.name.length > 12 ? item.name.slice(0, 11) + "…" : item.name}</text>{item.values.map((value, col) => <g key={col}><rect x={100 + col * cellWidth} y={35 + row * 34} width={Math.max(4, cellWidth - 4)} height="28" rx="4" fill={paletteColors[0]} fillOpacity={Math.max(.08, safeNumber(value) / maximum)}/><title>{item.name} · {labels[col]} : {number(value, locale, currency)}</title></g>)}</g>)}</>)}</>;
+    return <>{svg(<>{labels.map((label, col) => <text key={label} x={100 + col * cellWidth + cellWidth / 2} y="22" textAnchor="middle" className={styles.axisLabel}>{label.length > 9 ? label.slice(0, 8) + "…" : label}</text>)}{heatSeries.map((item, row) => <g key={item.name}><text x="5" y={53 + row * 34} className={styles.axisLabel}>{item.name.length > 12 ? item.name.slice(0, 11) + "…" : item.name}</text>{item.values.map((value, col) => <g key={col}><rect x={100 + col * cellWidth} y={35 + row * 34} width={Math.max(4, cellWidth - 4)} height="28" rx="4" fill={paletteColors[0]} fillOpacity={Math.max(.08, safeNumber(value) / maximum)}/><title>{item.name} · {labels[col]} : {number(value, locale, currency)}</title></g>)}</g>)}</>)}{legend}</>;
   }
 
   if (kind === "funnel") {
     const data = labels.map((label, index) => ({ label, value: Math.max(0, series[0]?.values[index] ?? 0) }));
-    return <>{svg(<>{data.map((item, index) => { const width = 590 * item.value / maximum; const x = 380 - width / 2; const y = 28 + index * (238 / rows); return <g key={item.label}><rect x={x} y={y} width={width} height={Math.max(10, 220 / rows - 5)} rx="6" fill={paletteColors[index % paletteColors.length]}/><text x="380" y={y + Math.max(10, 220 / rows - 5) / 2 + 4} textAnchor="middle" className={styles.barValue}>{showValues ? number(item.value, locale, currency) : item.label}</text></g>; })}</>)}</>;
+    return <>{svg(<>{data.map((item, index) => { const width = 590 * item.value / maximum; const x = 380 - width / 2; const y = 28 + index * (238 / rows); return <g key={item.label}><rect x={x} y={y} width={width} height={Math.max(10, 220 / rows - 5)} rx="6" fill={paletteColors[index % paletteColors.length]}/><text x="380" y={y + Math.max(10, 220 / rows - 5) / 2 + 4} textAnchor="middle" className={styles.barValue}>{showValues ? number(item.value, locale, currency) : item.label}</text></g>; })}</>)}{legend}</>;
   }
 
   if (kind === "treemap") {
     const data = labels.map((label, index) => ({ label, value: Math.max(0, series[0]?.values[index] ?? 0) })).filter((item) => item.value > 0);
     const sum = data.reduce((acc, item) => acc + item.value, 0);
     let x = 40;
-    return <>{svg(<>{data.map((item, index) => { const width = 680 * item.value / sum; const rect = <g key={item.label}><rect x={x} y="45" width={Math.max(1, width - 4)} height="190" rx="5" fill={paletteColors[index % paletteColors.length]}/>{width > 60 ? <text x={x + width / 2} y="135" textAnchor="middle" className={styles.barValue}>{item.label}</text> : null}</g>; x += width; return rect; })}</>)}</>;
+    return <>{svg(<>{data.map((item, index) => { const width = 680 * item.value / sum; const rect = <g key={item.label}><rect x={x} y="45" width={Math.max(1, width - 4)} height="190" rx="5" fill={paletteColors[index % paletteColors.length]}/>{width > 60 ? <text x={x + width / 2} y="135" textAnchor="middle" className={styles.barValue}>{item.label}</text> : null}</g>; x += width; return rect; })}</>)}{legend}</>;
   }
 
   if (kind === "waterfall") {
@@ -132,7 +132,7 @@ export function ChartRenderer({
     const low = Math.min(0, ...data.map((item) => item.start), ...data.map((item) => item.end));
     const high = Math.max(1, ...data.map((item) => item.start), ...data.map((item) => item.end));
     const y = (value: number) => 245 - ((value - low) / (high - low)) * 200;
-    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={45 + line * 65} y2={45 + line * 65} className={styles.gridLine}/>) : null}{data.map((item, index) => { const x = 65 + index * (660 / rows); const top = Math.min(y(item.start), y(item.end)); const height = Math.max(2, Math.abs(y(item.start) - y(item.end))); return <g key={item.label}><rect x={x} y={top} width={Math.max(8, 52 / rows * 2)} height={height} rx="3" fill={item.value >= 0 ? paletteColors[1] : paletteColors[0]}/><title>{item.label}: {number(item.value, locale, currency)}</title></g>; })}</>)}</>;
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={45 + line * 65} y2={45 + line * 65} className={styles.gridLine}/>) : null}{data.map((item, index) => { const x = 65 + index * (660 / rows); const top = Math.min(y(item.start), y(item.end)); const height = Math.max(2, Math.abs(y(item.start) - y(item.end))); return <g key={item.label}><rect x={x} y={top} width={Math.max(8, 52 / rows * 2)} height={height} rx="3" fill={item.value >= 0 ? paletteColors[1] : paletteColors[0]}/><title>{item.label}: {number(item.value, locale, currency)}</title></g>; })}</>)}{legend}</>;
   }
 
   if (kind === "line" || kind === "area" || kind === "stacked_area") {
@@ -162,7 +162,7 @@ export function ChartRenderer({
         : path + " L " + (coords[coords.length - 1]?.x ?? 730) + " 250 L " + (coords[0]?.x ?? 65) + " 250 Z";
       return { item, coords, path, areaPath, color: paletteColors[seriesIndex % paletteColors.length] };
     });
-    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine} />) : null}{linePaths.map(({ item, coords, path, areaPath, color }) => <g key={item.name}>{kind !== "line" ? <path d={areaPath} fill={kind === "stacked_area" ? color : "url(#" + gradientId + ")"} fillOpacity={kind === "stacked_area" ? .28 : .8} /> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}{plotSeries.length > 1 && coords.length ? <text x={Math.min(720, coords[coords.length - 1].x + 8)} y={coords[coords.length - 1].y - 8} className={styles.axisLabel}>{item.name}</text> : null}</g>)}</>)}</>;
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine} />) : null}{linePaths.map(({ item, coords, path, areaPath, color }) => <g key={item.name}>{kind !== "line" ? <path d={areaPath} fill={kind === "stacked_area" ? color : "url(#" + gradientId + ")"} fillOpacity={kind === "stacked_area" ? .28 : .8} /> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}{plotSeries.length > 1 && coords.length ? <text x={Math.min(720, coords[coords.length - 1].x + 8)} y={coords[coords.length - 1].y - 8} className={styles.axisLabel}>{item.name}</text> : null}</g>)}</>)}{legend}</>;
   }
 
   if (["bar", "column", "stacked_bar", "stacked_column", "histogram"].includes(kind)) {
@@ -186,7 +186,7 @@ export function ChartRenderer({
         const h = horizontal ? Math.max(5, (groupHeight / (stacked ? 1 : columns.length)) - 6) : length;
         return <g key={item.name}><rect x={x} y={y} width={w} height={h} rx="4" fill={paletteColors[seriesIndex % paletteColors.length]}><title>{label} · {item.name}: {number(value, locale, currency)}</title></rect>{showValues && !horizontal && !stacked && <text x={x + w / 2} y={y - 6} textAnchor="middle" className={styles.barValue}>{number(value, locale, currency)}</text>}</g>;
       })}{showLabels ? <text x={horizontal ? 55 : 65 + index * groupWidth + groupWidth / 2} y={horizontal ? 24 + index * groupHeight + groupHeight / 2 + 4 : 276} textAnchor={horizontal ? "end" : "middle"} className={styles.axisLabel}>{label.length > 13 ? label.slice(0, 12) + "…" : label}</text> : null}</g>;
-    })}</>)}</>;
+    })}</>)}{legend}</>;
   }
 
   return <div className={styles.empty}><span>◇</span><strong>Type de visualisation indisponible</strong><p>Choisissez un autre type.</p></div>;
