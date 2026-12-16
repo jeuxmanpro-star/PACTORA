@@ -6,6 +6,7 @@ import { updatePersonalDocumentLifecycleAction } from "../actions";
 import { PersonalDocumentVersionUploadForm } from "./version-upload-form";
 import { PersonalDocumentSharePanel } from "./share-panel";
 import { PersonalDocumentDeleteButton } from "./delete-button";
+import { PersonalDocumentIntegrityButton } from "./integrity-button";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const categoryLabels: Record<string,string> = {
@@ -25,6 +26,21 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
     supabase.from("personal_document_versions").select("id,version_number,original_filename,mime_type,byte_size,checksum_sha256,created_at").eq("document_id",documentId).eq("owner_user_id",auth.user.id).order("version_number",{ascending:false}),
     supabase.from("personal_document_events").select("id,event_type,metadata,created_at").eq("document_id",documentId).eq("owner_user_id",auth.user.id).order("created_at",{ascending:false}).limit(30),
   ]);
+  const versionIds = (versions ?? []).map((version) => version.id);
+  const { data: integrityChecks } = versionIds.length
+    ? await supabase.from("personal_document_integrity_checks")
+        .select("version_id,result,checked_at")
+        .eq("owner_user_id", auth.user.id)
+        .in("version_id", versionIds)
+        .order("checked_at", { ascending: false })
+        .limit(200)
+    : { data: [] };
+  const latestIntegrityByVersion = new Map<string, { result: string; checked_at: string }>();
+  for (const check of integrityChecks ?? []) {
+    if (!latestIntegrityByVersion.has(check.version_id)) {
+      latestIntegrityByVersion.set(check.version_id, { result: check.result, checked_at: check.checked_at });
+    }
+  }
   if(!document || document.status === "deleted" || document.status === "deletion_pending") notFound();
   let shares: { id: string; permission: "view" | "download"; expires_at: string; access_count: number; max_access_count: number; revoked_at: string | null; created_at: string }[] = [];
   let shareEvents: { id: string; share_id: string; event_type: string; occurred_at: string }[] = [];
@@ -58,7 +74,7 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
     </section>
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">VERSIONS IMMUTABLES</p><h2>Fichiers conservés</h2></div><span>{versions?.length??0} version(s)</span></div>
       {!archived ? <div className="workspace-create"><PersonalDocumentVersionUploadForm documentId={document.id} /></div> : <p>Le document est archivé : restaurez-le pour ajouter une version.</p>}
-      {versions?.length?<div className="file-list">{versions.map(v=><div className="file-card" key={v.id}><div><h3>Version {v.version_number} · {v.original_filename}</h3><p>{v.mime_type} · {(v.byte_size/1024).toFixed(0)} Ko · {new Date(v.created_at).toLocaleString("fr-FR")}</p><p className="file-checksum">SHA-256 · <code>{v.checksum_sha256}</code></p></div><Link className="file-open" href={`/app/personal/${document.id}/versions/${v.id}`}>Télécharger ↗</Link></div>)}</div>:<div className="workspace-empty">Aucune version enregistrée.</div>}
+      {versions?.length?<div className="file-list">{versions.map(v=><div className="file-card" key={v.id}><div><h3>Version {v.version_number} · {v.original_filename}</h3><p>{v.mime_type} · {(v.byte_size/1024).toFixed(0)} Ko · {new Date(v.created_at).toLocaleString("fr-FR")}</p><p className="file-checksum">SHA-256 · <code>{v.checksum_sha256}</code></p><PersonalDocumentIntegrityButton documentId={document.id} versionId={v.id} lastResult={latestIntegrityByVersion.get(v.id)?.result} lastCheckedAt={latestIntegrityByVersion.get(v.id)?.checked_at} /></div><Link className="file-open" href={`/app/personal/${document.id}/versions/${v.id}`}>Télécharger ↗</Link></div>)}</div>:<div className="workspace-empty">Aucune version enregistrée.</div>}
     </section>
     {!archived ? <PersonalDocumentSharePanel documentId={document.id} versions={(versions ?? []).map(v => ({ id: v.id, version_number: v.version_number, original_filename: v.original_filename }))} shares={shares} events={shareEvents} /> : null}
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL PRIVÉ</p><h2>Historique des actions</h2></div></div>{events?.length?<div className="file-list">{events.map(e=><div className="file-card" key={e.id}><div><h3>{e.event_type.replace("document.","").replace("."," ")}</h3><p>{new Date(e.created_at).toLocaleString("fr-FR")}</p></div></div>)}</div>:<p>Aucun événement.</p>}</section>
