@@ -3122,6 +3122,12 @@ select 1 / case when count(*)=1 and bool_and(event_type='revoked')
   then 1 else 0 end
 from public.personal_document_share_events
 where document_id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1
+  then 1 else 0 end
+from storage.objects
+where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/%';
 
 do $test$
 begin
