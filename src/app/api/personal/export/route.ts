@@ -86,7 +86,7 @@ export async function GET() {
     return failure("Le coffre dépasse les limites de volume de cet export (500 versions, 5 000 événements ou 1 000 rappels).", 413);
   }
 
-  const documentsById = new Map(documentRows.map((document) => [document.id, document]));
+  const documentsById = new Map(documentRows.map((document) => [document.id, document] as const));
   let expectedBytes = 0;
   for (const version of versions) {
     if (version.owner_user_id !== ownerId || !documentsById.has(version.document_id) ||
