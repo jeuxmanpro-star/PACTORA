@@ -59,6 +59,15 @@ export async function decideAutomationApprovalAction(
 
 
 type RuleEditorState = { success?: string; error?: string };
+const catalogEventTypes = [
+  "contact.created", "contact.updated", "contact.archived", "document.uploaded",
+  "document.version_created", "quote.issued", "quote.accepted", "invoice.issued",
+  "invoice.overdue", "credit_note.issued", "payment.recorded", "refund.recorded",
+  "expense.submitted", "expense.approved", "expense.rejected", "contract.approval_requested",
+  "obligation.due_soon", "obligation.overdue", "contract.completed", "signature.request_created",
+  "signature.signer_completed", "signature.declined", "signature.expired", "verification.created",
+  "verification.revoked", "subscription.payment_failed", "usage.threshold_reached",
+] as const;
 const activeEventTypes = [
   "contact.created", "contact.updated", "contact.archived",
   "document.uploaded", "document.version_created",
@@ -66,6 +75,7 @@ const activeEventTypes = [
   "credit_note.issued", "payment.recorded", "refund.recorded",
   "expense.approved", "contract.approval_requested", "obligation.due_soon", "obligation.overdue", "contract.completed",
 ] as const;
+const activeEventSet = new Set<string>(activeEventTypes);
 
 const conditionInputSchema = z.object({
   field: z.string().trim().min(1).max(160).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,3}$/),
@@ -88,10 +98,13 @@ export async function saveAutomationRuleAction(
   const targetRuleId = z.union([z.literal(""), uuid]).safeParse(formData.get("ruleId") ?? "");
   const name = z.string().trim().min(2).max(120).safeParse(formData.get("name"));
   const description = z.string().trim().max(2000).safeParse(formData.get("description") ?? "");
-  const eventType = z.enum(activeEventTypes).safeParse(formData.get("eventType"));
+  const eventType = z.enum(catalogEventTypes).safeParse(formData.get("eventType"));
   const publish = formData.get("publish") === "on";
   if (!organizationId.success || !targetRuleId.success || !name.success || !description.success || !eventType.success) {
     return { error: "Vérifiez le nom, l’événement et les informations générales." };
+  }
+  if (!activeEventSet.has(eventType.data) && !targetRuleId.data) {
+    return { error: "Cet événement est catalogué, mais son producteur métier n’est pas encore raccordé." };
   }
 
   let rawConditions: unknown;
