@@ -2561,7 +2561,8 @@ select 1 / case when count(*)=1
   and min(metadata->>'reason')='Budget justification is incomplete.'
 then 1 else 0 end
 from public.audit_logs where entity_type='purchase_order'
-  and entity_id=current_setting('pactora.test.rejected_purchase_order_id')::uuid;
+  and entity_id=current_setting('pactora.test.rejected_purchase_order_id')::uuid
+  and action='procurement.order_rejected';
 reset role;
 do $test$
 begin
