@@ -3069,7 +3069,7 @@ then 1 else 0 end;
 do $test$
 declare portal_payload jsonb;
 begin
-  portal_payload:=public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_two');
+  portal_payload:=public.resolve_purchase_order_supplier_claim_portal(current_setting('pactora.test.claim_hash_two'));
   if portal_payload->>'already_responded'<>'false' then
     raise exception 'Supplier claim portal unexpectedly shows an existing response';
   end if;
