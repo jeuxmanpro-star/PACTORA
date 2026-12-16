@@ -51,3 +51,34 @@ for select to authenticated
 using (owner_user_id = auth.uid());
 
 -- Verification history is append-only: service_role receives INSERT only, never UPDATE/DELETE.
+
+
+create or replace function public.guard_personal_document_integrity_check_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  if coalesce(auth.jwt() ->> 'role','') <> 'service_role' then
+    raise exception 'Trusted service role required for integrity check registration'
+      using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext(new.version_id::text));
+  if exists (
+    select 1
+    from public.personal_document_integrity_checks c
+    where c.version_id = new.version_id
+      and c.checked_at > now() - interval '30 seconds'
+  ) then
+    raise exception 'This version was checked recently; retry after the cooldown'
+      using errcode = '55P03';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_personal_document_integrity_check_insert() from public, anon, authenticated, service_role;
+create trigger personal_document_integrity_checks_guard_insert
+before insert on public.personal_document_integrity_checks
+for each row execute function public.guard_personal_document_integrity_check_insert();
