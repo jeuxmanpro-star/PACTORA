@@ -486,6 +486,16 @@ $test$;
 reset role;
 set role service_role;
 select public.get_signature_invitation_document('external-signing-token-for-ci-2026');
+do $test$
+begin
+ begin
+  update public.signature_signers set status='viewed'
+  where invitation_token_hash=encode(public.digest('external-signing-token-for-ci-2026','sha256'),'hex');
+  raise exception 'A direct service-role table update bypassed verified PDF access';
+ exception when object_not_in_prerequisite_state then null;
+ end;
+end;
+$test$;
 select public.mark_signature_invitation_document_viewed('external-signing-token-for-ci-2026');
 reset role;
 set role anon;

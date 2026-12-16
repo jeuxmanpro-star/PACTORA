@@ -20,3 +20,7 @@ Tables have RLS enabled and browser-role privileges revoked. SECURITY DEFINER RP
 - Signals are deterministic operational heuristics, not an AI fraud score or proof of malicious activity.
 - No external alerts, email, SMS, background scheduler, SIEM export or IP geolocation.
 - No migration has been applied to any live database; no production reviewer or supervisor records were changed.
+
+
+## CI root-cause repair
+The PostgreSQL and disposable Supabase integration failures were traced to a malformed, interleaved SQL body in the signature placement-readiness migration. The invitation-token regular-expression condition had been cut off before the following function declaration. The migration has been reconstructed as ordered, complete PL/pgSQL definitions. The signer-state trigger also enforces the verified-private-PDF session marker, and the integration suite now attempts a direct service-role table update that must be rejected. CI reruns remain the source of truth for validation.
