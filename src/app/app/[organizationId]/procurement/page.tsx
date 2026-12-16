@@ -11,7 +11,7 @@ const statusLabels: Record<string,string> = {
   issued:"Émis", partially_received:"Partiellement réceptionné", received:"Réceptionné", cancelled:"Annulé",
 };
 const statusTone: Record<string,string> = {
-  draft:"draft", pending_approval:"pending", approved:"approved", issued:"issued",
+  draft:"draft", pending_approval:"pending", approved:"approved", rejected:"cancelled", issued:"issued",
   partially_received:"partial", received:"complete", cancelled:"cancelled",
 };
 
@@ -69,7 +69,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
             <header><div><small>{order.order_number} · {order.issue_date}</small><h3>{order.description}</h3><p>{supplierMap.get(order.supplier_contact_id)??"Fournisseur"}{order.expected_date?" · Réception prévue "+order.expected_date:""}</p></div><span className={"procurement-status procurement-status-"+(statusTone[order.status]??"draft")}>{statusLabels[order.status]??order.status}</span></header>
             <div className="procurement-order-total"><strong>{formatMinorAmount(BigInt(String(order.total_minor)),order.currency)}</strong><span>{orderLines.length} ligne(s) · {ordered?((received/ordered)*100).toFixed(0):0}% reçu</span></div>
             <div className="procurement-order-lines">{orderLines.map(line=><div key={line.id}><span>{line.description}</span><strong>{Number(line.received_quantity).toLocaleString("fr-FR")} / {Number(line.quantity).toLocaleString("fr-FR")}</strong></div>)}</div>
-            <PurchaseOrderWorkflow organizationId={organizationId} order={{id:order.id,status:order.status}} lines={orderLines} today={today} canManage={canManage} expenses={matchedExpenses}/>
+            <PurchaseOrderWorkflow organizationId={organizationId} order={{id:order.id,status:order.status,createdBy:order.created_by}} lines={orderLines} today={today} canManage={canManage} currentUserId={auth.user.id} expenses={matchedExpenses}/>
             {orderReceipts.length>0&&<details className="procurement-receipt-history"><summary>{orderReceipts.length} réception(s) enregistrée(s)</summary>{orderReceipts.map(receipt=><div key={receipt.id}><strong>{receipt.receipt_number}</strong><span>{receipt.received_on}</span><small>{(receiptLinesByReceipt.get(receipt.id)??[]).map(x=>Number(x.quantity).toLocaleString("fr-FR")).join(" · ")} unité(s)</small></div>)}</details>}
             <footer><span>Créée le {new Date(order.issue_date+"T12:00:00").toLocaleDateString("fr-FR")}</span><Link href={"/app/"+organizationId+"/expenses"}>Registre des dépenses ↗</Link></footer>
           </article>;
