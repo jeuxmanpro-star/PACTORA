@@ -2751,13 +2751,13 @@ select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select public.dispatch_automation_outbox(25);
 select public.execute_automation_actions(25);
 
-select id as approval_request_id \\gset
-from public.automation_approvals
+select id as approval_request_id from public.automation_approvals
 where organization_id=:'org_a'
   and execution_id in (
     select id from public.automation_executions
     where event_id in (select id from public.automation_event_outbox where subject_id=:'approval_invoice_id')
-  );
+  ) \\gset
+select set_config('pactora.test.approval_request_id', :'approval_request_id', false);
 
 select 1 / case when count(*)=1 and min(state)='pending' then 1 else 0 end
 from public.automation_approvals where id=:'approval_request_id';
@@ -2769,7 +2769,11 @@ select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-00000000
 do $unauthorized$
 begin
   begin
-    perform public.decide_automation_approval(:'org_a',:'approval_request_id',true,'should be denied');
+    perform public.decide_automation_approval(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.approval_request_id')::uuid,
+      true,'should be denied'
+    );
     raise exception 'Non-manager unexpectedly decided an automation approval';
   exception when insufficient_privilege then
     null;
