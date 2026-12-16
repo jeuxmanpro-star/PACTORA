@@ -23,10 +23,12 @@ export function PersonalDocumentSharePanel({
   documentId,
   versions,
   shares,
+  events,
 }: {
   documentId: string;
   versions: { id: string; version_number: number; original_filename: string }[];
   shares: ShareSummary[];
+  events: { id: string; share_id: string; event_type: string; occurred_at: string }[];
 }) {
   const [state, action, pending] = useActionState(createPersonalDocumentShareAction, initialState);
   const [copied, setCopied] = useState(false);
@@ -83,5 +85,7 @@ export function PersonalDocumentSharePanel({
         </form> : null}
       </article>)}
     </div>
+    <div className="workspace-section-heading"><div><p className="eyebrow">TRAÇABILITÉ</p><h3>Historique des partages</h3></div></div>
+    {events.length ? <div className="file-list">{events.map(event => <article className="file-card" key={event.id}><div><h3>{{ created: "Lien créé", viewed: "Document consulté", downloaded: "Document téléchargé", revoked: "Lien révoqué" }[event.event_type] ?? "Événement de partage"}</h3><p>{new Date(event.occurred_at).toLocaleString("fr-FR")}</p></div></article>)}</div> : <p>Aucun événement de partage enregistré.</p>}
   </section>;
 }
