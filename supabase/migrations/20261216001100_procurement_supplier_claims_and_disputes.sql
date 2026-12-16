@@ -52,7 +52,7 @@ create table public.purchase_order_supplier_claims (
     or (supplier_credit_note_reference is not null and supplier_credit_amount_minor is not null)
   )
 );
-create index purchase_order_supplier_claims_org_status_idx
+create trigger supplier_claims_set_updated_at before update on public.purchase_order_supplier_claims\nfor each row execute function public.set_updated_at();\n\ncreate index purchase_order_supplier_claims_org_status_idx
   on public.purchase_order_supplier_claims(organization_id,status,created_at desc);
 create index purchase_order_supplier_claims_order_idx
   on public.purchase_order_supplier_claims(purchase_order_id,created_at desc);
