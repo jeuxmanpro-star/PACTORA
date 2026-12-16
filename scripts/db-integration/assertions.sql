@@ -2629,23 +2629,6 @@ where e.organization_id = :'org_a'
   )
   and v.id = :'automation_rule_version_id';
 
-select a.ordinal,a.action_type,a.state,a.failure_code,a.action_config
-from public.automation_execution_actions a
-where a.organization_id = :'org_a'
-  and a.execution_id in (
-    select id from public.automation_executions
-    where event_id = (select id from public.automation_event_outbox where subject_id = :'automation_invoice_id')
-      and rule_version_id = :'automation_rule_version_id'
-  )
-order by a.ordinal;
-
-select id,title,status,source_type,source_event_id
-from public.organization_tasks
-where organization_id = :'org_a'
-  and source_type = 'automation'
-order by created_at desc
-limit 10;
-
 select 1 / case when count(*) = 1
   and min(status) = 'open'
   and min(source_type) = 'automation'
@@ -2656,7 +2639,10 @@ select 1 / case when count(*) = 1
   then 1 else 0 end
 from public.organization_tasks
 where organization_id = :'org_a'
-  and title = 'Follow up issued invoice';
+  and title = 'Follow up issued invoice'
+  and source_event_id = (
+    select id from public.automation_event_outbox where subject_id = :'automation_invoice_id'
+  );
 
 select 1 / case when count(*) = 1
   and min(notification_type) = 'automation_notice'
@@ -2665,7 +2651,9 @@ select 1 / case when count(*) = 1
 from public.user_notifications
 where organization_id = :'org_a'
   and user_id = '20000000-0000-4000-8000-000000000002'
-  and dedupe_key like 'automation:%';
+  and metadata ->> 'event_id' = (
+    select id::text from public.automation_event_outbox where subject_id = :'automation_invoice_id'
+  );
 
 select 1 / case when count(*) = 2
   and bool_and(state = 'succeeded')
