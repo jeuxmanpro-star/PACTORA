@@ -30,6 +30,7 @@ export function PurchaseOrderWorkflow({organizationId,order,lines,today,canManag
  const [receiptState,receiptAction,receiptPending]=useActionState(recordGoodsReceiptAction,{});
  const [linkState,linkAction,linkPending]=useActionState(linkPurchaseOrderExpenseAction,{});
  const receiptJson=JSON.stringify(receiptLines.filter(l=>Number(l.quantity)>0).map(l=>({...l,quantity:Number(l.quantity)})));
+ const canDecide=canManage&&order.createdBy!==currentUserId;
  return <div className="procurement-workflow">
   {order.status==="draft"&&<Transition organizationId={organizationId} purchaseOrderId={order.id} action={submitPurchaseOrderAction} label="Soumettre pour approbation"/>}
   {order.status==="pending_approval"&&canDecide&&<><Transition organizationId={organizationId} purchaseOrderId={order.id} action={approvePurchaseOrderAction} label="Approuver (un autre responsable)"/><RejectTransition organizationId={organizationId} purchaseOrderId={order.id}/></>}{order.status==="pending_approval"&&canManage&&!canDecide&&<p role="note">Vous avez créé cette commande : un autre responsable doit prendre la décision.</p>}
