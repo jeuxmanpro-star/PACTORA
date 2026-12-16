@@ -22,7 +22,7 @@ function cssPalette(template: DocumentTemplate): CSSProperties {
     "--doc-heading-size": `${template.typography.headingSize}px`,
     "--doc-body-size": `${template.typography.bodySize}px`,
     "--doc-line-height": template.typography.lineHeight,
-    "--doc-margin": `${template.page.margin}px`,
+    "--doc-margin": `${template.page.margin}mm`,
   } as CSSProperties;
 }
 function safeBlockId() { return `custom-${crypto.randomUUID()}`; }
