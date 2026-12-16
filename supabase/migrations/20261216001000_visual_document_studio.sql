@@ -382,7 +382,7 @@ create table public.organization_visualization_views (
   updated_at timestamptz not null default now(),
   constraint organization_visualization_views_name check (char_length(trim(name)) between 2 and 80),
   constraint organization_visualization_views_source check (data_source in (
-    'documents_monthly','payments_monthly','documents_by_type','documents_by_status'
+    'documents_monthly','invoice_amounts_monthly','payments_monthly','documents_by_type','documents_by_status'
   )),
   constraint organization_visualization_views_config check (
     jsonb_typeof(config) = 'object' and octet_length(config::text) <= 32768
