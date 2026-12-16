@@ -16,16 +16,17 @@ for (const file of files) {
     migrationVersions.set(version[1], file);
   }
   const source = readFileSync(join(directory, file), "utf8");
-  const openings = source.match(/\bas\s+\$\$/gi) ?? [];
-  const closings = source.match(/^\$\$;\s*$/gm) ?? [];
-  if (openings.length !== closings.length) {
-    errors.push(`${file}: ${openings.length} dollar-quoted function openings but ${closings.length} closings.`);
+  const dollarTags = source.match(/\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/g) ?? [];
+  const delimiterCounts = new Map();
+  for (const tag of dollarTags) delimiterCounts.set(tag, (delimiterCounts.get(tag) ?? 0) + 1);
+  for (const [tag, count] of delimiterCounts) {
+    if (count % 2 !== 0) errors.push(`${file}: unbalanced dollar-quote delimiter ${tag} (${count} occurrences).`);
   }
   if (/\bas\s+\$(?:\s|$)/m.test(source) || /^\$;$/m.test(source)) {
     errors.push(`${file}: malformed single-dollar function delimiter detected.`);
   }
 
-  const functions = [...source.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$;/gi)].map((match) => match[0]);
+  const functions = [...source.matchAll(/create\\s+or\\s+replace\\s+function\\b[\\s\\S]*?\\bas\\s+(\\$[A-Za-z_][A-Za-z0-9_]*\\$|\\$\\$)[\\s\\S]*?\\1/gi)].map((match) => match[0]);
   for (const definition of functions) {
     if (/security\s+definer/i.test(definition) && !/set\s+search_path\s*=/i.test(definition)) {
       const name = definition.match(/create\s+or\s+replace\s+function\s+([^\s(]+)/i)?.[1] ?? "unknown";
@@ -571,6 +572,52 @@ for (const [contract, label] of [
   if (!placementReadinessTests.includes(contract)) {
     errors.push("Signature placement readiness integration suite: missing " + label + ".");
   }
+}
+
+
+const trustCommandCenterFile = files.find((file) => file.startsWith("20261216000900_trust_command_center_snapshot"));
+if (!trustCommandCenterFile) {
+  errors.push("Missing supervisor-only Trust Command Center snapshot migration.");
+} else {
+  const source = readFileSync(join(directory, trustCommandCenterFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_trust_command_center_snapshot", "aggregate snapshot RPC"],
+    ["security definer", "privileged server-side aggregation"],
+    ["set search_path=pg_catalog,public", "pinned privileged-function search path"],
+    ["request.jwt.claim.role", "service-role JWT gate"],
+    ["platform_verification_supervisors where user_id=target_supervisor_user_id and active=true", "active supervisor revalidation"],
+    ["distinct on(organization_id)", "latest assessment per organization"],
+    ["order by created_at desc limit 25", "bounded reassignment history"],
+    ["revoke all on function public.get_trust_command_center_snapshot(uuid) from public,anon,authenticated", "browser execution revoked"],
+    ["grant execute on function public.get_trust_command_center_snapshot(uuid) to service_role", "service-role-only execution grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(trustCommandCenterFile + ": missing Trust Command Center security contract: " + label + ".");
+  }
+}
+const trustCommandCenterPage = readFileSync(
+  join(process.cwd(), "src", "app", "admin", "verification", "command-center", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["auth.getUser()", "authenticated session check"],
+  ["platform_verification_supervisors", "supervisor grant lookup"],
+  ['.eq("active",true)', "active grant requirement"],
+  ['rpc("get_trust_command_center_snapshot"', "server-side aggregate RPC"],
+]) {
+  if (!trustCommandCenterPage.includes(contract)) errors.push("Trust Command Center page: missing " + label + ".");
+}
+const trustCommandCenterTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "trust-command-center.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["authenticated role unexpectedly executed", "browser-role RPC denial"],
+  ["ungranted supervisor identity", "ungranted supervisor denial"],
+  ["revoked supervisor unexpectedly retained", "immediate supervisor revocation"],
+  ["jsonb_array_length(snapshot->'reassignments')>25", "bounded reassignment history"],
+  ["prohibited sensitive field", "sensitive-field exclusion"],
+]) {
+  if (!trustCommandCenterTests.includes(contract)) errors.push("Trust Command Center integration suite: missing " + label + ".");
 }
 
 if (errors.length) {

@@ -84,10 +84,10 @@ begin
      or target_snapshot_payload->>'organizationId' <> finalization_row.organization_id::text
      or jsonb_typeof(target_snapshot_payload->'signers') is distinct from 'array'
      or jsonb_typeof(target_snapshot_payload->'timeline') is distinct from 'array'
-     or case when jsonb_typeof(target_snapshot_payload->'signers') = 'array'
-       then jsonb_array_length(target_snapshot_payload->'signers') <> target_signer_count else true end
-     or case when jsonb_typeof(target_snapshot_payload->'timeline') = 'array'
-       then jsonb_array_length(target_snapshot_payload->'timeline') <> target_event_count else true end then
+     or (case when jsonb_typeof(target_snapshot_payload->'signers') = 'array'
+       then jsonb_array_length(target_snapshot_payload->'signers') <> target_signer_count else true end)
+     or (case when jsonb_typeof(target_snapshot_payload->'timeline') = 'array'
+       then jsonb_array_length(target_snapshot_payload->'timeline') <> target_event_count else true end) then
     raise exception 'Snapshot does not match the immutable finalization record' using errcode = '23514';
   end if;
 

@@ -65,7 +65,7 @@ export default async function PublicSignatureInvitationPage({
         ) : (
           <div className="workspace-empty">
             <p className="eyebrow">SIGNATURE SÉQUENTIELLE</p>
-            <h2>Votre tour n'est pas encore arrivé.</h2>
+            <h2>Votre tour n&apos;est pas encore arrivé.</h2>
             <p>{invitation.waiting_for_signers_count} signataire(s) précédent(s) doivent terminer avant que vous puissiez consulter et signer ce document.</p>
             <p>Votre lien reste individuel et sera disponible lorsque les étapes précédentes seront terminées.</p>
             <a className="quiet-button" href={`/sign/${token}`}>Actualiser le statut</a>

@@ -57,7 +57,16 @@ export async function GET(
   let page = pdf.addPage([595.28, 841.89]);
   let y = 790;
   const margin = 48;
-  const payload = vault.snapshot_payload as Record<string, any>;
+  const payload = vault.snapshot_payload as {
+    document?: { title?: string };
+    finalPdfSha256?: string;
+    sourceDocumentSha256?: string;
+    evidenceSha256?: string;
+    finalization?: { byteSize?: number; pageCount?: number; placedGraphicCount?: number };
+    signers?: Array<{ signingOrder: number; displayName: string; status: string; consentedAt?: string; consentVersion?: string; signedAt?: string; typedSignatureName?: string }>;
+    placements?: Array<{ page: number; kind: string; signerId: string; x: number; y: number; width: number; height: number; rotationDegrees: number; required: boolean }>;
+    timeline?: Array<{ occurredAt: string; type: string; signerId?: string }>;
+  };
   const write = (value: string, strong = false, size = 9) => {
     const safe = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ");
     const chunks = safe.match(/.{1,92}/g) ?? [safe];
@@ -113,7 +122,9 @@ export async function GET(
     description: "Snapshot canonique complet du dossier de preuve Pactora Evidence Vault.",
   });
   const bytes = await pdf.save();
-  return new Response(bytes, {
+  const responseBuffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(responseBuffer).set(bytes);
+  return new Response(responseBuffer, {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${filename}.pdf"`,
