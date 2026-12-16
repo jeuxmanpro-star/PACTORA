@@ -301,6 +301,8 @@ if (!supplierPortalFile) {
     ["max_accesses integer not null default 100", "bounded portal consultation count"],
     ["set revoked_at=now_at", "automatic previous-link revocation"],
     ["create or replace function public.resolve_purchase_order_supplier_portal", "service-role-only token resolution"],
+    ["already_responded", "one-time supplier response completion state"],
+    ["target_decision='change_requested' and target_proposed_delivery_date is null", "database-enforced proposed delivery date"],
     ["create or replace function public.respond_to_purchase_order_supplier_portal", "service-role-only supplier response"],
     ["supplier_response_one_per_token", "one response per bearer capability"],
     ["create or replace function public.list_purchase_order_supplier_responses", "manager-only supplier response history"],
