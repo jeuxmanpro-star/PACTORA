@@ -2617,7 +2617,7 @@ set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_one') is null
 then 1 else 0 end;
-select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->>'organization_name'='PACTORA Test Org Updated'
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->>'organization_name'='PACTORA Test Org SARL'
   and public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->'order'->>'order_number' is not null
 then 1 else 0 end;
 select public.respond_to_purchase_order_supplier_portal(:'supplier_portal_hash_two','accepted','Confirmed by supplier.',null) as supplier_response_id \gset
