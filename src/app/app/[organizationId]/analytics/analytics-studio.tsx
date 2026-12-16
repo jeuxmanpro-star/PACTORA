@@ -214,7 +214,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
           </select>
         </label>
         <label>Type de graphique
-          <select value={config.kind} onChange={(event) => updateConfig("kind", event.target.value as ChartKind)}>
+          <select value={config.kind} onChange={(event) => { const kind = event.target.value as ChartKind; setConfig((current) => ({ ...current, kind, target: kind === "gauge" ? current.target ?? 100 : current.target })); }}>
             {chartCatalog.map((item) => <option key={item.kind} value={item.kind}>{item.label}</option>)}
           </select>
         </label>
@@ -226,7 +226,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
           </select>
         </label>
         {config.kind === "gauge" ? <label>Objectif à atteindre
-          <input type="number" min="1" max="1000000000000" value={config.target ?? 100} onChange={(event) => updateConfig("target", Number(event.target.value))}/>
+          <input type="number" min="1" max="1000000000000" value={config.target ?? 100} onChange={(event) => updateConfig("target", Math.max(1, Number(event.target.value) || 1))}/>
         </label> : null}
         <label>Palette
           <select value={config.palette} onChange={(event) => updateConfig("palette", event.target.value as ChartPaletteId)}>
