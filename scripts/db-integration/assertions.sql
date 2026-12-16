@@ -2728,7 +2728,7 @@ begin
   begin
     update public.purchase_order_supplier_response_reviews
     set note='tampered'
-    where id=:'supplier_review_one';
+    where id=current_setting('pactora.test.supplier_review_one')::uuid;
     raise exception 'Supplier response review history was mutable';
   exception when sqlstate '55000' then null;
   end;
