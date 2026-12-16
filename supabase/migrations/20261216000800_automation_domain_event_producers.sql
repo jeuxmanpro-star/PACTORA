@@ -357,6 +357,10 @@ begin
     where c.status='active'
       and o.status in ('open','in_progress')
       and o.due_date is not null
+      and o.due_date <= coalesce(
+        target_today,
+        (now() at time zone coalesce(nullif(org.timezone,''),'UTC'))::date
+      ) + 7
     order by o.due_date,o.id
     limit target_limit
     for update of o skip locked
