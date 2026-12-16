@@ -12,7 +12,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
   if (!auth.user) redirect("/auth/sign-in");
 
   const [{ data: document, error }, { data: versions }, { data: organization }, { data: membership }] = await Promise.all([
-    supabase.from("documents").select("id, title, document_type, description, created_at, created_by, status, archived_at").eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
+    supabase.from("documents").select("id, title, document_type, description, created_at, created_by, status, archived_at, folder_name, reference_code, tags").eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
     supabase.from("document_versions").select("id, version_number, original_filename, mime_type, byte_size, checksum_sha256, created_at").eq("document_id", documentId).eq("organization_id", organizationId).order("version_number", { ascending: false }),
     supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
     supabase.from("organization_memberships").select("role, status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
@@ -25,7 +25,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
 
   return <main className="workspace-shell">
     <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}/files`}><span className="wordmark-mark">P</span> PACTORA</Link><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></header>
-    <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / COFFRE PRIVÉ</p><h1>{document.title}</h1><p>{document.document_type.replaceAll("_", " ")} · {versions?.length ?? 0} version(s)</p>
+    <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / COFFRE PRIVÉ</p><h1>{document.title}</h1><p>{document.document_type.replaceAll("_", " ")} · {versions?.length ?? 0} version(s)</p>\n      <p>{document.folder_name ?? "Sans dossier"}{document.reference_code ? ` · Réf. ${document.reference_code}` : ""}</p>\n      {document.tags?.length > 0 && <p>Étiquettes : {document.tags.join(" · ")}</p>\n      }
       {archived && <p className="team-governance-note">Ce document est archivé depuis le {document.archived_at ? new Date(document.archived_at).toLocaleDateString("fr-FR") : "une date inconnue"}. Les versions sont conservées, mais leurs téléchargements sont suspendus.</p>}
       {!archived && <p>Document actif · versions immuables · empreintes SHA-256 conservées.</p>}
       {canChangeLifecycle && <DocumentLifecycleActions organizationId={organizationId} documentId={documentId} archived={archived} />}
