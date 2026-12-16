@@ -64,7 +64,7 @@ begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
     raise exception 'Manager role required' using errcode='42501';
   end if;
-  if jsonb_typeof(target_matches)<>'array' or jsonb_array_length(target_matches) not between 1 and 100 then
+  if target_matches is null or jsonb_typeof(target_matches)<>'array' or jsonb_array_length(target_matches) not between 1 and 100 then
     raise exception 'A complete invoice line mapping is required' using errcode='22023';
   end if;
 
