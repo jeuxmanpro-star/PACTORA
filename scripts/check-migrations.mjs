@@ -275,6 +275,47 @@ if (!taskEngineFile) {
 }
 
 
+
+const organizationTaskRemindersFile = files.find((file) => file.startsWith("20261216000200_organization_task_reminders"));
+if (!organizationTaskRemindersFile) {
+  errors.push("Missing organization task reminder migration (20261216000200).");
+} else {
+  const source = readFileSync(join(directory, organizationTaskRemindersFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.organization_task_reminders", "tenant-scoped reminder ledger"],
+    ["recipient_user_id = auth.uid()", "recipient-only reminder visibility"],
+    ["create or replace function public.process_organization_task_reminders", "service-role scheduled processor"],
+    ["for update of t skip locked", "concurrent-safe task claim"],
+    ["when days_until_due between 1 and 2 then 'due_1d'", "one-day-before checkpoint with missed-run recovery"],
+    ["when days_until_due = 0 then 'due_today'", "due-day checkpoint"],
+    ["when days_until_due between -31 and -30 then 'overdue_30d'", "thirty-day overdue checkpoint"],
+    ["on conflict (task_id, recipient_user_id, due_at, checkpoint) do nothing", "idempotent task reminder ledger"],
+    ["on conflict (user_id, dedupe_key) do nothing", "idempotent in-app notification"],
+    ["grant execute on function public.process_organization_task_reminders(date) to service_role", "service-role-only processor grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${organizationTaskRemindersFile}: missing organization reminder contract: ${label}.`);
+  }
+}
+
+const organizationTaskReminderRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "cron", "organization-task-reminders", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "server-only cron secret"],
+  ["timingSafeEqual", "constant-time cron authorization"],
+  ["process.env.SUPABASE_SERVICE_ROLE_KEY", "server-only service credential"],
+  ['rpc("process_organization_task_reminders"', "organization reminder processor invocation"],
+]) {
+  if (!organizationTaskReminderRoute.includes(contract)) errors.push(`Organization task reminder route: missing ${label}.`);
+}
+
+if (!vercelConfig.crons?.some((cron) =>
+  cron.path === "/api/cron/organization-task-reminders" && cron.schedule === "29 0 * * *"
+)) {
+  errors.push("Vercel daily organization task reminder schedule is missing or has changed.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
