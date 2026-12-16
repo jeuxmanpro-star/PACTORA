@@ -2455,7 +2455,7 @@ begin
   end;
 end;
 $test$;
-select set_config('pactora.test.org_a', current_setting('pactora.test.org_a')::uuid, false);
+select set_config('pactora.test.org_a', :'org_a', false);
 select public.create_organization_task(
   current_setting('pactora.test.org_a')::uuid,'Prepare quarterly review','Collect supporting documents',
   '20000000-0000-4000-8000-000000000002',
