@@ -3226,8 +3226,8 @@ select 1 / case when not public.automation_condition_matches(
 reset role;
 
 -- Automation operations center: tenant manager can inspect and safely requeue failed work.
+-- Fixture rows are inserted as the database owner; service-role privileges remain read-only.
 reset role;
-set role service_role;
 insert into public.automation_event_outbox(
   organization_id,event_type,schema_version,actor_user_id,subject_type,subject_id,
   payload,state,attempts,last_error_code
