@@ -690,3 +690,80 @@ revoke all on function public.guard_payment_receipt_template_snapshot() from pub
 create trigger sales_payments_guard_receipt_template
 before update on public.sales_payments
 for each row execute function public.guard_payment_receipt_template_snapshot();
+
+
+-- Contract templates are frozen when a draft becomes active, just like issued sales documents.
+alter table public.contracts
+  add column document_template_id uuid references public.organization_document_templates(id) on delete restrict,
+  add column document_template_revision integer,
+  add column document_template_snapshot jsonb,
+  add constraint contracts_template_revision_positive
+    check (document_template_revision is null or document_template_revision > 0),
+  add constraint contracts_template_snapshot_object
+    check (document_template_snapshot is null or jsonb_typeof(document_template_snapshot) = 'object');
+
+create or replace function public.clear_untrusted_contract_template()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $$
+begin
+  new.document_template_id := null;
+  new.document_template_revision := null;
+  new.document_template_snapshot := null;
+  return new;
+end;
+$$;
+
+revoke all on function public.clear_untrusted_contract_template() from public;
+
+create trigger contracts_clear_untrusted_template
+before insert on public.contracts
+for each row execute function public.clear_untrusted_contract_template();
+
+create or replace function public.capture_contract_template()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  selected_template public.organization_document_templates%rowtype;
+begin
+  if old.document_template_snapshot is not null then
+    if new.document_template_id is distinct from old.document_template_id
+       or new.document_template_revision is distinct from old.document_template_revision
+       or new.document_template_snapshot is distinct from old.document_template_snapshot then
+      raise exception 'Active contract template snapshot is immutable' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+
+  if new.document_template_id is distinct from old.document_template_id
+     or new.document_template_revision is distinct from old.document_template_revision
+     or new.document_template_snapshot is distinct from old.document_template_snapshot then
+    raise exception 'Contract template snapshot is assigned by the activation workflow' using errcode = '42501';
+  end if;
+
+  if old.status = 'draft' and new.status = 'active' then
+    select * into selected_template
+    from public.organization_document_templates
+    where organization_id = new.organization_id
+      and document_type = 'contract'
+      and is_default
+      and archived_at is null
+    for share;
+    if found then
+      new.document_template_id := selected_template.id;
+      new.document_template_revision := selected_template.revision;
+      new.document_template_snapshot := selected_template.config;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.capture_contract_template() from public;
+
+create trigger contracts_capture_template
+before update on public.contracts
+for each row execute function public.capture_contract_template();
