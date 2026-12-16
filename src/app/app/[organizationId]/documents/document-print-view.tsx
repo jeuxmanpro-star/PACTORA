@@ -22,7 +22,7 @@ type ContractPrintDetails = {
   valueMinor: string | null; obligations: Array<{ id: string; title: string; type: string; status: string; dueDate: string | null; amountMinor: string | null; currency: string | null }>;
 };
 function parseTableBlock(content: string) {
-  return content.split(/\\r?\\n/).filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
+  return content.split(/\r?\n/).filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
 }
 
 export function DocumentPrintView({
