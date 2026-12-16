@@ -8,7 +8,7 @@ export const dynamic="force-dynamic";
 export const revalidate=0;
 export const metadata={title:"Portail fournisseur | Pactora",robots:{index:false,follow:false,noarchive:true},referrer:"no-referrer"};
 type PortalData={
- organization_name:string;supplier_name:string;expires_at:string;
+ organization_name:string;supplier_name:string;expires_at:string;already_responded:boolean;
  order:{id:string;order_number:string;description:string;status:string;currency:string;issue_date:string;expected_date:string|null;subtotal_minor:string|number;tax_minor:string|number;total_minor:string|number;notes:string|null};
  lines:{description:string;quantity:string|number;received_quantity:string|number;unit_price_minor:string|number;tax_rate:string|number;line_total_minor:string|number}[];
  latest_response:null|{decision:string;message:string|null;proposed_delivery_date:string|null;submitted_at:string};
@@ -38,7 +38,7 @@ export default async function SupplierPortalPage({params}:{params:Promise<{token
    <div className="supplier-portal-total"><span>Sous-total : {formatMinorAmount(BigInt(String(payload.order.subtotal_minor)),payload.order.currency)}</span><span>Taxes : {formatMinorAmount(BigInt(String(payload.order.tax_minor)),payload.order.currency)}</span><strong>Total : {formatMinorAmount(BigInt(String(payload.order.total_minor)),payload.order.currency)}</strong></div>
    {payload.order.notes&&<section className="supplier-portal-notes"><h2>Notes et conditions</h2><p>{payload.order.notes}</p></section>}
    {payload.latest_response&&<section className="supplier-portal-last-response"><h2>Dernière réponse enregistrée</h2><strong>{payload.latest_response.decision==="accepted"?"Commande acceptée":payload.latest_response.decision==="declined"?"Commande déclinée":"Modification demandée"}</strong>{payload.latest_response.proposed_delivery_date&&<p>Date proposée : {date(payload.latest_response.proposed_delivery_date)}</p>}{payload.latest_response.message&&<p>{payload.latest_response.message}</p>}</section>}
-   <section className="supplier-portal-answer"><h2>Répondre à la commande</h2><p>Confirmez votre accord, déclinez la commande ou proposez une autre date de livraison.</p><SupplierResponseForm token={token}/></section>
+   <section className="supplier-portal-answer"><h2>Répondre à la commande</h2>{payload.already_responded?<p className="auth-success" role="status">Votre réponse a déjà été enregistrée via ce lien sécurisé.</p>:<><p>Confirmez votre accord, déclinez la commande ou proposez une autre date de livraison.</p><SupplierResponseForm token={token}/></>}</section>
    <footer>Ce lien est personnel, limité dans le temps et peut être révoqué par le donneur d’ordre. Expiration : {new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short"}).format(new Date(payload.expires_at))}.</footer>
   </article>
   <p className="supplier-portal-privacy">Ne transférez pas ce lien à une autre personne. Si vous pensez qu’il vous a été transmis par erreur, contactez l’organisation émettrice.</p>
