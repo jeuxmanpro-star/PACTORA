@@ -452,7 +452,7 @@ const personalDeletionMigration = files.find((file) => file.startsWith("20261216
 if (!personalDeletionMigration) {
   errors.push("Missing personal document retention and permanent deletion migration (20261216000200).");
 } else {
-  const source = readFileSync(join(directory, personalDeletionMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, personalDeletionMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["'deletion_pending','deleted'", "explicit pending and deleted lifecycle states"],
     ["create or replace function public.prepare_personal_document_deletion", "transactional deletion preparation"],
@@ -510,7 +510,7 @@ const integrityMigration = files.find((file) => file.startsWith("20261216000300_
 if (!integrityMigration) {
   errors.push("Missing personal document integrity verification migration (20261216000300).");
 } else {
-  const source = readFileSync(join(directory, integrityMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, integrityMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["create table public.personal_document_integrity_checks", "append-only integrity ledger"],
     ["enable row level security", "RLS enabled for integrity ledger"],
@@ -569,7 +569,7 @@ const recycleBinMigration = files.find((file) => file.startsWith("20261216000400
 if (!recycleBinMigration) {
   errors.push("Missing personal document recycle-bin migration (20261216000400).");
 } else {
-  const source = readFileSync(join(directory, recycleBinMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, recycleBinMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["interval '30 days'", "fixed 30-day recovery window"],
     ["create or replace function public.trash_personal_document", "privileged trash transition"],
