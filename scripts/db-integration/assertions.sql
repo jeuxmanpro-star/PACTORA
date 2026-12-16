@@ -3224,3 +3224,103 @@ select 1 / case when not public.automation_condition_matches(
   '{"op":"not","children":[{"field":"payload.amount_minor","operator":"execute_sql","value":50}]}'::jsonb
 ) then 1 else 0 end;
 reset role;
+
+-- Automation operations center: tenant manager can inspect and safely requeue failed work.
+reset role;
+set role service_role;
+insert into public.automation_event_outbox(
+  organization_id,event_type,schema_version,actor_user_id,subject_type,subject_id,
+  payload,state,attempts,last_error_code
+) values (
+  :'org_a','contact.created',1,'10000000-0000-4000-8000-000000000001',
+  'contact',gen_random_uuid(),'{}'::jsonb,'dead_letter',8,'worker_lease_expired'
+) returning id as automation_dead_letter_id \gset
+
+insert into public.automation_event_outbox(
+  organization_id,event_type,schema_version,actor_user_id,subject_type,subject_id,
+  payload,state,processed_at
+) values (
+  :'org_a','contact.created',1,'10000000-0000-4000-8000-000000000001',
+  'contact',gen_random_uuid(),'{}'::jsonb,'processed',now()
+) returning id as automation_failed_event_id \gset
+
+insert into public.automation_rules(organization_id,name,owner_id)
+values (:'org_a','Operations recovery integration rule','10000000-0000-4000-8000-000000000001')
+returning id as automation_recovery_rule_id \gset
+
+insert into public.automation_rule_versions(
+  organization_id,rule_id,version_number,trigger_type,trigger_config,
+  condition_tree,actions,created_by,published_at
+) values (
+  :'org_a',:'automation_recovery_rule_id',1,'event',
+  '{"event_type":"contact.created"}'::jsonb,
+  '{"op":"and","children":[]}'::jsonb,
+  '[{"type":"create_task","title":"Recovery test"}]'::jsonb,
+  '10000000-0000-4000-8000-000000000001',now()
+) returning id as automation_recovery_version_id \gset
+
+update public.automation_rules
+set current_version_id = :'automation_recovery_version_id',enabled = true
+where id = :'automation_recovery_rule_id' and organization_id = :'org_a';
+
+insert into public.automation_executions(
+  organization_id,rule_id,rule_version_id,event_id,state,correlation_id,
+  started_at,finished_at,failure_code
+) values (
+  :'org_a',:'automation_recovery_rule_id',:'automation_recovery_version_id',
+  :'automation_failed_event_id','partially_succeeded',gen_random_uuid(),
+  now(),now(),'one_or_more_actions_failed'
+) returning id as automation_failed_execution_id \gset
+
+insert into public.automation_execution_actions(
+  organization_id,execution_id,ordinal,action_type,action_config,idempotency_key,
+  state,attempt_count,failure_code,finished_at
+) values (
+  :'org_a',:'automation_failed_execution_id',0,'create_task',
+  '{"type":"create_task","title":"Recovery test"}'::jsonb,
+  :'automation_failed_execution_id' || ':0','failed',1,'automation_action_failed',now()
+);
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select 1 / case when
+  (public.get_automation_operations_snapshot(:'org_a')->>'dead_letter_count')::integer >= 1
+  and (public.get_automation_operations_snapshot(:'org_a')->>'partial_execution_count')::integer >= 1
+then 1 else 0 end;
+
+select public.retry_automation_execution(:'org_a',:'automation_failed_execution_id');
+select 1 / case when exists (
+  select 1 from public.automation_executions
+  where id = :'automation_failed_execution_id' and organization_id = :'org_a'
+    and state = 'queued' and finished_at is null and failure_code is null
+) and exists (
+  select 1 from public.automation_execution_actions
+  where execution_id = :'automation_failed_execution_id' and organization_id = :'org_a'
+    and state = 'pending' and failure_code is null and finished_at is null
+) then 1 else 0 end;
+
+select public.retry_automation_dead_letter(:'org_a',:'automation_dead_letter_id');
+select 1 / case when exists (
+  select 1 from public.automation_event_outbox
+  where id = :'automation_dead_letter_id' and organization_id = :'org_a'
+    and state = 'retry_wait' and attempts = 0 and last_error_code is null
+) then 1 else 0 end;
+reset role;
+
+-- A viewer cannot inspect or recover automation operations.
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}',false);
+do $test$
+begin
+  begin
+    perform public.get_automation_operations_snapshot(current_setting('test.org_a',true)::uuid);
+    raise exception 'Viewer unexpectedly inspected automation operations';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+reset role;
