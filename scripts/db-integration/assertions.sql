@@ -2745,6 +2745,13 @@ select 1 / case when (
   where token_hash = repeat('c',64)
 ) then 1 else 0 end;
 
+-- Successful view and download resolutions append owner-scoped immutable events.
+select 1 / case when (
+  select count(*) = 1 from public.personal_document_share_events
+  where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64))
+    and event_type = 'viewed'
+) then 1 else 0 end;
+
 -- The resolver enforces the access cap atomically and refuses further resolutions.
 select public.resolve_personal_document_share(repeat('c',64));
 select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is null
@@ -2754,6 +2761,24 @@ select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is n
 update public.personal_document_shares
 set revoked_at = now()
 where token_hash = repeat('c',64);
+insert into public.personal_document_share_events(share_id, owner_user_id, document_id, event_type)
+select id, owner_user_id, document_id, 'revoked'
+from public.personal_document_shares where token_hash = repeat('c',64);
+select 1 / case when (
+  select count(*) = 2 from public.personal_document_share_events
+  where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64))
+) then 1 else 0 end;
+do $test$
+begin
+  begin
+    update public.personal_document_share_events
+    set metadata = '{"tampered":true}'::jsonb
+    where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64));
+    raise exception 'A share audit event was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
 select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is null
   then 1 else 0 end;
 
