@@ -50,7 +50,9 @@ as $$
 declare
   share_row public.personal_document_shares%rowtype;
   document_title text;
-  file_row public.personal_document_versions%rowtype;
+  file_original_filename text;
+  file_mime_type text;
+  file_storage_path text;
 begin
   if coalesce(auth.jwt() ->> 'role','') <> 'service_role' then
     raise exception 'Service role required to resolve personal shares'
@@ -77,8 +79,8 @@ begin
     return null;
   end if;
 
-  select d.title, v
-    into document_title, file_row
+  select d.title, v.original_filename, v.mime_type, v.storage_path
+    into document_title, file_original_filename, file_mime_type, file_storage_path
   from public.personal_documents d
   join public.personal_document_versions v
     on v.document_id = d.id and v.owner_user_id = d.owner_user_id
@@ -98,9 +100,9 @@ begin
 
   return jsonb_build_object(
     'title', document_title,
-    'original_filename', file_row.original_filename,
-    'mime_type', file_row.mime_type,
-    'storage_path', file_row.storage_path,
+    'original_filename', file_original_filename,
+    'mime_type', file_mime_type,
+    'storage_path', file_storage_path,
     'permission', share_row.permission,
     'access_count', share_row.access_count + 1,
     'expires_at', share_row.expires_at
