@@ -1,15 +1,13 @@
 "use client";
-import {useActionState,useEffect,useState} from "react";
+import {useActionState,useState} from "react";
 import {createSupplierPortalLinkAction,revokeSupplierPortalLinksAction} from "./supplier-portal-actions";
 
 type State={error?:string;success?:string;token?:string;revokedCount?:number};
 export function SupplierPortalAccess({organizationId,purchaseOrderId}:{organizationId:string;purchaseOrderId:string}){
- const [created,createAction,creating]=useActionState(createSupplierPortalLinkAction,{});
- const [revoked,revokeAction,revoking]=useActionState(revokeSupplierPortalLinksAction,{});
+ const [created,createAction,creating]=useActionState(async(previous:State,formData:FormData)=>{const result=await createSupplierPortalLinkAction(previous,formData);if(result.token)setShowLink(true);return result;},{});
+ const [revoked,revokeAction,revoking]=useActionState(async(previous:State,formData:FormData)=>{const result=await revokeSupplierPortalLinksAction(previous,formData);if(result.revokedCount)setShowLink(false);return result;},{});
  const [copied,setCopied]=useState(false);
  const [showLink,setShowLink]=useState(false);
- useEffect(()=>{if(created.token)setShowLink(true);},[created.token]);
- useEffect(()=>{if(revoked.revokedCount)setShowLink(false);},[revoked.revokedCount]);
  const url=created.token?"/supplier/"+created.token:"";
  return <details className="supplier-portal-access">
   <summary>Portail fournisseur sécurisé</summary>
