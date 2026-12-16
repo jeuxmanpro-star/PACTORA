@@ -119,7 +119,7 @@ export function DocumentLibrary({
       <section className="vault-metrics" aria-label="Résumé du coffre">
         <article><span className="vault-metric-icon">▤</span><span>Documents archivés</span><strong>{documents.length.toLocaleString("fr-FR")}</strong><small>Fichiers actifs dans cet espace</small></article>
         <article><span className="vault-metric-icon metric-violet">◫</span><span>Types de documents</span><strong>{Object.keys(categoryCounts).length.toLocaleString("fr-FR")}</strong><small>Catégories représentées</small></article>
-        <article><span className="vault-metric-icon metric-green">⌁</span><span>Historique</span><strong>SHA-256</strong><small>Empreinte des versions disponibles</small></article>
+        <article><span className="vault-metric-icon metric-green">⌁</span><span>Protection</span><strong>Privé</strong><small>Accès lié à votre organisation</small></article>
       </section>
 
       <section className="vault-library-panel">
