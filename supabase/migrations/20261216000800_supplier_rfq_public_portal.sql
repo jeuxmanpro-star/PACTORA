@@ -95,6 +95,8 @@ begin
   end if;
   update public.supplier_rfq_portal_tokens set revoked_at=now_at
    where rfq_id=rfq.id and supplier_contact_id=invited.supplier_contact_id and revoked_at is null;
+  update public.supplier_rfq_suppliers set invited_at=now_at,response_status='invited',responded_at=null
+   where rfq_id=rfq.id and supplier_contact_id=invited.supplier_contact_id;
   raw_token:=encode(public.gen_random_bytes(32),'hex');
   insert into public.supplier_rfq_portal_tokens(
    organization_id,rfq_id,supplier_contact_id,token_hash,expires_at,max_accesses,created_by
