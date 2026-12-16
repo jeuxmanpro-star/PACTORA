@@ -40,10 +40,11 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
   if(organizationError||!organization)notFound();
   const taskIds=(tasks??[]).map(task=>task.id);
   const {data:taskComments}=taskIds.length
-    ? await supabase.from("organization_task_comments").select("id,task_id,author_id,body,created_at").in("task_id",taskIds).order("created_at",{ascending:true}).limit(1000) as unknown as {data:TaskComment[]|null}
+    ? await supabase.from("organization_task_comments").select("id,task_id,author_id,body,created_at").in("task_id",taskIds).order("created_at",{ascending:false}).limit(1000) as unknown as {data:TaskComment[]|null}
     : {data:[] as TaskComment[]};
   const commentsByTask=new Map<string,TaskComment[]>();
   for(const comment of taskComments??[]) commentsByTask.set(comment.task_id,[...(commentsByTask.get(comment.task_id)??[]),comment]);
+  for(const comments of commentsByTask.values()) comments.reverse();
   const linkedRecords:LinkedRecords={
     documents:(documents??[]).map(item=>({id:item.id,label:item.title})),
     salesDocuments:(salesDocuments??[]).map(item=>({id:item.id,label:item.document_number+" · "+item.document_type})),
@@ -96,7 +97,7 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
               {task.linked_object_type&&task.linked_object_id?<p className={styles.linkedRecord}>Dossier lié · {linkedTypeLabels[task.linked_object_type]??"Enregistrement"} : <strong>{linkedRecordNames.get((task.linked_object_type==="sales_document"?"salesDocuments":task.linked_object_type==="document"?"documents":task.linked_object_type==="contract"?"contracts":task.linked_object_type==="obligation"?"obligations":"contacts")+":"+task.linked_object_id)??"Enregistrement associé"}</strong></p>:null}
               <div className={styles.meta}><span>Responsable : <strong>{memberNames.get(task.assignee_id)??"Membre inactif"}</strong></span><span>Créée le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeZone:organization.timezone||"UTC"}).format(new Date(task.created_at))}</span>{task.due_at?<span className={overdue?styles.dueOverdue:""}>Échéance : {formatDue(task.due_at,task.timezone)}</span>:<span>Sans échéance</span>}</div>
               <section className={styles.discussion} aria-label={"Discussion de la tâche "+task.title}>
-                <div className={styles.discussionHeading}><strong>Discussion</strong><span>{(commentsByTask.get(task.id)??[]).length} commentaire(s)</span></div>
+                <div className={styles.discussionHeading}><strong>Discussion</strong><span>{(commentsByTask.get(task.id)??[]).length} commentaire(s) chargés</span></div>
                 {(commentsByTask.get(task.id)??[]).length?
                   <ol className={styles.commentList}>{(commentsByTask.get(task.id)??[]).map(comment=><li key={comment.id}>
                     <div><strong>{memberNames.get(comment.author_id)??"Membre de l’équipe"}</strong><time dateTime={comment.created_at}>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone||"UTC"}).format(new Date(comment.created_at))}</time></div>
