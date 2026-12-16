@@ -2508,3 +2508,111 @@ begin
   end;
 end;
 $test$;
+
+
+-- Supplier RFQ: multi-supplier issue, complete comparable offers and atomic award-to-order.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+insert into public.business_contacts (organization_id,kind,display_name,created_by)
+values (:'org_a','supplier','RFQ Integration Supplier A',auth.uid())
+returning id as rfq_supplier_a \gset
+insert into public.business_contacts (organization_id,kind,display_name,created_by)
+values (:'org_a','supplier','RFQ Integration Supplier B',auth.uid())
+returning id as rfq_supplier_b \gset
+select public.create_supplier_rfq(
+ :'org_a','RFQ integration test','Two-supplier comparison','XOF',current_date+7,
+ array[:'rfq_supplier_a'::uuid, :'rfq_supplier_b'::uuid],
+ '[{"description":"Integration item A","quantity":2},{"description":"Integration item B","quantity":3}]'::jsonb
+) as rfq_id \gset
+select public.issue_supplier_rfq(:'org_a',:'rfq_id');
+select id as rfq_line_a from public.supplier_rfq_lines where rfq_id=:'rfq_id' and position=1 \gset
+select id as rfq_line_b from public.supplier_rfq_lines where rfq_id=:'rfq_id' and position=2 \gset
+select public.record_supplier_rfq_quote(
+ :'org_a',:'rfq_id',:'rfq_supplier_a','A-QUOTE',5,current_date+14,'First complete offer',
+ jsonb_build_array(
+  jsonb_build_object('rfq_line_id',:'rfq_line_a','unit_price_minor',10000,'tax_rate',18),
+  jsonb_build_object('rfq_line_id',:'rfq_line_b','unit_price_minor',5000,'tax_rate',18)
+ )
+) as rfq_quote_a \gset
+select public.record_supplier_rfq_quote(
+ :'org_a',:'rfq_id',:'rfq_supplier_b','B-QUOTE',8,current_date+14,'Second complete offer',
+ jsonb_build_array(
+  jsonb_build_object('rfq_line_id',:'rfq_line_a','unit_price_minor',12000,'tax_rate',18),
+  jsonb_build_object('rfq_line_id',:'rfq_line_b','unit_price_minor',4000,'tax_rate',18)
+ )
+) as rfq_quote_b \gset
+select 1 / case when
+ (select total_minor=41300 and subtotal_minor=35000 and tax_minor=6300
+  from public.supplier_rfq_quotes where id=:'rfq_quote_a')
+ and (select total_minor=42480 from public.supplier_rfq_quotes where id=:'rfq_quote_b')
+ and (select count(*)=2 from public.supplier_rfq_quote_lines where quote_id=:'rfq_quote_a')
+ and (select response_status='quoted' from public.supplier_rfq_suppliers
+  where rfq_id=:'rfq_id' and supplier_contact_id=:'rfq_supplier_a')
+then 1 else 0 end;
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.rfq_id', :'rfq_id', false);
+select set_config('pactora.test.rfq_supplier_a', :'rfq_supplier_a', false);
+select set_config('pactora.test.rfq_quote_a', :'rfq_quote_a', false);
+do $test$
+begin
+ begin
+  perform public.record_supplier_rfq_quote(
+   current_setting('pactora.test.org_a')::uuid,
+   current_setting('pactora.test.rfq_id')::uuid,
+   current_setting('pactora.test.rfq_supplier_a')::uuid,
+   'DUPLICATE',1,current_date+1,null,
+   (select jsonb_agg(jsonb_build_object('rfq_line_id',id,'unit_price_minor',100,'tax_rate',0))
+    from public.supplier_rfq_lines where rfq_id=current_setting('pactora.test.rfq_id')::uuid)
+  );
+  raise exception 'A supplier submitted two offers for one RFQ';
+ exception when unique_violation then null;
+ end;
+end;
+$test$;
+reset role;
+do $test$
+begin
+ begin
+  update public.supplier_rfq_quotes set quote_reference='TAMPERED'
+  where id=current_setting('pactora.test.rfq_quote_a')::uuid;
+  raise exception 'Submitted RFQ offer terms were mutable';
+ exception when sqlstate '55000' then null;
+ end;
+ begin
+  delete from public.supplier_rfq_quote_lines
+  where quote_id=current_setting('pactora.test.rfq_quote_a')::uuid;
+  raise exception 'RFQ quote line history was deletable';
+ exception when sqlstate '55000' then null;
+ end;
+end;
+$test$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.rfq_id', :'rfq_id', false);
+select set_config('pactora.test.rfq_supplier_a', :'rfq_supplier_a', false);
+select set_config('pactora.test.rfq_quote_a', :'rfq_quote_a', false);
+select public.award_supplier_rfq_quote(
+ :'org_a',:'rfq_id',:'rfq_quote_a',current_date,current_date+10,'Awarded through RFQ integration test'
+) as rfq_awarded_order_id \gset
+select 1 / case when
+ (select status='awarded' and awarded_quote_id=:'rfq_quote_a'::uuid
+  and purchase_order_id=:'rfq_awarded_order_id'::uuid from public.supplier_rfqs where id=:'rfq_id')
+ and (select status='selected' from public.supplier_rfq_quotes where id=:'rfq_quote_a')
+ and (select status='declined' from public.supplier_rfq_quotes where id=:'rfq_quote_b')
+ and (select status='draft' and total_minor=41300 from public.purchase_orders where id=:'rfq_awarded_order_id')
+then 1 else 0 end;
+do $test$
+begin
+ begin
+  insert into public.supplier_rfqs(organization_id,rfq_number,title,currency,created_by)
+  values(current_setting('pactora.test.org_a')::uuid,'RFQ-FORBIDDEN','Direct write','XOF',auth.uid());
+  raise exception 'Authenticated user directly inserted an RFQ row';
+ exception when insufficient_privilege then null;
+ end;
+end;
+$test$;
+reset role;

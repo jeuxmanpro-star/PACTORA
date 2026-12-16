@@ -299,7 +299,7 @@ if (!supplierRfqFile) {
     ["create table public.supplier_rfq_quotes", "supplier offer ledger"],
     ["create table public.supplier_rfq_quote_lines", "comparable priced offer lines"],
     ["create or replace function public.create_supplier_rfq", "manager-only RFQ creation"],
-    ["array_length(target_supplier_ids,1) not between 2 and 50", "minimum two and bounded invited suppliers"],
+    ["coalesce(array_length(target_supplier_ids,1),0) not between 2 and 50", "minimum two and bounded invited suppliers"],
     ["create or replace function public.issue_supplier_rfq", "controlled RFQ issuance"],
     ["create or replace function public.record_supplier_rfq_quote", "supplier offer recording"],
     ["every requested line must be priced exactly once", "complete offer line coverage"],
@@ -307,6 +307,11 @@ if (!supplierRfqFile) {
     ["public.create_purchase_order(", "award converts selected quote to purchase order"],
     ["set status='awarded',awarded_quote_id=offer.id,purchase_order_id=po_id", "RFQ award and purchase order linkage"],
     ["create trigger supplier_rfq_quotes_guard_update", "immutable submitted offer terms"],
+    ["prepared_lines jsonb:='[]'::jsonb", "precomputed quote lines before parent insertion"],
+    ["subtotal::bigint,tax_total::bigint,(subtotal+tax_total)::bigint", "final monetary totals inserted without mutable placeholders"],
+    ["create trigger supplier_rfq_quote_lines_immutable", "append-only supplier quote line history"],
+    ["guard_supplier_rfq_quote_line_immutable", "dedicated supplier quote line immutability guard"],
+    ["(case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end)", "safe JSON array validation"],
     ["alter table public.supplier_rfqs enable row level security", "RFQ row-level security"],
     ["revoke all on public.supplier_rfq_sequences,public.supplier_rfqs,public.supplier_rfq_suppliers,public.supplier_rfq_lines,public.supplier_rfq_quotes,public.supplier_rfq_quote_lines from anon,authenticated", "direct client writes revoked"],
     ["set search_path=pg_catalog,public", "pinned SECURITY DEFINER search path"],
@@ -330,6 +335,14 @@ for (const [contract, label] of [
   ["SupplierRfqRegister", "RFQ comparison interface"],
 ]) {
   if (!rfqPage.includes(contract)) errors.push(`RFQ page: missing ${label}.`);
+}
+const rfqAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [contract, label] of [
+  ["Supplier RFQ: multi-supplier issue", "RFQ end-to-end integration scenario"],
+  ["RFQ quote line history was deletable", "append-only quote line assertion"],
+  ["RFQ integration test", "atomic award-to-order assertion"],
+]) {
+  if (!rfqAssertions.includes(contract)) errors.push(`RFQ integration assertions: missing ${label}.`);
 }
 
 if (errors.length) {
