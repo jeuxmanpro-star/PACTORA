@@ -391,9 +391,65 @@ for (const contract of ["rejects path traversal", "accepts only the declared per
 }
 
 
+
+const personalSharingMigration = files.find((file) => file.startsWith("20261215001900_personal_document_secure_sharing"));
+if (!personalSharingMigration) {
+  errors.push("Missing revocable personal document sharing migration (20261215001900).");
+} else {
+  const source = readFileSync(join(directory, personalSharingMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
+  for (const [contract, label] of [
+    ["create table public.personal_document_shares", "private share capability ledger"],
+    ["token_hash text not null unique", "unique token digest only"],
+    ["foreign key (document_id, version_id, owner_user_id)", "share bound to an exact owner document version"],
+    ["expires_at <= created_at + interval '30 days'", "bounded share expiry"],
+    ["max_access_count integer not null default 20", "bounded access count"],
+    ["revoke all on public.personal_document_shares from anon, authenticated", "no direct client share ledger access"],
+    ["grant select, insert, update on public.personal_document_shares to service_role", "server-only share ledger management"],
+    ["create table public.personal_document_share_events", "append-only share audit ledger"],
+    ["grant select, insert on public.personal_document_share_events to service_role", "server-only share audit writes"],
+    ["owners can read their personal document share events", "owner-only share audit visibility"],
+    ["personal_document_share_events_immutable", "immutable share audit history"],
+    ["create or replace function public.resolve_personal_document_share", "server-only share resolver"],
+    ["create or replace function public.inspect_personal_document_share", "non-consuming public share metadata lookup"],
+    ["grant execute on function public.inspect_personal_document_share(text) to service_role", "service-role-only share metadata lookup"],
+    ["for update", "atomic access-cap enforcement"],
+    ["share_row.access_count >= share_row.max_access_count", "access limit enforcement"],
+    ["share_row.revoked_at is not null", "immediate revocation enforcement"],
+    ["grant execute on function public.resolve_personal_document_share(text, boolean) to service_role", "service-role-only public resolution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalSharingMigration + ": missing secure sharing contract: " + label + ".");
+  }
+}
+const personalShareRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "personal-share", "[token]", "route.ts"),
+  "utf8",
+).replace(/\s+/g, " ");
+for (const [contract, label] of [
+  ["createHash(\"sha256\")", "hash-only bearer token lookup"],
+  ["resolve_personal_document_share", "privileged share resolution"],
+  ['rpc("resolve_personal_document_share"', "privileged server-side token resolution"],
+  ['share.permission !== "download"', "download permission enforcement"],
+  ['"Cache-Control": "private, no-store', "no-store shared file response"],
+  ['"Referrer-Policy": "no-referrer"', "referrer leakage prevention"],
+]) {
+  if (!personalShareRoute.includes(contract)) errors.push("Personal share route: missing " + label + ".");
+}
+const personalShareActions = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "share-actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["randomBytes(32)", "cryptographically random bearer token"],
+  ['.eq("owner_user_id", auth.user.id)', "owner-verified document and version"],
+  ['.eq("document_id", documentId.data)', "document-scoped revocation"],
+  ["revoked_at: new Date().toISOString()", "immediate share revocation"],
+]) {
+  if (!personalShareActions.includes(contract)) errors.push("Personal share actions: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
+  process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\n`);
 }

@@ -4,6 +4,8 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updatePersonalDocumentLifecycleAction } from "../actions";
 import { PersonalDocumentVersionUploadForm } from "./version-upload-form";
+import { PersonalDocumentSharePanel } from "./share-panel";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const categoryLabels: Record<string,string> = {
   identity:"Identité",education:"Études",employment:"Emploi",finance:"Finances",
@@ -23,6 +25,27 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
     supabase.from("personal_document_events").select("id,event_type,metadata,created_at").eq("document_id",documentId).eq("owner_user_id",auth.user.id).order("created_at",{ascending:false}).limit(30),
   ]);
   if(!document) notFound();
+  let shares: { id: string; permission: "view" | "download"; expires_at: string; access_count: number; max_access_count: number; revoked_at: string | null; created_at: string }[] = [];
+  let shareEvents: { id: string; share_id: string; event_type: string; occurred_at: string }[] = [];
+  try {
+    const admin = createSupabaseAdminClient();
+    const { data } = await admin.from("personal_document_shares")
+      .select("id,permission,expires_at,access_count,max_access_count,revoked_at,created_at")
+      .eq("document_id", document.id)
+      .eq("owner_user_id", auth.user.id)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    shares = data ?? [];
+    const { data: events } = await admin.from("personal_document_share_events")
+      .select("id,share_id,event_type,occurred_at")
+      .eq("document_id", document.id)
+      .eq("owner_user_id", auth.user.id)
+      .order("occurred_at", { ascending: false })
+      .limit(50);
+    shareEvents = events ?? [];
+  } catch {
+    // The vault remains usable if the optional share-management service is unavailable.
+  }
   const archived=document.status==="archived";
   return <WorkspaceShell active="personal"><main className="workspace-content">
     <section className="workspace-intro"><p className="eyebrow">ESPACE PERSONNEL / {categoryLabels[document.category] ?? "DOCUMENT"}</p><h1>{document.title}</h1><p>{document.description || "Aucune note personnelle."}</p></section>
@@ -35,6 +58,7 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
       {!archived ? <div className="workspace-create"><PersonalDocumentVersionUploadForm documentId={document.id} /></div> : <p>Le document est archivé : restaurez-le pour ajouter une version.</p>}
       {versions?.length?<div className="file-list">{versions.map(v=><div className="file-card" key={v.id}><div><h3>Version {v.version_number} · {v.original_filename}</h3><p>{v.mime_type} · {(v.byte_size/1024).toFixed(0)} Ko · {new Date(v.created_at).toLocaleString("fr-FR")}</p><p className="file-checksum">SHA-256 · <code>{v.checksum_sha256}</code></p></div><Link className="file-open" href={`/app/personal/${document.id}/versions/${v.id}`}>Télécharger ↗</Link></div>)}</div>:<div className="workspace-empty">Aucune version enregistrée.</div>}
     </section>
+    {!archived ? <PersonalDocumentSharePanel documentId={document.id} versions={(versions ?? []).map(v => ({ id: v.id, version_number: v.version_number, original_filename: v.original_filename }))} shares={shares} events={shareEvents} /> : null}
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL PRIVÉ</p><h2>Historique des actions</h2></div></div>{events?.length?<div className="file-list">{events.map(e=><div className="file-card" key={e.id}><div><h3>{e.event_type.replace("document.","").replace("."," ")}</h3><p>{new Date(e.created_at).toLocaleString("fr-FR")}</p></div></div>)}</div>:<p>Aucun événement.</p>}</section>
   </main></WorkspaceShell>;
 }

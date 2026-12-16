@@ -2707,3 +2707,113 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from public.personal_document_reminders
 where document_id = current_setting('pactora.test.personal_document_id')::uuid;
 reset role;
+
+
+-- Personal document shares are bearer-token capabilities: hashed, bounded and revocable.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+insert into public.personal_document_shares(
+  owner_user_id, document_id, version_id, token_hash, permission, expires_at, max_access_count
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.personal_document_id')::uuid,
+  current_setting('pactora.test.personal_version_id')::uuid,
+  repeat('c',64), 'view', now() + interval '1 day', 2
+);
+-- Public landing-page metadata lookup is read-only and does not consume an access.
+select 1 / case when public.inspect_personal_document_share(repeat('c',64))->>'permission' = 'view'
+  then 1 else 0 end;
+select 1 / case when (
+  select access_count = 0 from public.personal_document_shares
+  where token_hash = repeat('c',64)
+) then 1 else 0 end;
+
+-- A forbidden download attempt is denied without consuming a view-only access.
+select 1 / case when public.resolve_personal_document_share(repeat('c',64), true) is null
+  then 1 else 0 end;
+select 1 / case when (
+  select access_count = 0 from public.personal_document_shares
+  where token_hash = repeat('c',64)
+) then 1 else 0 end;
+
+select 1 / case when
+  public.resolve_personal_document_share(repeat('c',64))->>'original_filename' = 'identity.pdf'
+  then 1 else 0 end;
+select 1 / case when (
+  select access_count = 1 from public.personal_document_shares
+  where token_hash = repeat('c',64)
+) then 1 else 0 end;
+
+-- Successful view and download resolutions append owner-scoped immutable events.
+select 1 / case when (
+  select count(*) = 1 from public.personal_document_share_events
+  where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64))
+    and event_type = 'viewed'
+) then 1 else 0 end;
+
+-- The resolver enforces the access cap atomically and refuses further resolutions.
+select public.resolve_personal_document_share(repeat('c',64));
+select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is null
+  then 1 else 0 end;
+
+-- A revoked token is no longer resolvable, even if its expiry is still in the future.
+update public.personal_document_shares
+set revoked_at = now()
+where token_hash = repeat('c',64);
+insert into public.personal_document_share_events(share_id, owner_user_id, document_id, event_type)
+select id, owner_user_id, document_id, 'revoked'
+from public.personal_document_shares where token_hash = repeat('c',64);
+select 1 / case when (
+  select count(*) = 3 from public.personal_document_share_events
+  where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64))
+) then 1 else 0 end;
+reset role;
+do $test$
+begin
+  begin
+    update public.personal_document_share_events
+    set metadata = '{"tampered":true}'::jsonb
+    where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64));
+    raise exception 'A share audit event was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is null
+  then 1 else 0 end;
+
+-- Authenticated users cannot inspect the share ledger or invoke the privileged resolver.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when (
+  select count(*) = 3 from public.personal_document_share_events
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+) then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform count(*) from public.personal_document_shares;
+    raise exception 'An authenticated user read the private share ledger';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.resolve_personal_document_share(repeat('c',64));
+    raise exception 'An authenticated user invoked the privileged share resolver';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when (
+  select count(*) = 0 from public.personal_document_share_events
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+) then 1 else 0 end;
+reset role;
