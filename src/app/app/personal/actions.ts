@@ -292,3 +292,107 @@ export async function deletePersonalDocumentPermanentlyAction(
   revalidatePath("/app/personal/reminders");
   return { success: "Document supprimé définitivement. Les liens de partage sont révoqués et la trace minimale de suppression est conservée." };
 }
+
+
+export type PersonalIntegrityCheckState = {
+  error?: string;
+  success?: string;
+  warning?: string;
+  result?: "verified" | "checksum_mismatch" | "size_mismatch" | "storage_error";
+  checkedAt?: string;
+};
+
+export async function verifyPersonalDocumentVersionAction(
+  _previous: PersonalIntegrityCheckState,
+  formData: FormData,
+): Promise<PersonalIntegrityCheckState> {
+  const parsed = z.object({
+    documentId: z.string().uuid(),
+    versionId: z.string().uuid(),
+  }).safeParse({
+    documentId: formData.get("documentId"),
+    versionId: formData.get("versionId"),
+  });
+  if (!parsed.success) return { error: "Document ou version invalide." };
+
+  let session;
+  try { session = await createSupabaseServerClient(); }
+  catch { return { error: "Le service documentaire est indisponible." }; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return { error: "Reconnectez-vous pour vérifier cette version." };
+
+  const { data: version, error: versionError } = await session.from("personal_document_versions")
+    .select("id,document_id,owner_user_id,storage_path,byte_size,checksum_sha256")
+    .eq("id", parsed.data.versionId)
+    .eq("document_id", parsed.data.documentId)
+    .eq("owner_user_id", auth.user.id)
+    .maybeSingle();
+  if (versionError || !version) return { error: "Cette version est introuvable dans votre coffre." };
+
+  const { data: document } = await session.from("personal_documents")
+    .select("id,status")
+    .eq("id", version.document_id)
+    .eq("owner_user_id", auth.user.id)
+    .maybeSingle();
+  if (!document || !["active", "archived"].includes(document.status)) {
+    return { error: "Ce document n'est pas disponible pour une vérification." };
+  }
+
+  const segments = version.storage_path.split("/");
+  if (
+    segments.length !== 4 ||
+    segments[0] !== auth.user.id ||
+    segments[1] !== document.id ||
+    segments[2] !== version.id ||
+    segments.some((segment: string) => !segment || segment === "." || segment === "..")
+  ) {
+    return { error: "Le chemin de stockage ne correspond pas à cette version. Vérification suspendue." };
+  }
+
+  let admin;
+  try { admin = createSupabaseAdminClient(); }
+  catch { return { error: "Le service de vérification sécurisée n'est pas configuré." }; }
+
+  const { data: storedFile, error: storageError } = await admin.storage
+    .from("pactora-personal-documents")
+    .download(version.storage_path);
+
+  let result: PersonalIntegrityCheckState["result"] = "storage_error";
+  let actualChecksum: string | null = null;
+  let actualByteSize: number | null = null;
+  if (!storageError && storedFile) {
+    actualByteSize = storedFile.size;
+    if (storedFile.size !== version.byte_size) {
+      result = "size_mismatch";
+    } else {
+      const bytes = new Uint8Array(await storedFile.arrayBuffer());
+      actualChecksum = sha256Hex(bytes);
+      result = actualChecksum === version.checksum_sha256 ? "verified" : "checksum_mismatch";
+    }
+  }
+
+  const checkedAt = new Date().toISOString();
+  const { error: ledgerError } = await admin.from("personal_document_integrity_checks").insert({
+    owner_user_id: auth.user.id,
+    document_id: document.id,
+    version_id: version.id,
+    result,
+    expected_checksum_sha256: version.checksum_sha256,
+    actual_checksum_sha256: actualChecksum,
+    expected_byte_size: version.byte_size,
+    actual_byte_size: actualByteSize,
+    checked_at: checkedAt,
+  });
+  if (ledgerError) return { error: "Le résultat a été calculé, mais son journal sécurisé n'a pas pu être enregistré." };
+
+  revalidatePath(`/app/personal/${document.id}`);
+  if (result === "verified") {
+    return { success: "Intégrité confirmée : taille et empreinte SHA-256 correspondent à la version enregistrée.", result, checkedAt };
+  }
+  const messages = {
+    checksum_mismatch: "ALERTE : l'empreinte SHA-256 du fichier ne correspond plus à l'empreinte immuable enregistrée.",
+    size_mismatch: "ALERTE : la taille du fichier stocké ne correspond plus à la taille enregistrée.",
+    storage_error: "Le fichier n'a pas pu être relu depuis le stockage privé. Réessayez plus tard.",
+  } as const;
+  return { warning: messages[result], result, checkedAt };
+}
