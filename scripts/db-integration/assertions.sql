@@ -2508,3 +2508,53 @@ begin
   end;
 end;
 $test$;
+
+
+-- Procurement rejection is explicit, reasoned, independently decided and audited.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select public.create_purchase_order(
+  :'org_a', :'procurement_supplier_id', 'Rejected integration purchase order', 'XOF',
+  current_date, current_date + 7, 'Must be rejected with a reason',
+  '[{"description":"Test item","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
+) as rejected_procurement_order_id \gset
+select public.submit_purchase_order(:'org_a',:'rejected_procurement_order_id');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.reject_purchase_order(:'org_a',:'rejected_procurement_order_id','no');
+    raise exception 'A too-short rejection reason was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$test$;
+select public.reject_purchase_order(:'org_a',:'rejected_procurement_order_id','Budget justification is incomplete.');
+select 1 / case when count(*)=1
+  and min(status)='rejected'
+  and min(rejected_by)='10000000-0000-4000-8000-000000000001'::uuid
+  and min(rejection_reason)='Budget justification is incomplete.'
+  and min(rejected_at) is not null
+then 1 else 0 end
+from public.purchase_orders where id=:'rejected_procurement_order_id';
+select 1 / case when count(*)=1
+  and min(action)='procurement.order_rejected'
+  and min(metadata->>'reason')='Budget justification is incomplete.'
+then 1 else 0 end
+from public.audit_logs where entity_type='purchase_order' and entity_id=:'rejected_procurement_order_id';
+do $test$
+begin
+  begin
+    update public.purchase_orders set rejection_reason='tampered'
+    where id=:'rejected_procurement_order_id';
+    raise exception 'Rejection metadata was mutable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
