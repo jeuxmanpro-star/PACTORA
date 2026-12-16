@@ -2437,6 +2437,7 @@ select public.create_organization_task(
   '20000000-0000-4000-8000-000000000002',
   timestamp '2026-12-20 15:00','Africa/Ouagadougou','high',null,null
 ) as task_a \gset
+select set_config('pactora.test.task_a', :'task_a', false);
 
 select 1 / case when count(*) = 1
   and bool_and(due_at = timestamptz '2026-12-20 15:00:00+00')
@@ -2496,6 +2497,7 @@ select public.create_organization_task(
   :'org_a','Archive obsolete request',null,
   '10000000-0000-4000-8000-000000000001',null,'Africa/Ouagadougou','low',null,null
 ) as task_b \gset
+select set_config('pactora.test.task_b', :'task_b', false);
 select public.set_organization_task_status(:'task_b','cancelled');
 do $test$
 begin
