@@ -16,9 +16,9 @@ type PrintDocument = {
 };
 type PrintLine = { id: string; description: string; quantity: number | string; unit_price_minor: number | string; tax_rate: number | string; line_total_minor: number | string };
 type PrintPayment = { id: string; amount_minor: number | string; currency: string; payment_date: string; method: string; reference: string | null };
-type ReceiptPayment = PrintPayment & { balance_minor?: string; invoice_number: string };
+type ReceiptPayment = PrintPayment & { balance_minor?: string; invoice_number: string; receipt_number?: string };
 type ContractPrintDetails = {
-  contractType: string; status: string; startDate: string | null; endDate: string | null;
+  title: string; contractType: string; status: string; startDate: string | null; endDate: string | null;
   valueMinor: string | null; obligations: Array<{ id: string; title: string; type: string; status: string; dueDate: string | null; amountMinor: string | null; currency: string | null }>;
 };
 
@@ -61,7 +61,7 @@ export function DocumentPrintView({
             {organization.contact_email ? <small>{organization.contact_email}</small> : null}
           </div>
         </div>
-        <div className={styles.docHeading}><span>{title}</span><h1>{isReceipt ? "REÇU" : document.document_number}</h1>
+        <div className={styles.docHeading}><span>{title}</span><h1>{isReceipt ? receiptPayment?.receipt_number || "REÇU" : document.document_number}</h1>
           <small>{isReceipt ? receiptPayment?.payment_date : `Émis le ${document.issue_date}`}</small>
           {document.due_date && !isReceipt ? <small>Échéance : {document.due_date}</small> : null}
         </div>
@@ -92,6 +92,7 @@ export function DocumentPrintView({
         </section>
 
         {document.document_type === "contract" && contractDetails ? <section className={styles.contractContent}>
+          <h2>{contractDetails.title}</h2>
           <div className={styles.contractMeta}>
             <div><small>TYPE DE CONTRAT</small><strong>{contractDetails.contractType}</strong></div>
             <div><small>STATUT</small><strong>{contractDetails.status}</strong></div>
