@@ -371,6 +371,40 @@ if (!automationVersionImmutability) {
   }
 }
 
+
+const automationDomainProducers = files.find((file) => file.startsWith("20261216000800_automation_domain_event_producers"));
+if (!automationDomainProducers) {
+  errors.push("Missing transactional automation domain producer migration (20261216000800).");
+} else {
+  const source = readFileSync(join(directory, automationDomainProducers), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.emit_contact_automation_event", "CRM lifecycle event producer"],
+    ["create trigger business_contacts_automation_event", "contact insert/update/archive trigger"],
+    ["create or replace function public.emit_document_version_automation_event", "private document version event producer"],
+    ["create trigger document_versions_automation_event", "document upload/version trigger"],
+    ["create or replace function public.emit_sales_document_lifecycle_automation_event", "quote acceptance, invoice overdue and credit-note issue producer"],
+    ["create trigger sales_document_lifecycle_automation_event", "sales document lifecycle trigger"],
+    ["create or replace function public.emit_sales_payment_automation_event", "incoming payment producer"],
+    ["create trigger sales_payments_automation_event", "payment insert trigger"],
+    ["create or replace function public.emit_sales_refund_automation_event", "refund producer"],
+    ["create trigger sales_refunds_automation_event", "refund insert trigger"],
+    ["create or replace function public.emit_expense_automation_event", "expense approval producer"],
+    ["create trigger expenses_automation_event", "expense status trigger"],
+    ["create or replace function public.emit_contract_approval_automation_event", "contract approval request producer"],
+    ["create trigger contract_approvals_automation_event", "contract approval insert trigger"],
+    ["create or replace function public.emit_contract_completed_automation_event", "contract completion producer"],
+    ["create trigger contracts_automation_completed_event", "contract completion trigger"],
+    ["perform public.enqueue_automation_event", "transactional outbox integration"],
+    ["revoke all on function public.emit_contact_automation_event() from public", "browser execution denied for CRM trigger function"],
+    ["revoke all on function public.emit_document_version_automation_event() from public", "browser execution denied for document trigger function"],
+    ["revoke all on function public.emit_sales_payment_automation_event() from public", "browser execution denied for payment trigger function"],
+    ["revoke all on function public.emit_sales_refund_automation_event() from public", "browser execution denied for refund trigger function"],
+    ["revoke all on function public.emit_expense_automation_event() from public", "browser execution denied for expense trigger function"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationDomainProducers}: missing domain event contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
