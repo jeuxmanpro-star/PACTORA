@@ -2646,7 +2646,7 @@ where organization_id = :'org_a'
   );
 
 select 1 / case when count(*) = 2
-  and bool_and(state = 'succeeded')
+  and bool_and(a.state = 'succeeded')
   then 1 else 0 end
 from public.automation_execution_actions a
 join public.automation_executions e on e.id = a.execution_id
