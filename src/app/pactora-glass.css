@@ -2403,3 +2403,157 @@ html[data-theme="dark"] .workspace-content :is(.workspace-empty,[data-empty-stat
  .workspace-content :is(input,select,textarea,button,[role=button],.workspace-empty,[data-empty-state]) {border:1px solid CanvasText}
  .workspace-content table tbody tr:hover {outline:1px solid Highlight}
 }
+
+
+/* PACTORA finance workflows — expense register, expense entry and cash operations. */
+.workspace-content.expense-page {
+  --finance-accent:#8064d9;--finance-line:var(--workspace-line);--finance-muted:var(--workspace-muted);
+}
+.expense-page>.workspace-intro {position:relative;overflow:hidden}
+.expense-page>.workspace-intro:after {
+  content:"";position:absolute;right:clamp(20px,4vw,54px);top:50%;width:76px;height:76px;transform:translateY(-50%);
+  border:1px solid color-mix(in srgb,var(--finance-accent) 24%,transparent);border-radius:24px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--finance-accent) 14%,transparent),transparent 72%);
+  box-shadow:inset 1px 1px 0 rgba(255,255,255,.5),0 16px 36px rgba(49,35,91,.07)
+}
+.expense-page>.workspace-intro h1 {max-width:760px;letter-spacing:-.055em}
+.expense-currency-summaries {display:grid;gap:10px}
+.expense-currency-summary {
+  display:grid;grid-template-columns:.55fr repeat(3,minmax(0,1fr));gap:18px;align-items:center;
+  padding:18px 20px;border:1px solid var(--finance-line);border-radius:15px;background:var(--workspace-panel);
+  box-shadow:0 8px 24px rgba(35,29,67,.035)
+}
+.expense-currency-summary>div {display:grid;gap:5px;min-width:0}
+.expense-currency-summary small,.expense-amounts small {color:var(--finance-muted);font-size:8px;font-weight:850;letter-spacing:.09em}
+.expense-currency-summary strong {color:var(--workspace-ink);font-size:clamp(13px,1.5vw,18px);font-weight:800;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.expense-currency-summary span {color:var(--finance-muted);font-size:8px;line-height:1.5}
+.expense-currency-heading strong {font-size:20px;color:var(--finance-accent)}
+.expense-summary-empty {padding:18px;border:1px dashed var(--finance-line);border-radius:12px;color:var(--finance-muted);font-size:10px;text-align:center}
+.expense-page .workspace-section {min-width:0}
+.expense-page .workspace-section-heading {align-items:flex-end}
+.expense-page .workspace-section-heading h2 {font-size:clamp(17px,2vw,22px);letter-spacing:-.04em}
+.expense-page .workspace-section-heading>span {color:var(--finance-muted);font-size:9px;font-weight:750}
+.expense-page .workspace-create {padding:clamp(16px,2.4vw,24px);border:1px solid var(--finance-line);border-radius:16px;background:var(--workspace-panel);box-shadow:0 12px 32px rgba(35,29,67,.045)}
+.expense-form {display:grid;gap:20px}
+.expense-form-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.expense-form label,.expense-payment-form label,.cash-form label,.cash-reconcile-form label {
+  display:grid;gap:7px;min-width:0;color:var(--workspace-muted);font-size:9px;font-weight:750
+}
+.expense-form-grid input,.expense-form-grid select,.expense-line input,.expense-notes textarea,
+.expense-payment-form input,.expense-payment-form select,.expense-payment-form textarea,
+.cash-form input,.cash-form select,.cash-form textarea,.cash-reconcile-form select {width:100%;min-width:0}
+.expense-lines-heading {display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--finance-line)}
+.expense-lines-heading small {color:var(--finance-accent);font-size:8px;font-weight:850;letter-spacing:.1em}
+.expense-lines-heading h3 {margin-top:4px;color:var(--workspace-ink);font-size:14px;font-weight:800;letter-spacing:-.025em}
+.expense-lines-heading .quiet-button,.expense-remove {
+  min-height:34px;padding:0 11px;border:1px solid var(--finance-line);border-radius:9px;background:var(--workspace-panel);
+  color:var(--workspace-ink);font-size:9px;font-weight:800
+}
+.expense-lines {display:grid;gap:9px}
+.expense-line {display:grid;grid-template-columns:minmax(180px,2fr) minmax(90px,.65fr) minmax(120px,1fr) minmax(90px,.65fr) 34px;gap:10px;align-items:end;padding:12px;border:1px solid var(--finance-line);border-radius:11px;background:color-mix(in srgb,var(--workspace-panel) 94%,var(--workspace-bg) 6%)}
+.expense-line label {font-size:8px}
+.expense-line input {min-height:37px}
+.expense-remove {width:34px;padding:0;color:#a34c55;font-size:18px}
+.expense-notes {display:grid;gap:7px;color:var(--workspace-muted);font-size:9px;font-weight:750}
+.expense-submit,.cash-submit {
+  min-height:40px;padding:0 16px;border:1px solid color-mix(in srgb,var(--finance-accent) 70%,#45338e);
+  border-radius:10px;background:linear-gradient(115deg,#7158c8,#8b6bdf);color:#fff;font-size:10px;font-weight:850;
+  box-shadow:0 7px 16px rgba(103,79,184,.18)
+}
+.expense-submit:hover:not(:disabled),.cash-submit:hover:not(:disabled) {transform:translateY(-1px);box-shadow:0 10px 22px rgba(103,79,184,.24)}
+.expense-submit:disabled,.cash-submit:disabled {opacity:.55;box-shadow:none}
+.expense-inline-action {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--finance-line)}
+.expense-payment-form {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;padding:15px;border:1px solid var(--finance-line);border-radius:12px;background:color-mix(in srgb,var(--workspace-panel) 94%,var(--workspace-bg) 6%)}
+.expense-payment-form .expense-notes {grid-column:1/-1}
+.expense-payment-form .expense-submit {grid-column:1/-1;justify-self:start}
+.expense-list {display:grid;gap:12px}
+.expense-card {min-width:0;padding:clamp(15px,2vw,20px);border:1px solid var(--finance-line);border-radius:15px;background:var(--workspace-panel);box-shadow:0 8px 24px rgba(35,29,67,.035)}
+.expense-card-head {display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.expense-card-head>div {min-width:0}
+.expense-card-head small {color:var(--finance-muted);font-size:8px;font-weight:750;letter-spacing:.035em}
+.expense-card-head h3 {margin:6px 0;color:var(--workspace-ink);font-size:14px;font-weight:820;letter-spacing:-.025em;overflow-wrap:anywhere}
+.expense-card-head h3 a {color:inherit;text-decoration:none}
+.expense-card-head h3 a:hover {color:var(--finance-accent)}
+.expense-card-head p {color:var(--finance-muted);font-size:9px;line-height:1.55}
+.expense-status {flex:none;padding:6px 9px;border:1px solid var(--finance-line);border-radius:999px;color:var(--finance-muted);font-size:8px;font-weight:800}
+.expense-status-approved,.expense-status-paid {border-color:#c7e4d2;background:#eff8f2;color:#347b55}
+.expense-status-partially_paid {border-color:#e8d9ae;background:#fbf6e8;color:#8a6a25}
+.expense-status-void {border-color:#e7c8c8;background:#fbefef;color:#9c4c4c}
+.expense-amounts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;padding:13px;border:1px solid var(--finance-line);border-radius:11px;background:color-mix(in srgb,var(--workspace-panel) 92%,var(--workspace-bg) 8%)}
+.expense-amounts>div {display:grid;gap:5px;min-width:0}
+.expense-amounts strong {color:var(--workspace-ink);font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.expense-details {margin-top:13px;border-top:1px solid var(--finance-line);border-bottom:1px solid var(--finance-line)}
+.expense-details summary {padding:12px 2px;color:var(--finance-accent);font-size:9px;font-weight:800;cursor:pointer}
+.expense-table-wrap {max-width:100%;overflow-x:auto}
+.expense-table {width:100%;min-width:520px}
+.expense-payment-list {display:grid;gap:0;margin:0;padding:0;list-style:none}
+.expense-payment-list li {display:flex;justify-content:space-between;gap:12px;padding:10px 2px;border-top:1px solid var(--finance-line);color:var(--finance-muted);font-size:9px}
+.expense-payment-list strong {color:var(--workspace-ink);font-size:10px;font-variant-numeric:tabular-nums}
+.expense-muted,.expense-footnote {color:var(--finance-muted);font-size:9px;line-height:1.7}
+.expense-open-detail {display:inline-flex;margin-top:12px;color:var(--finance-accent);font-size:9px;font-weight:850;text-decoration:none}
+.expense-back-link {margin-top:18px}
+.expense-back-link a {color:var(--finance-accent);font-size:10px;font-weight:800;text-decoration:none}
+
+/* Cash entry forms stay opaque: financial figures and source/destination fields need contrast. */
+.workspace-content.cash-page .workspace-create {padding:clamp(16px,2.4vw,24px);border:1px solid var(--workspace-line);border-radius:16px;background:var(--workspace-panel);box-shadow:0 12px 32px rgba(35,29,67,.045)}
+.cash-form {display:grid;gap:14px}
+.cash-form-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.cash-form-note {padding:11px 13px;border-left:3px solid var(--workspace-accent);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--workspace-panel) 90%,var(--workspace-accent) 10%);color:var(--workspace-muted);font-size:9px;line-height:1.65}
+.cash-form .cash-submit {justify-self:start}
+.cash-archive-form {margin-top:12px}
+.cash-reconcile-form {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:12px;border:1px solid var(--workspace-line);border-radius:10px;background:var(--workspace-panel)}
+.cash-reconcile-form .quiet-button {min-height:38px;padding:0 12px;border:1px solid var(--workspace-line);border-radius:9px;background:var(--workspace-panel);color:var(--workspace-ink);font-size:9px;font-weight:800}
+.workspace-content.cash-page .cash-account-card {overflow:hidden}
+.workspace-content.cash-page .cash-account-card .cash-account-balance {display:block;max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.workspace-content.cash-page .cash-unattributed-row .cash-reconcile-form {min-width:0}
+html[data-theme="dark"] .expense-currency-summary,html[data-theme="dark"] .expense-card,
+html[data-theme="dark"] .expense-page .workspace-create,html[data-theme="dark"] .workspace-content.cash-page .workspace-create,
+html[data-theme="dark"] .expense-payment-form {background:#211f30;border-color:#3b354e}
+html[data-theme="dark"] .expense-line,html[data-theme="dark"] .expense-amounts,html[data-theme="dark"] .cash-form-note,
+html[data-theme="dark"] .cash-reconcile-form {background:#29253a;border-color:#403953}
+html[data-theme="dark"] .expense-status-approved,html[data-theme="dark"] .expense-status-paid {background:#20362b;color:#b8e2c5;border-color:#355a42}
+html[data-theme="dark"] .expense-status-partially_paid {background:#393222;color:#e8d59d;border-color:#5c4d2d}
+html[data-theme="dark"] .expense-status-void {background:#3b292f;color:#e6b4ba;border-color:#62414b}
+@media(max-width:900px) {
+ .expense-currency-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .expense-form-grid,.cash-form-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .expense-line {grid-template-columns:minmax(0,1fr) minmax(90px,.55fr) minmax(110px,.8fr) 34px}
+ .expense-line label:nth-child(4) {grid-column:2/4}
+ .expense-line .expense-remove {grid-column:4;grid-row:1}
+ .expense-payment-form {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px) {
+ .expense-page>.workspace-intro:after {right:12px;width:48px;height:48px;border-radius:15px;opacity:.65}
+ .expense-page>.workspace-intro h1 {max-width:calc(100% - 38px);font-size:28px}
+ .expense-currency-summary,.expense-form-grid,.cash-form-grid,.expense-payment-form {grid-template-columns:1fr}
+ .expense-currency-summary {gap:13px}
+ .expense-currency-summary>div:not(:first-child) {padding-top:11px;border-top:1px solid var(--finance-line)}
+ .expense-lines-heading {align-items:flex-start;flex-direction:column}
+ .expense-lines-heading .quiet-button {width:100%}
+ .expense-line {grid-template-columns:1fr 1fr;padding:10px}
+ .expense-line label:first-child {grid-column:1/-1}
+ .expense-line label:nth-child(4) {grid-column:auto}
+ .expense-line .expense-remove {grid-column:2;grid-row:auto;justify-self:end}
+ .expense-card-head {flex-direction:column}
+ .expense-amounts {grid-template-columns:1fr;gap:10px}
+ .expense-amounts>div+div {padding-top:9px;border-top:1px solid var(--finance-line)}
+ .expense-payment-form .expense-notes,.expense-payment-form .expense-submit {grid-column:auto}
+ .expense-payment-form .expense-submit,.expense-submit,.cash-submit {width:100%}
+ .cash-reconcile-form {grid-template-columns:1fr}
+ .cash-reconcile-form .quiet-button {width:100%}
+ .cash-transfer-row {align-items:flex-start!important;flex-direction:column}
+ .cash-transfer-row>b {align-self:flex-end}
+}
+@media(prefers-reduced-motion:reduce) {
+ .expense-submit,.cash-submit,.expense-card,.expense-details summary {transition:none}
+ .expense-submit:hover,.cash-submit:hover {transform:none}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+ .expense-page>.workspace-intro:after {display:none}
+ .expense-currency-summary,.expense-card,.expense-page .workspace-create,.workspace-content.cash-page .workspace-create {backdrop-filter:none}
+}
+@media(forced-colors:active) {
+ .expense-currency-summary,.expense-card,.expense-page .workspace-create,.expense-line,.expense-amounts,
+ .workspace-content.cash-page .workspace-create,.cash-reconcile-form {border:1px solid CanvasText}
+ .expense-submit,.cash-submit,.expense-lines-heading .quiet-button,.expense-remove {border:1px solid ButtonText}
+}
