@@ -2618,7 +2618,7 @@ select public.execute_automation_actions(25);
 
 -- Run cross-domain assertions as the database owner. The service role is
 -- intentionally not granted direct read access to organization_tasks.
-reset role;
+set role postgres;
 select 1 / case when count(*) = 1 and min(state) = 'succeeded' then 1 else 0 end
 from public.automation_executions e
 join public.automation_rule_versions v on v.id = e.rule_version_id
