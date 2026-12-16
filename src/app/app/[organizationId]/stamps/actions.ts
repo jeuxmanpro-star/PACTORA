@@ -70,6 +70,40 @@ export async function archiveStampAssetAction(formData: FormData): Promise<Stamp
 }
 
 
+export async function createPdfPreviewUrlAction(
+  organizationId: string,
+  documentId: string,
+  versionId: string,
+): Promise<{ url?: string; error?: string }> {
+  if (!/^[0-9a-f-]{36}$/i.test(organizationId)
+    || !/^[0-9a-f-]{36}$/i.test(documentId)
+    || !/^[0-9a-f-]{36}$/i.test(versionId)) {
+    return { error: "Référence de document invalide." };
+  }
+  const access = await authorize(organizationId);
+  if ("error" in access) return { error: access.error };
+  const [{ data: document }, { data: version }] = await Promise.all([
+    access.supabase.from("documents").select("id,status,archived_at")
+      .eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
+    access.supabase.from("document_versions")
+      .select("id,storage_path,mime_type,byte_size,checksum_sha256")
+      .eq("id", versionId).eq("document_id", documentId)
+      .eq("organization_id", organizationId).maybeSingle(),
+  ]);
+  if (!document || document.status !== "active" || document.archived_at) {
+    return { error: "Ce document n’est plus disponible." };
+  }
+  if (!version || version.mime_type !== "application/pdf"
+    || !version.checksum_sha256 || !/^[a-f0-9]{64}$/.test(version.checksum_sha256)
+    || version.byte_size > 50 * 1024 * 1024) {
+    return { error: "Cette version PDF ne peut pas être prévisualisée." };
+  }
+  const { data, error } = await access.supabase.storage
+    .from("pactora-private-documents").createSignedUrl(version.storage_path, 60);
+  if (error || !data?.signedUrl) return { error: "Impossible de préparer l’aperçu privé du PDF." };
+  return { url: data.signedUrl };
+}
+
 export interface ApplyStampToPdfState {
   error?: string;
   success?: string;
