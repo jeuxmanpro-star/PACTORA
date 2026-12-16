@@ -78,7 +78,7 @@ export function ChartRenderer({
       angle = next;
       return <path key={item.label} d={path} fill={item.color} stroke="var(--chart-surface)" strokeWidth="3"/>;
     })}{kind === "donut" ? <><text x="380" y="145" textAnchor="middle" className={styles.centerTotal}>{number(sum, locale, currency)}</text><text x="380" y="168" textAnchor="middle" className={styles.centerLabel}>TOTAL</text></> : null}</>)}
-      <div className={styles.pieLegend}>{data.map((item) => <div key={item.label}><i style={{ background: item.color }}/><span>{item.label}</span><strong>{number(item.value, locale, currency)}</strong><small>{((item.value / sum) * 100).toFixed(1)} %</small></div>)}</div>
+      {showLegend ? <div className={styles.pieLegend}>{data.map((item) => <div key={item.label}><i style={{ background: item.color }}/><span>{item.label}</span><strong>{number(item.value, locale, currency)}</strong><small>{((item.value / sum) * 100).toFixed(1)} %</small></div>)}</div> : null}
     </div>;
   }
 
