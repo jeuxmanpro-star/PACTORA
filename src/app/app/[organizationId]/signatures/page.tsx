@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSignatureRequestForm } from "./create-request-form";
+import { SignaturePad } from "@/components/signatures/signature-pad";
+import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
 
 export default async function SignatureWorkspacePage({
   params,
@@ -61,6 +63,15 @@ export default async function SignatureWorkspacePage({
         ) : (
           <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d&apos;en créer.</p></section>
         )}
+
+        <section className="workspace-section">
+          <div className="workspace-section-heading"><div><p className="eyebrow">SIGNATURE GRAPHIQUE</p><h2>Créer une signature réutilisable</h2></div></div>
+          <SignaturePad />
+        </section>
+
+        <section className="workspace-section">
+          <SignatureImageStudio />
+        </section>
 
         <section className="workspace-section">
           <div className="workspace-section-heading"><div><p className="eyebrow">SUIVI ET TRAÇABILITÉ</p><h2>Demandes récentes</h2></div><span>{requests?.length ?? 0}</span></div>
