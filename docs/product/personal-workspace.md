@@ -79,3 +79,7 @@ La suppression définitive n'est possible qu'après l'expiration des 30 jours. L
 ### Purge automatique après échéance
 
 Un cron quotidien sécurisé traite au maximum 10 documents expirés par exécution. Il utilise le secret CRON_SECRET, sélectionne uniquement les dossiers en corbeille dont l'échéance est passée, réutilise les RPC de préparation et de finalisation, supprime les objets privés par lots de 100 et conserve les dossiers en attente si un lot Storage échoue. Les exécutions sont relançables ; les traitements manuels et automatiques partagent les mêmes contrôles SQL. Les erreurs partielles sont remontées avec un statut HTTP 207 pour permettre la surveillance et une nouvelle tentative le lendemain.
+
+## Recherche et organisation du coffre
+
+La liste des documents actifs et celle des archives proposent une recherche locale par titre ou catégorie, un filtre par catégorie et un tri par date de mise à jour ou par nom. La liste active ajoute des filtres d'échéance : tous les documents, échéance dans les 30 jours, documents expirés ou sans date renseignée. Les filtres sont combinables, le nombre de résultats est annoncé et une action permet de réinitialiser la recherche. Ces contrôles ne modifient aucune donnée et n'élargissent jamais le périmètre RLS : les listes sont chargées côté serveur pour le seul propriétaire authentifié.
