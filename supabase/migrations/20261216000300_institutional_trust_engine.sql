@@ -29,7 +29,7 @@ create or replace function public.assess_organization_trust(target_organization_
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
 declare
  actor_id uuid:=auth.uid(); p public.organization_verification_profiles%rowtype; has_profile boolean:=false;
- total_fields integer:=8; completed_fields integer:=0; total_docs integer:=0; accepted_docs integer:=0; blocked_docs integer:=0;
+ total_fields integer:=8; completed_fields integer:=0; total_docs integer:=0; accepted_docs integer:=0; blocked_docs integer:=0; expired_docs integer:=0;
  latest_provider public.organization_verification_provider_events%rowtype; has_provider boolean:=false;
  computed_status text; previous_status text; blockers jsonb:='[]'::jsonb; payload jsonb; digest_value text; new_id uuid;
 begin
@@ -46,8 +46,9 @@ begin
   if completed_fields<total_fields then blockers:=blockers||jsonb_build_array(jsonb_build_object('code','profile_incomplete','message','Le profil déclaré comporte des champs manquants ou incomplets.')); end if;
  else blockers:=blockers||jsonb_build_array(jsonb_build_object('code','profile_missing','message','Le profil institutionnel n’a pas encore été créé.')); end if;
  select count(*),count(*) filter(where d.status='accepted' and d.latest_version_id is not null and (d.expires_at is null or d.expires_at>=current_date)),
-  count(*) filter(where d.status in('rejected','replacement_requested','expired') or (d.expires_at is not null and d.expires_at<current_date))
- into total_docs,accepted_docs,blocked_docs from public.organization_verification_documents d where d.organization_id=target_organization_id;
+  count(*) filter(where d.status in('rejected','replacement_requested','expired') or (d.expires_at is not null and d.expires_at<current_date)),
+  count(*) filter(where d.status='expired' or (d.expires_at is not null and d.expires_at<current_date))
+ into total_docs,accepted_docs,blocked_docs,expired_docs from public.organization_verification_documents d where d.organization_id=target_organization_id;
  if total_docs=0 then blockers:=blockers||jsonb_build_array(jsonb_build_object('code','evidence_missing','message','Aucune pièce institutionnelle n’a été déposée.')); end if;
  if blocked_docs>0 then blockers:=blockers||jsonb_build_array(jsonb_build_object('code','evidence_blocked','message','Certaines pièces sont refusées, à remplacer ou expirées.','count',blocked_docs)); end if;
  if total_docs>accepted_docs then blockers:=blockers||jsonb_build_array(jsonb_build_object('code','evidence_pending','message','Toutes les pièces déposées ne disposent pas d’une décision d’acceptation valide.','accepted',accepted_docs,'total',total_docs)); end if;
@@ -57,12 +58,12 @@ begin
  if not has_profile then computed_status:='draft';
  elsif p.verification_status='rejected' then computed_status:='rejected';
  elsif p.verification_status='needs_information' then computed_status:='needs_information';
+ elsif total_docs>0 and expired_docs=total_docs then computed_status:='expired';
  elsif p.verification_status='submitted' and total_docs>0 and accepted_docs=total_docs and blocked_docs=0 then computed_status:='provider_pending';
  elsif p.verification_status='submitted' then computed_status:='in_review';
  elsif completed_fields<total_fields then computed_status:='incomplete';
  elsif total_docs>0 and accepted_docs=total_docs and blocked_docs=0 and has_provider and latest_provider.decision='verified' and p.verification_status='verified' then computed_status:='verified';
  elsif total_docs>0 and accepted_docs=total_docs and blocked_docs=0 then computed_status:='evidence_accepted';
- elsif total_docs>0 and blocked_docs=total_docs then computed_status:='expired';
  else computed_status:='incomplete'; end if;
  payload:=jsonb_build_object('organization_id',target_organization_id,'status',computed_status,
   'profile',jsonb_build_object('exists',has_profile,'status',case when has_profile then p.verification_status else 'missing' end,'completed_fields',completed_fields,'required_fields',total_fields),
