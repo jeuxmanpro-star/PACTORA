@@ -3066,9 +3066,18 @@ set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select 1 / case when public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_one') is null
 then 1 else 0 end;
-select 1 / case when public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_two')->>'already_responded'='false'
-  and not (public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_two') ? 'resolution_note')
-then 1 else 0 end;
+do $test$
+declare portal_payload jsonb;
+begin
+  portal_payload:=public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_two');
+  if portal_payload->>'already_responded'<>'false' then
+    raise exception 'Supplier claim portal unexpectedly shows an existing response';
+  end if;
+  if portal_payload ? 'resolution_note' then
+    raise exception 'Supplier claim portal exposed an internal note';
+  end if;
+end;
+$test$;
 select public.respond_to_purchase_order_supplier_claim(
   :'claim_hash_two','propose_resolution','supplier_credit_note',4500,
   'We acknowledge the packaging issue and propose a supplier credit.'
