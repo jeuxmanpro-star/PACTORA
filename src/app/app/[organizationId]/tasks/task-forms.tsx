@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { getTaskStatusChoices } from "@/lib/organization-task";
+import styles from "./tasks.module.css";
 import {
   addOrganizationTaskCommentAction,
   createOrganizationTaskAction,
@@ -82,7 +83,7 @@ export function TaskCommentForm({ organizationId, taskId }: {
   organizationId: string; taskId: string;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(addOrganizationTaskCommentAction, initialState);
-  return <form action={action} className="task-comment-form">
+  return <form action={action} className={styles.commentForm}>
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="taskId" value={taskId}/>
     <label className="sr-only" htmlFor={"task-comment-"+taskId}>Ajouter un commentaire</label>
