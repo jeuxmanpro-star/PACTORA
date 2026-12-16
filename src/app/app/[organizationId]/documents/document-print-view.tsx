@@ -56,7 +56,7 @@ export function DocumentPrintView({
   const showPrices = document.document_type !== "delivery_note" && document.document_type !== "goods_receipt";
 
   return <div className={styles.printRoot}>
-    <article className={`${styles.paper} ${template.page.size === "A5" ? styles.a5 : ""} ${template.page.size === "A3" ? styles.a3 : ""} ${template.page.orientation === "landscape" ? styles.landscape : ""} ${isReceipt ? styles.receipt : ""}`} data-header={template.layout.headerStyle} data-density={template.layout.density} data-table={template.layout.tableStyle} data-totals={template.layout.totalsAlignment} data-stamp={template.layout.stampPosition} data-signature={template.layout.signatureLayout} style={style}>
+    <article className={`${styles.paper} ${template.page.size === "A5" && template.page.orientation === "landscape" ? styles.a5Landscape : template.page.size === "A5" ? styles.a5 : ""} ${template.page.size === "A3" && template.page.orientation === "landscape" ? styles.a3Landscape : template.page.size === "A3" ? styles.a3 : ""} ${template.page.size === "A4" && template.page.orientation === "landscape" ? styles.landscape : ""} ${isReceipt ? styles.receipt : ""}`} data-header={template.layout.headerStyle} data-density={template.layout.density} data-table={template.layout.tableStyle} data-totals={template.layout.totalsAlignment} data-stamp={template.layout.stampPosition} data-signature={template.layout.signatureLayout} style={style}>
       <header className={styles.header}>
         <div className={styles.issuer}>
           {template.visibility.logo ? <span className={styles.mark}>P</span> : null}
