@@ -42,7 +42,9 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
   }));
 
   const tree = version.condition_tree as JsonObject;
-  const children = Array.isArray(tree.children) ? tree.children as JsonObject[] : [];
+  const conditionNegate = tree.op === "not";
+  const innerTree = conditionNegate && Array.isArray(tree.children) ? tree.children[0] as JsonObject : tree;
+  const children = Array.isArray(innerTree?.children) ? innerTree.children as JsonObject[] : [];
   const conditions = children.filter((item) => typeof item.field === "string" && typeof item.operator === "string")
     .map((item) => ({ field: String(item.field), operator: String(item.operator), value: item.value === undefined ? "" : typeof item.value === "string" ? item.value : JSON.stringify(item.value) }));
   const rawActions = Array.isArray(version.actions) ? version.actions as JsonObject[] : [];
@@ -66,7 +68,7 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
         </section>
         <AutomationRuleEditor organizationId={organizationId} members={members} initial={{
           id: rule.id, name: rule.name, description: rule.description ?? "", enabled: rule.enabled,
-          eventType: String(trigger.event_type ?? "invoice.issued"), conditionJoin: tree.op === "or" ? "or" : "and", conditions, actions,
+          eventType: String(trigger.event_type ?? "invoice.issued"), conditionJoin: innerTree?.op === "or" ? "or" : "and", conditionNegate, conditions, actions,
         }} />
       </main>
     </WorkspaceShell>
