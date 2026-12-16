@@ -16,7 +16,7 @@ type PrintDocument = {
 };
 type PrintLine = { id: string; description: string; quantity: number | string; unit_price_minor: number | string; tax_rate: number | string; line_total_minor: number | string };
 type PrintPayment = { id: string; amount_minor: number | string; currency: string; payment_date: string; method: string; reference: string | null };
-type ReceiptPayment = PrintPayment & { balance_minor: string; invoice_number: string };
+type ReceiptPayment = PrintPayment & { balance_minor?: string; invoice_number: string };
 
 export function DocumentPrintView({
   organization, contact, document, lines, template, sourceDocument, payments = [], receiptPayment, remainingBalanceMinor,
@@ -73,7 +73,7 @@ export function DocumentPrintView({
           <p><span>Référence</span><strong>{receiptPayment.reference || "—"}</strong></p>
         </div>
         <div className={styles.receiptAmount}><small>MONTANT REÇU</small><strong>{formatMinorAmount(BigInt(String(receiptPayment.amount_minor)), receiptPayment.currency)}</strong></div>
-        <p className={styles.receiptBalance}><span>Solde restant sur la facture</span><strong>{formatMinorAmount(BigInt(receiptPayment.balance_minor), receiptPayment.currency)}</strong></p>
+        {receiptPayment.balance_minor !== undefined ? <p className={styles.receiptBalance}><span>Solde restant sur la facture</span><strong>{formatMinorAmount(BigInt(receiptPayment.balance_minor), receiptPayment.currency)}</strong></p> : null}
         <p className={styles.receiptThanks}>Merci pour votre confiance.</p>
       </section> : <>
         <section className={styles.parties}>
