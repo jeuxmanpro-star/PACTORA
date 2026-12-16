@@ -292,7 +292,7 @@ if (!automationRunnerMigration) {
     ["grant execute on function public.execute_automation_actions(integer) to service_role", "service-role-only action execution"],
     ["'automation_notice'", "private automation notification type"],
     ["'automation',execution_row.event_id", "task provenance and source event attribution"],
-    ["unique (user_id,dedupe_key)", "notification idempotency"],
+    ["on conflict(user_id,dedupe_key) do nothing", "notification idempotency"],
     ["state = 'awaiting_approval'", "approval action pause state"],
     ["'automation_action_failed'", "sanitized action failure recording"],
   ]) {
