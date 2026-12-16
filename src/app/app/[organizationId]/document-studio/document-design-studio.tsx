@@ -28,7 +28,7 @@ function cssPalette(template: DocumentTemplate): CSSProperties {
 }
 function safeBlockId() { return `custom-${crypto.randomUUID()}`; }
 function parseTableBlock(content: string) {
-  return content.split("\\n").filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
+  return content.split(/\r?\n/).filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
 }
 
 export function DocumentDesignStudio({ organizationId, templates: initialTemplates, canManage }: { organizationId: string; templates: DocumentTemplate[]; canManage: boolean }) {
@@ -57,7 +57,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
     const order = template.blocks.length;
     const block: DocumentDesignBlock = {
       id: safeBlockId(), kind, title: kind === "heading" ? "Nouvelle section" : "Bloc personnalisé",
-      content: kind === "signature" ? "Nom et qualité du signataire" : kind === "table" ? "Colonne 1 | Colonne 2\\nValeur 1 | Valeur 2" : "",
+      content: kind === "signature" ? "Nom et qualité du signataire" : kind === "table" ? "Colonne 1 | Colonne 2\nValeur 1 | Valeur 2" : "",
       enabled: true, order,
     };
     update("blocks", [...template.blocks, block]);
