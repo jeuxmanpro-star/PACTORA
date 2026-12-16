@@ -573,6 +573,54 @@ for (const [contract, label] of [
   }
 }
 
+
+const institutionalExpiryMigration = files.find((file) => file.startsWith("20261216000500_institutional_evidence_expiry_processor"));
+if (!institutionalExpiryMigration) {
+  errors.push("Missing institutional evidence expiry processor migration.");
+} else {
+  const source = readFileSync(join(directory, institutionalExpiryMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.process_institutional_evidence_expirations", "bounded institutional expiry processor"],
+    ["actor_role<>'service_role'", "service-role-only processor authorization"],
+    ["for update skip locked", "concurrent batch safety"],
+    ["target_batch_size>500", "maximum batch size guard"],
+    ["organization.verification.evidence_expired", "immutable audit event"],
+    ["grant execute on function public.process_institutional_evidence_expirations(date,integer) to service_role", "service-role-only execute grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(institutionalExpiryMigration + ": missing " + label + ".");
+  }
+}
+
+const institutionalExpiryRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "cron", "institutional-evidence-expiry", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "cron secret"],
+  ["timingSafeEqual", "constant-time cron authorization"],
+  ["process.env.SUPABASE_SERVICE_ROLE_KEY", "server-only service credential"],
+  ['rpc("process_institutional_evidence_expirations"', "database expiry processor invocation"],
+  ["batches < 5", "bounded retry batches"],
+]) {
+  if (!institutionalExpiryRoute.includes(contract)) errors.push("Institutional evidence expiry route: missing " + label + ".");
+}
+if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/institutional-evidence-expiry" && cron.schedule === "31 0 * * *")) {
+  errors.push("Institutional evidence expiry must be scheduled once daily.");
+}
+const institutionalExpiryTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["process_institutional_evidence_expirations(current_date,1)", "single-row bounded batch and retry assertions"],
+  ["organization.verification.evidence_expired", "expiry audit assertion"],
+  ["future date", "future-date rejection assertion"],
+  ["oversized batch", "batch-size rejection assertion"],
+  ["service-only expiry processor", "authenticated invocation rejection assertion"],
+]) {
+  if (!institutionalExpiryTests.includes(contract)) errors.push("Institutional evidence expiry integration suite: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
