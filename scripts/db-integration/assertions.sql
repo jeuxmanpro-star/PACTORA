@@ -2432,7 +2432,6 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
 select set_config('pactora.test.org_a', :'org_a', false);
-select set_config('pactora.test.task_a', :'task_a', false);
 select public.create_organization_task(
   :'org_a','Prepare quarterly review','Collect supporting documents',
   '20000000-0000-4000-8000-000000000002',
@@ -2493,7 +2492,6 @@ select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs where entity_id = :'task_a' and action = 'task.reassigned';
 
 -- Cancelled tasks cannot be reopened or reassigned; task records are not directly writable.
-select set_config('pactora.test.task_b', :'task_b', false);
 select public.create_organization_task(
   :'org_a','Archive obsolete request',null,
   '10000000-0000-4000-8000-000000000001',null,'Africa/Ouagadougou','low',null,null
