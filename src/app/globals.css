@@ -2378,21 +2378,6 @@ html[data-theme="dark"] .cash-page .cash-movement-description a { color: #b9b4ff
     overflow-wrap: anywhere;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .receipt-paper {
-    transition: none !important;
-  }
-  .receipt-machine.is-printing .receipt-paper {
-    transform: none;
-    opacity: 1;
-  }
-  .receipt-paper.is-torn {
-    animation: none !important;
-    transform: translateY(12px);
-    opacity: 0;
-    clip-path: none;
-  }
-}
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .receipt-printer-section {
     border-color: CanvasText;
