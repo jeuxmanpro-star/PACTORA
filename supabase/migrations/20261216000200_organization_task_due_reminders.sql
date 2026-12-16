@@ -117,3 +117,39 @@ revoke all on function public.process_organization_task_reminders(timestamptz,in
   from public,anon,authenticated;
 grant execute on function public.process_organization_task_reminders(timestamptz,integer)
   to service_role;
+
+-- Tasks created with a deadline inside the next 24 hours are notified immediately.
+-- This complements the daily scheduler on Vercel Hobby deployments.
+create or replace function public.notify_organization_task_due_soon()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+begin
+  if new.due_at is not null
+     and new.due_at > now()
+     and new.due_at <= now() + interval '24 hours'
+     and exists (
+       select 1 from public.organization_memberships m
+       where m.organization_id = new.organization_id
+         and m.user_id = new.assignee_id and m.status = 'active'
+     ) then
+    insert into public.user_notifications(
+      organization_id,user_id,notification_type,title,body,href,dedupe_key,metadata
+    ) values (
+      new.organization_id,new.assignee_id,'task_due_soon','Échéance de tâche proche',
+      'La tâche « ' || new.title || ' » arrive à échéance le '
+        || to_char(new.due_at at time zone new.timezone,'DD/MM/YYYY à HH24:MI') || '.',
+      '/app/' || new.organization_id::text || '/tasks',
+      'task-due-soon:' || new.id::text || ':' || extract(epoch from new.due_at)::bigint::text,
+      jsonb_build_object('task_id',new.id,'due_at',new.due_at,'reminder_kind','due_soon')
+    ) on conflict (user_id,dedupe_key) do nothing;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.notify_organization_task_due_soon() from public,anon,authenticated;
+create trigger organization_task_due_soon_notification
+after insert on public.organization_tasks
+for each row execute function public.notify_organization_task_due_soon();
