@@ -390,6 +390,18 @@ for (const contract of ["rejects path traversal", "accepts only the declared per
   if (!personalVaultTests.includes(contract)) errors.push("Personal vault unit tests: missing " + contract + ".");
 }
 
+const personalExportPrivilegeMigration = files.find((file) => file.startsWith("20261216000100_personal_vault_export_service_access"));
+if (!personalExportPrivilegeMigration) {
+  errors.push("Missing service-role read grants for the personal vault export endpoint.");
+} else {
+  const source = readFileSync(join(directory, personalExportPrivilegeMigration), "utf8").toLowerCase();
+  for (const table of ["personal_documents", "personal_document_versions", "personal_document_events", "personal_document_reminders"]) {
+    if (!source.includes(`grant select on public.${table} to service_role`)) {
+      errors.push(personalExportPrivilegeMigration + ": missing service-role SELECT grant for " + table + ".");
+    }
+  }
+}
+
 const personalExportRoute = readFileSync(
   join(process.cwd(), "src", "app", "api", "personal", "export", "route.ts"),
   "utf8",
