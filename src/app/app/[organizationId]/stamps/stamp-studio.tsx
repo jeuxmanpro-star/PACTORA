@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./stamp-studio.module.css";
+import { PdfStampPlacementEditor } from "./pdf-stamp-placement-editor";
 import { applyStampToPdfAction, archiveStampAssetAction, saveStampAssetAction, type ApplyStampToPdfState } from "./actions";
 
 type Shape = "circle" | "rectangle";
@@ -266,25 +267,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
         {pdfDocuments.length && savedStamps.length ? (
           <form action={applyAction} className={styles.applyForm}>
             <input type="hidden" name="organizationId" value={organizationId} />
-            <label className={styles.field}>Document PDF
-              <select name="documentVersion" required defaultValue="">
-                <option value="" disabled>Choisir un document PDF…</option>
-                {pdfDocuments.map((document) => <option key={document.id} value={document.id + ":" + document.versionId}>{document.title} · v{document.versionNumber} · {document.filename}</option>)}
-              </select>
-            </label>
-            <label className={styles.field}>Cachet de la bibliothèque
-              <select name="stampId" required defaultValue="">
-                <option value="" disabled>Choisir un cachet…</option>
-                {savedStamps.map((stamp) => <option key={stamp.id} value={stamp.id}>{stamp.name}</option>)}
-              </select>
-            </label>
-            <div className={styles.placementGrid}>
-              <label className={styles.field}>Page<input name="pageNumber" type="number" min="1" max="1000" step="1" defaultValue="1" required /></label>
-              <label className={styles.field}>Position X<input name="x" type="number" min="0" max="1" step="0.01" defaultValue="0.74" required /></label>
-              <label className={styles.field}>Position Y<input name="y" type="number" min="0" max="1" step="0.01" defaultValue="0.78" required /></label>
-              <label className={styles.field}>Largeur<input name="width" type="number" min="0.01" max="1" step="0.01" defaultValue="0.18" required /></label>
-              <label className={styles.field}>Hauteur<input name="height" type="number" min="0.01" max="1" step="0.01" defaultValue="0.14" required /></label>
-            </div>
+            <PdfStampPlacementEditor organizationId={organizationId} documents={pdfDocuments} stamps={savedStamps} />
             <p className={styles.disclaimer}>Les coordonnées et dimensions sont normalisées de 0 à 1, depuis le coin supérieur gauche de la page affichée. Le PDF source reste intact ; Pactora crée une nouvelle version avec empreinte SHA-256. Cette opération ajoute un cachet graphique, pas une signature électronique ni une certification.</p>
             {applyState.error ? <p className={styles.message} role="alert">{applyState.error}</p> : null}
             {applyState.success ? <p className={styles.message} role="status">{applyState.success}</p> : null}
