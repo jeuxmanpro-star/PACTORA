@@ -614,8 +614,8 @@ for (const contract of [
 ]) {
   if (!recycleCron.includes(contract)) errors.push("Personal recycle-bin cron: missing " + contract + ".");
 }
-const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
-if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/personal-document-purge" && cron.schedule === "43 3 * * *")) {
+const personalPurgeVercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+if (!personalPurgeVercelConfig.crons?.some((cron) => cron.path === "/api/cron/personal-document-purge" && cron.schedule === "43 3 * * *")) {
   errors.push("Vercel cron: missing daily personal document purge schedule.");
 }
 
