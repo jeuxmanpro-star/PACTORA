@@ -542,3 +542,122 @@ $$;
 
 revoke all on function public.save_organization_visualization_view(uuid, uuid, text, text, jsonb, boolean) from public, anon;
 grant execute on function public.save_organization_visualization_view(uuid, uuid, text, text, jsonb, boolean) to authenticated;
+
+
+-- Freeze the selected document design at issuance/payment time. Later template edits
+-- must never rewrite the appearance contract of an already-issued business record.
+alter table public.sales_documents
+  add column document_template_id uuid references public.organization_document_templates(id) on delete restrict,
+  add column document_template_revision integer,
+  add column document_template_snapshot jsonb,
+  add constraint sales_documents_template_revision_positive
+    check (document_template_revision is null or document_template_revision > 0),
+  add constraint sales_documents_template_snapshot_object
+    check (document_template_snapshot is null or jsonb_typeof(document_template_snapshot) = 'object');
+
+alter table public.sales_payments
+  add column receipt_template_id uuid references public.organization_document_templates(id) on delete restrict,
+  add column receipt_template_revision integer,
+  add column receipt_template_snapshot jsonb,
+  add constraint sales_payments_receipt_template_revision_positive
+    check (receipt_template_revision is null or receipt_template_revision > 0),
+  add constraint sales_payments_receipt_template_snapshot_object
+    check (receipt_template_snapshot is null or jsonb_typeof(receipt_template_snapshot) = 'object');
+
+create or replace function public.capture_sales_document_template()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  selected_template public.organization_document_templates%rowtype;
+begin
+  if old.document_template_snapshot is not null then
+    if new.document_template_id is distinct from old.document_template_id
+       or new.document_template_revision is distinct from old.document_template_revision
+       or new.document_template_snapshot is distinct from old.document_template_snapshot then
+      raise exception 'Issued document template snapshot is immutable' using errcode = '42501';
+    end if;
+    return new;
+  end if;
+
+  if new.document_template_id is distinct from old.document_template_id
+     or new.document_template_revision is distinct from old.document_template_revision
+     or new.document_template_snapshot is distinct from old.document_template_snapshot then
+    raise exception 'Document template snapshot is assigned by the issuance workflow' using errcode = '42501';
+  end if;
+
+  if old.status = 'draft' and new.status <> 'draft' then
+    select * into selected_template
+    from public.organization_document_templates
+    where organization_id = new.organization_id
+      and document_type = new.document_type
+      and is_default
+      and archived_at is null
+    for share;
+    if found then
+      new.document_template_id := selected_template.id;
+      new.document_template_revision := selected_template.revision;
+      new.document_template_snapshot := selected_template.config;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.capture_sales_document_template() from public;
+
+create trigger sales_documents_capture_template
+before update on public.sales_documents
+for each row execute function public.capture_sales_document_template();
+
+create or replace function public.capture_payment_receipt_template()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  selected_template public.organization_document_templates%rowtype;
+begin
+  select * into selected_template
+  from public.organization_document_templates
+  where organization_id = new.organization_id
+    and document_type = 'receipt'
+    and is_default
+    and archived_at is null
+  for share;
+  if found then
+    new.receipt_template_id := selected_template.id;
+    new.receipt_template_revision := selected_template.revision;
+    new.receipt_template_snapshot := selected_template.config;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.capture_payment_receipt_template() from public;
+
+create trigger sales_payments_capture_receipt_template
+before insert on public.sales_payments
+for each row execute function public.capture_payment_receipt_template();
+
+create or replace function public.guard_payment_receipt_template_snapshot()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $$
+begin
+  if new.receipt_template_id is distinct from old.receipt_template_id
+     or new.receipt_template_revision is distinct from old.receipt_template_revision
+     or new.receipt_template_snapshot is distinct from old.receipt_template_snapshot then
+    raise exception 'Payment receipt template snapshot is immutable' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.guard_payment_receipt_template_snapshot() from public;
+
+create trigger sales_payments_guard_receipt_template
+before update on public.sales_payments
+for each row execute function public.guard_payment_receipt_template_snapshot();
