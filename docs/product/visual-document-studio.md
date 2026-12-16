@@ -26,11 +26,12 @@ Le catalogue distingue les objectifs analytiques avant de proposer les formes :
 
 Le moteur SVG réutilisable prend en charge vingt familles : `line`, `area`, `stacked_area`, `column`, `stacked_column`, `bar`, `stacked_bar`, `pie`, `donut`, `scatter`, `bubble`, `radar`, `heatmap`, `funnel`, `waterfall`, `treemap`, `histogram`, `gauge`, `kpi` et `table`.
 
-Paramètres actuellement proposés : source, période (3, 6, 12 ou 24 mois), type, style (clair, éditorial, doux, contrasté, technique), palette (PACTORA, minérale, forêt, terre, monochrome, contraste), grille, légende, valeurs et objectif de jauge. Les suggestions de formes dépendent de l'objectif analytique et ne sont pas un simple choix décoratif.
+Paramètres actuellement proposés : source, période (3, 6, 12 ou 24 mois), comparaison avec la période précédente ou la même période l'année précédente (quand la fenêtre disponible le permet), export CSV protégé contre les formules de tableur, type, style (clair, éditorial, doux, contrasté, technique), palette (PACTORA, minérale, forêt, terre, monochrome, contraste), grille, légende, valeurs et objectif de jauge. Les suggestions de formes dépendent de l'objectif analytique et ne sont pas un simple choix décoratif.
 
 ### Sources de données actuellement raccordées
 
 - volume mensuel de documents, factures et devis ;
+- montants facturés par mois, dans la devise de base de l'organisation ;
 - paiements reçus par mois, dans la devise de base de l'organisation ;
 - répartition des documents par type ;
 - répartition des documents par statut.
