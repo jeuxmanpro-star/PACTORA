@@ -1,0 +1,31 @@
+# Documents module — authorization test matrix
+
+Run these checks against an isolated Supabase/PostgreSQL environment with the Storage schema and realistic authenticated JWT claims. Do not treat mocked unit tests as proof of RLS behavior.
+
+| Scenario | Expected result |
+| --- | --- |
+| Active member reads a document in own organization | Allow |
+| Active member reads a registered version in own organization | Allow |
+| User from another organization reads by known document UUID | Deny |
+| User from another organization reads by known storage object key | Deny |
+| Suspended member reads document or storage object | Deny |
+| Member uploads beneath an existing document in own organization | Allow |
+| Member uploads beneath a document in another organization | Deny |
+| Member uploads beneath a nonexistent document | Deny |
+| Version row references an object that does not exist | Deny at trusted upload orchestration boundary |
+| Version row points to a different tenant/document path | Deny |
+| Client updates or deletes a version row | Deny |
+| Client deletes or replaces a stored object | Deny |
+| Creator or manager archives a document | Allow |
+| Ordinary member archives another user's document | Deny |
+| Archived document object is downloaded | Deny |
+| Unregistered uploaded object is downloaded | Deny |
+| Anonymous user reads any private document object | Deny |
+
+## Required test setup
+
+- At least two organizations with users A and B and a third suspended membership.
+- Set JWT subject/role claims as Supabase does in production.
+- Exercise SQL table policies and Storage API policies separately.
+- Assert both positive and negative outcomes; a successful insert alone does not prove tenant isolation.
+- Record the database/storage version and migration revision used by the test run.
