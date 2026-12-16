@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type CSSProperties } from "react";
 import { ChartRenderer, type ChartSeries } from "@/components/visualization/chart-renderer";
 import { chartCatalog, chartPalettes, suggestChartKinds, type ChartGoal, type ChartKind, type ChartPaletteId, type VisualizationConfig, visualizationConfigSchema } from "@/lib/visualization";
 import { currencyFractionDigits } from "@/lib/money";
@@ -174,7 +174,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
       </div>
     </section>
 
-    <section className={styles.visualCard} data-style={config.style} style={{ "--chart-accent": palette[0], "--chart-grid": "var(--workspace-line, #e9ebed)", "--chart-muted": "var(--workspace-muted, #737982)", "--chart-text": "var(--workspace-ink, #24282d)", "--chart-surface": "var(--workspace-panel, #ffffff)" } as React.CSSProperties}>
+    <section className={styles.visualCard} data-style={config.style} style={{ "--chart-accent": palette[0], "--chart-grid": "var(--workspace-line, #e9ebed)", "--chart-muted": "var(--workspace-muted, #737982)", "--chart-text": "var(--workspace-ink, #24282d)", "--chart-surface": "var(--workspace-panel, #ffffff)" } as CSSProperties}>
       <div className={styles.visualHeader}>
         <div><p className={styles.eyebrow}>APERÇU EN DIRECT · {snapshot.currency}</p><h2>{config.title}</h2><p>{config.subtitle || currentDefinition?.description}</p></div>
         <span className={styles.total}><strong>{dataset.total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</strong><small>{source === "payments_monthly" ? snapshot.currency : "éléments observés"}</small></span>
