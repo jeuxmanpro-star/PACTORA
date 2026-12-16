@@ -2447,17 +2447,17 @@ select 1 / case when count(*) = 1
 from public.organization_tasks where id = :'task_a';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs where entity_id = :'task_a' and action = 'task.created';
-select 1 / case when count(*) = 1 then 1 else 0 end
-from public.user_notifications
-where user_id = '20000000-0000-4000-8000-000000000002'
-  and notification_type = 'task_assigned'
-  and metadata ->> 'task_id' = :'task_a';
 
 -- Assignee can read and update their task, but cannot create tasks or reopen completed work.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_assigned'
+  and metadata ->> 'task_id' = :'task_a';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.organization_tasks where id = :'task_a';
 select public.set_organization_task_status(:'task_a','in_progress');
