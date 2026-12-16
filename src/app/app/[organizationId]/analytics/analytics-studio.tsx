@@ -1,0 +1,202 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { ChartRenderer, type ChartSeries } from "@/components/visualization/chart-renderer";
+import { chartCatalog, chartPalettes, suggestChartKinds, type ChartGoal, type ChartKind, type ChartPaletteId, type VisualizationConfig, visualizationConfigSchema } from "@/lib/visualization";
+import { currencyFractionDigits } from "@/lib/money";
+import { archiveVisualizationViewAction, saveVisualizationViewAction } from "../studio-actions";
+import styles from "./analytics-studio.module.css";
+
+type Snapshot = {
+  currency: string;
+  monthly_documents: Array<{ period: string; documents: number; invoices: number; invoice_total_minor: number | string; quotes: number }>;
+  monthly_payments: Array<{ period: string; amount_minor: number | string; payments: number }>;
+  documents_by_type: Array<{ type: string; count: number }>;
+  documents_by_status: Array<{ status: string; count: number }>;
+};
+type DataSource = "documents_monthly" | "payments_monthly" | "documents_by_type" | "documents_by_status";
+type SavedView = { id: string; name: string; data_source: DataSource; config: unknown; revision: number };
+
+const sourceLabels: Record<DataSource, string> = {
+  documents_monthly: "Documents créés par mois",
+  payments_monthly: "Encaissements par mois",
+  documents_by_type: "Répartition par type",
+  documents_by_status: "Répartition par statut",
+};
+const typeLabels: Record<string, string> = {
+  invoice: "Factures", quote: "Devis", proforma: "Pro forma", credit_note: "Avoirs",
+  purchase_order: "Bons de commande", delivery_note: "Bons de livraison",
+};
+const statusLabels: Record<string, string> = {
+  draft: "Brouillons", sent: "Émis", accepted: "Acceptés", rejected: "Refusés",
+  partially_paid: "Partiellement payés", paid: "Payés", overdue: "En retard", void: "Annulés",
+};
+const defaultConfig: VisualizationConfig = {
+  title: "Activité commerciale", subtitle: "Évolution des documents de l’organisation",
+  kind: "line", goal: "trend", palette: "pactora", style: "clean",
+  showLegend: true, showGrid: true, showLabels: true, showValues: true,
+  showTrend: false, animate: false, period: "12m", comparison: "none",
+};
+
+function minorToMajor(value: number | string, currency: string) {
+  return Number(value) / (10 ** currencyFractionDigits(currency));
+}
+function parseConfig(value: unknown): VisualizationConfig | null {
+  const result = visualizationConfigSchema.safeParse(value);
+  return result.success ? result.data : null;
+}
+
+export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManage }: { organizationId: string; snapshot: Snapshot; savedViews: SavedView[]; canManage: boolean }) {
+  const [source, setSource] = useState<DataSource>("documents_monthly");
+  const [config, setConfig] = useState<VisualizationConfig>(defaultConfig);
+  const [selectedViewId, setSelectedViewId] = useState("");
+  const [viewName, setViewName] = useState("Ma vue analytique");
+  const [message, setMessage] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const dataset = useMemo(() => {
+    const periodCount = config.period === "3m" ? 3 : config.period === "6m" ? 6 : config.period === "24m" ? 24 : 12;
+    if (source === "documents_monthly") {
+      const rows = snapshot.monthly_documents.slice(-periodCount);
+      return {
+        labels: rows.map((row) => row.period),
+        series: [
+          { name: "Tous les documents", values: rows.map((row) => row.documents) },
+          { name: "Factures", values: rows.map((row) => row.invoices) },
+          { name: "Devis", values: rows.map((row) => row.quotes) },
+        ] as ChartSeries[],
+        total: rows.reduce((sum, row) => sum + row.documents, 0),
+      };
+    }
+    if (source === "payments_monthly") {
+      const rows = snapshot.monthly_payments.slice(-periodCount);
+      return {
+        labels: rows.map((row) => row.period),
+        series: [{ name: `Encaissements · ${snapshot.currency}`, values: rows.map((row) => minorToMajor(row.amount_minor, snapshot.currency)) }],
+        total: rows.reduce((sum, row) => sum + minorToMajor(row.amount_minor, snapshot.currency), 0),
+      };
+    }
+    if (source === "documents_by_type") {
+      const rows = snapshot.documents_by_type;
+      return { labels: rows.map((row) => typeLabels[row.type] ?? row.type), series: [{ name: "Documents", values: rows.map((row) => row.count) }], total: rows.reduce((sum, row) => sum + row.count, 0) };
+    }
+    const rows = snapshot.documents_by_status;
+    return { labels: rows.map((row) => statusLabels[row.status] ?? row.status), series: [{ name: "Documents", values: rows.map((row) => row.count) }], total: rows.reduce((sum, row) => sum + row.count, 0) };
+  }, [config.period, snapshot, source]);
+
+  function updateConfig<K extends keyof VisualizationConfig>(key: K, value: VisualizationConfig[K]) {
+    setConfig((current) => ({ ...current, [key]: value }));
+  }
+  function changeSource(value: DataSource) {
+    setSource(value);
+    setSelectedViewId("");
+    setViewName(sourceLabels[value]);
+    const kind: ChartKind = value === "documents_monthly" ? "line" : value === "payments_monthly" ? "area" : "donut";
+    const goal: ChartGoal = value === "documents_monthly" || value === "payments_monthly" ? "trend" : "composition";
+    setConfig((current) => ({ ...current, title: sourceLabels[value], kind, goal }));
+  }
+  function loadView(id: string) {
+    const view = savedViews.find((item) => item.id === id);
+    if (!view) { setSelectedViewId(""); return; }
+    const parsed = parseConfig(view.config);
+    if (!parsed) { setMessage("Cette vue contient une configuration ancienne ou invalide."); return; }
+    setSource(view.data_source);
+    setConfig(parsed);
+    setSelectedViewId(view.id);
+    setViewName(view.name);
+    setMessage("");
+  }
+  function saveView() {
+    const form = new FormData();
+    form.set("organizationId", organizationId);
+    if (selectedViewId) form.set("viewId", selectedViewId);
+    form.set("name", viewName);
+    form.set("dataSource", source);
+    form.set("config", JSON.stringify(config));
+    startTransition(async () => {
+      const result = await saveVisualizationViewAction(form);
+      setMessage(result.success ?? result.error ?? "Enregistrement terminé.");
+      if (result.id) setSelectedViewId(result.id);
+    });
+  }
+  function archiveView() {
+    if (!selectedViewId) return;
+    const form = new FormData();
+    form.set("organizationId", organizationId);
+    form.set("viewId", selectedViewId);
+    startTransition(async () => {
+      const result = await archiveVisualizationViewAction(form);
+      setMessage(result.success ?? result.error ?? "Archivage terminé.");
+      if (result.success) { setSelectedViewId(""); setViewName("Ma vue analytique"); }
+    });
+  }
+
+  const suggestions = suggestChartKinds(config.goal);
+  const currentDefinition = chartCatalog.find((item) => item.kind === config.kind);
+  const palette = chartPalettes[config.palette as ChartPaletteId];
+
+  return <div className={styles.studio}>
+    <section className={styles.toolbar}>
+      <div className={styles.toolbarTop}>
+        <label>Je veux analyser
+          <select value={source} onChange={(event) => changeSource(event.target.value as DataSource)}>
+            {Object.entries(sourceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label>Période
+          <select value={config.period} onChange={(event) => updateConfig("period", event.target.value as VisualizationConfig["period"])}>
+            <option value="3m">3 derniers mois</option><option value="6m">6 derniers mois</option><option value="12m">12 derniers mois</option><option value="24m">24 derniers mois</option>
+          </select>
+        </label>
+        <label>Type de graphique
+          <select value={config.kind} onChange={(event) => updateConfig("kind", event.target.value as ChartKind)}>
+            {chartCatalog.map((item) => <option key={item.kind} value={item.kind}>{item.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className={styles.toolbarBottom}>
+        <label>Style
+          <select value={config.style} onChange={(event) => updateConfig("style", event.target.value as VisualizationConfig["style"])}>
+            <option value="clean">Clair</option><option value="editorial">Éditorial</option><option value="soft">Doux</option><option value="bold">Contrasté</option><option value="technical">Technique</option>
+          </select>
+        </label>
+        <label>Palette
+          <select value={config.palette} onChange={(event) => updateConfig("palette", event.target.value as ChartPaletteId)}>
+            <option value="pactora">PACTORA</option><option value="mineral">Minérale</option><option value="forest">Forêt</option><option value="earth">Terre</option><option value="monochrome">Monochrome</option><option value="contrast">Contraste</option>
+          </select>
+        </label>
+        <label className={styles.check}><input type="checkbox" checked={config.showGrid} onChange={(event) => updateConfig("showGrid", event.target.checked)}/> Grille</label>
+        <label className={styles.check}><input type="checkbox" checked={config.showLegend} onChange={(event) => updateConfig("showLegend", event.target.checked)}/> Légende</label>
+        <label className={styles.check}><input type="checkbox" checked={config.showValues} onChange={(event) => updateConfig("showValues", event.target.checked)}/> Valeurs</label>
+      </div>
+    </section>
+
+    <section className={styles.visualCard} data-style={config.style} style={{ "--chart-accent": palette[0], "--chart-grid": config.style === "bold" ? "#d6d9dc" : "#e9ebed", "--chart-muted": "#737982", "--chart-text": "#24282d", "--chart-surface": "#ffffff" } as React.CSSProperties}>
+      <div className={styles.visualHeader}>
+        <div><p className={styles.eyebrow}>APERÇU EN DIRECT · {snapshot.currency}</p><h2>{config.title}</h2><p>{config.subtitle || currentDefinition?.description}</p></div>
+        <span className={styles.total}><strong>{dataset.total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</strong><small>{source === "payments_monthly" ? snapshot.currency : "éléments observés"}</small></span>
+      </div>
+      {currentDefinition ? <div className={styles.chartHint}><strong>{currentDefinition.label}</strong><span>{currentDefinition.bestFor}</span>{currentDefinition.caution ? <em>{currentDefinition.caution}</em> : null}</div> : null}
+      <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} currency={source === "payments_monthly" ? snapshot.currency : undefined}/>
+      <div className={styles.visualFoot}><span>Source : données réelles de l’organisation</span><span>{dataset.labels.length} période(s) / catégorie(s)</span></div>
+    </section>
+
+    <section className={styles.savePanel}>
+      <div><p className={styles.eyebrow}>VOS VUES ENREGISTRÉES</p><h3>Conserver cette configuration</h3><p>Enregistrez vos choix de mesure, type, palette et période pour les retrouver.</p></div>
+      <div className={styles.saveControls}>
+        <select value={selectedViewId} onChange={(event) => loadView(event.target.value)} aria-label="Charger une vue enregistrée">
+          <option value="">Nouvelle vue</option>{savedViews.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
+        </select>
+        <input value={viewName} onChange={(event) => setViewName(event.target.value)} maxLength={80} aria-label="Nom de la vue"/>
+        <button type="button" onClick={saveView} disabled={!canManage || pending}>{pending ? "Enregistrement…" : "Enregistrer la vue"}</button>
+        {selectedViewId && canManage ? <button type="button" className={styles.archive} onClick={archiveView} disabled={pending}>Archiver</button> : null}
+      </div>
+      {message ? <p className={styles.message} role="status">{message}</p> : null}
+      {!canManage ? <p className={styles.readOnly}>Votre rôle permet de consulter et de modifier l’aperçu, mais seuls les responsables peuvent enregistrer des vues partagées.</p> : null}
+    </section>
+    <section className={styles.suggestions}>
+      <p className={styles.eyebrow}>SUGGESTIONS ADAPTÉES À L’ANALYSE</p>
+      <div>{suggestions.map((kind) => { const item = chartCatalog.find((chart) => chart.kind === kind); return item ? <button key={kind} type="button" className={config.kind === kind ? styles.suggestedActive : ""} onClick={() => updateConfig("kind", kind)}>{item.label}</button> : null; })}</div>
+    </section>
+  </div>;
+}
