@@ -396,7 +396,7 @@ const personalSharingMigration = files.find((file) => file.startsWith("202612150
 if (!personalSharingMigration) {
   errors.push("Missing revocable personal document sharing migration (20261215001900).");
 } else {
-  const source = readFileSync(join(directory, personalSharingMigration), "utf8").toLowerCase();
+  const source = readFileSync(join(directory, personalSharingMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
   for (const [contract, label] of [
     ["create table public.personal_document_shares", "private share capability ledger"],
     ["token_hash text not null unique", "unique token digest only"],
@@ -446,5 +446,5 @@ if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
+  process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\n`);
 }
