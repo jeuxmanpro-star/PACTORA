@@ -2485,6 +2485,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select set_config('pactora.test.org_a', :'org_a', false);
 
 select public.save_organization_document_template(
   :'org_a', null, 'invoice', 'Facture registre', 'ledger',
