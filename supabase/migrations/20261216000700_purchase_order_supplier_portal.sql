@@ -52,7 +52,9 @@ begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
     raise exception 'Manager role required' using errcode='42501';
   end if;
-  if target_valid_days not between 1 and 30 then raise exception 'Validity must be between 1 and 30 days' using errcode='22023'; end if;
+  if target_valid_days is null or target_valid_days not between 1 and 30 then
+    raise exception 'Validity must be between 1 and 30 days' using errcode='22023';
+  end if;
   select * into order_row from public.purchase_orders
     where id=target_purchase_order_id and organization_id=target_organization_id for update;
   if not found or order_row.status not in ('issued','partially_received','received') then
@@ -97,11 +99,13 @@ $$;
 create or replace function public.resolve_purchase_order_supplier_portal(target_token_hash text)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
 declare token_row public.purchase_order_supplier_portal_tokens%rowtype;
-  order_row public.purchase_orders%rowtype; org_name text; supplier_name text; response_row public.purchase_order_supplier_responses%rowtype;
-  line_data jsonb;
+  order_row public.purchase_orders%rowtype; org_name text; supplier_name text;
+  response_row public.purchase_order_supplier_responses%rowtype; line_data jsonb;
 begin
-  if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'Service role required' using errcode='42501'; end if;
-  if target_token_hash !~ '^[0-9a-f]{64}$' then return null; end if;
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  if target_token_hash is null or target_token_hash !~ '^[0-9a-f]{64}$' then return null; end if;
   select * into token_row from public.purchase_order_supplier_portal_tokens
     where token_hash=target_token_hash for update;
   if not found or token_row.revoked_at is not null or token_row.expires_at<=now()
@@ -111,14 +115,16 @@ begin
   if not found or order_row.status not in ('issued','partially_received','received') then return null; end if;
   update public.purchase_order_supplier_portal_tokens
     set access_count=access_count+1,last_accessed_at=now() where id=token_row.id;
-  select coalesce(nullif(legal_name,''),name) into org_name from public.organizations where id=order_row.organization_id;
+  select coalesce(nullif(legal_name,''),name) into org_name
+    from public.organizations where id=order_row.organization_id;
   select display_name into supplier_name from public.business_contacts
     where id=order_row.supplier_contact_id and organization_id=order_row.organization_id;
   select coalesce(jsonb_agg(jsonb_build_object(
     'description',description,'quantity',quantity,'received_quantity',received_quantity,
     'unit_price_minor',unit_price_minor,'tax_rate',tax_rate,'line_total_minor',line_total_minor
   ) order by position),'[]'::jsonb) into line_data
-  from public.purchase_order_lines where purchase_order_id=order_row.id and organization_id=order_row.organization_id;
+  from public.purchase_order_lines
+  where purchase_order_id=order_row.id and organization_id=order_row.organization_id;
   select * into response_row from public.purchase_order_supplier_responses
     where purchase_order_id=order_row.id and organization_id=order_row.organization_id
     order by submitted_at desc limit 1;
@@ -146,70 +152,11 @@ create or replace function public.respond_to_purchase_order_supplier_portal(
 declare token_row public.purchase_order_supplier_portal_tokens%rowtype;
   order_row public.purchase_orders%rowtype; response_id uuid; portal_token_id uuid;
 begin
-  if coalesce(auth.jwt()->>'role','') <> 'service_role' then raise exception 'Service role required' using errcode='42501'; end if;
-  if target_token_hash !~ '^[0-9a-f]{64}
-  if exists(select 1 from public.purchase_order_supplier_responses where portal_token_id=token_row.id) then
-    raise exception 'A response has already been submitted for this link' using errcode='23514';
+  if coalesce(auth.jwt()->>'role','') <> 'service_role' then
+    raise exception 'Service role required' using errcode='42501';
   end if;
-  insert into public.purchase_order_supplier_responses(
-    organization_id,purchase_order_id,portal_token_id,decision,message,proposed_delivery_date
-  ) values(
-    token_row.organization_id,order_row.id,token_row.id,target_decision,nullif(trim(target_message),''),
-    target_proposed_delivery_date
-  ) returning id into response_id;
-  insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
-  values(token_row.organization_id,null,'procurement.supplier_response_received','purchase_order',order_row.id,
-    jsonb_build_object('decision',target_decision,'has_message',target_message is not null,
-      'has_proposed_delivery_date',target_proposed_delivery_date is not null));
-  return response_id;
-end;
-$$;
-
-create or replace function public.guard_purchase_order_supplier_response_immutable()
-returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
-begin raise exception 'Supplier response history is append-only' using errcode='55000'; end;
-$$;
-create trigger purchase_order_supplier_responses_immutable
-before update or delete on public.purchase_order_supplier_responses
-for each row execute function public.guard_purchase_order_supplier_response_immutable();
-
-
-create or replace function public.list_purchase_order_supplier_responses(target_organization_id uuid)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $supplier_portal$
-declare result jsonb;
-begin
-  if auth.uid() is null or not public.can_manage_org(target_organization_id) then
-    raise exception 'Manager role required' using errcode='42501';
-  end if;
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'id',r.id,'purchase_order_id',r.purchase_order_id,'order_number',po.order_number,
-    'supplier_name',c.display_name,'decision',r.decision,'message',r.message,
-    'proposed_delivery_date',r.proposed_delivery_date,'submitted_at',r.submitted_at
-  ) order by r.submitted_at desc),'[]'::jsonb)
-  into result
-  from (
-    select * from public.purchase_order_supplier_responses
-    where organization_id=target_organization_id
-    order by submitted_at desc limit 100
-  ) r
-  join public.purchase_orders po on po.id=r.purchase_order_id and po.organization_id=r.organization_id
-  join public.business_contacts c on c.id=po.supplier_contact_id and c.organization_id=po.organization_id;
-  return result;
-end;
-$supplier_portal$;revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
-grant execute on function public.list_purchase_order_supplier_responses(uuid) to authenticated;
-
-revoke all on function public.guard_purchase_order_supplier_response_immutable() from public;
-revoke all on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) from public;
-revoke all on function public.revoke_purchase_order_supplier_portal_links(uuid,uuid) from public;
-revoke all on function public.resolve_purchase_order_supplier_portal(text) from public,anon,authenticated;
-revoke all on function public.respond_to_purchase_order_supplier_portal(text,text,text,date) from public,anon,authenticated;
-grant execute on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) to authenticated;
-grant execute on function public.revoke_purchase_order_supplier_portal_links(uuid,uuid) to authenticated;
-grant execute on function public.resolve_purchase_order_supplier_portal(text) to service_role;
-grant execute on function public.respond_to_purchase_order_supplier_portal(text,text,text,date) to service_role;
-
-    or target_decision not in ('accepted','declined','change_requested')
+  if target_token_hash is null or target_token_hash !~ '^[0-9a-f]{64}$'
+    or target_decision is null or target_decision not in ('accepted','declined','change_requested')
     or (target_message is not null and char_length(target_message)>3000)
     or (target_proposed_delivery_date is not null and target_decision<>'change_requested')
     or (target_decision='change_requested' and target_proposed_delivery_date is null) then
@@ -225,7 +172,8 @@ grant execute on function public.respond_to_purchase_order_supplier_portal(text,
   if not found or order_row.status not in ('issued','partially_received','received') then
     raise exception 'Purchase order is no longer open for supplier response' using errcode='23514';
   end if;
-  select * into token_row from public.purchase_order_supplier_portal_tokens where id=portal_token_id for update;
+  select * into token_row from public.purchase_order_supplier_portal_tokens
+    where id=portal_token_id for update;
   if not found or token_row.revoked_at is not null or token_row.expires_at<=now() then
     raise exception 'Supplier portal link is no longer valid' using errcode='42501';
   end if;
@@ -240,7 +188,7 @@ grant execute on function public.respond_to_purchase_order_supplier_portal(text,
   ) returning id into response_id;
   insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
   values(token_row.organization_id,null,'procurement.supplier_response_received','purchase_order',order_row.id,
-    jsonb_build_object('decision',target_decision,'has_message',target_message is not null,
+    jsonb_build_object('decision',target_decision,'has_message',nullif(trim(target_message),'') is not null,
       'has_proposed_delivery_date',target_proposed_delivery_date is not null));
   return response_id;
 end;
@@ -248,15 +196,16 @@ $$;
 
 create or replace function public.guard_purchase_order_supplier_response_immutable()
 returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
-begin raise exception 'Supplier response history is append-only' using errcode='55000'; end;
+begin
+  raise exception 'Supplier response history is append-only' using errcode='55000';
+end;
 $$;
 create trigger purchase_order_supplier_responses_immutable
 before update or delete on public.purchase_order_supplier_responses
 for each row execute function public.guard_purchase_order_supplier_response_immutable();
 
-
 create or replace function public.list_purchase_order_supplier_responses(target_organization_id uuid)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $supplier_portal$
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
 declare result jsonb;
 begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
@@ -277,14 +226,16 @@ begin
   join public.business_contacts c on c.id=po.supplier_contact_id and c.organization_id=po.organization_id;
   return result;
 end;
-$supplier_portal$;revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
-grant execute on function public.list_purchase_order_supplier_responses(uuid) to authenticated;
+$$;
 
+revoke all on function public.guard_purchase_order_supplier_response_immutable() from public;
 revoke all on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) from public;
 revoke all on function public.revoke_purchase_order_supplier_portal_links(uuid,uuid) from public;
 revoke all on function public.resolve_purchase_order_supplier_portal(text) from public,anon,authenticated;
 revoke all on function public.respond_to_purchase_order_supplier_portal(text,text,text,date) from public,anon,authenticated;
+revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
 grant execute on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) to authenticated;
 grant execute on function public.revoke_purchase_order_supplier_portal_links(uuid,uuid) to authenticated;
 grant execute on function public.resolve_purchase_order_supplier_portal(text) to service_role;
 grant execute on function public.respond_to_purchase_order_supplier_portal(text,text,text,date) to service_role;
+grant execute on function public.list_purchase_order_supplier_responses(uuid) to authenticated;
