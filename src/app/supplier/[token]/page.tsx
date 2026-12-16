@@ -6,7 +6,7 @@ import {SupplierResponseForm} from "../response-form";
 
 export const dynamic="force-dynamic";
 export const revalidate=0;
-export const metadata={title:"Portail fournisseur | Pactora",robots:{index:false,follow:false,noarchive:true}};
+export const metadata={title:"Portail fournisseur | Pactora",robots:{index:false,follow:false,noarchive:true},referrer:"no-referrer"};
 type PortalData={
  organization_name:string;supplier_name:string;expires_at:string;
  order:{id:string;order_number:string;description:string;status:string;currency:string;issue_date:string;expected_date:string|null;subtotal_minor:string|number;tax_minor:string|number;total_minor:string|number;notes:string|null};
