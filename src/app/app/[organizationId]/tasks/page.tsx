@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TaskCreateForm, TaskReassignForm, TaskStatusForm } from "./task-forms";
+import { isOrganizationTaskOverdue } from "@/lib/organization-task";
 import styles from "./tasks.module.css";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
     return new Date(a.due_at).getTime()-new Date(b.due_at).getTime();
   });
   const openCount=rows.filter(task=>["open","in_progress","blocked"].includes(task.status)).length;
-  const overdueCount=rows.filter(task=>task.due_at&&new Date(task.due_at).getTime()<Date.now()&&!["completed","cancelled"].includes(task.status)).length;
+  const overdueCount=rows.filter(task=>isOrganizationTaskOverdue(task.due_at,task.status as "open"|"in_progress"|"blocked"|"completed"|"cancelled")).length;
   const completedCount=rows.filter(task=>task.status==="completed").length;
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="tasks" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={canManage}>
     <main className={"workspace-content "+styles.page}>
@@ -58,7 +59,7 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
         {tasksError?<p className="auth-error">Le registre des tâches n’a pas pu être chargé.</p>:null}
         {!rows.length&&!tasksError?<div className="workspace-empty"><p>Aucune tâche dans cet espace. Les tâches qui vous seront attribuées apparaîtront ici.</p></div>:null}
         <div className={styles.list}>{rows.map(task=>{
-          const overdue=Boolean(task.due_at&&new Date(task.due_at).getTime()<Date.now()&&!["completed","cancelled"].includes(task.status));
+          const overdue=isOrganizationTaskOverdue(task.due_at,task.status as "open"|"in_progress"|"blocked"|"completed"|"cancelled");
           return <article className={styles.taskCard} key={task.id}>
             <div className={styles.taskMain}>
               <div className={styles.taskBadges}><span className={styles["priority_"+task.priority]}>{priorityLabels[task.priority]??task.priority}</span><span className={styles["status_"+task.status]}>{statusLabels[task.status]??task.status}</span>{overdue?<span className={styles.overdue}>En retard</span>:null}</div>
@@ -67,7 +68,7 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
             </div>
             <div className={styles.taskActions}>
               <TaskStatusForm organizationId={organizationId} taskId={task.id} status={task.status} canReopen={canManage}/>
-              {canManage&&task.status!=="cancelled"?<TaskReassignForm organizationId={organizationId} taskId={task.id} assigneeId={task.assignee_id} members={activeMembers}/>:null}
+              {canManage&&!["cancelled","completed"].includes(task.status)?<TaskReassignForm organizationId={organizationId} taskId={task.id} assigneeId={task.assignee_id} members={activeMembers}/>:null}
             </div>
           </article>;
         })}</div>
