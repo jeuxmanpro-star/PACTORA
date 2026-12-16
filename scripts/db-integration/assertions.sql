@@ -2564,7 +2564,7 @@ do $test$
 begin
   begin
     update public.purchase_orders set rejection_reason='tampered'
-    where id=:'rejected_procurement_order_id';
+    where id=current_setting('pactora.test.rejected_purchase_order_id')::uuid;
     raise exception 'Rejection metadata was mutable';
   exception when check_violation then null;
   end;
