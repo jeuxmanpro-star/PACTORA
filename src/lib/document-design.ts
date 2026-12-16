@@ -144,7 +144,8 @@ export function validateDocumentTemplate(input: unknown): DocumentTemplate {
 }
 
 export function duplicateDocumentTemplate(template: DocumentTemplate, name = `${template.name} · copie`): DocumentTemplate {
-  const { id: _ignored, ...copy } = template;
+  const copy = { ...template };
+  delete copy.id;
   return documentTemplateSchema.parse({ ...copy, name, isDefault: false, blocks: copy.blocks.map((item) => ({ ...item })) });
 }
 
