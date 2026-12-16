@@ -286,6 +286,25 @@ for (const [contract, label] of [
   if (!procurementPage.includes(contract)) errors.push(`Procurement page: missing ${label}.`);
 }
 
+const procurementRejectionFile = files.find((file) => file.startsWith("20261216000600_procurement_rejection"));
+if (!procurementRejectionFile) {
+  errors.push("Missing explicit purchase order rejection migration (20261216000600).");
+} else {
+  const source = readFileSync(join(directory, procurementRejectionFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["add column rejection_reason text", "stored rejection reason"],
+    ["create or replace function public.reject_purchase_order", "explicit rejection RPC"],
+    ["item.created_by=auth.uid()", "creator cannot reject their own order"],
+    ["procurement.order_rejected", "rejection audit event"],
+    ["revoke all on function public.reject_purchase_order(uuid,uuid,text) from public", "public execution revoked"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${procurementRejectionFile}: missing rejection contract: ${label}.`);
+  }
+}
+if (!procurementActions.includes("reject_purchase_order")) errors.push("Procurement actions: explicit rejection RPC is missing.");
+if (!procurementActions.includes("target_reason")) errors.push("Procurement actions: rejection reason is not passed to the database.");
+if (!procurementPage.includes('rejected:"Rejeté"')) errors.push("Procurement page: rejected status label is missing.");
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
