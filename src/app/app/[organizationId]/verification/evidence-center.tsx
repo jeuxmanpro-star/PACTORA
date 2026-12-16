@@ -31,7 +31,7 @@ export function InstitutionalEvidenceCenter({organizationId,documents,canUpload}
      <a className="file-open" href={"/app/"+organizationId+"/verification/evidence/"+doc.id+"/"+v.id}>Télécharger la pièce ↗</a>
      {doc.vaults.filter(x=>x.document_version_id===v.id).map(vault=><div key={vault.id} className="team-governance-note" style={{marginTop:".5rem"}}>
       <strong>Evidence Vault scellé</strong><p>{new Date(vault.created_at).toLocaleString("fr-FR")}</p>
-      <code style={{overflowWrap:"anywhere"}}>SHA-256 snapshot : {vault.snapshot_sha256}</code>
+      <code style={{overflowWrap:"anywhere"}}>SHA-256 snapshot : {vault.snapshot_sha256}</code><p><a className="file-open" href={"/app/"+organizationId+"/verification/evidence-vault/"+vault.id}>Exporter et vérifier le dossier JSON ↗</a></p>
      </div>)}
     </div>)}
     {doc.events.length?<ol className="verification-steps" style={{marginTop:".8rem"}}>{doc.events.map(e=><li key={e.id}><strong>{eventLabels[e.event_type]??e.event_type}</strong>
