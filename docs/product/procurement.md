@@ -53,3 +53,12 @@ Le lien est un secret d'accès : il ne doit pas être publié dans un espace pub
 - Chaque décision interne est append-only, horodatée, attribuée à son auteur et auditée sans recopier le commentaire dans les métadonnées d'audit.
 - Plusieurs décisions successives sont conservées ; le registre expose le dernier traitement tout en préservant l'historique complet.
 - Les commentaires de suivi sont obligatoires lorsque le statut « suivi nécessaire » est choisi.
+
+
+## Contrôle qualité des réceptions
+
+- Chaque ligne de réception peut être contrôlée en plusieurs opérations : les quantités acceptées et rejetées sont cumulées séparément.
+- La somme des quantités contrôlées ne peut jamais dépasser la quantité réellement livrée sur cette ligne.
+- Le rejet exige un motif explicite (5 à 1 000 caractères) ; une acceptation peut être enregistrée sans commentaire.
+- Les contrôles sont attribués à un responsable, horodatés, audités et conservés dans un journal append-only.
+- Une réception non encore entièrement contrôlée reste ouverte au contrôle ; le contrôle qualité ne réécrit jamais la réception initiale ni les quantités commandées.
