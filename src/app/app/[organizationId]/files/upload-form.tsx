@@ -15,7 +15,7 @@ export function UploadDocumentForm({ organizationId, onSuccess }: { organization
       handledSuccess.current = state.success;
       onSuccess?.();
     }
-  }, [state.success, onSuccess]);
+  }, [state.success, pending, onSuccess]);
   return <form action={action} className="sales-form" encType="multipart/form-data">
     <input type="hidden" name="organizationId" value={organizationId} />
     <div className="sales-form-grid">
