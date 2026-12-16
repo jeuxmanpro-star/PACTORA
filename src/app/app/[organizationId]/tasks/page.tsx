@@ -23,13 +23,18 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
   const {data:membership}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
   if(membership?.status!=="active")notFound();
   const canManage=["owner","admin","manager"].includes(membership.role);
-  const [{data:organization,error:organizationError},{data:memberships,error:membersError},{data:tasks,error:tasksError},{count:openTaskCount,error:openTaskCountError},{count:overdueTaskCount,error:overdueTaskCountError},{count:completedTaskCount,error:completedTaskCountError}]=await Promise.all([
+  const [{data:organization,error:organizationError},{data:memberships,error:membersError},{data:tasks,error:tasksError},{count:openTaskCount,error:openTaskCountError},{count:overdueTaskCount,error:overdueTaskCountError},{count:completedTaskCount,error:completedTaskCountError},{data:documents},{data:salesDocuments},{data:contracts},{data:obligations},{data:contacts}]=await Promise.all([
     supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
     supabase.from("organization_memberships").select("user_id,role").eq("organization_id",organizationId).eq("status","active").order("role") as unknown as Promise<{data:Array<{user_id:string;role:string}>|null;error:{message:string}|null}>,
     supabase.from("organization_tasks").select("id,title,description,status,priority,creator_id,assignee_id,due_at,timezone,created_at,completed_at,cancelled_at,linked_object_type,linked_object_id").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(200) as unknown as Promise<{data:Task[]|null;error:{message:string}|null}>,
     supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]),
     supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]).lt("due_at",new Date().toISOString()),
     supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).eq("status","completed"),
+    supabase.from("documents").select("id,title,document_type").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("created_at",{ascending:false}).limit(100),
+    supabase.from("sales_documents").select("id,document_number,document_type").eq("organization_id",organizationId).is("archived_at",null).order("created_at",{ascending:false}).limit(100),
+    supabase.from("contracts").select("id,contract_number,title").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("contract_obligations").select("id,title").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("business_contacts").select("id,display_name").eq("organization_id",organizationId).is("archived_at",null).order("display_name").limit(100),
   ]);
   if(organizationError||!organization)notFound();
   const linkedRecords:LinkedRecords={
