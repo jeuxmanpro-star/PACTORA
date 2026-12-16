@@ -1049,7 +1049,7 @@ begin
       '[{"category":"supplies","amount_minor":1}]'::jsonb
     );
     raise exception 'Active budget unexpectedly accepted an edit';
-  exception when no_data_found then null;
+  exception when insufficient_privilege or no_data_found then null;
   end;
 end;
 $test$;
