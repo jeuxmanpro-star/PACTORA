@@ -2151,3 +2151,177 @@ html[data-theme="dark"] .document-detail>.workspace-intro {background:linear-gra
  .pactora-library .vault-document-card,.pactora-library .vault-library-panel,.document-detail>.workspace-section,.document-detail .file-card {border:1px solid CanvasText}
  .document-detail .file-open {border:1px solid LinkText}
 }
+
+
+/* PACTORA governance suite — team, organization settings, activity and notifications. */
+.team-page,.organization-settings-page,.audit-page,.notification-page {
+  --governance-accent:var(--workspace-accent,#7157d9);
+  --governance-line:var(--workspace-line,#e9e7ef);
+  --governance-panel:var(--workspace-panel,#fff);
+}
+.team-page>.workspace-intro,.organization-settings-page>.workspace-intro {
+  position:relative;overflow:hidden;padding:clamp(24px,3.2vw,38px);
+  border:1px solid color-mix(in srgb,var(--governance-accent) 17%,var(--governance-line));
+  border-radius:18px;
+  background:radial-gradient(ellipse at 92% 10%,color-mix(in srgb,var(--governance-accent) 14%,transparent),transparent 34%),linear-gradient(115deg,var(--governance-panel),color-mix(in srgb,var(--governance-panel) 94%,var(--governance-accent) 6%));
+  box-shadow:0 12px 34px rgba(35,29,67,.045);
+}
+.team-page>.workspace-intro:after,.organization-settings-page>.workspace-intro:after {
+  position:absolute;right:38px;top:50%;width:72px;height:72px;border:1px solid color-mix(in srgb,var(--governance-accent) 27%,transparent);border-radius:22px;content:"";transform:translateY(-50%) rotate(12deg);box-shadow:inset 0 0 0 8px color-mix(in srgb,var(--governance-accent) 4%,transparent),0 10px 28px rgba(35,29,67,.06)
+}
+.team-page>.workspace-intro h1,.organization-settings-page>.workspace-intro h1 {
+  max-width:calc(100% - 90px);font-family:Manrope,Inter,sans-serif;font-size:clamp(30px,4vw,43px);font-weight:770;letter-spacing:-.06em
+}
+.team-page>.workspace-intro>p:last-child,.organization-settings-page>.workspace-intro>p:last-child {max-width:570px;font-size:10px;line-height:1.8}
+.team-panel-stack {display:grid;gap:18px}
+.team-panel-stack>.workspace-section {
+  min-width:0;padding:clamp(16px,2.2vw,24px);border:1px solid var(--governance-line);border-radius:16px;background:var(--governance-panel);box-shadow:0 8px 25px rgba(35,29,67,.035)
+}
+.team-panel-stack .workspace-section-heading {align-items:center;gap:12px;margin-bottom:18px}
+.team-panel-stack .workspace-section-heading h2 {font-family:Manrope,Inter,sans-serif;font-size:19px;font-weight:760;letter-spacing:-.045em}
+.team-panel-stack .workspace-section-heading>span {padding:7px 10px;border:1px solid var(--governance-line);border-radius:999px;background:color-mix(in srgb,var(--governance-panel) 92%,var(--governance-accent) 8%);color:var(--workspace-muted);font-size:8px;font-weight:750;white-space:nowrap}
+.team-invite-form {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(180px,.8fr) auto;align-items:end;gap:12px}
+.team-invite-form>label {display:grid;gap:7px;color:var(--workspace-muted);font-size:9px;font-weight:750}
+.team-invite-form input,.team-invite-form select,.team-member-form select {
+  width:100%;min-height:42px;padding:0 12px;border:1px solid var(--governance-line);border-radius:9px;background:var(--governance-panel);color:var(--workspace-ink);font:inherit;font-size:10px;outline:none
+}
+.team-invite-form input:focus,.team-invite-form select:focus,.team-member-form select:focus {
+  border-color:var(--governance-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--governance-accent) 13%,transparent)
+}
+.team-invite-form>button,.team-member-form>button,.team-revoke-form>button {
+  min-height:40px;padding:0 15px;border:1px solid transparent;border-radius:9px;background:linear-gradient(120deg,#6954c8,#8069d8);box-shadow:0 6px 16px rgba(105,84,200,.17);color:#fff;font-size:9px;font-weight:800;cursor:pointer;transition:transform .18s,box-shadow .18s
+}
+.team-invite-form>button:hover,.team-member-form>button:not(:disabled):hover,.team-revoke-form>button:hover {transform:translateY(-1px);box-shadow:0 9px 20px rgba(105,84,200,.23)}
+.team-invite-form button:disabled,.team-member-form button:disabled,.team-revoke-form button:disabled {opacity:.48;cursor:not-allowed}
+.team-invite-result {display:grid;gap:8px;margin-top:15px;padding:14px;border:1px solid #b8dec5;border-radius:11px;background:#f1faf4;color:#285b3a;font-size:10px}
+.team-invite-result a {overflow-wrap:anywhere;color:#356e4a;font-weight:750}
+.team-invite-result small {color:#52735d;font-size:8px;line-height:1.6}
+.team-member-list,.team-invitation-list {display:grid;gap:8px}
+.team-member-card {display:grid;grid-template-columns:42px minmax(130px,1fr) minmax(280px,1.15fr);align-items:center;gap:13px;padding:13px;border:1px solid var(--governance-line);border-radius:12px;background:color-mix(in srgb,var(--governance-panel) 97%,var(--governance-accent) 3%);transition:border-color .18s,background .18s}
+.team-member-card:hover,.team-invitation-card:hover {border-color:color-mix(in srgb,var(--governance-accent) 30%,var(--governance-line))}
+.team-member-card>.organization-mark {display:grid;width:40px;height:40px;place-items:center;border:1px solid color-mix(in srgb,var(--governance-accent) 22%,var(--governance-line));border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--governance-accent) 13%,white),color-mix(in srgb,var(--governance-accent) 5%,var(--governance-panel)));color:var(--governance-accent);font-family:Manrope,Inter,sans-serif;font-size:15px;font-weight:850}
+.team-member-identity {display:grid;gap:4px;min-width:0}
+.team-member-identity strong,.team-invitation-card strong {overflow-wrap:anywhere;color:var(--workspace-ink);font-size:10px;font-weight:800}
+.team-member-identity small,.team-invitation-card small {color:var(--workspace-muted);font-size:8px;line-height:1.5}
+.team-member-access {display:grid;gap:5px;justify-items:end}
+.team-member-form {display:flex;align-items:center;gap:6px;width:100%}
+.team-member-form label {flex:1;min-width:0}
+.team-member-form select {min-height:36px;padding-inline:8px;font-size:9px}
+.team-member-form>button {min-height:36px;padding-inline:12px}
+.team-member-form>button:disabled {background:var(--workspace-panel);border-color:var(--governance-line);box-shadow:none;color:var(--workspace-muted)}
+.team-protected-note {color:var(--workspace-muted);font-size:8px}
+.team-governance-note {margin-top:14px;padding:11px 13px;border-left:2px solid color-mix(in srgb,var(--governance-accent) 55%,transparent);background:color-mix(in srgb,var(--governance-accent) 4%,var(--governance-panel));color:var(--workspace-muted);font-size:8px;line-height:1.7}
+.team-invitation-card {display:flex;align-items:center;justify-content:space-between;gap:15px;padding:13px;border:1px solid var(--governance-line);border-radius:11px;background:var(--governance-panel);transition:border-color .18s}
+.team-invitation-card>div {display:grid;gap:5px;min-width:0}
+.team-revoke-form {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.team-revoke-form>button {min-height:34px;padding-inline:12px;background:color-mix(in srgb,#b64d5b 9%,var(--governance-panel));border-color:color-mix(in srgb,#b64d5b 24%,var(--governance-line));box-shadow:none;color:#a34452}
+.team-revoke-form .auth-error,.team-revoke-form .auth-success {font-size:8px}
+.organization-settings-page .workspace-section {padding:clamp(14px,2vw,22px);border:1px solid var(--governance-line);border-radius:17px;background:var(--governance-panel);box-shadow:0 8px 26px rgba(35,29,67,.035)}
+.organization-settings-page form {display:grid;gap:0}
+.organization-settings-page form>section {padding:clamp(17px,2.5vw,27px);border:0;border-bottom:1px solid var(--governance-line);background:transparent}
+.organization-settings-page form>section:last-of-type {border-bottom:0}
+.organization-settings-page form>section>div:first-child {margin-bottom:19px}
+.organization-settings-page form>section>div:first-child>span {display:inline-flex;margin-bottom:8px;color:var(--governance-accent);font-size:8px;font-weight:850;letter-spacing:.12em}
+.organization-settings-page form>section h2 {font-family:Manrope,Inter,sans-serif;font-size:18px;font-weight:760;letter-spacing:-.04em}
+.organization-settings-page form>section p {margin-top:5px;color:var(--workspace-muted);font-size:9px;line-height:1.65}
+.organization-settings-page form>section>div:nth-child(2) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.organization-settings-page form label {display:grid;align-content:start;gap:7px;color:var(--workspace-muted);font-size:9px;font-weight:750}
+.organization-settings-page form label input,.organization-settings-page form label select {width:100%;min-height:42px;padding:0 12px;border:1px solid var(--governance-line);border-radius:9px;background:var(--governance-panel);color:var(--workspace-ink);font:inherit;font-size:10px;outline:none}
+.organization-settings-page form label input:focus,.organization-settings-page form label select:focus {border-color:var(--governance-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--governance-accent) 13%,transparent)}
+.organization-settings-page form label small {color:var(--workspace-muted);font-size:8px;line-height:1.6}
+.organization-settings-page form .footer {display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 25px 5px}
+.organization-settings-page form .footer p {max-width:480px;color:var(--workspace-muted);font-size:8px;line-height:1.65}
+.organization-settings-page form .footer button {min-height:42px;padding:0 17px;border:0;border-radius:9px;background:linear-gradient(120deg,#6954c8,#8069d8);box-shadow:0 7px 18px rgba(105,84,200,.2);color:white;font-size:9px;font-weight:800}
+.organization-settings-page form .footer button:disabled {opacity:.55}
+.audit-page .audit-intro {border:1px solid rgba(184,166,255,.2);border-radius:18px;box-shadow:0 15px 38px rgba(31,25,56,.09)}
+.audit-page .audit-intro h1,.notification-page .notification-hero h1 {font-family:Manrope,Inter,sans-serif;font-size:clamp(29px,4vw,42px);font-weight:770;letter-spacing:-.06em}
+.audit-page .audit-overview {display:grid;grid-template-columns:minmax(190px,.7fr) minmax(0,1.8fr);gap:18px;padding:17px;border:1px solid var(--governance-line);border-radius:16px;background:var(--governance-panel);box-shadow:0 8px 24px rgba(35,29,67,.035)}
+.audit-page .audit-total-card {display:grid;align-content:center;gap:7px;padding:17px;border:1px solid var(--governance-line);border-radius:12px;background:color-mix(in srgb,var(--governance-panel) 94%,var(--governance-accent) 6%)}
+.audit-page .audit-total-card strong {font-family:Manrope,Inter,sans-serif;font-size:clamp(28px,3vw,38px);font-weight:800;letter-spacing:-.06em}
+.audit-page .audit-total-card small,.audit-page .audit-scope-note {color:var(--workspace-muted);font-size:8px}
+.audit-page .audit-category-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:center;gap:9px}
+.audit-page .audit-category-grid>div {display:grid;justify-items:start;gap:7px;padding:13px;border:1px solid var(--governance-line);border-radius:11px;background:var(--governance-panel)}
+.audit-page .audit-category-grid strong {font-family:Manrope,Inter,sans-serif;font-size:22px;font-weight:780;letter-spacing:-.05em}
+.audit-page .audit-category-grid small {color:var(--workspace-muted);font-size:8px}
+.audit-page .audit-scope-note {grid-column:1/-1;margin:0 3px}
+.audit-page .audit-timeline-section {padding:clamp(16px,2.4vw,24px);border:1px solid var(--governance-line);border-radius:17px;background:var(--governance-panel);box-shadow:0 8px 25px rgba(35,29,67,.035)}
+.audit-page .audit-timeline {display:grid;gap:8px}
+.audit-page .audit-event {padding:14px;border:1px solid var(--governance-line);border-radius:11px;background:var(--governance-panel);transition:border-color .18s,background .18s}
+.audit-page .audit-event:hover {border-color:color-mix(in srgb,var(--governance-accent) 28%,var(--governance-line));background:color-mix(in srgb,var(--governance-panel) 97%,var(--governance-accent) 3%)}
+.audit-page .audit-event-heading h3 {font-size:10px;font-weight:800}
+.audit-page .audit-event-body>p {color:var(--workspace-muted);font-size:9px;line-height:1.65}
+.audit-page .audit-event-heading time {color:var(--workspace-muted);font-size:8px;white-space:nowrap}
+.audit-page .audit-pagination {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:13px;border-top:1px solid var(--governance-line);color:var(--workspace-muted);font-size:8px}
+.audit-page .audit-pagination>div {display:flex;gap:7px}
+.audit-page .audit-integrity-note {padding:12px 14px;border:1px solid var(--governance-line);border-radius:10px;background:color-mix(in srgb,var(--governance-panel) 96%,var(--governance-accent) 4%);color:var(--workspace-muted);font-size:8px;line-height:1.7}
+.notification-page .notification-hero {min-height:220px;border:1px solid rgba(184,166,255,.2);border-radius:18px;background:radial-gradient(ellipse at 85% 20%,rgba(173,148,255,.2),transparent 32%),linear-gradient(112deg,#211e36,#3a3156 68%,#514477);box-shadow:0 17px 40px rgba(31,25,56,.12)}
+.notification-page .notification-hero-copy {max-width:650px}
+.notification-page .notification-hero-copy>p:last-child {font-size:10px;line-height:1.8}
+.notification-page .notification-hero-orb {filter:drop-shadow(0 12px 24px rgba(10,7,24,.24))}
+.notification-page .notification-panel {padding:clamp(16px,2.4vw,24px);border:1px solid var(--governance-line);border-radius:17px;background:var(--governance-panel);box-shadow:0 8px 25px rgba(35,29,67,.035)}
+.notification-page .notification-panel>.workspace-section-heading h2 {font-family:Manrope,Inter,sans-serif;font-size:20px;font-weight:760;letter-spacing:-.04em}
+.notification-page .notification-panel>.workspace-section-heading>span {padding:7px 10px;border:1px solid var(--governance-line);border-radius:999px;background:color-mix(in srgb,var(--governance-panel) 93%,var(--governance-accent) 7%);font-size:8px;font-weight:750}
+.notification-page-toolbar {display:flex;justify-content:flex-end;margin-bottom:12px}
+.notification-page-toolbar button,.notification-page-actions button {min-height:34px;padding:0 11px;border:1px solid color-mix(in srgb,var(--governance-accent) 22%,var(--governance-line));border-radius:8px;background:color-mix(in srgb,var(--governance-panel) 93%,var(--governance-accent) 7%);color:var(--governance-accent);font-size:8px;font-weight:800}
+.notification-page-list {display:grid;gap:8px}
+.notification-page-item {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:15px;border:1px solid var(--governance-line);border-radius:12px;background:var(--governance-panel);transition:border-color .18s,background .18s}
+.notification-page-item.is-unread {border-left:3px solid var(--governance-accent);background:color-mix(in srgb,var(--governance-panel) 97%,var(--governance-accent) 3%)}
+.notification-page-copy {display:grid;gap:6px;min-width:0}
+.notification-page-type {color:var(--governance-accent);font-size:7px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+.notification-page-copy h3 {color:var(--workspace-ink);font-size:11px;font-weight:800}
+.notification-page-copy p {color:var(--workspace-muted);font-size:9px;line-height:1.65}
+.notification-page-copy time {color:var(--workspace-muted);font-size:8px}
+.notification-page-actions {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.notification-page-actions a {color:var(--governance-accent);font-size:8px;font-weight:800;text-decoration:none}
+.notification-page-actions>span {color:var(--workspace-muted);font-size:8px}
+.notification-page-limit {margin-top:13px;color:var(--workspace-muted);font-size:8px}
+html[data-theme="dark"] .team-page>.workspace-intro,html[data-theme="dark"] .organization-settings-page>.workspace-intro {background:radial-gradient(ellipse at 92% 10%,rgba(132,106,220,.17),transparent 34%),linear-gradient(115deg,#211e31,#29243b)}
+html[data-theme="dark"] .team-member-card,html[data-theme="dark"] .team-invitation-card {background:#211f30}
+html[data-theme="dark"] .team-member-card>.organization-mark {background:linear-gradient(145deg,#37304e,#29243b);color:#c7baff}
+html[data-theme="dark"] .team-invite-result {border-color:#355a42;background:#1d3025;color:#b8e2c5}
+html[data-theme="dark"] .team-invite-result a {color:#c2e8cc}
+html[data-theme="dark"] .team-revoke-form>button {color:#e5a0a9;background:#38262d;border-color:#60404a}
+html[data-theme="dark"] .audit-page .audit-total-card,html[data-theme="dark"] .audit-page .audit-category-grid>div {background:#211f30}
+@media(max-width:900px) {
+ .team-invite-form {grid-template-columns:1fr 1fr}
+ .team-invite-form>button {grid-column:1/-1;justify-self:start}
+ .team-member-card {grid-template-columns:40px minmax(0,1fr)}
+ .team-member-access {grid-column:2;justify-items:stretch}
+ .audit-page .audit-overview {grid-template-columns:1fr}
+ .audit-page .audit-category-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:600px) {
+ .team-page>.workspace-intro:after,.organization-settings-page>.workspace-intro:after {right:14px;width:48px;height:48px;border-radius:15px}
+ .team-page>.workspace-intro h1,.organization-settings-page>.workspace-intro h1 {max-width:calc(100% - 45px);font-size:29px}
+ .team-invite-form {grid-template-columns:1fr}
+ .team-invite-form>button {grid-column:auto;width:100%}
+ .team-member-form {flex-wrap:wrap}
+ .team-member-form label {flex:1 1 42%}
+ .team-member-form>button {flex:1 1 100%}
+ .team-invitation-card {align-items:flex-start;flex-direction:column}
+ .team-revoke-form {width:100%}
+ .team-revoke-form>button {width:100%}
+ .organization-settings-page form>section>div:nth-child(2) {grid-template-columns:1fr}
+ .organization-settings-page form .footer {align-items:stretch;flex-direction:column;padding-inline:17px}
+ .organization-settings-page form .footer button {width:100%}
+ .audit-page .audit-category-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .audit-page .audit-event-heading {align-items:flex-start;flex-direction:column;gap:8px}
+ .audit-page .audit-pagination {align-items:flex-start;flex-direction:column}
+ .audit-page .audit-pagination>div {width:100%}
+ .audit-page .audit-pagination .quiet-button {flex:1;text-align:center}
+ .notification-page .notification-hero {min-height:205px}
+ .notification-page .notification-hero-orb {right:2%;opacity:.58}
+ .notification-page-item {grid-template-columns:1fr}
+ .notification-page-actions {justify-content:flex-start;padding-top:10px;border-top:1px solid var(--governance-line)}
+}
+@media(prefers-reduced-motion:reduce) {
+ .team-member-card,.team-invitation-card,.team-invite-form>button,.team-member-form>button,.audit-page .audit-event,.notification-page-item {transition:none}
+ .team-invite-form>button:hover,.team-member-form>button:hover {transform:none}
+}
+@media(prefers-reduced-transparency:reduce) {
+ .notification-page .notification-hero-orb {backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(forced-colors:active) {
+ .team-panel-stack>.workspace-section,.team-member-card,.team-invitation-card,.organization-settings-page .workspace-section,.audit-page .audit-overview,.audit-page .audit-event,.notification-page .notification-panel,.notification-page-item {border:1px solid CanvasText}
+ .team-invite-form button,.team-member-form button,.team-revoke-form button,.organization-settings-page form .footer button {border:1px solid ButtonText}
+}
