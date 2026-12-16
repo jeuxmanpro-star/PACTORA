@@ -2238,3 +2238,66 @@ begin
   end;
 end;
 $test$;
+
+
+-- Institutional evidence expiry: bounded batches, immutable event/audit records and trust recomputation.
+reset role;
+select set_config('request.jwt.claim.role', 'service_role', false);
+select gen_random_uuid() as expiry_doc_one \gset
+select gen_random_uuid() as expiry_doc_two \gset
+select gen_random_uuid() as expiry_version_one \gset
+select gen_random_uuid() as expiry_version_two \gset
+
+insert into public.organization_verification_documents(
+  id,organization_id,category,title,created_by
+) values
+  (:'expiry_doc_one', :'org_a','other','Expiry processor test one','10000000-0000-4000-8000-000000000001'),
+  (:'expiry_doc_two', :'org_a','other','Expiry processor test two','10000000-0000-4000-8000-000000000001');
+
+insert into public.organization_verification_document_versions(
+  id,document_id,organization_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256,uploaded_by
+) values
+  (:'expiry_version_one', :'expiry_doc_one', :'org_a',1,:'org_a'||'/'||:'expiry_doc_one'||'/'||:'expiry_version_one'||'/evidence','expiry-one.pdf','application/pdf',1024,repeat('a',64),'10000000-0000-4000-8000-000000000001'),
+  (:'expiry_version_two', :'expiry_doc_two', :'org_a',1,:'org_a'||'/'||:'expiry_doc_two'||'/'||:'expiry_version_two'||'/evidence','expiry-two.pdf','application/pdf',1024,repeat('b',64),'10000000-0000-4000-8000-000000000001');
+
+update public.organization_verification_documents
+set status='accepted',expires_at=current_date-1
+where id in (:'expiry_doc_one',:'expiry_doc_two');
+
+select 1 / case when (public.process_institutional_evidence_expirations(current_date,1)->>'processed')::integer=1 then 1 else 0 end;
+select 1 / case when (select count(*) from public.organization_verification_documents where id in (:'expiry_doc_one',:'expiry_doc_two') and status='expired')=1 then 1 else 0 end;
+select 1 / case when (public.process_institutional_evidence_expirations(current_date,1)->>'processed')::integer=1 then 1 else 0 end;
+select 1 / case when (public.process_institutional_evidence_expirations(current_date,1)->>'processed')::integer=0 then 1 else 0 end;
+select 1 / case when (select count(*) from public.organization_verification_document_events where document_id in (:'expiry_doc_one',:'expiry_doc_two') and event_type='expired')=2 then 1 else 0 end;
+select 1 / case when (select count(*) from public.audit_logs where entity_id in (:'expiry_doc_one',:'expiry_doc_two') and action='organization.verification.evidence_expired')=2 then 1 else 0 end;
+select 1 / case when (select count(*) from public.organization_trust_assessment_events where organization_id=:'org_a')>=2 then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    perform public.process_institutional_evidence_expirations(current_date+1,1);
+    raise exception 'Expiry processor unexpectedly accepted a future date';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.process_institutional_evidence_expirations(current_date,501);
+    raise exception 'Expiry processor unexpectedly accepted an oversized batch';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+do $test$
+begin
+  begin
+    perform public.process_institutional_evidence_expirations(current_date,1);
+    raise exception 'Authenticated user unexpectedly invoked the service-only expiry processor';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;

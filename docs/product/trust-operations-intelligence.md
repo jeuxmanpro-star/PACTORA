@@ -20,6 +20,6 @@ Ces priorités sont des règles de tri opérationnelles. Elles ne constituent ni
 - Accès à la version courante privée et aux transitions de revue déjà autorisées.
 
 ## Temporalité et limites
-Les alertes d'expiration sont calculées lors du chargement de la console. Aucun ordonnanceur ou notification en arrière-plan n'est créé ici. Le signalement d'un instantané ancien ne le recalcule pas : le recalcul reste régi par les triggers et actions existants.
+Les alertes d'expiration sont calculées lors du chargement de la console. Le processeur quotidien des pièces échues est décrit dans `institutional-evidence-expiry.md` ; il effectue les transitions d'état et déclenche le recalcul Trust Engine existant. Le signalement d'un instantané ancien ne le recalcule pas.
 
 La file charge au maximum 100 pièces dans ce lot ; les filtres opèrent sur ce lot. La pagination serveur et le chargement global multi-lots restent à construire. La console ne crée aucun reviewer, n'élargit aucun privilège et ne contourne pas le RPC de revue service_role.
