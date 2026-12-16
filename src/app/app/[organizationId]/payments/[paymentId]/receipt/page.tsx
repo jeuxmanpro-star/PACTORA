@@ -56,7 +56,7 @@ export default async function PaymentReceiptPage({ params }: { params: Promise<{
         document={{ ...document, document_type: document.document_type as "invoice" | "quote" | "proforma" | "credit_note" | "purchase_order" | "delivery_note" }}
         lines={[]}
         template={activeTemplate}
-        receiptPayment={{ ...payment, invoice_number: document.document_number }}
+        receiptPayment={{ ...payment, invoice_number: document.document_number, receipt_number: `REC-${payment.id.slice(0, 8).toUpperCase()}` }}
       />
     </main>
   </WorkspaceShell>;
