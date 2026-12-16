@@ -227,7 +227,7 @@ begin
   from public.organization_memberships m
   where m.organization_id = target_organization_id
     and m.user_id = actor_id and m.status = 'active';
-  if actor_role not in ('owner','admin','manager') then
+  if actor_role is null or actor_role not in ('owner','admin','manager') then
     raise exception 'Manager role required to reassign tasks' using errcode = '42501';
   end if;
   select * into task_row from public.workspace_tasks
