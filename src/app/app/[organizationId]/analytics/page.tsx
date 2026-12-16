@@ -46,7 +46,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
   const snapshot = snapshotData as Snapshot | null;
   const views = (viewRows ?? []).flatMap((row) => {
     const config = visualizationConfigSchema.safeParse(row.config);
-    return config.success ? [{ ...row, config: config.data, data_source: row.data_source as "documents_monthly" | "payments_monthly" | "documents_by_type" | "documents_by_status" }] : [];
+    return config.success ? [{ ...row, config: config.data, data_source: row.data_source as "documents_monthly" | "invoice_amounts_monthly" | "payments_monthly" | "documents_by_type" | "documents_by_status" }] : [];
   });
   const loadError = snapshotError ?? viewsError;
   const canManage = ["owner", "admin", "manager"].includes(membership.role);
