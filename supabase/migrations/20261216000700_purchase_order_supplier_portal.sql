@@ -211,8 +211,7 @@ begin
   join public.business_contacts c on c.id=po.supplier_contact_id and c.organization_id=po.organization_id;
   return result;
 end;
-$;
-revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
+$$;revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
 grant execute on function public.list_purchase_order_supplier_responses(uuid) to authenticated;
 
 revoke all on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) from public;
