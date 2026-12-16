@@ -111,8 +111,7 @@ end;
 $$;
 revoke all on function public.resolve_personal_document_share(text, boolean)
 from public, anon, authenticated;
-grant execute on function public.resolve_personal_document_share(text, boolean)
-to service_role;
+grant execute on function public.resolve_personal_document_share(text, boolean) to service_role;
 
 
 -- Read-only metadata lookup for the public landing page; does not consume an access.
@@ -169,5 +168,4 @@ end;
 $$;
 revoke all on function public.inspect_personal_document_share(text)
 from public, anon, authenticated;
-grant execute on function public.inspect_personal_document_share(text)
-to service_role;
+grant execute on function public.inspect_personal_document_share(text) to service_role;
