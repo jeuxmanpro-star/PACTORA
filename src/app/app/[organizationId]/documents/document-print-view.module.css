@@ -87,3 +87,11 @@
 .stampTopRight { top:25mm; right:18mm; bottom:auto; left:auto; }
 .stampBottomRight { right:18mm; bottom:28mm; left:auto; }
 .stampBottomLeft { right:auto; bottom:28mm; left:18mm; }
+
+.contractContent { margin:8mm 0 4mm; }
+.contractContent h2 { margin:8mm 0 3mm; color:var(--print-primary); font:700 13px var(--print-heading-font),sans-serif; }
+.contractContent > p { color:var(--print-muted); font-size:9px; line-height:1.8; }
+.contractMeta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:13px; border:1px solid var(--print-border); background:var(--print-surface); }
+.contractMeta div { display:grid; gap:4px; }
+.contractMeta small { color:var(--print-accent); font-size:7px; font-weight:800; letter-spacing:.1em; }
+.contractMeta strong { color:var(--print-text); font-size:9px; }
