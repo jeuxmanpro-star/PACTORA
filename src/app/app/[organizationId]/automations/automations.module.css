@@ -50,3 +50,24 @@
 .decisionSummary { color:var(--muted,#697386); font-size:.76rem; }
 .decisionSummary p { margin:7px 0 0; color:var(--foreground,#262b36); }
 @media(max-width:760px) { .approvalHeading { flex-direction:column; } }
+
+
+.operationsMetrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.operationsMetrics article { display:flex; flex-direction:column; gap:7px; padding:15px 17px; border:1px solid var(--line,#e5e7eb); border-radius:14px; background:var(--surface,#fff); }
+.operationsMetrics span { color:var(--muted,#697386); font-size:.74rem; }
+.operationsMetrics strong { color:var(--foreground,#171923); font-size:1.5rem; }
+.recoveryGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.recoveryGrid h3 { margin:4px 0 12px; color:var(--foreground,#171923); font-size:.9rem; }
+.recoveryCard { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:14px; margin:0 0 9px; border:1px solid var(--line,#e5e7eb); border-radius:14px; background:var(--surface,#fff); }
+.recoveryCard > div { display:grid; gap:5px; min-width:0; }
+.recoveryCard strong { color:var(--foreground,#171923); font-size:.8rem; overflow-wrap:anywhere; }
+.recoveryCard small { color:var(--muted,#697386); font-size:.68rem; overflow-wrap:anywhere; }
+.recoveryForm { display:grid; justify-items:end; gap:5px; flex:0 0 auto; }
+.recoveryForm button { border:1px solid var(--line,#d5d9e2); border-radius:9px; padding:8px 10px; background:var(--surface-muted,#f5f6f8); color:var(--foreground,#171923); font-size:.68rem; font-weight:700; cursor:pointer; }
+.recoveryForm button:disabled { opacity:.55; cursor:wait; }
+.recoveryError,.recoverySuccess { max-width:220px; margin:0; font-size:.66rem; text-align:right; }
+.recoveryError { color:#b42318; }
+.recoverySuccess { color:#27724b; }
+.emptyRecovery,.noRetry { color:var(--muted,#697386); font-size:.74rem; }
+@media(max-width:760px) { .recoveryGrid { grid-template-columns:1fr; } }
+@media(max-width:520px) { .operationsMetrics { grid-template-columns:1fr; } .recoveryCard { flex-direction:column; } .recoveryForm { justify-items:start; } .recoveryError,.recoverySuccess { text-align:left; } }
