@@ -13,7 +13,8 @@ L'espace personnel est distinct des espaces d'organisation. Il permet à un util
 7. Il peut téléverser une nouvelle version : le serveur sérialise les écritures par document, attribue le numéro suivant et conserve chaque fichier précédent avec son SHA-256.
 8. Il peut archiver ou restaurer le dossier sans effacer ses versions ni son historique ; l'archivage ne révoque pas le téléchargement des fichiers par leur propriétaire.
 9. Les dates d'expiration sont visibles dans le coffre et les documents expirés/à renouveler sont comptabilisés.
-10. Un moteur quotidien crée des rappels privés à 30, 7 et 1 jour avant expiration, le jour J, puis à 1, 7 et 30 jours de retard. Le propriétaire peut les marquer comme lus depuis son centre personnel.\n11. Le propriétaire peut exporter son coffre complet dans une archive ZIP privée : documents actifs et archivés, chaque version, manifeste JSON, empreintes SHA-256, événements et rappels.
+10. Un moteur quotidien crée des rappels privés à 30, 7 et 1 jour avant expiration, le jour J, puis à 1, 7 et 30 jours de retard. Le propriétaire peut les marquer comme lus depuis son centre personnel.
+11. Le propriétaire peut exporter son coffre complet dans une archive ZIP privée : documents actifs et archivés, chaque version, manifeste JSON, empreintes SHA-256, événements et rappels.
 
 ## Catégories
 Identité, études, emploi, finances, documents administratifs de santé, logement, juridique, attestations/certificats et autre.
