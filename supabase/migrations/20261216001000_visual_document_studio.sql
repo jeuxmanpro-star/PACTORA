@@ -68,7 +68,6 @@ create policy organization_document_templates_update_managers
   using (public.can_manage_org(organization_id))
   with check (
     public.can_manage_org(organization_id)
-    and created_by = (select t.created_by from public.organization_document_templates t where t.id = id)
     and updated_by = auth.uid()
   );
 
