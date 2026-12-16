@@ -2621,6 +2621,40 @@ select 1 / case when
    from public.sales_payments where id = :'visual_payment_id')
 then 1 else 0 end;
 
+-- Contract activation freezes the selected legal document design.
+select public.save_organization_document_template(
+  :'org_a', null, 'contract', 'Contrat légal Pactora', 'legal',
+  '{"name":"Contrat légal Pactora","documentType":"contract","styleId":"legal","isDefault":false,"blocks":[{"id":"clauses","kind":"terms","title":"Clauses particulières","content":"Les parties conviennent des clauses décrites dans cette section.","enabled":true,"order":0}]}'::jsonb,
+  true
+) as frozen_contract_template \gset
+
+select public.create_contract_with_obligations(
+  :'org_a', 'Contrat de prestation test', 'Partenaire Exemple', 'service', 'XOF',
+  250000, current_date, current_date + 30, auth.uid(), null,
+  '[{"title":"Livrer le premier lot","obligation_type":"deliverable","due_date":"2027-01-15"}]'::jsonb
+) as visual_contract_id \gset
+select set_config('pactora.test.visual_contract_id', :'visual_contract_id', false);
+select public.change_contract_status(:'org_a', :'visual_contract_id', 'active');
+
+select 1 / case when
+  (select document_template_id = :'frozen_contract_template'::uuid
+    and document_template_snapshot ->> 'name' = 'Contrat légal Pactora'
+   from public.contracts where id = :'visual_contract_id')
+then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    update public.contracts
+    set document_template_snapshot = '{"name":"tampered"}'::jsonb
+    where id = current_setting('pactora.test.visual_contract_id')::uuid;
+    raise exception 'Active contract template snapshot was mutable';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
 -- A viewer can read templates and views but cannot create or mutate either.
 reset role;
 set role authenticated;
