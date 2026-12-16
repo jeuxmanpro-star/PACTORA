@@ -1,0 +1,57 @@
+name: Install React Bits Receipt Printer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reactbits-receipt-printer-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref == 'refs/heads/feature/pactora-reactbits-receipt-printer-v1'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/pactora-reactbits-receipt-printer-v1
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Verify React Bits Pro license secret
+        env:
+          REACTBITS_LICENSE_KEY: ${{ secrets.REACTBITS_LICENSE_KEY }}
+        run: |
+          if [ -z "$REACTBITS_LICENSE_KEY" ]; then
+            echo "::error::Add REACTBITS_LICENSE_KEY in GitHub repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Install the official Receipt Printer component
+        env:
+          REACTBITS_LICENSE_KEY: ${{ secrets.REACTBITS_LICENSE_KEY }}
+        run: npx shadcn@latest add @reactbits-starter/receipt-printer-tw --yes
+
+      - name: Commit the installed component
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No generated changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(ui): install official React Bits Receipt Printer"
+          git push origin HEAD:feature/pactora-reactbits-receipt-printer-v1
