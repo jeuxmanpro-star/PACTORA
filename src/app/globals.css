@@ -1434,3 +1434,11 @@ html[data-theme="dark"] .personal-vault-metric{border-color:var(--workspace-line
 
 /* Personal vault version upload helper text */
 .form-hint { margin:0; color:var(--workspace-muted); font-size:11px; line-height:1.6; }
+
+
+/* Personal document deletion confirmation and retry feedback */
+.personal-document-delete{display:grid;gap:10px;margin-top:18px;padding:15px;border:1px solid var(--workspace-line);border-radius:12px;background:var(--workspace-panel)}
+.personal-document-delete>p{margin:0;color:var(--workspace-muted);font-size:11px;line-height:1.65}
+.personal-delete-button{min-height:40px;padding:9px 15px;border:1px solid #a65a52;border-radius:999px;background:transparent;color:#a3443c;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.personal-delete-button:disabled{opacity:.55;cursor:wait}
+html[data-theme="dark"] .personal-delete-button{border-color:#c27a70;color:#f0aaa1}
