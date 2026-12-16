@@ -28,6 +28,11 @@ The platform is built around shared workspaces and a reliable record of business
 - Currency-aware amount formatting, print/save-as-PDF layout, Zod validation and unit tests.
 - GitHub Actions checks for migration safety, TypeScript, lint, unit tests, production build, PostgreSQL security integration and a disposable Supabase Auth/RLS/Storage smoke test.
 - Safe link previews with SSRF-resistant fetches, an organization-scoped cache, per-user quota and scheduled retention cleanup.
+- Installable PWA with a privacy-first service worker, a generic offline fallback and bounded caching of public/static assets only; private workspace pages, APIs and documents are never cached.
+
+## Offline behavior
+
+PACTORA can be installed as a web app on supported browsers. When the network drops, the public home page may remain available and private navigation displays a generic offline screen. Business records, documents and mutations are not available offline and are never queued for later submission. See [offline resilience](docs/product/offline-resilience.md).
 
 ## Important status
 
