@@ -1442,3 +1442,12 @@ html[data-theme="dark"] .personal-vault-metric{border-color:var(--workspace-line
 .personal-delete-button{min-height:40px;padding:9px 15px;border:1px solid #a65a52;border-radius:999px;background:transparent;color:#a3443c;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .personal-delete-button:disabled{opacity:.55;cursor:wait}
 html[data-theme="dark"] .personal-delete-button{border-color:#c27a70;color:#f0aaa1}
+
+
+/* Personal vault integrity verification feedback */
+.personal-integrity-check{display:grid;gap:6px;margin-top:10px}
+.personal-integrity-check form{margin:0}
+.personal-integrity-check .quiet-button{min-height:34px;font-size:11px}
+.personal-integrity-last{margin:0;color:var(--workspace-muted);font-size:10px}
+.personal-integrity-success{margin:0;color:#27815f;font-size:11px;line-height:1.5}
+html[data-theme="dark"] .personal-integrity-success{color:#75c9a5}
