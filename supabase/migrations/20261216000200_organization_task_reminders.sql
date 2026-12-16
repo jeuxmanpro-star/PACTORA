@@ -1,17 +1,26 @@
 -- Organization task reminders are tenant-scoped and delivered in-app only.
 -- The service-role processor is idempotent and skips tasks that are no longer active.
 
+alter table public.organization_tasks
+  add constraint organization_tasks_id_organization_unique unique (id, organization_id);
+
 create table public.organization_task_reminders (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null,
-  task_id uuid not null references public.organization_tasks(id) on delete restrict,
-  recipient_user_id uuid not null references auth.users(id) on delete restrict,
+  task_id uuid not null,
+  recipient_user_id uuid not null,
   due_at timestamptz not null,
   checkpoint text not null check (checkpoint in (
     'due_1d','due_today','overdue_1d','overdue_7d','overdue_30d'
   )),
   created_at timestamptz not null default now(),
-  unique (task_id, recipient_user_id, due_at, checkpoint)
+  unique (task_id, recipient_user_id, due_at, checkpoint),
+  constraint organization_task_reminders_task_tenant_fk
+    foreign key (task_id, organization_id)
+    references public.organization_tasks(id, organization_id) on delete restrict,
+  constraint organization_task_reminders_recipient_member_fk
+    foreign key (organization_id, recipient_user_id)
+    references public.organization_memberships(organization_id, user_id) on delete restrict
 );
 
 create index organization_task_reminders_recipient_created_idx
