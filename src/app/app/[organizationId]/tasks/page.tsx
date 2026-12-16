@@ -1,0 +1,84 @@
+import { notFound, redirect } from "next/navigation";
+import { WorkspaceShell } from "@/app/app/workspace-shell";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { TaskCreateForm, TaskReassignForm, TaskStatusForm } from "./task-forms";
+import { isOrganizationTaskOverdue } from "@/lib/organization-task";
+import styles from "./tasks.module.css";
+
+export const dynamic = "force-dynamic";
+type Member = { user_id: string; display_name: string | null; role: string };
+type Task = { id:string; title:string; description:string|null; status:string; priority:string; creator_id:string; assignee_id:string; due_at:string|null; timezone:string; created_at:string; completed_at:string|null; cancelled_at:string|null };
+const statusLabels:Record<string,string>={open:"À faire",in_progress:"En cours",blocked:"Bloquée",completed:"Terminée",cancelled:"Annulée"};
+const priorityLabels:Record<string,string>={low:"Basse",normal:"Normale",high:"Haute",urgent:"Urgente"};
+const priorityOrder:Record<string,number>={urgent:0,high:1,normal:2,low:3};
+function formatDue(value:string,timezone:string){const date=new Date(value);return Number.isFinite(date.getTime())?new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:timezone}).format(date):"Date invalide";}
+
+export default async function TasksPage({params}:{params:Promise<{organizationId:string}>}) {
+  const {organizationId}=await params;
+  let supabase; try{supabase=await createSupabaseServerClient();}catch{redirect("/auth/sign-in");}
+  const {data:auth}=await supabase.auth.getUser(); if(!auth.user)redirect("/auth/sign-in");
+  const {data:membership}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
+  if(membership?.status!=="active")notFound();
+  const canManage=["owner","admin","manager"].includes(membership.role);
+  const [{data:organization,error:organizationError},{data:memberships,error:membersError},{data:tasks,error:tasksError},{count:openTaskCount,error:openTaskCountError},{count:overdueTaskCount,error:overdueTaskCountError},{count:completedTaskCount,error:completedTaskCountError}]=await Promise.all([
+    supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
+    supabase.from("organization_memberships").select("user_id,role").eq("organization_id",organizationId).eq("status","active").order("role") as unknown as Promise<{data:Array<{user_id:string;role:string}>|null;error:{message:string}|null}>,
+    supabase.from("organization_tasks").select("id,title,description,status,priority,creator_id,assignee_id,due_at,timezone,created_at,completed_at,cancelled_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(200) as unknown as Promise<{data:Task[]|null;error:{message:string}|null}>,
+    supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]),
+    supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]).lt("due_at",new Date().toISOString()),
+    supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).eq("status","completed"),
+  ]);
+  if(organizationError||!organization)notFound();
+  const userIds=(memberships??[]).map(member=>member.user_id);
+  const {data:profiles}=userIds.length?await supabase.from("profiles").select("user_id,display_name").in("user_id",userIds):{data:[] as {user_id:string;display_name:string|null}[]};
+  const profileNames=new Map((profiles??[]).map(profile=>[profile.user_id,profile.display_name]));
+  const activeMembers:Member[]=(memberships??[]).map(member=>({user_id:member.user_id,role:member.role,display_name:profileNames.get(member.user_id)??null}));
+  const memberNames=new Map(activeMembers.map(member=>[member.user_id,member.display_name||"Membre de l’équipe"]));
+  const rows=[...(tasks??[])].sort((a,b)=>{
+    const terminalA=["completed","cancelled"].includes(a.status)?1:0,terminalB=["completed","cancelled"].includes(b.status)?1:0;
+    if(terminalA!==terminalB)return terminalA-terminalB;
+    const priorityDelta=(priorityOrder[a.priority]??9)-(priorityOrder[b.priority]??9); if(priorityDelta)return priorityDelta;
+    if(!a.due_at)return b.due_at?1:0; if(!b.due_at)return -1;
+    return new Date(a.due_at).getTime()-new Date(b.due_at).getTime();
+  });
+  const statsError=Boolean(openTaskCountError||overdueTaskCountError||completedTaskCountError);
+  const openCount=statsError?null:openTaskCount??0;
+  const overdueCount=statsError?null:overdueTaskCount??0;
+  const completedCount=statsError?null:completedTaskCount??0;
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="tasks" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={canManage}>
+    <main className={"workspace-content "+styles.page}>
+      <section className="workspace-intro"><p className="eyebrow">ORGANISATION / PILOTAGE OPÉRATIONNEL</p><h1>Tâches & responsabilités.</h1><p>Attribuez clairement le travail, suivez les échéances et conservez l’historique des décisions.</p></section>
+      {statsError?<p className="auth-error">Les indicateurs exacts des tâches ne sont pas disponibles.</p>:null}
+      <section className={styles.metrics} aria-label="Indicateurs des tâches">
+        <article><span>À traiter</span><strong>{openCount??"—"}</strong><small>Total exact dans votre périmètre</small></article>
+        <article className={overdueCount?styles.warning:""}><span>En retard</span><strong>{overdueCount??"—"}</strong><small>Total exact dans votre périmètre</small></article>
+        <article><span>Terminées</span><strong>{completedCount??"—"}</strong><small>Total exact dans votre périmètre</small></article>
+        <article><span>Équipe active</span><strong>{activeMembers.length}</strong><small>Membres attribuables</small></article>
+      </section>
+      {canManage?<section className={"workspace-section "+styles.createSection}>
+        <div className="workspace-section-heading"><div><p className="eyebrow">NOUVELLE ACTION</p><h2>Créer une tâche</h2></div><span>Attribution à un membre actif</span></div>
+        {membersError?<p className="auth-error">Impossible de charger les membres de l’organisation.</p>:<TaskCreateForm organizationId={organizationId} timezone={organization.timezone||"UTC"} members={activeMembers}/>}
+      </section>:<section className={"workspace-section "+styles.memberNotice}><p>Vous pouvez faire avancer les tâches qui vous sont attribuées. La création et la réattribution sont réservées aux responsables.</p></section>}
+      <section className={"workspace-section "+styles.listSection}>
+        <div className="workspace-section-heading"><div><p className="eyebrow">SUIVI DE L’ÉQUIPE</p><h2>Registre des tâches</h2></div><span>{rows.length} affichée(s)</span></div>
+        {tasksError?<p className="auth-error">Le registre des tâches n’a pas pu être chargé.</p>:null}
+        {!rows.length&&!tasksError?<div className="workspace-empty"><p>Aucune tâche dans cet espace. Les tâches qui vous seront attribuées apparaîtront ici.</p></div>:null}
+        <div className={styles.list}>{rows.map(task=>{
+          const overdue=isOrganizationTaskOverdue(task.due_at,task.status as "open"|"in_progress"|"blocked"|"completed"|"cancelled");
+          return <article className={styles.taskCard} key={task.id}>
+            <div className={styles.taskMain}>
+              <div className={styles.taskBadges}><span className={styles["priority_"+task.priority]}>{priorityLabels[task.priority]??task.priority}</span><span className={styles["status_"+task.status]}>{statusLabels[task.status]??task.status}</span>{overdue?<span className={styles.overdue}>En retard</span>:null}</div>
+              <h3>{task.title}</h3>{task.description?<p>{task.description}</p>:null}
+              <div className={styles.meta}><span>Responsable : <strong>{memberNames.get(task.assignee_id)??"Membre inactif"}</strong></span><span>Créée le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeZone:organization.timezone||"UTC"}).format(new Date(task.created_at))}</span>{task.due_at?<span className={overdue?styles.dueOverdue:""}>Échéance : {formatDue(task.due_at,task.timezone)}</span>:<span>Sans échéance</span>}</div>
+            </div>
+            <div className={styles.taskActions}>
+              <TaskStatusForm organizationId={organizationId} taskId={task.id} status={task.status} canReopen={canManage}/>
+              {canManage&&!["cancelled","completed"].includes(task.status)?<TaskReassignForm organizationId={organizationId} taskId={task.id} assigneeId={task.assignee_id} members={activeMembers}/>:null}
+            </div>
+          </article>;
+        })}</div>
+        {rows.length===200?<p className={styles.limit}>Les 200 tâches les plus récentes sont affichées. L’historique complet reste conservé.</p>:null}
+      </section>
+    </main>
+  </WorkspaceShell>;
+}

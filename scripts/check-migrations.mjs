@@ -238,6 +238,43 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
+
+const taskEngineFile = files.find((file) => file.startsWith("20261216000100_organization_task_center"));
+if (!taskEngineFile) {
+  errors.push("Missing organization task center migration (20261216000100).");
+} else {
+  const source = readFileSync(join(directory, taskEngineFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.organization_tasks", "tenant-scoped task ledger"],
+    ["constraint organization_tasks_creator_member", "creator membership binding"],
+    ["constraint organization_tasks_assignee_member", "assignee membership binding"],
+    ["create policy organization_tasks_select_scope", "assignee/creator/manager read scope"],
+    ["revoke all on public.organization_tasks from anon,authenticated", "no direct browser task mutations"],
+    ["create or replace function public.create_organization_task", "manager-only task creation RPC"],
+    ["pg_catalog.pg_timezone_names", "validated IANA timezone"],
+    ["due_local at time zone due_timezone", "local due time converted to UTC"],
+    ["is distinct from due_local", "nonexistent daylight-saving local time rejected"],
+    ["linked document must be active in this organization", "linked document tenant binding"],
+    ["linked sales document must belong to this organization", "linked sales record tenant binding"],
+    ["linked contract must belong to this organization", "linked contract tenant binding"],
+    ["linked obligation must belong to this organization", "linked obligation tenant binding"],
+    ["linked contact must be active in this organization", "linked contact tenant binding"],
+    ["create or replace function public.set_organization_task_status", "authorized task lifecycle RPC"],
+    ["only a manager can reopen a completed task", "manager-only task reopening"],
+    ["create or replace function public.reassign_organization_task", "manager-only reassignment RPC"],
+    ["terminal tasks cannot be reassigned", "terminal task assignment freeze"],
+    ["task.created", "task creation audit event"],
+    ["task.reassigned", "task reassignment audit event"],
+    ["task.completed", "task completion audit event"],
+    ["task.reopened", "task reopening audit event"],
+    ["task_assigned", "in-app assignment notification"],
+    ["on conflict(user_id,dedupe_key) do nothing", "idempotent assignment notification"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${taskEngineFile}: missing task-engine security contract: ${label}.`);
+  }
+}
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;

@@ -2424,3 +2424,132 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Organization task center: role boundaries, local-time conversion, lifecycle, notifications and audit.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select set_config('pactora.test.org_a', :'org_a', false);
+
+do $test$
+begin
+  begin
+    perform public.create_organization_task(
+      current_setting('pactora.test.org_a')::uuid,'Nonexistent DST time',null,
+      '10000000-0000-4000-8000-000000000001',
+      timestamp '2026-03-29 02:30','Europe/Paris','normal',null,null
+    );
+    raise exception 'A nonexistent daylight-saving local time was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.create_organization_task(
+      current_setting('pactora.test.org_a')::uuid,'Cross-tenant link',null,
+      '10000000-0000-4000-8000-000000000001',
+      null,'Africa/Ouagadougou','normal','document',
+      '99999999-9999-4999-8999-999999999999'
+    );
+    raise exception 'A document outside this organization was linked';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,'Prepare quarterly review','Collect supporting documents',
+  '20000000-0000-4000-8000-000000000002',
+  timestamp '2026-12-20 15:00','Africa/Ouagadougou','high',null,null
+) as task_a \gset
+select set_config('pactora.test.task_a', :'task_a', false);
+
+select 1 / case when count(*) = 1
+  and bool_and(due_at = timestamptz '2026-12-20 15:00:00+00')
+  and bool_and(timezone = 'Africa/Ouagadougou')
+  and bool_and(assignee_id = '20000000-0000-4000-8000-000000000002')
+  then 1 else 0 end
+from public.organization_tasks where id = :'task_a';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs where entity_id = :'task_a' and action = 'task.created';
+
+-- Assignee can read and update their task, but cannot create tasks or reopen completed work.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_assigned'
+  and metadata ->> 'task_id' = :'task_a';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.organization_tasks where id = :'task_a';
+select public.set_organization_task_status(:'task_a','in_progress');
+select public.set_organization_task_status(:'task_a','completed');
+do $test$
+begin
+  begin
+    perform public.set_organization_task_status(current_setting('pactora.test.task_a')::uuid,'open');
+    raise exception 'Viewer unexpectedly reopened a completed task';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.create_organization_task(
+      current_setting('pactora.test.org_a')::uuid,'Unauthorized task',null,
+      '20000000-0000-4000-8000-000000000002',null,'Africa/Ouagadougou','normal',null,null
+    );
+    raise exception 'Viewer unexpectedly created a task';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Owner can reopen and reassign; reassignment produces a separate audit event.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.set_organization_task_status(:'task_a','open');
+select public.reassign_organization_task(:'task_a','10000000-0000-4000-8000-000000000001');
+select 1 / case when count(*) = 1 and bool_and(assignee_id = '10000000-0000-4000-8000-000000000001')
+  then 1 else 0 end from public.organization_tasks where id = :'task_a';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs where entity_id = :'task_a' and action = 'task.reassigned';
+
+-- Cancelled tasks cannot be reopened or reassigned; task records are not directly writable.
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,'Archive obsolete request',null,
+  '10000000-0000-4000-8000-000000000001',null,'Africa/Ouagadougou','low',null,null
+) as task_b \gset
+select set_config('pactora.test.task_b', :'task_b', false);
+select public.set_organization_task_status(:'task_b','cancelled');
+do $test$
+begin
+  begin
+    perform public.set_organization_task_status(current_setting('pactora.test.task_b')::uuid,'open');
+    raise exception 'Cancelled task was unexpectedly reopened';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.reassign_organization_task(current_setting('pactora.test.task_b')::uuid,'20000000-0000-4000-8000-000000000002');
+    raise exception 'Cancelled task was unexpectedly reassigned';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.organization_tasks(organization_id,title,creator_id,assignee_id)
+    values(current_setting('pactora.test.org_a')::uuid,'Direct insert denied',
+      '10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001');
+    raise exception 'Direct task insert unexpectedly succeeded';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Outsiders cannot see organization tasks.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.organization_tasks where organization_id = current_setting('pactora.test.org_a')::uuid;
+reset role;
