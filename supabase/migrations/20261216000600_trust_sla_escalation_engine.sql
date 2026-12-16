@@ -16,9 +16,9 @@ create table public.organization_verification_review_escalations (
 create index organization_review_escalations_reviewer_idx
  on public.organization_verification_review_escalations(reviewer_user_id,detected_at desc);
 create or replace function public.prevent_review_escalation_mutation()
-returns trigger language plpgsql set search_path=pg_catalog,public as $
+returns trigger language plpgsql set search_path=pg_catalog,public as $fn$
 begin raise exception 'Reviewer SLA escalations are immutable' using errcode='55000'; end;
-$;
+$fn$;
 create trigger organization_verification_review_escalations_immutable
  before update or delete on public.organization_verification_review_escalations
  for each row execute function public.prevent_review_escalation_mutation();
