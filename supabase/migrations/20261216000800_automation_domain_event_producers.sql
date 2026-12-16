@@ -269,3 +269,36 @@ for each row execute function public.emit_contract_completed_automation_event();
 
 
 -- All domain producers are trigger-only. Browser clients cannot invoke them directly.
+
+-- Enrich the original issue producer with stable financial/document context.
+create or replace function public.emit_sales_document_issued_automation_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  emitted_type text;
+begin
+  if old.status = 'draft' and new.status = 'sent'
+     and new.document_type in ('invoice','quote') then
+    emitted_type := case when new.document_type = 'invoice' then 'invoice.issued' else 'quote.issued' end;
+    perform public.enqueue_automation_event(
+      new.organization_id, emitted_type, 'sales_document', new.id,
+      jsonb_build_object(
+        'document_type',new.document_type,
+        'document_number',new.document_number,
+        'contact_id',new.contact_id,
+        'currency',new.currency,
+        'total_minor',new.total_minor,
+        'due_date',new.due_date,
+        'status',new.status
+      ),
+      auth.uid(), null, null
+    );
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.emit_sales_document_issued_automation_event() from public;
+
