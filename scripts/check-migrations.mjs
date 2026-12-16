@@ -586,7 +586,7 @@ if (!trustCommandCenterFile) {
     ["request.jwt.claim.role", "service-role JWT gate"],
     ["platform_verification_supervisors where user_id=target_supervisor_user_id and active=true", "active supervisor revalidation"],
     ["distinct on(organization_id)", "latest assessment per organization"],
-    ["order by e.created_at desc limit 25", "bounded reassignment history"],
+    ["order by created_at desc limit 25", "bounded reassignment history"],
     ["revoke all on function public.get_trust_command_center_snapshot(uuid) from public,anon,authenticated", "browser execution revoked"],
     ["grant execute on function public.get_trust_command_center_snapshot(uuid) to service_role", "service-role-only execution grant"],
   ]) {
