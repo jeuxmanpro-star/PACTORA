@@ -62,3 +62,18 @@ The visual rule editor now supports a flat boolean group: choose AND to require 
 ## Constructeur de conditions logiques
 
 Le constructeur visuel prend désormais en charge un groupe racine ET ou OU, ainsi que sa négation NON. La négation est représentée par un nœud `not` contenant exactement un groupe ET/OU; l'édition recharge cette structure sans en inverser la signification. Le serveur valide explicitement le choix et le moteur SQL valide récursivement l'arbre avant évaluation. La limite du constructeur reste de 20 conditions plates dans un groupe; les groupes imbriqués libres ne sont pas encore exposés.
+
+## Scheduled automation worker
+
+The application worker is exposed at `GET /api/cron/automation-worker` and is scheduled every five minutes through `vercel.json`. It requires the same `CRON_SECRET` bearer token and a server-only Supabase service-role key. It does not accept organization IDs or event payloads from the request.
+
+Each invocation performs a bounded sequence:
+1. Recover expired outbox leases; attempts at or above the database retry ceiling become dead-lettered.
+2. Expire pending approval requests whose deadlines have passed.
+3. Dispatch pending/retry-wait outbox events into immutable-version execution plans.
+4. Execute queued automation actions.
+5. Repeat dispatch/execution up to five passes, with a maximum batch of 100 rows per database call, and stop early when the queue is idle.
+
+The endpoint returns aggregate counters only. It never returns event payloads, tenant identifiers, or raw database errors. Failures are logged with sanitized database error codes and return HTTP 500 so the scheduler can retry. Missing secrets or service credentials return HTTP 503; invalid bearer tokens return HTTP 401.
+
+The route is intentionally bounded to avoid an unbounded serverless invocation. If the queue remains busy after five passes, the next scheduled invocation continues processing. The five-minute schedule requires a Vercel plan that supports that cron frequency; on plans with stricter cron limits, configure an equivalent external scheduler to call the same protected endpoint at the supported interval.
