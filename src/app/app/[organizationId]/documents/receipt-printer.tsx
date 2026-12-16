@@ -32,7 +32,7 @@ export function ReceiptPrinter({
   function printReceipt() {
     setTorn(false);
     setPrinting(true);
-    window.setTimeout(() => setPrinting(false), 1450);
+    window.setTimeout(() => { setPrinting(false); window.print(); }, 1450);
   }
 
   return (
