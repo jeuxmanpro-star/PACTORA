@@ -3,12 +3,20 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import styles from "./automations.module.css";
+import { RetryDeadLetterForm, RetryExecutionForm } from "./operations-forms";
 
 export const dynamic = "force-dynamic";
 
 type Rule = { id: string; name: string; description: string | null; enabled: boolean; current_version_id: string | null; created_at: string };
 type Execution = { id: string; rule_id: string; rule_version_id: string; event_id: string; state: string; created_at: string; started_at: string | null; finished_at: string | null; failure_code: string | null };
 type Action = { id: string; execution_id: string; ordinal: number; action_type: string; state: string; failure_code: string | null };
+type OperationsSnapshot = {
+  dead_letter_count: number;
+  failed_execution_count: number;
+  partial_execution_count: number;
+  dead_letters: Array<{ id: string; event_type: string; subject_type: string; attempts: number; last_error_code: string | null; created_at: string }>;
+  failed_executions: Array<{ id: string; rule_id: string; state: string; failure_code: string | null; created_at: string; failed_action_count: number }>;
+};
 
 const executionLabels: Record<string, string> = {
   queued: "En attente", evaluating: "Évaluation", awaiting_approval: "Approbation requise",
@@ -42,6 +50,7 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
     { count: pendingCount, error: pendingError },
     { count: failedCount, error: failedError },
     { count: succeededCount, error: succeededError },
+    { data: operationsData, error: operationsError },
   ] = await Promise.all([
     supabase.from("organizations").select("id,name").eq("id", organizationId).maybeSingle(),
     supabase.from("automation_rules").select("id,name,description,enabled,current_version_id,created_at")
@@ -54,9 +63,11 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
       .eq("organization_id", organizationId).eq("state", "failed"),
     supabase.from("automation_executions").select("id", { count: "exact", head: true })
       .eq("organization_id", organizationId).eq("state", "succeeded"),
+    supabase.rpc("get_automation_operations_snapshot", { target_organization_id: organizationId }),
   ]);
   if (!organization) notFound();
 
+  const operations = operationsData as OperationsSnapshot | null;
   const executionRows = executions ?? [];
   const executionIds = executionRows.map((row) => row.id);
   const { data: actions, error: actionsError } = executionIds.length
@@ -115,6 +126,46 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
               </article>
             ))}
           </div>
+        </section>
+        <section className={"workspace-section " + styles.section}>
+          <div className="workspace-section-heading">
+            <div><p className="eyebrow">CENTRE DES OPÉRATIONS</p><h2>Incidents et reprises</h2></div>
+            <span>Accès responsables uniquement</span>
+          </div>
+          {operationsError ? <p className="auth-error">Le centre des opérations est indisponible. Aucune action de reprise n’est proposée sans vérification des droits.</p> : null}
+          {!operationsError && operations ? <>
+            <div className={styles.operationsMetrics}>
+              <article><span>Événements en dead letter</span><strong>{operations.dead_letter_count}</strong></article>
+              <article><span>Exécutions en échec</span><strong>{operations.failed_execution_count}</strong></article>
+              <article><span>Exécutions partielles</span><strong>{operations.partial_execution_count}</strong></article>
+            </div>
+            <div className={styles.recoveryGrid}>
+              <div>
+                <h3>Événements à reprendre</h3>
+                {!operations.dead_letters.length ? <p className={styles.emptyRecovery}>Aucun événement en dead letter.</p> : null}
+                {operations.dead_letters.map((event) => <article className={styles.recoveryCard} key={event.id}>
+                  <div><strong>{event.event_type}</strong><small>{event.subject_type} · {formatDate(event.created_at)}</small>
+                    <small>{event.attempts} tentative(s) · {event.last_error_code ?? "Code indisponible"}</small></div>
+                  <RetryDeadLetterForm organizationId={organizationId} eventId={event.id} />
+                </article>)}
+                {operations.dead_letter_count > operations.dead_letters.length ? <p className={styles.limit}>Les 10 événements les plus récents sont affichés.</p> : null}
+              </div>
+              <div>
+                <h3>Exécutions à réparer</h3>
+                {!operations.failed_executions.length ? <p className={styles.emptyRecovery}>Aucune exécution nécessitant une reprise.</p> : null}
+                {operations.failed_executions.map((execution) => <article className={styles.recoveryCard} key={execution.id}>
+                  <div><strong>{execution.state === "partially_succeeded" ? "Réussite partielle" : "Échec d’exécution"}</strong>
+                    <small>{execution.failed_action_count} action(s) en échec · {formatDate(execution.created_at)}</small>
+                    <small>{execution.failure_code ?? "Code indisponible"}</small></div>
+                  {execution.failed_action_count > 0
+                    ? <RetryExecutionForm organizationId={organizationId} executionId={execution.id} />
+                    : <span className={styles.noRetry}>Aucune action relançable</span>}
+                </article>)}
+                {operations.failed_execution_count + operations.partial_execution_count > operations.failed_executions.length
+                  ? <p className={styles.limit}>Les 10 exécutions les plus récentes sont affichées.</p> : null}
+              </div>
+            </div>
+          </> : null}
         </section>
         <section className={"workspace-section " + styles.section}>
           <div className="workspace-section-heading"><div><p className="eyebrow">OBSERVABILITÉ</p><h2>Exécutions récentes</h2></div><span>{executionRows.length} affichée(s)</span></div>
