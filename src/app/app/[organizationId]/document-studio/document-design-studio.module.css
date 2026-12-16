@@ -160,3 +160,44 @@
 .paper[data-signature="stacked"] .signatureRow { grid-template-columns:1fr; }
 .paper[data-stamp="top-right"] .stampPreview { top:30px; right:25px; bottom:auto; }
 .paper[data-stamp="bottom-left"] .stampPreview { right:auto; left:25px; bottom:68px; }
+
+.goodsReceiptBody,.statementBody,.reminderBody,.expenseBody,.serviceBody,.letterBody,.reportBody { padding-top:18px; }
+.qualityBanner,.proformaBanner { margin:12px 0; padding:10px 12px; background:var(--doc-surface); border-left:3px solid var(--doc-accent); color:var(--doc-primary); font-size:8px; font-weight:800; letter-spacing:.08em; }
+.discrepancyBox { margin-top:12px; padding:12px; border:1px dashed var(--doc-accent); color:var(--doc-muted); font-size:8px; }
+.statementPeriod { display:flex; justify-content:space-between; gap:12px; padding:12px; background:var(--doc-primary); color:white; font-size:8px; }
+.statementBalances { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0; }
+.statementBalances span { display:grid; gap:5px; padding:10px; background:var(--doc-surface); color:var(--doc-muted); font-size:8px; }
+.statementBalances strong { color:var(--doc-primary); font-size:12px; }
+.statementBody table { width:100%; border-collapse:collapse; font-size:8px; }
+.statementBody th { padding:8px 5px; background:var(--doc-primary); color:white; text-align:left; }
+.statementBody td { padding:9px 5px; border-bottom:1px solid var(--doc-border); }
+.statementFoot { color:var(--doc-muted); font-size:8px; }
+.reminderBadge { display:inline-flex; padding:8px 11px; background:#f8e9e6; color:#963f36; font-size:8px; font-weight:800; letter-spacing:.1em; }
+.reminderBody h4,.expenseBody h4,.serviceBody h4 { margin:17px 0 8px; color:var(--doc-primary); font:700 16px var(--doc-heading-font),sans-serif; }
+.reminderBody p,.expenseBody p,.serviceBody p,.letterBody p { color:var(--doc-muted); font-size:9px; line-height:1.8; }
+.reminderBody table,.expenseBody table { width:100%; margin:14px 0; border-collapse:collapse; font-size:8px; }
+.reminderBody th,.expenseBody th { padding:8px 5px; background:var(--doc-primary); color:white; text-align:left; }
+.reminderBody td,.expenseBody td { padding:9px 5px; border-bottom:1px solid var(--doc-border); }
+.reminderTotal,.expenseTotal { display:flex; justify-content:space-between; gap:10px; padding:14px; background:var(--doc-surface); color:var(--doc-primary); font-size:9px; font-weight:800; }
+.reminderCall { margin:15px 0; padding:12px; border:1px solid var(--doc-border); color:var(--doc-muted); font-size:8px; }
+.expenseTop,.serviceHeader { display:flex; justify-content:space-between; gap:12px; padding:12px; border-bottom:2px solid var(--doc-primary); color:var(--doc-primary); font-size:9px; font-weight:800; }
+.serviceBody ol { padding-left:18px; color:var(--doc-muted); font-size:9px; line-height:2; }
+.serviceChecklist { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:16px 0; color:var(--doc-primary); font-size:8px; }
+.letterDate { margin:0 0 30px; color:var(--doc-muted); font-size:9px; text-align:right; }
+.letterBody p { margin:13px 0; }
+.letterSignoff { width:55%; margin:35px 0 0 auto; padding-top:9px; border-top:1px solid var(--doc-border); color:var(--doc-muted); font-size:8px; }
+.reportCover { padding:24px; background:var(--doc-primary); color:white; }
+.reportCover small { color:var(--doc-accent); font-size:8px; font-weight:800; letter-spacing:.13em; }
+.reportCover h4 { margin:12px 0 6px; font:700 24px var(--doc-heading-font),sans-serif; }
+.reportCover p { color:rgba(255,255,255,.72); font-size:8px; }
+.reportKpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0 22px; }
+.reportKpis div { display:grid; gap:5px; padding:12px 8px; background:var(--doc-surface); }
+.reportKpis small { color:var(--doc-muted); font-size:7px; font-weight:800; }
+.reportKpis strong { color:var(--doc-primary); font:800 16px var(--doc-heading-font),sans-serif; }
+.reportKpis span { color:var(--doc-muted); font-size:7px; }
+.reportBody > h4 { color:var(--doc-primary); font:700 13px var(--doc-heading-font),sans-serif; }
+.reportBars { display:flex; align-items:end; gap:12px; height:105px; padding:12px; border-bottom:1px solid var(--doc-border); background:var(--doc-surface); }
+.reportBars i { flex:1; min-height:4px; background:var(--doc-accent); border-radius:4px 4px 0 0; }
+.reportInsight { margin-top:18px; padding:12px; border-left:3px solid var(--doc-accent); }
+.reportInsight strong { color:var(--doc-primary); font-size:9px; }
+.reportInsight p { color:var(--doc-muted); font-size:8px; }
