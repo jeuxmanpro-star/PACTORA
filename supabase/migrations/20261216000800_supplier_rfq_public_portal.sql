@@ -105,7 +105,148 @@ returns jsonb language plpgsql security definer set search_path=pg_catalog,publi
 declare token_row public.supplier_rfq_portal_tokens%rowtype; rfq public.supplier_rfqs%rowtype;
  org_name text; supplier_name text; line_data jsonb; existing_quote public.supplier_rfq_quotes%rowtype;
 begin
+ if coalesce(auth.jwt()->>'role','')<>'service_role' or target_token_hash !~ '^[0-9a-f]{64}
+  raise exception 'Service role required' using errcode='42501';
+ end if;
+ select * into token_row from public.supplier_rfq_portal_tokens
+ where token_hash=target_token_hash for update;
+ if not found or token_row.revoked_at is not null or token_row.expires_at<=now()
+  then
+  raise exception 'Supplier RFQ link is invalid or expired' using errcode='42501';
+ end if;
+ select * into rfq from public.supplier_rfqs where id=token_row.rfq_id and organization_id=token_row.organization_id;
+ if not found or rfq.status<>'open' or (rfq.response_deadline is not null and rfq.response_deadline<current_date) then
+  raise exception 'Supplier RFQ is no longer open' using errcode='23514';
+ end if;
+ select coalesce(nullif(o.legal_name,''),o.name),c.display_name into org_name,supplier_name
+ from public.organizations o join public.business_contacts c
+  on c.id=token_row.supplier_contact_id and c.organization_id=o.id
+ where o.id=token_row.organization_id;
+ select coalesce(jsonb_agg(jsonb_build_object('id',id,'description',description,'quantity',quantity,'position',position) order by position),'[]'::jsonb)
+ into line_data from public.supplier_rfq_lines where rfq_id=rfq.id;
+ select * into existing_quote from public.supplier_rfq_quotes
+ where rfq_id=rfq.id and supplier_contact_id=token_row.supplier_contact_id;
+ update public.supplier_rfq_portal_tokens set access_count=access_count+1,last_accessed_at=now()
+ where id=token_row.id;
+ return jsonb_build_object(
+  'rfq',jsonb_build_object('id',rfq.id,'number',rfq.rfq_number,'title',rfq.title,'description',rfq.description,
+   'currency',rfq.currency,'deadline',rfq.response_deadline,'lines',line_data),
+  'organization_name',org_name,'supplier_name',supplier_name,
+  'expires_at',token_row.expires_at,'already_submitted',existing_quote.id is not null
+ );
+end;
+$$;
+
+create or replace function public.submit_supplier_rfq_quote_portal(
+ target_token_hash text,target_quote_reference text,target_delivery_days integer,
+ target_valid_until date,target_notes text,target_lines jsonb
+) returns uuid language plpgsql security definer set search_path=pg_catalog,public as $$
+declare token_row public.supplier_rfq_portal_tokens%rowtype; rfq public.supplier_rfqs%rowtype;
+ entry jsonb; rfq_line public.supplier_rfq_lines%rowtype; saved uuid;
+ qty numeric(14,3); price bigint; tax numeric(6,3); sub numeric; tax_amt numeric;
+ subtotal numeric:=0; tax_total numeric:=0; pos integer:=0;
+ prepared_lines jsonb:='[]'::jsonb; seen_line_ids uuid[]:=array[]::uuid[];
+begin
  if auth.role()<>'service_role' or target_token_hash !~ '^[0-9a-f]{64}$' then
+  raise exception 'Service role required' using errcode='42501';
+ end if;
+ select * into token_row from public.supplier_rfq_portal_tokens
+ where token_hash=target_token_hash;
+ if not found then raise exception 'Supplier RFQ link is invalid or expired' using errcode='42501'; end if;
+ -- Keep the same RFQ -> token lock order as link replacement/revocation.
+ select * into rfq from public.supplier_rfqs
+ where id=token_row.rfq_id and organization_id=token_row.organization_id for update;
+ if not found then raise exception 'RFQ is no longer available' using errcode='23514'; end if;
+ select * into token_row from public.supplier_rfq_portal_tokens
+ where id=token_row.id for update;
+ if not found or token_row.revoked_at is not null or token_row.expires_at<=now() then
+  raise exception 'Supplier RFQ link is invalid or expired' using errcode='42501';
+ end if;
+ if rfq.status<>'open' or (rfq.response_deadline is not null and rfq.response_deadline<current_date) then
+  raise exception 'RFQ is no longer accepting offers' using errcode='23514';
+ end if;
+ if exists(select 1 from public.supplier_rfq_quotes
+  where rfq_id=rfq.id and supplier_contact_id=token_row.supplier_contact_id) then
+  raise exception 'Supplier offer already submitted' using errcode='23505';
+ end if;
+ if (target_quote_reference is not null and char_length(target_quote_reference)>100)
+  or (target_delivery_days is not null and target_delivery_days not between 0 and 3650)
+  or (target_valid_until is not null and target_valid_until<current_date)
+  or (target_notes is not null and char_length(target_notes)>3000)
+  or (case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end) then
+  raise exception 'Invalid supplier offer' using errcode='22023';
+ end if;
+ for entry in select value from jsonb_array_elements(target_lines) loop
+  pos:=pos+1;
+  if coalesce(entry->>'rfq_line_id','') !~ '^[0-9a-fA-F-]{36}$'
+   or coalesce(entry->>'unit_price_minor','') !~ '^[0-9]{1,16}$'
+   or coalesce(entry->>'tax_rate','') !~ '^[0-9]+(\.[0-9]{1,3})?$' then
+   raise exception 'Invalid supplier offer line' using errcode='22023';
+  end if;
+  select * into rfq_line from public.supplier_rfq_lines
+   where id=(entry->>'rfq_line_id')::uuid and rfq_id=rfq.id;
+  if not found or rfq_line.id=any(seen_line_ids) then
+   raise exception 'Unknown or duplicate RFQ line' using errcode='23514';
+  end if;
+  seen_line_ids:=array_append(seen_line_ids,rfq_line.id);
+  qty:=rfq_line.quantity; price:=(entry->>'unit_price_minor')::bigint; tax:=(entry->>'tax_rate')::numeric;
+  if price>9007199254740991 or tax<0 or tax>100 then
+   raise exception 'Offer price outside limits' using errcode='22023';
+  end if;
+  sub:=round(qty*price); tax_amt:=round(sub*tax/100);
+  subtotal:=subtotal+sub; tax_total:=tax_total+tax_amt;
+  if subtotal+tax_total>9007199254740991 then
+   raise exception 'Offer total exceeds supported monetary precision' using errcode='22003';
+  end if;
+  prepared_lines:=prepared_lines||jsonb_build_array(jsonb_build_object(
+   'rfq_line_id',rfq_line.id,'description',rfq_line.description,'quantity',qty,
+   'unit_price_minor',price,'tax_rate',tax,'line_subtotal_minor',sub,'line_tax_minor',tax_amt,'line_total_minor',sub+tax_amt
+  ));
+ end loop;
+ if pos<>(select count(*) from public.supplier_rfq_lines where rfq_id=rfq.id) then
+  raise exception 'Every requested line must be priced exactly once' using errcode='23514';
+ end if;
+ if subtotal+tax_total<=0 then raise exception 'Supplier offer total must be greater than zero' using errcode='23514'; end if;
+ insert into public.supplier_rfq_quotes(
+  organization_id,rfq_id,supplier_contact_id,quote_reference,currency,delivery_days,
+  valid_until,notes,subtotal_minor,tax_minor,total_minor,submitted_by,submission_channel
+ ) values(
+  token_row.organization_id,rfq.id,token_row.supplier_contact_id,nullif(trim(target_quote_reference),''),
+  rfq.currency,target_delivery_days,target_valid_until,nullif(trim(target_notes),''),
+  subtotal::bigint,tax_total::bigint,(subtotal+tax_total)::bigint,null,'supplier_portal'
+ ) returning id into saved;
+ for entry in select value from jsonb_array_elements(prepared_lines) loop
+  insert into public.supplier_rfq_quote_lines(
+   organization_id,rfq_id,quote_id,rfq_line_id,description,quantity,unit_price_minor,tax_rate,
+   line_subtotal_minor,line_tax_minor,line_total_minor
+  ) values(
+   token_row.organization_id,rfq.id,saved,(entry->>'rfq_line_id')::uuid,
+   entry->>'description',(entry->>'quantity')::numeric,(entry->>'unit_price_minor')::bigint,
+   (entry->>'tax_rate')::numeric,(entry->>'line_subtotal_minor')::bigint,
+   (entry->>'line_tax_minor')::bigint,(entry->>'line_total_minor')::bigint
+  );
+ end loop;
+ update public.supplier_rfq_suppliers set response_status='quoted',responded_at=now()
+  where rfq_id=rfq.id and supplier_contact_id=token_row.supplier_contact_id;
+ update public.supplier_rfq_portal_tokens set access_count=access_count+1,last_accessed_at=now()
+  where id=token_row.id;
+ insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
+ values(token_row.organization_id,null,'procurement.rfq_quote_submitted_via_portal','supplier_rfq_quote',saved,
+  jsonb_build_object('rfq_id',rfq.id,'supplier_contact_id',token_row.supplier_contact_id,
+   'submission_channel','supplier_portal','portal_token_id',token_row.id,'total_minor',subtotal+tax_total));
+ return saved;
+end;
+$$;
+
+revoke all on function public.create_supplier_rfq_portal_links(uuid,uuid,integer) from public,anon;
+revoke all on function public.revoke_supplier_rfq_portal_links(uuid,uuid) from public,anon;
+revoke all on function public.resolve_supplier_rfq_portal(text) from public,anon,authenticated;
+revoke all on function public.submit_supplier_rfq_quote_portal(text,text,integer,date,text,jsonb) from public,anon,authenticated;
+grant execute on function public.create_supplier_rfq_portal_links(uuid,uuid,integer) to authenticated;
+grant execute on function public.revoke_supplier_rfq_portal_links(uuid,uuid) to authenticated;
+grant execute on function public.resolve_supplier_rfq_portal(text) to service_role;
+grant execute on function public.submit_supplier_rfq_quote_portal(text,text,integer,date,text,jsonb) to service_role;
+ then
   raise exception 'Service role required' using errcode='42501';
  end if;
  select * into token_row from public.supplier_rfq_portal_tokens
