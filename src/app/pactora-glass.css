@@ -1098,3 +1098,341 @@ html[data-theme="dark"] .vault-library-panel,html[data-theme="dark"] .vault-metr
 @media(prefers-reduced-motion:reduce) { .vault-document-card,.vault-switch-track,.vault-switch-track i { transition:none; }.vault-document-card:hover { transform:none; }.vault-toast,.vault-toast-burst i { animation:none; } }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .vault-upload-dialog,.vault-toast { backdrop-filter:none;background:var(--workspace-panel); }.vault-hero { box-shadow:none; } }
 @media(forced-colors:active) { .vault-library-panel,.vault-metrics article,.vault-document-card,.vault-upload-dialog { border:1px solid CanvasText; }.vault-switch-track { border:1px solid ButtonText; } }
+
+
+/* PACTORA DESIGN SYSTEM V1 — consolidated workspace surface layer.
+   The workspace owns its palette locally: legacy site/auth tokens remain untouched.
+   Glass is reserved for navigation and transient controls; working surfaces stay opaque. */
+.workspace-frame {
+  --workspace-bg: #f5f6fa;
+  --workspace-panel: #ffffff;
+  --workspace-card: #ffffff;
+  --workspace-input: #ffffff;
+  --workspace-line: #e4e7ef;
+  --workspace-ink: #202438;
+  --workspace-muted: #737b8d;
+  --workspace-accent: #6651c9;
+  --workspace-accent-soft: #f0edff;
+  --workspace-radius-sm: 10px;
+  --workspace-radius-md: 16px;
+  --workspace-radius-lg: 22px;
+  --workspace-shadow-soft: 0 8px 24px rgba(27, 35, 66, .045);
+  --workspace-shadow-raised: 0 18px 48px rgba(27, 35, 66, .09);
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(111, 91, 211, .055), transparent 34%),
+    var(--workspace-bg);
+  color: var(--workspace-ink);
+  font-family: "DM Sans", Arial, sans-serif;
+}
+html[data-theme="dark"] .workspace-frame {
+  --workspace-bg: #11141d;
+  --workspace-panel: #1b2030;
+  --workspace-card: #202638;
+  --workspace-input: #171d2b;
+  --workspace-line: #30394d;
+  --workspace-ink: #f0f2fa;
+  --workspace-muted: #a6afc2;
+  --workspace-accent: #b8a9ff;
+  --workspace-accent-soft: #2c2945;
+  --workspace-shadow-soft: 0 8px 24px rgba(0, 0, 0, .16);
+  --workspace-shadow-raised: 0 18px 48px rgba(0, 0, 0, .24);
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(130, 111, 231, .09), transparent 34%),
+    var(--workspace-bg);
+}
+.workspace-sidebar {
+  z-index: 20;
+  padding: 25px 15px 18px;
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-panel) 84%, transparent);
+  box-shadow: 8px 0 32px rgba(26, 34, 65, .025);
+  -webkit-backdrop-filter: blur(24px) saturate(1.35);
+  backdrop-filter: blur(24px) saturate(1.35);
+}
+.workspace-sidebar-brand {
+  min-height: 42px;
+  padding: 0 9px;
+  color: var(--workspace-ink);
+  font-size: 13px;
+  letter-spacing: .17em;
+}
+.workspace-sidebar-brand .pactora-mark {
+  filter: drop-shadow(0 5px 12px rgba(94, 75, 190, .15));
+}
+.workspace-sidebar-label {
+  margin: 43px 10px 13px;
+  color: var(--workspace-muted);
+  font-size: 8px;
+  letter-spacing: .16em;
+}
+.workspace-navigation { gap: 4px; }
+.workspace-nav-link {
+  position: relative;
+  min-height: 43px;
+  gap: 11px;
+  padding: 0 11px;
+  border-radius: 11px;
+  color: var(--workspace-muted);
+  font-size: 11px;
+  font-weight: 600;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.workspace-nav-icon {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  color: currentColor;
+}
+.workspace-nav-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.workspace-nav-link:hover {
+  transform: translateX(2px);
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+  color: var(--workspace-ink);
+}
+.workspace-nav-link.is-active {
+  border-color: color-mix(in srgb, var(--workspace-accent) 19%, transparent);
+  background: var(--workspace-accent-soft);
+  color: var(--workspace-accent);
+  box-shadow: inset 2px 0 0 var(--workspace-accent);
+}
+.workspace-sidebar-context {
+  gap: 11px;
+  padding: 12px;
+  border-color: var(--workspace-line);
+  border-radius: 13px;
+  background: var(--workspace-panel);
+  box-shadow: var(--workspace-shadow-soft);
+}
+.workspace-sidebar-context small {
+  color: var(--workspace-muted);
+  font-size: 7px;
+  letter-spacing: .13em;
+}
+.workspace-sidebar-context strong {
+  max-width: 160px;
+  color: var(--workspace-ink);
+  font-size: 10px;
+}
+.workspace-context-dot {
+  background: #36a982;
+  box-shadow: 0 0 0 4px rgba(54, 169, 130, .12);
+}
+.workspace-sidebar-help {
+  color: var(--workspace-muted);
+  font-size: 10px;
+}
+.workspace-sidebar-help:hover { color: var(--workspace-accent); }
+.workspace-globalbar {
+  z-index: 15;
+  min-height: 68px;
+  padding-inline: clamp(22px, 4vw, 58px);
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-panel) 82%, transparent);
+  box-shadow: 0 5px 24px rgba(27, 35, 66, .025);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  backdrop-filter: blur(26px) saturate(1.4);
+}
+.workspace-breadcrumb { color: var(--workspace-muted); }
+.workspace-breadcrumb strong { color: var(--workspace-ink); font-weight: 650; }
+.workspace-global-actions { gap: 10px; }
+.workspace-secure-label { color: var(--workspace-muted); font-size: 9px; }
+.workspace-secure-label i { background: #36a982; box-shadow: 0 0 0 3px rgba(54, 169, 130, .1); }
+.workspace-theme-switch,
+.workspace-signout {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 11px;
+  background: var(--workspace-panel);
+  color: var(--workspace-ink);
+  font-size: 10px;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+.workspace-theme-switch:hover,
+.workspace-signout:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--workspace-accent) 35%, var(--workspace-line));
+  background: var(--workspace-accent-soft);
+}
+.workspace-content {
+  width: min(100%, 1440px);
+  padding: 38px clamp(22px, 4vw, 58px) 88px;
+}
+.workspace-content .workspace-intro { padding-top: 12px; }
+.workspace-content .workspace-intro h1 {
+  color: var(--workspace-ink);
+  font-family: Manrope, sans-serif;
+  font-weight: 750;
+  letter-spacing: -.055em;
+}
+.workspace-content .workspace-section {
+  border-color: var(--workspace-line);
+  border-radius: var(--workspace-radius-md);
+  background: var(--workspace-panel);
+  box-shadow: var(--workspace-shadow-soft);
+}
+.workspace-content .workspace-section-heading h2 {
+  color: var(--workspace-ink);
+  font-family: Manrope, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.workspace-content .workspace-create,
+.workspace-content .workspace-empty {
+  border-color: var(--workspace-line);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--workspace-panel) 92%, var(--workspace-bg));
+}
+.workspace-content .organization-card,
+.workspace-content .file-card,
+.workspace-content .sales-document-card,
+.workspace-content .contact-card {
+  border-color: var(--workspace-line);
+  border-radius: 13px;
+  background: var(--workspace-card);
+  box-shadow: 0 3px 14px rgba(27, 35, 66, .025);
+}
+.workspace-content .organization-card:hover,
+.workspace-content .file-card:hover,
+.workspace-content .sales-document-card:hover {
+  border-color: color-mix(in srgb, var(--workspace-accent) 30%, var(--workspace-line));
+  box-shadow: var(--workspace-shadow-soft);
+}
+.workspace-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--workspace-line);
+  border-radius: 10px;
+  background: var(--workspace-input);
+  color: var(--workspace-ink);
+}
+.workspace-content :is(input, select, textarea):focus-visible {
+  border-color: var(--workspace-accent);
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 18%, transparent);
+  outline-offset: 1px;
+}
+html[data-theme="dark"] .workspace-sidebar,
+html[data-theme="dark"] .workspace-globalbar {
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-panel) 88%, transparent);
+}
+html[data-theme="dark"] .workspace-sidebar-context,
+html[data-theme="dark"] .workspace-theme-switch,
+html[data-theme="dark"] .workspace-signout {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+  color: var(--workspace-ink);
+}
+html[data-theme="dark"] .workspace-nav-link:hover {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+}
+html[data-theme="dark"] .workspace-nav-link.is-active {
+  border-color: color-mix(in srgb, var(--workspace-accent) 28%, transparent);
+  background: var(--workspace-accent-soft);
+  color: var(--workspace-accent);
+}
+html[data-theme="dark"] .workspace-content .workspace-section,
+html[data-theme="dark"] .workspace-content .organization-card,
+html[data-theme="dark"] .workspace-content .file-card,
+html[data-theme="dark"] .workspace-content .sales-document-card,
+html[data-theme="dark"] .workspace-content .contact-card {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+  color: var(--workspace-ink);
+}
+html[data-theme="dark"] .workspace-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-color: var(--workspace-line);
+  background: var(--workspace-input);
+  color: var(--workspace-ink);
+}
+.workspace-frame :is(a, button, input, select, textarea, summary):focus-visible {
+  outline-color: var(--workspace-accent);
+}
+@media (max-width: 900px) {
+  .workspace-frame { grid-template-columns: 214px minmax(0, 1fr); }
+  .workspace-sidebar { padding-inline: 12px; }
+  .workspace-content { padding-inline: 22px; }
+}
+@media (max-width: 680px) {
+  .workspace-frame { display: block; }
+  .workspace-sidebar {
+    position: relative;
+    height: auto;
+    padding: 12px 15px 9px;
+    border-right: 0;
+    border-bottom: 1px solid var(--workspace-line);
+  }
+  .workspace-sidebar-brand { padding: 0 2px; }
+  .workspace-sidebar-brand .pactora-mark { width: 29px; height: 29px; }
+  .workspace-sidebar-label, .workspace-sidebar-bottom { display: none; }
+  .workspace-navigation {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    margin-top: 11px;
+    padding: 1px 1px 5px;
+    scrollbar-width: thin;
+  }
+  .workspace-nav-link {
+    min-height: 38px;
+    flex: 0 0 auto;
+    gap: 7px;
+    padding-inline: 10px;
+    font-size: 9px;
+  }
+  .workspace-nav-link:hover { transform: none; }
+  .workspace-nav-icon { width: 17px; height: 17px; flex-basis: 17px; }
+  .workspace-nav-icon svg { width: 16px; height: 16px; }
+  .workspace-globalbar {
+    min-height: 56px;
+    height: auto;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+  .workspace-breadcrumb { min-width: 0; gap: 6px; font-size: 8px; }
+  .workspace-breadcrumb strong { max-width: 110px; }
+  .workspace-global-actions { gap: 6px; }
+  .workspace-secure-label { display: none; }
+  .workspace-theme-switch, .workspace-signout {
+    min-height: 36px;
+    padding-inline: 9px;
+    font-size: 9px;
+  }
+  .workspace-content { padding: 24px 15px 58px; }
+  .workspace-content .workspace-section { padding: 16px; }
+}
+@media (max-width: 390px) {
+  .workspace-globalbar { align-items: flex-start; flex-direction: column; }
+  .workspace-global-actions { width: 100%; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-link, .workspace-theme-switch, .workspace-signout {
+    transition: none !important;
+  }
+  .workspace-nav-link:hover, .workspace-theme-switch:hover, .workspace-signout:hover {
+    transform: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .workspace-sidebar, .workspace-globalbar {
+    background: var(--workspace-panel) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .workspace-sidebar, .workspace-globalbar { background: var(--workspace-panel); }
+}
+@media (forced-colors: active) {
+  .workspace-sidebar, .workspace-globalbar, .workspace-nav-link.is-active,
+  .workspace-content .workspace-section { border: 1px solid CanvasText; }
+}
