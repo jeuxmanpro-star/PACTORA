@@ -95,3 +95,26 @@ export async function reassignOrganizationTaskAction(_previous: ActionState, for
   refresh(organizationId.data);
   return { success: "Tâche réattribuée." };
 }
+
+
+export async function addOrganizationTaskCommentAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const organizationId = uuid.safeParse(textValue(formData,"organizationId"));
+  const taskId = uuid.safeParse(textValue(formData,"taskId"));
+  const body = z.string().trim().min(1).max(2000).safeParse(textValue(formData,"body"));
+  if (!organizationId.success || !taskId.success || !body.success) {
+    return { error: "Le commentaire doit contenir entre 1 et 2 000 caractères." };
+  }
+  const context = await getAuthorizedContext(organizationId.data);
+  if ("error" in context) return { error: context.error };
+  const { error } = await context.supabase.rpc("add_organization_task_comment", {
+    target_task_id: taskId.data,
+    comment_body: body.data,
+  });
+  if (error) {
+    if (error.message.includes("discussion access denied")) return { error: "Vous ne participez pas à cette tâche." };
+    if (error.message.includes("Cancelled tasks")) return { error: "Une tâche annulée ne peut plus recevoir de commentaire." };
+    return { error: "Le commentaire n’a pas pu être publié. Vérifiez vos droits et réessayez." };
+  }
+  refresh(organizationId.data);
+  return { success: "Commentaire publié." };
+}
