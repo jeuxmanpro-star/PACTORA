@@ -1468,3 +1468,40 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 @media(max-width:760px) { .procurement-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .procurement-summary article:last-child { grid-column:span 2; } }
 @media(max-width:520px) { .procurement-form-grid,.procurement-line { grid-template-columns:minmax(0,1fr); } .procurement-order-card > header { flex-direction:column; } .procurement-order-total { align-items:flex-start; flex-direction:column; gap:4px; } .procurement-order-card footer { flex-direction:column; } }
 @media(prefers-reduced-transparency:reduce) { .procurement-line,.procurement-policy-note { background:var(--panel,white); } }
+
+
+/* Supplier RFQ — structured multi-offer comparison */
+.rfq-form,.rfq-register { display:grid; gap:14px; }
+.rfq-supplier-picker { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; }
+.rfq-supplier-picker label { display:flex; align-items:center; gap:9px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; color:var(--ink); font-size:11px; }
+.rfq-supplier-picker input { accent-color:var(--accent,#6848D8); }
+.rfq-line { display:grid; grid-template-columns:minmax(0,2fr) minmax(100px,1fr) auto; gap:10px; align-items:end; padding:12px; border:1px solid var(--line); border-radius:10px; }
+.rfq-line label,.rfq-offer-line label,.rfq-award-form label { display:grid; gap:6px; color:var(--muted); font-size:10px; font-weight:700; }
+.rfq-line input,.rfq-offer-line input,.rfq-award-form input { width:100%; min-width:0; min-height:38px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel,white); color:var(--ink); font:inherit; }
+.rfq-card { display:grid; gap:14px; padding:clamp(15px,2.5vw,22px); border:1px solid var(--line); border-radius:15px; background:var(--panel,white); }
+.rfq-card > header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.rfq-card header small,.rfq-card header p { color:var(--muted); font-size:10px; }
+.rfq-card h3 { margin:5px 0; font-size:16px; }
+.rfq-lines { display:grid; gap:7px; padding:12px 0; border-block:1px solid var(--line); }
+.rfq-lines > div { display:flex; justify-content:space-between; gap:12px; font-size:11px; color:var(--muted); }
+.rfq-lines strong { color:var(--ink); }
+.rfq-inline { display:flex; align-items:center; gap:10px; }
+.rfq-supplier-responses { display:grid; gap:9px; }
+.rfq-supplier-responses > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; align-items:center; padding:11px; border:1px solid var(--line); border-radius:10px; }
+.rfq-supplier-responses > div > strong { font-size:11px; }
+.rfq-supplier-responses > div > span,.rfq-response-state { color:var(--muted); font-size:10px; }
+.rfq-quote-entry { grid-column:1/-1; padding-top:7px; border-top:1px solid var(--line); }
+.rfq-quote-entry summary { cursor:pointer; color:var(--accent,#6848D8); font-size:10px; font-weight:750; }
+.rfq-quote-entry form { padding-top:12px; }
+.rfq-offer-line { display:grid; grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(110px,1fr)); gap:10px; align-items:end; padding:10px; border:1px solid var(--line); border-radius:9px; }
+.rfq-offer-line > span { align-self:center; font-size:11px; color:var(--ink); }
+.rfq-comparison { display:grid; gap:10px; padding:14px; border:1px solid var(--line); border-radius:12px; }
+.rfq-comparison h4 { margin:0; font-size:12px; }
+.rfq-quote-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 14px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+.rfq-quote-row > span { display:grid; gap:4px; }
+.rfq-quote-row > span strong { font-size:11px; }
+.rfq-quote-row small { color:var(--muted); font-size:9px; }
+.rfq-quote-row > strong { font-size:13px; font-variant-numeric:tabular-nums; }
+.rfq-award-form { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; padding-top:7px; }
+.rfq-award-form button,.rfq-award-form p { grid-column:1/-1; }
+@media(max-width:650px) { .rfq-line,.rfq-offer-line,.rfq-award-form { grid-template-columns:minmax(0,1fr); } .rfq-card > header { flex-direction:column; } .rfq-quote-row { grid-template-columns:minmax(0,1fr); } .rfq-award-form button,.rfq-award-form p { grid-column:auto; } }
