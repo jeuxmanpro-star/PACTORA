@@ -3183,8 +3183,8 @@ select 1 / case when not public.automation_condition_matches(
 reset role;
 
 
--- The visual rule editor exposes flat AND/OR groups. Verify the shared evaluator
--- keeps the boolean semantics fail-closed and that legacy empty AND remains true.
+-- The visual rule editor exposes AND/OR groups and a NOT wrapper. Verify the shared evaluator
+-- keeps the boolean semantics fail-closed and that malformed negated leaves cannot pass.
 reset role;
 set role service_role;
 select 1 / case when public.automation_condition_matches(
@@ -3206,5 +3206,9 @@ select 1 / case when not public.automation_condition_matches(
 select 1 / case when public.automation_condition_matches(
   '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
   '{"op":"and","children":[]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"field":"payload.amount_minor","operator":"execute_sql","value":50}]}'::jsonb
 ) then 1 else 0 end;
 reset role;
