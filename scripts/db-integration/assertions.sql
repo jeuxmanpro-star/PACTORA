@@ -2555,6 +2555,7 @@ select 1 / case when count(*)=1
   and min(rejected_at) is not null
 then 1 else 0 end
 from public.purchase_orders where id=current_setting('pactora.test.rejected_purchase_order_id')::uuid;
+reset role;
 select 1 / case when count(*)=1
   and min(action)='procurement.order_rejected'
   and min(metadata->>'reason')='Budget justification is incomplete.'
