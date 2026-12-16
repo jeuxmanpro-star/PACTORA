@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { UploadDocumentForm } from "./upload-form";
@@ -140,6 +140,7 @@ export function DocumentLibrary({
         </div>
 
         <div className="vault-filter-row" role="group" aria-label="Filtrer par catégorie">
+          <span className="vault-filter-lens" aria-hidden="true" data-glass-host="" style={{ transform: `translateX(calc(${Math.max(0, categories.findIndex((item) => item.id === category)) * 100}% + ${Math.max(0, categories.findIndex((item) => item.id === category)) * 5}px))` } as CSSProperties}><GlassLayer material="tinted" tint={0.38} swell={false} pull={false} optics={{ refraction: 1.2, rimShine: 0.4 }}/></span>
           {categories.map((item) => {
             const count = item.id === "all" ? documents.length : item.id === "other"
               ? documents.filter((document) => !["invoice", "quote", "contract", "receipt"].includes(document.document_type)).length
