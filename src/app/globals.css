@@ -1418,3 +1418,154 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 @keyframes workspace-loading-travel { 0% { transform:translateX(-110%); } 100% { transform:translateX(300%); } }
 @media (prefers-reduced-motion:reduce) { .workspace-loading-progress span { width:100%; transform:none; } }
 @media(max-width:520px) { .workspace-loading { padding:14px; } .workspace-loading-panel { border-radius:14px; } }
+
+
+/* PACTORA / Treasury — liquid glass applied to real, organization-scoped balances. */
+.cash-page {
+  position: relative;
+  isolation: isolate;
+  gap: 24px;
+}
+.cash-page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -42px;
+  right: -5%;
+  width: min(720px, 75vw);
+  height: 390px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 72% 28%, rgba(91, 76, 219, .15), transparent 58%),
+    radial-gradient(ellipse at 28% 72%, rgba(76, 145, 225, .11), transparent 60%);
+  filter: blur(18px);
+}
+.cash-page .workspace-intro {
+  position: relative;
+  padding: clamp(22px, 3vw, 34px);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--workspace-line, #dfe3ef) 72%, transparent);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(112, 94, 232, .17), transparent 48%),
+    linear-gradient(118deg, rgba(255,255,255,.94), rgba(245,246,255,.78));
+  box-shadow: 0 18px 48px rgba(32, 37, 76, .07), inset 0 1px rgba(255,255,255,.9);
+}
+html[data-theme="dark"] .cash-page .workspace-intro {
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(112, 94, 232, .22), transparent 48%),
+    linear-gradient(118deg, rgba(28,31,46,.96), rgba(24,27,40,.88));
+}
+.cash-page .workspace-intro::after {
+  content: "";
+  position: absolute;
+  right: 7%;
+  top: -82px;
+  width: 210px;
+  height: 210px;
+  border: 1px solid rgba(135, 124, 230, .2);
+  border-radius: 42% 58% 63% 37% / 42% 42% 58% 58%;
+  box-shadow: inset 14px 8px 30px rgba(255,255,255,.2), 0 0 70px rgba(108,91,218,.1);
+  transform: rotate(24deg);
+  pointer-events: none;
+}
+.cash-glass-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(139, 143, 185, .22) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, rgba(255,255,255,.78), rgba(247,248,255,.62)) !important;
+  box-shadow: 0 14px 36px rgba(31, 36, 78, .07), inset 0 1px rgba(255,255,255,.88) !important;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), border-color .28s, box-shadow .28s;
+}
+.cash-glass-card > :not([data-glass-canvas]) { position: relative; z-index: 1; }
+.cash-glass-card[data-glass-ready] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.cash-glass-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(111, 91, 220, .35) !important;
+  box-shadow: 0 20px 44px rgba(31, 36, 78, .11), inset 0 1px rgba(255,255,255,.95) !important;
+}
+.cash-total-card { min-height: 148px; align-content: center; padding: 24px !important; }
+.cash-total-card strong { color: #20294b; }
+.cash-total-card small { color: #635b9a; font-weight: 800; letter-spacing: .09em; }
+.cash-account-card { padding: 23px !important; }
+.cash-account-card h3 { color: var(--workspace-ink, #20243a); }
+.cash-account-balance { color: #263b87; }
+.cash-page .workspace-section {
+  padding: 22px;
+  border: 1px solid rgba(139, 143, 185, .16);
+  border-radius: 20px;
+  background: rgba(255,255,255,.48);
+  box-shadow: 0 10px 30px rgba(31,36,78,.035), inset 0 1px rgba(255,255,255,.72);
+}
+.cash-page .cash-movement-row,
+.cash-page .cash-transfer-row,
+.cash-page .cash-unattributed-row {
+  border-radius: 13px;
+  border-color: rgba(139,143,185,.2);
+  background: rgba(255,255,255,.76);
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.cash-page .cash-movement-row:hover,
+.cash-page .cash-transfer-row:hover,
+.cash-page .cash-unattributed-row:hover {
+  transform: translateY(-2px);
+  border-color: rgba(111,91,220,.3);
+  box-shadow: 0 9px 22px rgba(31,36,78,.06);
+}
+.cash-page .cash-form input,
+.cash-page .cash-form select,
+.cash-page .cash-form textarea,
+.cash-page .cash-reconcile-form select {
+  min-height: 45px;
+  border-radius: 11px;
+  border-color: rgba(124,130,166,.28);
+  background: rgba(255,255,255,.82);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.cash-page .cash-form input:focus,
+.cash-page .cash-form select:focus,
+.cash-page .cash-form textarea:focus,
+.cash-page .cash-reconcile-form select:focus {
+  border-color: #7060df;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(112,96,223,.12), 0 4px 16px rgba(112,96,223,.08);
+}
+.cash-page .cash-submit {
+  min-height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #273b9b, #5545d2 58%, #7965e9);
+  box-shadow: 0 8px 20px rgba(71,66,177,.2), inset 0 1px rgba(255,255,255,.24);
+  transition: transform .2s, box-shadow .2s, filter .2s;
+}
+.cash-page .cash-submit:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: saturate(1.12);
+  box-shadow: 0 12px 26px rgba(71,66,177,.28), inset 0 1px rgba(255,255,255,.3);
+}
+html[data-theme="dark"] .cash-glass-card {
+  background: linear-gradient(145deg, rgba(41,45,66,.82), rgba(29,32,49,.72)) !important;
+  border-color: rgba(177,178,225,.17) !important;
+  box-shadow: 0 14px 36px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.12) !important;
+}
+html[data-theme="dark"] .cash-total-card strong,
+html[data-theme="dark"] .cash-account-balance { color: #e1e4ff; }
+html[data-theme="dark"] .cash-page .workspace-section { background: rgba(27,30,45,.56); border-color: rgba(177,178,225,.12); }
+html[data-theme="dark"] .cash-page .cash-movement-row,
+html[data-theme="dark"] .cash-page .cash-transfer-row,
+html[data-theme="dark"] .cash-page .cash-unattributed-row { background: rgba(34,37,54,.8); border-color: rgba(177,178,225,.14); }
+@media (max-width: 640px) {
+  .cash-page .workspace-section { padding: 15px; border-radius: 16px; }
+  .cash-total-card { min-height: 126px; padding: 18px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cash-glass-card, .cash-page .cash-movement-row, .cash-page .cash-transfer-row, .cash-page .cash-unattributed-row,
+  .cash-page .cash-submit { transition: none !important; }
+  .cash-glass-card:hover, .cash-page .cash-movement-row:hover, .cash-page .cash-transfer-row:hover,
+  .cash-page .cash-unattributed-row:hover, .cash-page .cash-submit:hover { transform: none !important; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .cash-glass-card, .cash-page .workspace-section, .cash-page .cash-movement-row,
+  .cash-page .cash-transfer-row, .cash-page .cash-unattributed-row { background: Canvas !important; box-shadow: none !important; }
+}

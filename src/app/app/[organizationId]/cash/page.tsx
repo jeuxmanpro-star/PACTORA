@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { ArchiveCashAccountForm, AttributeCashMovementForm, CashAccountForm, CashTransferForm } from "../cash-forms";
 
 export const dynamic = "force-dynamic";
@@ -121,7 +122,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
 
       {balanceError ? <section className="workspace-section"><p className="auth-error">Les données de trésorerie ne sont pas disponibles. Vérifiez que la migration de trésorerie est appliquée et que les autorisations sont actives.</p></section> : <>
         <section className="cash-total-strip" aria-label="Trésorerie totale par devise">
-          {[...currencyTotals.entries()].map(([currency, total]) => <article key={currency}><small>TRÉSORERIE AFFECTÉE · {currency}</small><strong>{formatMinorAmount(total, currency)}</strong><span>Somme des comptes actifs et archivés</span></article>)}
+          {[...currencyTotals.entries()].map(([currency, total]) => <article className="cash-glass-card cash-total-card" data-glass-host="" key={currency}><GlassLayer material="tinted" tint={0.22} swell={true} pull={false} optics={{ refraction: 1.35, rimShine: 0.5 }}/><small>TRÉSORERIE AFFECTÉE · {currency}</small><strong>{formatMinorAmount(total, currency)}</strong><span>Somme des comptes actifs et archivés</span></article>)}
           {currencyTotals.size === 0 && <p>Aucun solde de compte à afficher.</p>}
         </section>
 
@@ -129,7 +130,8 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
           <div className="workspace-section-heading"><div><p className="eyebrow">COMPTES FINANCIERS</p><h2>Comptes de l’organisation</h2></div><span>{accounts.length} compte(s)</span></div>
           {accounts.length ? <div className="cash-account-grid">{accounts.map(account => {
             const balance = balances.get(account.id);
-            return <article className="cash-account-card" key={account.id}>
+            return <article className="cash-account-card cash-glass-card" data-glass-host="" key={account.id}>
+              <GlassLayer material="tinted" tint={0.18} swell={true} pull={false} optics={{ refraction: 1.2, rimShine: 0.42 }}/>
               <div className="cash-account-heading"><span className="cash-account-type">{accountTypeLabels[account.account_type] ?? account.account_type}</span><span className={account.status === "active" ? "cash-state cash-state-active" : "cash-state"}>{account.status === "active" ? "Actif" : "Archivé"}</span></div>
               <h3>{account.name}</h3>
               <strong className="cash-account-balance">{balance ? formatMinorAmount(BigInt(String(balance.balance_minor)), account.currency) : formatMinorAmount(BigInt(String(account.opening_balance_minor)), account.currency)}</strong>
