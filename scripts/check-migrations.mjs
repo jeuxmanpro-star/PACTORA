@@ -285,7 +285,9 @@ if (!documentIntegrityMigration) {
   const source = readFileSync(join(directory, documentIntegrityMigration), "utf8").toLowerCase();
   for (const [contract, label] of [
     ["create or replace function public.record_document_version_integrity_check", "authenticated integrity-check audit RPC"],
-    ["public.is_org_member(target_organization_id)", "active tenant membership guard"],
+    ["coalesce(auth.role(), '') <> 'service_role'", "service-role-only audit writer"],
+    ["m.user_id = target_actor_user_id", "actor membership validation"],
+    ["m.status = 'active'", "active tenant membership guard"],
     ["'document.version_integrity_checked'", "document integrity audit event"],
     ["'algorithm', 'sha256'", "algorithm recorded in audit metadata"],
     ["revoke all on function public.record_document_version_integrity_check", "public execution revoked"],
