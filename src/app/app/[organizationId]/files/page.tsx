@@ -4,19 +4,9 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { UploadDocumentForm } from "./upload-form";
 import { DocumentLifecycleActions } from "./document-lifecycle-actions";
+import { buildDocumentCenterHref, documentCenterPageCount, DOCUMENT_PAGE_SIZE, parseDocumentCenterFilters, type RawDocumentCenterSearch } from "@/lib/document-center";
 
-const DOCUMENT_TYPES = ["quote", "invoice", "receipt", "contract", "purchase_order", "delivery_note", "identity", "other"] as const;
-const PAGE_SIZE = 20;
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function first(value: string | string[] | undefined): string {
-  return Array.isArray(value) ? value[0] ?? "" : value ?? "";
-}
-
-function safePage(value: string): number {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, 10_000) : 1;
-}
+type SearchParams = Promise<RawDocumentCenterSearch>;
 
 function documentTypeLabel(value: string): string {
   return ({
@@ -31,14 +21,8 @@ export default async function PrivateFilesPage({ params, searchParams }: {
   searchParams: SearchParams;
 }) {
   const [{ organizationId }, rawSearch] = await Promise.all([params, searchParams]);
-  const query = first(rawSearch.q).trim().slice(0, 100);
-  const requestedStatus = first(rawSearch.status);
-  const status = ["active", "archived"].includes(requestedStatus) ? requestedStatus : "all";
-  const requestedType = first(rawSearch.type);
-  const documentType = DOCUMENT_TYPES.includes(requestedType as typeof DOCUMENT_TYPES[number]) ? requestedType : "all";
-  const requestedSort = first(rawSearch.sort);
-  const sort = ["recent", "oldest", "title"].includes(requestedSort) ? requestedSort : "recent";
-  const page = safePage(first(rawSearch.page));
+  const filters = parseDocumentCenterFilters(rawSearch);
+  const { query, status, documentType, sort, page } = filters;
 
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch { redirect("/auth/sign-in"); }
@@ -63,26 +47,17 @@ export default async function PrivateFilesPage({ params, searchParams }: {
 
   if (status !== "all") documentsQuery = documentsQuery.eq("status", status);
   if (documentType !== "all") documentsQuery = documentsQuery.eq("document_type", documentType);
-  if (query) documentsQuery = documentsQuery.ilike("title", `%${query.replace(/[%_]/g, "")}%`);
+  if (query) documentsQuery = documentsQuery.ilike("title", `%${query}%`);
 
   const orderColumn = sort === "title" ? "title" : "updated_at";
   const { data: documents, error, count } = await documentsQuery
     .order(orderColumn, { ascending: sort === "oldest" || sort === "title" })
     .order("id", { ascending: true })
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+    .range((page - 1) * DOCUMENT_PAGE_SIZE, page * DOCUMENT_PAGE_SIZE - 1);
 
   const total = count ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const buildHref = (nextPage: number) => {
-    const values = new URLSearchParams();
-    if (query) values.set("q", query);
-    if (status !== "all") values.set("status", status);
-    if (documentType !== "all") values.set("type", documentType);
-    if (sort !== "recent") values.set("sort", sort);
-    if (nextPage > 1) values.set("page", String(nextPage));
-    const suffix = values.toString();
-    return `/app/${organizationId}/files${suffix ? `?${suffix}` : ""}`;
-  };
+  const pageCount = documentCenterPageCount(total);
+  const buildHref = (nextPage: number) => buildDocumentCenterHref(organizationId, filters, nextPage);
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="files" canViewAudit={canViewAudit} canManageTeam={canViewAudit} canManageFinance={canManageFinance}>
     <main className="workspace-content">
