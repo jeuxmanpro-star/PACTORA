@@ -44,12 +44,12 @@ export async function submitSupplierRfqPortalQuoteAction(_previous:QuoteState,fo
  let lines:unknown;try{lines=JSON.parse(String(formData.get("lines")??"[]"));}catch{return{error:"Les lignes de prix sont invalides."};}
  const p=z.object({
   token:z.string().regex(/^[0-9a-f]{64}$/),reference:z.string().trim().max(100).nullable(),
-  deliveryDays:z.coerce.number().int().min(0).max(3650).nullable(),
+  deliveryDays:z.number().int().min(0).max(3650).nullable(),
   validUntil:z.union([z.iso.date(),z.literal("")]).nullable(),notes:z.string().max(3000).nullable(),
   lines:z.array(z.object({rfq_line_id:z.string().uuid(),unit_price_minor:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),tax_rate:z.number().min(0).max(100)})).min(1).max(100)
  }).safeParse({
   token:formData.get("token"),reference:formData.get("reference")||null,
-  deliveryDays:formData.get("deliveryDays")||null,validUntil:formData.get("validUntil")||null,
+  deliveryDays:formData.get("deliveryDays")?Number(formData.get("deliveryDays")):null,validUntil:formData.get("validUntil")||null,
   notes:formData.get("notes")||null,lines
  });
  if(!p.success)return{error:p.error.issues[0]?.message??"Vérifiez les informations de votre devis."};
