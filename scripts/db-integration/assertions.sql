@@ -3231,13 +3231,13 @@ do $test$
 begin
   begin
     update public.personal_documents set owner_user_id='10000000-0000-4000-8000-000000000002'
-    where id=:'metadata_document_id'::uuid;
+    where id=current_setting('pactora.test.metadata_document_id')::uuid;
     raise exception 'Authenticated owner changed document ownership';
   exception when insufficient_privilege then null;
   end;
   begin
     update public.personal_documents set purge_after=now()+interval '90 days'
-    where id=:'metadata_document_id'::uuid;
+    where id=current_setting('pactora.test.metadata_document_id')::uuid;
     raise exception 'Authenticated owner changed retention metadata';
   exception when insufficient_privilege then null;
   end;
