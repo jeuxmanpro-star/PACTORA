@@ -19,7 +19,7 @@ type NotificationRow = {
 const typeLabels: Record<string, string> = {
   contract_approval: "Gouvernance contractuelle",
   obligation_reminder: "Rappel d’échéance",
-  obligation_escalation: "Escalade contractuelle",
+  obligation_escalation: "Escalade contractuelle",\n  task_assigned: "Tâche attribuée",
 };
 
 export default async function NotificationsPage({ params }: { params: Promise<{ organizationId: string }> }) {
