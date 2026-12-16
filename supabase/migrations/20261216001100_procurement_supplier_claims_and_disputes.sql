@@ -31,7 +31,8 @@ create table public.purchase_order_supplier_claims (
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint supplier_claim_id_org_unique unique(id,organization_id),\n  constraint supplier_claim_order_fk foreign key(purchase_order_id,organization_id)
+  constraint supplier_claim_id_org_unique unique(id,organization_id),
+  constraint supplier_claim_order_fk foreign key(purchase_order_id,organization_id)
     references public.purchase_orders(id,organization_id) on delete restrict,
   constraint supplier_claim_order_line_fk foreign key(purchase_order_line_id,purchase_order_id)
     references public.purchase_order_lines(id,purchase_order_id) on delete restrict,
@@ -52,7 +53,10 @@ create table public.purchase_order_supplier_claims (
     or (supplier_credit_note_reference is not null and supplier_credit_amount_minor is not null)
   )
 );
-create trigger supplier_claims_set_updated_at before update on public.purchase_order_supplier_claims\nfor each row execute function public.set_updated_at();\n\ncreate index purchase_order_supplier_claims_org_status_idx
+create trigger supplier_claims_set_updated_at before update on public.purchase_order_supplier_claims
+for each row execute function public.set_updated_at();
+
+create index purchase_order_supplier_claims_org_status_idx
   on public.purchase_order_supplier_claims(organization_id,status,created_at desc);
 create index purchase_order_supplier_claims_order_idx
   on public.purchase_order_supplier_claims(purchase_order_id,created_at desc);
