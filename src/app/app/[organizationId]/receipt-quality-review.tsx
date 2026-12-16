@@ -3,7 +3,7 @@ import {useActionState} from "react";
 import {recordGoodsReceiptInspectionAction} from "./procurement-actions";
 
 type Inspection={id:string;receipt_line_id:string;disposition:"accepted"|"rejected";quantity:number|string;reason:string|null;inspected_at:string};
-type ReceiptLine={purchase_order_line_id:string;quantity:number|string;description?:string|null};
+type ReceiptLine={id:string;purchase_order_line_id:string;quantity:number|string;description?:string|null};
 export function ReceiptQualityReview({organizationId,receiptId,lines,inspections,canManage}:{organizationId:string;receiptId:string;lines:ReceiptLine[];inspections:Inspection[];canManage:boolean}){
  return <section className="procurement-quality-review">
   <strong>Contrôle qualité à réception</strong>
@@ -21,7 +21,7 @@ function ReceiptLineReview({organizationId,receiptId,line,inspections,canManage}
   <div><span>{line.description??"Ligne reçue"}</span><small>{accepted.toLocaleString("fr-FR")} acceptée(s) · {rejected.toLocaleString("fr-FR")} rejetée(s) · {remaining.toLocaleString("fr-FR")} à contrôler</small></div>
   {inspections.map(item=><p key={item.id} className="procurement-quality-entry"><b>{item.disposition==="accepted"?"Acceptée":"Rejetée"} · {Number(item.quantity).toLocaleString("fr-FR")}</b>{item.reason&&<span> — {item.reason}</span>}</p>)}
   {canManage&&remaining>0&&<form action={action} className="procurement-quality-form">
-   <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="receiptId" value={receiptId}/><input type="hidden" name="receiptLineId" value={line.purchase_order_line_id}/>
+   <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="receiptId" value={receiptId}/><input type="hidden" name="receiptLineId" value={line.id}/>
    <label>Décision<select name="disposition" defaultValue="accepted"><option value="accepted">Accepter</option><option value="rejected">Rejeter (défaut / dommage)</option></select></label>
    <label>Quantité<input name="quantity" type="number" min="0.001" max={remaining} step="0.001" defaultValue={remaining} required/></label>
    <label>Motif (obligatoire si rejet)<input name="reason" maxLength={1000} placeholder="Ex. Produit endommagé à la livraison"/></label>
