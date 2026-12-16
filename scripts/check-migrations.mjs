@@ -283,6 +283,8 @@ if (!organizationTaskRemindersFile) {
   const source = readFileSync(join(directory, organizationTaskRemindersFile), "utf8").toLowerCase();
   for (const [contract, label] of [
     ["create table public.organization_task_reminders", "tenant-scoped reminder ledger"],
+    ["organization_task_reminders_task_tenant_fk", "task and organization composite integrity"],
+    ["organization_task_reminders_recipient_member_fk", "recipient membership integrity"],
     ["recipient_user_id = auth.uid()", "recipient-only reminder visibility"],
     ["create or replace function public.process_organization_task_reminders", "service-role scheduled processor"],
     ["for update of t skip locked", "concurrent-safe task claim"],
