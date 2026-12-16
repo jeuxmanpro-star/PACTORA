@@ -57,6 +57,7 @@ export default async function PrivateFilesPage({ params, searchParams }: {
 
   const total = count ?? 0;
   const pageCount = documentCenterPageCount(total);
+  if (page > pageCount) redirect(buildDocumentCenterHref(organizationId, filters, pageCount));
   const buildHref = (nextPage: number) => buildDocumentCenterHref(organizationId, filters, nextPage);
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="files" canViewAudit={canViewAudit} canManageTeam={canViewAudit} canManageFinance={canManageFinance}>
