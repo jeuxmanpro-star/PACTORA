@@ -1801,3 +1801,137 @@ html[data-theme="dark"] .notification-page-actions a,html[data-theme="dark"] .no
 @media(max-width:460px) { .notification-hero-orb { position:absolute; right:-20px; bottom:-25px; opacity:.5; } .notification-hero-copy { max-width:100%; } .notification-hero h1,.operations-hero h1 { font-size:37px!important; } .audit-category-grid > div { padding:12px; } }
 @media(prefers-reduced-motion:reduce) { .notification-hero-orb,.notification-page-item,.audit-event { animation:none!important; transition:none!important; } .notification-page-item:hover,.audit-event:hover { transform:none; } }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .notification-panel,.notification-page-item,.audit-overview,.audit-total-card,.audit-timeline-section,.audit-event,.audit-integrity-note { background:Canvas!important; box-shadow:none!important; } }
+
+
+/* PACTORA document studio — editorial invoice presentation.
+   Keep the operational controls functional; elevate only the document surface. */
+.workspace-shell:has(.document-detail-summary) {
+  --document-ink: #20243a;
+  --document-muted: #737b91;
+  --document-line: rgba(91, 101, 143, .17);
+}
+.workspace-shell:has(.document-detail-summary) .workspace-intro {
+  position: relative;
+  padding: 46px clamp(22px, 4vw, 42px) 34px;
+  overflow: hidden;
+  border: 1px solid rgba(152, 160, 205, .2);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(135, 120, 245, .17), transparent 42%),
+    linear-gradient(135deg, rgba(255,255,255,.92), rgba(246,247,255,.72));
+  box-shadow: 0 18px 48px rgba(35, 42, 87, .055), inset 0 1px rgba(255,255,255,.9);
+}
+.workspace-shell:has(.document-detail-summary) .workspace-intro h1 {
+  color: var(--document-ink);
+  font-size: clamp(36px, 5vw, 58px);
+  letter-spacing: -.065em;
+}
+.workspace-shell:has(.document-detail-summary) .workspace-intro > p:last-child {
+  color: var(--document-muted);
+  font-size: 12px;
+  letter-spacing: .025em;
+}
+.workspace-shell:has(.document-detail-summary) .workspace-section {
+  padding-top: 28px;
+}
+.workspace-shell:has(.document-detail-summary) .document-detail-summary {
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.workspace-shell:has(.document-detail-summary) .document-detail-summary > div {
+  position: relative;
+  min-width: 0;
+  padding: 18px 17px;
+  border: 1px solid rgba(147, 155, 198, .2);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(255,255,255,.91), rgba(247,248,255,.78));
+  box-shadow: 0 8px 24px rgba(37, 43, 84, .035), inset 0 1px rgba(255,255,255,.92);
+}
+.workspace-shell:has(.document-detail-summary) .document-detail-summary > div strong {
+  color: var(--document-ink);
+  font-size: clamp(15px, 1.7vw, 20px);
+  overflow-wrap: anywhere;
+}
+.workspace-shell:has(.document-detail-summary) .finance-adjustment-summary > div {
+  background: rgba(248,249,253,.72);
+  box-shadow: none;
+}
+.workspace-shell:has(.document-detail-summary) .detail-section-title {
+  margin-top: 38px;
+  color: var(--document-ink);
+  font-size: 23px;
+}
+.workspace-shell:has(.document-detail-summary) .detail-lines {
+  overflow: hidden;
+  border: 1px solid var(--document-line);
+  border-radius: 15px;
+  background: rgba(255,255,255,.78);
+}
+.workspace-shell:has(.document-detail-summary) .detail-line {
+  padding: 17px 19px;
+  border-bottom-color: var(--document-line);
+}
+.workspace-shell:has(.document-detail-summary) .detail-line:last-child { border-bottom: 0; }
+.workspace-shell:has(.document-detail-summary) .detail-line strong { color: var(--document-ink); }
+.workspace-shell:has(.document-detail-summary) .detail-line span { color: var(--document-muted); }
+.workspace-shell:has(.document-detail-summary) .document-totals {
+  width: min(100%, 430px);
+  padding: 17px 20px;
+  border: 1px solid var(--document-line);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(247,248,255,.78));
+}
+.workspace-shell:has(.document-detail-summary) .document-totals .grand-total {
+  margin-top: 10px;
+  border-top-color: rgba(91,101,143,.25);
+}
+.workspace-shell:has(.document-detail-summary) .document-totals .grand-total strong {
+  color: #5146b7;
+  font-size: 21px;
+}
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .workspace-intro,
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .document-detail-summary > div,
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .detail-lines,
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .document-totals {
+  border-color: rgba(180,183,222,.16);
+  background: linear-gradient(145deg, rgba(35,39,61,.94), rgba(25,29,47,.86));
+}
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .workspace-intro h1,
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .document-detail-summary > div strong,
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .detail-line strong,
+html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .document-totals strong {
+  color: #f0f1ff;
+}
+@media (max-width: 760px) {
+  .workspace-shell:has(.document-detail-summary) .document-detail-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 480px) {
+  .workspace-shell:has(.document-detail-summary) .workspace-intro { padding: 30px 20px 24px; }
+  .workspace-shell:has(.document-detail-summary) .document-detail-summary > div { padding: 14px; }
+  .workspace-shell:has(.document-detail-summary) .detail-line { align-items: flex-start; padding: 14px; }
+}
+@media print {
+  @page { size: A4; margin: 16mm 17mm; }
+  .workspace-shell:has(.document-detail-summary) { max-width: none; color: #171923 !important; }
+  .workspace-shell:has(.document-detail-summary) .workspace-intro {
+    padding: 8mm 0 7mm; border: 0; border-bottom: 1px solid #d9dce5;
+    border-radius: 0; background: #fff !important; box-shadow: none;
+  }
+  .workspace-shell:has(.document-detail-summary) .workspace-intro h1 { color: #171923 !important; font-size: 30pt; }
+  .workspace-shell:has(.document-detail-summary) .document-detail-summary { grid-template-columns: repeat(4,1fr); gap: 5mm; }
+  .workspace-shell:has(.document-detail-summary) .document-detail-summary > div,
+  .workspace-shell:has(.document-detail-summary) .detail-lines,
+  .workspace-shell:has(.document-detail-summary) .document-totals {
+    border: 1px solid #dfe2e9 !important; border-radius: 3mm; background: #fff !important; box-shadow: none !important;
+  }
+  .workspace-shell:has(.document-detail-summary) .detail-line { padding: 4mm 3mm; }
+  .workspace-shell:has(.document-detail-summary) .document-totals { margin-top: 6mm; }
+  .workspace-shell:has(.document-detail-summary) .document-notes { background: #fff !important; }
+  .workspace-shell:has(.document-detail-summary) .workspace-section { padding: 6mm 0; }
+  .workspace-shell:has(.document-detail-summary) .document-detail-summary > div,
+  .workspace-shell:has(.document-detail-summary) .detail-line,
+  .workspace-shell:has(.document-detail-summary) .document-totals { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-shell:has(.document-detail-summary) * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
