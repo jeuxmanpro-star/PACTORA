@@ -113,3 +113,36 @@ begin
 end;
 $test$;
 reset role;
+
+-- Database triggers mirror trusted provider decisions and institutional review decisions.
+do $test$
+declare provider_row_id uuid; document_id uuid:='f3000000-0000-4000-8000-000000000001'; review_event_id uuid;
+ org_id uuid:=(select id from public.organizations where slug='pactora-test-org');
+begin
+ insert into public.organization_verification_provider_events(
+  organization_id,provider_key,provider_event_id,provider_subject,profile_submitted_at,
+  decision,assurance_level,reason_code,checked_at,evidence_sha256,payload_sha256
+ ) values(org_id,'generic_hmac_v1','trust-ci-provider-event-001','test-subject',
+  now(),'verified','high','ci_test',now(),repeat('a',64),repeat('b',64))
+ returning id into provider_row_id;
+ if not exists(select 1 from public.platform_security_events
+  where source_table='organization_verification_provider_events' and source_event_id=provider_row_id
+   and event_code='trust.provider.decision_received'
+   and metadata->>'decision'='verified'
+   and not (metadata ? 'provider_subject')) then
+  raise exception 'Provider decision trigger did not create minimized security telemetry';
+ end if;
+
+ insert into public.organization_verification_documents(id,organization_id,category,title,created_by)
+ values(document_id,org_id,'other','Trust telemetry test evidence','10000000-0000-4000-8000-000000000001');
+ insert into public.organization_verification_document_events(
+  organization_id,document_id,event_type,actor_user_id,metadata
+ ) values(org_id,document_id,'accepted','10000000-0000-4000-8000-000000000001','{"reason_code":"ci_test"}'::jsonb)
+ returning id into review_event_id;
+ if not exists(select 1 from public.platform_security_events
+  where source_table='organization_verification_document_events' and source_event_id=review_event_id
+   and event_code='trust.review.accepted' and severity='info') then
+  raise exception 'Evidence review trigger did not create the security ledger event';
+ end if;
+end;
+$test$;
