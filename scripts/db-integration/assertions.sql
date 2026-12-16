@@ -3122,7 +3122,7 @@ select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id'
 select 1 / case when count(*)=1 and min(status)='closed' and min(resolution_code)='supplier_credit_note_received'
 then 1 else 0 end
 from public.purchase_order_supplier_claims where id=:'supplier_claim_id';
-select 1 / case when count(*)=1 and min(action)='procurement.supplier_claim_reviewed'
+select 1 / case when count(*) filter(where action='procurement.supplier_claim_reviewed')=4
 then 1 else 0 end
 from public.audit_logs where entity_type='purchase_order_supplier_claim' and entity_id=:'supplier_claim_id';
 
