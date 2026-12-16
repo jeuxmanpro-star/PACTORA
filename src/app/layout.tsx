@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { ServiceWorkerRegistration } from "./service-worker-registration";
 import "./globals.css";
 
 function resolveMetadataBase(): URL | undefined {
@@ -18,6 +19,9 @@ function resolveMetadataBase(): URL | undefined {
 
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
+  manifest: "/manifest.webmanifest",
+  applicationName: "PACTORA",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "PACTORA" },
   title: {
     default: "PACTORA — One platform. Every operation.",
     template: "%s · PACTORA",
@@ -49,7 +53,10 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <ServiceWorkerRegistration />
+        {children}
+      </body>
     </html>
   );
 }
