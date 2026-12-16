@@ -36,6 +36,8 @@ create index personal_document_shares_active_expiry_idx
 
 alter table public.personal_document_shares enable row level security;
 revoke all on public.personal_document_shares from anon, authenticated;
+-- The trusted server client manages owner-checked shares; clients never receive these grants.
+grant select, insert, update on public.personal_document_shares to service_role;
 grant select, insert, update on public.personal_document_shares to service_role;
 
 -- Public links are bearer capabilities. Resolution is only available to trusted server code.
