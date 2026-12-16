@@ -159,8 +159,10 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
     const link = document.createElement("a");
     link.href = url;
     link.download = "pactora-" + source + "-" + config.period + ".csv";
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function archiveView() {
     if (!selectedViewId) return;");
