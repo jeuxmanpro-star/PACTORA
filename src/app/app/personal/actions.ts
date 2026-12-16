@@ -487,7 +487,7 @@ export async function bulkPersonalDocumentLifecycleAction(
     p_document_ids: parsed.data,
     p_action: intent,
   });
-  if (error || !data || typeof data !== "object" || !("processed" in data)) {
+  if (error || !data || typeof data !== "object" || !("processed" in data) || Number(data.processed) !== parsed.data.length) {
     return { error: intent === "trash"
       ? "Aucun document n'a été déplacé. Vérifiez que tous les documents sélectionnés sont encore actifs ou archivés."
       : "La restauration groupée a échoué. Vérifiez que tous les documents sont encore récupérables." };
