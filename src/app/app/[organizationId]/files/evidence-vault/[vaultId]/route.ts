@@ -57,7 +57,24 @@ export async function GET(
   let page = pdf.addPage([595.28, 841.89]);
   let y = 790;
   const margin = 48;
-  const payload = vault.snapshot_payload as Record<string, any>;
+  type EvidenceSnapshot = {
+    document?: { title?: string };
+    finalization?: { byteSize?: number; pageCount?: number; placedGraphicCount?: number };
+    finalPdfSha256?: string;
+    sourceDocumentSha256?: string;
+    evidenceSha256?: string;
+    signers?: Array<{
+      signingOrder?: number; displayName?: string; status?: string;
+      consentedAt?: string | null; consentVersion?: string | null;
+      signedAt?: string | null; typedSignatureName?: string | null;
+    }>;
+    placements?: Array<{
+      page?: number; kind?: string; signerId?: string; x?: number; y?: number;
+      width?: number; height?: number; rotationDegrees?: number; required?: boolean;
+    }>;
+    timeline?: Array<{ occurredAt: string; type: string; signerId?: string | null }>;
+  };
+  const payload = vault.snapshot_payload as EvidenceSnapshot;
   const write = (value: string, strong = false, size = 9) => {
     const safe = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ");
     const chunks = safe.match(/.{1,92}/g) ?? [safe];
