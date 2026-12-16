@@ -3280,6 +3280,14 @@ insert into public.automation_execution_actions(
   '{"type":"create_task","title":"Recovery test"}'::jsonb,
   :'automation_failed_execution_id' || ':0','failed',1,'automation_action_failed',now()
 );
+insert into public.automation_execution_actions(
+  organization_id,execution_id,ordinal,action_type,action_config,idempotency_key,
+  state,attempt_count,output_reference,finished_at
+) values (
+  :'org_a',:'automation_failed_execution_id',1,'in_app_notice',
+  '{"type":"in_app_notice","title":"Already completed","body":"Do not replay"}'::jsonb,
+  :'automation_failed_execution_id' || ':1','succeeded',1,'{"notification_id":"20000000-0000-4000-8000-000000000099"}'::jsonb,now()
+);
 reset role;
 
 set role authenticated;
@@ -3298,7 +3306,11 @@ select 1 / case when exists (
 ) and exists (
   select 1 from public.automation_execution_actions
   where execution_id = :'automation_failed_execution_id' and organization_id = :'org_a'
-    and state = 'pending' and failure_code is null and finished_at is null
+    and ordinal = 0 and state = 'pending' and failure_code is null and finished_at is null
+) and exists (
+  select 1 from public.automation_execution_actions
+  where execution_id = :'automation_failed_execution_id' and organization_id = :'org_a'
+    and ordinal = 1 and state = 'succeeded' and attempt_count = 1
 ) then 1 else 0 end;
 
 select public.retry_automation_dead_letter(:'org_a',:'automation_dead_letter_id');
@@ -3314,11 +3326,31 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}',false);
 select set_config('test.org_a', :'org_a', false);
+select set_config('test.execution_id', :'automation_failed_execution_id', false);
+select set_config('test.event_id', :'automation_dead_letter_id', false);
 do $test$
 begin
   begin
     perform public.get_automation_operations_snapshot(current_setting('test.org_a',true)::uuid);
     raise exception 'Viewer unexpectedly inspected automation operations';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform public.retry_automation_execution(
+      current_setting('test.org_a',true)::uuid,
+      current_setting('test.execution_id',true)::uuid
+    );
+    raise exception 'Viewer unexpectedly retried an automation execution';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform public.retry_automation_dead_letter(
+      current_setting('test.org_a',true)::uuid,
+      current_setting('test.event_id',true)::uuid
+    );
+    raise exception 'Viewer unexpectedly retried a dead-letter event';
   exception when insufficient_privilege then
     null;
   end;
