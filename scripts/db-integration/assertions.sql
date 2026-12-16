@@ -2685,6 +2685,7 @@ select public.review_purchase_order_supplier_response(
   current_setting('pactora.test.supplier_response_id')::uuid,
   'acknowledged', 'Supplier confirmation reviewed.'
 ) as supplier_review_one \gset
+select set_config('pactora.test.supplier_review_one', :'supplier_review_one', false);
 select 1 / case when
   public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'status'='acknowledged'
   and public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'reviewed_by'='10000000-0000-4000-8000-000000000001'
