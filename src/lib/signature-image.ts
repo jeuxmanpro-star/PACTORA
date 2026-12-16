@@ -38,7 +38,14 @@ export function removeSignaturePaper(
       if (source[offset + 3] > 8) borderLuminance.push(luminanceAt(offset));
     }
   }
-  if (!borderLuminance.length) throw new Error("Could not estimate the paper background.");
+  if (!borderLuminance.length) {
+    // Transparent canvases may have no opaque border to sample. Preserve the
+    // source rather than guessing a background and accidentally erasing ink.
+    const preserved = new Uint8ClampedArray(source);
+    let visiblePixels = 0;
+    for (let i = 3; i < preserved.length; i += 4) if (preserved[i] > 8) visiblePixels++;
+    return { pixels: preserved, inkPixels: visiblePixels };
+  }
   borderLuminance.sort((a, b) => a - b);
   const paper = borderLuminance[Math.floor(borderLuminance.length * 0.75)];
   const output = new Uint8ClampedArray(source.length);
