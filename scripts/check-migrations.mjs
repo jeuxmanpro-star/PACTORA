@@ -434,6 +434,44 @@ for (const contract of [
   if (!receiptQualityAssertions.includes(contract)) errors.push(`Receipt quality integration tests: missing ${contract}.`);
 }
 
+
+const threeWayMatchFile = files.find((file) => file.startsWith("20261216001000_procurement_three_way_invoice_match"));
+if (!threeWayMatchFile) {
+  errors.push("Missing immutable procurement three-way invoice match migration (20261216001000).");
+} else {
+  const source = readFileSync(join(directory, threeWayMatchFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_expense_line_matches", "append-only invoice-line matching ledger"],
+    ["public.is_org_member(organization_id)", "organization-scoped match visibility"],
+    ["public.can_manage_org(target_organization_id)", "manager-only reconciliation authorization"],
+    ["i.disposition='accepted'", "accepted-goods-only invoice reconciliation"],
+    ["exp_line.unit_price_minor<>po_line.unit_price_minor", "approved unit price verification"],
+    ["exp_line.tax_rate<>po_line.tax_rate", "approved tax rate verification"],
+    ["every supplier bill line must be reconciled exactly once", "complete line mapping"],
+    ["create trigger purchase_order_expense_matches_immutable", "immutable reconciliation history"],
+    ["procurement.supplier_bill_reconciled", "reconciliation audit event"],
+    ["revoke execute on function public.link_purchase_order_expense", "legacy amount-only matching disabled"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${threeWayMatchFile}: missing three-way match contract: ${label}.`);
+  }
+}
+const threeWayActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement-actions.ts"), "utf8");
+const threeWayComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "purchase-order-invoice-reconciliation.tsx"), "utf8");
+const threeWayPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+if (!threeWayActions.includes('rpc("reconcile_purchase_order_expense"')) errors.push("Three-way invoice matching action: reconciliation RPC is missing.");
+if (!threeWayComponent.includes("purchase_order_line_id")) errors.push("Three-way invoice matching UI: line mapping is missing.");
+if (!threeWayPage.includes("acceptedByOrderLine")) errors.push("Three-way invoice matching page: accepted quantities are not supplied.");
+const threeWayAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "Invoice exceeding accepted goods was reconciled",
+  "Invoice with a unit-price deviation was reconciled",
+  "Three-way match history was mutable",
+  "Three-way match history was deletable",
+  "procurement.supplier_bill_reconciled",
+]) {
+  if (!threeWayAssertions.includes(contract)) errors.push(`Three-way invoice match integration tests: missing ${contract}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
