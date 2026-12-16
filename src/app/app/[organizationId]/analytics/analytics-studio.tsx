@@ -14,11 +14,12 @@ type Snapshot = {
   documents_by_type: Array<{ type: string; count: number }>;
   documents_by_status: Array<{ status: string; count: number }>;
 };
-type DataSource = "documents_monthly" | "payments_monthly" | "documents_by_type" | "documents_by_status";
+type DataSource = "documents_monthly" | "invoice_amounts_monthly" | "payments_monthly" | "documents_by_type" | "documents_by_status";
 type SavedView = { id: string; name: string; data_source: DataSource; config: unknown; revision: number };
 
 const sourceLabels: Record<DataSource, string> = {
   documents_monthly: "Documents créés par mois",
+  invoice_amounts_monthly: "Montant des factures par mois",
   payments_monthly: "Encaissements par mois",
   documents_by_type: "Répartition par type",
   documents_by_status: "Répartition par statut",
@@ -73,6 +74,19 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
         total: rows.reduce((sum, row) => sum + row.documents, 0),
       };
     }
+    if (source === "invoice_amounts_monthly") {
+      const allRows = snapshot.monthly_documents;
+      const rows = allRows.slice(-periodCount);
+      const offset = config.comparison === "previous_year" ? 12 : periodCount;
+      const previousRows = config.comparison !== "none" && periodCount < 24 ? allRows.slice(-(periodCount + offset), -offset) : [];
+      const series: ChartSeries[] = [{ name: `Montant facturé · ${snapshot.currency}`, values: rows.map((row) => minorToMajor(row.invoice_total_minor, snapshot.currency)) }];
+      if (previousRows.length === rows.length) series.push({ name: config.comparison === "previous_year" ? "Montant facturé · année précédente" : "Montant facturé · période précédente", values: previousRows.map((row) => minorToMajor(row.invoice_total_minor, snapshot.currency)) });
+      return {
+        labels: rows.map((row) => row.period),
+        series,
+        total: rows.reduce((sum, row) => sum + minorToMajor(row.invoice_total_minor, snapshot.currency), 0),
+      };
+    }
     if (source === "payments_monthly") {
       const allRows = snapshot.monthly_payments;
       const rows = allRows.slice(-periodCount);
@@ -101,8 +115,8 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
     setSource(value);
     setSelectedViewId("");
     setViewName(sourceLabels[value]);
-    const kind: ChartKind = value === "documents_monthly" ? "line" : value === "payments_monthly" ? "area" : "donut";
-    const goal: ChartGoal = value === "documents_monthly" || value === "payments_monthly" ? "trend" : "composition";
+    const kind: ChartKind = value === "documents_monthly" ? "line" : value === "payments_monthly" || value === "invoice_amounts_monthly" ? "area" : "donut";
+    const goal: ChartGoal = value === "documents_monthly" || value === "payments_monthly" || value === "invoice_amounts_monthly" ? "trend" : "composition";
     setConfig((current) => ({ ...current, title: sourceLabels[value], kind, goal, comparison: "none" }));
   }
   function loadView(id: string) {
@@ -228,10 +242,10 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
     <section className={styles.visualCard} data-style={config.style} style={{ "--chart-accent": palette[0], "--chart-grid": "var(--workspace-line, #e9ebed)", "--chart-muted": "var(--workspace-muted, #737982)", "--chart-text": "var(--workspace-ink, #24282d)", "--chart-surface": "var(--workspace-panel, #ffffff)" } as CSSProperties}>
       <div className={styles.visualHeader}>
         <div><p className={styles.eyebrow}>APERÇU EN DIRECT · {snapshot.currency}</p><h2>{config.title}</h2><p>{config.subtitle || currentDefinition?.description}</p></div>
-        <span className={styles.total}><strong>{dataset.total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</strong><small>{source === "payments_monthly" ? snapshot.currency : "éléments observés"}</small></span>
+        <span className={styles.total}><strong>{dataset.total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</strong><small>{source === "payments_monthly" || source === "invoice_amounts_monthly" ? snapshot.currency : "éléments observés"}</small></span>
       </div>
       {currentDefinition ? <div className={styles.chartHint}><strong>{currentDefinition.label}</strong><span>{currentDefinition.bestFor}</span>{currentDefinition.caution ? <em>{currentDefinition.caution}</em> : null}</div> : null}
-      <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} target={config.target} currency={source === "payments_monthly" ? snapshot.currency : undefined}/>
+      <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} target={config.target} currency={source === "payments_monthly" || source === "invoice_amounts_monthly" ? snapshot.currency : undefined}/>
       {config.kind !== "table" ? <details className={styles.dataDetails}><summary>Afficher les données en tableau</summary><div><table><thead><tr><th>Catégorie</th>{dataset.series.map((item) => <th key={item.name}>{item.name}</th>)}</tr></thead><tbody>{dataset.labels.map((label, index) => <tr key={label}><th>{label}</th>{dataset.series.map((item) => <td key={item.name}>{(item.values[index] ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}</td>)}</tr>)}</tbody></table></div></details> : null}
       {["pie", "donut"].includes(config.kind) && dataset.labels.length > 5 ? <p className={styles.chartWarning}>Cette répartition contient plus de cinq catégories. Pour mieux comparer les valeurs, essayez les barres horizontales.</p> : null}
       <div className={styles.visualFoot}><span>Source : données réelles de l’organisation</span><span>{dataset.labels.length} période(s) / catégorie(s)</span></div>
