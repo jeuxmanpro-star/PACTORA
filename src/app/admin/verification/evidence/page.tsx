@@ -53,7 +53,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
   admin.from("organization_verification_provider_events").select("id,organization_id,provider_key,decision,reason_code,received_at,evidence_sha256").in("organization_id",orgIds).order("received_at",{ascending:false}).limit(100),
   admin.from("organization_verification_review_assignments").select("id,document_id,reviewer_user_id,status,assigned_at,due_at,released_at,completed_at").in("document_id",ids).order("assigned_at",{ascending:false}),
   admin.from("organization_verification_review_assignment_events").select("id,document_id,actor_user_id,event_type,metadata,created_at").in("document_id",ids).order("created_at",{ascending:false}).limit(300)
- ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
+ ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
  const orgMap=new Map((organizations??[]).map(x=>[x.id,x])),profileMap=new Map((profiles??[]).map(x=>[x.organization_id,x]));
  const trustMap=new Map((assessments??[]).slice().reverse().map(a=>[a.organization_id,a] as const));
  const versionMap=new Map<string,typeof versions>();for(const v of versions??[]){const a=versionMap.get(v.document_id)??[];a.push(v);versionMap.set(v.document_id,a);}
