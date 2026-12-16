@@ -334,7 +334,6 @@ declare
   local_today date;
   days_until_due integer;
   emitted_type text;
-  marker_date date;
   inserted_count integer;
   processed_count integer := 0;
   emitted_count integer := 0;
@@ -361,6 +360,19 @@ begin
         target_today,
         (now() at time zone coalesce(nullif(org.timezone,''),'UTC'))::date
       ) + 7
+      and not exists (
+        select 1 from public.automation_obligation_event_markers marker
+        where marker.organization_id=o.organization_id
+          and marker.obligation_id=o.id
+          and marker.due_date=o.due_date
+          and marker.event_type=case
+            when o.due_date >= coalesce(
+              target_today,
+              (now() at time zone coalesce(nullif(org.timezone,''),'UTC'))::date
+            ) then 'obligation.due_soon'
+            else 'obligation.overdue'
+          end
+      )
     order by o.due_date,o.id
     limit target_limit
     for update of o skip locked
