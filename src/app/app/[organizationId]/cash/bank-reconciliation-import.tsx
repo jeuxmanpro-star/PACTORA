@@ -102,7 +102,7 @@ export function BankReconciliationImportPanel({
     return { lines, issue: "" };
   }, [preview, mapping, digits, decimalSeparator, periodStart, periodEnd]);
 
-  async function loadFile(file?: File) {
+  async function loadFile(file?: File, selectedDelimiter: "auto" | CsvDelimiter = delimiter) {
     setError(""); setNotice(""); setPreview(null); setChecksum(""); setSessionId(""); setImported(false);
     if (!file) return;
     if (!file.name.toLowerCase().endsWith(".csv") || file.size > 2 * 1024 * 1024) {
@@ -111,7 +111,7 @@ export function BankReconciliationImportPanel({
     setBusy(true);
     try {
       const raw = await file.arrayBuffer();
-      const parsed = parseBankStatementCsv(new TextDecoder("utf-8", { fatal: true }).decode(raw), delimiter === "auto" ? undefined : delimiter);
+      const parsed = parseBankStatementCsv(new TextDecoder("utf-8", { fatal: true }).decode(raw), selectedDelimiter === "auto" ? undefined : selectedDelimiter);
       const digest = await crypto.subtle.digest("SHA-256", raw);
       const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
       setPreview(parsed); setFileName(file.name); setChecksum(hash);
@@ -184,7 +184,7 @@ export function BankReconciliationImportPanel({
     <div className="cash-statement-controls">
       <label>Compte bancaire<select value={accountId} onChange={event => setAccountId(event.target.value)}><option value="">Choisir un compte</option>{accounts.filter(item => item.status === "active").map(item => <option key={item.id} value={item.id}>{item.name} · {item.currency}</option>)}</select></label>
       <label>Fichier CSV<input ref={fileRef} type="file" accept=".csv,text/csv" onChange={event => void loadFile(event.target.files?.[0])}/></label>
-      <label>Séparateur<select value={delimiter} onChange={event => setDelimiter(event.target.value as "auto" | CsvDelimiter)}><option value="auto">Automatique</option><option value=";">Point-virgule</option><option value=",">Virgule</option><option value="\t">Tabulation</option></select></label>
+      <label>Séparateur<select value={delimiter} onChange={event => { const next = event.target.value as "auto" | CsvDelimiter; setDelimiter(next); if (fileRef.current?.files?.[0]) void loadFile(fileRef.current.files[0], next); }}><option value="auto">Automatique</option><option value=";">Point-virgule</option><option value=",">Virgule</option><option value="\t">Tabulation</option></select></label>
     </div>
     {preview && <><div className="cash-statement-controls">
       <label>Début de période<input type="date" value={periodStart} min={account?.opening_balance_date} max={today} onChange={event => setPeriodStart(event.target.value)}/></label>
