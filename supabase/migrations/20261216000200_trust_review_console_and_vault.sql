@@ -27,6 +27,7 @@ create index organization_verification_evidence_vault_org_idx on public.organiza
 alter table public.organization_verification_evidence_vaults enable row level security;
 revoke all on public.organization_verification_evidence_vaults from public,anon,authenticated;
 grant select on public.organization_verification_evidence_vaults to authenticated;
+grant all on public.organization_verification_evidence_vaults to service_role;
 create policy organization_verification_evidence_vault_admin_read on public.organization_verification_evidence_vaults
  for select to authenticated using(public.is_org_admin(organization_id));
 create or replace function public.prevent_institutional_evidence_vault_mutation()
