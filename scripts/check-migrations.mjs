@@ -395,7 +395,7 @@ const personalExportRoute = readFileSync(
   "utf8",
 );
 for (const [contract, label] of [
-  ["supabase.auth.getUser()", "verified authenticated export owner"],
+  ["session.auth.getUser()", "verified authenticated export owner"],
   ['.eq("owner_user_id", ownerId)', "owner-filtered personal data export"],
   ['.from(BUCKET).download(version.storage_path)', "private Storage source retrieval"],
   ["sha256ArchiveEntry(bytes)", "per-version SHA-256 verification"],
