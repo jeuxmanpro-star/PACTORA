@@ -2173,10 +2173,28 @@ select set_config('pactora.test.contract_id', :'contract_test_id', false);
 select set_config('pactora.test.document_id', :'document_id', false);
 select set_config('pactora.test.sales_document_id', :'linked_sales_document_id', false);
 
--- A document that has been archived cannot be linked by a new evidence record.
+-- A document that has been archived cannot be linked by a new evidence record or sales attachment.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 update public.documents
 set status = 'archived', archived_at = now()
 where id = :'document_id' and organization_id = :'org_a';
+do $test$
+begin
+  begin
+    perform public.link_private_file_to_sales_document(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.sales_document_id')::uuid,
+      current_setting('pactora.test.document_id')::uuid,
+      'supporting', 'Archived file link'
+    );
+    raise exception 'An archived private file was unexpectedly linked to a sales document';
+  exception when foreign_key_violation then null;
+  end;
+end;
+$test$;
 do $test$
 begin
   begin
