@@ -21,6 +21,9 @@ type ContractPrintDetails = {
   title: string; contractType: string; status: string; startDate: string | null; endDate: string | null;
   valueMinor: string | null; obligations: Array<{ id: string; title: string; type: string; status: string; dueDate: string | null; amountMinor: string | null; currency: string | null }>;
 };
+function parseTableBlock(content: string) {
+  return content.split(/\\r?\\n/).filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
+}
 
 export function DocumentPrintView({
   organization, contact, document, lines, template, sourceDocument, payments = [], receiptPayment, remainingBalanceMinor, contractDetails,
@@ -133,7 +136,7 @@ export function DocumentPrintView({
         {template.visibility.signature ? <section className={styles.signatureGrid}><div><span>Pour {organization.name}</span><small>Nom, qualité et signature</small></div><div><span>Pour {contact?.display_name ?? "Le destinataire"}</span><small>Nom, qualité et signature</small></div></section> : null}
       </>}
 
-      {template.blocks.filter((block) => block.enabled && block.content.trim()).sort((a, b) => a.order - b.order).map((block) => <section className={styles.customBlock} key={block.id}><strong>{block.title}</strong><p>{block.content}</p></section>)}
+      {template.blocks.filter((block) => block.enabled && block.content.trim()).sort((a, b) => a.order - b.order).map((block) => <section className={styles.customBlock} key={block.id}><strong>{block.title}</strong>{block.kind === "divider" ? <hr/> : block.kind === "table" ? <table><tbody>{parseTableBlock(block.content).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => rowIndex === 0 ? <th key={cellIndex}>{cell}</th> : <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table> : <p>{block.content}</p>}</section>)}
       {template.visibility.stamp ? <div className={`${styles.stamp} ${template.layout.stampPosition === "top-right" ? styles.stampTopRight : template.layout.stampPosition === "bottom-left" ? styles.stampBottomLeft : styles.stampBottomRight}`}>VISA / CACHET</div> : null}
       {template.visibility.footer ? <footer className={styles.footer}><span>{template.labels.footerText || `${organization.name} · Document généré par PACTORA`}</span>{template.visibility.pageNumbers ? <span>Document {document.document_number}</span> : null}</footer> : null}
       {template.visibility.watermark ? <div className={styles.watermark}>COPIE</div> : null}
