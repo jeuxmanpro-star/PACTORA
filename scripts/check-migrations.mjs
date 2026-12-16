@@ -17,7 +17,7 @@ for (const file of files) {
   }
   const source = readFileSync(join(directory, file), "utf8");
   const openings = source.match(/\bas\s+\$\$/gi) ?? [];
-  const closings = source.match(/^\$\$;\s*$/gm) ?? [];
+  const closings = source.match(/\$\$;/g) ?? [];
   if (openings.length !== closings.length) {
     errors.push(`${file}: ${openings.length} dollar-quoted function openings but ${closings.length} closings.`);
   }
