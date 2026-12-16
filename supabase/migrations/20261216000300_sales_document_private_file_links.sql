@@ -31,6 +31,19 @@ grant select on public.sales_document_files to authenticated;
 create policy sales_document_files_select_members on public.sales_document_files
 for select to authenticated using (public.is_org_member(organization_id));
 
+create or replace function public.guard_sales_document_file_link_immutable()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public
+as $
+begin
+  raise exception 'Sales document file relationships are append-only' using errcode = '23514';
+end;
+$;
+revoke all on function public.guard_sales_document_file_link_immutable() from public;
+create trigger sales_document_files_immutable
+before update or delete on public.sales_document_files
+for each row execute function public.guard_sales_document_file_link_immutable();
+
 create or replace function public.link_private_file_to_sales_document(
   target_organization_id uuid,
   target_sales_document_id uuid,
