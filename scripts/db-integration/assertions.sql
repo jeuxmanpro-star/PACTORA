@@ -2839,3 +2839,114 @@ begin
 end;
 $test$;
 reset role;
+
+-- Three-way supplier invoice match: bill lines must equal approved terms and accepted goods.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_expense_with_lines(
+  :'org_a', :'procurement_supplier_id', 'supplies', 'Supplier invoice for accepted goods',
+  current_date, current_date+30, 'XOF', 'Three-way match integration test',
+  '[{"description":"Test item","quantity":0.5,"unit_price_minor":10000,"tax_rate":18}]'::jsonb
+) as matched_expense_id \gset
+select set_config('pactora.test.matched_expense_id', :'matched_expense_id', false);
+select set_config('pactora.test.matched_expense_line_id',
+  (select id::text from public.expense_lines where expense_id=:'matched_expense_id' limit 1),false);
+select set_config('pactora.test.procurement_order_line_id',
+  (select id::text from public.purchase_order_lines where purchase_order_id=:'procurement_order_id' limit 1),false);
+select public.reconcile_purchase_order_expense(
+  :'org_a', :'procurement_order_id', :'matched_expense_id',
+  jsonb_build_array(jsonb_build_object(
+    'expense_line_id',current_setting('pactora.test.matched_expense_line_id'),
+    'purchase_order_line_id',current_setting('pactora.test.procurement_order_line_id'),
+    'quantity',0.5
+  ))
+);
+select 1 / case when count(*)=1 and min(purchase_order_id::text)=:'procurement_order_id'
+then 1 else 0 end
+from public.expenses where id=:'matched_expense_id';
+select 1 / case when count(*)=1 and min(quantity)=0.5
+  and min(unit_price_minor)=10000 and min(tax_rate)=18
+then 1 else 0 end
+from public.purchase_order_expense_line_matches
+where expense_id=:'matched_expense_id';
+select 1 / case when count(*)=1 and min(action)='procurement.supplier_bill_reconciled'
+then 1 else 0 end
+from public.audit_logs where entity_type='expense' and entity_id=:'matched_expense_id';
+
+-- A bill line cannot consume more accepted stock than remains after earlier matches.
+select public.create_expense_with_lines(
+  :'org_a', :'procurement_supplier_id', 'supplies', 'Supplier invoice exceeding accepted goods',
+  current_date, current_date+30, 'XOF', null,
+  '[{"description":"Test item","quantity":0.6,"unit_price_minor":10000,"tax_rate":18}]'::jsonb
+) as excessive_expense_id \gset
+select set_config('pactora.test.excessive_expense_id', :'excessive_expense_id', false);
+select set_config('pactora.test.excessive_expense_line_id',
+  (select id::text from public.expense_lines where expense_id=:'excessive_expense_id' limit 1),false);
+do $test$
+begin
+  begin
+    perform public.reconcile_purchase_order_expense(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.excessive_expense_id')::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'expense_line_id',current_setting('pactora.test.excessive_expense_line_id'),
+        'purchase_order_line_id',current_setting('pactora.test.procurement_order_line_id'),
+        'quantity',0.6
+      ))
+    );
+    raise exception 'Invoice exceeding accepted goods was reconciled';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- A unit-price deviation is held for human resolution, never silently matched.
+select public.create_expense_with_lines(
+  :'org_a', :'procurement_supplier_id', 'supplies', 'Supplier invoice with price variance',
+  current_date, current_date+30, 'XOF', null,
+  '[{"description":"Test item","quantity":0.5,"unit_price_minor":10001,"tax_rate":18}]'::jsonb
+) as variance_expense_id \gset
+select set_config('pactora.test.variance_expense_id', :'variance_expense_id', false);
+select set_config('pactora.test.variance_expense_line_id',
+  (select id::text from public.expense_lines where expense_id=:'variance_expense_id' limit 1),false);
+do $test$
+begin
+  begin
+    perform public.reconcile_purchase_order_expense(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.variance_expense_id')::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'expense_line_id',current_setting('pactora.test.variance_expense_line_id'),
+        'purchase_order_line_id',current_setting('pactora.test.procurement_order_line_id'),
+        'quantity',0.5
+      ))
+    );
+    raise exception 'Invoice with a unit-price deviation was reconciled';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+set role postgres;
+do $test$
+begin
+  begin
+    update public.purchase_order_expense_line_matches
+    set quantity=0.4
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'Three-way match history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_expense_line_matches
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'Three-way match history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
