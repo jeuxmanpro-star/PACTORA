@@ -49,7 +49,7 @@ export function ChartRenderer({
   const maximum = maxOf(series);
   const svg = (children: ReactNode, viewBox = "0 0 760 300") => (
     <svg className={styles.svg} viewBox={viewBox} role="img" aria-label={`Visualisation ${kind} : ${labels.join(", ")}`}>
-      <title>Graphique ${kind}</title><desc>Valeurs de ${labels.length} catégorie(s), réparties en ${series.length} série(s).</desc>
+      <title>Graphique {kind}</title><desc>Valeurs de ${labels.length} catégorie(s), réparties en ${series.length} série(s).</desc>
       <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={paletteColors[0]} stopOpacity=".28"/><stop offset="100%" stopColor={paletteColors[0]} stopOpacity=".015"/></linearGradient></defs>
       {children}
     </svg>
