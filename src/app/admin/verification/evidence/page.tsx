@@ -5,7 +5,8 @@ import {TrustReviewForm} from "./review-form";
 import {claimInstitutionalEvidenceAction,releaseInstitutionalEvidenceAction} from "./assignment-actions";
 import {TrustEscalationCenter} from "./escalation-center";
 export const dynamic="force-dynamic";
-type SearchParams=Promise<{status?:string;search?:string;priority?:string;mine?:string}>;
+type SearchParams=Promise<{status?:string;search?:string;priority?:string;mine?:string;page?:string}>;
+const PAGE_SIZE=25;
 const statusLabels:Record<string,string>={uploaded:"À examiner",under_review:"En cours d’examen",accepted:"Acceptée",rejected:"Refusée",replacement_requested:"Remplacement demandé",expired:"Expirée"};
 const trustLabels:Record<string,string>={draft:"Brouillon",incomplete:"Incomplet",submitted:"Soumis",in_review:"En revue",needs_information:"Informations requises",evidence_accepted:"Pièces acceptées",provider_pending:"Contrôle externe en attente",verified:"Vérifié",rejected:"Refusé",expired:"Expiré"};
 const categoryLabels:Record<string,string>={registration_certificate:"Registre / immatriculation",tax_registration:"Identification fiscale",proof_of_address:"Justificatif d’adresse",director_identity:"Représentant légal",beneficial_ownership:"Bénéficiaires effectifs",board_mandate:"Mandat / nomination",operating_license:"Licence / autorisation",other:"Autre"};
@@ -28,9 +29,15 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
  if(reviewerError||!reviewer)notFound();
  const filters=searchParams?await searchParams:{};
  const selectedStatus=filters.status??"all",search=(filters.search??"").trim().toLocaleLowerCase("fr"),selectedPriority=filters.priority??"all",mine=filters.mine==="true";
- const {data:documents,error}=await admin.from("organization_verification_documents")
-  .select("id,organization_id,category,title,status,latest_version_id,latest_version_number,expires_at,created_at")
-  .order("created_at",{ascending:true}).limit(100);
+ const requestedPage=Number.parseInt(filters.page??"1",10),pageNumber=Number.isFinite(requestedPage)?Math.max(1,requestedPage):1;
+ let documentsQuery=admin.from("organization_verification_documents")
+  .select("id,organization_id,category,title,status,latest_version_id,latest_version_number,expires_at,created_at",{count:"exact"})
+  .order("created_at",{ascending:true}).order("id",{ascending:true})
+  .range((pageNumber-1)*PAGE_SIZE,pageNumber*PAGE_SIZE-1);
+ if(selectedStatus!=="all")documentsQuery=documentsQuery.eq("status",selectedStatus);
+ const {data:documents,error,count:totalDocuments}=await documentsQuery;
+ const totalPages=Math.max(1,Math.ceil((totalDocuments??0)/PAGE_SIZE));
+ const pageHref=(target:number)=>{const params=new URLSearchParams();if(filters.status)params.set("status",filters.status);if(filters.search)params.set("search",filters.search);if(filters.priority)params.set("priority",filters.priority);if(filters.mine)params.set("mine",filters.mine);params.set("page",String(target));return "/admin/verification/evidence?"+params.toString();};
  const ids=(documents??[]).map(x=>x.id),orgIds=[...new Set((documents??[]).map(x=>x.organization_id))];
  const [{data:versions},{data:organizations},{data:profiles},{data:events},{data:vaults},{data:assessments},{data:trustEvents},{data:providerEvents},{data:assignments},{data:assignmentEvents}]=ids.length?await Promise.all([
   admin.from("organization_verification_document_versions").select("id,document_id,version_number,original_filename,mime_type,byte_size,checksum_sha256,created_at").in("document_id",ids).order("version_number",{ascending:false}),
@@ -58,7 +65,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
  return <main className="workspace-content" style={{maxWidth:"1180px",margin:"0 auto",padding:"2rem"}}>
   <section className="workspace-intro"><p className="eyebrow">PACTORA / PLATFORM OPERATIONS</p><h1>Trust Reviewer Workbench.</h1>
    <p>Attribution exclusive, échéances de traitement et historique opérateur.</p>
-   <p className="field-hint">Opérateur : {reviewer.display_name} · {documents?.length??0} pièces chargées (maximum 100).</p></section>
+   <p className="field-hint">Opérateur : {reviewer.display_name} · {totalDocuments??0} pièces au total · page {pageNumber}/{totalPages} · {PAGE_SIZE} par page.</p></section>
   <TrustEscalationCenter/>
   <section className="file-list" style={{marginBottom:"1.25rem"}}><div className="sales-form-grid">
    <div className="team-governance-note"><strong>{counts.mine}</strong><p>Mes dossiers actifs</p></div>
@@ -98,6 +105,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
      {orgTrustHistory.length||orgProviderHistory.length?<div style={{marginTop:"1rem"}}><h3>Chronologie de confiance — organisation</h3><ol className="verification-steps">{orgTrustHistory.map(e=><li key={"trust-"+e.id}><strong>{e.previous_status??"Initial"} → {e.next_status}</strong><span>{new Date(e.created_at).toLocaleString("fr-FR")} · Évaluation immuable</span><code style={{overflowWrap:"anywhere"}}>{e.assessment_sha256}</code></li>)}{orgProviderHistory.map(e=><li key={"provider-"+e.id}><strong>Événement fournisseur : {e.decision}</strong><span>{e.provider_key} · {new Date(e.received_at).toLocaleString("fr-FR")}</span>{e.reason_code?<span>Motif : {e.reason_code}</span>:null}</li>)}</ol></div>:null}
     </article>;
    }):<div className="workspace-empty"><h2>Aucun dossier pour ces filtres.</h2></div>}</section>}
-  <p className="field-hint">Le SLA est un objectif de traitement de 48 heures. Les seuils 24 h, 48 h et 72 h sont matérialisés lors d’une actualisation manuelle ; aucun ordonnanceur ni canal externe n’est configuré. Les affectations sont exclusives et le reviewer ne peut libérer que ses propres dossiers. La liste reste limitée aux 100 pièces chargées.</p>
+  <nav aria-label="Pagination des dossiers" className="workspace-section-heading" style={{marginTop:"1rem"}}><span className="field-hint">Page {pageNumber} sur {totalPages} · {totalDocuments??0} dossiers correspondant au filtre de statut.</span><div style={{display:"flex",gap:".5rem"}}>{pageNumber>1?<a className="file-open" href={pageHref(pageNumber-1)}>← Précédent</a>:null}{pageNumber<totalPages?<a className="file-open" href={pageHref(pageNumber+1)}>Suivant →</a>:null}</div></nav>
+  <p className="field-hint">La pagination serveur est appliquée avant le chargement des versions et historiques. Le filtre de statut s’applique à toute la file ; recherche, priorité et « mes dossiers » affinent les 25 éléments de la page courante. Le SLA de 48 h reste un objectif opérationnel ; les escalades 24 h / 48 h / 72 h sont actualisées manuellement, sans ordonnanceur ni canal externe.</p>
  </main>;
 }
