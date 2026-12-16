@@ -72,10 +72,17 @@ export function PersonalBulkList({
                 aria-label={`Sélectionner ${document.title}`}
               />
             </label>
-            <Link href={mode === "restore" ? "/app/personal/trash" : `/app/personal/${document.id}`} className="personal-bulk-document">
-              <h3>{document.title}</h3>
-              <p>{document.description ?? document.category ?? "Document personnel"}{mode === "restore" ? ` · État précédent : ${document.status_before_trash === "archived" ? "archivé" : "actif"}` : ""}</p>
-            </Link>
+            {mode === "restore" ? (
+              <div className="personal-bulk-document">
+                <h3>{document.title}</h3>
+                <p>{document.description ?? document.category ?? "Document personnel"} · État précédent : {document.status_before_trash === "archived" ? "archivé" : "actif"}</p>
+              </div>
+            ) : (
+              <Link href={`/app/personal/${document.id}`} className="personal-bulk-document">
+                <h3>{document.title}</h3>
+                <p>{document.description ?? document.category ?? "Document personnel"}</p>
+              </Link>
+            )}
           </article>
         ))}
       </div>
