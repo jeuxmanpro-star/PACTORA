@@ -358,6 +358,46 @@ if (!procurementActions.includes("reject_purchase_order")) errors.push("Procurem
 if (!procurementActions.includes("target_reason")) errors.push("Procurement actions: rejection reason is not passed to the database.");
 if (!procurementPage.includes('rejected:"Rejeté"')) errors.push("Procurement page: rejected status label is missing.");
 
+
+const supplierResponseReviewFile = files.find((file) => file.startsWith("20261216000800_purchase_order_supplier_response_reviews"));
+if (!supplierResponseReviewFile) {
+  errors.push("Missing supplier response review lifecycle migration (20261216000800).");
+} else {
+  const source = readFileSync(join(directory, supplierResponseReviewFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_supplier_response_reviews", "separate internal review ledger"],
+    ["review_status in ('acknowledged','follow_up_required','closed')", "bounded review decision vocabulary"],
+    ["create or replace function public.review_purchase_order_supplier_response", "manager-authorized review RPC"],
+    ["public.can_manage_org(target_organization_id)", "organization manager authorization"],
+    ["create trigger purchase_order_supplier_response_reviews_immutable", "append-only internal review history"],
+    ["procurement.supplier_response_reviewed", "audited review event"],
+    ["create or replace function public.list_purchase_order_supplier_responses", "manager history enriched with latest review"],
+    ["grant execute on function public.review_purchase_order_supplier_response(uuid,uuid,uuid,text,text) to authenticated", "authenticated manager review entrypoint"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierResponseReviewFile}: missing response review contract: ${label}.`);
+  }
+}
+const supplierReviewActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-portal-actions.ts"), "utf8");
+const supplierReviewComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-response-review.tsx"), "utf8");
+const procurementSupplierPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [supplierReviewActions, 'rpc("review_purchase_order_supplier_response"', "server-side supplier response review RPC"],
+  [supplierReviewComponent, "reviewSupplierResponseAction", "internal review interface action"],
+  [procurementSupplierPage, "SupplierResponseReview", "review controls in the procurement register"],
+]) {
+  if (!source.includes(contract)) errors.push(`Supplier response review: missing ${label}.`);
+}
+const supplierReviewAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [contract, label] of [
+  ["Supplier response review is a separate append-only internal decision trail", "internal review workflow test"],
+  ["Follow-up review without a meaningful note was accepted", "follow-up note validation test"],
+  ["Supplier response review history was mutable", "review update immutability test"],
+  ["Supplier response review history was deletable", "review delete immutability test"],
+  ["procurement.supplier_response_reviewed", "review audit assertion"],
+]) {
+  if (!supplierReviewAssertions.includes(contract)) errors.push(`Supplier response review integration tests: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
