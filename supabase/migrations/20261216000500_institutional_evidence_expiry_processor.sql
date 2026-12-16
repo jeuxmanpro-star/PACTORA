@@ -12,7 +12,7 @@ declare
   effective_today date:=coalesce(target_today,current_date);
   batch_size integer:=coalesce(target_batch_size,200);
   item record;
-  processed integer:=0;
+  processed integer:=0;\n  updated_id uuid;
 begin
   if actor_role<>'service_role' then
     raise exception 'Trusted service role required' using errcode='42501';
@@ -34,13 +34,13 @@ begin
     update public.organization_verification_documents
       set status='expired',updated_at=now()
       where id=item.id and organization_id=item.organization_id and status='accepted'
-      returning id into item.id;
+      returning id into updated_id;
 
-    if found then
+    if updated_id is not null then
       insert into public.organization_verification_document_events(
         organization_id,document_id,version_id,event_type,actor_user_id,metadata
       ) values (
-        item.organization_id,item.id,item.latest_version_id,'expired',null,
+        item.organization_id,updated_id,item.latest_version_id,'expired',null,
         jsonb_build_object(
           'source','scheduled_expiry_processor',
           'previous_status','accepted',
@@ -53,7 +53,7 @@ begin
         organization_id,actor_user_id,action,entity_type,entity_id,metadata
       ) values (
         item.organization_id,null,'organization.verification.evidence_expired',
-        'organization_verification_document',item.id,
+        'organization_verification_document',updated_id,
         jsonb_build_object(
           'expires_at',item.expires_at,
           'version_id',item.latest_version_id,
