@@ -3,6 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { formatMinorAmount } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { documentTemplateSchema, getDefaultDocumentTemplate, type DocumentKind } from "@/lib/document-design";
+import { DocumentPrintView } from "../document-print-view";
 import {
   AcceptQuoteForm,
   ConvertQuoteForm,
@@ -22,18 +24,28 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
   if (!auth.user) redirect("/auth/sign-in");
 
   const { data: document, error } = await supabase.from("sales_documents")
-    .select("id, organization_id, document_number, document_type, status, source_document_id, credited_invoice_id, issue_date, due_date, currency, subtotal_minor, tax_minor, total_minor, notes")
+    .select("id, organization_id, contact_id, document_number, document_type, status, source_document_id, credited_invoice_id, issue_date, due_date, currency, subtotal_minor, tax_minor, total_minor, notes, document_template_id, document_template_revision, document_template_snapshot")
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (error || !document) notFound();
 
-  const [{ data: lines }, { data: payments }, { data: organization }, { data: membership }, { data: cashAccounts }] = await Promise.all([
+  const [{ data: lines }, { data: payments }, { data: organization }, { data: membership }, { data: cashAccounts }, { data: contact }, { data: defaultTemplateRow }] = await Promise.all([
     supabase.from("sales_document_lines").select("id, position, description, quantity, unit_price_minor, tax_rate, line_subtotal_minor, line_tax_minor, line_total_minor").eq("sales_document_id", documentId).order("position"),
     supabase.from("sales_payments").select("id, amount_minor, currency, payment_date, method, reference, created_at").eq("sales_document_id", documentId).order("payment_date", { ascending: false }),
-    supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
+    supabase.from("organizations").select("name,legal_name,contact_email,contact_phone,address_line1,address_line2,city,region,postal_code,country_code,currency_code").eq("id", organizationId).maybeSingle(),
     supabase.from("organization_memberships").select("role, status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
     supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id", organizationId).eq("currency", document.currency).eq("status", "active").order("name"),
+    document.contact_id ? supabase.from("business_contacts").select("display_name,email,phone,tax_identifier,address").eq("id", document.contact_id).eq("organization_id", organizationId).maybeSingle() : Promise.resolve({ data: null }),
+    document.status === "draft" ? supabase.from("organization_document_templates").select("id,config,is_default").eq("organization_id", organizationId).eq("document_type", document.document_type).eq("is_default", true).is("archived_at", null).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const canManageOperations = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
+  const snapshotTemplate = document.document_template_snapshot
+    ? documentTemplateSchema.safeParse({ ...document.document_template_snapshot, id: document.document_template_id ?? undefined, isDefault: false })
+    : null;
+  const activeTemplate = snapshotTemplate?.success
+    ? snapshotTemplate.data
+    : defaultTemplateRow
+      ? documentTemplateSchema.safeParse({ ...defaultTemplateRow.config, id: defaultTemplateRow.id, isDefault: defaultTemplateRow.is_default }).data ?? getDefaultDocumentTemplate(document.document_type as DocumentKind)
+      : getDefaultDocumentTemplate(document.document_type as DocumentKind);
   const paymentAccounts = (cashAccounts ?? []).map(account => ({ id: account.id, name: account.name }));
   const canCreateDocuments = membership?.status === "active" && ["owner", "admin", "manager", "member"].includes(membership.role);
 
@@ -109,7 +121,17 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
     {document.document_type === "invoice" && canManageOperations && ["sent", "accepted", "partially_paid", "paid", "overdue"].includes(document.status) && <section className="workspace-section credit-note-section"><p className="eyebrow">AJUSTEMENT COMMERCIAL</p><h2 className="detail-section-title">Avoirs associés</h2><p className="auth-copy">Un avoir émis réduit le montant commercial à recevoir. Un avoir brouillon réserve déjà une partie du plafond disponible.</p>{creditNotes && creditNotes.length > 0 ? <div className="sales-document-list">{creditNotes.map((credit) => <article className="sales-document-card" key={credit.id}><div><h3><Link href={`/app/${organizationId}/documents/${credit.id}`}>{credit.document_number}</Link></h3><p>{credit.status} · {formatMinorAmount(BigInt(String(credit.total_minor)), credit.currency)}</p></div><span>{credit.status === "sent" ? "Émis" : "Réservé"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun avoir associé à cette facture.</p></div>}<div className="workspace-create"><h3>Créer un avoir</h3><CreateCreditNoteForm organizationId={organizationId} invoiceId={documentId} /></div></section>}
     {document.document_type === "invoice" && canManageOperations && ["sent", "accepted", "partially_paid", "paid", "overdue"].includes(document.status) && displayBalance > 0n && <section className="workspace-section payment-entry-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} accounts={paymentAccounts} /></div></section>}
     {document.document_type === "invoice" && canManageOperations && cashRefundable > 0n && <section className="workspace-section refund-entry-section"><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2 className="detail-section-title">Enregistrer un remboursement</h2><div className="workspace-create"><RecordRefundForm organizationId={organizationId} invoiceId={documentId} currency={document.currency} availableMinor={cashRefundable.toString()} creditNotes={refundOptions} accounts={paymentAccounts} /></div></section>}
-    <section className="workspace-section payment-ledger-section"><p className="eyebrow">JOURNAL DES ENCAISSEMENTS</p><h2 className="detail-section-title">Paiements reçus</h2>{payments && payments.length ? <div className="sales-document-list">{payments.map((payment) => <article className="sales-document-card" key={payment.id}><div><h3>{formatMinorAmount(BigInt(String(payment.amount_minor)), payment.currency)}</h3><p>{payment.payment_date} · {payment.method.replaceAll("_", " ")}</p></div><span>{payment.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun paiement enregistré.</p></div>}</section>
+    <section className="workspace-section payment-ledger-section"><p className="eyebrow">JOURNAL DES ENCAISSEMENTS</p><h2 className="detail-section-title">Paiements reçus</h2>{payments && payments.length ? <div className="sales-document-list">{payments.map((payment) => <article className="sales-document-card" key={payment.id}><div><h3>{formatMinorAmount(BigInt(String(payment.amount_minor)), payment.currency)}</h3><p>{payment.payment_date} · {payment.method.replaceAll("_", " ")}</p><Link href={`/app/${organizationId}/payments/${payment.id}/receipt`}>Ouvrir le reçu ↗</Link></div><span>{payment.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun paiement enregistré.</p></div>}</section>
     {document.document_type === "invoice" && canManageOperations && <section className="workspace-section refund-ledger-section"><p className="eyebrow">JOURNAL DES REMBOURSEMENTS</p><h2 className="detail-section-title">Remboursements enregistrés</h2>{refunds && refunds.length ? <div className="sales-document-list">{refunds.map((refund) => <article className="sales-document-card" key={refund.id}><div><h3>{formatMinorAmount(BigInt(String(refund.amount_minor)), refund.currency)}</h3><p>{refund.refund_date} · {refund.method.replaceAll("_", " ")}</p>{refund.credit_note_id && <p>Avoir associé : {(creditNotes ?? []).find((credit) => credit.id === refund.credit_note_id)?.document_number ?? "Avoir"}</p>}</div><span>{refund.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun remboursement enregistré.</p></div>}</section>}
+    <DocumentPrintView
+      organization={organization ?? { name: "Organisation", legal_name: null, contact_email: null, contact_phone: null, address_line1: null, address_line2: null, city: null, region: null, postal_code: null, country_code: "BF", currency_code: document.currency }}
+      contact={contact ?? null}
+      document={{ ...document, document_type: document.document_type as DocumentKind }}
+      lines={lines ?? []}
+      payments={payments ?? []}
+      template={activeTemplate}
+      sourceDocument={sourceDocument ? { document_number: sourceDocument.document_number, document_type: sourceDocument.document_type } : null}
+      remainingBalanceMinor={displayBalance.toString()}
+    />
   </main>;
 }
