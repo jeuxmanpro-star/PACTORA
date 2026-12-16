@@ -46,3 +46,16 @@ Run these checks against an isolated Supabase/PostgreSQL environment with the St
 | Restore races with another lifecycle transition | At most one conditional update succeeds; stale transition returns a conflict message |
 
 Restoration is a metadata state transition only. It must never create a new version row, alter a checksum, change a storage path or delete an archived object.
+
+## Classification metadata
+
+| Scenario | Expected result |
+| --- | --- |
+| Document creator updates folder, reference and tags | Allow; audit event is recorded |
+| Active owner, administrator or manager updates classification metadata | Allow |
+| Ordinary member edits another user's classification metadata | Deny |
+| Suspended member updates classification metadata | Deny |
+| Client attempts to update document version metadata through this workflow | Deny; version rows remain immutable |
+| More than 12 tags or a tag longer than 32 characters | Reject at application and database validation boundary |
+| Folder name longer than 80 characters or reference longer than 64 | Reject |
+| Search/filter in the library | Only organization-scoped rows already authorized by RLS are considered |
