@@ -2561,6 +2561,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
 select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.org_b', :'org_b', false);
 
 select public.create_organization_task(
   current_setting('pactora.test.org_a')::uuid,
@@ -2608,6 +2609,42 @@ where user_id = '20000000-0000-4000-8000-000000000002'
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.organization_task_reminders
 where task_id = current_setting('pactora.test.reminder_task_completed')::uuid;
+
+
+-- A service-role write cannot associate a valid task with the wrong tenant.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+do $test$
+begin
+  begin
+    insert into public.organization_task_reminders(
+      organization_id, task_id, recipient_user_id, due_at, checkpoint
+    )
+    select current_setting('pactora.test.org_b')::uuid, id, assignee_id, due_at, 'due_1d'
+    from public.organization_tasks
+    where id = current_setting('pactora.test.reminder_task_active')::uuid;
+    raise exception 'A task reminder was attached to the wrong tenant';
+  exception when foreign_key_violation then null;
+  end;
+end;
+$test$;
+
+
+do $test$
+begin
+  begin
+    insert into public.organization_task_reminders(
+      organization_id, task_id, recipient_user_id, due_at, checkpoint
+    )
+    select organization_id, id, assignee_id, due_at, 'due_today'
+    from public.organization_tasks
+    where id = current_setting('pactora.test.reminder_task_active')::uuid;
+    raise exception 'Authenticated user unexpectedly inserted a task reminder';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
 
 -- Reminder history is recipient-only and cannot be read by an unrelated account.
 reset role;
