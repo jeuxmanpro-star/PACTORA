@@ -54,3 +54,14 @@
 }
 :global(html[data-theme="dark"]) .suggestions .suggestedActive { border-color:#b95a5e; background:rgba(201,52,58,.13); color:#e4a4a5; }
 :global(html[data-theme="dark"]) .saveControls button { background:#d5ddd4; color:#1c211d; }
+
+.dataDetails { margin-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:10px; }
+.dataDetails summary { width:max-content; padding:12px 0; color:var(--chart-accent); font-weight:700; cursor:pointer; }
+.dataDetails > div { overflow:auto; }
+.dataDetails table { width:100%; border-collapse:collapse; font-size:10px; }
+.dataDetails th,.dataDetails td { padding:9px 10px; border-bottom:1px solid var(--chart-grid); text-align:right; white-space:nowrap; }
+.dataDetails th:first-child { text-align:left; }
+.chartWarning { margin:8px 0; color:#8a5a25; font-size:10px; line-height:1.5; }
+:global(html[data-theme="dark"]) .dataDetails { border-color:var(--workspace-line); }
+:global(html[data-theme="dark"]) .dataDetails table th,
+:global(html[data-theme="dark"]) .dataDetails table td { border-color:var(--workspace-line); color:var(--workspace-ink); }
