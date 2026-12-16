@@ -2,7 +2,9 @@
 
 import { useActionState } from "react";
 import { getTaskStatusChoices } from "@/lib/organization-task";
+import styles from "./tasks.module.css";
 import {
+  addOrganizationTaskCommentAction,
   createOrganizationTaskAction,
   reassignOrganizationTaskAction,
   updateOrganizationTaskStatusAction,
@@ -71,6 +73,22 @@ export function TaskReassignForm({ organizationId, taskId, assigneeId, members }
     <input type="hidden" name="taskId" value={taskId}/>
     <label>Responsable<select name="assigneeId" defaultValue={assigneeId}>{members.map(member=><option key={member.user_id} value={member.user_id}>{member.display_name || "Membre"}</option>)}</select></label>
     <button type="submit" disabled={pending}>{pending?"…":"Réattribuer"}</button>
+    {state.error?<span className="task-form-feedback is-error" role="alert">{state.error}</span>:null}
+    {state.success?<span className="task-form-feedback" role="status">{state.success}</span>:null}
+  </form>;
+}
+
+
+export function TaskCommentForm({ organizationId, taskId }: {
+  organizationId: string; taskId: string;
+}) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(addOrganizationTaskCommentAction, initialState);
+  return <form action={action} className={styles.commentForm}>
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="taskId" value={taskId}/>
+    <label className="sr-only" htmlFor={"task-comment-"+taskId}>Ajouter un commentaire</label>
+    <textarea id={"task-comment-"+taskId} name="body" required minLength={1} maxLength={2000} rows={2} placeholder="Ajouter un commentaire ou préciser l’avancement…"/>
+    <button type="submit" disabled={pending}>{pending?"Publication…":"Commenter"}</button>
     {state.error?<span className="task-form-feedback is-error" role="alert">{state.error}</span>:null}
     {state.success?<span className="task-form-feedback" role="status">{state.success}</span>:null}
   </form>;

@@ -2667,3 +2667,91 @@ where user_id = '20000000-0000-4000-8000-000000000002'
   and metadata ->> 'task_id' = :'task_due_soon_cron'
   and dedupe_key like 'task-overdue:%';
 reset role;
+
+
+-- Task discussions: append-only comments, participant access, audit and notifications.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,'Discuss supplier delivery',null,
+  '20000000-0000-4000-8000-000000000002',null,'Africa/Ouagadougou','high',null,null
+) as task_discussion \gset
+select set_config('pactora.test.task_discussion', :'task_discussion', false);
+select public.add_organization_task_comment(:'task_discussion','Please confirm the delivery date.') as task_comment_owner \gset
+select set_config('pactora.test.task_comment_owner', :'task_comment_owner', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where entity_id = :'task_discussion' and action = 'task.comment_added'
+  and metadata ->> 'comment_id' = :'task_comment_owner';
+
+-- Assigned member can read the thread and add a reply; creator receives an in-app notification.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.organization_task_comments
+where id = :'task_comment_owner' and task_id = :'task_discussion'
+  and body = 'Please confirm the delivery date.';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_updated'
+  and metadata ->> 'comment_id' = :'task_comment_owner';
+select public.add_organization_task_comment(:'task_discussion','I will confirm before noon.') as task_comment_assignee \gset
+
+-- Verify the creator's notification as its owner; notification RLS is recipient-only.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '10000000-0000-4000-8000-000000000001'
+  and notification_type = 'task_updated'
+  and metadata ->> 'comment_id' = :'task_comment_assignee';
+
+-- Return to the assignee for append-only write-denial checks.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+do $test$
+begin
+  begin
+    update public.organization_task_comments
+    set body = 'Edited comment'
+    where id = current_setting('pactora.test.task_comment_owner')::uuid;
+    raise exception 'Task comment unexpectedly editable';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.organization_task_comments
+    where id = current_setting('pactora.test.task_comment_owner')::uuid;
+    raise exception 'Task comment unexpectedly deletable';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Outsiders cannot read or write a task discussion.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.organization_task_comments where task_id = :'task_discussion';
+do $test$
+begin
+  begin
+    perform public.add_organization_task_comment(
+      current_setting('pactora.test.task_discussion')::uuid,'Unauthorized comment'
+    );
+    raise exception 'Outsider unexpectedly commented on a task';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
