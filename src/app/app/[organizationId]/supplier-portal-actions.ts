@@ -28,3 +28,35 @@ export async function revokeSupplierPortalLinksAction(_previous:PortalState,form
  revalidatePath("/app/"+parsed.data.organizationId+"/procurement");
  return{success:Number(data)>0?"Tous les liens actifs ont été révoqués.":"Aucun lien actif à révoquer.",revokedCount:Number(data)};
 }
+
+const reviewSchema=z.object({
+ organizationId:z.string().uuid(),
+ purchaseOrderId:z.string().uuid(),
+ responseId:z.string().uuid(),
+ reviewStatus:z.enum(["acknowledged","follow_up_required","closed"]),
+ note:z.string().trim().max(1000).nullable(),
+});
+export async function reviewSupplierResponseAction(_previous:PortalState,formData:FormData):Promise<PortalState>{
+ const parsed=reviewSchema.safeParse({
+  organizationId:formData.get("organizationId"),
+  purchaseOrderId:formData.get("purchaseOrderId"),
+  responseId:formData.get("responseId"),
+  reviewStatus:formData.get("reviewStatus"),
+  note:formData.get("note")||null,
+ });
+ if(!parsed.success)return{error:"La décision de traitement est invalide."};
+ if(parsed.data.reviewStatus==="follow_up_required"&&(parsed.data.note??"").length<5)
+  return{error:"Précisez le suivi attendu (au moins 5 caractères)."};
+ let db;try{db=await authenticatedClient();}catch{return{error:"Service indisponible."};}
+ if(!db)return{error:"Session expirée."};
+ const {error}=await db.rpc("review_purchase_order_supplier_response",{
+  target_organization_id:parsed.data.organizationId,
+  target_purchase_order_id:parsed.data.purchaseOrderId,
+  target_response_id:parsed.data.responseId,
+  target_review_status:parsed.data.reviewStatus,
+  target_note:parsed.data.note,
+ });
+ if(error)return{error:error.code==="42501"?"Seul un responsable de l’organisation peut traiter cette réponse.":error.code==="22023"?"La décision ou le commentaire est invalide.":"La décision n’a pas été enregistrée."};
+ revalidatePath("/app/"+parsed.data.organizationId+"/procurement");
+ return{success:"Traitement enregistré dans l’historique du fournisseur."};
+}
