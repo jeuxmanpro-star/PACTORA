@@ -3224,6 +3224,7 @@ set role authenticated;
 insert into public.personal_documents(owner_user_id,title,category)
 values (auth.uid(),'Metadata permission fixture','other')
 returning id as metadata_document_id \gset
+select set_config('pactora.test.metadata_document_id', :'metadata_document_id', false);
 update public.personal_documents
 set title='Metadata permission fixture updated',category='education',description='Updated safely',expires_on=current_date+30
 where id=:'metadata_document_id'::uuid;
