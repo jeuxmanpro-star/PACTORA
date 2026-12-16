@@ -2618,6 +2618,8 @@ select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_po
   and public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->'order'->>'order_number' is not null
 then 1 else 0 end;
 select public.respond_to_purchase_order_supplier_portal(:'supplier_portal_hash_two','accepted','Confirmed by supplier.',null) as supplier_response_id \gset
+select set_config('pactora.test.supplier_hash_two', :'supplier_portal_hash_two', false);
+select set_config('pactora.test.supplier_response_id', :'supplier_response_id', false);
 do $test$
 begin
   begin
@@ -2656,7 +2658,7 @@ begin
   exception when sqlstate '55000' then null;
   end;
   begin
-    delete from public.purchase_order_supplier_responses where id=:'supplier_response_id';
+    delete from public.purchase_order_supplier_responses where id=current_setting('pactora.test.supplier_response_id')::uuid;
     raise exception 'Supplier response history was deletable';
   exception when sqlstate '55000' then null;
   end;
