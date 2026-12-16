@@ -705,3 +705,219 @@ html[data-theme="dark"] .auth-liquid .auth-v2-field input {
   .auth-liquid-body,.auth-liquid-glass-note,.auth-liquid .auth-v2-field input,.auth-liquid .auth-v2-submit { border:1px solid CanvasText; }
   .auth-liquid .auth-v2-submit { forced-color-adjust:none; }
 }
+
+
+/* Workspace navigation — Liquid Glass is reserved for the shell and controls. */
+.workspace-sidebar {
+  background: color-mix(in srgb, var(--workspace-panel) 78%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(1.35);
+  backdrop-filter: blur(26px) saturate(1.35);
+  box-shadow: inset -1px 0 rgba(255,255,255,.46), 12px 0 36px rgba(22,25,48,.035);
+}
+
+html[data-theme="dark"] .workspace-sidebar {
+  box-shadow: inset -1px 0 rgba(255,255,255,.055), 12px 0 36px rgba(0,0,0,.12);
+}
+
+.workspace-sidebar-brand {
+  color: var(--workspace-ink);
+  letter-spacing: .13em;
+}
+
+.workspace-sidebar-brand .pactora-mark {
+  filter: drop-shadow(0 4px 10px rgba(85,57,200,.18));
+}
+
+.workspace-sidebar-label {
+  color: var(--workspace-muted);
+}
+
+.workspace-navigation {
+  gap: 6px;
+}
+
+.workspace-nav-link {
+  position: relative;
+  isolation: isolate;
+  min-height: 45px;
+  overflow: hidden;
+  border-radius: 12px;
+  color: var(--workspace-muted);
+  transition: color .2s ease, background .24s ease, border-color .24s ease, transform .24s ease, box-shadow .24s ease;
+}
+
+.workspace-nav-link > .workspace-nav-icon {
+  color: currentColor;
+  transition: color .2s ease, transform .24s ease;
+}
+
+.workspace-nav-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.workspace-nav-link:hover {
+  border-color: color-mix(in srgb, var(--workspace-accent) 13%, transparent);
+  background: color-mix(in srgb, var(--workspace-accent) 7%, var(--workspace-panel));
+  color: var(--workspace-ink);
+  transform: translateX(2px);
+}
+
+.workspace-nav-link:hover > .workspace-nav-icon {
+  transform: scale(1.06);
+}
+
+.workspace-nav-link.is-active {
+  border-color: color-mix(in srgb, var(--workspace-accent) 22%, transparent);
+  background: linear-gradient(112deg,
+    color-mix(in srgb, var(--workspace-accent) 13%, var(--workspace-panel)),
+    color-mix(in srgb, var(--workspace-accent) 6%, var(--workspace-panel)));
+  color: var(--workspace-accent);
+  box-shadow: inset 0 1px rgba(255,255,255,.62), 0 5px 18px color-mix(in srgb, var(--workspace-accent) 8%, transparent);
+}
+
+html[data-theme="dark"] .workspace-nav-link.is-active {
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 5px 20px rgba(0,0,0,.14);
+}
+
+.workspace-nav-link.is-active::before {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--workspace-accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--workspace-accent) 50%, transparent);
+  content: "";
+}
+
+.workspace-nav-link.is-active > .workspace-nav-icon {
+  color: var(--workspace-accent);
+}
+
+.workspace-sidebar-context {
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-panel) 76%, transparent);
+  box-shadow: inset 0 1px rgba(255,255,255,.52);
+}
+
+html[data-theme="dark"] .workspace-sidebar-context {
+  box-shadow: inset 0 1px rgba(255,255,255,.055);
+}
+
+.workspace-sidebar-context small {
+  color: var(--workspace-muted);
+}
+
+.workspace-sidebar-help {
+  border-radius: 8px;
+  transition: color .18s ease, background .18s ease;
+}
+
+.workspace-sidebar-help:hover {
+  color: var(--workspace-accent);
+  background: var(--workspace-accent-soft);
+}
+
+.workspace-globalbar {
+  background: color-mix(in srgb, var(--workspace-bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  backdrop-filter: blur(28px) saturate(1.4);
+  box-shadow: 0 1px rgba(255,255,255,.48);
+}
+
+html[data-theme="dark"] .workspace-globalbar {
+  box-shadow: 0 1px rgba(255,255,255,.045);
+}
+
+.workspace-breadcrumb {
+  color: var(--workspace-muted);
+}
+
+.workspace-breadcrumb strong {
+  color: var(--workspace-ink);
+}
+
+.workspace-secure-label {
+  color: var(--workspace-muted);
+}
+
+.workspace-secure-label i {
+  background: #2f9b75;
+  box-shadow: 0 0 0 3px rgba(47,155,117,.12);
+}
+
+.workspace-signout {
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-panel) 74%, transparent);
+  color: var(--workspace-ink);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.workspace-signout:hover {
+  border-color: color-mix(in srgb, var(--workspace-accent) 30%, var(--workspace-line));
+  background: var(--workspace-panel);
+  color: var(--workspace-accent);
+}
+
+.workspace-theme-switch {
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-panel) 72%, transparent);
+  color: var(--workspace-ink);
+  box-shadow: inset 0 1px rgba(255,255,255,.58), 0 4px 14px rgba(22,25,48,.035);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
+.workspace-theme-switch:hover {
+  border-color: color-mix(in srgb, var(--workspace-accent) 28%, var(--workspace-line));
+  background: var(--workspace-panel);
+  color: var(--workspace-accent);
+}
+
+.workspace-frame :is(.workspace-nav-link, .workspace-theme-switch, .workspace-signout, .workspace-sidebar-help):focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-link,
+  .workspace-nav-link > .workspace-nav-icon,
+  .workspace-sidebar-help,
+  .workspace-signout,
+  .workspace-theme-switch {
+    transition: none !important;
+  }
+  .workspace-nav-link:hover,
+  .workspace-nav-link:hover > .workspace-nav-icon {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .workspace-sidebar,
+  .workspace-globalbar,
+  .workspace-sidebar-context,
+  .workspace-signout,
+  .workspace-theme-switch {
+    background: var(--workspace-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-nav-link.is-active::before {
+    background: Highlight;
+  }
+  .workspace-nav-link.is-active {
+    border: 1px solid Highlight;
+  }
+}
