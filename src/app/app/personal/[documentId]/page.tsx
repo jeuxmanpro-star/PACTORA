@@ -8,6 +8,7 @@ import { PersonalDocumentSharePanel } from "./share-panel";
 import { PersonalDocumentTrashButton } from "./trash-button";
 import { PersonalDocumentIntegrityButton } from "./integrity-button";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { PersonalDocumentMetadataForm } from "./metadata-form";
 
 const categoryLabels: Record<string,string> = {
   identity:"Identité",education:"Études",employment:"Emploi",finance:"Finances",
@@ -65,7 +66,11 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
   }
   const archived=document.status==="archived";
   return <WorkspaceShell active="personal"><main className="workspace-content">
-    <section className="workspace-intro"><p className="eyebrow">ESPACE PERSONNEL / {categoryLabels[document.category] ?? "DOCUMENT"}</p><h1>{document.title}</h1><p>{document.description || "Aucune note personnelle."}</p></section>
+    <section className="workspace-intro"><p className="eyebrow">ESPACE PERSONNEL / {categoryLabels[document.category] ?? "DOCUMENT"}</p><h1>{document.title}</h1><p>{docume    <section className="workspace-section">
+      <div className="workspace-section-heading"><div><p className="eyebrow">INFORMATIONS DU DOCUMENT</p><h2>Modifier les informations</h2></div></div>
+      <PersonalDocumentMetadataForm document={{ id: document.id, title: document.title, category: document.category, description: document.description, expires_on: document.expires_on }} />
+    </section>
+nt.description || "Aucune note personnelle."}</p></section>
     <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">ÉTAT DU DOCUMENT</p><h2>{archived?"Document archivé":"Document actif"}</h2></div><Link className="quiet-button" href="/app/personal">Retour au coffre</Link></div>
       <p>{document.expires_on ? `Date d’expiration : ${new Date(document.expires_on+"T00:00:00").toLocaleDateString("fr-FR")}` : "Aucune date d’expiration renseignée."}</p>
