@@ -134,8 +134,8 @@ begin
     return null;
   end if;
 
-  select s, d.title
-    into share_row, document_title
+  select s.*
+    into share_row
   from public.personal_document_shares s
   join public.personal_documents d
     on d.id = s.document_id and d.owner_user_id = s.owner_user_id
@@ -143,6 +143,16 @@ begin
     and s.revoked_at is null
     and s.expires_at > now()
     and s.access_count < s.max_access_count
+    and d.status = 'active';
+
+  if not found then
+    return null;
+  end if;
+
+  select d.title into document_title
+  from public.personal_documents d
+  where d.id = share_row.document_id
+    and d.owner_user_id = share_row.owner_user_id
     and d.status = 'active';
 
   if not found then
