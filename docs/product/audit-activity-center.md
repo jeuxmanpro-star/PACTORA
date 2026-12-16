@@ -46,3 +46,8 @@ The activity center presents contract creation and lifecycle changes, obligation
 ## Treasury audit events
 
 The activity center presents `cash_account.created`, `cash_account.archived`, `cash_transfer.recorded` and `cash_movement.attributed` as safe, metadata-free summaries. In particular, historical attribution is described as a link to an existing financial entry; the original payment/refund/expense-payment ledger is never edited or duplicated.
+
+
+## Document integrity events
+
+The activity center summarizes on-demand SHA-256 checks of private document versions. The event records only the version identifier, algorithm and match outcome; file bytes and digest values are not copied into audit metadata.
