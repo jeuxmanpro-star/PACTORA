@@ -589,20 +589,52 @@ begin
     return new;
   end if;
 
-  if new.document_template_id is distinct from old.document_template_id
-     or new.document_template_revision is distinct from old.document_template_revision
+  if new.document_template_revision is distinct from old.document_template_revision
      or new.document_template_snapshot is distinct from old.document_template_snapshot then
-    raise exception 'Document template snapshot is assigned by the issuance workflow' using errcode = '42501';
+    raise exception 'Document template revision and snapshot are assigned by the issuance workflow' using errcode = '42501';
+  end if;
+
+  if old.status = 'draft' and new.status = 'draft'
+     and new.document_template_id is distinct from old.document_template_id then
+    if new.document_template_id is not null then
+      select * into selected_template
+      from public.organization_document_templates
+      where id = new.document_template_id
+        and organization_id = new.organization_id
+        and document_type = new.document_type
+        and archived_at is null;
+      if not found then
+        raise exception 'Selected document template is unavailable for this document type' using errcode = '23514';
+      end if;
+    end if;
+    return new;
+  end if;
+
+  if old.status <> 'draft' and new.document_template_id is distinct from old.document_template_id then
+    raise exception 'A document template can only be selected while the document is a draft' using errcode = '42501';
   end if;
 
   if old.status = 'draft' and new.status in ('sent','accepted','partially_paid','paid','overdue') then
-    select * into selected_template
-    from public.organization_document_templates
-    where organization_id = new.organization_id
-      and document_type = new.document_type
-      and is_default
-      and archived_at is null
-    for share;
+    if new.document_template_id is not null then
+      select * into selected_template
+      from public.organization_document_templates
+      where id = new.document_template_id
+        and organization_id = new.organization_id
+        and document_type = new.document_type
+        and archived_at is null
+      for share;
+      if not found then
+        raise exception 'Selected document template is unavailable for issuance' using errcode = '23514';
+      end if;
+    else
+      select * into selected_template
+      from public.organization_document_templates
+      where organization_id = new.organization_id
+        and document_type = new.document_type
+        and is_default
+        and archived_at is null
+      for share;
+    end if;
     if found then
       new.document_template_id := selected_template.id;
       new.document_template_revision := selected_template.revision;
@@ -612,7 +644,6 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.capture_sales_document_template() from public;
 
 create trigger sales_documents_capture_template
@@ -740,20 +771,52 @@ begin
     return new;
   end if;
 
-  if new.document_template_id is distinct from old.document_template_id
-     or new.document_template_revision is distinct from old.document_template_revision
+  if new.document_template_revision is distinct from old.document_template_revision
      or new.document_template_snapshot is distinct from old.document_template_snapshot then
-    raise exception 'Contract template snapshot is assigned by the activation workflow' using errcode = '42501';
+    raise exception 'Contract template revision and snapshot are assigned by the activation workflow' using errcode = '42501';
+  end if;
+
+  if old.status = 'draft' and new.status = 'draft'
+     and new.document_template_id is distinct from old.document_template_id then
+    if new.document_template_id is not null then
+      select * into selected_template
+      from public.organization_document_templates
+      where id = new.document_template_id
+        and organization_id = new.organization_id
+        and document_type = 'contract'
+        and archived_at is null;
+      if not found then
+        raise exception 'Selected contract template is unavailable' using errcode = '23514';
+      end if;
+    end if;
+    return new;
+  end if;
+
+  if old.status <> 'draft' and new.document_template_id is distinct from old.document_template_id then
+    raise exception 'A contract template can only be selected while the contract is a draft' using errcode = '42501';
   end if;
 
   if old.status = 'draft' and new.status = 'active' then
-    select * into selected_template
-    from public.organization_document_templates
-    where organization_id = new.organization_id
-      and document_type = 'contract'
-      and is_default
-      and archived_at is null
-    for share;
+    if new.document_template_id is not null then
+      select * into selected_template
+      from public.organization_document_templates
+      where id = new.document_template_id
+        and organization_id = new.organization_id
+        and document_type = 'contract'
+        and archived_at is null
+      for share;
+      if not found then
+        raise exception 'Selected contract template is unavailable for activation' using errcode = '23514';
+      end if;
+    else
+      select * into selected_template
+      from public.organization_document_templates
+      where organization_id = new.organization_id
+        and document_type = 'contract'
+        and is_default
+        and archived_at is null
+      for share;
+    end if;
     if found then
       new.document_template_id := selected_template.id;
       new.document_template_revision := selected_template.revision;
@@ -763,7 +826,6 @@ begin
   return new;
 end;
 $$;
-
 revoke all on function public.capture_contract_template() from public;
 
 create trigger contracts_capture_template
