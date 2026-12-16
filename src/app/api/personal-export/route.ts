@@ -179,7 +179,9 @@ export async function GET(_request: NextRequest) {
     entries.push({ name: "LISEZ-MOI.txt", bytes: encoder.encode("Export du coffre personnel PACTORA.\n\nLes fichiers sont dans le dossier fichiers/. Le manifeste PACTORA-manifest.json contient les métadonnées, l'historique, les rappels, les partages et les empreintes SHA-256 des versions.\n\nConservez cette archive dans un emplacement sûr : elle peut contenir des documents personnels sensibles.\n"), modifiedAt: new Date() });
 
     const archive = zipStore(entries);
-    return new NextResponse(archive, {
+    const responseBody = new ArrayBuffer(archive.byteLength);
+    new Uint8Array(responseBody).set(archive);
+    return new NextResponse(responseBody, {
       status: 200,
       headers: {
         "Content-Type": "application/zip",
