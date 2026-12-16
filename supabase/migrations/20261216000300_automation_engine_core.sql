@@ -312,7 +312,7 @@ as $
 declare
   emitted_type text;
 begin
-  if new.status = 'sent' and old.status is distinct from new.status
+  if old.status = 'draft' and new.status = 'sent'
      and new.document_type in ('invoice','quote') then
     emitted_type := case
       when new.document_type = 'invoice' then 'invoice.issued'
