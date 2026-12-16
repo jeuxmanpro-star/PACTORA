@@ -25,7 +25,7 @@ begin
     or (select count(distinct selected_id) from unnest(p_document_ids) as selected_id) <> cardinality(p_document_ids) then
     raise exception 'Document selection contains invalid or duplicate identifiers' using errcode = '22023';
   end if;
-  if p_action not in ('trash','restore') then
+  if p_action is null or p_action not in ('trash','restore') then
     raise exception 'Unsupported personal document bulk action' using errcode = '22023';
   end if;
 
