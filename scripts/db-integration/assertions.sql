@@ -2589,6 +2589,11 @@ select public.create_sales_document_with_lines(
 ) as automation_invoice_id \gset
 update public.sales_documents set status = 'sent' where id = :'automation_invoice_id';
 
+-- The outbox is intentionally not readable by authenticated users.
+-- Inspect it only after switching to the trusted worker role.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select 1 / case when count(*) = 1
   and min(event_type) = 'invoice.issued'
   and min(state) = 'pending'
@@ -2596,10 +2601,6 @@ select 1 / case when count(*) = 1
   then 1 else 0 end
 from public.automation_event_outbox
 where organization_id = :'org_a' and subject_id = :'automation_invoice_id';
-
-reset role;
-set role service_role;
-select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select public.dispatch_automation_outbox(25);
 select public.dispatch_automation_outbox(25);
 select public.execute_automation_actions(25);
