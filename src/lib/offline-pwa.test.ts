@@ -46,7 +46,7 @@ describe("offline cache privacy contract", () => {
     expect(worker).toContain('url.pathname.startsWith("/_next/static/")');
     expect(worker).not.toContain('cache.put(url.pathname, response.clone())');
     expect(worker).not.toContain('url.pathname.startsWith("/api/")');
-    expect(offlinePage).toMatch(/Vos documents,\\s*paiements et opérations privées ne sont pas enregistrés hors ligne\\./);
+    expect(offlinePage).toMatch(/Vos documents,\s*paiements et opérations privées ne sont pas enregistrés hors ligne\./);
   });
 
   it("keeps the static cache bounded and removes superseded versions", () => {
