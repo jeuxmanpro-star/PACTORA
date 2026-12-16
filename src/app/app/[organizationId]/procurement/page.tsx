@@ -37,7 +37,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   const [{data:rfqLines,error:rfqLinesError},{data:rfqSuppliers,error:rfqSuppliersError},{data:rfqQuotes,error:rfqQuotesError}] = rfqIds.length ? await Promise.all([
     supabase.from("supplier_rfq_lines").select("id,rfq_id,description,quantity,position").eq("organization_id",organizationId).in("rfq_id",rfqIds).order("position"),
     supabase.from("supplier_rfq_suppliers").select("id,rfq_id,supplier_contact_id,response_status").eq("organization_id",organizationId).in("rfq_id",rfqIds),
-    supabase.from("supplier_rfq_quotes").select("id,rfq_id,supplier_contact_id,quote_reference,total_minor,subtotal_minor,tax_minor,delivery_days,valid_until,status,submitted_at").eq("organization_id",organizationId).in("rfq_id",rfqIds).order("total_minor"),
+    supabase.from("supplier_rfq_quotes").select("id,rfq_id,supplier_contact_id,quote_reference,total_minor,subtotal_minor,tax_minor,delivery_days,valid_until,status,submitted_at,submission_channel").eq("organization_id",organizationId).in("rfq_id",rfqIds).order("total_minor"),
   ]) : [{data:[],error:null},{data:[],error:null},{data:[],error:null}];
   const orderIds=(orders??[]).map(o=>o.id);
   const [{data:lines,error:linesError},{data:receipts,error:receiptsError}] = orderIds.length ? await Promise.all([
