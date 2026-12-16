@@ -45,3 +45,17 @@ Logical nodes support `and`, `or` and unary `not`; `not` requires exactly one ch
 - The evaluator is immutable and not executable by browser roles.
 
 The same evaluator is used by both dispatcher and action runner, preventing different interpretations of a rule between planning and execution.
+
+
+# Automation approval lifecycle
+
+The `request_approval` action is a durable execution gate. When an action enters `awaiting_approval`, a database trigger creates exactly one tenant-scoped approval request.
+
+- `approver_user_id` is optional. If set, it must identify an active owner, admin or manager in the same organization. If omitted, all active organization managers can review.
+- `title` and `description` provide the review context. `expires_in_days` defaults to 7 and is bounded to 1–30.
+- Eligible reviewers receive an in-app notification. Request creation and human decisions are written to the audit log.
+- Browser roles cannot write approval rows directly. The authenticated decision RPC checks active manager membership, tenant, assigned reviewer and pending state.
+- Row locking serializes competing decisions. A request can be decided only once.
+- Approval marks only the gate action successful and returns its execution to `queued`; the runner resumes at the next pending action without replaying completed actions.
+- Rejection fails the gate, skips later actions and terminates the execution as failed.
+- The service-role-only expiry worker uses bounded batches and `FOR UPDATE SKIP LOCKED`; expiry skips remaining actions and marks the execution expired.
