@@ -146,8 +146,7 @@ export function DocumentLibrary({
               ? documents.filter((document) => !["invoice", "quote", "contract", "receipt"].includes(document.document_type)).length
               : categoryCounts[item.id] ?? 0;
             const active = category === item.id;
-            return <button type="button" role="tab" aria-selected={active} className={`vault-filter-tab ${active ? "is-active" : ""}`} aria-pressed={active} data-glass-host="" key={item.id} onClick={() => setCategory(item.id)}>
-              {active && <GlassLayer material="tinted" tint={0.38} swell={false} pull={false} optics={{ refraction: 1.2, rimShine: 0.4 }}/>}
+            return <button type="button" className={`vault-filter-tab ${active ? "is-active" : ""}`} aria-pressed={active} key={item.id} onClick={() => setCategory(item.id)}>
               <span>{item.label}</span><small>{count}</small>
             </button>;
           })}
