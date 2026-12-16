@@ -18,7 +18,7 @@ export function BankStatementCsvPreviewPanel() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function handleFile(file?: File) {
+  async function handleFile(file?: File, selectedDelimiter: "auto" | CsvDelimiter = delimiter) {
     setPreview(null);
     setError("");
     setFileName("");
@@ -34,7 +34,7 @@ export function BankStatementCsvPreviewPanel() {
     setBusy(true);
     try {
       const text = await file.text();
-      const parsed = parseBankStatementCsv(text, delimiter === "auto" ? undefined : delimiter);
+      const parsed = parseBankStatementCsv(text, selectedDelimiter === "auto" ? undefined : selectedDelimiter);
       setPreview(parsed);
       setFileName(file.name);
     } catch (cause) {
@@ -58,7 +58,7 @@ export function BankStatementCsvPreviewPanel() {
         <select value={delimiter} onChange={event => {
           const next = event.target.value as "auto" | CsvDelimiter;
           setDelimiter(next);
-          if (inputRef.current?.files?.[0]) void handleFile(inputRef.current.files[0]);
+          if (inputRef.current?.files?.[0]) void handleFile(inputRef.current.files[0], next);
         }}>
           {delimiterOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
