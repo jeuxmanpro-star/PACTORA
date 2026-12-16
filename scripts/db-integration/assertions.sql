@@ -2619,7 +2619,7 @@ begin
     insert into public.organization_task_reminders(
       organization_id, task_id, recipient_user_id, due_at, checkpoint
     )
-    select current_setting('pactora.test.org_b')::uuid, id, assignee_id, due_at, 'due_1d'
+    select current_setting('pactora.test.org_b')::uuid, id, assignee_id, due_at, 'due_today'
     from public.organization_tasks
     where id = current_setting('pactora.test.reminder_task_active')::uuid;
     raise exception 'A task reminder was attached to the wrong tenant';
