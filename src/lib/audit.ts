@@ -21,6 +21,8 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
       return { title: "Version documentaire ajoutée", description: "Une nouvelle version a été déposée dans le coffre privé.", category: "documents", tone: "positive" };
     case "document.archived":
       return { title: "Document archivé", description: "Un document du coffre a été archivé.", category: "documents", tone: "warning" };
+    case "document.restored":
+      return { title: "Document restauré", description: "Un document archivé a retrouvé sa place dans le coffre privé.", category: "documents", tone: "positive" };
     case "document.updated":
       return { title: "Document modifié", description: "Les informations d’un document ont été mises à jour.", category: "documents", tone: "neutral" };
     case "contact.created":
