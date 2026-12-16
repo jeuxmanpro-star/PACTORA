@@ -71,6 +71,7 @@ export const visualizationConfigSchema = z.object({
   animate: z.boolean().default(false),
   period: z.enum(["30d", "90d", "6m", "12m", "24m", "all"]).default("12m"),
   comparison: z.enum(["none", "previous_period", "previous_year", "target"]).default("none"),
+  target: z.number().finite().positive().max(1_000_000_000_000).optional(),
 });
 export type VisualizationConfig = z.infer<typeof visualizationConfigSchema>;
 
