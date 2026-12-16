@@ -497,6 +497,28 @@ if (!automationApprovalMigration) {
   }
 }
 
+
+const automationOperationsMigration = files.find((file) => file.startsWith("20261216001000_automation_operations_center"));
+if (!automationOperationsMigration) {
+  errors.push("Missing automation operations center migration (20261216001000).");
+} else {
+  const source = readFileSync(join(directory, automationOperationsMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_automation_operations_snapshot", "tenant-safe operations snapshot"],
+    ["role in ('owner','admin','manager')", "manager-only operations access"],
+    ["create or replace function public.retry_automation_execution", "safe failed-action retry"],
+    ["state in ('failed','partially_succeeded')", "retry limited to failed executions"],
+    ["set state = 'pending'", "failed actions requeued without replaying successful actions"],
+    ["create or replace function public.retry_automation_dead_letter", "dead-letter recovery"],
+    ["event_row.state <> 'dead_letter'", "dead-letter state guard"],
+    ["automation.execution_retry_requested", "execution retry audit"],
+    ["automation.event_retry_requested", "event retry audit"],
+    ["for update", "concurrent-safe recovery row locks"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationOperationsMigration}: missing operations contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
