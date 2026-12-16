@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { PersonalTrashActions } from "../trash-actions";
+import { PersonalBulkList } from "../personal-bulk-list";
 export default async function PersonalTrashPage() {
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch { redirect("/auth/sign-in"); }
@@ -18,14 +18,11 @@ export default async function PersonalTrashPage() {
       <Link className="quiet-button" href="/app/personal">Retour au coffre ↗</Link></section>
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">RÉCUPÉRATION</p><h2>Documents en attente</h2></div><span>{documents?.length ?? 0}</span></div>
       {error ? <p className="auth-error" role="alert">Impossible de charger la corbeille.</p> :
-        documents?.length ? <div className="file-list">{documents.map((doc) => {
-          const deadline = new Date(String(doc.purge_after));
-          const expired = Date.now() >= deadline.getTime();
-          return <article className="file-card personal-trash-card" key={doc.id}>
-            <div><h3>{doc.title}</h3><p>État avant suppression : {doc.status_before_trash === "archived" ? "archivé" : "actif"}</p>
-              <p>{expired ? "Délai de récupération terminé" : "Récupérable jusqu’au " + deadline.toLocaleDateString("fr-FR")}</p></div>
-            <PersonalTrashActions documentId={doc.id} expired={expired} />
-          </article>;
-        })}</div> : <div className="workspace-empty"><h3>Votre corbeille est vide.</h3><p>Les documents déplacés ici pourront être restaurés pendant 30 jours.</p></div>}
+        documents?.length ? <PersonalBulkList mode="restore" documents={documents.map((doc) => ({
+          ...doc,
+          description: doc.purge_after && Date.now() >= new Date(String(doc.purge_after)).getTime()
+            ? "Délai de récupération terminé"
+            : "Récupérable jusqu’au " + new Date(String(doc.purge_after)).toLocaleDateString("fr-FR"),
+        }))} /> : <div className="workspace-empty"><h3>Votre corbeille est vide.</h3><p>Les documents déplacés ici pourront être restaurés pendant 30 jours.</p></div>}
     </section></main></WorkspaceShell>;
 }
