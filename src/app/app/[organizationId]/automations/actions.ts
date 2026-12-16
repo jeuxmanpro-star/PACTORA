@@ -59,15 +59,7 @@ export async function decideAutomationApprovalAction(
 
 
 type RuleEditorState = { success?: string; error?: string };
-const eventTypes = [
-  "contact.created", "contact.updated", "contact.archived", "document.uploaded",
-  "document.version_created", "quote.issued", "quote.accepted", "invoice.issued",
-  "invoice.overdue", "credit_note.issued", "payment.recorded", "refund.recorded",
-  "expense.submitted", "expense.approved", "expense.rejected", "contract.approval_requested",
-  "obligation.due_soon", "obligation.overdue", "contract.completed", "signature.request_created",
-  "signature.signer_completed", "signature.declined", "signature.expired",
-  "verification.created", "verification.revoked", "subscription.payment_failed", "usage.threshold_reached",
-] as const;
+const eventTypes = ["invoice.issued", "quote.issued"] as const;
 
 const conditionInputSchema = z.object({
   field: z.string().trim().min(1).max(160).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,3}$/),
