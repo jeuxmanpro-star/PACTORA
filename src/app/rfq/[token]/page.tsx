@@ -32,7 +32,7 @@ export default async function SupplierRfqPortalPage({params}:{params:Promise<{to
    <section className="supplier-rfq-answer"><h2>Votre proposition commerciale</h2>
     {payload.already_submitted?<p className="auth-success" role="status">Votre offre a déjà été transmise. Elle est enregistrée et ne peut plus être modifiée via ce lien.</p>:<SupplierRfqQuoteForm token={token} lines={payload.rfq.lines} currency={payload.rfq.currency}/>}
    </section>
-   <footer>Ce lien est privé, limité dans le temps et révocable par l'organisation. Expiration : {new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short"}).format(new Date(payload.expires_at))}. Ne le transférez pas à une autre personne.</footer>
+   <footer>Ce lien est privé, limité dans le temps et révocable par l&apos;organisation. Expiration : {new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short"}).format(new Date(payload.expires_at))}. Ne le transférez pas à une autre personne.</footer>
   </article>
  </main>;
 }
