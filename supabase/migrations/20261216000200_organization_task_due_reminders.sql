@@ -46,6 +46,11 @@ begin
     where t.status in ('open','in_progress','blocked')
       and t.due_at > target_now
       and t.due_at <= target_now + interval '24 hours'
+      and not exists (
+        select 1 from public.user_notifications n
+        where n.user_id = t.assignee_id
+          and n.dedupe_key = 'task-due-soon:' || t.id::text || ':' || extract(epoch from t.due_at)::bigint::text
+      )
     order by t.due_at,t.id
     limit batch_limit
   loop
@@ -73,6 +78,12 @@ begin
      and m.user_id = t.assignee_id and m.status = 'active'
     where t.status in ('open','in_progress','blocked')
       and t.due_at <= target_now
+      and not exists (
+        select 1 from public.user_notifications n
+        where n.user_id = t.assignee_id
+          and n.dedupe_key = 'task-overdue:' || t.id::text || ':' ||
+            to_char(target_now at time zone t.timezone,'YYYY-MM-DD')
+      )
     order by t.due_at,t.id
     limit batch_limit
   loop
