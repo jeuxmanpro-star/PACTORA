@@ -1,9 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { saveAutomationRuleAction } from "./actions";
 import styles from "./rule-editor.module.css";
+
+type Member = { user_id: string; display_name: string | null; role: string };
+type Condition = { id: number; field: string; operator: string; value: string };
+type RuleAction = { id: number; type: "create_task" | "in_app_notice" | "request_approval"; title: string; description: string; priority: string; recipient: string };
+type InitialRule = { id?: string; name?: string; description?: string; eventType?: string; enabled?: boolean; conditions?: Omit<Condition,"id">[]; actions?: Omit<RuleAction,"id">[] };
 
 const initialState: { success?: string; error?: string } = {};
 const events = [
@@ -21,77 +26,83 @@ const events = [
   ["subscription.payment_failed", "Paiement d’abonnement échoué"], ["usage.threshold_reached", "Seuil d’utilisation atteint"],
 ] as const;
 
-export function AutomationRuleEditor({ organizationId }: { organizationId: string }) {
+export function AutomationRuleEditor({ organizationId, members, initial = {} }: { organizationId: string; members: Member[]; initial?: InitialRule }) {
   const [state, action, pending] = useActionState(saveAutomationRuleAction, initialState);
+  const [conditions, setConditions] = useState<Condition[]>((initial.conditions ?? []).map((item,id)=>({...item,id})));
+  const [steps, setSteps] = useState<RuleAction[]>((initial.actions ?? [{type:"create_task",title:"",description:"",priority:"normal",recipient:""}]).map((item,id)=>({...item,id})));
+  const nextConditionId = conditions.reduce((max,item)=>Math.max(max,item.id),-1)+1;
+  const nextActionId = steps.reduce((max,item)=>Math.max(max,item.id),-1)+1;
+  const memberOptions = members.map((member)=>({value:member.user_id,label:(member.display_name || "Membre de l’équipe")+" · "+member.role}));
+  const updateCondition = (id:number,patch:Partial<Condition>) => setConditions((rows)=>rows.map((row)=>row.id===id?{...row,...patch}:row));
+  const updateStep = (id:number,patch:Partial<RuleAction>) => setSteps((rows)=>rows.map((row)=>row.id===id?{...row,...patch}:row));
+
   return (
     <form action={action} className={styles.form}>
       <input type="hidden" name="organizationId" value={organizationId} />
+      <input type="hidden" name="ruleId" value={initial.id ?? ""} />
+      <input type="hidden" name="conditionsJson" value={JSON.stringify(conditions.map(({field,operator,value})=>({field,operator,value})))} />
+      <input type="hidden" name="actionsJson" value={JSON.stringify(steps.map(({type,title,description,priority,recipient})=>({type,title,description,priority,recipient})))} />
       <section className={styles.panel}>
         <p className={styles.eyebrow}>01 / IDENTITÉ</p>
         <h2>Nommer la règle</h2>
-        <label>Nom de la règle<input name="name" required minLength={2} maxLength={120} placeholder="Ex. Prévenir l’équipe à chaque facture émise" /></label>
-        <label>Description <span>(facultatif)</span><textarea name="description" maxLength={2000} rows={2} placeholder="Expliquez le résultat attendu…" /></label>
+        <label>Nom de la règle<input name="name" required minLength={2} maxLength={120} defaultValue={initial.name ?? ""} placeholder="Ex. Prévenir l’équipe à chaque facture émise" /></label>
+        <label>Description <span>(facultatif)</span><textarea name="description" maxLength={2000} rows={2} defaultValue={initial.description ?? ""} placeholder="Expliquez le résultat attendu…" /></label>
       </section>
+
       <section className={styles.panel}>
         <p className={styles.eyebrow}>02 / DÉCLENCHEUR</p>
         <h2>Quand cet événement arrive…</h2>
         <label>Événement métier
-          <select name="eventType" defaultValue="invoice.issued" required>
-            {events.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <select name="eventType" defaultValue={initial.eventType ?? "invoice.issued"} required>
+            {events.map(([value,label])=><option key={value} value={value}>{label}</option>)}
           </select>
         </label>
-        <p className={styles.help}>Le catalogue est allow-listé côté serveur. Un événement n’est exécuté que si son producteur métier est raccordé au moteur.</p>
+        <p className={styles.help}>Le catalogue est contrôlé côté serveur. Seuls les événements dont le producteur métier est raccordé déclenchent actuellement une exécution réelle.</p>
       </section>
+
       <section className={styles.panel}>
-        <p className={styles.eyebrow}>03 / CONDITION (FACULTATIVE)</p>
-        <h2>Filtrer les événements</h2>
-        <label>Champ de l’événement
-          <input name="conditionField" maxLength={160} placeholder="Ex. payload.currency ou payload.total" />
-        </label>
-        <div className={styles.grid}>
-          <label>Opérateur
-            <select name="conditionOperator" defaultValue="eq">
-              <option value="exists">Existe</option><option value="eq">Est égal à</option><option value="neq">Est différent de</option>
-              <option value="contains">Contient</option><option value="gt">Supérieur à</option><option value="gte">Supérieur ou égal</option>
-              <option value="lt">Inférieur à</option><option value="lte">Inférieur ou égal</option><option value="in">Appartient à une liste</option>
+        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>03 / CONDITIONS</p><h2>Filtrer les événements</h2></div><button type="button" className={styles.secondaryButton} disabled={conditions.length>=20} onClick={()=>setConditions((rows)=>[...rows,{id:nextConditionId,field:"",operator:"eq",value:""}])}>+ Ajouter une condition</button></div>
+        {!conditions.length?<p className={styles.empty}>Aucune condition : chaque événement correspondant au déclencheur sera traité.</p>:null}
+        {conditions.map((condition,index)=><article className={styles.builderCard} key={condition.id}>
+          <div className={styles.builderTop}><strong>Condition {index+1}</strong><button type="button" className={styles.removeButton} onClick={()=>setConditions((rows)=>rows.filter((row)=>row.id!==condition.id))}>Supprimer</button></div>
+          <label>Champ de l’événement<input value={condition.field} maxLength={160} onChange={(event)=>updateCondition(condition.id,{field:event.target.value})} placeholder="Ex. payload.currency ou payload.total" /></label>
+          <div className={styles.grid}>
+            <label>Opérateur<select value={condition.operator} onChange={(event)=>updateCondition(condition.id,{operator:event.target.value})}>
+              <option value="exists">Existe</option><option value="eq">Est égal à</option><option value="neq">Est différent de</option><option value="contains">Contient</option><option value="gt">Supérieur à</option><option value="gte">Supérieur ou égal</option><option value="lt">Inférieur à</option><option value="lte">Inférieur ou égal</option><option value="in">Appartient à une liste</option>
+            </select></label>
+            {condition.operator!=="exists"?<label>Valeur<input value={condition.value} maxLength={500} onChange={(event)=>updateCondition(condition.id,{value:event.target.value})} placeholder={condition.operator==="in"?'["XOF","EUR"]':"Valeur attendue"} /></label>:<p className={styles.help}>Aucune valeur nécessaire pour cet opérateur.</p>}
+          </div>
+        </article>)}
+        <p className={styles.help}>Les conditions sont combinées avec ET. Maximum : 20 conditions. Pour « appartient à une liste », utilisez un tableau JSON.</p>
+      </section>
+
+      <section className={styles.panel}>
+        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>04 / ACTIONS ORDONNÉES</p><h2>…alors exécuter ces actions</h2></div><button type="button" className={styles.secondaryButton} disabled={steps.length>=10} onClick={()=>setSteps((rows)=>[...rows,{id:nextActionId,type:"create_task",title:"",description:"",priority:"normal",recipient:""}])}>+ Ajouter une action</button></div>
+        {steps.map((step,index)=><article className={styles.builderCard} key={step.id}>
+          <div className={styles.builderTop}><strong>Étape {index+1}</strong>{steps.length>1?<button type="button" className={styles.removeButton} onClick={()=>setSteps((rows)=>rows.filter((row)=>row.id!==step.id))}>Supprimer</button>:null}</div>
+          <label>Type d’action<select value={step.type} onChange={(event)=>updateStep(step.id,{type:event.target.value as RuleAction["type"],recipient:""})}>
+            <option value="create_task">Créer une tâche</option><option value="in_app_notice">Envoyer une notification interne</option><option value="request_approval">Demander une approbation humaine</option>
+          </select></label>
+          <label>Titre<input value={step.title} required minLength={2} maxLength={160} onChange={(event)=>updateStep(step.id,{title:event.target.value})} placeholder="Ex. Vérifier la facture émise" /></label>
+          <label>{step.type==="in_app_notice"?"Message de notification":"Description"}<textarea value={step.description} maxLength={1000} rows={2} onChange={(event)=>updateStep(step.id,{description:event.target.value})} placeholder="Contexte et instructions…" /></label>
+          {step.type==="create_task"?<div className={styles.grid}>
+            <label>Priorité<select value={step.priority} onChange={(event)=>updateStep(step.id,{priority:event.target.value})}><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></label>
+            <label>Assigner à<select value={step.recipient} onChange={(event)=>updateStep(step.id,{recipient:event.target.value})}><option value="">Responsable créateur de la règle</option>{memberOptions.map((member)=><option key={member.value} value={member.value}>{member.label}</option>)}</select></label>
+          </div>:<label>{step.type==="request_approval"?"Responsable chargé de l’approbation":"Destinataire de la notification"}
+            <select value={step.recipient} onChange={(event)=>updateStep(step.id,{recipient:event.target.value})}>
+              <option value="">{step.type==="request_approval"?"Tous les responsables autorisés":"Responsable créateur de la règle"}</option>
+              {memberOptions.filter((member)=>step.type!=="request_approval" || ["owner","admin","manager"].some((role)=>member.label.endsWith("· "+role))).map((member)=><option key={member.value} value={member.value}>{member.label}</option>)}
             </select>
-          </label>
-          <label>Valeur
-            <input name="conditionValue" maxLength={500} placeholder={'Ex. XOF, 50000 ou ["XOF","EUR"]'} />
-          </label>
-        </div>
-        <p className={styles.help}>Laissez le champ vide pour traiter tous les événements. Les valeurs numériques et les listes JSON sont vérifiées avant l’enregistrement.</p>
+          </label>}
+        </article>)}
+        <p className={styles.help}>Les actions sont exécutées dans l’ordre défini. Maximum : 10 actions. Les membres proposés sont actifs dans cette organisation. Les notifications restent internes à Pactora.</p>
       </section>
-      <section className={styles.panel}>
-        <p className={styles.eyebrow}>04 / ACTION</p>
-        <h2>…alors exécuter cette action</h2>
-        <label>Type d’action
-          <select name="actionType" defaultValue="create_task">
-            <option value="create_task">Créer une tâche</option>
-            <option value="in_app_notice">Envoyer une notification interne</option>
-            <option value="request_approval">Demander une approbation humaine</option>
-          </select>
-        </label>
-        <label>Titre<input name="actionTitle" required minLength={2} maxLength={160} placeholder="Ex. Vérifier la facture émise" /></label>
-        <label>Message / description<textarea name="actionDescription" maxLength={1000} rows={3} placeholder="Détails de la tâche, message ou contexte de validation…" /></label>
-        <div className={styles.grid}>
-          <label>Priorité (pour une tâche)
-            <select name="priority" defaultValue="normal"><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select>
-          </label>
-          <label>Destinataire / responsable (facultatif)
-            <input name="recipient" maxLength={80} placeholder="Identifiant utilisateur UUID" />
-          </label>
-        </div>
-        <p className={styles.help}>Le destinataire doit être un membre actif de l’organisation. L’approbation est attribuée à un responsable autorisé. Les notifications sont internes à Pactora.</p>
-      </section>
+
       <section className={styles.publish}>
-        <label className={styles.checkbox}><input type="checkbox" name="publish" /> <span><strong>Activer immédiatement</strong><small>Sinon, enregistrer la règle en brouillon désactivé.</small></span></label>
-        {state.error ? <p className={styles.error} role="alert">{state.error}</p> : null}
-        {state.success ? <p className={styles.success} role="status">{state.success}</p> : null}
-        <div className={styles.footer}>
-          <Link href={"/app/" + organizationId + "/automations"}>Annuler</Link>
-          <button type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer la règle"}</button>
-        </div>
+        <label className={styles.checkbox}><input type="checkbox" name="publish" defaultChecked={initial.enabled ?? false} /> <span><strong>Activer cette version immédiatement</strong><small>Sinon, la règle reste désactivée jusqu’à une publication ultérieure.</small></span></label>
+        {state.error?<p className={styles.error} role="alert">{state.error}</p>:null}
+        {state.success?<p className={styles.success} role="status">{state.success}</p>:null}
+        <div className={styles.footer}><Link href={"/app/"+organizationId+"/automations"}>Annuler</Link><button type="submit" disabled={pending}>{pending?"Enregistrement…":initial.id?"Enregistrer une nouvelle version":"Enregistrer la règle"}</button></div>
       </section>
     </form>
   );
