@@ -77,6 +77,10 @@ begin
   if comparison_operator = 'exists' then
     return actual_value is not null;
   end if;
+  -- A missing field never satisfies a negative comparison: fail closed.
+  if actual_value is null then
+    return false;
+  end if;
   if expected_value is null then
     return false;
   end if;
