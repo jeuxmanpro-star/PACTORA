@@ -75,6 +75,10 @@ begin
   for item in
     select t.id, t.organization_id, t.assignee_id, t.title, t.due_at, t.timezone
     from public.organization_tasks t
+    join public.organization_memberships m
+      on m.organization_id = t.organization_id
+      and m.user_id = t.assignee_id
+      and m.status = 'active'
     where t.due_at is not null
       and t.status not in ('completed','cancelled')
     order by t.due_at, t.id
