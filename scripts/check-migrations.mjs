@@ -303,6 +303,23 @@ if (!automationRunnerMigration) {
   }
 }
 
+
+const automationConditionMigration = files.find((file) => file.startsWith("20261216000500_automation_condition_engine"));
+if (!automationConditionMigration) {
+  errors.push("Missing shared bounded automation condition evaluator migration (20261216000500).");
+} else {
+  const source = readFileSync(join(directory, automationConditionMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.automation_condition_matches", "typed shared condition evaluator"],
+    ["nesting_depth > 5", "condition recursion depth limit"],
+    ["child_count > 20", "condition group fan-out limit"],
+    ["from public, anon, authenticated", "browser-role execution denial"],
+    ["and public.automation_condition_matches(", "condition-gated event planning"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationConditionMigration}: missing automation condition contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
