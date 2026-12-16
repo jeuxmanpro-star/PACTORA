@@ -36,6 +36,7 @@ export function DocumentPrintView({
     "--print-heading-font": template.typography.headingFont, "--print-body-font": template.typography.bodyFont,
     "--print-heading-size": `${template.typography.headingSize}px`, "--print-body-size": `${template.typography.bodySize}px`,
     "--print-line-height": template.typography.lineHeight, "--print-page-bg": template.page.background,
+    "--print-margin": `${template.page.margin}mm`,
   } as CSSProperties;
   const isReceipt = Boolean(receiptPayment);
   const total = BigInt(String(document.total_minor));
