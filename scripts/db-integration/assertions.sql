@@ -2424,3 +2424,98 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Automation engine: manager-authored rule, transactional invoice event,
+-- condition evaluation, task/notification actions and retry idempotency.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+
+select public.save_automation_rule_version(
+  :'org_a',
+  null,
+  'Invoice issuance automation test',
+  'Integration test for safe automation actions',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.currency","operator":"eq","value":"XOF"}]}'::jsonb,
+  '[
+    {"type":"create_task","title":"Follow up issued invoice","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"high"},
+    {"type":"in_app_notice","title":"Invoice issued","body":"An invoice was issued and the automation ran."}
+  ]'::jsonb,
+  true
+) as automation_rule_version_id \gset
+
+select public.create_sales_document_with_lines(
+  :'org_a',
+  :'commercial_contact_id',
+  'AUTO',
+  'invoice',
+  'XOF',
+  current_date,
+  current_date + 14,
+  null,
+  '[{"description":"Automation trigger invoice","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as automation_invoice_id \gset
+update public.sales_documents set status = 'sent' where id = :'automation_invoice_id';
+
+select 1 / case when count(*) = 1
+  and min(event_type) = 'invoice.issued'
+  and min(state) = 'pending'
+  and min(payload ->> 'currency') = 'XOF'
+  then 1 else 0 end
+from public.automation_event_outbox
+where organization_id = :'org_a' and subject_id = :'automation_invoice_id';
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.dispatch_automation_outbox(25);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+select public.execute_automation_actions(25);
+
+reset role;
+select 1 / case when count(*) = 1 and min(state) = 'succeeded' then 1 else 0 end
+from public.automation_executions e
+join public.automation_rule_versions v on v.id = e.rule_version_id
+where e.organization_id = :'org_a'
+  and e.event_id = (
+    select id from public.automation_event_outbox
+    where subject_id = :'automation_invoice_id'
+  )
+  and v.id = :'automation_rule_version_id';
+
+select 1 / case when count(*) = 1
+  and min(status) = 'open'
+  and min(source_type) = 'automation'
+  and min(source_event_id::text) = (
+    select id::text from public.automation_event_outbox
+    where subject_id = :'automation_invoice_id'
+  )
+  then 1 else 0 end
+from public.organization_tasks
+where organization_id = :'org_a'
+  and title = 'Follow up issued invoice';
+
+select 1 / case when count(*) = 1
+  and min(notification_type) = 'automation_notice'
+  and min(title) = 'Invoice issued'
+  then 1 else 0 end
+from public.user_notifications
+where organization_id = :'org_a'
+  and user_id = '20000000-0000-4000-8000-000000000002'
+  and dedupe_key like 'automation:%';
+
+select 1 / case when count(*) = 2
+  and bool_and(state = 'succeeded')
+  then 1 else 0 end
+from public.automation_execution_actions a
+join public.automation_executions e on e.id = a.execution_id
+where e.organization_id = :'org_a'
+  and e.event_id = (
+    select id from public.automation_event_outbox
+    where subject_id = :'automation_invoice_id'
+  );
+
