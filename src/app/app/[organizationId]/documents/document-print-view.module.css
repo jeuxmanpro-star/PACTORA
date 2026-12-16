@@ -1,5 +1,5 @@
 .printRoot { display:none; }
-.paper { position:relative; width:100%; max-width:210mm; min-height:270mm; margin:0 auto; padding:15mm; overflow:hidden; background:var(--print-page-bg); color:var(--print-text); font:var(--print-body-size)/var(--print-line-height) var(--print-body-font),sans-serif; }
+.paper { position:relative; width:100%; max-width:210mm; min-height:270mm; margin:0 auto; padding:var(--print-margin,15mm); overflow:hidden; background:var(--print-page-bg); color:var(--print-text); font:var(--print-body-size)/var(--print-line-height) var(--print-body-font),sans-serif; }
 .a5 { max-width:148mm; min-height:210mm; }
 .a3 { max-width:297mm; min-height:420mm; }
 .landscape { max-width:297mm; min-height:210mm; }
@@ -43,7 +43,7 @@
 .customBlock strong { color:var(--print-primary); font-size:9px; }
 .customBlock p { margin:5px 0; color:var(--print-muted); font-size:9px; white-space:pre-wrap; }
 .stamp { position:absolute; right:18mm; bottom:28mm; display:grid; width:27mm; height:27mm; place-items:center; border:2px solid var(--print-accent); border-radius:50%; color:var(--print-accent); font-size:7px; font-weight:800; transform:rotate(-12deg); }
-.footer { position:absolute; right:15mm; bottom:12mm; left:15mm; display:flex; justify-content:space-between; padding-top:7px; border-top:1px solid var(--print-border); color:var(--print-muted); font-size:7px; }
+.footer { position:absolute; right:var(--print-margin,15mm); bottom:12mm; left:var(--print-margin,15mm); display:flex; justify-content:space-between; padding-top:7px; border-top:1px solid var(--print-border); color:var(--print-muted); font-size:7px; }
 .watermark { position:absolute; top:44%; left:20%; color:var(--print-primary); font-size:60px; font-weight:800; opacity:.06; transform:rotate(-25deg); }
 .receiptBody { padding:18px 2px; text-align:center; }
 .receiptPaid { margin-bottom:15px; color:var(--print-primary); font-size:9px; font-weight:800; letter-spacing:.1em; }
@@ -61,15 +61,23 @@
 .receiptThanks { margin-top:18px; color:var(--print-muted); font-size:9px; }
 @media print {
   @page { size:A4; margin:0; }
+  @page a5 { size:A5; margin:0; }
+  @page a3 { size:A3; margin:0; }
+  @page landscape { size:A4 landscape; margin:0; }
+  @page receipt { size:80mm 200mm; margin:0; }
   body { background:#fff !important; }
   body * { visibility:hidden !important; }
   .printRoot,.printRoot * { visibility:visible !important; }
   .printRoot { position:absolute !important; inset:0 !important; display:block !important; width:100% !important; min-height:100vh !important; margin:0 !important; padding:0 !important; background:#fff !important; }
-  .paper { max-width:none; min-height:100vh; margin:0; padding:15mm; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .paper { max-width:none; min-height:100vh; margin:0; padding:var(--print-margin,15mm); box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .paper.a5 { page:a5; }
+  .paper.a3 { page:a3; }
+  .paper.landscape { page:landscape; }
+  .paper.receipt { page:receipt; }
   .receipt { width:72mm; min-height:0; margin:0 auto; padding:5mm; }
 }
 
-.paper[data-header="band"] .header { margin:-15mm -15mm 0; padding:12mm 15mm; background:var(--print-primary); border:0; color:#fff; }
+.paper[data-header="band"] .header { margin:calc(-1 * var(--print-margin,15mm)) calc(-1 * var(--print-margin,15mm)) 0; padding:12mm var(--print-margin,15mm); background:var(--print-primary); border:0; color:#fff; }
 .paper[data-header="band"] .issuer strong,.paper[data-header="band"] .docHeading h1 { color:#fff; }
 .paper[data-header="band"] .issuer small,.paper[data-header="band"] .docHeading small { color:rgba(255,255,255,.78); }
 .paper[data-header="minimal"] .header { border-bottom:0; }
