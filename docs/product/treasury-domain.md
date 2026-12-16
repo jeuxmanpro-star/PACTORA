@@ -80,7 +80,7 @@ The treasury activity view exposes the originating source ID for each movement. 
 
 Bank reconciliation compares a statement supplied by the organization with movements already recorded in PACTORA. It is not a bank connection, a new accounting ledger, or a mechanism for silently changing balances. The first delivery should support a manager-controlled CSV import and matching workflow. Direct bank APIs and automatic synchronization are explicitly out of scope until a provider, authorization model and operational requirements are selected.
 
-The current repository does not yet contain statement-import tables, reconciliation sessions, statement-line persistence or a matching interface. This section is a design contract, not a claim that those features are already implemented.
+The database foundation now exists for statement-import sessions, immutable statement lines, one-to-one match records, manager-only RPCs and lifecycle auditing. The end-user import/matching interface and browser-level validation are not yet implemented. This section remains the product contract for the complete workflow.
 
 ### Import and preview
 
@@ -99,7 +99,7 @@ The implementation should add a separate, append-only statement domain rather th
 
 A reconciliation session should identify organization, bank account, statement period, statement opening/closing balances, currency, import checksum, actor and lifecycle status. Statement lines should belong to one session and retain their bank-provided date, signed amount in minor units, currency, description, reference and stable row ordinal. Use unique constraints and foreign keys to prevent cross-organization or cross-currency references.
 
-Statement lines and finalized sessions must be immutable. Corrections should use an explicit void/replacement workflow with an audit record, not in-place edits that erase the imported evidence. Enforce organization isolation with RLS and manager-only server-side operations. Never expose direct client write access to statement or match tables.
+Statement lines and imported session evidence are immutable. An open session can be finalized or voided through audited manager-only RPCs; a voided session preserves its evidence and allows a replacement import. Exact file checksums are unique per bank account across open/finalized sessions, while voided sessions are excluded from that guard. Enforce organization isolation with RLS and manager-only server-side operations. Never expose direct client write access to statement or match tables.
 
 ### Matching rules
 
@@ -112,7 +112,7 @@ Statement lines and finalized sessions must be immutable. Corrections should use
 
 ### Completion and discrepancy handling
 
-A session can be finalized only after its statement lines have been reviewed and its calculated statement balance has been checked against the bank-provided closing balance. Report unmatched statement lines, unmatched PACTORA movements, duplicate candidates and balance differences separately.
+A session can currently be finalized only when it contains at least one statement line, every imported line has a match, and opening balance plus the signed imported line amounts equals the bank-provided closing balance. The interface still needs to report unmatched PACTORA movements, duplicate candidates and balance differences separately before finalization.
 
 Do not create automatic balancing entries. Any real-world bank fee, interest, correction or other missing movement must be recorded through a separately authorized and audited financial workflow after the user identifies its nature and supporting evidence. A difference is a warning to investigate, not permission for the software to fabricate an adjustment.
 
@@ -122,8 +122,8 @@ Record who imported the statement, who confirmed it, every match/unmatch action,
 
 Before release, automated tests must cover malformed CSV input, delimiter and header mapping, decimal/currency conversion, date validation, duplicate imports, cross-organization access, cross-currency matching, one-to-one match constraints, transfer-side matching, immutable finalized sessions and balance-difference reporting. Browser tests must verify preview, review, matching, cancellation and finalization on desktop and mobile.
 
-### Delivery progress — local CSV preview
+### Delivery progress — CSV preview and database foundation
 
 The cash workspace now includes a client-side CSV preview panel. It accepts `.csv` files up to 2 MiB, supports automatic or explicit delimiter selection (semicolon, comma, tab), and displays the first eight rows after parsing. The parser enforces row/column limits, validates consistent row widths and duplicate headers, and handles quoted delimiters, escaped quotes, multiline fields and a UTF-8 BOM. It rejects malformed quote placement, including quotes embedded in unquoted fields and trailing data after a closing quote. Unit tests cover these parser cases. Changing the delimiter reparses the selected file.
 
-This is intentionally a local preview only: the file is read in the browser, is not uploaded or persisted, and no bank account is selected or matched in this phase. The UI explicitly states that it does not reconcile movements or create financial entries. The next implementation stage requires the database model, RLS policies and audited server actions described above before any import can be confirmed.
+The cash workspace still exposes only a local preview: the file is read in the browser, is not uploaded or persisted, and no bank account is selected or matched in the interface. The database migration `20261216000100_bank_statement_reconciliation_foundation.sql` now creates manager-readable, RLS-protected sessions, immutable imported lines and match records, plus audited RPCs for session creation, line import, matching/unmatching, finalization and voiding. Matching is checked against the existing `cash_account_movements` view for organization, account, currency, date, signed amount and direction; it never writes to a financial source ledger. Migration `20261216000200_bank_statement_duplicate_import_guard.sql` prevents the same exact file checksum from being imported twice for the same bank account while a session remains open or finalized. Server actions, column mapping/amount conversion, UI review and match selection, unmatched-movement reporting, and automated database/RLS integration tests remain outstanding.
