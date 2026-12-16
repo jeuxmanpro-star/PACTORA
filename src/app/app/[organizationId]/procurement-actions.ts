@@ -91,3 +91,80 @@ export async function recordGoodsReceiptInspectionAction(_p:State,fd:FormData):P
  revalidatePath("/app/"+p.data.organizationId+"/procurement");
  return{success:p.data.disposition==="accepted"?"Quantité acceptée et enregistrée.":"Quantité rejetée ; le motif est conservé dans l'historique."};
 }
+
+export async function openSupplierClaimAction(_p:State,fd:FormData):Promise<State>{
+ const p=z.object({
+  organizationId:z.string().uuid(),purchaseOrderId:z.string().uuid(),
+  category:z.enum(["short_delivery","damaged_goods","quality_rejection","pricing","documentation","other"]),
+  severity:z.enum(["low","normal","high","critical"]),
+  requestedResolution:z.enum(["replacement_goods","supplier_credit_note","refund","price_correction","written_explanation"]),
+  subject:z.string().trim().min(5).max(180),description:z.string().trim().min(10).max(5000),
+  purchaseOrderLineId:z.string().uuid().nullable(),goodsReceiptLineId:z.string().uuid().nullable(),
+  inspectionId:z.string().uuid().nullable(),affectedQuantity:z.coerce.number().positive().max(1_000_000).nullable(),
+  requestedAmountMinor:z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable(),
+  responseDueAt:z.union([z.iso.date(),z.literal("")]).nullable(),
+ }).safeParse({
+  organizationId:fd.get("organizationId"),purchaseOrderId:fd.get("purchaseOrderId"),
+  category:fd.get("category"),severity:fd.get("severity"),requestedResolution:fd.get("requestedResolution"),
+  subject:fd.get("subject"),description:fd.get("description"),
+  purchaseOrderLineId:fd.get("purchaseOrderLineId")||null,goodsReceiptLineId:fd.get("goodsReceiptLineId")||null,
+  inspectionId:fd.get("inspectionId")||null,affectedQuantity:fd.get("affectedQuantity")||null,
+  requestedAmountMinor:fd.get("requestedAmountMinor")||null,responseDueAt:fd.get("responseDueAt")||null,
+ });
+ if(!p.success)return{error:p.error.issues[0]?.message??"Vérifiez les informations de la réclamation."};
+ if(p.data.category==="quality_rejection"&&!p.data.inspectionId)return{error:"Une réclamation qualité doit référencer un contrôle rejeté."};
+ let db;try{db=await client();}catch{return{error:"Service indisponible."};}if(!db)return{error:"Session expirée."};
+ const {data,error}=await db.rpc("open_purchase_order_supplier_claim",{
+  target_organization_id:p.data.organizationId,target_purchase_order_id:p.data.purchaseOrderId,
+  target_category:p.data.category,target_severity:p.data.severity,target_requested_resolution:p.data.requestedResolution,
+  target_subject:p.data.subject,target_description:p.data.description,
+  target_purchase_order_line_id:p.data.purchaseOrderLineId,target_goods_receipt_line_id:p.data.goodsReceiptLineId,
+  target_inspection_id:p.data.inspectionId,target_affected_quantity:p.data.affectedQuantity,
+  target_requested_amount_minor:p.data.requestedAmountMinor,
+  target_response_due_at:p.data.responseDueAt?new Date(p.data.responseDueAt+"T23:59:59.000Z").toISOString():null,
+ });
+ if(error)return{error:error.code==="42501"?"Seul un responsable peut ouvrir une réclamation.":error.code==="23514"?"La commande ou les pièces justificatives ne correspondent pas.":error.code==="22023"?"Les informations de la réclamation sont invalides.":"La réclamation n'a pas pu être créée."};
+ revalidatePath("/app/"+p.data.organizationId+"/procurement");
+ return{success:"Réclamation créée et inscrite dans l'historique.",claimId:String(data)};
+}
+
+export async function createSupplierClaimPortalLinkAction(_p:State,fd:FormData):Promise<State>{
+ const p=z.object({organizationId:z.string().uuid(),claimId:z.string().uuid(),validDays:z.coerce.number().int().min(1).max(30)}).safeParse({
+  organizationId:fd.get("organizationId"),claimId:fd.get("claimId"),validDays:fd.get("validDays")??14,
+ });
+ if(!p.success)return{error:"Référence de réclamation ou durée invalide."};
+ let db;try{db=await client();}catch{return{error:"Service indisponible."};}if(!db)return{error:"Session expirée."};
+ const {data,error}=await db.rpc("create_purchase_order_supplier_claim_link",{
+  target_organization_id:p.data.organizationId,target_claim_id:p.data.claimId,target_valid_days:p.data.validDays,
+ });
+ if(error)return{error:error.code==="42501"?"Seul un responsable peut partager cette réclamation.":error.code==="23514"?"Cette réclamation n'est plus ouverte aux réponses.":"Le lien sécurisé n'a pas pu être créé."};
+ revalidatePath("/app/"+p.data.organizationId+"/procurement");
+ return{success:"Lien fournisseur sécurisé créé. Les anciens liens ont été révoqués.",token:String(data)};
+}
+
+export async function reviewSupplierClaimAction(_p:State,fd:FormData):Promise<State>{
+ const p=z.object({
+  organizationId:z.string().uuid(),claimId:z.string().uuid(),
+  action:z.enum(["start_review","request_follow_up","resolve","close"]),
+  note:z.string().trim().max(3000).nullable(),
+  resolutionCode:z.enum(["replacement_received","supplier_credit_note_received","refund_received","price_correction_confirmed","explanation_accepted","claim_rejected","no_action"]).nullable(),
+  creditNoteReference:z.string().trim().max(160).nullable(),
+  creditAmountMinor:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
+ }).safeParse({
+  organizationId:fd.get("organizationId"),claimId:fd.get("claimId"),action:fd.get("action"),
+  note:fd.get("note")||null,resolutionCode:fd.get("resolutionCode")||null,
+  creditNoteReference:fd.get("creditNoteReference")||null,creditAmountMinor:fd.get("creditAmountMinor")||null,
+ });
+ if(!p.success)return{error:"Vérifiez la décision et les justificatifs de résolution."};
+ if(["resolve","request_follow_up"].includes(p.data.action)&&(p.data.note??"").length<5)return{error:"Une note d'au moins 5 caractères est obligatoire."};
+ if(p.data.action==="resolve"&&p.data.resolutionCode==="supplier_credit_note_received"&&(!p.data.creditNoteReference||!p.data.creditAmountMinor))return{error:"La référence et le montant de l'avoir fournisseur reçu sont obligatoires."};
+ let db;try{db=await client();}catch{return{error:"Service indisponible."};}if(!db)return{error:"Session expirée."};
+ const {error}=await db.rpc("review_purchase_order_supplier_claim",{
+  target_organization_id:p.data.organizationId,target_claim_id:p.data.claimId,target_action:p.data.action,
+  target_note:p.data.note,target_resolution_code:p.data.resolutionCode,
+  target_credit_note_reference:p.data.creditNoteReference,target_credit_amount_minor:p.data.creditAmountMinor,
+ });
+ if(error)return{error:error.code==="42501"?"Seul un responsable peut traiter cette réclamation.":error.code==="23514"?"Transition de dossier non autorisée.":error.code==="22023"?"Les justificatifs de résolution sont incomplets ou invalides.":"La décision n'a pas été enregistrée."};
+ revalidatePath("/app/"+p.data.organizationId+"/procurement");
+ return{success:p.data.action==="resolve"?"Résolution enregistrée dans le dossier. Les écritures comptables restent inchangées.":p.data.action==="request_follow_up"?"Une réponse complémentaire est demandée au fournisseur.":p.data.action==="close"?"Dossier clôturé.":"Dossier placé en cours d'examen."};
+}
