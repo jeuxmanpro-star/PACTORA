@@ -190,7 +190,7 @@ for each row execute function public.guard_purchase_order_supplier_response_immu
 
 
 create or replace function public.list_purchase_order_supplier_responses(target_organization_id uuid)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $supplier_portal$
 declare result jsonb;
 begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
@@ -211,7 +211,7 @@ begin
   join public.business_contacts c on c.id=po.supplier_contact_id and c.organization_id=po.organization_id;
   return result;
 end;
-$$;revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
+$supplier_portal$;revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
 grant execute on function public.list_purchase_order_supplier_responses(uuid) to authenticated;
 
 revoke all on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) from public;
