@@ -565,13 +565,6 @@ for (const contract of [
   if (!integrityTests.includes(contract)) errors.push("Personal document integrity integration suite: missing " + contract + ".");
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\n`);
-}
-
 const recycleBinMigration = files.find((file) => file.startsWith("20261216000400_personal_document_recycle_bin"));
 if (!recycleBinMigration) {
   errors.push("Missing personal document recycle-bin migration (20261216000400).");
@@ -600,12 +593,12 @@ for (const [contract, label] of [
 ]) {
   if (!recycleActions.includes(contract)) errors.push("Personal recycle-bin actions: missing " + label + ".");
 }
-const personalDownloadRoute = readFileSync(
+const recycleDownloadRoute = readFileSync(
   join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "versions", "[versionId]", "route.ts"),
   "utf8",
 );
 for (const contract of ['["active", "archived"].includes(document.status)', 'document.status']) {
-  if (!personalDownloadRoute.includes(contract)) errors.push("Personal version download: missing trashed-document access denial.");
+  if (!recycleDownloadRoute.includes(contract)) errors.push("Personal version download: missing trashed-document access denial.");
 }
 const recycleTests = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8").toLowerCase();
 for (const contract of [
@@ -617,3 +610,11 @@ for (const contract of [
 ]) {
   if (!recycleTests.includes(contract)) errors.push("Personal recycle-bin integration suite: missing " + contract + ".");
 }
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\n`);
+}
+
