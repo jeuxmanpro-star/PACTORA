@@ -2728,6 +2728,7 @@ begin
   end;
 end;
 $test$;
+set role postgres;
 do $test$
 begin
   begin
