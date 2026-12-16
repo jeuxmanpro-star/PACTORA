@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates";
 import { ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../../contract-forms";
 import { LinkPreviewCard } from "../link-preview-card";
@@ -60,7 +61,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={canApprove} canManageTeam={canApprove} canManageFinance>
   <main className="workspace-content contract-page contract-detail-page">
    <Link className="contract-back-link" href={"/app/"+organizationId+"/contracts"}>← Retour au registre</Link>
-   <section className="workspace-intro"><p className="eyebrow">DOSSIER CONTRACTUEL / {contract.contract_number}</p><h1>{contract.title}</h1><p>{contract.counterparty_name} · {contract.contract_type}</p></section>
+   <section className="workspace-intro contract-detail-hero" data-glass-host><GlassLayer material="clear" blur={0.16}/><p className="eyebrow">DOSSIER CONTRACTUEL / {contract.contract_number}</p><h1>{contract.title}</h1><p>{contract.counterparty_name} · {contract.contract_type}</p></section>
    <section className="contract-detail-overview"><div><span>Statut</span><strong>{statusLabels[contract.status]??contract.status}</strong></div><div><span>Valeur contractuelle</span><strong>{contract.value_minor===null?"Non définie":formatMinorAmount(Number(contract.value_minor),contract.currency)}</strong></div><div><span>Date de début</span><strong>{contract.start_date??"Non définie"}</strong></div><div><span>Date de fin</span><strong>{contract.end_date??"Non définie"}</strong></div><div><span>Créé le</span><strong>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeZone:organization.timezone}).format(new Date(contract.created_at))}</strong></div><div><span>Dernière modification</span><strong>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone}).format(new Date(contract.updated_at))}</strong></div></section>
    {contract.notes?<section className="workspace-section contract-detail-notes"><h2>Notes internes</h2><p>{contract.notes}</p></section>:null}
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">GOUVERNANCE</p><h2>Cycle de vie et approbation</h2></div><span>{statusLabels[contract.status]??contract.status}</span></div>
