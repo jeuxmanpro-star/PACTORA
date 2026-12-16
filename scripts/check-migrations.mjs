@@ -522,7 +522,7 @@ if (!integrityMigration) {
     ["storage_error", "storage read error result"],
     ["personal_document_integrity_result_shape", "consistent integrity result constraints"],
     ["create or replace function public.guard_personal_document_integrity_check_insert", "trusted integrity write guard"],
-    ["pg_advisory_xact_lock(hashtext(new.version_id::text))", "concurrent per-version verification lock"],
+    ["pg_advisory_xact_lock(hashtextextended(new.version_id::text, 0))", "concurrent per-version verification lock"],
     ["interval '30 seconds'", "per-version integrity verification cooldown"],
     ["revoke all on function public.guard_personal_document_integrity_check_insert() from public, anon, authenticated, service_role", "non-callable integrity trigger function"],
   ]) {
