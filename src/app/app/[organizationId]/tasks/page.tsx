@@ -7,7 +7,10 @@ import styles from "./tasks.module.css";
 
 export const dynamic = "force-dynamic";
 type Member = { user_id: string; display_name: string | null; role: string };
-type Task = { id:string; title:string; description:string|null; status:string; priority:string; creator_id:string; assignee_id:string; due_at:string|null; timezone:string; created_at:string; completed_at:string|null; cancelled_at:string|null };
+type Task = { id:string; title:string; description:string|null; status:string; priority:string; creator_id:string; assignee_id:string; due_at:string|null; timezone:string; created_at:string; completed_at:string|null; cancelled_at:string|null; linked_object_type:string|null; linked_object_id:string|null };
+type LinkedOption = { id:string; label:string };
+type LinkedRecords = { documents:LinkedOption[]; salesDocuments:LinkedOption[]; contracts:LinkedOption[]; obligations:LinkedOption[]; contacts:LinkedOption[] };
+const linkedTypeLabels:Record<string,string>={document:"Document",sales_document:"Document commercial",contract:"Contrat",obligation:"Obligation",contact:"Contact"};
 const statusLabels:Record<string,string>={open:"À faire",in_progress:"En cours",blocked:"Bloquée",completed:"Terminée",cancelled:"Annulée"};
 const priorityLabels:Record<string,string>={low:"Basse",normal:"Normale",high:"Haute",urgent:"Urgente"};
 const priorityOrder:Record<string,number>={urgent:0,high:1,normal:2,low:3};
@@ -20,15 +23,29 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
   const {data:membership}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
   if(membership?.status!=="active")notFound();
   const canManage=["owner","admin","manager"].includes(membership.role);
-  const [{data:organization,error:organizationError},{data:memberships,error:membersError},{data:tasks,error:tasksError},{count:openTaskCount,error:openTaskCountError},{count:overdueTaskCount,error:overdueTaskCountError},{count:completedTaskCount,error:completedTaskCountError}]=await Promise.all([
+  const [{data:organization,error:organizationError},{data:memberships,error:membersError},{data:tasks,error:tasksError},{count:openTaskCount,error:openTaskCountError},{count:overdueTaskCount,error:overdueTaskCountError},{count:completedTaskCount,error:completedTaskCountError},{data:documents},{data:salesDocuments},{data:contracts},{data:obligations},{data:contacts}]=await Promise.all([
     supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
     supabase.from("organization_memberships").select("user_id,role").eq("organization_id",organizationId).eq("status","active").order("role") as unknown as Promise<{data:Array<{user_id:string;role:string}>|null;error:{message:string}|null}>,
-    supabase.from("organization_tasks").select("id,title,description,status,priority,creator_id,assignee_id,due_at,timezone,created_at,completed_at,cancelled_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(200) as unknown as Promise<{data:Task[]|null;error:{message:string}|null}>,
+    supabase.from("organization_tasks").select("id,title,description,status,priority,creator_id,assignee_id,due_at,timezone,created_at,completed_at,cancelled_at,linked_object_type,linked_object_id").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(200) as unknown as Promise<{data:Task[]|null;error:{message:string}|null}>,
     supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]),
     supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]).lt("due_at",new Date().toISOString()),
     supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).eq("status","completed"),
+    supabase.from("documents").select("id,title,document_type").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("created_at",{ascending:false}).limit(100),
+    supabase.from("sales_documents").select("id,document_number,document_type").eq("organization_id",organizationId).is("archived_at",null).order("created_at",{ascending:false}).limit(100),
+    supabase.from("contracts").select("id,contract_number,title").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("contract_obligations").select("id,title").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("business_contacts").select("id,display_name").eq("organization_id",organizationId).is("archived_at",null).order("display_name").limit(100),
   ]);
   if(organizationError||!organization)notFound();
+  const linkedRecords:LinkedRecords={
+    documents:(documents??[]).map(item=>({id:item.id,label:item.title})),
+    salesDocuments:(salesDocuments??[]).map(item=>({id:item.id,label:item.document_number+" · "+item.document_type})),
+    contracts:(contracts??[]).map(item=>({id:item.id,label:item.contract_number+" · "+item.title})),
+    obligations:(obligations??[]).map(item=>({id:item.id,label:item.title})),
+    contacts:(contacts??[]).map(item=>({id:item.id,label:item.display_name})),
+  };
+  const linkedRecordNames=new Map<string,string>();
+  for(const [type,items] of Object.entries(linkedRecords)) for(const item of items) linkedRecordNames.set(type+":"+item.id,item.label);
   const userIds=(memberships??[]).map(member=>member.user_id);
   const {data:profiles}=userIds.length?await supabase.from("profiles").select("user_id,display_name").in("user_id",userIds):{data:[] as {user_id:string;display_name:string|null}[]};
   const profileNames=new Map((profiles??[]).map(profile=>[profile.user_id,profile.display_name]));
@@ -57,7 +74,7 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
       </section>
       {canManage?<section className={"workspace-section "+styles.createSection}>
         <div className="workspace-section-heading"><div><p className="eyebrow">NOUVELLE ACTION</p><h2>Créer une tâche</h2></div><span>Attribution à un membre actif</span></div>
-        {membersError?<p className="auth-error">Impossible de charger les membres de l’organisation.</p>:<TaskCreateForm organizationId={organizationId} timezone={organization.timezone||"UTC"} members={activeMembers}/>}
+        {membersError?<p className="auth-error">Impossible de charger les membres de l’organisation.</p>:<TaskCreateForm organizationId={organizationId} timezone={organization.timezone||"UTC"} members={activeMembers} linkedRecords={linkedRecords}/>}
       </section>:<section className={"workspace-section "+styles.memberNotice}><p>Vous pouvez faire avancer les tâches qui vous sont attribuées. La création et la réattribution sont réservées aux responsables.</p></section>}
       <section className={"workspace-section "+styles.listSection}>
         <div className="workspace-section-heading"><div><p className="eyebrow">SUIVI DE L’ÉQUIPE</p><h2>Registre des tâches</h2></div><span>{rows.length} affichée(s)</span></div>
@@ -69,6 +86,7 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
             <div className={styles.taskMain}>
               <div className={styles.taskBadges}><span className={styles["priority_"+task.priority]}>{priorityLabels[task.priority]??task.priority}</span><span className={styles["status_"+task.status]}>{statusLabels[task.status]??task.status}</span>{overdue?<span className={styles.overdue}>En retard</span>:null}</div>
               <h3>{task.title}</h3>{task.description?<p>{task.description}</p>:null}
+              {task.linked_object_type&&task.linked_object_id?<p className={styles.linkedRecord}>Dossier lié · {linkedTypeLabels[task.linked_object_type]??"Enregistrement"} : <strong>{linkedRecordNames.get((task.linked_object_type==="sales_document"?"salesDocuments":task.linked_object_type==="document"?"documents":task.linked_object_type==="contract"?"contracts":task.linked_object_type==="obligation"?"obligations":"contacts")+":"+task.linked_object_id)??"Enregistrement associé"}</strong></p>:null}
               <div className={styles.meta}><span>Responsable : <strong>{memberNames.get(task.assignee_id)??"Membre inactif"}</strong></span><span>Créée le {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeZone:organization.timezone||"UTC"}).format(new Date(task.created_at))}</span>{task.due_at?<span className={overdue?styles.dueOverdue:""}>Échéance : {formatDue(task.due_at,task.timezone)}</span>:<span>Sans échéance</span>}</div>
             </div>
             <div className={styles.taskActions}>

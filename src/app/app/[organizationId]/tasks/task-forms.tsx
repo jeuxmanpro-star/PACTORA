@@ -10,11 +10,13 @@ import {
 
 type ActionState = { success?: string; error?: string };
 type Member = { user_id: string; display_name: string | null; role: string };
+type LinkedOption = { id: string; label: string };
+type LinkedRecords = { documents: LinkedOption[]; salesDocuments: LinkedOption[]; contracts: LinkedOption[]; obligations: LinkedOption[]; contacts: LinkedOption[] };
 
 const initialState: ActionState = {};
 
-export function TaskCreateForm({ organizationId, timezone, members }: {
-  organizationId: string; timezone: string; members: Member[];
+export function TaskCreateForm({ organizationId, timezone, members, linkedRecords }: {
+  organizationId: string; timezone: string; members: Member[]; linkedRecords: LinkedRecords;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createOrganizationTaskAction, initialState);
   return <form action={action} className="task-create-form">
@@ -27,6 +29,17 @@ export function TaskCreateForm({ organizationId, timezone, members }: {
       <label>Priorité<select name="priority" defaultValue="normal"><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></label>
       <label>Échéance locale · {timezone}<input type="datetime-local" name="dueLocal"/><small>La date saisie est interprétée dans le fuseau de cette organisation.</small></label>
     </div>
+    <label>Dossier associé (facultatif)
+      <select name="linkedRecord" defaultValue="">
+        <option value="">Aucun dossier associé</option>
+        {linkedRecords.documents.length?<optgroup label="Documents">{linkedRecords.documents.map(item=><option key={item.id} value={"document:"+item.id}>{item.label}</option>)}</optgroup>:null}
+        {linkedRecords.salesDocuments.length?<optgroup label="Devis, factures et avoirs">{linkedRecords.salesDocuments.map(item=><option key={item.id} value={"sales_document:"+item.id}>{item.label}</option>)}</optgroup>:null}
+        {linkedRecords.contracts.length?<optgroup label="Contrats">{linkedRecords.contracts.map(item=><option key={item.id} value={"contract:"+item.id}>{item.label}</option>)}</optgroup>:null}
+        {linkedRecords.obligations.length?<optgroup label="Obligations">{linkedRecords.obligations.map(item=><option key={item.id} value={"obligation:"+item.id}>{item.label}</option>)}</optgroup>:null}
+        {linkedRecords.contacts.length?<optgroup label="Contacts">{linkedRecords.contacts.map(item=><option key={item.id} value={"contact:"+item.id}>{item.label}</option>)}</optgroup>:null}
+      </select>
+      <small>Associez cette tâche à un document, un contrat, une obligation ou un contact de cette organisation.</small>
+    </label>
     {state.error?<p className="task-form-feedback is-error" role="alert">{state.error}</p>:null}
     {state.success?<p className="task-form-feedback" role="status">{state.success}</p>:null}
     <button type="submit" disabled={pending || !members.length}>{pending?"Création…":"Créer et attribuer la tâche"}</button>

@@ -35,3 +35,19 @@ export function isOrganizationTaskOverdue(dueAt: string | null, status: Organiza
   const timestamp = new Date(dueAt).getTime();
   return Number.isFinite(timestamp) && timestamp < now;
 }
+
+export const organizationTaskLinkedTypes = ["document","sales_document","contract","obligation","contact"] as const;
+export type OrganizationTaskLinkedType = typeof organizationTaskLinkedTypes[number];
+export type ParsedTaskLinkedRecord = { type: OrganizationTaskLinkedType; id: string };
+
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function parseTaskLinkedRecord(value: string): ParsedTaskLinkedRecord | null {
+  if (!value) return null;
+  const separator = value.indexOf(":");
+  if (separator <= 0) return null;
+  const type = value.slice(0, separator);
+  const id = value.slice(separator + 1);
+  if (!organizationTaskLinkedTypes.includes(type as OrganizationTaskLinkedType) || !uuidPattern.test(id)) return null;
+  return { type: type as OrganizationTaskLinkedType, id };
+}

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { parseTaskLinkedRecord } from "@/lib/organization-task";
 
 type ActionState = { success?: string; error?: string };
 const uuid = z.string().uuid();
@@ -34,6 +35,12 @@ export async function createOrganizationTaskAction(_previous: ActionState, formD
   const description = z.string().max(4000).safeParse(textValue(formData,"description"));
   const priority = z.enum(["low","normal","high","urgent"]).safeParse(textValue(formData,"priority") || "normal");
   const timezone = z.string().min(1).max(80).safeParse(textValue(formData,"timezone"));
+  const linkedRecord = parseTaskLinkedRecord(textValue(formData,"linkedRecord"));
+  if (textValue(formData,"linkedRecord") && !linkedRecord) {
+    return { error: "Le dossier associé sélectionné est invalide." };
+  }
+  const linkedType = linkedRecord?.type ?? null;
+  const linkedId = linkedRecord?.id ?? null;
   const dueLocalRaw = textValue(formData,"dueLocal");
   const dueLocal = dueLocalRaw ? z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).safeParse(dueLocalRaw) : {success:true as const,data:""};
   if (!organizationId.success || !assigneeId.success || !title.success || !description.success || !priority.success || !timezone.success || !dueLocal.success) {
@@ -50,8 +57,8 @@ export async function createOrganizationTaskAction(_previous: ActionState, formD
     due_local: dueLocal.data ? dueLocal.data.replace("T"," ") : null,
     due_timezone: timezone.data,
     task_priority: priority.data,
-    linked_type: null,
-    linked_id: null,
+    linked_type: linkedType,
+    linked_id: linkedId,
   });
   if (error) return { error: error.message.includes("active organization member") ? "Le membre choisi n’est plus actif." : "La tâche n’a pas pu être créée. Vérifiez les informations et les droits." };
   refresh(organizationId.data);
