@@ -465,6 +465,8 @@ if (!personalDeletionMigration) {
     ["document.deletion_started", "deletion-start audit event"],
     ["document.deleted", "deletion-completion audit event"],
     ["old.status = 'deleted'", "immutable deleted tombstone"],
+    ["only the service role can prepare a personal document deletion", "service-role-only lifecycle transitions"],
+    ["from storage.objects o", "orphan-inclusive private object enumeration"],
   ]) {
     if (!source.includes(contract)) errors.push(personalDeletionMigration + ": missing deletion lifecycle contract: " + label + ".");
   }
