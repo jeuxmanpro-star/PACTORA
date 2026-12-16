@@ -474,14 +474,6 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/automation-work
   errors.push("Vercel five-minute automation worker schedule is missing or has changed.");
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
-}
-
-
 const automationApprovalMigration = files.find((file) => file.startsWith("20261216000700_automation_approval_lifecycle"));
 if (!automationApprovalMigration) {
   errors.push("Missing automation approval lifecycle migration (20261216000700).");
@@ -503,4 +495,11 @@ if (!automationApprovalMigration) {
   ]) {
     if (!source.includes(contract)) errors.push(`${automationApprovalMigration}: missing approval lifecycle contract: ${label}.`);
   }
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and scheduled automation/security contracts.\n`);
 }
