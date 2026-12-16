@@ -59,3 +59,13 @@ Restoration is a metadata state transition only. It must never create a new vers
 | More than 12 tags or a tag longer than 32 characters | Reject at application and database validation boundary |
 | Folder name longer than 80 characters or reference longer than 64 | Reject |
 | Search/filter in the library | Only organization-scoped rows already authorized by RLS are considered |
+
+## Contract evidence backlinks
+
+| Scenario | Expected result |
+| --- | --- |
+| Active owner/admin/manager opens a private document referenced by contract evidence | Show only evidence rows for the same organization and exact document ID; link to the corresponding contract |
+| Ordinary member or viewer opens a private document with contract evidence | Do not expose contract/evidence metadata; contract evidence remains protected by manager-only RLS |
+| A contract evidence row belongs to another organization | Never appears in the current document detail view |
+| A document is archived after being attached as evidence | Keep the historical reference visible to managers; downloads remain denied by the archived-document Storage policy |
+| The contract/evidence lookup fails | Fail closed and show a neutral load warning; do not expose raw database errors |
