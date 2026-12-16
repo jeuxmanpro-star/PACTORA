@@ -7,7 +7,7 @@ type ReceiptLine={id:string;purchase_order_line_id:string;quantity:number|string
 export function ReceiptQualityReview({organizationId,receiptId,lines,inspections,canManage}:{organizationId:string;receiptId:string;lines:ReceiptLine[];inspections:Inspection[];canManage:boolean}){
  return <section className="procurement-quality-review">
   <strong>Contrôle qualité à réception</strong>
-  {lines.map((line)=> <ReceiptLineReview key={line.purchase_order_line_id} organizationId={organizationId} receiptId={receiptId} line={line} inspections={inspections.filter(x=>x.receipt_line_id===line.purchase_order_line_id)} canManage={canManage}/>)}
+  {lines.map((line)=> <ReceiptLineReview key={line.id} organizationId={organizationId} receiptId={receiptId} line={line} inspections={inspections.filter(x=>x.receipt_line_id===line.id)} canManage={canManage}/>)}
  </section>;
 }
 function ReceiptLineReview({organizationId,receiptId,line,inspections,canManage}:{organizationId:string;receiptId:string;line:ReceiptLine;inspections:Inspection[];canManage:boolean}){
