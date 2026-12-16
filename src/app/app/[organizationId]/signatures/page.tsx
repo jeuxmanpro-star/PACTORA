@@ -65,6 +65,15 @@ export default async function SignatureWorkspacePage({
         )}
 
         <section className="workspace-section">
+          <div className="workspace-section-heading"><div><p className="eyebrow">SIGNATURE GRAPHIQUE</p><h2>Créer une signature réutilisable</h2></div></div>
+          <SignaturePad />
+        </section>
+
+        <section className="workspace-section">
+          <SignatureImageStudio />
+        </section>
+
+        <section className="workspace-section">
           <div className="workspace-section-heading"><div><p className="eyebrow">SUIVI ET TRAÇABILITÉ</p><h2>Demandes récentes</h2></div><span>{requests?.length ?? 0}</span></div>
           {requestsError ? <p className="auth-error">Impossible de charger les demandes de signature.</p> : requests?.length ? (
             <div className="file-list">
