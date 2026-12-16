@@ -27,3 +27,14 @@ Comparer plusieurs offres sur une demande commune avant de créer un bon de comm
 - Pas de pièces jointes de devis, négociation en plusieurs tours ni scoring pondéré.
 - Le comparateur trie par montant TTC ; délai et validité restent visibles mais ne constituent pas un score automatique.
 - Le bon créé reste un brouillon soumis au contrôle d'approbation existant.
+
+
+## Portail fournisseur externe
+
+Une fois la RFQ émise, un responsable peut générer un lien privé distinct pour chaque fournisseur invité. Les liens ont une durée de validité choisie entre 1 et 30 jours, un quota d'accès, et peuvent être révoqués ou remplacés. La génération retourne les URL en clair une seule fois ; seule leur empreinte SHA-256 est conservée en base.
+
+Le portail public `/rfq/[token]` ne demande pas de compte Pactora. Il présente uniquement l'organisation émettrice, le fournisseur destinataire, l'objet, l'échéance, la devise et les lignes demandées. Le fournisseur renseigne sa référence de devis, son délai, sa validité, ses notes et un prix unitaire / taux de taxe pour chaque ligne. Le serveur recalcule tous les montants ; une offre incomplète, dupliquée, expirée ou soumise après clôture est rejetée.
+
+Les offres déposées via le portail sont marquées `submission_channel=supplier_portal`, sans inventer un utilisateur interne comme auteur. Leur contenu et leurs lignes restent immuables après dépôt. Une offre déjà reçue ne peut pas être remplacée par le même lien. La révocation coupe immédiatement les accès ; le portail n'indexe pas les pages et utilise une politique de référent restrictive.
+
+La transmission des liens reste manuelle (copie individuelle depuis le centre Achats). Aucun email automatique n'est envoyé dans cette tranche. Les pièces jointes, la négociation multi-tours et la modification d'une offre après dépôt sont hors périmètre.
