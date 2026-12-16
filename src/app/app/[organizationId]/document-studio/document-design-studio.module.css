@@ -141,3 +141,22 @@
 }
 :global(html[data-theme="dark"]) .defaultToggle { background:#1c201c; color:var(--workspace-muted); }
 :global(html[data-theme="dark"]) .paperStage { background:linear-gradient(135deg,#343934,#2a2e2a); }
+
+.paper[data-header="band"] .paperHeader { margin:-18px -18px 0; padding:18px; background:var(--doc-primary); color:#fff; border:0; }
+.paper[data-header="band"] .paperBrand strong,.paper[data-header="band"] .paperTitle h3 { color:#fff; }
+.paper[data-header="band"] .paperBrand small,.paper[data-header="band"] .paperTitle span { color:rgba(255,255,255,.72); }
+.paper[data-header="minimal"] .paperHeader { border-bottom:0; }
+.paper[data-header="editorial"] .paperHeader { border-top:1px solid var(--doc-accent); border-bottom:3px solid var(--doc-primary); padding-top:16px; }
+.paper[data-density="compact"] .infoGrid { gap:6px; padding:10px 0; }
+.paper[data-density="compact"] .commercialBody td,.paper[data-density="compact"] .logisticsBody td,.paper[data-density="compact"] .orderBody td { padding:5px; }
+.paper[data-density="spacious"] .infoGrid { gap:20px; padding:25px 0; }
+.paper[data-density="spacious"] .commercialBody td,.paper[data-density="spacious"] .logisticsBody td,.paper[data-density="spacious"] .orderBody td { padding:14px 7px; }
+.paper[data-table="striped"] table tbody tr:nth-child(even) { background:color-mix(in srgb,var(--doc-surface) 75%,var(--doc-primary) 5%); }
+.paper[data-table="minimal"] table th { background:transparent; color:var(--doc-primary); border-bottom:2px solid var(--doc-primary); }
+.paper[data-table="minimal"] table td { border-bottom:1px solid var(--doc-border); }
+.paper[data-table="boxed"] table th,.paper[data-table="boxed"] table td { border:1px solid var(--doc-border); }
+.paper[data-totals="left"] .totals { margin-left:0; }
+.paper[data-totals="full"] .totals { width:100%; }
+.paper[data-signature="stacked"] .signatureRow { grid-template-columns:1fr; }
+.paper[data-stamp="top-right"] .stampPreview { top:30px; right:25px; bottom:auto; }
+.paper[data-stamp="bottom-left"] .stampPreview { right:auto; left:25px; bottom:68px; }
