@@ -57,22 +57,32 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
   const dataset = useMemo(() => {
     const periodCount = config.period === "3m" ? 3 : config.period === "6m" ? 6 : config.period === "24m" ? 24 : 12;
     if (source === "documents_monthly") {
-      const rows = snapshot.monthly_documents.slice(-periodCount);
+      const allRows = snapshot.monthly_documents;
+      const rows = allRows.slice(-periodCount);
+      const offset = config.comparison === "previous_year" ? 12 : periodCount;
+      const previousRows = config.comparison !== "none" && periodCount < 24 ? allRows.slice(-(periodCount + offset), -offset) : [];
+      const series: ChartSeries[] = [
+        { name: "Tous les documents", values: rows.map((row) => row.documents) },
+        { name: "Factures", values: rows.map((row) => row.invoices) },
+        { name: "Devis", values: rows.map((row) => row.quotes) },
+      ];
+      if (previousRows.length === rows.length) series.push({ name: config.comparison === "previous_year" ? "Documents · année précédente" : "Documents · période précédente", values: previousRows.map((row) => row.documents) });
       return {
         labels: rows.map((row) => row.period),
-        series: [
-          { name: "Tous les documents", values: rows.map((row) => row.documents) },
-          { name: "Factures", values: rows.map((row) => row.invoices) },
-          { name: "Devis", values: rows.map((row) => row.quotes) },
-        ] as ChartSeries[],
+        series,
         total: rows.reduce((sum, row) => sum + row.documents, 0),
       };
     }
     if (source === "payments_monthly") {
-      const rows = snapshot.monthly_payments.slice(-periodCount);
+      const allRows = snapshot.monthly_payments;
+      const rows = allRows.slice(-periodCount);
+      const offset = config.comparison === "previous_year" ? 12 : periodCount;
+      const previousRows = config.comparison !== "none" && periodCount < 24 ? allRows.slice(-(periodCount + offset), -offset) : [];
+      const series: ChartSeries[] = [{ name: `Encaissements · ${snapshot.currency}`, values: rows.map((row) => minorToMajor(row.amount_minor, snapshot.currency)) }];
+      if (previousRows.length === rows.length) series.push({ name: config.comparison === "previous_year" ? "Encaissements · année précédente" : "Encaissements · période précédente", values: previousRows.map((row) => minorToMajor(row.amount_minor, snapshot.currency)) });
       return {
         labels: rows.map((row) => row.period),
-        series: [{ name: `Encaissements · ${snapshot.currency}`, values: rows.map((row) => minorToMajor(row.amount_minor, snapshot.currency)) }],
+        series,
         total: rows.reduce((sum, row) => sum + minorToMajor(row.amount_minor, snapshot.currency), 0),
       };
     }
@@ -93,7 +103,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
     setViewName(sourceLabels[value]);
     const kind: ChartKind = value === "documents_monthly" ? "line" : value === "payments_monthly" ? "area" : "donut";
     const goal: ChartGoal = value === "documents_monthly" || value === "payments_monthly" ? "trend" : "composition";
-    setConfig((current) => ({ ...current, title: sourceLabels[value], kind, goal }));
+    setConfig((current) => ({ ...current, title: sourceLabels[value], kind, goal, comparison: "none" }));
   }
   function loadView(id: string) {
     const view = savedViews.find((item) => item.id === id);
@@ -118,6 +128,25 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
       setMessage(result.success ?? result.error ?? "Enregistrement terminé.");
       if (result.id) setSelectedViewId(result.id);
     });
+  }
+  function exportCsv() {
+    const quote = (value: string | number) => {
+      const safe = String(value).replace(/^[=+@-]/, "'  function archiveView() {
+    if (!selectedViewId) return;");
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const rows = [
+      ["Catégorie", ...dataset.series.map((item) => item.name)],
+      ...dataset.labels.map((label, index) => [label, ...dataset.series.map((item) => item.values[index] ?? 0)]),
+    ];
+    const csv = "\\uFEFF" + rows.map((row) => row.map(quote).join(";")).join("\\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pactora-${source}-${config.period}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
   function archiveView() {
     if (!selectedViewId) return;
@@ -144,8 +173,13 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
           </select>
         </label>
         <label>Période
-          <select value={config.period} onChange={(event) => updateConfig("period", event.target.value as VisualizationConfig["period"])}>
+          <select value={config.period} onChange={(event) => { const value = event.target.value as VisualizationConfig["period"]; setConfig((current) => ({ ...current, period: value, comparison: value === "24m" ? "none" : current.comparison })); }}>
             <option value="3m">3 derniers mois</option><option value="6m">6 derniers mois</option><option value="12m">12 derniers mois</option><option value="24m">24 derniers mois</option>
+          </select>
+        </label>
+        <label>Comparer à
+          <select value={config.comparison} disabled={source === "documents_by_type" || source === "documents_by_status" || config.period === "24m"} onChange={(event) => updateConfig("comparison", event.target.value as VisualizationConfig["comparison"])}>
+            <option value="none">Aucune comparaison</option><option value="previous_period">Période précédente</option><option value="previous_year">Même période l’année précédente</option>
           </select>
         </label>
         <label>Type de graphique
@@ -193,6 +227,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
           <option value="">Nouvelle vue</option>{savedViews.map((view) => <option key={view.id} value={view.id}>{view.name}</option>)}
         </select>
         <input value={viewName} onChange={(event) => setViewName(event.target.value)} maxLength={80} aria-label="Nom de la vue"/>
+        <button type="button" onClick={exportCsv}>Exporter CSV</button>
         <button type="button" onClick={saveView} disabled={!canManage || pending}>{pending ? "Enregistrement…" : "Enregistrer la vue"}</button>
         {selectedViewId && canManage ? <button type="button" className={styles.archive} onClick={archiveView} disabled={pending}>Archiver</button> : null}
       </div>
