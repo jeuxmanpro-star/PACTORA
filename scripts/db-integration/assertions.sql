@@ -3110,7 +3110,8 @@ insert into public.sales_refunds(
 reset role;
 select 1 / case when count(*)=1 then 1 else 0 end
 from public.automation_event_outbox
-where organization_id=:'org_a' and subject_id=:'automation_paid_invoice_id' and event_type='payment.recorded';
+where organization_id=:'org_a' and event_type='payment.recorded'
+  and payload->>'sales_document_id'=:'automation_paid_invoice_id';
 select 1 / case when count(*)=1 then 1 else 0 end
 from public.automation_event_outbox
 where organization_id=:'org_a' and subject_id=:'automation_credit_note_id' and event_type='credit_note.issued';
