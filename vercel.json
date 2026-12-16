@@ -10,7 +10,7 @@
     },
     {
       "path": "/api/cron/task-reminders",
-      "schedule": "13 * * * *"
+      "schedule": "13 0 * * *"
     }
   ]
 }
