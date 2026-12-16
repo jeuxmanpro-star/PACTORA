@@ -38,7 +38,8 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
       ...(canManageFinance ? [
         { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
-        { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },\n        { label: "Atelier de tampons", href: `${base}/stamps`, key: "stamps", icon: "stamps" as const },
+        { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
+        { label: "Atelier de tampons", href: `${base}/stamps`, key: "stamps", icon: "stamps" as const },
       ] : []),
       { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
       { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
