@@ -2325,3 +2325,81 @@ html[data-theme="dark"] .audit-page .audit-total-card,html[data-theme="dark"] .a
  .team-panel-stack>.workspace-section,.team-member-card,.team-invitation-card,.organization-settings-page .workspace-section,.audit-page .audit-overview,.audit-page .audit-event,.notification-page .notification-panel,.notification-page-item {border:1px solid CanvasText}
  .team-invite-form button,.team-member-form button,.team-revoke-form button,.organization-settings-page form .footer button {border:1px solid ButtonText}
 }
+
+
+/* PACTORA shared interaction language — controls, tables, dialogs and empty states. */
+.workspace-content {
+  --ui-focus:color-mix(in srgb,var(--workspace-accent,#7157d9) 48%,transparent);
+  --ui-control-radius:10px;
+}
+.workspace-content :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {
+  min-height:40px;padding:9px 12px;border:1px solid var(--workspace-line);border-radius:var(--ui-control-radius);
+  background:var(--workspace-panel);color:var(--workspace-ink);font:inherit;font-size:12px;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.workspace-content textarea {min-height:104px;resize:vertical;line-height:1.6}
+.workspace-content :is(input,select,textarea)::placeholder {color:var(--workspace-muted);opacity:.72}
+.workspace-content :is(input,select,textarea):hover:not(:disabled) {border-color:color-mix(in srgb,var(--workspace-accent) 30%,var(--workspace-line))}
+.workspace-content :is(input,select,textarea):focus-visible {
+  outline:0;border-color:var(--workspace-accent);box-shadow:0 0 0 3px var(--ui-focus)
+}
+.workspace-content :is(input,select,textarea):disabled {opacity:.58;cursor:not-allowed;background:color-mix(in srgb,var(--workspace-panel) 88%,var(--workspace-line) 12%)}
+.workspace-content input[type=checkbox],.workspace-content input[type=radio] {accent-color:var(--workspace-accent);width:15px;height:15px}
+.workspace-content input[type=file] {max-width:100%;font-size:11px}
+.workspace-content input[type=file]::file-selector-button {
+  min-height:30px;margin-right:10px;padding:0 10px;border:1px solid var(--workspace-line);border-radius:7px;
+  background:var(--workspace-panel);color:var(--workspace-ink);font:700 10px "DM Sans",sans-serif;cursor:pointer
+}
+.workspace-content :is(button,[role=button]) { -webkit-tap-highlight-color:transparent }
+.workspace-content button:not([class*="icon"]):not([aria-label]):not(.unstyled-button) {
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease,background .16s ease
+}
+.workspace-content button:focus-visible,.workspace-content a:focus-visible,[role=button]:focus-visible {
+  outline:2px solid var(--workspace-accent);outline-offset:3px
+}
+.workspace-content button:disabled {cursor:not-allowed}
+.workspace-content :is(table,.data-table,.workspace-table) {border-collapse:separate;border-spacing:0}
+.workspace-content table {max-width:100%;font-variant-numeric:tabular-nums}
+.workspace-content table thead th {
+  padding:11px 13px;border-bottom:1px solid var(--workspace-line);
+  background:color-mix(in srgb,var(--workspace-panel) 94%,var(--workspace-bg) 6%);
+  color:var(--workspace-muted);font-size:9px;font-weight:800;letter-spacing:.055em;text-align:left;text-transform:uppercase
+}
+.workspace-content table tbody td {padding:12px 13px;border-bottom:1px solid color-mix(in srgb,var(--workspace-line) 75%,transparent);color:var(--workspace-ink);font-size:11px;vertical-align:middle}
+.workspace-content table tbody tr:last-child td {border-bottom:0}
+.workspace-content table tbody tr {transition:background .14s ease}
+.workspace-content table tbody tr:hover {background:color-mix(in srgb,var(--workspace-accent) 3.5%,var(--workspace-panel))}
+.workspace-content :is(.workspace-empty,[data-empty-state]) {
+  padding:clamp(24px,4vw,42px);border:1px dashed color-mix(in srgb,var(--workspace-line) 80%,var(--workspace-muted));
+  border-radius:14px;background:color-mix(in srgb,var(--workspace-panel) 96%,var(--workspace-bg) 4%);text-align:center
+}
+.workspace-content :is(.workspace-empty,[data-empty-state]) :is(h2,h3) {color:var(--workspace-ink);font-size:14px;font-weight:800;letter-spacing:-.025em}
+.workspace-content :is(.workspace-empty,[data-empty-state]) p {max-width:480px;margin:7px auto 0;color:var(--workspace-muted);font-size:10px;line-height:1.7}
+.workspace-content :is([role=dialog],dialog,.modal-content,.workspace-modal) {
+  border:1px solid var(--workspace-line);border-radius:16px;background:var(--workspace-panel);
+  color:var(--workspace-ink);box-shadow:0 24px 70px rgba(19,16,34,.2)
+}
+.workspace-content :is(dialog,[role=dialog])::backdrop {background:rgba(17,14,28,.48);backdrop-filter:blur(5px)}
+.workspace-content :is(.status-badge,.status-pill,[data-status]) {font-variant-numeric:tabular-nums}
+.workspace-content hr {border:0;border-top:1px solid var(--workspace-line)}
+.workspace-content :is(.form-error,[role=alert]) {overflow-wrap:anywhere}
+html[data-theme="dark"] .workspace-content table thead th {background:#211f30}
+html[data-theme="dark"] .workspace-content table tbody tr:hover {background:rgba(175,157,255,.055)}
+html[data-theme="dark"] .workspace-content :is(.workspace-empty,[data-empty-state]) {background:#211f30}
+@media(max-width:680px) {
+ .workspace-content :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {font-size:16px}
+ .workspace-content table {font-size:10px}
+ .workspace-content table thead th,.workspace-content table tbody td {padding:10px 9px}
+ .workspace-content :is([role=dialog],dialog,.modal-content,.workspace-modal) {max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+}
+@media(prefers-reduced-motion:reduce) {
+ .workspace-content :is(input,select,textarea,button,tr) {transition:none!important}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+ .workspace-content :is([role=dialog],dialog,.modal-content,.workspace-modal) {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ .workspace-content :is(input,select,textarea) {background:Canvas;color:CanvasText}
+}
+@media(forced-colors:active) {
+ .workspace-content :is(input,select,textarea,button,[role=button],.workspace-empty,[data-empty-state]) {border:1px solid CanvasText}
+ .workspace-content table tbody tr:hover {outline:1px solid Highlight}
+}
