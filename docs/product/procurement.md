@@ -26,9 +26,20 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 - Les mutations passent par des RPC SECURITY DEFINER à `search_path` épinglé ; les droits directs d'écriture sur les tables sont révoqués.
 - Les événements sont inscrits dans le journal d'audit organisationnel.
 
+## Portail fournisseur sécurisé\n\n- Un responsable peut générer un lien individuel pour un bon émis, partiellement réceptionné ou réceptionné. La validité est comprise entre 1 et 30 jours ; le plafond est de 100 consultations.\n- La création d'un nouveau lien révoque atomiquement les liens précédents. La révocation manuelle est disponible à tout moment.\n- Le secret est généré côté PostgreSQL ; seul son SHA-256 est conservé. Le secret brut n'est retourné qu'à la création pour transmission manuelle au fournisseur.\n- Le portail public ne nécessite pas de compte fournisseur et n'expose que la commande liée au jeton : identité du fournisseur et de l'acheteur, lignes, quantités, prix, taxes, total et notes. Il ne révèle ni coordonnées privées ni données d'autres commandes.\n- Le fournisseur peut accepter, décliner ou demander une modification avec message et date de livraison proposée. Une seule réponse est autorisée par lien ; l'historique est append-only et visible aux responsables de l'organisation.\n- Les réponses ne changent pas automatiquement le statut interne de la commande : elles constituent une décision fournisseur à examiner par l'organisation.\n- Les pages publiques sont dynamiques et non indexables. Le portail n'envoie pas encore automatiquement les liens par e-mail.\n\n
+### Exploitation du portail
+1. Le responsable ouvre une commande émise ou réceptionnée et déplie « Portail fournisseur sécurisé ».
+2. Il choisit une durée (7, 14 ou 30 jours), génère le lien et le transmet au contact fournisseur par un canal externe de son choix.
+3. Le lien affiché n'est révélé qu'à sa création. Toute régénération révoque les liens précédents ; la révocation manuelle coupe immédiatement l'accès.
+4. Le fournisseur consulte la fiche sans créer de compte, puis soumet une seule réponse avec son lien : acceptation, refus ou demande de modification et date proposée.
+5. La réponse apparaît dans le registre interne, dans l'historique de la commande et dans le journal d'audit. Elle ne modifie pas automatiquement le statut de la commande : un responsable conserve la décision métier.
+6. Les responsables peuvent consulter les 100 dernières réponses de leur organisation. Le journal des réponses ne peut être modifié ni supprimé.
+
+Le lien est un secret d'accès : il ne doit pas être publié dans un espace public ni envoyé à un destinataire non vérifié. Le module ne transmet pas encore automatiquement les e-mails et ne fournit pas encore de compte fournisseur permanent.
+
 ## Limites de cette tranche
 
-- Pas encore de portail fournisseur, de demandes de devis multi-fournisseurs, de comparateur d'offres ou de génération PDF du bon.
+- Pas encore de demandes de devis multi-fournisseurs ni de comparateur d'offres.
 - Pas de paiement automatique à la réception.
 - Le rapprochement lie une dépense brouillon à un bon ; il ne marque pas automatiquement la dépense comme approuvée ou payée.
 - Le registre affiche les 100 commandes les plus récentes et les 200 dépenses brouillon disponibles au rapprochement ; pagination et recherche avancée restent à traiter.
