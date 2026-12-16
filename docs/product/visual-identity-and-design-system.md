@@ -2,22 +2,18 @@
 
 ## Positionnement visuel
 
-PACTORA adopte une esthétique « atelier numérique » : rigueur éditoriale, matières minérales, précision typographique et surfaces de verre contextuelles. L'interface doit évoquer un outil de travail fiable, pas une démonstration d'effets.
+PACTORA privilégie une base neutre claire ou anthracite et des accents de marque violets et bleus. Les visuels de référence fournis montrent un monogramme orbital violet/bleu sur fond blanc ou nuit. Le dépôt contient actuellement un monogramme SVG dessiné dans `src/app/pactora-mark.tsx` (dégradé `#B45BDB`, `#5539C8`, `#15213F`) ; ce n'est pas un fichier vectoriel officiel validé. Il reste à obtenir un master de marque exploitable et approuvé avant de considérer la reproduction comme définitive.
 
-## Palette
+## Palette d'interface
 
-| Token | Valeur | Usage |
+| Usage | Clair | Sombre |
 |---|---|---|
-| Ink | `#20211F` | Texte principal, navigation sombre |
-| Paper | `#F6F4EF` | Fond clair |
-| Surface | `#FFFEFC` | Cartes et documents |
-| Stone | `#E7E3DA` | Bordures et séparateurs |
-| Sage | `#758579` | États positifs et repères secondaires |
-| Clay | `#A66E58` | Accent d'action sobre |
-| Aubergine | `#5539C8` | Accent de marque, usage parcimonieux |
-| Night | `#17191D` | Mode sombre |
+| Fond neutre | `#F8F9FC` | `#12141A` |
+| Surface de lecture | `#FFFFFF` | `#1D2029` |
+| Texte principal | `#141827` | `#F4F5FA` |
+| Accent violet | `#5932CE` | `#C0ADFF` |
 
-Le cyan saturé, le violet dominant et les dégradés décoratifs ne font pas partie de la palette d'interface. Le violet du symbole PACTORA reste un accent de marque.
+Le bleu et le violet servent de repères et d'accents, sans envahir les surfaces métier. Les couleurs sémantiques conservent leur signification. Le cyan vif et les dégradés dominants sont exclus.
 
 ## Typographie et densité
 
@@ -40,7 +36,7 @@ Principes :
 
 ## Modes clair et sombre
 
-Le mode clair utilise Paper/Surface/Ink. Le mode sombre utilise Night et des surfaces graphite. Les deux thèmes conservent les mêmes contrastes fonctionnels et la même hiérarchie.
+Le mode clair utilise des blancs neutres. Le mode sombre utilise des surfaces graphite. Les deux thèmes conservent les mêmes contrastes fonctionnels et la même hiérarchie.
 
 ## Architecture de marque
 

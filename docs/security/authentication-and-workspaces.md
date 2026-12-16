@@ -34,3 +34,5 @@ Email confirmation should remain enabled for production. Configure SMTP and emai
 - Run two-user and cross-tenant RLS tests before production.
 - Configure SMTP, rate limits, CAPTCHA/bot protection and account recovery before public launch.
 - This code does not provision a Supabase project or apply database migrations automatically.
+## Callback redirect boundary
+The confirmation callback accepts only root-relative `next` paths. Protocol-relative paths, backslashes and ASCII control characters are rejected before URL resolution; invalid destinations fall back to `/app`. This prevents tab, CR or LF normalization from turning a seemingly local path into an external redirect. Query strings and fragments on valid local paths are retained. This check does not validate the deployment's incoming Host/proxy headers; the deployment must accept requests only for trusted hosts. Callback tests mock the Supabase code exchange and do not replace a real email-confirmation test.

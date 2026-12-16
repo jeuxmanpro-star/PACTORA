@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { sha256Hex } from "@/lib/document-checksum";
+import { sha256Hex } from "../../../../lib/document-checksum";
 import { z } from "zod";
 import {
   MAX_DOCUMENT_BYTES,
@@ -10,8 +10,8 @@ import {
   documentTypeSchema,
   documentUploadMetadataSchema,
   hasExpectedDocumentSignature,
-} from "@/lib/document";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+} from "../../../../lib/document";
+import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 
 export interface UploadDocumentState { error?: string; success?: string; documentId?: string; }
 
@@ -32,14 +32,21 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
   });
   if (!metadata.success) return { error: "Format de fichier non autorisé ou fichier invalide." };
 
+  try {
+  const supabase = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data: membership, error: membershipError } = await supabase.from("organization_memberships")
+    .select("role, status").eq("organization_id", organizationId.data).eq("user_id", auth.user.id).maybeSingle();
+  if (membershipError || !membership || membership.status !== "active" || !["owner", "admin", "manager", "member"].includes(membership.role)) {
+    return { error: "Vous ne disposez pas des droits nécessaires pour téléverser ce document." };
+  }
+
   const signatureBytes = new Uint8Array(await file.arrayBuffer());
   if (!hasExpectedDocumentSignature(metadata.data.mimeType, signatureBytes)) {
     return { error: "Le contenu du fichier ne correspond pas à son type déclaré." };
   }
-
-  const supabase = await createSupabaseServerClient();
-  const { data: auth, error: authError } = await supabase.auth.getUser();
-  if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." };
 
   const { data: document, error: documentError } = await supabase.from("documents").insert({
     organization_id: organizationId.data,
@@ -63,7 +70,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
 
   if (uploadError) {
     await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() }).eq("id", document.id);
-    return { error: "Le fichier n'a pas été téléversé. Le dossier incomplet a été archivé." };
+    return { error: "Le fichier n'a pas été téléversé. Un dossier incomplet peut nécessiter une vérification." };
   }
 
   const { error: versionError } = await supabase.from("document_versions").insert({
@@ -81,9 +88,12 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
 
   if (versionError) {
     await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() }).eq("id", document.id);
-    return { error: "Le fichier a été reçu mais son enregistrement sécurisé a échoué. Le dossier a été archivé pour éviter un accès incohérent." };
+    return { error: "Le fichier a été reçu mais son enregistrement sécurisé a échoué. Un dossier incomplet peut nécessiter une vérification." };
   }
 
   revalidatePath(`/app/${organizationId.data}/files`);
   return { success: "Document téléversé dans le coffre privé.", documentId: document.id };
+  } catch {
+    return { error: "Le téléversement a été interrompu. Un dossier incomplet peut nécessiter une vérification avant de réessayer." };
+  }
 }

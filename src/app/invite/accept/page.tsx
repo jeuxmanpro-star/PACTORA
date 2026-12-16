@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PactoraMark } from "@/app/pactora-mark";
+import { AuthFrame } from "@/app/auth/auth-frame";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { AcceptInvitationForm } from "../accept-invitation-form";
 
@@ -29,14 +29,9 @@ export default async function AcceptInvitationPage({
   }
 
   return (
-    <main className="auth-shell">
-      <section className="auth-card invite-accept-card">
-        <Link href="/" className="auth-brand"><PactoraMark size={34} /> PACTORA</Link>
-        <p className="eyebrow">COLLABORATION</p>
-        <h1>Rejoindre un espace.</h1>
-        <p className="auth-copy">Vous avez été invité à collaborer dans une organisation PACTORA.</p>
+    <AuthFrame eyebrow="COLLABORATION" title="Rejoindre un espace." description="Vous avez été invité à collaborer dans une organisation PACTORA.">
         {!validToken ? (
-          <p className="auth-error" role="alert">Ce lien d’invitation est incomplet ou invalide.</p>
+          <p className="auth-v2-error" role="alert">Ce lien d’invitation est incomplet ou invalide.</p>
         ) : signedIn ? (
           <>
             <p className="invite-current-email">Connecté avec <strong>{currentEmail}</strong></p>
@@ -49,8 +44,6 @@ export default async function AcceptInvitationPage({
             <Link className="invite-auth-secondary" href="/auth/sign-up">Créer un compte</Link>
           </div>
         )}
-        <Link className="auth-back" href="/">← Retour à PACTORA</Link>
-      </section>
-    </main>
+    </AuthFrame>
   );
 }
