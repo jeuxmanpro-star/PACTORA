@@ -178,7 +178,7 @@ begin
   if not found or token_row.revoked_at is not null or token_row.expires_at<=now() then
     raise exception 'Supplier portal link is no longer valid' using errcode='42501';
   end if;
-  if exists(select 1 from public.purchase_order_supplier_responses where portal_token_id=token_row.id) then
+  if exists(select 1 from public.purchase_order_supplier_responses response_entry where response_entry.portal_token_id=token_row.id) then
     raise exception 'A response has already been submitted for this link' using errcode='23514';
   end if;
   insert into public.purchase_order_supplier_responses(
