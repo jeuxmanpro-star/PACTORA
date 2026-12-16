@@ -2620,6 +2620,7 @@ then 1 else 0 end;
 select public.respond_to_purchase_order_supplier_portal(:'supplier_portal_hash_two','accepted','Confirmed by supplier.',null) as supplier_response_id \gset
 select set_config('pactora.test.supplier_hash_two', :'supplier_portal_hash_two', false);
 select set_config('pactora.test.supplier_response_id', :'supplier_response_id', false);
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->>'already_responded'='true' then 1 else 0 end;
 do $test$
 begin
   begin
