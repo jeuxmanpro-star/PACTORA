@@ -1,5 +1,5 @@
 "use client";
-import {useActionState,useState} from "react";
+import {useActionState,useEffect,useState} from "react";
 import {createSupplierPortalLinkAction,revokeSupplierPortalLinksAction} from "./supplier-portal-actions";
 
 type State={error?:string;success?:string;token?:string;revokedCount?:number};
@@ -7,6 +7,9 @@ export function SupplierPortalAccess({organizationId,purchaseOrderId}:{organizat
  const [created,createAction,creating]=useActionState(createSupplierPortalLinkAction,{});
  const [revoked,revokeAction,revoking]=useActionState(revokeSupplierPortalLinksAction,{});
  const [copied,setCopied]=useState(false);
+ const [showLink,setShowLink]=useState(false);
+ useEffect(()=>{if(created.token)setShowLink(true);},[created.token]);
+ useEffect(()=>{if(revoked.revokedCount)setShowLink(false);},[revoked.revokedCount]);
  const url=created.token?"/supplier/"+created.token:"";
  return <details className="supplier-portal-access">
   <summary>Portail fournisseur sécurisé</summary>
@@ -19,7 +22,7 @@ export function SupplierPortalAccess({organizationId,purchaseOrderId}:{organizat
   </form>
   {created.error&&<p className="auth-error" role="alert">{created.error}</p>}
   {created.success&&<p className="auth-success" role="status">{created.success}</p>}
-  {created.token&&<div className="supplier-portal-link-result"><label>Lien à transmettre une seule fois<input readOnly value={url}/></label><button type="button" className="quiet-button" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.origin+url);setCopied(true);}catch{setCopied(false);}}}>{copied?"Copié":"Copier le lien"}</button><p>Le secret brut n’est pas conservé par Pactora. Conservez ce lien et transmettez-le uniquement au fournisseur concerné.</p></div>}
+  {created.token&&showLink&&<div className="supplier-portal-link-result"><label>Lien à transmettre une seule fois<input readOnly value={url}/></label><button type="button" className="quiet-button" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.origin+url);setCopied(true);}catch{setCopied(false);}}}>{copied?"Copié":"Copier le lien"}</button><p>Le secret brut n’est pas conservé par Pactora. Conservez ce lien et transmettez-le uniquement au fournisseur concerné.</p></div>}
   <form action={revokeAction}>
    <input type="hidden" name="organizationId" value={organizationId}/>
    <input type="hidden" name="purchaseOrderId" value={purchaseOrderId}/>
