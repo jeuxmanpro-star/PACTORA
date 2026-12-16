@@ -121,3 +121,9 @@ Do not create automatic balancing entries. Any real-world bank fee, interest, co
 Record who imported the statement, who confirmed it, every match/unmatch action, session finalization and any void/replacement. Preserve timestamps and source identifiers. Never log full bank account numbers or credentials in application logs.
 
 Before release, automated tests must cover malformed CSV input, delimiter and header mapping, decimal/currency conversion, date validation, duplicate imports, cross-organization access, cross-currency matching, one-to-one match constraints, transfer-side matching, immutable finalized sessions and balance-difference reporting. Browser tests must verify preview, review, matching, cancellation and finalization on desktop and mobile.
+
+### Delivery progress — local CSV preview
+
+The cash workspace now includes a client-side CSV preview panel. It accepts `.csv` files up to 2 MiB, supports automatic or explicit delimiter selection (semicolon, comma, tab), and displays the first eight rows after parsing. The parser enforces row/column limits, validates consistent row widths and duplicate headers, and handles quoted delimiters, escaped quotes, multiline fields and a UTF-8 BOM. Changing the delimiter reparses the selected file.
+
+This is intentionally a local preview only: the file is read in the browser, is not uploaded or persisted, and no bank account is selected or matched in this phase. The UI explicitly states that it does not reconcile movements or create financial entries. The next implementation stage requires the database model, RLS policies and audited server actions described above before any import can be confirmed.
