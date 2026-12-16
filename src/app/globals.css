@@ -2180,3 +2180,105 @@ html[data-theme="dark"] .workspace-nav-link.is-active .workspace-nav-icon { colo
 @media(prefers-reduced-motion:reduce) { .workspace-nav-link:before,.workspace-nav-icon { transition:none!important; } .workspace-nav-link:hover .workspace-nav-icon { transform:none; } }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .workspace-sidebar,.workspace-globalbar,.workspace-sidebar-context { background:Canvas!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important; } .workspace-nav-link.is-active { border-color:currentColor; } }
 
+
+
+/* PACTORA document output: office paper and compact thermal receipt rolls. */
+.document-print-controls { display: inline-flex; align-items: center; gap: 8px; }
+.document-print-format select {
+  min-height: 38px; padding: 0 30px 0 11px; border: 1px solid var(--line);
+  border-radius: 7px; background: var(--surface, #fff); color: var(--ink);
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.document-print-format select:focus-visible,
+.document-print-controls button:focus-visible {
+  outline: 2px solid #7655d8; outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  .document-print-controls { gap: 6px; }
+  .document-print-format select { max-width: 112px; }
+}
+@page thermal80 { size: 80mm 200mm; margin: 3mm; }
+@page thermal58 { size: 58mm 200mm; margin: 2.5mm; }
+
+@media print {
+  html[data-print-format="thermal-80"] .workspace-shell:has(.document-detail-summary),
+  html[data-print-format="thermal-58"] .workspace-shell:has(.document-detail-summary) {
+    width: auto !important; max-width: none !important; margin: 0 !important;
+    padding: 0 !important; color: #111 !important; background: #fff !important;
+    font-family: "DM Sans", Arial, sans-serif !important; font-size: 9pt !important;
+    page: thermal80;
+  }
+  html[data-print-format="thermal-58"] .workspace-shell:has(.document-detail-summary) { page: thermal58; }
+  html[data-print-format^="thermal-"] body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  html[data-print-format^="thermal-"] .document-print-controls,
+  html[data-print-format^="thermal-"] .workspace-topbar,
+  html[data-print-format^="thermal-"] .workspace-shell > .workspace-section:not(:has(.detail-lines)),
+  html[data-print-format^="thermal-"] .document-detail-summary,
+  html[data-print-format^="thermal-"] .detail-section-title,
+  html[data-print-format^="thermal-"] .workspace-create,
+  html[data-print-format^="thermal-"] .team-governance-note {
+    display: none !important;
+  }
+  html[data-print-format^="thermal-"] .workspace-shell:has(.document-detail-summary) .workspace-intro {
+    display: block !important; margin: 0 0 4mm !important; padding: 0 0 3mm !important;
+    border: 0 !important; border-bottom: 1px dashed #777 !important; border-radius: 0 !important;
+    background: #fff !important; box-shadow: none !important; text-align: center !important;
+  }
+  html[data-print-format^="thermal-"] .workspace-intro .eyebrow {
+    margin: 0 0 2mm !important; color: #222 !important; font-size: 8pt !important;
+    letter-spacing: .04em !important; overflow-wrap: anywhere;
+  }
+  html[data-print-format^="thermal-"] .workspace-intro h1 {
+    margin: 0 !important; color: #000 !important; font-size: 15pt !important;
+    line-height: 1.2 !important; overflow-wrap: anywhere;
+  }
+  html[data-print-format^="thermal-"] .workspace-intro > p:last-child {
+    margin: 2mm 0 0 !important; color: #222 !important; font-size: 8pt !important;
+  }
+  html[data-print-format^="thermal-"] .workspace-shell:has(.document-detail-summary) > .workspace-section {
+    display: block !important; margin: 0 !important; padding: 0 !important;
+    border: 0 !important; background: #fff !important; box-shadow: none !important;
+  }
+  html[data-print-format^="thermal-"] .detail-lines {
+    display: block !important; border: 0 !important; border-top: 1px dashed #777 !important;
+    border-bottom: 1px dashed #777 !important; border-radius: 0 !important; background: #fff !important;
+  }
+  html[data-print-format^="thermal-"] .detail-line {
+    display: flex !important; align-items: flex-start !important; justify-content: space-between !important;
+    gap: 3mm !important; padding: 2.5mm 0 !important; border: 0 !important;
+    border-bottom: 1px dotted #bbb !important; background: #fff !important;
+    color: #111 !important; break-inside: avoid;
+  }
+  html[data-print-format^="thermal-"] .detail-line:last-child { border-bottom: 0 !important; }
+  html[data-print-format^="thermal-"] .detail-line > div { min-width: 0; }
+  html[data-print-format^="thermal-"] .detail-line strong,
+  html[data-print-format^="thermal-"] .detail-line span {
+    color: #111 !important; font-size: 8.5pt !important; overflow-wrap: anywhere;
+  }
+  html[data-print-format^="thermal-"] .detail-line span { display: block; margin-top: 1mm; font-size: 7.5pt !important; }
+  html[data-print-format^="thermal-"] .document-totals {
+    width: 100% !important; margin: 3mm 0 0 !important; padding: 2mm 0 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: #fff !important;
+  }
+  html[data-print-format^="thermal-"] .document-totals p {
+    display: flex !important; justify-content: space-between !important; gap: 3mm !important;
+    padding: 1.2mm 0 !important; color: #111 !important; font-size: 8.5pt !important;
+  }
+  html[data-print-format^="thermal-"] .document-totals strong { color: #000 !important; }
+  html[data-print-format^="thermal-"] .document-totals .grand-total {
+    margin-top: 2mm !important; padding-top: 2mm !important; border-top: 1px dashed #555 !important;
+    font-size: 10pt !important; font-weight: 800 !important;
+  }
+  html[data-print-format^="thermal-"] .document-totals .grand-total strong { font-size: 12pt !important; }
+  html[data-print-format^="thermal-"] .document-notes {
+    margin: 3mm 0 0 !important; padding: 2mm 0 0 !important; border: 0 !important;
+    border-top: 1px dashed #777 !important; background: #fff !important;
+    color: #222 !important; font-size: 7.5pt !important; overflow-wrap: anywhere;
+  }
+  html[data-print-format^="thermal-"] .workspace-shell * {
+    box-shadow: none !important; text-shadow: none !important; filter: none !important;
+    animation: none !important; transition: none !important;
+    -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
+  }
+  html[data-print-format^="thermal-"] a { color: #111 !important; text-decoration: none !important; }
+}
