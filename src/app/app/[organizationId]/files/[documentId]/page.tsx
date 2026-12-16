@@ -25,7 +25,10 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
 
   return <main className="workspace-shell">
     <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}/files`}><span className="wordmark-mark">P</span> PACTORA</Link><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></header>
-    <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / COFFRE PRIVÉ</p><h1>{document.title}</h1><p>{document.document_type.replaceAll("_", " ")} · {versions?.length ?? 0} version(s)</p>\n      <p>{document.folder_name ?? "Sans dossier"}{document.reference_code ? ` · Réf. ${document.reference_code}` : ""}</p>\n      {document.tags?.length > 0 && <p>Étiquettes : {document.tags.join(" · ")}</p>\n      }
+    <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / COFFRE PRIVÉ</p><h1>{document.title}</h1><p>{document.document_type.replaceAll("_", " ")} · {versions?.length ?? 0} version(s)</p>
+      <p>{document.folder_name ?? "Sans dossier"}{document.reference_code ? ` · Réf. ${document.reference_code}` : ""}</p>
+      {document.tags?.length > 0 && <p>Étiquettes : {document.tags.join(" · ")}</p>
+      }
       {archived && <p className="team-governance-note">Ce document est archivé depuis le {document.archived_at ? new Date(document.archived_at).toLocaleDateString("fr-FR") : "une date inconnue"}. Les versions sont conservées, mais leurs téléchargements sont suspendus.</p>}
       {!archived && <p>Document actif · versions immuables · empreintes SHA-256 conservées.</p>}
       {canChangeLifecycle && <DocumentLifecycleActions organizationId={organizationId} documentId={documentId} archived={archived} />}
