@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   const { data: expired, error: queryError } = await supabase
     .from("personal_documents")
     .select("id,owner_user_id")
-    .eq("status", "trashed")
+    .in("status", ["trashed", "deletion_pending"])
     .lte("purge_after", new Date().toISOString())
     .order("purge_after", { ascending: true })
     .limit(10);
