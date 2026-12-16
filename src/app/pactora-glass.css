@@ -2557,3 +2557,162 @@ html[data-theme="dark"] .expense-status-void {background:#3b292f;color:#e6b4ba;b
  .workspace-content.cash-page .workspace-create,.cash-reconcile-form {border:1px solid CanvasText}
  .expense-submit,.cash-submit,.expense-lines-heading .quiet-button,.expense-remove {border:1px solid ButtonText}
 }
+
+
+/* PACTORA legal workspace — contract register and dossier finish. */
+.workspace-content.contract-page {
+  --contract-accent:#7860cf;--contract-line:var(--workspace-line);--contract-muted:var(--workspace-muted)
+}
+.workspace-content.contract-page>.contract-hero {
+  position:relative;min-height:245px;overflow:hidden;padding:clamp(26px,4vw,46px);
+  border:1px solid color-mix(in srgb,#9d8be0 22%,var(--workspace-line));border-radius:22px;
+  background:radial-gradient(ellipse at 85% 12%,rgba(157,139,224,.19),transparent 34%),
+    linear-gradient(118deg,#211d32 0%,#302947 58%,#393052 100%);color:#fff;
+  box-shadow:0 22px 55px rgba(25,19,43,.16)
+}
+.workspace-content.contract-page .contract-hero-copy {position:relative;z-index:2;max-width:660px}
+.workspace-content.contract-page .contract-hero-copy .eyebrow {color:#c6b9f3;letter-spacing:.16em}
+.workspace-content.contract-page .contract-hero-copy h1 {margin:13px 0;font-family:Manrope,Inter,sans-serif;font-size:clamp(30px,4vw,49px);line-height:1.04;letter-spacing:-.065em}
+.workspace-content.contract-page .contract-hero-copy h1 span {color:#c7b7ff}
+.workspace-content.contract-page .contract-hero-copy>p:not(.eyebrow) {max-width:520px;color:#d0cadd;font-size:12px;line-height:1.8}
+.workspace-content.contract-page .contract-hero-foot {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:24px;padding-top:13px;border-top:1px solid rgba(255,255,255,.15);color:#c6bfd5;font-size:8px;font-weight:800;letter-spacing:.09em}
+.workspace-content.contract-page .contract-hero-foot i {display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#8cdbb1;box-shadow:0 0 0 4px rgba(140,219,177,.13)}
+.workspace-content.contract-page .contract-hero-object {position:absolute;right:8%;top:50%;width:150px;height:150px;transform:translateY(-50%);border:1px solid rgba(220,208,255,.22);border-radius:42px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.015));box-shadow:inset 1px 1px 0 rgba(255,255,255,.24),0 25px 55px rgba(9,7,20,.22);backdrop-filter:blur(14px);display:grid;place-items:center}
+.workspace-content.contract-page .contract-hero-object i,.workspace-content.contract-page .contract-hero-object b {position:absolute;inset:20px;border:1px solid rgba(218,204,255,.32);border-radius:30px;transform:rotate(24deg)}
+.workspace-content.contract-page .contract-hero-object b {inset:34px;border-radius:22px;transform:rotate(-18deg);border-color:rgba(255,255,255,.22)}
+.workspace-content.contract-page .contract-hero-object span {color:#e5dcff;font:700 64px Georgia,serif;text-shadow:0 8px 22px rgba(0,0,0,.25)}
+.workspace-content.contract-page .contract-metrics {gap:10px;margin:18px 0 24px}
+.workspace-content.contract-page .contract-metrics article {
+  position:relative;min-width:0;gap:8px;padding:17px 18px;border:1px solid var(--contract-line);border-radius:14px;
+  background:var(--workspace-panel);box-shadow:0 8px 22px rgba(35,29,67,.035)
+}
+.workspace-content.contract-page .contract-metrics article:before {content:"";position:absolute;left:17px;top:0;width:32px;height:2px;border-radius:0 0 4px 4px;background:var(--contract-accent);opacity:.7}
+.workspace-content.contract-page .contract-metrics article span {color:var(--contract-muted);font-size:9px;font-weight:800;letter-spacing:.045em}
+.workspace-content.contract-page .contract-metrics article strong {color:var(--workspace-ink);font:800 clamp(22px,2.5vw,29px) Manrope,Inter,sans-serif;letter-spacing:-.055em}
+.workspace-content.contract-page .contract-metrics article small {color:var(--contract-muted);font-size:8px;line-height:1.5}
+.workspace-content.contract-page .contract-metrics article.is-warning {border-color:#e9c9c7;background:color-mix(in srgb,var(--workspace-panel) 96%,#c65d58 4%)}
+.workspace-content.contract-page .contract-metrics article.is-warning strong {color:#b34f4a}
+.workspace-content.contract-page .contract-deadline-panel,.workspace-content.contract-page .contract-create-section,
+.workspace-content.contract-page .contract-detail-section,.workspace-content.contract-page .contract-detail-notes {
+  padding:clamp(17px,2.4vw,25px);border:1px solid var(--contract-line);border-radius:16px;background:var(--workspace-panel);
+  box-shadow:0 9px 27px rgba(35,29,67,.035)
+}
+.workspace-content.contract-page .contract-deadline-panel {gap:14px;margin-bottom:22px}
+.workspace-content.contract-page .workspace-section-heading h2 {font-family:Manrope,Inter,sans-serif;font-size:clamp(17px,2vw,21px);font-weight:800;letter-spacing:-.04em}
+.workspace-content.contract-page .contract-deadline-item {gap:16px;padding:14px 4px;border-color:var(--contract-line)}
+.workspace-content.contract-page .contract-deadline-copy strong {color:var(--workspace-ink);font-size:11px}
+.workspace-content.contract-page .contract-deadline-copy small,.workspace-content.contract-page .contract-deadline-status small {font-size:9px}
+.workspace-content.contract-page .contract-deadline-status span {padding:5px 8px;border:1px solid var(--contract-line);border-radius:999px;background:color-mix(in srgb,var(--workspace-panel) 90%,var(--contract-accent) 10%);font-size:8px}
+.workspace-content.contract-page .contract-deadline-item.is-overdue .contract-deadline-status span {border-color:#e8c7c5;background:#fff1ef;color:#a34c45}
+.workspace-content.contract-page .contract-create-section {margin-bottom:24px}
+.workspace-content.contract-page .contract-form {gap:18px}
+.workspace-content.contract-page .contract-form-grid {gap:13px}
+.workspace-content.contract-page .contract-form label,.workspace-content.contract-page .contract-evidence-form label,
+.workspace-content.contract-page .contract-approval-form label {gap:7px;color:var(--contract-muted);font-size:9px;font-weight:800}
+.workspace-content.contract-page .contract-form input,.workspace-content.contract-page .contract-form select,
+.workspace-content.contract-page .contract-form textarea,.workspace-content.contract-page .contract-inline-form select,
+.workspace-content.contract-page .contract-evidence-form input,.workspace-content.contract-page .contract-evidence-form select,
+.workspace-content.contract-page .contract-evidence-form textarea,.workspace-content.contract-page .contract-approval-form textarea {
+  min-height:41px;padding:10px 12px;border:1px solid var(--contract-line);border-radius:9px;background:var(--workspace-panel);color:var(--workspace-ink);font:inherit;font-size:11px
+}
+.workspace-content.contract-page .contract-form textarea,.workspace-content.contract-page .contract-evidence-form textarea,
+.workspace-content.contract-page .contract-approval-form textarea {line-height:1.6}
+.workspace-content.contract-page .contract-form-subheading,.workspace-content.contract-page .contract-subheading {padding-top:15px;border-color:var(--contract-line)}
+.workspace-content.contract-page .contract-form-subheading strong,.workspace-content.contract-page .contract-subheading strong {color:var(--workspace-ink);font-size:11px}
+.workspace-content.contract-page .contract-submit,.workspace-content.contract-page .contract-inline-form button,
+.workspace-content.contract-page .contract-evidence-form button,.workspace-content.contract-page .contract-approval-form>button,
+.workspace-content.contract-page .contract-approval-actions button {
+  min-height:38px;padding:0 13px;border:1px solid color-mix(in srgb,var(--contract-accent) 60%,#4d3c99);border-radius:9px;
+  background:linear-gradient(115deg,#7158c8,#8b6bdf);color:#fff;font-size:9px;font-weight:850
+}
+.workspace-content.contract-page .contract-submit {min-height:42px}
+.workspace-content.contract-page .contract-inline-form select {width:auto;min-width:150px}
+.workspace-content.contract-page .contract-list {gap:12px}
+.workspace-content.contract-page .contract-card {gap:14px;padding:clamp(16px,2vw,21px);border:1px solid var(--contract-line);border-radius:15px;background:var(--workspace-panel);box-shadow:0 8px 24px rgba(35,29,67,.035)}
+.workspace-content.contract-page .contract-card-header h3 {color:var(--workspace-ink);font-family:Manrope,Inter,sans-serif;font-size:17px;font-weight:820;letter-spacing:-.035em}
+.workspace-content.contract-page .contract-card-header p {color:var(--contract-muted);font-size:9px}
+.workspace-content.contract-page .contract-number {color:var(--contract-accent);font-size:8px;letter-spacing:.12em}
+.workspace-content.contract-page .contract-status {padding:6px 9px;border:1px solid var(--contract-line);background:color-mix(in srgb,var(--workspace-panel) 92%,var(--workspace-bg) 8%);font-size:8px;font-weight:850}
+.workspace-content.contract-page .contract-status.status-active {border-color:#c7e4d2;background:#eff8f2;color:#347b55}
+.workspace-content.contract-page .contract-status.status-terminated {border-color:#e7c8c8;background:#fbefef;color:#9c4c4c}
+.workspace-content.contract-page .contract-meta {gap:9px 17px;padding:12px 0;border-color:var(--contract-line);font-size:9px}
+.workspace-content.contract-page .contract-meta strong {color:var(--workspace-ink);font-size:11px;font-weight:850}
+.workspace-content.contract-page .contract-detail-link a,.workspace-content.contract-page .contract-back-link,
+.workspace-content.contract-page .contract-history-row a {color:var(--contract-accent);font-weight:800;text-decoration:none}
+.workspace-content.contract-page .contract-approval-panel {gap:11px;padding:14px;border:1px solid var(--contract-line);border-radius:12px;background:color-mix(in srgb,var(--workspace-panel) 94%,var(--workspace-bg) 6%)}
+.workspace-content.contract-page .contract-approval-form {gap:10px}
+.workspace-content.contract-page .contract-approval-actions {gap:8px}
+.workspace-content.contract-page .contract-approval-actions button:last-child {border-color:var(--contract-line);background:var(--workspace-panel);color:var(--workspace-ink)}
+.workspace-content.contract-page .contract-muted,.workspace-content.contract-page .contract-disclaimer {color:var(--contract-muted);font-size:9px;line-height:1.7}
+.workspace-content.contract-page .contract-detail-overview {gap:10px;margin:17px 0 22px}
+.workspace-content.contract-page .contract-detail-overview>div {min-width:0;padding:15px;border:1px solid var(--contract-line);border-radius:13px;background:var(--workspace-panel);box-shadow:0 7px 20px rgba(35,29,67,.03)}
+.workspace-content.contract-page .contract-detail-overview span {color:var(--contract-muted);font-size:8px;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+.workspace-content.contract-page .contract-detail-overview strong {color:var(--workspace-ink);font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
+.workspace-content.contract-page .contract-detail-notes p {color:var(--contract-muted);font-size:10px;line-height:1.8}
+.workspace-content.contract-page .contract-history-row {gap:16px;padding:14px 2px;border-color:var(--contract-line)}
+.workspace-content.contract-page .contract-history-row>div:first-child {gap:6px}
+.workspace-content.contract-page .contract-history-row strong {color:var(--workspace-ink);font-size:11px}
+.workspace-content.contract-page .contract-history-row p,.workspace-content.contract-page .contract-history-row small {color:var(--contract-muted);font-size:9px}
+.workspace-content.contract-page .contract-history-row pre {border:1px solid var(--contract-line);border-radius:9px;background:color-mix(in srgb,var(--workspace-panel) 92%,var(--workspace-bg) 8%)}
+.workspace-content.contract-page .contract-history-pager {border-color:var(--contract-line)}
+.workspace-content.contract-page .contract-history-pager a,.workspace-content.contract-page .contract-history-pager span[aria-disabled] {min-height:35px;border-radius:9px;border-color:var(--contract-line);font-size:9px}
+.workspace-content.contract-page .contract-detail-section+.contract-detail-section {margin-top:14px}
+html[data-theme="dark"] .workspace-content.contract-page .contract-metrics article,
+html[data-theme="dark"] .workspace-content.contract-page .contract-deadline-panel,
+html[data-theme="dark"] .workspace-content.contract-page .contract-create-section,
+html[data-theme="dark"] .workspace-content.contract-page .contract-card,
+html[data-theme="dark"] .workspace-content.contract-page .contract-detail-section,
+html[data-theme="dark"] .workspace-content.contract-page .contract-detail-notes,
+html[data-theme="dark"] .workspace-content.contract-page .contract-detail-overview>div {background:#211f30;border-color:#3b354e}
+html[data-theme="dark"] .workspace-content.contract-page .contract-approval-panel,
+html[data-theme="dark"] .workspace-content.contract-page .contract-form input,
+html[data-theme="dark"] .workspace-content.contract-page .contract-form select,
+html[data-theme="dark"] .workspace-content.contract-page .contract-form textarea,
+html[data-theme="dark"] .workspace-content.contract-page .contract-inline-form select,
+html[data-theme="dark"] .workspace-content.contract-page .contract-evidence-form input,
+html[data-theme="dark"] .workspace-content.contract-page .contract-evidence-form select,
+html[data-theme="dark"] .workspace-content.contract-page .contract-evidence-form textarea,
+html[data-theme="dark"] .workspace-content.contract-page .contract-approval-form textarea {background:#29253a;border-color:#49415f;color:#f2effb}
+html[data-theme="dark"] .workspace-content.contract-page .contract-status.status-active {background:#20362b;color:#b8e2c5;border-color:#355a42}
+html[data-theme="dark"] .workspace-content.contract-page .contract-status.status-terminated {background:#3b292f;color:#e6b4ba;border-color:#62414b}
+html[data-theme="dark"] .workspace-content.contract-page .contract-deadline-item.is-overdue .contract-deadline-status span {background:#3b292f;color:#e6b4ba;border-color:#62414b}
+@media(max-width:900px) {
+ .workspace-content.contract-page .contract-hero-object {right:4%;width:112px;height:112px;border-radius:32px;opacity:.8}
+ .workspace-content.contract-page .contract-hero-copy {max-width:75%}
+ .workspace-content.contract-page .contract-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:680px) {
+ .workspace-content.contract-page>.contract-hero {min-height:220px;padding:23px}
+ .workspace-content.contract-page .contract-hero-object {right:-12px;width:90px;height:90px;opacity:.45}
+ .workspace-content.contract-page .contract-hero-copy {max-width:100%}
+ .workspace-content.contract-page .contract-hero-copy h1 {font-size:31px}
+ .workspace-content.contract-page .contract-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace-content.contract-page .contract-deadline-item {grid-template-columns:minmax(0,1fr) auto}
+ .workspace-content.contract-page .contract-detail-overview {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace-content.contract-page .contract-form-grid,.workspace-content.contract-page .contract-evidence-form {grid-template-columns:1fr}
+ .workspace-content.contract-page .contract-evidence-form label:nth-last-of-type(1) {grid-column:auto}
+ .workspace-content.contract-page .contract-card-header {align-items:flex-start;flex-direction:column}
+ .workspace-content.contract-page .contract-meta {display:grid;grid-template-columns:1fr 1fr}
+ .workspace-content.contract-page .contract-meta strong {margin:0}
+ .workspace-content.contract-page .contract-inline-form {width:100%}
+ .workspace-content.contract-page .contract-inline-form select {flex:1;min-width:0}
+ .workspace-content.contract-page .contract-history-row {align-items:stretch;flex-direction:column}
+ .workspace-content.contract-page .contract-history-row-actions {align-items:flex-start}
+ .workspace-content.contract-page .contract-history-pager {align-items:flex-start;flex-direction:column}
+ .workspace-content.contract-page .contract-history-pager>div {width:100%}
+ .workspace-content.contract-page .contract-history-pager a,.workspace-content.contract-page .contract-history-pager span[aria-disabled] {flex:1;justify-content:center}
+ .workspace-content.contract-page .contract-submit,.workspace-content.contract-page .contract-inline-form button,
+ .workspace-content.contract-page .contract-evidence-form button,.workspace-content.contract-page .contract-approval-form button {width:100%}
+ .workspace-content.contract-page .contract-approval-actions {display:grid;grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce) {
+ .workspace-content.contract-page :is(.contract-card,.contract-submit,.contract-inline-form button,.contract-evidence-form button,.contract-history-pager a) {transition:none}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+ .workspace-content.contract-page .contract-hero-object {backdrop-filter:none;-webkit-backdrop-filter:none}
+ .workspace-content.contract-page :is(.contract-metrics article,.contract-card,.contract-create-section,.contract-detail-section) {backdrop-filter:none}
+}
+@media(forced-colors:active) {
+ .workspace-content.contract-page :is(.contract-metrics article,.contract-card,.contract-deadline-panel,.contract-create-section,.contract-detail-section,.contract-detail-overview>div,.contract-approval-panel) {border:1px solid CanvasText}
+ .workspace-content.contract-page :is(.contract-submit,.contract-inline-form button,.contract-evidence-form button,.contract-approval-form button,.contract-history-pager a) {border:1px solid ButtonText}
+}
