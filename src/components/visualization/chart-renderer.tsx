@@ -71,13 +71,14 @@ export function ChartRenderer({
   if (kind === "pie" || kind === "donut") {
     const data = labels.map((label, index) => ({ label, value: Math.max(0, safeNumber(series[0]?.values[index] ?? 0)), color: paletteColors[index % paletteColors.length] })).filter((item) => item.value > 0);
     const sum = data.reduce((acc, item) => acc + item.value, 0);
+    if (!data.length || sum <= 0) return <div className={styles.empty}><span>◇</span><strong>Aucune valeur positive</strong><p>Choisissez une autre source ou une autre période.</p></div>;
     let angle = -Math.PI / 2;
-    return <div className={styles.pieLayout}>{svg(<>{data.map((item) => {
+    return <div className={styles.pieLayout}>{svg(<>{data.length === 1 ? <circle cx="380" cy="150" r="118" fill={data[0].color}/> : data.map((item) => {
       const next = angle + (item.value / sum) * Math.PI * 2;
       const path = arcPath(380, 150, 118, kind === "donut" ? 70 : 0, angle, next);
       angle = next;
       return <path key={item.label} d={path} fill={item.color} stroke="var(--chart-surface)" strokeWidth="3"/>;
-    })}{kind === "donut" ? <><text x="380" y="145" textAnchor="middle" className={styles.centerTotal}>{number(sum, locale, currency)}</text><text x="380" y="168" textAnchor="middle" className={styles.centerLabel}>TOTAL</text></> : null}</>)}
+    })}{kind === "donut" ? <><circle cx="380" cy="150" r="70" fill="var(--chart-surface)"/><text x="380" y="145" textAnchor="middle" className={styles.centerTotal}>{number(sum, locale, currency)}</text><text x="380" y="168" textAnchor="middle" className={styles.centerLabel}>TOTAL</text></> : null}</>)}
       {showLegend ? <div className={styles.pieLegend}>{data.map((item) => <div key={item.label}><i style={{ background: item.color }}/><span>{item.label}</span><strong>{number(item.value, locale, currency)}</strong><small>{((item.value / sum) * 100).toFixed(1)} %</small></div>)}</div> : null}
     </div>;
   }
