@@ -1434,3 +1434,23 @@ html[data-theme="dark"] .personal-vault-metric{border-color:var(--workspace-line
 
 /* Personal vault version upload helper text */
 .form-hint { margin:0; color:var(--workspace-muted); font-size:11px; line-height:1.6; }
+
+
+/* Personal vault export action */
+.workspace-intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; }
+.workspace-content .personal-export-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 10px 16px; border: 1px solid #8e9b8e;
+  border-radius: 999px; background: linear-gradient(135deg, #e8eee7, #f5eee5);
+  color: #29372e; font: inherit; font-size: 12px; font-weight: 700;
+  text-decoration: none; transition: transform .18s ease, box-shadow .18s ease;
+}
+.workspace-content .personal-export-button:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(55,72,56,.12); }
+html[data-theme="dark"] .workspace-content .personal-export-button {
+  border-color: #697a6a; background: linear-gradient(135deg, #303b32, #3b3530); color: #edf2eb;
+}
+@media (max-width: 640px) {
+  .workspace-intro-actions { align-items: stretch; flex-direction: column; }
+  .workspace-intro-actions > a { width: fit-content; max-width: 100%; }
+  .workspace-content .personal-export-button { width: 100%; }
+}
