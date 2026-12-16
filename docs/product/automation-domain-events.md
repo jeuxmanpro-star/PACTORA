@@ -52,3 +52,8 @@ A producer must be added in a migration, not by a client-side event call. It mus
 4. Be tenant-scoped, bounded and retry-safe.
 5. Have integration assertions for event type, subject, payload and rollback/idempotency behavior.
 6. Be added to the server-side active event allow-list and the UI's connected group only after the producer is present.
+
+
+## Rule condition editor
+
+The visual rule editor now supports a flat boolean group: choose AND to require every condition, or OR to accept any matching condition. Existing rules without an explicit operator remain AND for backward compatibility. Nested groups and NOT remain available to the SQL evaluator but are not exposed by the visual editor yet.
