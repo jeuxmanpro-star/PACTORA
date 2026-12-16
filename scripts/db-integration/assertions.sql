@@ -2509,12 +2509,12 @@ then 1 else 0 end;
 select public.save_organization_document_template(
   :'org_a', :'second_invoice_template', 'invoice', 'Facture éditoriale révisée', 'editorial',
   '{"name":"Facture éditoriale révisée","documentType":"invoice","styleId":"editorial","isDefault":false,"blocks":[{"id":"seller","kind":"text","title":"Émetteur","content":"Modifié","enabled":true,"order":0}]}'::jsonb,
-  false
+  true
 );
 
 select 1 / case when
-  (select revision from public.organization_document_templates where id = :'second_invoice_template') = 2
-  and (select count(*) from public.audit_logs where organization_id = :'org_a' and entity_type = 'document_template' and entity_id = :'second_invoice_template') >= 2
+  (select revision from public.organization_document_templates where id = :'second_invoice_template') = 4
+  and (select count(*) from public.audit_logs where organization_id = :'org_a' and entity_type = 'document_template' and entity_id = :'second_invoice_template') >= 3
 then 1 else 0 end;
 
 select public.save_organization_visualization_view(
