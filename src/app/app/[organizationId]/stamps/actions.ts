@@ -99,7 +99,7 @@ export async function createPdfPreviewUrlAction(
     return { error: "Cette version PDF ne peut pas être prévisualisée." };
   }
   const { data, error } = await access.supabase.storage
-    .from("pactora-private-documents").createSignedUrl(version.storage_path, 60);
+    .from("pactora-private-documents").createSignedUrl(version.storage_path, 300);
   if (error || !data?.signedUrl) return { error: "Impossible de préparer l’aperçu privé du PDF." };
   return { url: data.signedUrl };
 }
