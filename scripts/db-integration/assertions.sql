@@ -3163,3 +3163,30 @@ from public.automation_event_outbox
 where organization_id=:'org_a' and subject_id=:'automation_completed_contract_id'
   and event_type='contract.completed';
 reset role;
+
+
+-- The visual rule editor exposes flat AND/OR groups. Verify the shared evaluator
+-- keeps the boolean semantics fail-closed and that legacy empty AND remains true.
+reset role;
+set role service_role;
+select 1 / case when public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"or","children":[{"field":"payload.amount_minor","operator":"gt","value":50},{"field":"payload.currency","operator":"eq","value":"USD"}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.amount_minor","operator":"gt","value":50},{"field":"payload.currency","operator":"eq","value":"USD"}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"field":"payload.currency","operator":"eq","value":"USD"}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"field":"payload.currency","operator":"eq","value":"USD"},{"field":"payload.amount_minor","operator":"gt","value":50}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"and","children":[]}'::jsonb
+) then 1 else 0 end;
+reset role;
