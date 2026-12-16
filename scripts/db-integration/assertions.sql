@@ -3017,6 +3017,37 @@ begin
 end;
 $test$;
 
+do $test$
+begin
+  begin
+    perform public.open_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      'quality_rejection','normal','replacement_goods','Excessive rejected quantity',
+      'Claimed amount exceeds the rejected inspection evidence.',
+      current_setting('pactora.test.procurement_order_line_id')::uuid,
+      current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+      current_setting('pactora.test.rejected_inspection_id')::uuid,
+      0.6,null,null
+    );
+    raise exception 'Supplier claim exceeded rejected inspection quantity';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.open_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      'short_delivery','normal','replacement_goods','Excessive short delivery quantity',
+      'Claimed quantity exceeds the unreceived order balance.',
+      current_setting('pactora.test.procurement_order_line_id')::uuid,
+      null,null,0.1,null,null
+    );
+    raise exception 'Supplier claim exceeded unreceived order balance';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 -- A regular member cannot create or resolve supplier claims.
 reset role;
 set role authenticated;
@@ -3036,6 +3067,18 @@ begin
   end;
 end;
 $test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.purchase_order_supplier_claims
+where id=current_setting('pactora.test.supplier_claim_id')::uuid;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
 
 -- Only managers can see claims; bearer tokens are never directly readable.
 reset role;
