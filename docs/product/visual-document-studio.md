@@ -75,7 +75,8 @@ Un modèle contient :
 - visibilité du logo, pagination, pied de page, taxes, paiement, signature, cachet et filigrane ;
 - position du cachet et disposition des signatures ;
 - libellés personnalisés ;
-- blocs réordonnables de titre, texte, image, tableau, signature, cachet, QR, code-barres, graphique, conditions et chronologie.
+- blocs réordonnables actuellement disponibles dans l'éditeur : titre, texte, tableau (lignes séparées, cellules avec `|`), signature/cachet, conditions, séparateur et chronologie ;
+- les types image, QR, code-barres et graphique sont réservés dans le schéma pour une future liaison sécurisée aux médias et aux vues ; ils ne sont pas encore des blocs d'upload ou de données actifs dans cette livraison.
 
 Les blocs sont des données structurées et du texte borné. Le moteur n'exécute ni HTML arbitraire ni JavaScript importé. L'import JSON est limité à 64 Kio et validé par le schéma Zod avant affichage ou sauvegarde.
 
