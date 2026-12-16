@@ -85,7 +85,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
    <label>Statut<select name="status" defaultValue={selectedStatus}><option value="all">Tous les statuts</option>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
    <label>Priorité<select name="priority" defaultValue={selectedPriority}><option value="all">Toutes</option><option value="urgent">Urgente</option><option value="pending">À traiter</option><option value="normal">Suivi normal</option></select></label>
   </div><label style={{display:"flex",gap:".5rem",alignItems:"center"}}><input type="checkbox" name="mine" value="true" defaultChecked={mine}/>Afficher uniquement mes dossiers actifs</label>
-  <button className="sales-submit" type="submit">Appliquer les filtres</button><a className="file-open" href="/admin/verification/evidence">Réinitialiser</a></form></section>
+  <button className="sales-submit" type="submit">Appliquer les filtres</button><Link className="file-open" href="/admin/verification/evidence">Réinitialiser</Link></form></section>
   {error?<section className="workspace-empty"><h2>File de revue indisponible</h2></section>:
    <section className="file-list">{visible.length?visible.map(({doc,org,profile,trust,assignment,urgency})=>{
     const current=(versionMap.get(doc.id)??[]).find(v=>v.id===doc.latest_version_id),vault=(vaults??[]).find(v=>v.document_version_id===doc.latest_version_id);
