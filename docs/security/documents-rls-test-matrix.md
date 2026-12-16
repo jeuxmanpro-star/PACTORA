@@ -69,3 +69,18 @@ Restoration is a metadata state transition only. It must never create a new vers
 | A contract evidence row belongs to another organization | Never appears in the current document detail view |
 | A document is archived after being attached as evidence | Keep the historical reference visible to managers; downloads remain denied by the archived-document Storage policy |
 | The contract/evidence lookup fails | Fail closed and show a neutral load warning; do not expose raw database errors |
+
+## Commercial document attachments
+
+| Scenario | Expected result |
+| --- | --- |
+| Active owner/admin/manager links an active private file with a registered version to a same-organization sales document | Allow through the manager-authorized RPC; append one audit event |
+| Ordinary member/viewer attempts to create a commercial file link | Deny with insufficient privilege |
+| File belongs to another organization, is archived, or has no registered version | Reject |
+| Sales document belongs to another organization or is void | Reject |
+| Same file is linked again to the same sales document with the same purpose | Return the existing relationship; do not create a duplicate or duplicate audit event |
+| A linked file is archived later | Preserve the relationship and metadata; private download remains suspended |
+| A linked file is opened by a current organization member | Show only organization-scoped links and document metadata under RLS |
+| Client attempts to update or delete a relationship | Deny; relationship history is append-only |
+
+The relationship table intentionally has no authenticated insert, update or delete grants. Creation is possible only through the audited security-definer RPC; its database trigger rejects any subsequent update or deletion, including from a privileged database session.
