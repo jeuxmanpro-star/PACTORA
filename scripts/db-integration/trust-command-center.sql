@@ -183,12 +183,12 @@ begin
  perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000006','trust.provider.signature_rejected',null,null,null,'{"failure_code":"signature_or_schema_invalid"}'::jsonb);
  perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000007','trust.provider.signature_rejected',null,null,null,'{"failure_code":"signature_or_schema_invalid"}'::jsonb);
  snapshot:=public.get_platform_security_center_snapshot('10000000-0000-4000-8000-000000000001',now()-interval '30 days',now(),null,1,25);
- if not exists(select 1 from jsonb_array_elements(snapshot->'signals') s
-  where s->>'code'='evidence_access_denials' and (s->>'count')::integer>=3) then
+ if not exists(select 1 from jsonb_array_elements(snapshot->'signals') as signal(value)
+  where value->>'code'='evidence_access_denials' and (s->>'count')::integer>=3) then
   raise exception 'Repeated private evidence denials did not surface as a supervisor signal';
  end if;
- if not exists(select 1 from jsonb_array_elements(snapshot->'signals') s
-  where s->>'code'='provider_signature_rejections' and (s->>'count')::integer>=3) then
+ if not exists(select 1 from jsonb_array_elements(snapshot->'signals') as signal(value)
+  where value->>'code'='provider_signature_rejections' and (s->>'count')::integer>=3) then
   raise exception 'Repeated provider signature rejects did not surface as a supervisor signal';
  end if;
 end;
