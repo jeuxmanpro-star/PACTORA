@@ -4,14 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
+type ActionState = { success?: string; error?: string };
 const uuid = z.string().uuid();
 const statuses = ["open","in_progress","blocked","completed","cancelled"] as const;
-
 function textValue(formData: FormData, key: string) {
   const value = formData.get(key);
   return typeof value === "string" ? value.trim() : "";
 }
-
 async function getAuthorizedContext(organizationId: string) {
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -22,14 +21,13 @@ async function getAuthorizedContext(organizationId: string) {
   if (membership?.status !== "active") return { error: "Accès à cet espace refusé." as const };
   return { supabase, userId: auth.user.id, role: membership.role };
 }
-
 function refresh(organizationId: string) {
   revalidatePath("/app/" + organizationId + "/tasks");
   revalidatePath("/app/" + organizationId);
   revalidatePath("/app/" + organizationId + "/notifications");
 }
 
-export async function createOrganizationTaskAction(formData: FormData) {
+export async function createOrganizationTaskAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const organizationId = uuid.safeParse(textValue(formData,"organizationId"));
   const assigneeId = uuid.safeParse(textValue(formData,"assigneeId"));
   const title = z.string().trim().min(2).max(160).safeParse(textValue(formData,"title"));
@@ -60,7 +58,7 @@ export async function createOrganizationTaskAction(formData: FormData) {
   return { success: "Tâche créée et attribuée." };
 }
 
-export async function updateOrganizationTaskStatusAction(formData: FormData) {
+export async function updateOrganizationTaskStatusAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const organizationId = uuid.safeParse(textValue(formData,"organizationId"));
   const taskId = uuid.safeParse(textValue(formData,"taskId"));
   const status = z.enum(statuses).safeParse(textValue(formData,"status"));
@@ -75,7 +73,7 @@ export async function updateOrganizationTaskStatusAction(formData: FormData) {
   return { success: "État de la tâche mis à jour." };
 }
 
-export async function reassignOrganizationTaskAction(formData: FormData) {
+export async function reassignOrganizationTaskAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const organizationId = uuid.safeParse(textValue(formData,"organizationId"));
   const taskId = uuid.safeParse(textValue(formData,"taskId"));
   const assigneeId = uuid.safeParse(textValue(formData,"assigneeId"));
