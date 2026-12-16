@@ -17,13 +17,7 @@ The root `components.json` registers both official React Bits Pro endpoints and 
 
 ## Install Receipt Printer
 
-After the secret exists, the workflow definition must also be present on the repository's default branch before GitHub exposes its `workflow_dispatch` trigger. This PR is intentionally stacked and unmerged, so the workflow will not be runnable from the Actions tab yet.
-
-Once this setup reaches the default branch:
-
-1. Open **Actions → Install React Bits Receipt Printer**.
-2. Select branch `feature/pactora-reactbits-receipt-printer-v1`.
-3. Select **Run workflow**.
+After the secret exists, open the failed **Install React Bits Receipt Printer** run for this branch in GitHub Actions and choose **Re-run all jobs**. The workflow is also configured to run automatically on subsequent pushes to this feature branch.
 
 The workflow runs the official command:
 
