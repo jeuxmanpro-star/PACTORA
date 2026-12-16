@@ -52,5 +52,6 @@ describe("documentCenterPageCount", () => {
     expect(documentCenterPageCount(0)).toBe(1);
     expect(documentCenterPageCount(20)).toBe(1);
     expect(documentCenterPageCount(21)).toBe(2);
+    expect(documentCenterPageCount(-12)).toBe(1);
   });
 });
