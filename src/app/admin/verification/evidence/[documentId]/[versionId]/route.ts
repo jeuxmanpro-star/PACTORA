@@ -16,6 +16,8 @@ export async function GET(_request:Request,{params}:{params:Promise<{documentId:
  const {data:version,error}=await admin.from("organization_verification_document_versions").select("storage_path,original_filename,organization_id")
   .eq("document_id",documentId).eq("id",versionId).maybeSingle();
  if(error||!version){await recordSecurityEvent(admin,"trust.evidence.access_denied",auth.user.id,null,null,"evidence_version_not_found");return NextResponse.json({error:"Evidence version not found"},{status:404});}
+ const {data:assignment}=await admin.from("organization_verification_review_assignments").select("id").eq("document_id",documentId).eq("reviewer_user_id",auth.user.id).eq("status","active").maybeSingle();
+ if(!assignment){await recordSecurityEvent(admin,"trust.evidence.access_denied",auth.user.id,version.organization_id,documentId,"assignment_required");return NextResponse.json({error:"This evidence is not assigned to the current reviewer"},{status:403});}
  const {data:signed,error:signError}=await admin.storage.from("pactora-institutional-evidence").createSignedUrl(version.storage_path,60,{download:version.original_filename});
  if(signError||!signed?.signedUrl){await recordSecurityEvent(admin,"trust.evidence.access_denied",auth.user.id,version.organization_id,documentId,"signed_url_unavailable");return NextResponse.json({error:"Evidence download unavailable"},{status:403});}
  await recordSecurityEvent(admin,"trust.evidence.access_granted",auth.user.id,version.organization_id,documentId);
