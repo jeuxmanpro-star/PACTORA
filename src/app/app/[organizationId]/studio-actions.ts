@@ -7,7 +7,7 @@ import { visualizationConfigSchema } from "@/lib/visualization";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const organizationIdSchema = z.string().uuid();
-const viewSourceSchema = z.enum(["documents_monthly", "payments_monthly", "documents_by_type", "documents_by_status"]);
+const viewSourceSchema = z.enum(["documents_monthly", "invoice_amounts_monthly", "payments_monthly", "documents_by_type", "documents_by_status"]);
 
 export type StudioActionState = { success?: string; error?: string; id?: string };
 
