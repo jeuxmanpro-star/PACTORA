@@ -394,8 +394,14 @@ begin
   end if;
   select * into claim_row from public.purchase_order_supplier_claims
     where id=target_claim_id and organization_id=target_organization_id for update;
-  if not found or claim_row.status in ('resolved','closed') then
+  if not found or claim_row.status='closed' then
     raise exception 'Supplier claim is not available for review' using errcode='23514';
+  end if;
+  if target_action='close' and claim_row.status<>'resolved' then
+    raise exception 'Only a resolved claim can be closed' using errcode='23514';
+  end if;
+  if target_action='resolve' and claim_row.status='resolved' then
+    raise exception 'Supplier claim is already resolved' using errcode='23514';
   end if;
   if target_action='start_review' then next_status:='under_review';
   elsif target_action='request_follow_up' then next_status:='awaiting_supplier';
@@ -408,12 +414,12 @@ begin
   end if;
   update public.purchase_order_supplier_claims set
     status=next_status,updated_at=now(),
-    resolution_code=case when target_action='resolve' then target_resolution_code else null end,
+    resolution_code=case when target_action='resolve' then target_resolution_code else resolution_code end,
     resolution_note=case when target_action='resolve' then clean_note else resolution_note end,
     supplier_credit_note_reference=case when target_action='resolve' then nullif(trim(target_credit_note_reference),'') else supplier_credit_note_reference end,
     supplier_credit_amount_minor=case when target_action='resolve' then target_credit_amount_minor else supplier_credit_amount_minor end,
-    resolved_by=case when target_action='resolve' then auth.uid() else null end,
-    resolved_at=case when target_action='resolve' then now() else null end
+    resolved_by=case when target_action='resolve' then auth.uid() else resolved_by end,
+    resolved_at=case when target_action='resolve' then now() else resolved_at end
   where id=claim_row.id;
   insert into public.purchase_order_supplier_claim_events(
     organization_id,claim_id,event_type,from_status,to_status,actor_kind,actor_user_id,note,metadata
