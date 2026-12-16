@@ -2950,3 +2950,28 @@ begin
 end;
 $test$;
 reset role;
+
+set role postgres;
+do $test$
+begin
+  begin
+    update public.expenses set status='void'
+    where id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'A reconciled supplier bill was voided';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.expense_lines set description='tampered'
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'A reconciled supplier bill line was mutable';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.expense_lines
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'A reconciled supplier bill line was deletable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
