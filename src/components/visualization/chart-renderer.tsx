@@ -87,7 +87,7 @@ export function ChartRenderer({
   }
 
   if (kind === "gauge") {
-    const value = safeNumber(series[0]?.values.at(-1) ?? 0);
+    const value = safeNumber(series[0]?.values[series[0].values.length - 1] ?? 0);
     const goal = Math.max(1, target ?? maximum);
     const ratio = Math.max(0, Math.min(1, value / goal));
     const circumference = Math.PI * 210;
@@ -144,7 +144,7 @@ export function ChartRenderer({
     let cumulative = labels.map(() => 0);
     const linePaths = plotSeries.map((item, seriesIndex) => {
       const effective = kind === "stacked_area" ? item.values.map((value, index) => { cumulative[index] += Math.max(0, safeNumber(value)); return cumulative[index]; }) : item.values;
-      const upperMax = kind === "stacked_area" ? Math.max(1, ...cumulative) : maximum;
+      const upperMax = kind === "stacked_area" ? Math.max(1, ...labels.map((_, pointIndex) => series.reduce((sum, current) => sum + Math.max(0, safeNumber(current.values[pointIndex] ?? 0)), 0))) : maximum;
       const coords = effective.map((value, index) => ({ x: 65 + (index / Math.max(1, rows - 1)) * 665, y: 245 - (safeNumber(value) / upperMax) * 205 }));
       const path = coords.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
       return { item, coords, path, color: paletteColors[seriesIndex % paletteColors.length] };
