@@ -31,7 +31,7 @@
 .importButton input { display:none; }
 .message,.readOnly { margin:12px 0 0; color:var(--muted); font-size:11px; line-height:1.6; }
 .paperStage { display:flex; justify-content:center; padding:20px 10px; border-radius:10px; background:linear-gradient(135deg,#f1f2f2,#e9ebec); overflow:auto; }
-.paper { position:relative; width:min(100%,595px); min-height:780px; padding:var(--doc-margin); background:var(--doc-surface); color:var(--doc-text); font-family:var(--doc-body-font),sans-serif; font-size:var(--doc-body-size); line-height:var(--doc-line-height); box-shadow:0 15px 35px rgba(20,25,30,.13); overflow:hidden; }
+.paper { position:relative; width:min(100%,595px); min-height:780px; padding:var(--doc-margin); background:var(--doc-page-bg,var(--doc-surface)); color:var(--doc-text); font-family:var(--doc-body-font),sans-serif; font-size:var(--doc-body-size); line-height:var(--doc-line-height); box-shadow:0 15px 35px rgba(20,25,30,.13); overflow:hidden; }
 .paper[data-style="editorial"] { border-top:9px solid var(--doc-accent); }
 .paper[data-style="bold"] { border-top:15px solid var(--doc-primary); }
 .paper[data-style="legal"] { font-family:Georgia,serif; }
