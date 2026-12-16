@@ -82,3 +82,5 @@ Restoration is a metadata state transition only. It must never create a new vers
 | A linked file is archived later | Preserve the relationship and metadata; private download remains suspended |
 | A linked file is opened by a current organization member | Show only organization-scoped links and document metadata under RLS |
 | Client attempts to update or delete a relationship | Deny; relationship history is append-only |
+
+The relationship table intentionally has no authenticated insert, update or delete grants. Creation is possible only through the audited security-definer RPC; its database trigger rejects any subsequent update or deletion, including from a privileged database session.
