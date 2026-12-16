@@ -26,9 +26,16 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 - Les mutations passent par des RPC SECURITY DEFINER à `search_path` épinglé ; les droits directs d'écriture sur les tables sont révoqués.
 - Les événements sont inscrits dans le journal d'audit organisationnel.
 
+## Bon de commande imprimable
+
+- Chaque commande émise, partiellement réceptionnée ou réceptionnée dispose d'une fiche A4 dédiée, accessible uniquement aux membres actifs de l'organisation.
+- Le document reprend l'identité disponible de l'acheteur, le fournisseur, les dates, les lignes, les quantités, les prix, les taxes, le total et les notes.
+- L'export PDF utilise la fonction d'impression du navigateur (Imprimer / Enregistrer en PDF), sans dépendance PDF supplémentaire ni génération côté client de montants.
+- Les brouillons, commandes en attente, rejetées ou annulées ne disposent pas de document officiel imprimable.
+
 ## Limites de cette tranche
 
-- Pas encore de portail fournisseur, de demandes de devis multi-fournisseurs, de comparateur d'offres ou de génération PDF du bon.
+- Pas encore de portail fournisseur avec réponse autonome aux consultations.
 - Pas de paiement automatique à la réception.
 - Le rapprochement lie une dépense brouillon à un bon ; il ne marque pas automatiquement la dépense comme approuvée ou payée.
 - Le registre affiche les 100 commandes les plus récentes et les 200 dépenses brouillon disponibles au rapprochement ; pagination et recherche avancée restent à traiter.

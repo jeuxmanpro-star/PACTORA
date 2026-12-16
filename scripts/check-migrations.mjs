@@ -286,6 +286,23 @@ for (const [contract, label] of [
   if (!procurementPage.includes(contract)) errors.push(`Procurement page: missing ${label}.`);
 }
 
+const procurementPrintPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "[purchaseOrderId]", "print", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ["auth.getUser()", "authenticated print access"],
+  ['membership?.status !== "active"', "active organization membership"],
+  ['["issued", "partially_received", "received"].includes(order.status)', "issued-order-only official print"],
+  ['from("purchase_order_lines")', "purchase order line retrieval"],
+  ["formatMinorAmount", "server-formatted monetary totals"],
+  ["PurchaseOrderPrintButton", "browser PDF print control"],
+]) {
+  if (!procurementPrintPage.includes(contract)) errors.push(`Procurement print page: missing ${label}.`);
+}
+const procurementPrintButton = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "[purchaseOrderId]", "print", "print-button.tsx"), "utf8");
+const procurementPrintCss = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "[purchaseOrderId]", "print", "print.module.css"), "utf8");
+if (!procurementPrintButton.includes("window.print()")) errors.push("Procurement print button: browser print action is missing.");
+if (!procurementPrintCss.includes("@page { size:A4")) errors.push("Procurement print stylesheet: A4 print layout is missing.");
+if (!procurementPage.includes('/procurement/"+order.id+"/print')) errors.push("Procurement register: issued order print link is missing.");
+
 const procurementRejectionFile = files.find((file) => file.startsWith("20261216000600_procurement_rejection"));
 if (!procurementRejectionFile) {
   errors.push("Missing explicit purchase order rejection migration (20261216000600).");
