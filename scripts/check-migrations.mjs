@@ -398,6 +398,42 @@ for (const [contract, label] of [
   if (!supplierReviewAssertions.includes(contract)) errors.push(`Supplier response review integration tests: missing ${label}.`);
 }
 
+const receiptQualityActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement-actions.ts"), "utf8");
+
+const receiptQualityFile = files.find((file) => file.startsWith("20261216000900_procurement_receipt_quality_inspections"));
+if (!receiptQualityFile) {
+  errors.push("Missing immutable goods receipt quality inspection migration (20261216000900).");
+} else {
+  const source = readFileSync(join(directory, receiptQualityFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.goods_receipt_inspections", "append-only receipt inspection ledger"],
+    ["disposition in ('accepted','rejected')", "bounded acceptance and rejection decisions"],
+    ["public.can_manage_org(target_organization_id)", "manager-only inspection authorization"],
+    ["already_inspected + target_quantity > line_row.quantity", "inspection quantity cap against delivered amount"],
+    ["target_disposition='rejected' and char_length(coalesce(clean_reason,''))<5", "mandatory rejection reason"],
+    ["create trigger goods_receipt_inspections_immutable", "immutable inspection history"],
+    ["procurement.receipt_inspected", "inspection audit event"],
+    ["create or replace function public.record_goods_receipt_inspection", "transactional inspection RPC"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${receiptQualityFile}: missing receipt quality contract: ${label}.`);
+  }
+}
+const receiptQualityComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "receipt-quality-review.tsx"), "utf8");
+const receiptQualityPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+if (!receiptQualityActions.includes('rpc("record_goods_receipt_inspection"')) errors.push("Receipt quality action: inspection RPC is missing.");
+if (!receiptQualityComponent.includes("recordGoodsReceiptInspectionAction")) errors.push("Receipt quality component: inspection action is missing.");
+if (!receiptQualityPage.includes("ReceiptQualityReview")) errors.push("Procurement page: receipt quality review is not rendered.");
+const receiptQualityAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "A rejected inspection without a reason was accepted",
+  "Inspection accepted more than the uninspected delivered quantity",
+  "Goods receipt inspection history was mutable",
+  "Goods receipt inspection history was deletable",
+  "procurement.receipt_inspected",
+]) {
+  if (!receiptQualityAssertions.includes(contract)) errors.push(`Receipt quality integration tests: missing ${contract}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
