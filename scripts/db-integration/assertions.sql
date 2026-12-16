@@ -2616,9 +2616,11 @@ select public.dispatch_automation_outbox(25);
 select public.execute_automation_actions(25);
 select public.execute_automation_actions(25);
 
--- Workers execute with service_role. Reset to the database owner for fixture
--- assertions because service_role intentionally has no broad table-read grants.
+-- Keep assertions on the trusted worker role: it has explicit read access to
+-- automation records while browser roles remain denied by grants and RLS.
 reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select 1 / case when count(*) = 1 and min(state) = 'succeeded' then 1 else 0 end
 from public.automation_executions e
 join public.automation_rule_versions v on v.id = e.rule_version_id
