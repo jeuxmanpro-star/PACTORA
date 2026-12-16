@@ -396,7 +396,7 @@ const personalSharingMigration = files.find((file) => file.startsWith("202612150
 if (!personalSharingMigration) {
   errors.push("Missing revocable personal document sharing migration (20261215001900).");
 } else {
-  const source = readFileSync(join(directory, personalSharingMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, personalSharingMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["create table public.personal_document_shares", "private share capability ledger"],
     ["token_hash text not null unique", "unique token digest only"],
@@ -418,7 +418,7 @@ if (!personalSharingMigration) {
 const personalShareRoute = readFileSync(
   join(process.cwd(), "src", "app", "api", "personal-share", "[token]", "route.ts"),
   "utf8",
-);
+).replace(/\s+/g, " ");
 for (const [contract, label] of [
   ["createHash(\"sha256\")", "hash-only bearer token lookup"],
   ["resolve_personal_document_share", "privileged share resolution"],
