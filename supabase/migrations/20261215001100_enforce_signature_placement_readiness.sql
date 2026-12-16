@@ -308,7 +308,7 @@ begin
    raise exception 'Required signature placements must be configured before invitation access or signing' using errcode='55000';
   end if;
   if new.status='viewed' and old.status='pending'
-   and current_setting('pactora.signature_document_verified',true) is distinct from 'true' then
+   and current_setting('pactora.signature_document_verified', true) is distinct from 'true' then
    raise exception 'The private PDF must be downloaded and verified before the invitation is marked viewed' using errcode='55000';
   end if;
   if new.status='viewed' and old.status='pending' and exists(
