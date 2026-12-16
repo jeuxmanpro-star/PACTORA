@@ -2527,6 +2527,15 @@ select 1 / case when
   (select is_default from public.organization_visualization_views where id = :'saved_visual_view') is true
   and (select revision from public.organization_visualization_views where id = :'saved_visual_view') = 1
 then 1 else 0 end;
+select public.save_organization_visualization_view(
+  :'org_a', null, 'Montants facturés par mois', 'invoice_amounts_monthly',
+  '{"title":"Montants facturés","kind":"area","goal":"trend","palette":"pactora","style":"clean"}'::jsonb,
+  false
+) as invoice_amount_view \gset
+
+select 1 / case when
+  (select data_source = 'invoice_amounts_monthly' from public.organization_visualization_views where id = :'invoice_amount_view')
+then 1 else 0 end;
 
 select 1 / case when
   jsonb_typeof(public.get_organization_visualization_snapshot(:'org_a', current_date - 365, current_date) -> 'monthly_documents') = 'array'
