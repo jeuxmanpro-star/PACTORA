@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSignatureRequestForm } from "./create-request-form";
+import { SignaturePad } from "@/components/signatures/signature-pad";
+import { SignatureImageStudio } from "@/components/signatures/signature-image-studio";
 
 export default async function SignatureWorkspacePage({
   params,
