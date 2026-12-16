@@ -22,7 +22,7 @@ self.addEventListener("install", event => {
     const offlineHtml = await offlineResponse.clone().text();
     await cache.put("/offline", offlineResponse);
 
-    const stylesheetUrls = [...offlineHtml.matchAll(/href=["']([^"']+\\.css(?:\\?[^"']*)?)["']/g)]
+    const stylesheetUrls = [...offlineHtml.matchAll(/href=["']([^"']+\.css(?:\?[^"']*)?)["']/g)]
       .map(match => new URL(match[1], self.location.origin))
       .filter(url => url.origin === self.location.origin && url.pathname.startsWith("/_next/static/"));
 
