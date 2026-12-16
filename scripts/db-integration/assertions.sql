@@ -3206,6 +3206,45 @@ select 1 / case when not has_function_privilege(
   'authenticated','public.restore_personal_document_from_trash(uuid,uuid)','EXECUTE'
 ) then 1 else 0 end;
 
+-- Bulk lifecycle operations are atomic, bounded, and reuse per-document rules.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select gen_random_uuid() as bulk_document_one \gset
+select gen_random_uuid() as bulk_document_two \gset
+insert into public.personal_documents(id,owner_user_id,title,category)
+values
+  (:'bulk_document_one','10000000-0000-4000-8000-000000000001','Bulk lifecycle one','identity'),
+  (:'bulk_document_two','10000000-0000-4000-8000-000000000001','Bulk lifecycle two','education');
+
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}',false);
+select 1 / case when (public.bulk_personal_document_lifecycle(
+  '10000000-0000-4000-8000-000000000001',
+  array[:'bulk_document_one'::uuid, :'bulk_document_two'::uuid],
+  'trash'
+)->>'processed')::integer = 2 then 1 else 0 end;
+select 1 / case when count(*)=2 and bool_and(status='trashed')
+  and bool_and(purge_after > now() + interval '29 days')
+  then 1 else 0 end
+from public.personal_documents
+where id in (:'bulk_document_one'::uuid, :'bulk_document_two'::uuid);
+select 1 / case when (public.bulk_personal_document_lifecycle(
+  '10000000-0000-4000-8000-000000000001',
+  array[:'bulk_document_one'::uuid, :'bulk_document_two'::uuid],
+  'restore'
+)->>'processed')::integer = 2 then 1 else 0 end;
+select 1 / case when count(*)=2 and bool_and(status='active')
+  and bool_and(status_before_trash is null)
+  then 1 else 0 end
+from public.personal_documents
+where id in (:'bulk_document_one'::uuid, :'bulk_document_two'::uuid);
+select 1 / case when not has_function_privilege(
+  'authenticated','public.bulk_personal_document_lifecycle(uuid,uuid[],text)','EXECUTE'
+) then 1 else 0 end;
+
 -- Contract sentinels consumed by scripts/check-migrations.mjs.
 -- Personal document trash is a service-role transition.
 -- A personal document is recoverable for 30 days.
@@ -3213,4 +3252,5 @@ select 1 / case when not has_function_privilege(
 -- A trashed document restores to its previous active or archived state.
 -- Expired personal documents can be purged through the existing idempotent storage cleanup.
 -- Personal trash revokes shares immediately and preserves private files during recovery.
+-- Bulk lifecycle transitions are atomic, capped at 100 documents, and service-role only.
 reset role;
