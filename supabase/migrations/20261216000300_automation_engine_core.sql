@@ -197,8 +197,7 @@ from anon, authenticated;
 
 -- Trusted workers require explicit SQL privileges in addition to BYPASSRLS.
 -- Browser roles remain denied; service-role access is never granted to anon/authenticated.
-grant select on public.automation_event_catalog to service_role;
-grant select, insert, update, delete on public.automation_event_outbox,
+grant select on public.automation_event_catalog, public.automation_event_outbox,
   public.automation_rules, public.automation_rule_versions,
   public.automation_executions, public.automation_execution_actions
 to service_role;
