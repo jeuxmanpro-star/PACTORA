@@ -2590,6 +2590,11 @@ set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select public.process_organization_task_reminders(now(),500);
 
+-- Notification rows are inspected as their recipient, through the normal RLS policy.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
@@ -2602,7 +2607,14 @@ where user_id = '20000000-0000-4000-8000-000000000002'
   and metadata ->> 'task_id' = :'task_overdue';
 
 -- A repeated scheduler run cannot duplicate the same due-soon or local-day overdue reminder.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select public.process_organization_task_reminders(now(),500);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
@@ -2615,7 +2627,14 @@ where user_id = '20000000-0000-4000-8000-000000000002'
   and metadata ->> 'task_id' = :'task_overdue';
 
 -- An overdue reminder may recur once on the next organization-local calendar day.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select public.process_organization_task_reminders(now() + interval '1 day',500);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
