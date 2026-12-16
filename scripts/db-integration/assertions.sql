@@ -2575,3 +2575,94 @@ begin
 end;
 $test$;
 reset role;
+
+-- Supplier portal: bearer links are one-way stored, revocable, bounded and response-once.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_purchase_order_supplier_portal_link(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,14
+) as supplier_portal_token_one \gset
+select encode(public.digest(:'supplier_portal_token_one','sha256'),'hex') as supplier_portal_hash_one \gset
+select 1 / case when count(*)=1 and min(token_hash)=:'supplier_portal_hash_one'
+  and min(revoked_at) is null and min(max_accesses)=100
+then 1 else 0 end
+from public.purchase_order_supplier_portal_tokens
+where purchase_order_id=current_setting('pactora.test.purchase_order_id')::uuid;
+do $test$
+begin
+  begin
+    perform token_hash from public.purchase_order_supplier_portal_tokens;
+    raise exception 'Authenticated user unexpectedly read supplier portal token records';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+select public.create_purchase_order_supplier_portal_link(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,7
+) as supplier_portal_token_two \gset
+select encode(public.digest(:'supplier_portal_token_two','sha256'),'hex') as supplier_portal_hash_two \gset
+select 1 / case when count(*)=1 and min(revoked_at) is not null
+then 1 else 0 end
+from public.purchase_order_supplier_portal_tokens
+where token_hash=:'supplier_portal_hash_one';
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_one') is null
+then 1 else 0 end;
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->>'organization_name'='PACTORA Test Org Updated'
+  and public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->'order'->>'order_number' is not null
+then 1 else 0 end;
+select public.respond_to_purchase_order_supplier_portal(:'supplier_portal_hash_two','accepted','Confirmed by supplier.',null) as supplier_response_id \gset
+do $test$
+begin
+  begin
+    perform public.respond_to_purchase_order_supplier_portal(
+      current_setting('pactora.test.supplier_hash_two','true'),'accepted',null,null
+    );
+    raise exception 'A second supplier response on the same capability was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select 1 / case when jsonb_array_length(public.list_purchase_order_supplier_responses(:'org_a'))=1
+  and public.list_purchase_order_supplier_responses(:'org_a')->0->>'decision'='accepted'
+then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.resolve_purchase_order_supplier_portal('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+    raise exception 'Authenticated user unexpectedly resolved a public supplier token';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+select public.revoke_purchase_order_supplier_portal_links(:'org_a',current_setting('pactora.test.purchase_order_id')::uuid);
+reset role;
+do $test$
+begin
+  begin
+    update public.purchase_order_supplier_responses set message='tampered'
+    where id=:'supplier_response_id';
+    raise exception 'Supplier response history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_supplier_responses where id=:'supplier_response_id';
+    raise exception 'Supplier response history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+set role service_role;
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two') is null
+then 1 else 0 end;
+reset role;
