@@ -23,6 +23,11 @@ begin
     return false;
   end if;
   logical_operator := condition_node ->> 'op';
+  -- If an op key is supplied, it must identify a supported logical node.
+  -- Never reinterpret an unknown logical operator as a valid leaf condition.
+  if condition_node ? 'op' and logical_operator not in ('and','or','not') then
+    return false;
+  end if;
   if logical_operator in ('and','or','not') then
     if jsonb_typeof(condition_node -> 'children') <> 'array' then return false; end if;
     child_count := jsonb_array_length(condition_node -> 'children');
