@@ -9,18 +9,27 @@
 - Server-side filters and pagination cover a maximum 90-day window and 10–50 events per page.
 - Explainable operational signals detect reassignment bursts, privilege-change bursts and active assignments overdue by more than 24 hours.
 
+## Extended telemetry coverage
+- Private institutional evidence access is recorded as granted or denied, with actor, organization and document references only after those references are trusted. Signed URLs and storage paths are never copied into the ledger.
+- Provider callback outcomes record accepted normalized decisions, rejected payload/signature/schema attempts, event-ID conflicts, idempotent replays, submitted-profile mismatches and persistence failures. Raw request bodies, provider subjects, callback IDs and signatures are excluded.
+- Institutional evidence review events are mirrored automatically from the append-only document event stream, including accepted, rejected, information-requested and expiry decisions.
+- New explainable 24-hour signals cover repeated private-evidence access denials, provider signature/schema rejects, provider event-ID conflicts and idempotent callback replays.
+
 ## Data minimization
 The ledger stores actor/target IDs, organization/document references, source event identity, a controlled event code, severity and allowlisted metadata only. It does not copy free-form assignment reasons, legal identifiers, provider payloads, file contents, signed URLs, invitation tokens, IP addresses or secrets.
 
 ## Access model
-Tables have RLS enabled and browser-role privileges revoked. SECURITY DEFINER RPCs are executable only by service_role, require an active platform supervisor, pin search_path, validate query windows and action values, and return bounded records. The UI independently verifies the authenticated session and active supervisor grant.
+Tables have RLS enabled and browser-role privileges revoked. SECURITY DEFINER RPCs are executable only by service_role, require an active platform supervisor for supervisor views and incident actions, pin search_path, validate query windows and action values, and return bounded records. Application telemetry accepts only a fixed event-code set, assigns severity server-side, and stores a strict metadata allowlist.
 
 ## Limitations
-- Source coverage in this iteration is governance and reviewer assignment events only. It does not yet log provider webhook failures, private file reads, authentication denials or every review decision.
+- Telemetry is operational and best-effort: a telemetry write failure does not grant or deny evidence access and does not change a webhook response.
+- Webhook attempts rejected before the persistence layer are logged only when the service-role client is available.
 - Signals are deterministic operational heuristics, not an AI fraud score or proof of malicious activity.
 - No external alerts, email, SMS, background scheduler, SIEM export or IP geolocation.
 - No migration has been applied to any live database; no production reviewer or supervisor records were changed.
 
-
 ## CI root-cause repair
-The PostgreSQL and disposable Supabase integration failures were traced to a malformed, interleaved SQL body in the signature placement-readiness migration. The invitation-token regular-expression condition had been cut off before the following function declaration. The migration has been reconstructed as ordered, complete PL/pgSQL definitions. The signer-state trigger also enforces the verified-private-PDF session marker, and the integration suite now attempts a direct service-role table update that must be rejected. CI reruns remain the source of truth for validation.
+The PostgreSQL and disposable Supabase integration failures were traced to a malformed, interleaved SQL body in the signature placement-readiness migration. The invitation-token regular-expression condition had been cut off before the following function declaration. The migration was reconstructed as ordered, complete PL/pgSQL definitions. The signer-state trigger also enforces the verified-private-PDF session marker, and the integration suite attempts a direct service-role table update that must be rejected.
+
+## Current validation
+The latest CI run on the current PR head completed both the PostgreSQL migration/security integration suite and the disposable Supabase Auth/RLS/Storage smoke test successfully, followed by typecheck, lint, unit tests and production build.

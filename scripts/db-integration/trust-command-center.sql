@@ -84,3 +84,32 @@ reset role;
 delete from public.platform_verification_supervisors where user_id='f1000000-0000-4000-8000-000000000001';
 delete from public.platform_verification_reviewers where user_id='f1000000-0000-4000-8000-000000000001';
 delete from auth.users where id='f1000000-0000-4000-8000-000000000001';
+
+-- Application telemetry is service-role only, idempotent and allowlist-sanitized.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $test$
+declare event_id uuid:='f2000000-0000-4000-8000-000000000001'; stored public.platform_security_events%rowtype;
+begin
+ perform public.record_platform_security_event(event_id,'trust.provider.signature_rejected',null,null,null,
+  '{"failure_code":"signature_or_schema_invalid","provider_key":"generic_hmac_v1","raw_payload":"must_not_be_stored","secret":"must_not_be_stored"}'::jsonb);
+ perform public.record_platform_security_event(event_id,'trust.provider.signature_rejected',null,null,null,
+  '{"failure_code":"signature_or_schema_invalid"}'::jsonb);
+ select * into stored from public.platform_security_events
+  where source_table='application_security_events' and source_event_id=event_id;
+ if not found or stored.severity<>'high'
+  or stored.metadata->>'failure_code'<>'signature_or_schema_invalid'
+  or stored.metadata ? 'raw_payload' or stored.metadata ? 'secret' then
+  raise exception 'Security telemetry did not preserve severity, idempotency and metadata minimization';
+ end if;
+ if (select count(*) from public.platform_security_events where source_table='application_security_events' and source_event_id=event_id)<>1 then
+  raise exception 'Security telemetry duplicate event was not idempotent';
+ end if;
+ begin
+  update public.platform_security_events set severity='info' where id=stored.id;
+  raise exception 'Security ledger allowed event mutation';
+ exception when object_not_in_prerequisite_state then null;
+ end;
+end;
+$test$;
+reset role;
