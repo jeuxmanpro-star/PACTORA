@@ -38,7 +38,7 @@ begin
   if old.status in ('received','rejected','cancelled') and new.status is distinct from old.status then
     raise exception 'Terminal purchase order is immutable' using errcode='23514';
   end if;
-  if old.status <> 'rejected' and (
+  if old.status = 'rejected' and (
     new.rejected_by is distinct from old.rejected_by
     or new.rejected_at is distinct from old.rejected_at
     or new.rejection_reason is distinct from old.rejection_reason
