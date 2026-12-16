@@ -480,8 +480,8 @@ begin
     where e.state in ('pending','retry_wait')
       and e.available_at <= now()
     order by e.available_at,e.created_at
-    for update skip locked
     limit batch_limit
+    for update skip locked
   loop
     lease_value := gen_random_uuid();
     update public.automation_event_outbox
