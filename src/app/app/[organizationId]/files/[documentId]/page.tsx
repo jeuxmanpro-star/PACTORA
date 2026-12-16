@@ -4,6 +4,7 @@ import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DocumentLifecycleActions } from "../document-lifecycle-actions";
 import { SalesDocumentFileLinkForm } from "../sales-document-file-link-form";
+import { VerifyDocumentIntegrity } from "../verify-document-integrity";
 
 export default async function PrivateDocumentPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -105,7 +106,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
       {!archived ? <><h3>Rattacher à une facture ou un devis</h3><SalesDocumentFileLinkForm organizationId={organizationId} documentId={documentId} salesDocuments={selectableSalesDocuments} /></> : <p className="team-governance-note">Ce fichier est archivé : aucun nouveau rattachement commercial n’est autorisé.</p>}
     </section>}
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">VERSIONS IMMUTABLES</p><h2>Historique du fichier</h2></div><Link className="quiet-button" href={`/app/${organizationId}/files`}>Tous les documents</Link></div>
-      {versions && versions.length ? <div className="file-list">{versions.map((version) => <div className="file-card" key={version.id}><span className="file-icon">V{version.version_number}</span><div><h3>{version.original_filename}</h3><p>{version.mime_type} · {(version.byte_size / 1024).toFixed(0)} Ko · {new Date(version.created_at).toLocaleString("fr-FR")}</p>{version.checksum_sha256 && <p className="file-checksum">SHA-256 · <code>{version.checksum_sha256}</code></p>}</div>{archived ? <span className="file-open" aria-label="Téléchargement suspendu">Suspendu</span> : <Link className="file-open" href={`/app/${organizationId}/files/${documentId}/versions/${version.id}`}>Télécharger ↗</Link>}</div>)}</div> : <div className="workspace-empty"><p>Aucune version enregistrée.</p></div>}
+      {versions && versions.length ? <div className="file-list">{versions.map((version) => <div className="file-card" key={version.id}><span className="file-icon">V{version.version_number}</span><div><h3>{version.original_filename}</h3><p>{version.mime_type} · {(version.byte_size / 1024).toFixed(0)} Ko · {new Date(version.created_at).toLocaleString("fr-FR")}</p>{version.checksum_sha256 && <p className="file-checksum">SHA-256 · <code>{version.checksum_sha256}</code></p>}{!archived && version.checksum_sha256 && <VerifyDocumentIntegrity organizationId={organizationId} documentId={documentId} versionId={version.id} />}</div>{archived ? <span className="file-open" aria-label="Téléchargement suspendu">Suspendu</span> : <Link className="file-open" href={`/app/${organizationId}/files/${documentId}/versions/${version.id}`}>Télécharger ↗</Link>}</div>)}</div> : <div className="workspace-empty"><p>Aucune version enregistrée.</p></div>}
     </section>
   </main>;
 }
