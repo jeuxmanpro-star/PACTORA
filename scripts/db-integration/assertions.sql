@@ -2424,3 +2424,49 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Automation condition evaluation is bounded, typed and fail-closed.
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+do $test$
+declare
+  payload jsonb := '{"invoice":{"total_minor":12500,"currency":"XOF"},"customer":{"name":"Kaya Market"},"tags":["urgent","wholesale"],"status":"sent"}'::jsonb;
+begin
+  if not public.automation_condition_matches(payload,
+    '{"op":"and","children":[{"field":"invoice.total_minor","operator":"gte","value":10000},{"field":"invoice.currency","operator":"eq","value":"XOF"},{"field":"status","operator":"in","value":["sent","overdue"]}]}'::jsonb, 0) then
+    raise exception 'Nested AND/numeric/in condition should match';
+  end if;
+  if not public.automation_condition_matches(payload,
+    '{"op":"or","children":[{"field":"status","operator":"eq","value":"draft"},{"field":"customer.name","operator":"contains","value":"Market"}]}'::jsonb, 0) then
+    raise exception 'OR/string contains condition should match';
+  end if;
+  if not public.automation_condition_matches(payload,
+    '{"op":"and","children":[{"field":"tags","operator":"contains","value":"urgent"},{"field":"customer.name","operator":"exists"}]}'::jsonb, 0) then
+    raise exception 'Array contains and exists condition should match';
+  end if;
+  if public.automation_condition_matches(payload,
+    '{"op":"and","children":[{"field":"invoice.total_minor","operator":"gt","value":20000}]}'::jsonb, 0) then
+    raise exception 'Non-matching numeric condition must be false';
+  end if;
+  if public.automation_condition_matches(payload,
+    '{"op":"and","children":[{"field":"invoice.total_minor; select true","operator":"eq","value":12500}]}'::jsonb, 0) then
+    raise exception 'Invalid field path must fail closed';
+  end if;
+  if public.automation_condition_matches(payload,
+    '{"op":"and","children":[{"field":"status","operator":"unknown","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'Unknown operator must fail closed';
+  end if;
+  if public.automation_condition_matches(payload,
+    '{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"field":"status","operator":"eq","value":"sent"}]}]}]}]}]}]}'::jsonb, 0) then
+    raise exception 'Excessive nesting must fail closed';
+  end if;
+  if not public.automation_condition_matches(payload, '{"op":"and","children":[]}'::jsonb, 0) then
+    raise exception 'Empty AND tree must preserve unconditional rules';
+  end if;
+  if public.automation_condition_matches(payload, '{"op":"or","children":[]}'::jsonb, 0) then
+    raise exception 'Empty OR tree must not match';
+  end if;
+end;
+$test$;
+reset role;
