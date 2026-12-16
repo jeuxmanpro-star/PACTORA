@@ -2596,10 +2596,10 @@ select public.save_organization_document_template(
 
 insert into public.sales_payments (
   organization_id, sales_document_id, amount_minor, currency, payment_date,
-  method, reference, recorded_by, account_id
+  method, reference, recorded_by
 ) values (
   :'org_a', :'visual_invoice_id', 500, 'XOF', current_date,
-  'cash', 'RECEIPT-TEMPLATE-TEST', auth.uid(), null
+  'cash', 'RECEIPT-TEMPLATE-TEST', auth.uid()
 ) returning id as visual_payment_id \gset
 
 select 1 / case when
