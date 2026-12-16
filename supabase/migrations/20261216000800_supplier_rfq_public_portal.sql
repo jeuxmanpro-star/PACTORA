@@ -10,7 +10,7 @@ alter table public.supplier_rfq_quotes
       or (submission_channel='supplier_portal' and submitted_by is null));
 
 create or replace function public.guard_supplier_rfq_immutable()
-returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$;
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $
 begin
  if old.status<>'submitted' or new.status not in ('selected','declined') then
   raise exception 'Supplier offer is immutable outside its single award transition' using errcode='55000';
