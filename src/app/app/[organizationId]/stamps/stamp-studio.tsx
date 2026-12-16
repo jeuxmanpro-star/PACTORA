@@ -2,7 +2,6 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { useRouter } from "next/navigation";
 import styles from "./stamp-studio.module.css";
 import { applyStampToPdfAction, archiveStampAssetAction, saveStampAssetAction, type ApplyStampToPdfState } from "./actions";
 
