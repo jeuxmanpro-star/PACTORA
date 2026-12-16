@@ -2606,7 +2606,7 @@ select public.dispatch_automation_outbox(25);
 select public.execute_automation_actions(25);
 select public.execute_automation_actions(25);
 
-reset role;
+-- Keep the worker role for assertions that inspect the private outbox.
 select 1 / case when count(*) = 1 and min(state) = 'succeeded' then 1 else 0 end
 from public.automation_executions e
 join public.automation_rule_versions v on v.id = e.rule_version_id
@@ -2648,7 +2648,7 @@ where e.organization_id = :'org_a'
     select id from public.automation_event_outbox
     where subject_id = :'automation_invoice_id'
   );
-
+reset role;
 
 
 -- Shared automation condition evaluator: typed, nested, bounded and fail-closed.
