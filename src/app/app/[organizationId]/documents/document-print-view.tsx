@@ -23,7 +23,7 @@ export function DocumentPrintView({
 }: {
   organization: PrintOrganization; contact: PrintContact; document: PrintDocument; lines: PrintLine[];
   template: DocumentTemplate; sourceDocument?: { document_number: string; document_type: string } | null;
-  payments?: PrintPayment[]; receiptPayment?: ReceiptPayment;
+  payments?: PrintPayment[]; receiptPayment?: ReceiptPayment; remainingBalanceMinor?: string;
 }) {
   const palette = template.palette;
   const style = {
@@ -35,8 +35,8 @@ export function DocumentPrintView({
   } as CSSProperties;
   const total = BigInt(String(document.total_minor));
   const paid = payments.reduce((sum, item) => sum + BigInt(String(item.amount_minor)), 0n);
-  const remaining = total > paid ? total - paid : 0n;
-  const title = template.labels.documentTitle || ({
+  const remaining = remainingBalanceMinor !== undefined ? BigInt(remainingBalanceMinor) : total > paid ? total - paid : 0n;
+  const title = isReceipt ? "REÇU DE PAIEMENT" : template.labels.documentTitle || ({
     invoice: "FACTURE", quote: "DEVIS", proforma: "FACTURE PRO FORMA", credit_note: "AVOIR",
     purchase_order: "BON DE COMMANDE", delivery_note: "BON DE LIVRAISON", receipt: "REÇU DE PAIEMENT",
     contract: "CONTRAT", account_statement: "RELEVÉ DE COMPTE", payment_reminder: "RELANCE DE PAIEMENT",
