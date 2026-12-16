@@ -64,7 +64,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
       const previousRows = config.comparison !== "none" && periodCount < 24 ? allRows.slice(-(periodCount + offset), -offset) : [];
       const series: ChartSeries[] = [
         { name: "Tous les documents", values: rows.map((row) => row.documents) },
-        { name: "Factures", values: rows.map((row) => row.invoices) },
+        { name: "Factures émises", values: rows.map((row) => row.invoices) },
         { name: "Devis", values: rows.map((row) => row.quotes) },
       ];
       if (previousRows.length === rows.length) series.push({ name: config.comparison === "previous_year" ? "Documents · année précédente" : "Documents · période précédente", values: previousRows.map((row) => row.documents) });
