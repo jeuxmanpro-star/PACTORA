@@ -1517,6 +1517,8 @@ $test$;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.rejected_purchase_order_id', :'rejected_procurement_order_id', false);
 do $test$
 begin
   begin
@@ -2521,6 +2523,17 @@ select public.create_purchase_order(
   '[{"description":"Test item","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
 ) as rejected_procurement_order_id \gset
 select public.submit_purchase_order(:'org_a',:'rejected_procurement_order_id');
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.rejected_purchase_order_id', :'rejected_procurement_order_id', false);
+do $test$
+begin
+  begin
+    perform public.reject_purchase_order(current_setting('pactora.test.org_a')::uuid,current_setting('pactora.test.rejected_purchase_order_id')::uuid,'Creator cannot reject own order.');
+    raise exception 'The purchase order creator unexpectedly rejected their own order';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
@@ -2528,7 +2541,7 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 do $test$
 begin
   begin
-    perform public.reject_purchase_order(:'org_a',:'rejected_procurement_order_id','no');
+    perform public.reject_purchase_order(current_setting('pactora.test.org_a')::uuid,current_setting('pactora.test.rejected_purchase_order_id')::uuid,'no');
     raise exception 'A too-short rejection reason was accepted';
   exception when invalid_parameter_value then null;
   end;
@@ -2537,7 +2550,7 @@ $test$;
 select public.reject_purchase_order(:'org_a',:'rejected_procurement_order_id','Budget justification is incomplete.');
 select 1 / case when count(*)=1
   and min(status)='rejected'
-  and min(rejected_by)='10000000-0000-4000-8000-000000000001'::uuid
+  and (array_agg(rejected_by))[1]='10000000-0000-4000-8000-000000000001'::uuid
   and min(rejection_reason)='Budget justification is incomplete.'
   and min(rejected_at) is not null
 then 1 else 0 end
