@@ -37,9 +37,6 @@ function arcPath(cx: number, cy: number, outer: number, inner: number, start: nu
 function number(value: number, locale: string, currency?: string) {
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 1, ...(currency ? { style: "currency", currency } : {}) }).format(value);
 }
-function totalOf(series: ChartSeries[]) {
-  return series.reduce((sum, item) => sum + item.values.reduce((subtotal, value) => subtotal + safeNumber(value), 0), 0);
-}
 
 export function ChartRenderer({
   kind, labels, series, palette = "pactora", showGrid = true, showLegend = true,
@@ -50,8 +47,6 @@ export function ChartRenderer({
   const rows = Math.max(labels.length, 1);
   const values = series.flatMap((item) => item.values.map(safeNumber));
   const maximum = maxOf(series);
-  const minimum = Math.min(0, ...values);
-  const chartTotal = totalOf(series);
   const svg = (children: ReactNode, viewBox = "0 0 760 300") => (
     <svg className={styles.svg} viewBox={viewBox} role="img" aria-label={`Visualisation ${kind} : ${labels.join(", ")}`}>
       <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={paletteColors[0]} stopOpacity=".28"/><stop offset="100%" stopColor={paletteColors[0]} stopOpacity=".015"/></linearGradient></defs>
