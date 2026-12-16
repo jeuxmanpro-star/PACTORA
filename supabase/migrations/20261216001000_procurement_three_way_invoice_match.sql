@@ -157,3 +157,39 @@ $$;
 revoke all on function public.reconcile_purchase_order_expense(uuid,uuid,uuid,jsonb) from public,anon;
 grant execute on function public.reconcile_purchase_order_expense(uuid,uuid,uuid,jsonb) to authenticated;
 revoke execute on function public.link_purchase_order_expense(uuid,uuid,uuid) from authenticated;
+
+-- A reconciled draft bill is now a financial evidence record: it cannot be voided,
+-- detached from its PO, or have its line values rewritten after matching.
+create or replace function public.guard_reconciled_supplier_bill()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
+begin
+  if old.purchase_order_id is not null and (
+    new.purchase_order_id is distinct from old.purchase_order_id
+    or new.status='void'
+  ) then
+    raise exception 'A reconciled supplier bill cannot be detached or voided' using errcode='23514';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_reconciled_supplier_bill() from public;
+create trigger expenses_reconciled_supplier_bill_guard
+before update on public.expenses
+for each row execute function public.guard_reconciled_supplier_bill();
+
+create or replace function public.guard_reconciled_supplier_bill_lines()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
+declare parent_expense_id uuid;
+begin
+  parent_expense_id:=case when tg_op='DELETE' then old.expense_id else new.expense_id end;
+  if exists(select 1 from public.expenses e where e.id=parent_expense_id and e.purchase_order_id is not null) then
+    raise exception 'Reconciled supplier bill lines are immutable' using errcode='23514';
+  end if;
+  if tg_op='DELETE' then return old; end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_reconciled_supplier_bill_lines() from public;
+create trigger expense_lines_reconciled_supplier_bill_guard
+before insert or update or delete on public.expense_lines
+for each row execute function public.guard_reconciled_supplier_bill_lines();
