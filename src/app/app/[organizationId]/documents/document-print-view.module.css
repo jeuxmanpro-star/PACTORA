@@ -1,0 +1,70 @@
+.printRoot { display:none; }
+.paper { position:relative; width:100%; max-width:210mm; min-height:270mm; margin:0 auto; padding:15mm; overflow:hidden; background:var(--print-page-bg); color:var(--print-text); font:var(--print-body-size)/var(--print-line-height) var(--print-body-font),sans-serif; }
+.a5 { max-width:148mm; min-height:210mm; }
+.a3 { max-width:297mm; min-height:420mm; }
+.landscape { max-width:297mm; min-height:210mm; }
+.receipt { width:72mm; max-width:72mm; min-height:120mm; padding:5mm; font-family:monospace; }
+.header { display:flex; justify-content:space-between; gap:18px; padding-bottom:18px; border-bottom:2px solid var(--print-primary); }
+.issuer { display:flex; align-items:flex-start; gap:10px; }
+.mark { display:grid; width:34px; height:34px; flex:none; place-items:center; border-radius:9px 9px 9px 2px; background:var(--print-primary); color:#fff; font:800 18px Manrope,sans-serif; }
+.issuer strong { display:block; font:800 11px var(--print-heading-font),sans-serif; }
+.issuer small { display:block; margin-top:4px; color:var(--print-muted); font-size:8px; }
+.docHeading { text-align:right; }
+.docHeading span { color:var(--print-accent); font-size:9px; font-weight:800; letter-spacing:.15em; }
+.docHeading h1 { max-width:100%; margin:5px 0; color:var(--print-primary); font:700 var(--print-heading-size) var(--print-heading-font),sans-serif; letter-spacing:-.04em; }
+.docHeading small { display:block; color:var(--print-muted); font-size:8px; }
+.parties { display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:22px 0; }
+.parties > div { display:grid; gap:5px; align-content:start; }
+.parties small { color:var(--print-accent); font-size:8px; font-weight:800; letter-spacing:.13em; }
+.parties strong { color:var(--print-primary); font-size:11px; }
+.parties span { color:var(--print-muted); font-size:8px; }
+.proposalIntro { margin:8px 0 20px; padding:20px; border-left:4px solid var(--print-accent); background:var(--print-surface); }
+.proposalIntro small { color:var(--print-accent); font-size:8px; font-weight:800; letter-spacing:.15em; }
+.proposalIntro h2 { margin:8px 0; color:var(--print-primary); font:700 22px var(--print-heading-font),sans-serif; }
+.proposalIntro p { margin:0; color:var(--print-muted); font-size:9px; }
+.notice { margin:10px 0 16px; padding:11px 13px; border-left:3px solid var(--print-accent); background:var(--print-surface); color:var(--print-muted); font-size:9px; }
+.lines { width:100%; margin:14px 0; border-collapse:collapse; font-size:9px; }
+.lines th { padding:9px 7px; background:var(--print-primary); color:white; text-align:left; font-size:8px; }
+.lines td { padding:10px 7px; border-bottom:1px solid var(--print-border); }
+.totals { display:grid; width:62%; gap:7px; margin:20px 0 20px auto; }
+.totals p,.paymentSummary p { display:flex; justify-content:space-between; gap:12px; margin:0; padding:5px 0; color:var(--print-muted); font-size:9px; }
+.totals strong,.paymentSummary strong { color:var(--print-text); }
+.grandTotal { padding-top:10px !important; border-top:2px solid var(--print-primary); color:var(--print-primary) !important; font-weight:800; }
+.paymentSummary,.paymentInstructions,.notes,.acceptance { margin-top:18px; padding:12px; border:1px solid var(--print-border); }
+.paymentSummary > strong,.paymentInstructions > strong,.notes > strong,.acceptance > strong { color:var(--print-primary); font-size:8px; letter-spacing:.1em; }
+.paymentSummary p:first-of-type { margin-top:8px; }
+.paymentSummary .balance { padding-top:9px; border-top:1px solid var(--print-border); font-weight:800; }
+.paymentInstructions p,.notes p,.acceptance p { margin:7px 0 0; color:var(--print-muted); font-size:9px; white-space:pre-wrap; }
+.signatureGrid { display:grid; grid-template-columns:1fr 1fr; gap:26px; margin-top:44px; }
+.signatureGrid div { display:grid; gap:34px; padding-top:8px; border-top:1px solid var(--print-border); }
+.signatureGrid span { color:var(--print-text); font-size:9px; font-weight:700; }
+.signatureGrid small { color:var(--print-muted); font-size:8px; }
+.customBlock { margin-top:16px; }
+.customBlock strong { color:var(--print-primary); font-size:9px; }
+.customBlock p { margin:5px 0; color:var(--print-muted); font-size:9px; white-space:pre-wrap; }
+.stamp { position:absolute; right:18mm; bottom:28mm; display:grid; width:27mm; height:27mm; place-items:center; border:2px solid var(--print-accent); border-radius:50%; color:var(--print-accent); font-size:7px; font-weight:800; transform:rotate(-12deg); }
+.footer { position:absolute; right:15mm; bottom:12mm; left:15mm; display:flex; justify-content:space-between; padding-top:7px; border-top:1px solid var(--print-border); color:var(--print-muted); font-size:7px; }
+.watermark { position:absolute; top:44%; left:20%; color:var(--print-primary); font-size:60px; font-weight:800; opacity:.06; transform:rotate(-25deg); }
+.receiptBody { padding:18px 2px; text-align:center; }
+.receiptPaid { margin-bottom:15px; color:var(--print-primary); font-size:9px; font-weight:800; letter-spacing:.1em; }
+.partyBlock { display:grid; gap:5px; padding:12px 0; border-top:1px dashed var(--print-border); border-bottom:1px dashed var(--print-border); }
+.partyBlock small { color:var(--print-muted); font-size:7px; }
+.partyBlock strong { color:var(--print-text); font-size:12px; }
+.partyBlock span { color:var(--print-muted); font-size:8px; }
+.receiptDetails { padding:12px 0; }
+.receiptDetails p,.receiptBalance { display:flex; justify-content:space-between; gap:8px; margin:0; padding:6px 0; border-bottom:1px dashed var(--print-border); text-align:left; font-size:8px; }
+.receiptDetails span,.receiptBalance span { color:var(--print-muted); }
+.receiptDetails strong,.receiptBalance strong { color:var(--print-text); text-align:right; }
+.receiptAmount { display:grid; gap:7px; margin:18px 0; padding:16px 6px; border:1px dashed var(--print-primary); }
+.receiptAmount small { color:var(--print-muted); font-size:8px; letter-spacing:.12em; }
+.receiptAmount strong { color:var(--print-primary); font-size:20px; }
+.receiptThanks { margin-top:18px; color:var(--print-muted); font-size:9px; }
+@media print {
+  @page { size:A4; margin:0; }
+  body { background:#fff !important; }
+  body * { visibility:hidden !important; }
+  .printRoot,.printRoot * { visibility:visible !important; }
+  .printRoot { position:absolute !important; inset:0 !important; display:block !important; width:100% !important; min-height:100vh !important; margin:0 !important; padding:0 !important; background:#fff !important; }
+  .paper { max-width:none; min-height:100vh; margin:0; padding:15mm; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .receipt { width:72mm; min-height:0; margin:0 auto; padding:5mm; }
+}
