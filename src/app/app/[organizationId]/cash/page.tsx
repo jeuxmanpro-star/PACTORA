@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { ArchiveCashAccountForm, AttributeCashMovementForm, CashAccountForm, CashTransferForm } from "../cash-forms";
-import { BankStatementCsvPreviewPanel } from "./bank-statement-csv-preview";
+import { BankReconciliationImportPanel } from "./bank-reconciliation-import";
 
 export const dynamic = "force-dynamic";
 
@@ -145,7 +145,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
         </section>
 
         <section className="workspace-section">
-          <BankStatementCsvPreviewPanel/>
+          <BankReconciliationImportPanel organizationId={organizationId} accounts={activeAccounts.filter(account => account.account_type === "bank")} today={today}/>
         </section>
 
         <section className="workspace-section">
