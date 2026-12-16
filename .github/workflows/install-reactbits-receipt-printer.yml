@@ -28,7 +28,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Verify React Bits Pro license secret
         env:
@@ -38,9 +37,6 @@ jobs:
             echo "::error::Add REACTBITS_LICENSE_KEY in GitHub repository Settings > Secrets and variables > Actions."
             exit 1
           fi
-
-      - name: Install project dependencies
-        run: npm ci
 
       - name: Install the official Receipt Printer component
         env:
