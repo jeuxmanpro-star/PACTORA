@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -156,9 +157,9 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
 
         <section className="workspace-section">
           <div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL DE TRÉSORERIE</p><h2>Mouvements récents</h2></div><span>{movementRows?.length ?? 0} affiché(s)</span></div>
-          {movementRows?.length ? <div className="cash-movement-list">{movementRows.map((movement, index) => <article className="cash-movement-row" key={movement.source_type + ":" + movement.movement_id + ":" + movement.account_id}>
+          {movementRows?.length ? <div className="cash-movement-list">{movementRows.map((movement) => <article className="cash-movement-row" key={movement.source_type + ":" + movement.movement_id + ":" + movement.account_id}>
             <span className={movement.direction === "in" ? "cash-movement-direction is-in" : "cash-movement-direction is-out"}>{movement.direction === "in" ? "+" : "−"}</span>
-            <div className="cash-movement-description"><strong>{movement.description}</strong><span>{accountNames.get(movement.account_id) ?? "Compte"} · {movement.movement_date}{movement.reference ? " · " + movement.reference : ""}</span>{movement.source_type === "sales_payment" || movement.source_type === "sales_refund" ? <a href={`/app/${organizationId}/documents/${movement.source_id}`}>Ouvrir la facture</a> : movement.source_type === "expense_payment" ? <a href={`/app/${organizationId}/expenses/${movement.source_id}`}>Ouvrir la dépense</a> : <span className="cash-movement-origin">Transfert interne · référence {movement.source_id.slice(0, 8)}</span>}</div>
+            <div className="cash-movement-description"><strong>{movement.description}</strong><span>{accountNames.get(movement.account_id) ?? "Compte"} · {movement.movement_date}{movement.reference ? " · " + movement.reference : ""}</span>{movement.source_type === "sales_payment" || movement.source_type === "sales_refund" ? <Link href={`/app/${organizationId}/documents/${movement.source_id}`}>Ouvrir la facture</Link> : movement.source_type === "expense_payment" ? <Link href={`/app/${organizationId}/expenses/${movement.source_id}`}>Ouvrir la dépense</Link> : <span className="cash-movement-origin">Transfert interne · référence {movement.source_id.slice(0, 8)}</span>}</div>
             <b className={movement.direction === "in" ? "cash-movement-in" : "cash-movement-out"}>{movement.direction === "in" ? "+" : "−"}{formatMinorAmount(BigInt(String(movement.amount_minor)), movement.currency)}</b>
           </article>)}</div> : <div className="workspace-empty"><p>Aucun mouvement affecté à un compte. Les encaissements et décaissements apparaîtront ici lorsqu’ils seront enregistrés avec un compte financier.</p></div>}
         </section>
