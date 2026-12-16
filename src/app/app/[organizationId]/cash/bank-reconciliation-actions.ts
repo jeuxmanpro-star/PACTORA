@@ -207,3 +207,26 @@ export async function voidBankReconciliationAction(
   revalidatePath(`/app/${parsed.data.organizationId}/cash`);
   return { success: "Dossier annulé avec motif. Les pièces importées sont conservées dans l’historique." };
 }
+
+export async function unmatchBankStatementLineAction(
+  _previous: BankReconciliationActionState,
+  formData: FormData,
+): Promise<BankReconciliationActionState> {
+  const parsed = z.object({ organizationId: uuid, matchId: uuid }).safeParse({
+    organizationId: formData.get("organizationId"),
+    matchId: formData.get("matchId"),
+  });
+  if (!parsed.success) return { error: "Correspondance invalide." };
+
+  const { supabase } = await authenticatedClient();
+  if (!supabase) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { error } = await supabase.rpc("unmatch_bank_statement_line", {
+    target_organization_id: parsed.data.organizationId,
+    target_match_id: parsed.data.matchId,
+  });
+  if (error) return { error: rpcErrorMessage(error.code) };
+
+  revalidatePath(`/app/${parsed.data.organizationId}/cash`);
+  return { success: "Correspondance retirée. La ligne bancaire et le mouvement financier restent inchangés." };
+}
