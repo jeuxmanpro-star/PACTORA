@@ -101,12 +101,11 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
         organizationName={organization?.name ?? "Organisation"}
         documentNumber={document.document_number}
         issueDate={document.issue_date}
-        currency={document.currency}
-        lines={(lines ?? []).map((line) => ({ description: line.description, quantity: String(line.quantity), unitAmount: formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency), total: formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency) }))}
+        lines={(lines ?? []).map((line) => ({ id: line.id, description: line.description, quantity: String(line.quantity), unitAmount: formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency), total: formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency) }))}
         subtotal={formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}
         tax={formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}
         total={formatMinorAmount(total, document.currency)}
-        payments={(payments ?? []).map((payment) => ({ date: payment.payment_date, amount: formatMinorAmount(BigInt(String(payment.amount_minor)), payment.currency), method: payment.method.replaceAll("_", " "), reference: payment.reference }))}
+        payments={(payments ?? []).map((payment) => ({ id: payment.id, date: payment.payment_date, amount: formatMinorAmount(BigInt(String(payment.amount_minor)), payment.currency), method: payment.method.replaceAll("_", " "), reference: payment.reference }))}
       />}
       <h2 className="detail-section-title">Lignes du document</h2>
       <div className="detail-lines">{(lines ?? []).map((line) => <div className="detail-line" key={line.id}><div><strong>{line.description}</strong><span>{line.quantity} × {formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency)} · taxe {line.tax_rate}%</span></div><strong>{formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency)}</strong></div>)}</div>
