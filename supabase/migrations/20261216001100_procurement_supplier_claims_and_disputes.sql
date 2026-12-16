@@ -213,6 +213,17 @@ begin
   if target_category='short_delivery' and target_purchase_order_line_id is null then
     raise exception 'A short delivery claim requires an order line' using errcode='22023';
   end if;
+  if target_category='short_delivery' and target_affected_quantity is not null and exists(
+    select 1 from public.purchase_order_lines l
+    where l.id=target_purchase_order_line_id
+      and target_affected_quantity>l.quantity-l.received_quantity
+  ) then
+    raise exception 'Claimed short quantity exceeds the unreceived order balance' using errcode='23514';
+  end if;
+  if target_category in ('quality_rejection','damaged_goods') and target_inspection_id is not null
+    and target_affected_quantity is not null and target_affected_quantity>inspection_row.quantity then
+    raise exception 'Claimed quality quantity exceeds the rejected inspection quantity' using errcode='23514';
+  end if;
   claim_no:='REC-'||to_char(now(),'YYMMDD')||'-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
   insert into public.purchase_order_supplier_claims(
     organization_id,purchase_order_id,claim_number,category,severity,requested_resolution,
@@ -411,6 +422,10 @@ begin
   if target_action='resolve' and target_resolution_code='supplier_credit_note_received'
     and (target_credit_note_reference is null or target_credit_amount_minor is null) then
     raise exception 'A received supplier credit note requires its reference and amount' using errcode='22023';
+  end if;
+  if target_action='resolve' and target_resolution_code<>'supplier_credit_note_received'
+    and (target_credit_note_reference is not null or target_credit_amount_minor is not null) then
+    raise exception 'Credit note evidence must match a supplier credit note resolution' using errcode='22023';
   end if;
   update public.purchase_order_supplier_claims set
     status=next_status,updated_at=now(),
