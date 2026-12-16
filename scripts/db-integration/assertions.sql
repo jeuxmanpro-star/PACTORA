@@ -2988,14 +2988,12 @@ begin
   exception when sqlstate 'P0001' then
     null;
   end;
-  if exists (
-    select 1 from public.automation_event_outbox where subject_id=transient_contact_id
-  ) then
-    raise exception 'Rolled-back contact unexpectedly left an automation event';
-  end if;
 end;
 $rollback$;
 reset role;
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.automation_event_outbox
+where subject_id='90000000-0000-4000-8000-000000000099';
 
 
 -- Transactional domain producers: CRM, private document versions, sales finance and expenses.
