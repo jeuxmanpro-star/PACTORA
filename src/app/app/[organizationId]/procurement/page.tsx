@@ -55,11 +55,11 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
     ? await supabase.rpc("list_purchase_order_supplier_responses",{target_organization_id:organizationId})
     : {data:[],error:null};
   const supplierResponseList=Array.isArray(supplierResponses)?supplierResponses:[];
-  const {data:supplierClaims,error:supplierClaimsError}=canManage&&orderIds.length
+  const {data:supplierClaims,error:supplierClaimsError}=orderIds.length
     ? await supabase.from("purchase_order_supplier_claims").select("id,organization_id,purchase_order_id,claim_number,category,severity,requested_resolution,status,subject,description,created_at,affected_quantity,requested_amount_minor,currency,supplier_response_due_at,resolution_code,resolution_note,supplier_credit_note_reference,supplier_credit_amount_minor").eq("organization_id",organizationId).in("purchase_order_id",orderIds).order("created_at",{ascending:false})
     : {data:[],error:null};
   const claimIds=(supplierClaims??[]).map(claim=>claim.id);
-  const [{data:supplierClaimEvents,error:supplierClaimEventsError},{data:supplierClaimResponses,error:supplierClaimResponsesError}]=canManage&&claimIds.length
+  const [{data:supplierClaimEvents,error:supplierClaimEventsError},{data:supplierClaimResponses,error:supplierClaimResponsesError}]=claimIds.length
     ? await Promise.all([
       supabase.from("purchase_order_supplier_claim_events").select("claim_id,event_type,from_status,to_status,actor_kind,note,created_at").eq("organization_id",organizationId).in("claim_id",claimIds).order("created_at",{ascending:false}),
       supabase.from("purchase_order_supplier_claim_responses").select("claim_id,decision,proposed_resolution,proposed_amount_minor,message,submitted_at").eq("organization_id",organizationId).in("claim_id",claimIds).order("submitted_at",{ascending:false}),
