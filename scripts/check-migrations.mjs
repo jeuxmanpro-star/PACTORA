@@ -498,7 +498,7 @@ if (!supplierClaimsFile) {
     ["procurement.supplier_claim_opened", "claim opening audit event"],
     ["procurement.supplier_claim_response_received", "supplier response audit event"],
     ["procurement.supplier_claim_reviewed", "internal resolution audit event"],
-    ["credit_note_reference and amount", "credit note evidence is recorded for financial follow-up"],
+    ["supplier_credit_note_reference is not null and supplier_credit_amount_minor is not null", "credit note evidence is recorded for financial follow-up"],
   ]) {
     if (!source.includes(contract)) errors.push(`${supplierClaimsFile}: missing supplier claim contract: ${label}.`);
   }
