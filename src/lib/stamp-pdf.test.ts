@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { degrees, PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { applyStampToPdf, StampPdfError } from "./stamp-pdf";
+import { applyStampToPdf, mapDisplayedPlacementToPdfRect, StampPdfError } from "./stamp-pdf";
 
 const png = new Uint8Array(Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
@@ -14,6 +14,31 @@ async function sourcePdf() {
   pdf.addPage([600, 800]);
   return pdf.save();
 }
+
+describe("PDF page coordinate transforms", () => {
+  const placement = { x: 0.1, y: 0.2, width: 0.3, height: 0.25 };
+
+  it.each([
+    [0, { x: 60, y: 440, width: 180, height: 200 }],
+    [90, { x: 120, y: 80, width: 150, height: 240 }],
+    [180, { x: 360, y: 160, width: 180, height: 200 }],
+    [270, { x: 330, y: 480, width: 150, height: 240 }],
+  ])("maps visible top-left placement correctly at %i degrees", (rotation, expected) => {
+    expect(mapDisplayedPlacementToPdfRect(600, 800, rotation, placement)).toEqual(expected);
+  });
+
+  it("normalizes equivalent rotations", () => {
+    expect(mapDisplayedPlacementToPdfRect(600, 800, 450, placement))
+      .toEqual(mapDisplayedPlacementToPdfRect(600, 800, 90, placement));
+  });
+
+  it("rejects invalid page geometry", () => {
+    expect(() => mapDisplayedPlacementToPdfRect(600, 800, 45, placement))
+      .toThrowError(StampPdfError);
+    expect(() => mapDisplayedPlacementToPdfRect(600, 800, 0, { ...placement, x: 0.9 }))
+      .toThrowError(StampPdfError);
+  });
+});
 
 describe("Pactora PDF stamp rendering", () => {
   it("adds a verified PNG to a new PDF output", async () => {
