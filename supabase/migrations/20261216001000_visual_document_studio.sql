@@ -165,6 +165,7 @@ as $$
 declare
   actor_id uuid := auth.uid();
   saved_id uuid;
+  normalized_config jsonb;
 begin
   if actor_id is null then
     raise exception 'Authentication required' using errcode = '28000';
@@ -183,6 +184,7 @@ begin
   if char_length(trim(template_name)) not between 2 and 80 then
     raise exception 'Template name must contain between 2 and 80 characters' using errcode = '22023';
   end if;
+  normalized_config := jsonb_set(template_config, '{isDefault}', to_jsonb(coalesce(make_default, false)), true);
 
   if target_template_id is not null then
     perform 1
@@ -198,7 +200,7 @@ begin
     update public.organization_document_templates
     set name = template_name,
         style_id = template_style,
-        config = template_config,
+        config = normalized_config,
         is_default = false,
         updated_by = actor_id
     where id = target_template_id and organization_id = target_organization_id
@@ -207,21 +209,25 @@ begin
     insert into public.organization_document_templates (
       organization_id, document_type, name, style_id, config, is_default, created_by, updated_by
     ) values (
-      target_organization_id, template_type, template_name, template_style, template_config, false, actor_id, actor_id
+      target_organization_id, template_type, template_name, template_style, normalized_config, false, actor_id, actor_id
     )
     returning id into saved_id;
   end if;
 
   if coalesce(make_default, false) then
     update public.organization_document_templates
-    set is_default = false, updated_by = actor_id
+    set is_default = false,
+        config = jsonb_set(config, '{isDefault}', 'false'::jsonb, true),
+        updated_by = actor_id
     where organization_id = target_organization_id
       and document_type = template_type
       and id <> saved_id
       and is_default
       and archived_at is null;
     update public.organization_document_templates
-    set is_default = true, updated_by = actor_id
+    set is_default = true,
+        config = jsonb_set(config, '{isDefault}', 'true'::jsonb, true),
+        updated_by = actor_id
     where id = saved_id and organization_id = target_organization_id;
   end if;
 
