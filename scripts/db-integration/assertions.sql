@@ -2673,3 +2673,79 @@ select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two') is null
 then 1 else 0 end;
 reset role;
+
+
+-- Supplier response review is a separate append-only internal decision trail.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.review_purchase_order_supplier_response(
+  :'org_a', current_setting('pactora.test.purchase_order_id')::uuid,
+  current_setting('pactora.test.supplier_response_id')::uuid,
+  'acknowledged', 'Supplier confirmation reviewed.'
+) as supplier_review_one \gset
+select 1 / case when
+  public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'status'='acknowledged'
+  and public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'reviewed_by'='10000000-0000-4000-8000-000000000001'
+then 1 else 0 end;
+select public.review_purchase_order_supplier_response(
+  :'org_a', current_setting('pactora.test.purchase_order_id')::uuid,
+  current_setting('pactora.test.supplier_response_id')::uuid,
+  'follow_up_required', 'Confirm the revised delivery schedule.'
+) as supplier_review_two \gset
+select 1 / case when
+  public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'status'='follow_up_required'
+  and (select count(*) from public.purchase_order_supplier_response_reviews
+    where supplier_response_id=current_setting('pactora.test.supplier_response_id')::uuid)=2
+then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.review_purchase_order_supplier_response(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.supplier_response_id')::uuid,
+      'follow_up_required', '   '
+    );
+    raise exception 'Follow-up review without a meaningful note was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.review_purchase_order_supplier_response(
+      current_setting('pactora.test.org_b')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.supplier_response_id')::uuid,
+      'acknowledged', null
+    );
+    raise exception 'A response from another tenant was reviewed cross-tenant';
+  exception when no_data_found then null;
+  end;
+end;
+$test$;
+do $test$
+begin
+  begin
+    update public.purchase_order_supplier_response_reviews
+    set note='tampered'
+    where id=:'supplier_review_one';
+    raise exception 'Supplier response review history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_supplier_response_reviews
+    where id=:'supplier_review_one';
+    raise exception 'Supplier response review history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+select 1 / case when count(*)=2
+  and bool_and(action='procurement.supplier_response_reviewed')
+  and bool_and(not (metadata ? 'note'))
+then 1 else 0 end
+from public.audit_logs
+where entity_type='purchase_order_supplier_response'
+  and entity_id=current_setting('pactora.test.supplier_response_id')::uuid
+  and action='procurement.supplier_response_reviewed';
+reset role;
