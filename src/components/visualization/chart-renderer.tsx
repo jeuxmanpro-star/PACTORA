@@ -137,15 +137,32 @@ export function ChartRenderer({
 
   if (kind === "line" || kind === "area" || kind === "stacked_area") {
     const plotSeries = series.slice(0, 5);
-    let cumulative = labels.map(() => 0);
+    const cumulative = labels.map(() => 0);
+    const stackedMax = Math.max(1, ...labels.map((_, pointIndex) =>
+      plotSeries.reduce((sum, current) => sum + Math.max(0, safeNumber(current.values[pointIndex] ?? 0)), 0)
+    ));
     const linePaths = plotSeries.map((item, seriesIndex) => {
-      const effective = kind === "stacked_area" ? item.values.map((value, index) => { cumulative[index] += Math.max(0, safeNumber(value)); return cumulative[index]; }) : item.values;
-      const upperMax = kind === "stacked_area" ? Math.max(1, ...labels.map((_, pointIndex) => series.reduce((sum, current) => sum + Math.max(0, safeNumber(current.values[pointIndex] ?? 0)), 0))) : maximum;
-      const coords = effective.map((value, index) => ({ x: 65 + (index / Math.max(1, rows - 1)) * 665, y: 245 - (safeNumber(value) / upperMax) * 205 }));
-      const path = coords.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
-      return { item, coords, path, color: paletteColors[seriesIndex % paletteColors.length] };
+      const lower = cumulative.slice();
+      const effective = kind === "stacked_area"
+        ? item.values.map((value, index) => {
+            cumulative[index] += Math.max(0, safeNumber(value));
+            return cumulative[index];
+          })
+        : item.values;
+      const upperMax = kind === "stacked_area" ? stackedMax : maximum;
+      const toPoint = (value: number, index: number) => ({
+        x: 65 + (index / Math.max(1, rows - 1)) * 665,
+        y: 245 - (safeNumber(value) / upperMax) * 205,
+      });
+      const coords = effective.map(toPoint);
+      const lowerCoords = lower.map(toPoint);
+      const path = coords.map((point, index) => (index ? "L" : "M") + " " + point.x + " " + point.y).join(" ");
+      const areaPath = kind === "stacked_area"
+        ? path + " " + lowerCoords.slice().reverse().map((point) => "L " + point.x + " " + point.y).join(" ") + " Z"
+        : path + " L " + (coords[coords.length - 1]?.x ?? 730) + " 250 L " + (coords[0]?.x ?? 65) + " 250 Z";
+      return { item, coords, path, areaPath, color: paletteColors[seriesIndex % paletteColors.length] };
     });
-    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine}/>) : null}{linePaths.map(({ item, coords, path, color }, index) => <g key={item.name}>{kind !== "line" ? <path d={`${path} L ${coords[coords.length - 1]?.x ?? 730} 250 L ${coords[0]?.x ?? 65} 250 Z`} fill={kind === "stacked_area" ? color : `url(#${gradientId})`} fillOpacity={kind === "stacked_area" ? .28 : .8}/> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}{plotSeries.length > 1 && coords.length ? <text x={Math.min(720, coords[coords.length - 1].x + 8)} y={coords[coords.length - 1].y - 8} className={styles.axisLabel}>{item.name}</text> : null}</g>)}</>)}</>;
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine} />) : null}{linePaths.map(({ item, coords, path, areaPath, color }) => <g key={item.name}>{kind !== "line" ? <path d={areaPath} fill={kind === "stacked_area" ? color : "url(#" + gradientId + ")"} fillOpacity={kind === "stacked_area" ? .28 : .8} /> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}{plotSeries.length > 1 && coords.length ? <text x={Math.min(720, coords[coords.length - 1].x + 8)} y={coords[coords.length - 1].y - 8} className={styles.axisLabel}>{item.name}</text> : null}</g>)}</>)}</>;
   }
 
   if (["bar", "column", "stacked_bar", "stacked_column", "histogram"].includes(kind)) {
