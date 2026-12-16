@@ -36,14 +36,19 @@ function parseMinor(value: string, digits: number, decimalSeparator: "." | ","):
   if (raw.startsWith("-")) { negative = !negative; raw = raw.slice(1); }
   else if (raw.startsWith("+")) raw = raw.slice(1);
   const grouping = decimalSeparator === "." ? "," : ".";
-  raw = raw.replaceAll(grouping, "");
   const parts = raw.split(decimalSeparator);
-  if (parts.length > 2 || !/^\d+$/.test(parts[0] ?? "")) return null;
+  if (parts.length > 2) return null;
+  const integerPart = parts[0] ?? "";
+  if (integerPart.includes(grouping)) {
+    const groups = integerPart.split(grouping);
+    if (!/^\d{1,3}$/.test(groups[0] ?? "") || groups.slice(1).some(group => !/^\d{3}$/.test(group))) return null;
+  } else if (!/^\d+$/.test(integerPart)) return null;
+  const normalizedInteger = integerPart.replaceAll(grouping, "");
   const fraction = parts[1] ?? "";
   if (digits === 0 ? fraction.length > 0 : fraction.length > digits || (fraction && !/^\d+$/.test(fraction))) return null;
   if (fraction && !/^\d+$/.test(fraction)) return null;
   const scale = 10n ** BigInt(digits);
-  const minor = BigInt(parts[0]) * scale + BigInt((fraction + "0".repeat(digits)).slice(0, digits) || "0");
+  const minor = BigInt(normalizedInteger) * scale + BigInt((fraction + "0".repeat(digits)).slice(0, digits) || "0");
   const signed = negative ? -minor : minor;
   if (signed === 0n || signed < -BigInt(Number.MAX_SAFE_INTEGER) || signed > BigInt(Number.MAX_SAFE_INTEGER)) return null;
   return Number(signed);
