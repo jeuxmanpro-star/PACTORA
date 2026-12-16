@@ -72,3 +72,40 @@ Une extraction vers des fichiers thématiques peut être utile, mais seulement a
 ## Limites de cet audit
 
 Cet audit est une lecture statique des fichiers de la branche. Aucun build, lint, typecheck, test automatisé ou test navigateur n'a été exécuté ici. Les variables sont repérées dans les feuilles CSS ; la couverture exhaustive de leurs consommateurs dans les composants React reste à terminer.
+
+## Inventaire mesuré — 16 décembre 2026
+
+Scan statique réalisé sur la branche après la première consolidation :
+
+| Feuille | Lignes | Déclarations de variables | Variables distinctes | Blocs `:root` | `!important` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `src/app/globals.css` | 2 399 avant consolidation | 67 | 30 | 3 avant, 1 après | 226 |
+| `src/app/pactora-glass.css` | 3 194 | 164 | 71 | 1 | 22 |
+
+Le comptage inclut les propriétés personnalisées locales aux composants et sélecteurs, pas uniquement les tokens globaux. Il s'agit d'un inventaire syntaxique, pas d'une preuve que chaque déclaration est encore consommée.
+
+### Consolidation sûre effectuée
+
+- Les trois blocs `:root` historiques de `globals.css` ont été fusionnés en un seul bloc.
+- Pour chaque propriété répétée, la valeur finale effective de la cascade a été conservée.
+- Les propriétés uniques des anciens blocs (`--sage`, `--glass-*`, `--brand-*`) ont été préservées.
+- Aucun sélecteur métier, calcul, composant React, permission ou requête Supabase n'a été modifié par cette consolidation.
+- Les alias historiques restent disponibles ; aucune suppression de variable n'a été tentée.
+
+### Doublons qui restent à traiter
+
+Le scan retrouve notamment quatre déclarations de chacun de ces tokens dans `globals.css` : `--workspace-bg`, `--workspace-panel`, `--workspace-ink`, `--workspace-muted`, `--workspace-line` et `--workspace-accent`. Plusieurs valeurs sont différentes selon les sélecteurs et les thèmes.
+
+Dans `pactora-glass.css`, les mêmes six tokens apparaissent six fois chacun. Les familles `--auth-*`, `--doc-*`, `--home-*` et `--ops-*` ont également plusieurs définitions contextuelles. Elles ne doivent pas être fusionnées mécaniquement : certaines sont des variantes clair/sombre ou des surfaces de domaines distincts.
+
+### Suite obligatoire avant de déclarer la couche CSS terminée
+
+1. Cartographier les déclarations et les consommateurs par sélecteur et par thème.
+2. Distinguer les vrais tokens globaux des variables locales de composants.
+3. Introduire les tokens sémantiques canoniques sans casser les alias historiques.
+4. Migrer séparément le shell, l'authentification, les documents, la trésorerie et les pages publiques.
+5. Vérifier les rendus clair/sombre, focus clavier, contrastes, responsive, reduced-motion, reduced-transparency et impression.
+6. Ne supprimer les alias et règles mortes qu'après recherche exhaustive des consommateurs et validation CI.
+
+**Limite :** cette étape réduit les blocs racine contradictoires, mais ne constitue pas encore la consolidation complète des tokens ni une validation visuelle à 100 %.
+
