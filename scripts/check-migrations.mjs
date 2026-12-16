@@ -26,7 +26,7 @@ for (const file of files) {
     errors.push(`${file}: malformed single-dollar function delimiter detected.`);
   }
 
-  const functions = [...source.matchAll(/create\s+or\s+replace\s+function[\s\S]*?\$\$;/gi)].map((match) => match[0]);
+  const functions = [...source.matchAll(/create\\s+or\\s+replace\\s+function\\b[\\s\\S]*?\\bas\\s+(\\$[A-Za-z_][A-Za-z0-9_]*\\$|\\$\\$)[\\s\\S]*?\\1/gi)].map((match) => match[0]);
   for (const definition of functions) {
     if (/security\s+definer/i.test(definition) && !/set\s+search_path\s*=/i.test(definition)) {
       const name = definition.match(/create\s+or\s+replace\s+function\s+([^\s(]+)/i)?.[1] ?? "unknown";
