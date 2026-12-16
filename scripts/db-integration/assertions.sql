@@ -2591,7 +2591,7 @@ update public.sales_documents set status = 'sent' where id = :'automation_invoic
 
 -- The outbox and execution ledgers are private even to the worker role.
 -- Inspect them as the database owner; invoke dispatcher/runner only as service_role.
-reset role;
+set role postgres;
 select 1 / case when count(*) = 1
   and min(event_type) = 'invoice.issued'
   and min(state) = 'pending'
@@ -2606,7 +2606,7 @@ select public.dispatch_automation_outbox(25);
 select public.dispatch_automation_outbox(25);
 select public.execute_automation_actions(25);
 select public.execute_automation_actions(25);
-reset role;
+set role postgres;
 
 -- Private execution, task and notification records are asserted as database owner.
 select 1 / case when count(*) = 1 and min(state) = 'succeeded' then 1 else 0 end
@@ -2629,7 +2629,10 @@ select 1 / case when count(*) = 1
   then 1 else 0 end
 from public.organization_tasks
 where organization_id = :'org_a'
-  and title = 'Follow up issued invoice';
+  and title = 'Follow up issued invoice'
+  and source_event_id = (
+    select id from public.automation_event_outbox where subject_id = :'automation_invoice_id'
+  );
 
 select 1 / case when count(*) = 1
   and min(notification_type) = 'automation_notice'
@@ -2638,7 +2641,9 @@ select 1 / case when count(*) = 1
 from public.user_notifications
 where organization_id = :'org_a'
   and user_id = '20000000-0000-4000-8000-000000000002'
-  and dedupe_key like 'automation:%';
+  and metadata ->> 'event_id' = (
+    select id::text from public.automation_event_outbox where subject_id = :'automation_invoice_id'
+  );
 
 select 1 / case when count(*) = 2
   and bool_and(state = 'succeeded')
