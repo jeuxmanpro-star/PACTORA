@@ -29,6 +29,11 @@ describe("parseBankStatementCsv", () => {
     expect(() => parseBankStatementCsv("Date,Montant\n2026-12-01,10,extra")).toThrow(/colonnes/i);
   });
 
+  it("rejects quotes embedded in unquoted fields and trailing data after quoted fields", () => {
+    expect(() => parseBankStatementCsv('Date,Description\n2026-12-01,client "VIP"')).toThrow(/guillemet/i);
+    expect(() => parseBankStatementCsv('Date,Description\n2026-12-01,"client"extra')).toThrow(/après un champ/i);
+  });
+
   it("rejects duplicate headers and configured row limits", () => {
     expect(() => parseBankStatementCsv("Date,date\n2026-12-01,2026-12-02")).toThrow(/double/i);
     expect(() => parseBankStatementCsv("Date,Montant\n2026-12-01,10\n2026-12-02,20", ",", { maxRows: 1 })).toThrow(/trop de lignes/i);
