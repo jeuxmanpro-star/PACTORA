@@ -12,19 +12,21 @@ type InitialRule = { id?: string; name?: string; description?: string; eventType
 
 const initialState: { success?: string; error?: string } = {};
 const events = [
-  ["invoice.issued", "Facture émise"], ["quote.issued", "Devis émis"], ["quote.accepted", "Devis accepté"],
-  ["contact.created", "Contact créé"], ["contact.updated", "Contact modifié"], ["contact.archived", "Contact archivé"],
-  ["payment.recorded", "Paiement enregistré"], ["refund.recorded", "Remboursement enregistré"],
-  ["expense.submitted", "Dépense soumise"], ["expense.approved", "Dépense approuvée"], ["expense.rejected", "Dépense rejetée"],
-  ["document.uploaded", "Document téléversé"], ["document.version_created", "Nouvelle version de document"],
-  ["invoice.overdue", "Facture en retard"], ["credit_note.issued", "Avoir émis"],
-  ["contract.approval_requested", "Approbation de contrat demandée"], ["obligation.due_soon", "Échéance contractuelle proche"],
-  ["obligation.overdue", "Obligation en retard"], ["contract.completed", "Contrat terminé"],
-  ["signature.request_created", "Demande de signature créée"], ["signature.signer_completed", "Signature terminée"],
-  ["signature.declined", "Signature refusée"], ["signature.expired", "Demande de signature expirée"],
-  ["verification.created", "Vérification créée"], ["verification.revoked", "Vérification révoquée"],
-  ["subscription.payment_failed", "Paiement d’abonnement échoué"], ["usage.threshold_reached", "Seuil d’utilisation atteint"],
+  ["invoice.issued", "Facture émise", true], ["quote.issued", "Devis émis", true], ["quote.accepted", "Devis accepté", true],
+  ["contact.created", "Contact créé", true], ["contact.updated", "Contact modifié", true], ["contact.archived", "Contact archivé", true],
+  ["payment.recorded", "Paiement enregistré", true], ["refund.recorded", "Remboursement enregistré", true],
+  ["expense.submitted", "Dépense soumise", false], ["expense.approved", "Dépense approuvée", true], ["expense.rejected", "Dépense rejetée", false],
+  ["document.uploaded", "Document téléversé", true], ["document.version_created", "Nouvelle version de document", true],
+  ["invoice.overdue", "Facture en retard", true], ["credit_note.issued", "Avoir émis", true],
+  ["contract.approval_requested", "Approbation de contrat demandée", true], ["obligation.due_soon", "Échéance contractuelle proche", false],
+  ["obligation.overdue", "Obligation en retard", false], ["contract.completed", "Contrat terminé", true],
+  ["signature.request_created", "Demande de signature créée", false], ["signature.signer_completed", "Signature terminée", false],
+  ["signature.declined", "Signature refusée", false], ["signature.expired", "Demande de signature expirée", false],
+  ["verification.created", "Vérification créée", false], ["verification.revoked", "Vérification révoquée", false],
+  ["subscription.payment_failed", "Paiement d’abonnement échoué", false], ["usage.threshold_reached", "Seuil d’utilisation atteint", false],
 ] as const;
+const connectedEvents = events.filter((event) => event[2]);
+const pendingEvents = events.filter((event) => !event[2]);
 
 export function AutomationRuleEditor({ organizationId, members, initial = {} }: { organizationId: string; members: Member[]; initial?: InitialRule }) {
   const [state, action, pending] = useActionState(saveAutomationRuleAction, initialState);
@@ -54,10 +56,15 @@ export function AutomationRuleEditor({ organizationId, members, initial = {} }: 
         <h2>Quand cet événement arrive…</h2>
         <label>Événement métier
           <select name="eventType" defaultValue={initial.eventType ?? "invoice.issued"} required>
-            {events.map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            <optgroup label="Producteurs actifs — disponibles">
+              {connectedEvents.map(([value,label])=><option key={value} value={value}>{label}</option>)}
+            </optgroup>
+            <optgroup label="Catalogue — producteurs à raccorder">
+              {pendingEvents.map(([value,label])=><option key={value} value={value} disabled>{label} · bientôt</option>)}
+            </optgroup>
           </select>
         </label>
-        <p className={styles.help}>Le catalogue est contrôlé côté serveur. Seuls les événements dont le producteur métier est raccordé déclenchent actuellement une exécution réelle.</p>
+        <p className={styles.help}>Les événements actifs sont émis par les opérations métier et enregistrés dans l’outbox dans la même transaction. Les événements grisés sont catalogués, mais leur producteur n’est pas encore raccordé.</p>
       </section>
 
       <section className={styles.panel}>
