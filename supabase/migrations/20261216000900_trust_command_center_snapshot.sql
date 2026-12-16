@@ -34,7 +34,8 @@ begin
    join public.organizations o on o.id=e.organization_id join public.organization_verification_documents d on d.id=e.document_id
    left join public.platform_verification_reviewers actor on actor.user_id=e.actor_user_id
    left join public.platform_verification_reviewers prev on prev.user_id=(e.metadata->>'previous_reviewer_user_id')::uuid
-   left join public.platform_verification_reviewers nxt on nxt.user_id=(e.metadata->>'target_reviewer_user_id')::uuid),'[]'::jsonb)
+   left join public.organization_verification_review_assignments current_assignment on current_assignment.id=e.assignment_id
+   left join public.platform_verification_reviewers nxt on nxt.user_id=current_assignment.reviewer_user_id),'[]'::jsonb)
  ) into result;
  return result;
 end;
