@@ -3072,7 +3072,7 @@ html[data-theme="dark"] .workspace-content.budget-page .budget-activate-form {bo
 }
 .workspace-shell:has(.document-detail-summary) .document-detail-summary .eyebrow {font-size:8px;font-weight:850;letter-spacing:.11em}
 .workspace-shell:has(.document-detail-summary) .document-detail-summary strong {overflow-wrap:anywhere;color:var(--doc-ink);font:780 clamp(15px,1.7vw,20px)/1.2 Manrope,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
-.workspace-shell:has(.document-detail-summary) .document-detail-summary .document-status {width:max-content;max-width:100%;padding:5px 9px;border:1px solid var(--doc-line);border-radius:999px;font:800 9px/1.2 inherit;letter-spacing:0}
+.workspace-shell:has(.document-detail-summary) .document-detail-summary .document-status {width:max-content;max-width:100%;padding:5px 9px;border:1px solid var(--doc-line);border-radius:999px;font-family:inherit;font-size:9px;font-weight:800;line-height:1.2;letter-spacing:0}
 .workspace-shell:has(.document-detail-summary) .document-status.status-paid,.workspace-shell:has(.document-detail-summary) .document-status.status-accepted {border-color:#cce6d6;background:#eff8f2;color:#347b55}
 .workspace-shell:has(.document-detail-summary) .document-status.status-overdue,.workspace-shell:has(.document-detail-summary) .document-status.status-rejected,.workspace-shell:has(.document-detail-summary) .document-status.status-void {border-color:#efd2d0;background:#fff3f1;color:#a34c45}
 .workspace-shell:has(.document-detail-summary) .finance-adjustment-summary {margin-top:-8px;padding-top:5px}
