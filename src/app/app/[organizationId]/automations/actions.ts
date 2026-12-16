@@ -116,9 +116,11 @@ export async function saveAutomationRuleAction(
     return { error: "Les conditions ou les actions ne sont pas dans un format valide." };
   }
   const conditionJoin = z.enum(["and", "or"]).safeParse(formData.get("conditionJoin") ?? "and");
+  const conditionNegate = z.enum(["true", "false"]).safeParse(formData.get("conditionNegate") ?? "false");
   const conditions = z.array(conditionInputSchema).max(20).safeParse(rawConditions);
   const actions = z.array(actionInputSchema).min(1).max(10).safeParse(rawActions);
   if (!conditionJoin.success) return { error: "Le mode de combinaison des conditions est invalide." };
+  if (!conditionNegate.success) return { error: "Le mode de négation des conditions est invalide." };
   if (!conditions.success) return { error: "Une condition contient un champ, un opérateur ou une valeur invalide." };
   if (!actions.success) return { error: "Ajoutez entre 1 et 10 actions valides, avec un titre de 2 à 160 caractères." };
 
@@ -170,7 +172,9 @@ export async function saveAutomationRuleAction(
     target_name: name.data,
     target_description: description.data || null,
     target_trigger_config: { event_type: eventType.data },
-    target_condition_tree: { op: conditionJoin.data, children: conditionChildren },
+    target_condition_tree: conditionNegate.data === "true"
+      ? { op: "not", children: [{ op: conditionJoin.data, children: conditionChildren }] }
+      : { op: conditionJoin.data, children: conditionChildren },
     target_actions: actionConfigs,
     publish_version: publish,
   });
