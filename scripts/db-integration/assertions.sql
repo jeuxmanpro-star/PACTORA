@@ -2831,6 +2831,19 @@ select gen_random_uuid() as retention_version_id \\gset
 select set_config('pactora.test.retention_document_id', :'retention_document_id', false);
 select set_config('pactora.test.retention_version_id', :'retention_version_id', false);
 
+-- Browser users cannot bypass the deletion orchestrator by changing lifecycle state directly.
+do $test$
+begin
+  begin
+    update public.personal_documents set status = 'deletion_pending'
+    where id = current_setting('pactora.test.retention_document_id')::uuid;
+    raise exception 'An authenticated owner bypassed deletion preparation';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
 reset role;
 set role service_role;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
