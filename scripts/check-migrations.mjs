@@ -278,6 +278,23 @@ if (!salesDocumentFileLinksMigration) {
   }
 }
 
+const documentIntegrityMigration = files.find((file) => file.startsWith("20261216000400_document_version_integrity_verification"));
+if (!documentIntegrityMigration) {
+  errors.push("Missing document version integrity verification migration (20261216000400).");
+} else {
+  const source = readFileSync(join(directory, documentIntegrityMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.record_document_version_integrity_check", "authenticated integrity-check audit RPC"],
+    ["public.is_org_member(target_organization_id)", "active tenant membership guard"],
+    ["'document.version_integrity_checked'", "document integrity audit event"],
+    ["'algorithm', 'sha256'", "algorithm recorded in audit metadata"],
+    ["revoke all on function public.record_document_version_integrity_check", "public execution revoked"],
+    ["grant execute on function public.record_document_version_integrity_check", "authenticated RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${documentIntegrityMigration}: missing document integrity contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
