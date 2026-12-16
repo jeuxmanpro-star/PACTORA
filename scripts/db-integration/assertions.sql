@@ -2640,7 +2640,7 @@ select id as rfq_portal_line_id from public.supplier_rfq_lines where rfq_id=:'rf
 select set_config('pactora.test.rfq_portal_id',:'rfq_portal_id',false);
 select set_config('pactora.test.rfq_portal_token_a',:'rfq_portal_token_a',false);
 select set_config('pactora.test.rfq_portal_token_b',:'rfq_portal_token_b',false);
-select set_config('pactora.test.rfq_portal_line_id',:'rfq_portal_resolved_line_id',false);
+select set_config('pactora.test.rfq_portal_line_id',:'rfq_portal_line_id',false);
 reset role;
 set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
