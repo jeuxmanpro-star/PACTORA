@@ -149,7 +149,7 @@ export async function reviewSupplierClaimAction(_p:State,fd:FormData):Promise<St
   note:z.string().trim().max(3000).nullable(),
   resolutionCode:z.enum(["replacement_received","supplier_credit_note_received","refund_received","price_correction_confirmed","explanation_accepted","claim_rejected","no_action"]).nullable(),
   creditNoteReference:z.string().trim().max(160).nullable(),
-  creditAmountMinor:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
+  creditAmountMinor:z.preprocess(v=>v===null||v===""?null:Number(v),z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable()),
  }).safeParse({
   organizationId:fd.get("organizationId"),claimId:fd.get("claimId"),action:fd.get("action"),
   note:fd.get("note")||null,resolutionCode:fd.get("resolutionCode")||null,
