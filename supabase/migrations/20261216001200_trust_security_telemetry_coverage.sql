@@ -8,7 +8,7 @@ begin
  if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then
   raise exception 'Trusted application telemetry only' using errcode='42501';
  end if;
- if target_event_id is null or target_event_code not in (
+ if target_event_id is null or target_event_code is null or target_event_code not in (
   'trust.evidence.access_granted','trust.evidence.access_denied',
   'trust.provider.payload_rejected','trust.provider.signature_rejected',
   'trust.provider.event_conflict','trust.provider.event_replayed',
