@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react";
 import { createPdfPreviewUrlAction } from "./actions";
 import styles from "./stamp-studio.module.css";
 
@@ -167,6 +167,18 @@ export function PdfStampPlacementEditor({
     };
   }
 
+  function moveWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    const step = event.shiftKey ? 0.05 : 0.01;
+    if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      setPlacement((current) => ({
+        ...current,
+        x: clamp(current.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0), 0, 1 - current.width),
+        y: clamp(current.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0), 0, 1 - current.height),
+      }));
+    }
+  }
+
   function endGesture(event: PointerEvent<HTMLDivElement>) {
     if (gestureRef.current?.pointerId === event.pointerId) gestureRef.current = null;
   }
@@ -227,7 +239,9 @@ export function PdfStampPlacementEditor({
                 style={{ left: `${placement.x * 100}%`, top: `${placement.y * 100}%`, width: `${placement.width * 100}%`, height: `${placement.height * 100}%` }}
                 onPointerDown={(event) => startGesture(event, "move")}
                 role="group"
-                aria-label="Cachet déplaçable"
+                tabIndex={0}
+                onKeyDown={moveWithKeyboard}
+                aria-label="Cachet déplaçable. Utilisez les flèches pour déplacer le cachet, Maj plus flèche pour un déplacement plus grand."
               >
                 <img src={selectedStamp.url} alt={selectedStamp.name} draggable={false} />
                 <span className={styles.dragHint}>Déplacer</span>
