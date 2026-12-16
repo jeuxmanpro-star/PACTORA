@@ -40,7 +40,7 @@ export default async function PersonalVaultPage() {
       <p>Un coffre indépendant de vos organisations. Vos fichiers personnels restent accessibles uniquement depuis votre compte.</p>
       <div className="workspace-intro-actions">
         <Link className="quiet-button" href="/app/personal/reminders">Mes rappels d’expiration · {unreadReminderCount ?? 0} non lu(s) ↗</Link>
-        <a className="primary-button" href="/api/personal/export">Exporter tout mon coffre ↓</a>
+        <a className="personal-export-button" href="/api/personal/export">Exporter tout mon coffre ↓</a>
       </div>
     </section>
     <section className="personal-vault-metrics">
