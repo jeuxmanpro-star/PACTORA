@@ -280,7 +280,7 @@ begin
   if public.document_tags_are_valid(array['urgent', 'signature']) is not true then
     raise exception 'Valid document tags were rejected';
   end if;
-  if public.document_tags_are_valid(array_fill('too-many', array[13])) is not false then
+  if public.document_tags_are_valid(array_fill('too-many'::text, array[13])) is not false then
     raise exception 'Document tag limit was not enforced';
   end if;
   if public.document_tags_are_valid(array['']) is not false then
