@@ -18,6 +18,12 @@ type ShareSummary = {
 };
 
 const initialState: PersonalShareActionState = {};
+const shareEventLabels: Record<string, string> = {
+  created: "Lien créé",
+  viewed: "Document consulté",
+  downloaded: "Document téléchargé",
+  revoked: "Lien révoqué",
+};
 
 export function PersonalDocumentSharePanel({
   documentId,
@@ -86,6 +92,6 @@ export function PersonalDocumentSharePanel({
       </article>)}
     </div>
     <div className="workspace-section-heading"><div><p className="eyebrow">TRAÇABILITÉ</p><h3>Historique des partages</h3></div></div>
-    {events.length ? <div className="file-list">{events.map(event => <article className="file-card" key={event.id}><div><h3>{{ created: "Lien créé", viewed: "Document consulté", downloaded: "Document téléchargé", revoked: "Lien révoqué" }[event.event_type] ?? "Événement de partage"}</h3><p>{new Date(event.occurred_at).toLocaleString("fr-FR")}</p></div></article>)}</div> : <p>Aucun événement de partage enregistré.</p>}
+    {events.length ? <div className="file-list">{events.map(event => <article className="file-card" key={event.id}><div><h3>{shareEventLabels[event.event_type] ?? "Événement de partage"}</h3><p>{new Date(event.occurred_at).toLocaleString("fr-FR")}</p></div></article>)}</div> : <p>Aucun événement de partage enregistré.</p>}
   </section>;
 }
