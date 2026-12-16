@@ -27,7 +27,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   if(orgError||!organization) notFound();
 
   const [{data:orders,error:ordersError},{data:suppliers,error:suppliersError},{data:expenses,error:expensesError}] = await Promise.all([
-    supabase.from("purchase_orders").select("id,order_number,supplier_contact_id,description,status,currency,issue_date,expected_date,subtotal_minor,tax_minor,total_minor,notes,created_by,submitted_at,approved_by,approved_at,issued_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
+    supabase.from("purchase_orders").select("id,order_number,supplier_contact_id,description,status,currency,issue_date,expected_date,subtotal_minor,tax_minor,total_minor,notes,created_by,submitted_at,approved_by,approved_at,issued_at,rejection_reason,rejected_by,rejected_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
     supabase.from("business_contacts").select("id,display_name").eq("organization_id",organizationId).in("kind",["supplier","both"]).is("archived_at",null).order("display_name"),
     supabase.from("expenses").select("id,expense_number,supplier_contact_id,currency,description,total_minor,status,purchase_order_id").eq("organization_id",organizationId).eq("status","draft").is("purchase_order_id",null).limit(200),
   ]);
@@ -67,6 +67,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
           const ordered=orderLines.reduce((sum,line)=>sum+Number(line.quantity),0);
           return <article className="procurement-order-card" key={order.id}>
             <header><div><small>{order.order_number} · {order.issue_date}</small><h3>{order.description}</h3><p>{supplierMap.get(order.supplier_contact_id)??"Fournisseur"}{order.expected_date?" · Réception prévue "+order.expected_date:""}</p></div><span className={"procurement-status procurement-status-"+(statusTone[order.status]??"draft")}>{statusLabels[order.status]??order.status}</span></header>
+            {order.status==="rejected"&&<p className="procurement-rejection-note"><strong>Motif du rejet :</strong> {order.rejection_reason} <span>· Décision le {order.rejected_at?new Date(order.rejected_at).toLocaleString("fr-FR"):"date inconnue"}</span></p>}
             <div className="procurement-order-total"><strong>{formatMinorAmount(BigInt(String(order.total_minor)),order.currency)}</strong><span>{orderLines.length} ligne(s) · {ordered?((received/ordered)*100).toFixed(0):0}% reçu</span></div>
             <div className="procurement-order-lines">{orderLines.map(line=><div key={line.id}><span>{line.description}</span><strong>{Number(line.received_quantity).toLocaleString("fr-FR")} / {Number(line.quantity).toLocaleString("fr-FR")}</strong></div>)}</div>
             <PurchaseOrderWorkflow organizationId={organizationId} order={{id:order.id,status:order.status,createdBy:order.created_by}} lines={orderLines} today={today} canManage={canManage} currentUserId={auth.user.id} expenses={matchedExpenses}/>
