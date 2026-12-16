@@ -619,6 +619,31 @@ if (!personalPurgeVercelConfig.crons?.some((cron) => cron.path === "/api/cron/pe
   errors.push("Vercel cron: missing daily personal document purge schedule.");
 }
 
+const bulkLifecycleMigration = files.find((file) => file.startsWith("20261216000500_personal_document_bulk_lifecycle"));
+if (!bulkLifecycleMigration) {
+  errors.push("Missing personal document bulk lifecycle migration (20261216000500).");
+} else {
+  const source = readFileSync(join(directory, bulkLifecycleMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  for (const [contract, label] of [
+    ["create or replace function public.bulk_personal_document_lifecycle", "transactional bulk lifecycle RPC"],
+    ["cardinality(p_document_ids) > 100", "bounded selection size"],
+    ["count(distinct id)", "duplicate identifier rejection"],
+    ["grant execute on function public.bulk_personal_document_lifecycle(uuid,uuid[],text) to service_role", "service-role-only bulk RPC"],
+    ["public.trash_personal_document(p_owner_user_id, document_id)", "reuse of single-document trash invariants"],
+    ["public.restore_personal_document_from_trash(p_owner_user_id, document_id)", "reuse of single-document restore invariants"],
+  ]) {
+    if (!source.includes(contract)) errors.push(bulkLifecycleMigration + ": missing bulk lifecycle contract: " + label + ".");
+  }
+}
+const bulkAction = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "actions.ts"), "utf8");
+for (const contract of ['rpc("bulk_personal_document_lifecycle"', 'z.array(z.string().uuid()).min(1).max(100)', 'session.auth.getUser()']) {
+  if (!bulkAction.includes(contract)) errors.push("Personal bulk lifecycle action: missing " + contract + ".");
+}
+const bulkList = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "personal-bulk-list.tsx"), "utf8");
+for (const contract of ['mode: "trash" | "restore"', 'name="documentIds"', 'selected.length >= 100']) {
+  if (!bulkList.includes(contract)) errors.push("Personal bulk lifecycle UI: missing " + contract + ".");
+}
+
 const recycleTests = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8").toLowerCase();
 for (const contract of [
   "personal document trash is a service-role transition",
