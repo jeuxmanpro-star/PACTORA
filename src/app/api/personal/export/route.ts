@@ -96,7 +96,7 @@ export async function GET() {
     const segments = version.storage_path.split("/");
     if (segments.length !== 4 || segments[0] !== ownerId ||
         segments[1] !== version.document_id || segments[2] !== version.id || segments[3] !== version.original_filename ||
-        segments.some((segment) => !segment || segment === "." || segment === "..")) {
+        segments.some((segment: string) => !segment || segment === "." || segment === "..")) {
       return failure("Un chemin de stockage ne correspond pas à son propriétaire ou à sa version. Export interrompu.", 409);
     }
     expectedBytes += version.byte_size;
