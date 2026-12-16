@@ -517,6 +517,8 @@ if (!supplierClaimPortalAction.includes("respond_to_purchase_order_supplier_clai
 const supplierClaimAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
 for (const contract of [
   "Supplier claim without rejected inspection was accepted",
+  "Supplier claim exceeded rejected inspection quantity",
+  "Supplier claim exceeded unreceived order balance",
   "Supplier claim portal exposed an internal note",
   "A second supplier claim response on the same link was accepted",
   "Supplier claim response history was mutable",
