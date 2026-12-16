@@ -22,7 +22,7 @@ export default async function StampsPage({ params }: { params: Promise<{ organiz
   if (error || !organization) notFound();
 
   const [{ data: assets }, { data: documents }, { data: pdfVersions }] = await Promise.all([
-    supabase.from("stamp_assets").select("id,name,storage_path,created_at")
+    supabase.from("stamp_assets").select("id,name,storage_path,mime_type,created_at")
       .eq("organization_id", organizationId).is("archived_at", null)
       .order("created_at", { ascending: false }).limit(50),
     supabase.from("documents").select("id,title")
@@ -34,7 +34,7 @@ export default async function StampsPage({ params }: { params: Promise<{ organiz
   ]);
   const stamps = await Promise.all((assets ?? []).map(async (asset) => {
     const { data } = await supabase.storage.from("pactora-private-stamps").createSignedUrl(asset.storage_path, 300);
-    return data?.signedUrl ? { id: asset.id, name: asset.name, url: data.signedUrl, createdAt: asset.created_at } : null;
+    return data?.signedUrl ? { id: asset.id, name: asset.name, url: data.signedUrl, mimeType: asset.mime_type, createdAt: asset.created_at } : null;
   }));
   const latestPdfByDocument = new Map<string, { versionId: string; versionNumber: number; filename: string }>();
   for (const version of pdfVersions ?? []) {
