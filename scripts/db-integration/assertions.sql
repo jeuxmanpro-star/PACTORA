@@ -1517,8 +1517,6 @@ $test$;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select set_config('pactora.test.org_a', :'org_a', false);
-select set_config('pactora.test.rejected_purchase_order_id', :'rejected_procurement_order_id', false);
 do $test$
 begin
   begin
