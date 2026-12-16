@@ -34,7 +34,8 @@ create table public.purchase_order_supplier_responses (
     references public.purchase_orders(id,organization_id) on delete restrict,
   constraint supplier_response_decision check(decision in ('accepted','declined','change_requested')),
   constraint supplier_response_message check(message is null or char_length(message) <= 3000),
-  constraint supplier_response_date check(proposed_delivery_date is null or decision = 'change_requested')
+  constraint supplier_response_date check(proposed_delivery_date is null or decision = 'change_requested'),
+  constraint supplier_response_one_per_token unique(portal_token_id)
 );
 create index purchase_order_supplier_responses_latest_idx
   on public.purchase_order_supplier_responses(purchase_order_id,submitted_at desc);
@@ -154,13 +155,16 @@ begin
   select * into token_row from public.purchase_order_supplier_portal_tokens
     where token_hash=target_token_hash for update;
   if not found or token_row.revoked_at is not null or token_row.expires_at<=now()
-    or token_row.access_count>=token_row.max_accesses then
+    then
     raise exception 'Supplier portal link is no longer valid' using errcode='42501';
   end if;
   select * into order_row from public.purchase_orders
     where id=token_row.purchase_order_id and organization_id=token_row.organization_id for update;
   if not found or order_row.status not in ('issued','partially_received','received') then
     raise exception 'Purchase order is no longer open for supplier response' using errcode='23514';
+  end if;
+  if exists(select 1 from public.purchase_order_supplier_responses where portal_token_id=token_row.id) then
+    raise exception 'A response has already been submitted for this link' using errcode='23514';
   end if;
   insert into public.purchase_order_supplier_responses(
     organization_id,purchase_order_id,portal_token_id,decision,message,proposed_delivery_date
@@ -183,6 +187,33 @@ $$;
 create trigger purchase_order_supplier_responses_immutable
 before update or delete on public.purchase_order_supplier_responses
 for each row execute function public.guard_purchase_order_supplier_response_immutable();
+
+
+create or replace function public.list_purchase_order_supplier_responses(target_organization_id uuid)
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $
+declare result jsonb;
+begin
+  if auth.uid() is null or not public.can_manage_org(target_organization_id) then
+    raise exception 'Manager role required' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',r.id,'purchase_order_id',r.purchase_order_id,'order_number',po.order_number,
+    'supplier_name',c.display_name,'decision',r.decision,'message',r.message,
+    'proposed_delivery_date',r.proposed_delivery_date,'submitted_at',r.submitted_at
+  ) order by r.submitted_at desc),'[]'::jsonb)
+  into result
+  from (
+    select * from public.purchase_order_supplier_responses
+    where organization_id=target_organization_id
+    order by submitted_at desc limit 100
+  ) r
+  join public.purchase_orders po on po.id=r.purchase_order_id and po.organization_id=r.organization_id
+  join public.business_contacts c on c.id=po.supplier_contact_id and c.organization_id=po.organization_id;
+  return result;
+end;
+$;
+revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
+grant execute on function public.list_purchase_order_supplier_responses(uuid) to authenticated;
 
 revoke all on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) from public;
 revoke all on function public.revoke_purchase_order_supplier_portal_links(uuid,uuid) from public;
