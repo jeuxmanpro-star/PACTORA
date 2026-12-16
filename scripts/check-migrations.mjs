@@ -454,6 +454,26 @@ if (!automationDomainProducers) {
   }
 }
 
+const automationWorkerRoute = join(process.cwd(), "src", "app", "api", "cron", "automation-worker", "route.ts");
+const automationWorkerSource = readFileSync(automationWorkerRoute, "utf8");
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "server-only cron secret"],
+  ["timingSafeEqual", "constant-time cron authorization comparison"],
+  ["createSupabaseAdminClient()", "service-role Supabase client"],
+  ['rpc("recover_automation_outbox_leases")', "expired outbox lease recovery"],
+  ['rpc("expire_automation_approvals"', "bounded approval expiry"],
+  ['rpc("dispatch_automation_outbox"', "transactional event dispatch"],
+  ['rpc("execute_automation_actions"', "automation action execution"],
+  ["MAX_PASSES = 5", "bounded worker passes"],
+  ["WORKER_BATCH_SIZE = 100", "bounded database worker batches"],
+  ["eventsProcessed === 0 && executionsProcessed === 0", "idle worker early exit"],
+]) {
+  if (!automationWorkerSource.includes(contract)) errors.push(`Automation worker route: missing ${label}.`);
+}
+if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/automation-worker" && cron.schedule === "*/5 * * * *")) {
+  errors.push("Vercel five-minute automation worker schedule is missing or has changed.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
@@ -483,25 +503,4 @@ if (!automationApprovalMigration) {
   ]) {
     if (!source.includes(contract)) errors.push(`${automationApprovalMigration}: missing approval lifecycle contract: ${label}.`);
   }
-}
-
-
-const automationWorkerRoute = join(process.cwd(), "src", "app", "api", "cron", "automation-worker", "route.ts");
-const automationWorkerSource = readFileSync(automationWorkerRoute, "utf8");
-for (const [contract, label] of [
-  ["process.env.CRON_SECRET", "server-only cron secret"],
-  ["timingSafeEqual", "constant-time cron authorization comparison"],
-  ["createSupabaseAdminClient()", "service-role Supabase client"],
-  ['rpc("recover_automation_outbox_leases")', "expired outbox lease recovery"],
-  ['rpc("expire_automation_approvals"', "bounded approval expiry"],
-  ['rpc("dispatch_automation_outbox"', "transactional event dispatch"],
-  ['rpc("execute_automation_actions"', "automation action execution"],
-  ["MAX_PASSES = 5", "bounded worker passes"],
-  ["WORKER_BATCH_SIZE = 100", "bounded database worker batches"],
-  ["eventsProcessed === 0 && executionsProcessed === 0", "idle worker early exit"],
-]) {
-  if (!automationWorkerSource.includes(contract)) errors.push(`Automation worker route: missing ${label}.`);
-}
-if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/automation-worker" && cron.schedule === "*/5 * * * *")) {
-  errors.push("Vercel five-minute automation worker schedule is missing or has changed.");
 }
