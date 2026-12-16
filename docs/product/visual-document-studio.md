@@ -72,13 +72,13 @@ Un modèle contient :
 - format A4, A5, A3 ou ticket thermique, orientation, marges et fond ;
 - styles d'en-tête, densité, tableaux, alignement des totaux ;
 - polices, tailles, interligne, six couleurs de thème ;
-- visibilité du logo, pagination, pied de page, taxes, paiement, signature, cachet et filigrane ;
+- visibilité de l'en-tête de marque, de la référence en pied de page, des taxes, du paiement, des zones de signature et de cachet, et du filigrane ;
 - position du cachet et disposition des signatures ;
 - libellés personnalisés ;
 - blocs réordonnables actuellement disponibles dans l'éditeur : titre, texte, tableau (lignes séparées, cellules avec `|`), signature/cachet, conditions, séparateur et chronologie ;
 - les types image, QR, code-barres et graphique sont réservés dans le schéma pour une future liaison sécurisée aux médias et aux vues ; ils ne sont pas encore des blocs d'upload ou de données actifs dans cette livraison.
 
-Les blocs sont des données structurées et du texte borné. Le moteur n'exécute ni HTML arbitraire ni JavaScript importé. L'import JSON est limité à 64 Kio et validé par le schéma Zod avant affichage ou sauvegarde.
+Les zones de signature et de cachet sont des emplacements de composition ; le rattachement aux actifs de signature/cachet déjà créés et l'insertion de médias réels restent à intégrer. Les blocs sont des données structurées et du texte borné. Le moteur n'exécute ni HTML arbitraire ni JavaScript importé. L'import JSON est limité à 64 Kio et validé par le schéma Zod avant affichage ou sauvegarde.
 
 ## Persistance, gouvernance et intégrité
 
