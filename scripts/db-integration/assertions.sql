@@ -2560,6 +2560,7 @@ select 1 / case when count(*)=1
   and min(metadata->>'reason')='Budget justification is incomplete.'
 then 1 else 0 end
 from public.audit_logs where entity_type='purchase_order' and entity_id=:'rejected_procurement_order_id';
+reset role;
 do $test$
 begin
   begin
