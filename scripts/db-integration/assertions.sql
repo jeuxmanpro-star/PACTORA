@@ -3314,6 +3314,7 @@ select 1 / case when exists (
 ) then 1 else 0 end;
 
 select public.retry_automation_dead_letter(:'org_a',:'automation_dead_letter_id');
+reset role;
 select 1 / case when exists (
   select 1 from public.automation_event_outbox
   where id = :'automation_dead_letter_id' and organization_id = :'org_a'
