@@ -454,3 +454,50 @@ export async function restorePersonalDocumentFromTrashAction(
   revalidatePath(`/app/personal/${parsed.data}`);
   return { success: restoredStatus === "archived" ? "Document restauré dans les archives." : "Document restauré dans votre coffre actif." };
 }
+
+
+export async function bulkPersonalDocumentLifecycleAction(
+  _previous: PersonalDocumentDeletionState,
+  formData: FormData,
+): Promise<PersonalDocumentDeletionState> {
+  const rawIds = formData.get("documentIds");
+  const intent = formData.get("intent");
+  let ids: unknown;
+  try { ids = JSON.parse(typeof rawIds === "string" ? rawIds : ""); }
+  catch { return { error: "La sélection de documents est invalide." }; }
+  const parsed = z.array(z.string().uuid()).min(1).max(100).safeParse(ids);
+  if (!parsed.success || new Set(parsed.data).size !== parsed.data.length) {
+    return { error: "Sélectionnez entre 1 et 100 documents distincts." };
+  }
+  if (intent !== "trash" && intent !== "restore") {
+    return { error: "Action groupée invalide." };
+  }
+
+  let session;
+  try { session = await createSupabaseServerClient(); }
+  catch { return { error: "Le coffre personnel est indisponible." }; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return { error: "Reconnectez-vous avant cette opération." };
+
+  let admin;
+  try { admin = createSupabaseAdminClient(); }
+  catch { return { error: "Le service sécurisé est indisponible." }; }
+  const { data, error } = await admin.rpc("bulk_personal_document_lifecycle", {
+    p_owner_user_id: auth.user.id,
+    p_document_ids: parsed.data,
+    p_action: intent,
+  });
+  if (error || !data || typeof data !== "object" || !("processed" in data)) {
+    return { error: intent === "trash"
+      ? "Aucun document n'a été déplacé. Vérifiez que tous les documents sélectionnés sont encore actifs ou archivés."
+      : "La restauration groupée a échoué. Vérifiez que tous les documents sont encore récupérables." };
+  }
+
+  revalidatePath("/app/personal");
+  revalidatePath("/app/personal/trash");
+  revalidatePath("/app/personal/reminders");
+  for (const id of parsed.data) revalidatePath(`/app/personal/${id}`);
+  return { success: intent === "trash"
+    ? `${parsed.data.length} document(s) déplacé(s) dans la corbeille. Les liens de partage sont révoqués.`
+    : `${parsed.data.length} document(s) restauré(s) dans leur état précédent.` };
+}
