@@ -291,6 +291,8 @@ if (!taskRemindersFile) {
     ["to_char(target_now at time zone item.timezone,'yyyy-mm-dd')", "organization-local overdue deduplication day"],
     ["on conflict (user_id,dedupe_key) do nothing", "idempotent notification insertion"],
     ["not exists (", "bounded batch skips previously delivered reminders"],
+    ["create trigger organization_task_due_soon_notification", "immediate due-soon notification for newly created tasks"],
+    ["create or replace function public.notify_organization_task_due_soon", "immediate due-soon trigger function"],
     ["join public.organization_memberships m", "active assignee membership check"],
   ]) {
     if (!source.includes(contract)) errors.push(`${taskRemindersFile}: missing task reminder security contract: ${label}.`);
@@ -306,8 +308,8 @@ for (const [contract, label] of [
 ]) {
   if (!taskReminderRouteSource.includes(contract)) errors.push(`Task reminder route: missing ${label}.`);
 }
-if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/task-reminders" && cron.schedule === "13 * * * *")) {
-  errors.push("Vercel hourly organization task reminder schedule is missing or has changed.");
+if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/task-reminders" && cron.schedule === "13 0 * * *")) {
+  errors.push("Vercel daily organization task reminder schedule is missing or has changed.");
 }
 
 
