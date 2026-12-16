@@ -292,7 +292,7 @@ create or replace function public.resolve_purchase_order_supplier_claim_portal(t
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
 declare token_row public.purchase_order_supplier_claim_portal_tokens%rowtype;
   claim_row public.purchase_order_supplier_claims%rowtype; order_row public.purchase_orders%rowtype;
-  org_name text; supplier_name text; latest_response public.purchase_order_supplier_claim_responses%rowtype;
+  org_name text; supplier_name text; latest_response public.purchase_order_supplier_claim_responses%rowtype; already_responded boolean;
 begin
   if coalesce(auth.jwt()->>'role','')<>'service_role' then
     raise exception 'Service role required' using errcode='42501';
@@ -312,6 +312,8 @@ begin
     where id=order_row.supplier_contact_id and organization_id=order_row.organization_id;
   select * into latest_response from public.purchase_order_supplier_claim_responses
     where claim_id=claim_row.id order by submitted_at desc limit 1;
+  select exists(select 1 from public.purchase_order_supplier_claim_responses
+    where portal_token_id=token_row.id) into already_responded;
   update public.purchase_order_supplier_claim_portal_tokens
     set access_count=access_count+1,last_accessed_at=now() where id=token_row.id;
   return jsonb_build_object(
@@ -322,7 +324,7 @@ begin
       'requested_amount_minor',claim_row.requested_amount_minor,'currency',claim_row.currency,
       'response_due_at',claim_row.supplier_response_due_at),
     'order',jsonb_build_object('order_number',order_row.order_number,'description',order_row.description),
-    'already_responded',latest_response.id is not null,
+    'already_responded',already_responded,
     'latest_response',case when latest_response.id is null then null else jsonb_build_object(
       'decision',latest_response.decision,'proposed_resolution',latest_response.proposed_resolution,
       'proposed_amount_minor',latest_response.proposed_amount_minor,'message',latest_response.message,
