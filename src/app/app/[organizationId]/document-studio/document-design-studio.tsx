@@ -22,6 +22,7 @@ function cssPalette(template: DocumentTemplate): CSSProperties {
     "--doc-heading-size": `${template.typography.headingSize}px`,
     "--doc-body-size": `${template.typography.bodySize}px`,
     "--doc-line-height": template.typography.lineHeight,
+    "--doc-page-bg": template.page.background,
     "--doc-margin": `${template.page.margin}mm`,
   } as CSSProperties;
 }
