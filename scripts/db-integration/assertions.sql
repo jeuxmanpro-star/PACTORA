@@ -2544,6 +2544,83 @@ begin
 end;
 $test$;
 
+
+
+-- Issuance and payment freeze the exact design revision used at the time of the event.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select set_config('pactora.test.org_a', :'org_a', false);
+
+select public.save_organization_document_template(
+  :'org_a', null, 'invoice', 'Facture figée', 'ledger',
+  '{"name":"Facture figée","documentType":"invoice","styleId":"ledger","isDefault":false,"blocks":[{"id":"seller","kind":"text","title":"Émetteur","content":"","enabled":true,"order":0}]}'::jsonb,
+  true
+) as frozen_invoice_template \gset
+
+select public.create_sales_document_with_lines(
+  :'org_a', null, 'VISUAL-TEMPLATE-ISSUE-001', 'invoice', 'XOF',
+  current_date, null, null,
+  '[{"description":"Prestation test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
+) as visual_invoice_id \gset
+select set_config('pactora.test.visual_invoice_id', :'visual_invoice_id', false);
+update public.sales_documents set status = 'sent'
+where id = :'visual_invoice_id' and organization_id = :'org_a';
+
+select 1 / case when
+  (select document_template_id = :'frozen_invoice_template'::uuid
+    and document_template_revision = (select revision from public.organization_document_templates where id = :'frozen_invoice_template')
+    and document_template_snapshot ->> 'name' = 'Facture figée'
+   from public.sales_documents where id = :'visual_invoice_id')
+then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    update public.sales_documents
+    set document_template_snapshot = '{"name":"tampered"}'::jsonb
+    where id = current_setting('pactora.test.visual_invoice_id')::uuid;
+    raise exception 'Issued document template snapshot was mutable';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+select public.save_organization_document_template(
+  :'org_a', null, 'receipt', 'Ticket thermique Pactora', 'thermal',
+  '{"name":"Ticket thermique Pactora","documentType":"receipt","styleId":"thermal","isDefault":false,"blocks":[{"id":"receipt-number","kind":"text","title":"Numéro du reçu","content":"","enabled":true,"order":0}]}'::jsonb,
+  true
+) as frozen_receipt_template \gset
+
+insert into public.sales_payments (
+  organization_id, sales_document_id, amount_minor, currency, payment_date,
+  method, reference, recorded_by, account_id
+) values (
+  :'org_a', :'visual_invoice_id', 500, 'XOF', current_date,
+  'cash', 'RECEIPT-TEMPLATE-TEST', auth.uid(), null
+) returning id as visual_payment_id \gset
+
+select 1 / case when
+  (select receipt_template_id = :'frozen_receipt_template'::uuid
+    and receipt_template_revision = (select revision from public.organization_document_templates where id = :'frozen_receipt_template')
+    and receipt_template_snapshot ->> 'name' = 'Ticket thermique Pactora'
+   from public.sales_payments where id = :'visual_payment_id')
+then 1 else 0 end;
+
+select public.save_organization_document_template(
+  :'org_a', :'frozen_receipt_template', 'receipt', 'Ticket thermique révisé', 'thermal',
+  '{"name":"Ticket thermique révisé","documentType":"receipt","styleId":"thermal","isDefault":true,"blocks":[{"id":"receipt-number","kind":"text","title":"Référence reçue","content":"Nouvelle version","enabled":true,"order":0}]}'::jsonb,
+  true
+);
+
+select 1 / case when
+  (select receipt_template_snapshot ->> 'name' = 'Ticket thermique Pactora'
+    and receipt_template_revision < (select revision from public.organization_document_templates where id = :'frozen_receipt_template')
+   from public.sales_payments where id = :'visual_payment_id')
+then 1 else 0 end;
+
 -- A viewer can read templates and views but cannot create or mutate either.
 reset role;
 set role authenticated;
