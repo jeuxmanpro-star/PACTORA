@@ -12,7 +12,7 @@ Le détail d'un document commercial propose trois formats :
 - **Ticket thermique 80 mm** : présentation monochrome compacte pour les imprimantes de caisse 80 mm.
 - **Ticket thermique 58 mm** : présentation plus étroite, avec retours à la ligne et densité adaptés aux petits rouleaux.
 
-Les variantes thermiques réutilisent les lignes, quantités, prix unitaires, taxes, sous-total, total et notes déjà enregistrés. Elles ne recalculent pas les montants côté navigateur et ne créent aucun paiement.
+Les variantes thermiques réutilisent les lignes, quantités, prix unitaires, taxes, sous-total, total et notes déjà enregistrés. Elles ne recalculent pas les montants côté navigateur et ne créent aucun paiement. La simulation animée de l’imprimante est strictement réservée à l’écran et est exclue de toute sortie papier/PDF.
 
 ## Distinction métier essentielle
 
@@ -39,6 +39,7 @@ Les obligations légales et fiscales dépendent du pays, du statut de l'organisa
 - Contrôler les libellés longs, les notes, les grands nombres de lignes, les devises XOF sans décimales et les devises à unités mineures.
 - Tester le mode sombre à l'écran puis s'assurer que l'impression reste monochrome.
 - Ajouter des tests de rendu et de non-régression.
+- Vérifier avec Chromium que la simulation animée reste masquée dans les trois formats d’impression.
 - Concevoir séparément le reçu de paiement et ses règles d'autorisation.
 - Vérifier les exigences fiscales locales avant de présenter une sortie comme document fiscal conforme.
 
