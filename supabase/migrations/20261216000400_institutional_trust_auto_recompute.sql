@@ -85,9 +85,9 @@ grant execute on function public.assess_organization_trust(uuid) to authenticate
 create or replace function public.recompute_organization_trust_after_change()
 returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
 declare target_org uuid; begin
- target_org:=case when tg_op='DELETE' then old.organization_id else new.organization_id end;
+ target_org:=new.organization_id;
  if target_org is not null then perform public.assess_organization_trust(target_org); end if;
- return case when tg_op='DELETE' then old else new end;
+ return new;
 end; $$;
 revoke all on function public.recompute_organization_trust_after_change() from public,anon,authenticated;
 

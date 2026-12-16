@@ -23,8 +23,10 @@ export default async function TrustReviewConsolePage(){
   admin.from("organization_verification_profiles").select("organization_id,legal_name,registration_country,registration_number,verification_status").in("organization_id",orgIds),
   admin.from("organization_verification_document_events").select("id,document_id,event_type,metadata,created_at,actor_user_id").in("document_id",ids).order("created_at",{ascending:false}),
   admin.from("organization_verification_evidence_vaults").select("id,document_id,document_version_id,snapshot_sha256,reviewer_user_id,created_at").in("document_id",ids),
- ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
- const orgMap=new Map((organizations??[]).map(x=>[x.id,x])),profileMap=new Map((profiles??[]).map(x=>[x.organization_id,x]));\n const trustMap=new Map<string,typeof assessments[number]>();for(const assessment of assessments??[]){if(!trustMap.has(assessment.organization_id))trustMap.set(assessment.organization_id,assessment);}
+  admin.from("organization_trust_assessments").select("id,organization_id,assessment_status,completeness_percent,evidence_total,evidence_accepted,evidence_blockers,provider_decision,assessment_sha256,assessed_at").in("organization_id",orgIds).order("assessed_at",{ascending:false}),
+ ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
+ const orgMap=new Map((organizations??[]).map(x=>[x.id,x])),profileMap=new Map((profiles??[]).map(x=>[x.organization_id,x]));
+ const trustMap=new Map((assessments??[]).slice().reverse().map(assessment=>[assessment.organization_id,assessment] as const));
  const versionMap=new Map<string,typeof versions>();for(const v of versions??[]){const a=versionMap.get(v.document_id)??[];a.push(v);versionMap.set(v.document_id,a);}
  return <main className="workspace-content" style={{maxWidth:"1180px",margin:"0 auto",padding:"2rem"}}>
   <section className="workspace-intro"><p className="eyebrow">PACTORA / PLATFORM OPERATIONS</p><h1>Trust Review Console.</h1>
