@@ -2724,7 +2724,7 @@ begin
       'acknowledged', null
     );
     raise exception 'A response from another tenant was reviewed cross-tenant';
-  exception when no_data_found then null;
+  exception when insufficient_privilege or no_data_found then null;
   end;
 end;
 $test$;
