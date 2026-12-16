@@ -113,3 +113,94 @@ html[data-theme="dark"] .auth-v2 .invite-auth-link { background:#5941b2; border-
 .document-detail .file-checksum code { overflow-wrap:anywhere; }
 @media (max-width:560px) { .document-detail .file-card { flex-wrap:wrap; } .document-detail .file-open { margin-left:auto; } }
 @media (forced-colors:active) { .document-detail .document-edit-form textarea:focus-visible { outline:2px solid Highlight; } }
+
+
+/* PACTORA brand-aligned workspace tokens.
+   Accent values are sampled from the current in-repo SVG mark; that mark is still a draft,
+   not an approved master asset. Working surfaces stay neutral and opaque. */
+:root {
+  --pactora-brand-lilac: #B45BDB;
+  --pactora-brand-violet: #5539C8;
+  --pactora-brand-night: #15213F;
+  --pactora-brand-star: #6C4AD0;
+  --pactora-light-canvas: #FAFAFB;
+  --pactora-light-panel: #FFFFFF;
+  --pactora-dark-canvas: #17191D;
+  --pactora-dark-panel: #20232A;
+}
+
+.workspace-frame {
+  --workspace-bg: var(--pactora-light-canvas);
+  --workspace-panel: var(--pactora-light-panel);
+  --workspace-ink: #17191D;
+  --workspace-muted: #737982;
+  --workspace-line: #E8E9EC;
+  --workspace-accent: var(--pactora-brand-violet);
+  --workspace-accent-soft: rgba(85, 57, 200, .09);
+  background: var(--workspace-bg);
+  color: var(--workspace-ink);
+}
+
+html[data-theme="dark"] .workspace-frame {
+  --workspace-bg: var(--pactora-dark-canvas);
+  --workspace-panel: var(--pactora-dark-panel);
+  --workspace-ink: #F4F5F7;
+  --workspace-muted: #A8ADB7;
+  --workspace-line: #363B45;
+  --workspace-accent: var(--pactora-brand-lilac);
+  --workspace-accent-soft: rgba(180, 91, 219, .14);
+  background: var(--workspace-bg);
+  color: var(--workspace-ink);
+}
+
+/* Active navigation and status accents follow the mark in both themes. */
+.workspace-nav-link.is-active {
+  color: var(--workspace-accent);
+  border-color: color-mix(in srgb, var(--workspace-accent) 16%, transparent);
+  background: color-mix(in srgb, var(--workspace-accent) 9%, transparent);
+}
+
+.workspace-context-dot {
+  background: var(--workspace-accent);
+  box-shadow: 0 0 0 4px var(--workspace-accent-soft);
+}
+
+.workspace-frame :is(a, button, input, select, textarea, summary):focus-visible {
+  outline-color: var(--workspace-accent);
+}
+
+.workspace-sidebar {
+  background: color-mix(in srgb, var(--workspace-panel) 86%, transparent);
+  border-color: var(--workspace-line);
+}
+
+.workspace-globalbar {
+  background: color-mix(in srgb, var(--workspace-bg) 86%, transparent);
+  border-color: var(--workspace-line);
+}
+
+html[data-theme="dark"] .workspace-sidebar {
+  background: color-mix(in srgb, var(--workspace-panel) 88%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .workspace-sidebar,
+  .workspace-globalbar {
+    background: var(--workspace-panel);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .workspace-sidebar,
+  .workspace-globalbar {
+    background: var(--workspace-panel);
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-nav-link.is-active {
+    border: 1px solid Highlight;
+  }
+}

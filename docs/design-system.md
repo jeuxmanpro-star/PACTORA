@@ -6,21 +6,30 @@ PACTORA is a restrained professional SaaS interface, not a violet/blue themed pr
 
 - Light theme: white and very light neutral surfaces, dark readable text.
 - Dark theme: charcoal/near-black surfaces, light readable text.
-- The violet/blue logo palette is an accent system, not a page background system.
+- The current in-repo mark uses a lilac → violet → deep-night gradient. Treat those sampled values as provisional brand accents, not as page background colours. The SVG is an implementation approximation, not an approved master logo.
 - Avoid full-screen violet/blue gradients, saturated decorative backgrounds and generic AI-dashboard styling.
 
 ## Brand accents
 
 | Token | Value | Intended use |
 | --- | --- | --- |
-| Brand violet | `#6848D8` | Primary action, active navigation, focus and selected states |
-| Brand blue | `#2868D8` | Secondary chart series and restrained gradients |
-| Dark surface | `#17191D` | Dark theme page surface |
-| Dark panel | `#20232A` | Dark theme cards and work surfaces |
-| Light surface | `#FAFAFB` | Light theme page surface |
-| Light panel | `#FFFFFF` | Light theme cards and work surfaces |
+| Brand lilac | `#B45BDB` | Dark-theme active controls and soft brand highlights, sampled from the current SVG mark |
+| Brand violet | `#5539C8` | Light-theme primary action, active navigation and selected states, sampled from the current SVG mark |
+| Brand night | `#15213F` | Deep logo tone for restrained contrast, never a page-wide accent |
+| Brand star | `#6C4AD0` | Small identity detail from the current SVG mark |
+| Semantic colours | Context-specific | Success, warning and destructive states retain their own meaning |
 
-Semantic states (success, warning, destructive) retain their own meaning and must not be replaced by brand violet.
+## Neutral surface tokens
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| Canvas | `#FAFAFB` | `#17191D` |
+| Panel | `#FFFFFF` | `#20232A` |
+| Primary text | `#17191D` | `#F4F5F7` |
+| Muted text | `#737982` | `#A8ADB7` |
+| Divider | `#E8E9EC` | `#363B45` |
+
+The values are implemented as workspace-scoped CSS custom properties. They keep financial tables, document previews and long-form content opaque.
 
 ## Where effects belong
 
@@ -40,6 +49,14 @@ License notice: `THIRD_PARTY_NOTICES/liquid-glass-MIT.txt`
 The current pilot vendors the exact dependency closure of `GlassActionButton` under `src/components/liquid-glass/`. Do not edit those upstream files. To update them, review a new upstream commit, recalculate the dependency closure, copy the files verbatim and update the pinned SHA and MIT notice.
 
 Tailwind CSS v4 is configured for the component utilities without importing Tailwind Preflight. This avoids a global reset over the existing application CSS.
+
+## Motion and interaction policy
+
+- Use the upstream `GlassActionButton` for meaningful asynchronous actions where pending and success states are real.
+- Use `sweepPage` only for rare, deliberate transitions after a completed action or route change; it is not a page-load animation.
+- The in-repository `glass-sweep.ts` documents the transition timing and fallback. Keep upstream renderer/model files verbatim and customize through the documented options.
+- Never animate continuously when the interface is idle. Honour reduced-motion and reduced-transparency preferences, and provide a non-WebGL/non-backdrop-filter fallback.
+- Do not apply glass to tables, document bodies, money values, text fields that require precision, or dense operational lists.
 
 ## Current adoption
 
