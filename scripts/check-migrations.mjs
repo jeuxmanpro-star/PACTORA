@@ -631,6 +631,28 @@ for (const contract of [
 }
 
 
+const personalMetadataMigration = files.find((file) => file.startsWith("20261216000500_personal_document_metadata_permissions"));
+if (!personalMetadataMigration) {
+  errors.push("Missing personal document metadata permissions migration (20261216000500).");
+} else {
+  const source = readFileSync(join(directory, personalMetadataMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["revoke update on public.personal_documents from authenticated", "remove broad authenticated UPDATE privilege"],
+    ["grant update (title, category, description, expires_on, status, archived_at)", "grant only editable metadata and lifecycle columns"],
+    ["has_column_privilege('authenticated','public.personal_documents','owner_user_id','update')", "owner identity privilege assertion"],
+    ["has_column_privilege('authenticated','public.personal_documents','purge_after','update')", "retention metadata privilege assertion"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalMetadataMigration + ": missing " + label + ".");
+  }
+}
+const personalMetadataAction = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "actions.ts"), "utf8");
+for (const contract of [
+  "updatePersonalDocumentMetadataAction", 'auth.getUser()', '.eq("owner_user_id", auth.user.id)',
+  '.in("status", ["active", "archived"])', "personalDocumentTitleSchema",
+  "personalDocumentCategorySchema", "personalDocumentDescriptionSchema", "personalDocumentExpirySchema",
+]) {
+  if (!personalMetadataAction.includes(contract)) errors.push("Personal document metadata action: missing " + contract + ".");
+}
 const personalDocumentBrowser = readFileSync(
   join(process.cwd(), "src", "app", "app", "personal", "document-list.tsx"),
   "utf8",
