@@ -2610,3 +2610,27 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Authenticated members can record a server-computed document integrity result.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select document_id as integrity_document_id, id as integrity_version_id
+from public.document_versions
+where organization_id = :'org_a'
+order by created_at desc
+limit 1 \gset
+select public.record_document_version_integrity_check(:'org_a', :'integrity_document_id', :'integrity_version_id', true);
+select public.record_document_version_integrity_check(:'org_a', :'integrity_document_id', :'integrity_version_id', false);
+select 1 / case when count(*) = 2
+  and bool_and(metadata ? 'matches')
+  and bool_and(metadata->>'algorithm' = 'sha256')
+  and bool_and(metadata ? 'version_id')
+  then 1 else 0 end
+from public.audit_logs
+where organization_id = :'org_a'
+  and action = 'document.version_integrity_checked'
+  and entity_id = :'integrity_document_id';
+reset role;
