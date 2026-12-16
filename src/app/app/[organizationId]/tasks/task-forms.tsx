@@ -25,7 +25,7 @@ export function TaskCreateForm({ organizationId, timezone, members }: {
     <div className="task-form-grid">
       <label>Responsable<select name="assigneeId" required defaultValue=""><option value="" disabled>Choisir un membre actif</option>{members.map(member=><option key={member.user_id} value={member.user_id}>{member.display_name || "Membre"} · {member.role}</option>)}</select></label>
       <label>Priorité<select name="priority" defaultValue="normal"><option value="low">Basse</option><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option></select></label>
-      <label>Échéance locale<input type="datetime-local" name="dueLocal"/></label>
+      <label>Échéance locale · {timezone}<input type="datetime-local" name="dueLocal"/><small>La date saisie est interprétée dans le fuseau de cette organisation.</small></label>
     </div>
     {state.error?<p className="task-form-feedback is-error" role="alert">{state.error}</p>:null}
     {state.success?<p className="task-form-feedback" role="status">{state.success}</p>:null}
