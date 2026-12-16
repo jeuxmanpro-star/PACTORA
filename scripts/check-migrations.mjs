@@ -573,6 +573,52 @@ for (const [contract, label] of [
   }
 }
 
+
+const trustCommandCenterFile = files.find((file) => file.startsWith("20261216000900_trust_command_center_snapshot"));
+if (!trustCommandCenterFile) {
+  errors.push("Missing supervisor-only Trust Command Center snapshot migration.");
+} else {
+  const source = readFileSync(join(directory, trustCommandCenterFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_trust_command_center_snapshot", "aggregate snapshot RPC"],
+    ["security definer", "privileged server-side aggregation"],
+    ["set search_path=pg_catalog,public", "pinned privileged-function search path"],
+    ["request.jwt.claim.role", "service-role JWT gate"],
+    ["platform_verification_supervisors where user_id=target_supervisor_user_id and active=true", "active supervisor revalidation"],
+    ["distinct on(organization_id)", "latest assessment per organization"],
+    ["order by e.created_at desc limit 25", "bounded reassignment history"],
+    ["revoke all on function public.get_trust_command_center_snapshot(uuid) from public,anon,authenticated", "browser execution revoked"],
+    ["grant execute on function public.get_trust_command_center_snapshot(uuid) to service_role", "service-role-only execution grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(trustCommandCenterFile + ": missing Trust Command Center security contract: " + label + ".");
+  }
+}
+const trustCommandCenterPage = readFileSync(
+  join(process.cwd(), "src", "app", "admin", "verification", "command-center", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["auth.getUser()", "authenticated session check"],
+  ["platform_verification_supervisors", "supervisor grant lookup"],
+  ['.eq("active",true)', "active grant requirement"],
+  ['rpc("get_trust_command_center_snapshot"', "server-side aggregate RPC"],
+]) {
+  if (!trustCommandCenterPage.includes(contract)) errors.push("Trust Command Center page: missing " + label + ".");
+}
+const trustCommandCenterTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "trust-command-center.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["authenticated role unexpectedly executed", "browser-role RPC denial"],
+  ["ungranted supervisor identity", "ungranted supervisor denial"],
+  ["revoked supervisor unexpectedly retained", "immediate supervisor revocation"],
+  ["jsonb_array_length(snapshot->'reassignments')>25", "bounded reassignment history"],
+  ["prohibited sensitive field", "sensitive-field exclusion"],
+]) {
+  if (!trustCommandCenterTests.includes(contract)) errors.push("Trust Command Center integration suite: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
