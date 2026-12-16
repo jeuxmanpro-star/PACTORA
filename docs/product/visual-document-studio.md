@@ -105,3 +105,19 @@ Les contrats n'exposent pas leurs notes internes dans le rendu imprimable. Les c
 - Tests unitaires du catalogue de graphiques, des suggestions, de la normalisation des données, des buckets mensuels, des familles documentaires, des compatibilités et des validations de modèle.
 - Assertions PostgreSQL pour l'isolation tenant, les rôles, les modèles par défaut, les révisions, l'audit, les vues sauvegardées, les limites de période et l'immutabilité des snapshots de facture, reçu et contrat.
 - Les vérifications CI, les migrations Supabase, le build et le smoke test doivent réussir sur le HEAD final avant clôture.
+
+
+## Principes d'accessibilité issus de la recherche
+
+- Choisir la forme en fonction de la question (tendance, comparaison, composition, distribution), et non seulement de l'apparence.
+- Garder peu de séries et de catégories ; les secteurs et anneaux déclenchent un avertissement au-delà de cinq catégories.
+- Associer les couleurs à des libellés directs et à une table de données alternative ; ne jamais faire reposer toute l'information sur la couleur.
+- Maintenir un contraste suffisant pour les éléments graphiques et les textes.
+- Structurer les documents avec une hiérarchie de titres et des tableaux compréhensibles.
+
+Références de conception consultées :
+- Office for National Statistics — [Using colours in charts](https://service-manual.ons.gov.uk/data-visualisation/colours/using-colours-in-charts)
+- Consumer Financial Protection Bureau — [Data visualization guidelines](https://cfpb.github.io/design-system/guidelines/data-visualization-guidelines)
+- U.S. Web Design System — [Data visualizations](https://designsystem.digital.gov/components/data-visualizations/)
+- W3C WAI — [WCAG 2.2, non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast)
+- GOV.UK — [Publishing accessible documents](https://www.gov.uk/guidance/publishing-accessible-documents)
