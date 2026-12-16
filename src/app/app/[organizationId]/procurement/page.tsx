@@ -11,7 +11,7 @@ const statusLabels: Record<string,string> = {
   issued:"Émis", partially_received:"Partiellement réceptionné", received:"Réceptionné", cancelled:"Annulé",
 };
 const statusTone: Record<string,string> = {
-  draft:"draft", pending_approval:"pending", approved:"approved", rejected:"cancelled", issued:"issued",
+  draft:"draft", pending_approval:"pending", approved:"approved", rejected:"rejected", issued:"issued",
   partially_received:"partial", received:"complete", cancelled:"cancelled",
 };
 
