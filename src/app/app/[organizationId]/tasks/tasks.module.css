@@ -53,3 +53,24 @@
 .linkedRecord { margin:8px 0 0!important; padding:7px 10px; border:1px solid var(--line,#e5e7eb); border-radius:9px; background:var(--surface-muted,#f7f7f9); font-size:.74rem; }
 .linkedRecord strong { color:var(--foreground,#262b36); }
 .task-create-form label small { color:var(--muted,#697386); font-size:.7rem; font-weight:400; }
+
+
+.discussion { margin-top:16px; padding-top:14px; border-top:1px solid var(--line,#e5e7eb); }
+.discussionHeading { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--foreground,#262b36); font-size:.78rem; }
+.discussionHeading span { color:var(--muted,#697386); font-size:.7rem; font-weight:400; }
+.commentList { display:grid; gap:9px; list-style:none; padding:0; margin:10px 0 12px; }
+.commentList li { padding:10px 12px; border-radius:11px; background:var(--surface-muted,#f7f7f9); }
+.commentList li > div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; font-size:.7rem; }
+.commentList li strong { color:var(--foreground,#262b36); }
+.commentList time { color:var(--muted,#697386); }
+.commentList p,.emptyDiscussion { margin:6px 0 0!important; font-size:.76rem; white-space:pre-wrap; overflow-wrap:anywhere; }
+.emptyDiscussion { color:var(--muted,#697386); }
+.commentForm { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end; margin-top:10px; }
+.commentForm textarea { width:100%; min-width:0; resize:vertical; border:1px solid var(--line,#d9dde5); border-radius:10px; padding:9px 10px; background:var(--surface,#fff); color:var(--foreground,#171923); font:inherit; font-size:.78rem; }
+.commentForm button { border:0; border-radius:10px; padding:10px 13px; background:var(--brand-primary,#26214b); color:#fff; font:inherit; font-size:.76rem; font-weight:650; cursor:pointer; }
+.commentForm button:disabled { opacity:.55; cursor:wait; }
+.commentForm .commentFeedback { grid-column:1/-1; }
+@media(max-width:560px) {
+ .commentForm { grid-template-columns:1fr; }
+ .commentForm button { justify-self:start; }
+}
