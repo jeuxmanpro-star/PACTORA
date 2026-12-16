@@ -3080,6 +3080,30 @@ $test$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}',false);
+select gen_random_uuid() as recycle_version_id \\gset
+select set_config('pactora.test.recycle_version_id', :'recycle_version_id', false);
+insert into storage.objects(bucket_id,name)
+values ('pactora-personal-documents',
+  '10000000-0000-4000-8000-000000000001/' ||
+  current_setting('pactora.test.recycle_document_id') || '/' ||
+  current_setting('pactora.test.recycle_version_id') || '/recycle.pdf');
+select public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid,
+  current_setting('pactora.test.recycle_version_id')::uuid,
+  '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/' ||
+    current_setting('pactora.test.recycle_version_id') || '/recycle.pdf',
+  'recycle.pdf','application/pdf',1024,repeat('f',64)
+);
+insert into public.personal_document_shares(
+  owner_user_id,document_id,version_id,token_hash,permission,expires_at
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid,
+  current_setting('pactora.test.recycle_version_id')::uuid,
+  repeat('a',64),'view',now()+interval '1 day'
+);
 select public.trash_personal_document(
   '10000000-0000-4000-8000-000000000001',
   current_setting('pactora.test.recycle_document_id')::uuid
@@ -3090,6 +3114,14 @@ select 1 / case when count(*)=1 and bool_and(status='trashed')
   then 1 else 0 end
 from public.personal_documents
 where id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1 and bool_and(revoked_at is not null)
+  then 1 else 0 end
+from public.personal_document_shares
+where document_id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1 and bool_and(event_type='revoked')
+  then 1 else 0 end
+from public.personal_document_share_events
+where document_id=current_setting('pactora.test.recycle_document_id')::uuid;
 
 do $test$
 begin
@@ -3140,6 +3172,10 @@ select public.prepare_personal_document_deletion(
   '10000000-0000-4000-8000-000000000001',
   current_setting('pactora.test.recycle_document_id')::uuid
 );
+delete from storage.objects
+where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/%';
 select public.complete_personal_document_deletion(
   '10000000-0000-4000-8000-000000000001',
   current_setting('pactora.test.recycle_document_id')::uuid
