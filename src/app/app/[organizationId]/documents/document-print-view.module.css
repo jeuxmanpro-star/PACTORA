@@ -68,3 +68,22 @@
   .paper { max-width:none; min-height:100vh; margin:0; padding:15mm; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .receipt { width:72mm; min-height:0; margin:0 auto; padding:5mm; }
 }
+
+.paper[data-header="band"] .header { margin:-15mm -15mm 0; padding:12mm 15mm; background:var(--print-primary); border:0; color:#fff; }
+.paper[data-header="band"] .issuer strong,.paper[data-header="band"] .docHeading h1 { color:#fff; }
+.paper[data-header="band"] .issuer small,.paper[data-header="band"] .docHeading small { color:rgba(255,255,255,.78); }
+.paper[data-header="minimal"] .header { border-bottom:0; }
+.paper[data-header="editorial"] .header { border-top:1px solid var(--print-accent); border-bottom:3px solid var(--print-primary); padding-top:8mm; }
+.paper[data-density="compact"] .parties { gap:10px; padding:12px 0; }
+.paper[data-density="compact"] .lines td { padding:6px 5px; }
+.paper[data-density="spacious"] .parties { gap:28px; padding:28px 0; }
+.paper[data-density="spacious"] .lines td { padding:14px 8px; }
+.paper[data-table="striped"] .lines tbody tr:nth-child(even) { background:var(--print-surface); }
+.paper[data-table="minimal"] .lines th { background:transparent; color:var(--print-primary); border-bottom:2px solid var(--print-primary); }
+.paper[data-table="boxed"] .lines th,.paper[data-table="boxed"] .lines td { border:1px solid var(--print-border); }
+.paper[data-totals="left"] .totals { margin-left:0; }
+.paper[data-totals="full"] .totals { width:100%; }
+.paper[data-signature="stacked"] .signatureGrid { grid-template-columns:1fr; }
+.stampTopRight { top:25mm; right:18mm; bottom:auto; left:auto; }
+.stampBottomRight { right:18mm; bottom:28mm; left:auto; }
+.stampBottomLeft { right:auto; bottom:28mm; left:18mm; }
