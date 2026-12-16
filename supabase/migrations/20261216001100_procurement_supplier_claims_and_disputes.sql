@@ -31,7 +31,7 @@ create table public.purchase_order_supplier_claims (
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint supplier_claim_order_fk foreign key(purchase_order_id,organization_id)
+  constraint supplier_claim_id_org_unique unique(id,organization_id),\n  constraint supplier_claim_order_fk foreign key(purchase_order_id,organization_id)
     references public.purchase_orders(id,organization_id) on delete restrict,
   constraint supplier_claim_order_line_fk foreign key(purchase_order_line_id,purchase_order_id)
     references public.purchase_order_lines(id,purchase_order_id) on delete restrict,
