@@ -83,6 +83,7 @@ begin
   if tg_op = 'INSERT' then action_name := 'document.created';
   elsif old.status in ('active','archived') and new.status = 'trashed' then action_name := 'document.trashed';
   elsif old.status = 'trashed' and new.status in ('active','archived') then action_name := 'document.restored_from_trash';
+  elsif old.status = 'trashed' and new.status = 'deletion_pending' then action_name := 'document.deletion_started';
   elsif old.status in ('active','archived') and new.status = 'deletion_pending' then action_name := 'document.deletion_started';
   elsif old.status = 'deletion_pending' and new.status = 'deleted' then action_name := 'document.deleted';
   elsif old.status = 'active' and new.status = 'archived' then action_name := 'document.archived';
