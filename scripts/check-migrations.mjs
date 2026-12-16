@@ -600,6 +600,25 @@ const recycleDownloadRoute = readFileSync(
 for (const contract of ['["active", "archived"].includes(document.status)', 'document.status']) {
   if (!recycleDownloadRoute.includes(contract)) errors.push("Personal version download: missing trashed-document access denial.");
 }
+
+const recycleCron = readFileSync(join(process.cwd(), "src", "app", "api", "cron", "personal-document-purge", "route.ts"), "utf8");
+for (const contract of [
+  'request.headers.get("authorization")',
+  'process.env.CRON_SECRET',
+  'prepare_personal_document_deletion',
+  'complete_personal_document_deletion',
+  '.eq("status", "trashed")',
+  '.lte("purge_after", new Date().toISOString())',
+  '.limit(10)',
+  'maxDuration = 60',
+]) {
+  if (!recycleCron.includes(contract)) errors.push("Personal recycle-bin cron: missing " + contract + ".");
+}
+const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/personal-document-purge" && cron.schedule === "43 3 * * *")) {
+  errors.push("Vercel cron: missing daily personal document purge schedule.");
+}
+
 const recycleTests = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8").toLowerCase();
 for (const contract of [
   "personal document trash is a service-role transition",
