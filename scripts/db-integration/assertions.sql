@@ -2616,3 +2616,96 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Supplier RFQ public portal: individual invitation links, external offer submission and revocation.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.create_supplier_rfq(
+ :'org_a','External supplier portal integration','Public offer intake','XOF',current_date+7,
+ array[:'rfq_supplier_a'::uuid,:'rfq_supplier_b'::uuid],
+ '[{"description":"Portal test item","quantity":2}]'::jsonb
+) as rfq_portal_id \gset
+select public.issue_supplier_rfq(:'org_a',:'rfq_portal_id');
+select public.create_supplier_rfq_portal_links(:'org_a',:'rfq_portal_id',14)::text as rfq_portal_links \gset
+select item->>'token' as rfq_portal_token_a
+ from jsonb_array_elements(:'rfq_portal_links'::jsonb) with ordinality as link(item,ordinality)
+ where ordinality=1 \gset
+select item->>'token' as rfq_portal_token_b
+ from jsonb_array_elements(:'rfq_portal_links'::jsonb) with ordinality as link(item,ordinality)
+ where ordinality=2 \gset
+select id as rfq_portal_line_id from public.supplier_rfq_lines where rfq_id=:'rfq_portal_id' \gset
+select set_config('pactora.test.rfq_portal_id',:'rfq_portal_id',false);
+select set_config('pactora.test.rfq_portal_token_a',:'rfq_portal_token_a',false);
+select set_config('pactora.test.rfq_portal_token_b',:'rfq_portal_token_b',false);
+select set_config('pactora.test.rfq_portal_line_id',:'rfq_portal_line_id',false);
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.resolve_supplier_rfq_portal(encode(public.digest(:'rfq_portal_token_a','sha256'),'hex'))::text as rfq_portal_data \gset
+select (:'rfq_portal_data'::jsonb->'rfq'->'lines'->0->>'id') as rfq_portal_resolved_line_id \gset
+select public.submit_supplier_rfq_quote_portal(
+ encode(public.digest(:'rfq_portal_token_a','sha256'),'hex'),
+ 'EXT-PORTAL-001',4,current_date+21,'Offer submitted from public supplier portal',
+ jsonb_build_array(jsonb_build_object('rfq_line_id',:'rfq_portal_resolved_line_id'::uuid,'unit_price_minor',10000,'tax_rate',18))
+) as rfq_portal_quote_id \gset
+do $test$
+begin
+ begin
+  perform public.submit_supplier_rfq_quote_portal(
+   encode(public.digest(current_setting('pactora.test.rfq_portal_token_a'),'sha256'),'hex'),
+   'EXT-PORTAL-DUPLICATE',4,current_date+21,null,
+   jsonb_build_array(jsonb_build_object('rfq_line_id',current_setting('pactora.test.rfq_portal_line_id')::uuid,'unit_price_minor',9000,'tax_rate',18))
+  );
+  raise exception 'Supplier portal accepted a second offer from the same supplier';
+ exception when unique_violation then null;
+ end;
+end;
+$test$;
+reset role;
+select 1 / case when
+ (select submission_channel='supplier_portal' and submitted_by is null
+  and subtotal_minor=20000 and tax_minor=3600 and total_minor=23600
+  from public.supplier_rfq_quotes where id=:'rfq_portal_quote_id')
+ and (select response_status='quoted' from public.supplier_rfq_suppliers
+  where rfq_id=:'rfq_portal_id' and supplier_contact_id=:'rfq_supplier_a')
+ and (select access_count=2 from public.supplier_rfq_portal_tokens
+  where rfq_id=:'rfq_portal_id' and supplier_contact_id=:'rfq_supplier_a')
+ and (select token_hash=encode(public.digest(:'rfq_portal_token_a','sha256'),'hex')
+  from public.supplier_rfq_portal_tokens where rfq_id=:'rfq_portal_id' and supplier_contact_id=:'rfq_supplier_a')
+then 1 else 0 end;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.revoke_supplier_rfq_portal_links(:'org_a',:'rfq_portal_id') as rfq_portal_revoked \gset
+select 1 / case when :'rfq_portal_revoked'::integer=2 then 1 else 0 end;
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+do $test$
+begin
+ begin
+  perform public.resolve_supplier_rfq_portal(
+   encode(public.digest(current_setting('pactora.test.rfq_portal_token_b'),'sha256'),'hex')
+  );
+  raise exception 'RFQ portal link was not revoked';
+ exception when insufficient_privilege then null;
+ end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+do $test$
+begin
+ begin
+  perform 1 from public.supplier_rfq_portal_tokens limit 1;
+  raise exception 'Authenticated user directly read RFQ portal token table';
+ exception when insufficient_privilege then null;
+ end;
+end;
+$test$;
+reset role;

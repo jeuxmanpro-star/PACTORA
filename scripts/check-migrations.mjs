@@ -336,11 +336,62 @@ for (const [contract, label] of [
 ]) {
   if (!rfqPage.includes(contract)) errors.push(`RFQ page: missing ${label}.`);
 }
+const rfqPortalFile = files.find((file) => file.startsWith("20261216000800_supplier_rfq_public_portal"));
+if (!rfqPortalFile) {
+  errors.push("Missing external supplier RFQ portal migration (20261216000800).");
+} else {
+  const source = readFileSync(join(directory, rfqPortalFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_rfq_portal_tokens", "per-supplier capability tokens"],
+    ["token_hash char(64) not null unique", "hash-only token persistence"],
+    ["revoke all on public.supplier_rfq_portal_tokens from public,anon,authenticated,service_role", "no direct token table access"],
+    ["create or replace function public.create_supplier_rfq_portal_links", "manager-issued supplier links"],
+    ["create or replace function public.resolve_supplier_rfq_portal", "minimal public RFQ resolution"],
+    ["create or replace function public.submit_supplier_rfq_quote_portal", "external quote submission"],
+    ["submission_channel", "internal versus supplier portal provenance"],
+    ["supplier_rfq_quotes_submission_actor", "submission actor/channel consistency"],
+    ["new.submission_channel is distinct from old.submission_channel", "immutable offer provenance"],
+    ["\u0027supplier_portal\u0027", "external submission channel marker"],
+    ["keep the same rfq -> token lock order", "deadlock-safe RFQ/token lock order"],
+    ["grant execute on function public.resolve_supplier_rfq_portal(text) to service_role", "service-role-only portal resolver"],
+    ["grant execute on function public.submit_supplier_rfq_quote_portal(text,text,integer,date,text,jsonb) to service_role", "service-role-only quote submission"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${rfqPortalFile}: missing portal contract: ${label}.`);
+  }
+}
+const rfqPortalActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "rfq-portal-actions.ts"), "utf8");
+for (const [contract, label] of [
+  [`rpc("create_supplier_rfq_portal_links"`, "manager link creation"],
+  [`rpc("revoke_supplier_rfq_portal_links"`, "manager link revocation"],
+  [`rpc("submit_supplier_rfq_quote_portal"`, "server-side external offer submission"],
+  ["createHash", "SHA-256 token hashing"],
+]) {
+  if (!rfqPortalActions.includes(contract)) errors.push(`RFQ portal actions: missing ${label}.`);
+}
+const publicRfqPage = readFileSync(join(process.cwd(), "src", "app", "rfq", "[token]", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ["noarchive:true", "non-indexable token page"],
+  [`rpc("resolve_supplier_rfq_portal"`, "server-side public RFQ resolution"],
+  ["SupplierRfqQuoteForm", "external quote submission form"],
+]) {
+  if (!publicRfqPage.includes(contract)) errors.push(`Public RFQ page: missing ${label}.`);
+}
+const rfqPortalUi = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "rfq-portal-access.tsx"), "utf8");
+for (const [contract, label] of [
+  ["createSupplierRfqPortalLinksAction", "supplier link generation UI"],
+  ["revokeSupplierRfqPortalLinksAction", "supplier link revocation UI"],
+  ["navigator.clipboard.writeText", "copyable individual supplier links"],
+]) {
+  if (!rfqPortalUi.includes(contract)) errors.push(`RFQ portal UI: missing ${label}.`);
+}
 const rfqAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
 for (const [contract, label] of [
   ["Supplier RFQ: multi-supplier issue", "RFQ end-to-end integration scenario"],
   ["RFQ quote line history was deletable", "append-only quote line assertion"],
   ["RFQ integration test", "atomic award-to-order assertion"],
+  ["Supplier RFQ public portal: individual invitation links", "external supplier invitation lifecycle"],
+  ["submission_channel=\u0027supplier_portal\u0027", "external quote provenance assertion"],
+  ["RFQ portal link was not revoked", "portal revocation assertion"],
 ]) {
   if (!rfqAssertions.includes(contract)) errors.push(`RFQ integration assertions: missing ${label}.`);
 }
