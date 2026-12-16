@@ -2862,6 +2862,15 @@ select public.register_personal_document_version(
     current_setting('pactora.test.retention_version_id') || '/retention.pdf',
   'retention.pdf','application/pdf',1024,repeat('d',64)
 );
+-- Simulate an uploaded orphan whose version registration did not complete.
+select gen_random_uuid() as retention_orphan_id \gset
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.retention_document_id') || '/' ||
+  :'retention_orphan_id' || '/orphan.tmp'
+);
+
 insert into public.personal_document_shares(
   owner_user_id,document_id,version_id,token_hash,permission,expires_at
 ) values (
@@ -2871,10 +2880,10 @@ insert into public.personal_document_shares(
   repeat('e',64),'view',now() + interval '1 day'
 );
 
-select public.prepare_personal_document_deletion(
+select 1 / case when jsonb_array_length(public.prepare_personal_document_deletion(
   '10000000-0000-4000-8000-000000000001',
   current_setting('pactora.test.retention_document_id')::uuid
-);
+) -> 'storage_paths') = 2 then 1 else 0 end;
 select 1 / case when count(*) = 1 and bool_and(revoked_at is not null)
   then 1 else 0 end
 from public.personal_document_shares
