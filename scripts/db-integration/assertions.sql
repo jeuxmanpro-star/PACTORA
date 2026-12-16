@@ -2691,6 +2691,10 @@ begin
     '{"op":"and","children":[{"field":"payload.invoice.total_minor","operator":"gt","value":20000}]}'::jsonb, 0) then
     raise exception 'Non-matching numeric condition must be false';
   end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"field":"payload.missing.value","operator":"neq","value":"present"}]}'::jsonb, 0) then
+    raise exception 'Missing fields must not satisfy neq conditions';
+  end if;
   if not public.automation_condition_matches(context_payload,
     '{"op":"not","children":[{"field":"payload.status","operator":"eq","value":"draft"}]}'::jsonb, 0) then
     raise exception 'NOT should invert a false child condition';
