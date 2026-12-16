@@ -5,7 +5,7 @@ import {
   createPersonalDocumentShareAction,
   revokePersonalDocumentShareAction,
   type PersonalShareActionState,
-} from "./share-actions";
+} from "../share-actions";
 
 type ShareSummary = {
   id: string;
