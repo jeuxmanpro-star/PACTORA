@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { getTaskStatusChoices } from "@/lib/organization-task";
 import {
   createOrganizationTaskAction,
   reassignOrganizationTaskAction,
@@ -36,15 +37,7 @@ export function TaskStatusForm({ organizationId, taskId, status, canReopen }: {
   organizationId: string; taskId: string; status: string; canReopen: boolean;
 }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(updateOrganizationTaskStatusAction, initialState);
-  const options = status === "completed" ? (canReopen ? [{value:"open",label:"Rouvrir"}] : [])
-    : status === "cancelled" ? []
-    : [
-      ...(status !== "open" ? [{value:"open",label:"À faire"}] : []),
-      ...(status !== "in_progress" ? [{value:"in_progress",label:"En cours"}] : []),
-      ...(status !== "blocked" ? [{value:"blocked",label:"Bloquée"}] : []),
-      {value:"completed",label:"Terminer"},
-      {value:"cancelled",label:"Annuler"},
-    ];
+  const options = getTaskStatusChoices(status as "open" | "in_progress" | "blocked" | "completed" | "cancelled", canReopen);
   if (!options.length) return <span className="task-terminal-label">{status==="completed"?"Terminée":"Annulée"}</span>;
   return <form action={action} className="task-status-form">
     <input type="hidden" name="organizationId" value={organizationId}/>
