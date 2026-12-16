@@ -2127,6 +2127,26 @@ from public.audit_logs
 where organization_id = :'org_a' and action = 'sales_document.file_linked'
   and entity_id = :'sales_file_link_id';
 
+-- Relationship rows are immutable even if a privileged database session attempts mutation.
+reset role;
+do $test$
+begin
+  begin
+    update public.sales_document_files set label = 'Tampered label'
+    where id = current_setting('pactora.test.sales_file_link_id')::uuid;
+    raise exception 'A commercial file relationship was mutable';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.sales_document_files
+    where id = current_setting('pactora.test.sales_file_link_id')::uuid;
+    raise exception 'A commercial file relationship was deletable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select set_config('pactora.test.sales_file_link_id', :'sales_file_link_id', false);
+
 -- Ordinary members cannot create commercial file relationships.
 reset role;
 set role authenticated;
