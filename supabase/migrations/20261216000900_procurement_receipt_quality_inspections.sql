@@ -22,7 +22,7 @@ create index goods_receipt_inspections_org_idx
 alter table public.goods_receipt_inspections enable row level security;
 create policy goods_receipt_inspections_read_active_member
   on public.goods_receipt_inspections for select to authenticated
-  using (public.is_active_org_member(organization_id));
+  using (public.is_org_member(organization_id));
 revoke insert, update, delete on public.goods_receipt_inspections from anon, authenticated, service_role;
 grant select on public.goods_receipt_inspections to authenticated;
 
