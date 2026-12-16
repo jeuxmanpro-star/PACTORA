@@ -50,6 +50,7 @@ export default async function PurchaseOrderPrintPage({
       .eq("purchase_order_id", purchaseOrderId).eq("organization_id", organizationId).order("position"),
   ]);
   if (!supplier || linesError || !lines?.length) notFound();
+  const statusLabel = order.status === "received" ? "RÉCEPTIONNÉ" : order.status === "partially_received" ? "PARTIELLEMENT RÉCEPTIONNÉ" : "ÉMIS";
 
   return (
     <main className={styles.page}>
@@ -67,7 +68,7 @@ export default async function PurchaseOrderPrintPage({
           </div>
           <div className={styles.status}>
             <span>STATUT</span>
-            <strong>ÉMIS</strong>
+            <strong>{statusLabel}</strong>
             <small>Émis le {dateLabel(order.issued_at?.slice(0, 10) ?? null)}</small>
           </div>
         </header>
