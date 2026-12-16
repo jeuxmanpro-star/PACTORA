@@ -31,12 +31,12 @@ A published automation rule version stores a bounded JSON condition tree. The di
 | `gt`, `gte`, `lt`, `lte` | Strict numeric comparison |
 | `in` | Actual JSON value is in the expected array |
 
-Logical nodes support `and` and `or`.
+Logical nodes support `and`, `or` and unary `not`; `not` requires exactly one child.
 
 ## Safety limits
 
 - Maximum nesting depth: 5.
-- Maximum children per logical node: 20.
+- Maximum children per logical node: 20 (`not` requires exactly one child).
 - Maximum path length: 160 characters and four path segments.
 - Paths are validated and evaluated with JSON operators, never interpolated as SQL.
 - Numeric operators accept JSON numbers only.
