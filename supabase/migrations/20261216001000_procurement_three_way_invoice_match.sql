@@ -182,7 +182,10 @@ returns trigger language plpgsql security definer set search_path=pg_catalog,pub
 declare parent_expense_id uuid;
 begin
   parent_expense_id:=case when tg_op='DELETE' then old.expense_id else new.expense_id end;
-  if exists(select 1 from public.expenses e where e.id=parent_expense_id and e.purchase_order_id is not null) then
+  if exists(select 1 from public.expenses e where e.id=parent_expense_id and e.purchase_order_id is not null)
+     or (tg_op='UPDATE' and exists(
+       select 1 from public.expenses e where e.id=old.expense_id and e.purchase_order_id is not null
+     )) then
     raise exception 'Reconciled supplier bill lines are immutable' using errcode='23514';
   end if;
   if tg_op='DELETE' then return old; end if;
