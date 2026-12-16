@@ -9,7 +9,7 @@ create table public.automation_event_catalog (
   description text not null,
   created_at timestamptz not null default now(),
   constraint automation_event_catalog_type_format
-    check (event_type ~ '^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$')
+    check (event_type ~ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$')
 );
 
 insert into public.automation_event_catalog(event_type, description) values
@@ -308,7 +308,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   emitted_type text;
 begin
@@ -335,7 +335,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists sales_document_automation_event on public.sales_documents;
 create trigger sales_document_automation_event
