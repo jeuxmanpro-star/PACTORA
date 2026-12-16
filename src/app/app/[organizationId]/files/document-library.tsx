@@ -139,13 +139,13 @@ export function DocumentLibrary({
           <button type="button" role="switch" aria-checked={compact} className="vault-view-switch" onClick={() => setCompact((value) => !value)}><span className="vault-switch-track"><i/></span><span>{compact ? "Vue compacte" : "Vue détaillée"}</span></button>
         </div>
 
-        <div className="vault-filter-row" role="tablist" aria-label="Filtrer par catégorie">
+        <div className="vault-filter-row" role="group" aria-label="Filtrer par catégorie">
           {categories.map((item) => {
             const count = item.id === "all" ? documents.length : item.id === "other"
               ? documents.filter((document) => !["invoice", "quote", "contract", "receipt"].includes(document.document_type)).length
               : categoryCounts[item.id] ?? 0;
             const active = category === item.id;
-            return <button type="button" role="tab" aria-selected={active} className={`vault-filter-tab ${active ? "is-active" : ""}`} key={item.id} onClick={() => setCategory(item.id)}>
+            return <button type="button" role="tab" aria-selected={active} className={`vault-filter-tab ${active ? "is-active" : ""}`} aria-pressed={active} data-glass-host="" key={item.id} onClick={() => setCategory(item.id)}>
               {active && <GlassLayer material="tinted" tint={0.38} swell={false} pull={false} optics={{ refraction: 1.2, rimShine: 0.4 }}/>}
               <span>{item.label}</span><small>{count}</small>
             </button>;
@@ -164,7 +164,7 @@ export function DocumentLibrary({
                 <label className="vault-card-check"><input type="checkbox" checked={selected.includes(document.id)} onChange={() => toggleSelected(document.id)} aria-label={`Sélectionner ${document.title}`}/><span/></label>
                 <div className={`vault-file-art file-${document.document_type}`} aria-hidden="true"><span>{document.document_type === "invoice" ? "FAC" : document.document_type === "quote" ? "DEV" : document.document_type === "contract" ? "CTR" : document.document_type === "receipt" ? "REC" : "DOC"}</span><i/></div>
                 <div className="vault-document-copy"><span className="vault-document-type">{typeLabels[document.document_type] ?? "Document"}</span><h3>{document.title}</h3><p>Modifié le {formatDate(document.updated_at)}</p></div>
-                <div className="vault-card-footer"><span className="vault-status-dot"/> <span>Archivé</span><Link href={`/app/${organizationId}/files/${document.id}`}>Consulter <span aria-hidden="true">↗</span></Link></div>
+                <div className="vault-card-footer"><span className="vault-status-dot"/> <span>Dans le coffre</span><Link href={`/app/${organizationId}/files/${document.id}`}>Consulter <span aria-hidden="true">↗</span></Link></div>
               </article>
             ))}
           </div>
