@@ -113,8 +113,9 @@ begin
     if exp_line.quantity<>requested_quantity
        or exp_line.unit_price_minor<>po_line.unit_price_minor
        or exp_line.tax_rate<>po_line.tax_rate
-       or exp_line.line_total_minor<>round(requested_quantity*po_line.unit_price_minor
-          + round(requested_quantity*po_line.unit_price_minor)*po_line.tax_rate/100)::bigint then
+       or exp_line.line_subtotal_minor<>round(requested_quantity*po_line.unit_price_minor)::bigint
+       or exp_line.line_tax_minor<>round(round(requested_quantity*po_line.unit_price_minor)*po_line.tax_rate/100)::bigint
+       or exp_line.line_total_minor<>(exp_line.line_subtotal_minor+exp_line.line_tax_minor) then
       raise exception 'Supplier bill price, tax or quantity differs from the approved purchase order' using errcode='23514';
     end if;
 
