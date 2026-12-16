@@ -15,6 +15,8 @@ alter table public.personal_documents
     or (status = 'trashed' and archived_at is null and status_before_trash in ('active','archived') and trashed_at is not null and purge_after > trashed_at and deletion_started_at is null and deleted_at is null)
     or (status = 'deletion_pending' and archived_at is null and status_before_trash in ('active','archived') and trashed_at is not null and purge_after > trashed_at and deletion_started_at is not null and deleted_at is null)
     or (status = 'deleted' and archived_at is null and status_before_trash in ('active','archived') and trashed_at is not null and purge_after > trashed_at and deletion_started_at is not null and deleted_at is not null)
+    or (status = 'deletion_pending' and status_before_trash is null and trashed_at is null and purge_after is null and deletion_started_at is not null and deleted_at is null)
+    or (status = 'deleted' and status_before_trash is null and trashed_at is null and purge_after is null and deletion_started_at is not null and deleted_at is not null)
   );
 alter table public.personal_document_events
   drop constraint if exists personal_document_events_event_type_check,
@@ -96,7 +98,7 @@ end;
 $$;
 create or replace function public.trash_personal_document(p_owner_user_id uuid,p_document_id uuid)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
-declare document_row public.personal_documents%rowtype; declare share_row record;
+declare document_row public.personal_documents%rowtype; share_row record;
 begin
   if coalesce(auth.jwt() ->> 'role','') <> 'service_role' then raise exception 'Service role required to move a personal document to trash' using errcode = '42501'; end if;
   select * into document_row from public.personal_documents where id=p_document_id and owner_user_id=p_owner_user_id for update;
@@ -137,7 +139,7 @@ revoke all on function public.restore_personal_document_from_trash(uuid,uuid) fr
 grant execute on function public.restore_personal_document_from_trash(uuid,uuid) to service_role;
 create or replace function public.prepare_personal_document_deletion(p_owner_user_id uuid,p_document_id uuid)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, public as $$
-declare document_row public.personal_documents%rowtype; declare paths jsonb;
+declare document_row public.personal_documents%rowtype; paths jsonb;
 begin
   if coalesce(auth.jwt() ->> 'role','') <> 'service_role' then raise exception 'Service role required for personal document deletion' using errcode = '42501'; end if;
   select * into document_row from public.personal_documents where id=p_document_id and owner_user_id=p_owner_user_id for update;
