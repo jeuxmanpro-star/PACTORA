@@ -1,0 +1,1 @@
+Temporary CI snapshot of feature/pactora-organization-task-center-v1 at e069e68daf4d9d9398d2ab780d41affd78624238. Includes timezone-aware task deadlines, linked-record tenant checks, exact RLS-scoped metrics and recipient-only notification assertions. This file is validation metadata only and is not part of PR #67.
