@@ -493,7 +493,7 @@ begin
   update public.signature_signers set status='viewed'
   where invitation_token_hash=encode(public.digest('external-signing-token-for-ci-2026','sha256'),'hex');
   raise exception 'A direct service-role table update bypassed verified PDF access';
- exception when object_not_in_prerequisite_state then null;
+ exception when insufficient_privilege or object_not_in_prerequisite_state then null;
  end;
 end;
 $test$;
