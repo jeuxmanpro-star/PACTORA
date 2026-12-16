@@ -5,6 +5,7 @@ describe("presentAuditEvent", () => {
   it.each([
     ["organization.created", "team", "Espace créé"],
     ["document.version_uploaded", "documents", "Version documentaire ajoutée"],
+    ["document.version_integrity_checked", "documents", "Intégrité d’une version vérifiée"],
     ["document.archived", "documents", "Document archivé"],
     ["document.restored", "documents", "Document restauré"],
     ["contact.created", "commercial", "Contact créé"],
