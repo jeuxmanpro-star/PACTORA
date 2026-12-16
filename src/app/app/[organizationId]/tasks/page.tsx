@@ -20,10 +20,13 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
   const {data:membership}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
   if(membership?.status!=="active")notFound();
   const canManage=["owner","admin","manager"].includes(membership.role);
-  const [{data:organization,error:organizationError},{data:memberships,error:membersError},{data:tasks,error:tasksError}]=await Promise.all([
+  const [{data:organization,error:organizationError},{data:memberships,error:membersError},{data:tasks,error:tasksError},{count:openTaskCount,error:openTaskCountError},{count:overdueTaskCount,error:overdueTaskCountError},{count:completedTaskCount,error:completedTaskCountError}]=await Promise.all([
     supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
     supabase.from("organization_memberships").select("user_id,role").eq("organization_id",organizationId).eq("status","active").order("role") as unknown as Promise<{data:Array<{user_id:string;role:string}>|null;error:{message:string}|null}>,
     supabase.from("organization_tasks").select("id,title,description,status,priority,creator_id,assignee_id,due_at,timezone,created_at,completed_at,cancelled_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(200) as unknown as Promise<{data:Task[]|null;error:{message:string}|null}>,
+    supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]),
+    supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).in("status",["open","in_progress","blocked"]).lt("due_at",new Date().toISOString()),
+    supabase.from("organization_tasks").select("id",{count:"exact",head:true}).eq("organization_id",organizationId).eq("status","completed"),
   ]);
   if(organizationError||!organization)notFound();
   const userIds=(memberships??[]).map(member=>member.user_id);
@@ -38,16 +41,18 @@ export default async function TasksPage({params}:{params:Promise<{organizationId
     if(!a.due_at)return b.due_at?1:0; if(!b.due_at)return -1;
     return new Date(a.due_at).getTime()-new Date(b.due_at).getTime();
   });
-  const openCount=rows.filter(task=>["open","in_progress","blocked"].includes(task.status)).length;
-  const overdueCount=rows.filter(task=>isOrganizationTaskOverdue(task.due_at,task.status as "open"|"in_progress"|"blocked"|"completed"|"cancelled")).length;
-  const completedCount=rows.filter(task=>task.status==="completed").length;
+  const statsError=Boolean(openTaskCountError||overdueTaskCountError||completedTaskCountError);
+  const openCount=statsError?null:openTaskCount??0;
+  const overdueCount=statsError?null:overdueTaskCount??0;
+  const completedCount=statsError?null:completedTaskCount??0;
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="tasks" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={canManage}>
     <main className={"workspace-content "+styles.page}>
       <section className="workspace-intro"><p className="eyebrow">ORGANISATION / PILOTAGE OPÉRATIONNEL</p><h1>Tâches & responsabilités.</h1><p>Attribuez clairement le travail, suivez les échéances et conservez l’historique des décisions.</p></section>
+      {statsError?<p className="auth-error">Les indicateurs exacts des tâches ne sont pas disponibles.</p>:null}
       <section className={styles.metrics} aria-label="Indicateurs des tâches">
-        <article><span>À traiter</span><strong>{openCount}</strong><small>Tâches non terminées</small></article>
-        <article className={overdueCount?styles.warning:""}><span>En retard</span><strong>{overdueCount}</strong><small>Échéance dépassée</small></article>
-        <article><span>Terminées</span><strong>{completedCount}</strong><small>Historique conservé</small></article>
+        <article><span>À traiter</span><strong>{openCount??"—"}</strong><small>Total exact dans votre périmètre</small></article>
+        <article className={overdueCount?styles.warning:""}><span>En retard</span><strong>{overdueCount??"—"}</strong><small>Total exact dans votre périmètre</small></article>
+        <article><span>Terminées</span><strong>{completedCount??"—"}</strong><small>Total exact dans votre périmètre</small></article>
         <article><span>Équipe active</span><strong>{activeMembers.length}</strong><small>Membres attribuables</small></article>
       </section>
       {canManage?<section className={"workspace-section "+styles.createSection}>
