@@ -145,6 +145,7 @@ declare
   failed_count integer;
   skipped_count integer;
   approval_waiting boolean;
+  condition_matches boolean;
   processed_count integer := 0;
   succeeded_count integer := 0;
 begin
@@ -176,12 +177,31 @@ begin
     where r.id = execution_row.rule_id
       and r.organization_id = execution_row.organization_id;
 
-    if not found or not public.evaluate_automation_condition(
-      (select v.condition_tree from public.automation_rule_versions v
-       where v.id = execution_row.rule_version_id
-         and v.organization_id = execution_row.organization_id),
-      event_row,0
-    ) then
+    if not found then
+      update public.automation_executions
+      set state = 'failed',finished_at = now(),failure_code = 'automation_source_missing'
+      where id = execution_row.id;
+      continue;
+    end if;
+
+    begin
+      condition_matches := public.evaluate_automation_condition(
+        (select v.condition_tree from public.automation_rule_versions v
+         where v.id = execution_row.rule_version_id
+           and v.organization_id = execution_row.organization_id),
+        event_row,0
+      );
+    exception when others then
+      update public.automation_execution_actions
+      set state = 'skipped',finished_at = now()
+      where execution_id = execution_row.id and state = 'pending';
+      update public.automation_executions
+      set state = 'failed',finished_at = now(),failure_code = 'automation_condition_invalid'
+      where id = execution_row.id;
+      continue;
+    end;
+
+    if not condition_matches then
       update public.automation_execution_actions
       set state = 'skipped',finished_at = now()
       where execution_id = execution_row.id and state = 'pending';
