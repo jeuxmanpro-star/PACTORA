@@ -2467,7 +2467,7 @@ select 1 / case when count(*)=1 and min(status)='issued' and bool_and(approved_b
   then 1 else 0 end from public.purchase_orders where id=:'procurement_order_id';
 select public.record_goods_receipt(
   :'org_a',:'procurement_order_id',current_date,'First partial delivery',
-  '[{"line_id":(select id from public.purchase_order_lines where purchase_order_id="' || :'procurement_order_id' || '" limit 1),"quantity":1.0}]'::jsonb
+  (select jsonb_build_array(jsonb_build_object('line_id',id,'quantity',1.0)) from public.purchase_order_lines where purchase_order_id=:'procurement_order_id' limit 1)
 );
 
 select 1 / case when count(*)=1 and min(status)='partially_received' then 1 else 0 end
@@ -2499,7 +2499,7 @@ begin
   begin
     update public.goods_receipts set notes='tampered' where purchase_order_id=current_setting('pactora.test.purchase_order_id')::uuid;
     raise exception 'Goods receipt history was mutable';
-  exception when check_violation then null;
+  exception when sqlstate '55000' then null;
   end;
 end;
 $test$;
