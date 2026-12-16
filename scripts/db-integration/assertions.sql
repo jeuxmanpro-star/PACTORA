@@ -2973,3 +2973,63 @@ select 1 / case when not has_function_privilege(
 -- Deletion cannot finalize while storage objects remain.
 -- Deletion retains immutable version fingerprints.
 -- A deleted personal document cannot be restored.
+
+
+-- Integrity results are written by trusted server code and readable only by their owner.
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}', false);
+insert into public.personal_document_integrity_checks(
+  owner_user_id,document_id,version_id,result,
+  expected_checksum_sha256,actual_checksum_sha256,
+  expected_byte_size,actual_byte_size
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid,
+  current_setting('pactora.test.retention_version_id')::uuid,
+  'verified',repeat('d',64),repeat('d',64),1024,1024
+);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 and bool_and(result = 'verified')
+  then 1 else 0 end
+from public.personal_document_integrity_checks
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+
+-- Authenticated clients cannot write, update, or delete verification history.
+select 1 / case when
+  not has_table_privilege('authenticated','public.personal_document_integrity_checks','INSERT')
+  and not has_table_privilege('authenticated','public.personal_document_integrity_checks','UPDATE')
+  and not has_table_privilege('authenticated','public.personal_document_integrity_checks','DELETE')
+  and has_table_privilege('service_role','public.personal_document_integrity_checks','INSERT')
+  then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    update public.personal_document_integrity_checks
+      set result = 'checksum_mismatch'
+      where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+    raise exception 'Authenticated user modified immutable integrity history';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_integrity_checks
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Personal document integrity ledger is owner-readable only.
+-- Personal document integrity history is immutable to authenticated users.
+-- Personal document integrity writes are restricted to trusted server code.
+reset role;
