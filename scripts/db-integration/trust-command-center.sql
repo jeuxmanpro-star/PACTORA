@@ -100,6 +100,8 @@ $test$;
 reset role;
 
 -- Application telemetry is service-role only, idempotent and allowlist-sanitized.
+-- Temporarily grant UPDATE in this disposable test DB so the immutability trigger, not ACL, rejects the mutation.
+grant update on public.platform_security_events to service_role;
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 do $test$
@@ -127,6 +129,7 @@ begin
 end;
 $test$;
 reset role;
+revoke update on public.platform_security_events from service_role;
 
 -- Database triggers mirror trusted provider decisions and institutional review decisions.
 do $test$
