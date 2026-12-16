@@ -68,8 +68,10 @@
   body { background:#fff !important; }
   body * { visibility:hidden !important; }
   .printRoot,.printRoot * { visibility:visible !important; }
-  .printRoot { position:absolute !important; inset:0 !important; display:block !important; width:100% !important; min-height:100vh !important; margin:0 !important; padding:0 !important; background:#fff !important; }
-  .paper { max-width:none; min-height:100vh; margin:0; padding:var(--print-margin,15mm); box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .printRoot { position:fixed !important; inset:0 !important; z-index:999999 !important; display:block !important; width:100% !important; min-height:100vh !important; margin:0 !important; padding:0 !important; background:#fff !important; }
+  .paper { max-width:none; min-height:100vh; margin:0; padding:var(--print-margin,15mm); overflow:visible !important; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .lines tr,.contractMeta,.totals,.signatureGrid { break-inside:avoid; }
+  .footer { position:static; margin-top:14mm; }
   .paper.a5 { page:a5; }
   .paper.a3 { page:a3; }
   .paper.landscape { page:landscape; }
