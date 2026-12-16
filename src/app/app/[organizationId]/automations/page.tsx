@@ -4,7 +4,6 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import styles from "./automations.module.css";
 import { RetryDeadLetterForm, RetryExecutionForm } from "./operations-forms";
-import { RetryDeadLetterForm, RetryExecutionForm } from "./operations-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -19,13 +18,6 @@ type OperationsSnapshot = {
   partial_execution_count: number;
   dead_letters: DeadLetter[];
   failed_executions: FailedExecution[];
-};
-type OperationsSnapshot = {
-  dead_letter_count: number;
-  failed_execution_count: number;
-  partial_execution_count: number;
-  dead_letters: Array<{ id: string; event_type: string; subject_type: string; attempts: number; last_error_code: string | null; created_at: string }>;
-  failed_executions: Array<{ id: string; rule_id: string; state: string; failure_code: string | null; created_at: string; failed_action_count: number }>;
 };
 
 const executionLabels: Record<string, string> = {
@@ -60,7 +52,6 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
     { count: pendingCount, error: pendingError },
     { count: failedCount, error: failedError },
     { count: succeededCount, error: succeededError },
-    { data: operations, error: operationsError },
     { data: operationsData, error: operationsError },
   ] = await Promise.all([
     supabase.from("organizations").select("id,name").eq("id", organizationId).maybeSingle(),
@@ -76,7 +67,6 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
       .eq("organization_id", organizationId).eq("state", "succeeded"),
     supabase.rpc("get_automation_operations_snapshot", { target_organization_id: organizationId })
       .returns<OperationsSnapshot>(),
-    supabase.rpc("get_automation_operations_snapshot", { target_organization_id: organizationId }),
   ]);
   if (!organization) notFound();
 
@@ -179,40 +169,6 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
               </div>
             </div>
           </> : null}
-        </section>
-        <section className={"workspace-section " + styles.section}>
-          <div className="workspace-section-heading">
-            <div><p className="eyebrow">FIABILITÉ / RÉCUPÉRATION</p><h2>Opérations à traiter</h2></div>
-            <span>{operationsError ? "Indisponible" : (operations?.dead_letter_count ?? 0) + (operations?.failed_execution_count ?? 0) + (operations?.partial_execution_count ?? 0) + " élément(s)"}</span>
-          </div>
-          {operationsError ? <p className="auth-error">Le centre de récupération n’est pas disponible. Vérifiez les migrations et les droits de responsable.</p> : null}
-          {!operationsError && !operations?.dead_letters?.length && !operations?.failed_executions?.length
-            ? <div className="workspace-empty"><p>Aucun événement bloqué ni aucune exécution en échec à récupérer.</p></div>
-            : null}
-          {operations?.dead_letters?.length ? <>
-            <div className={styles.operationsHeading}><h3>Événements en file morte</h3><span>{operations.dead_letter_count} au total · 10 derniers affichés</span></div>
-            <div className={styles.operationsList}>
-              {operations.dead_letters.map((event) => <article className={styles.operationsCard} key={event.id}>
-                <div><strong>{event.event_type}</strong><small>{event.subject_type} · {formatDate(event.created_at)}</small>
-                  <small>{event.attempts} tentative(s) · {event.last_error_code ?? "Erreur non précisée"}</small></div>
-                <RetryDeadLetterForm organizationId={organizationId} eventId={event.id} />
-              </article>)}
-            </div>
-          </> : null}
-          {operations?.failed_executions?.length ? <>
-            <div className={styles.operationsHeading}><h3>Exécutions en échec ou partielles</h3><span>{operations.failed_execution_count + operations.partial_execution_count} au total · 10 dernières affichées</span></div>
-            <div className={styles.operationsList}>
-              {operations.failed_executions.map((execution) => <article className={styles.operationsCard} key={execution.id}>
-                <div><strong>{ruleNames.get(execution.rule_id) ?? "Règle d’automatisation"}</strong>
-                  <small>{execution.state === "partially_succeeded" ? "Partiellement réussie" : "Échec"} · {formatDate(execution.created_at)}</small>
-                  <small>{execution.failure_code ?? "Échec d’action"} · {execution.failed_action_count} action(s) en échec</small></div>
-                {execution.failed_action_count > 0
-                  ? <RetryExecutionForm organizationId={organizationId} executionId={execution.id} />
-                  : <span className={styles.recoveryUnavailable}>Aucune action relançable</span>}
-              </article>)}
-            </div>
-          </> : null}
-          <p className={styles.helper}>Les relances sont réservées aux responsables actifs, contrôlées par l’état en base et inscrites dans le journal d’audit. Les actions déjà réussies ne sont pas rejouées.</p>
         </section>
         <section className={"workspace-section " + styles.section}>
           <div className="workspace-section-heading"><div><p className="eyebrow">OBSERVABILITÉ</p><h2>Exécutions récentes</h2></div><span>{executionRows.length} affichée(s)</span></div>
