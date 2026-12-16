@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -118,7 +119,7 @@ export async function GET(_request: NextRequest) {
       admin.from("personal_documents").select("id,title,category,description,status,expires_on,created_at,updated_at,archived_at").eq("owner_user_id", ownerId).order("created_at"),
       admin.from("personal_document_versions").select("id,document_id,version_number,original_filename,mime_type,byte_size,checksum_sha256,storage_path,created_at").eq("owner_user_id", ownerId).order("created_at"),
       admin.from("personal_document_events").select("id,document_id,event_type,metadata,created_at").eq("owner_user_id", ownerId).order("created_at"),
-      admin.from("personal_document_reminders").select("id,document_id,expires_on,checkpoint_days,scheduled_for,read_at,superseded_at,created_at").eq("owner_user_id", ownerId).order("scheduled_for"),
+      admin.from("personal_document_reminders").select("id,document_id,expires_on,checkpoint,title,body,created_at,read_at,superseded_at").eq("owner_user_id", ownerId).order("scheduled_for"),
       admin.from("personal_document_shares").select("id,document_id,version_id,permission,expires_at,max_access_count,access_count,created_at,last_accessed_at,revoked_at").eq("owner_user_id", ownerId).order("created_at"),
       admin.from("personal_document_share_events").select("id,share_id,document_id,event_type,occurred_at,metadata").eq("owner_user_id", ownerId).order("occurred_at"),
     ]);
@@ -140,6 +141,8 @@ export async function GET(_request: NextRequest) {
       if (error || !file) throw new Error("Un fichier du coffre est temporairement inaccessible.");
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (bytes.byteLength !== version.byte_size) throw new Error("La taille d'une version ne correspond pas à son registre.");
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      if (digest !== version.checksum_sha256) throw new Error("Une version ne correspond plus à son empreinte SHA-256.");
       totalBytes += bytes.byteLength;
       if (totalBytes > MAX_EXPORT_BYTES) {
         return NextResponse.json({ error: "Votre coffre dépasse la limite d'export de 200 Mio. Contactez le support pour un export assisté." }, { status: 413 });
