@@ -181,6 +181,8 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
       </div>
       {currentDefinition ? <div className={styles.chartHint}><strong>{currentDefinition.label}</strong><span>{currentDefinition.bestFor}</span>{currentDefinition.caution ? <em>{currentDefinition.caution}</em> : null}</div> : null}
       <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} target={config.target} currency={source === "payments_monthly" ? snapshot.currency : undefined}/>
+      {config.kind !== "table" ? <details className={styles.dataDetails}><summary>Afficher les données en tableau</summary><div><table><thead><tr><th>Catégorie</th>{dataset.series.map((item) => <th key={item.name}>{item.name}</th>)}</tr></thead><tbody>{dataset.labels.map((label, index) => <tr key={label}><th>{label}</th>{dataset.series.map((item) => <td key={item.name}>{(item.values[index] ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}</td>)}</tr>)}</tbody></table></div></details> : null}
+      {["pie", "donut"].includes(config.kind) && dataset.labels.length > 5 ? <p className={styles.chartWarning}>Cette répartition contient plus de cinq catégories. Pour mieux comparer les valeurs, essayez les barres horizontales.</p> : null}
       <div className={styles.visualFoot}><span>Source : données réelles de l’organisation</span><span>{dataset.labels.length} période(s) / catégorie(s)</span></div>
     </section>
 
