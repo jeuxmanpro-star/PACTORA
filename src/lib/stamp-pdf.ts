@@ -34,6 +34,60 @@ export class StampPdfError extends Error {
   }
 }
 
+export interface PdfStampRectangle {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Converts top-left normalized coordinates from the visible PDF page into
+ * the unrotated PDF page coordinate system used by pdf-lib.
+ */
+export function mapDisplayedPlacementToPdfRect(
+  pageWidth: number,
+  pageHeight: number,
+  rotation: number,
+  placement: { x: number; y: number; width: number; height: number },
+): PdfStampRectangle {
+  const normalizedRotation = ((rotation % 360) + 360) % 360;
+  if (
+    ![90, 180, 270, 0].includes(normalizedRotation)
+    || ![pageWidth, pageHeight, placement.x, placement.y, placement.width, placement.height].every(Number.isFinite)
+    || pageWidth <= 0 || pageHeight <= 0
+    || placement.x < 0 || placement.y < 0
+    || placement.width <= 0 || placement.height <= 0
+    || placement.x + placement.width > 1
+    || placement.y + placement.height > 1
+  ) {
+    throw new StampPdfError("Le placement du cachet est invalide ou dépasse la page.", "invalid_geometry");
+  }
+
+  const displayedWidth = normalizedRotation === 90 || normalizedRotation === 270 ? pageHeight : pageWidth;
+  const displayedHeight = normalizedRotation === 90 || normalizedRotation === 270 ? pageWidth : pageHeight;
+  const left = placement.x * displayedWidth;
+  const top = placement.y * displayedHeight;
+  const boxWidth = placement.width * displayedWidth;
+  const boxHeight = placement.height * displayedHeight;
+
+  switch (normalizedRotation) {
+    case 0:
+      return { x: left, y: pageHeight - top - boxHeight, width: boxWidth, height: boxHeight };
+    case 90:
+      return { x: top, y: left, width: boxHeight, height: boxWidth };
+    case 180:
+      return { x: pageWidth - left - boxWidth, y: top, width: boxWidth, height: boxHeight };
+    default:
+      return {
+        x: pageWidth - top - boxHeight,
+        y: pageHeight - left - boxWidth,
+        width: boxHeight,
+        height: boxWidth,
+      };
+  }
+}
+
 function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
@@ -87,27 +141,12 @@ export async function applyStampToPdf(input: StampPdfInput): Promise<StampPdfRes
   if (![0, 90, 180, 270].includes(rotation)) {
     throw new StampPdfError("La rotation de cette page PDF n’est pas prise en charge.", "invalid_geometry");
   }
-  const displayedWidth = rotation === 90 || rotation === 270 ? size.height : size.width;
-  const displayedHeight = rotation === 90 || rotation === 270 ? size.width : size.height;
-  const left = input.x * displayedWidth;
-  const top = input.y * displayedHeight;
-  const boxWidth = input.width * displayedWidth;
-  const boxHeight = input.height * displayedHeight;
-
-  let rect: { x: number; y: number; width: number; height: number };
-  switch (rotation) {
-    case 0:
-      rect = { x: left, y: size.height - top - boxHeight, width: boxWidth, height: boxHeight };
-      break;
-    case 90:
-      rect = { x: top, y: left, width: boxHeight, height: boxWidth };
-      break;
-    case 180:
-      rect = { x: size.width - left - boxWidth, y: top, width: boxWidth, height: boxHeight };
-      break;
-    default:
-      rect = { x: size.width - top - boxHeight, y: size.height - left - boxWidth, width: boxHeight, height: boxWidth };
-  }
+  const rect = mapDisplayedPlacementToPdfRect(size.width, size.height, rotation, {
+    x: input.x,
+    y: input.y,
+    width: input.width,
+    height: input.height,
+  });
 
   const scale = Math.min(rect.width / image.width, rect.height / image.height);
   const drawWidth = image.width * scale;
