@@ -290,6 +290,7 @@ export async function deletePersonalDocumentPermanentlyAction(
   revalidatePath("/app/personal");
   revalidatePath(`/app/personal/${parsedDocumentId.data}`);
   revalidatePath("/app/personal/reminders");
+  revalidatePath("/app/personal/trash");
   return { success: "Document supprimé définitivement. Les liens de partage sont révoqués et la trace minimale de suppression est conservée." };
 }
 
