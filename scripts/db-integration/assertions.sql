@@ -2478,3 +2478,115 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Visual and document studios: tenant isolation, immutable identity, atomic defaults and analytics scope.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select public.save_organization_document_template(
+  :'org_a', null, 'invoice', 'Facture registre', 'ledger',
+  '{"name":"Facture registre","documentType":"invoice","styleId":"ledger","isDefault":false,"blocks":[{"id":"seller","kind":"text","title":"Émetteur","content":"","enabled":true,"order":0}]}'::jsonb,
+  true
+) as first_invoice_template \gset
+
+select public.save_organization_document_template(
+  :'org_a', null, 'invoice', 'Facture éditoriale', 'editorial',
+  '{"name":"Facture éditoriale","documentType":"invoice","styleId":"editorial","isDefault":false,"blocks":[{"id":"seller","kind":"text","title":"Émetteur","content":"","enabled":true,"order":0}]}'::jsonb,
+  true
+) as second_invoice_template \gset
+
+select 1 / case when
+  (select count(*) from public.organization_document_templates
+   where organization_id = :'org_a' and document_type = 'invoice' and is_default and archived_at is null) = 1
+  and (select is_default from public.organization_document_templates where id = :'second_invoice_template') is true
+  and (select is_default from public.organization_document_templates where id = :'first_invoice_template') is false
+then 1 else 0 end;
+
+select public.save_organization_document_template(
+  :'org_a', :'second_invoice_template', 'invoice', 'Facture éditoriale révisée', 'editorial',
+  '{"name":"Facture éditoriale révisée","documentType":"invoice","styleId":"editorial","isDefault":false,"blocks":[{"id":"seller","kind":"text","title":"Émetteur","content":"Modifié","enabled":true,"order":0}]}'::jsonb,
+  false
+);
+
+select 1 / case when
+  (select revision from public.organization_document_templates where id = :'second_invoice_template') = 2
+  and (select count(*) from public.audit_logs where organization_id = :'org_a' and entity_type = 'document_template' and entity_id = :'second_invoice_template') >= 2
+then 1 else 0 end;
+
+select public.save_organization_visualization_view(
+  :'org_a', null, 'Courbe mensuelle', 'documents_monthly',
+  '{"title":"Documents mensuels","kind":"line","goal":"trend","palette":"pactora","style":"clean"}'::jsonb,
+  true
+) as saved_visual_view \gset
+
+select 1 / case when
+  (select is_default from public.organization_visualization_views where id = :'saved_visual_view') is true
+  and (select revision from public.organization_visualization_views where id = :'saved_visual_view') = 1
+then 1 else 0 end;
+
+select 1 / case when
+  jsonb_typeof(public.get_organization_visualization_snapshot(:'org_a', current_date - 365, current_date) -> 'monthly_documents') = 'array'
+  and jsonb_typeof(public.get_organization_visualization_snapshot(:'org_a', current_date - 365, current_date) -> 'documents_by_type') = 'array'
+then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    perform public.get_organization_visualization_snapshot(current_setting('pactora.test.org_a')::uuid, current_date - 900, current_date);
+    raise exception 'Analytics snapshot accepted a date range longer than 731 days';
+  exception when invalid_parameter_value then
+    null;
+  end;
+end;
+$test$;
+
+-- A viewer can read templates and views but cannot create or mutate either.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+
+select 1 / case when
+  (select count(*) from public.organization_document_templates where organization_id = :'org_a' and document_type = 'invoice') = 2
+  and (select count(*) from public.organization_visualization_views where organization_id = :'org_a') = 1
+then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    perform public.save_organization_document_template(
+      current_setting('pactora.test.org_a')::uuid, null, 'quote', 'Devis interdit', 'proposal',
+      '{"name":"Devis interdit","documentType":"quote","styleId":"proposal","blocks":[{"id":"scope","kind":"text","title":"Objet","content":"","enabled":true,"order":0}]}'::jsonb,
+      false
+    );
+    raise exception 'Viewer unexpectedly created a document template';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform public.save_organization_visualization_view(
+      current_setting('pactora.test.org_a')::uuid, null, 'Vue interdite', 'documents_monthly',
+      '{"title":"Vue interdite","kind":"line","goal":"trend"}'::jsonb,
+      false
+    );
+    raise exception 'Viewer unexpectedly created a visualization view';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+-- An unrelated user cannot discover tenant templates or saved charts.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when
+  (select count(*) from public.organization_document_templates where organization_id = :'org_a') = 0
+  and (select count(*) from public.organization_visualization_views where organization_id = :'org_a') = 0
+then 1 else 0 end;
+
+reset role;
