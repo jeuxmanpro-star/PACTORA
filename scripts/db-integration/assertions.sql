@@ -2718,3 +2718,81 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Approval gate: request creation, reviewer authorization, resume and no replay.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+
+select public.save_automation_rule_version(
+  :'org_a',null,'Approval gate integration test',
+  'Approval must gate later actions',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[]}'::jsonb,
+  '[
+    {"type":"request_approval","title":"Review invoice follow-up","description":"Approve creation of the follow-up task","approver_user_id":"10000000-0000-4000-8000-000000000001","expires_in_days":7},
+    {"type":"create_task","title":"Approved follow-up task","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
+  ]'::jsonb,
+  true
+) as approval_rule_version_id \\gset
+
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-APPROVAL','invoice','XOF',
+  current_date,current_date+14,null,
+  '[{"description":"Approval trigger invoice","quantity":1,"unit_price_minor":7000,"tax_rate":0}]'::jsonb
+) as approval_invoice_id \\gset
+update public.sales_documents set status='sent' where id=:'approval_invoice_id';
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+
+select id as approval_request_id \\gset
+from public.automation_approvals
+where organization_id=:'org_a'
+  and execution_id in (
+    select id from public.automation_executions
+    where event_id in (select id from public.automation_event_outbox where subject_id=:'approval_invoice_id')
+  );
+
+select 1 / case when count(*)=1 and min(state)='pending' then 1 else 0 end
+from public.automation_approvals where id=:'approval_request_id';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}',false);
+do $unauthorized$
+begin
+  begin
+    perform public.decide_automation_approval(:'org_a',:'approval_request_id',true,'should be denied');
+    raise exception 'Non-manager unexpectedly decided an automation approval';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$unauthorized$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.decide_automation_approval(:'org_a',:'approval_request_id',true,'Approved by integration test');
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.execute_automation_actions(25);
+select 1 / case when count(*)=1 and min(status)='open' then 1 else 0 end
+from public.organization_tasks where organization_id=:'org_a' and title='Approved follow-up task';
+select 1 / case when count(*)=1 and min(state)='approved' then 1 else 0 end
+from public.automation_approvals where id=:'approval_request_id';
+select 1 / case when count(*)=1 and min(state)='succeeded' then 1 else 0 end
+from public.automation_execution_actions where organization_id=:'org_a'
+  and execution_id in (select execution_id from public.automation_approvals where id=:'approval_request_id')
+  and action_type='request_approval';
+reset role;
