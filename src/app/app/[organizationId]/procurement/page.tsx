@@ -108,7 +108,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
             <div className="procurement-order-lines">{orderLines.map(line=><div key={line.id}><span>{line.description}</span><strong>{Number(line.received_quantity).toLocaleString("fr-FR")} / {Number(line.quantity).toLocaleString("fr-FR")}</strong></div>)}</div>
             <PurchaseOrderWorkflow organizationId={organizationId} order={{id:order.id,status:order.status,createdBy:order.created_by}} lines={orderLines.map(line=>({...line,acceptedQuantity:acceptedByOrderLine.get(line.id)??0}))} today={today} canManage={canManage} currentUserId={auth.user.id} expenses={matchedExpenses}/>
             {canManage&&["issued","partially_received","received"].includes(order.status)&&<SupplierPortalAccess organizationId={organizationId} purchaseOrderId={order.id}/>}
-            <SupplierClaimCenter organizationId={organizationId} purchaseOrderId={order.id} canManage={canManage}
+            <SupplierClaimCenter organizationId={organizationId} purchaseOrderId={order.id} canManage={canManage} canOpenClaim={canManage&&["issued","partially_received","received"].includes(order.status)}
               lines={orderLines} receiptLines={(receiptsByOrder.get(order.id)??[]).flatMap(receipt=>receiptLinesByReceipt.get(receipt.id)??[])}
               inspections={(receiptInspections??[]).filter(item=>(receiptsByOrder.get(order.id)??[]).some(receipt=>receipt.id===item.receipt_id))}
               claims={claimsByOrder.get(order.id)??[]}
