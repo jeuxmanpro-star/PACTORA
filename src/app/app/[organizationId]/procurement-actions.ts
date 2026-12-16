@@ -158,6 +158,7 @@ export async function reviewSupplierClaimAction(_p:State,fd:FormData):Promise<St
  if(!p.success)return{error:"Vérifiez la décision et les justificatifs de résolution."};
  if(["resolve","request_follow_up"].includes(p.data.action)&&(p.data.note??"").length<5)return{error:"Une note d'au moins 5 caractères est obligatoire."};
  if(p.data.action==="resolve"&&p.data.resolutionCode==="supplier_credit_note_received"&&(!p.data.creditNoteReference||!p.data.creditAmountMinor))return{error:"La référence et le montant de l'avoir fournisseur reçu sont obligatoires."};
+ if(p.data.action==="resolve"&&p.data.resolutionCode!=="supplier_credit_note_received"&&(p.data.creditNoteReference||p.data.creditAmountMinor))return{error:"La référence et le montant d'un avoir ne s'appliquent qu'à une résolution par avoir fournisseur."};
  let db;try{db=await client();}catch{return{error:"Service indisponible."};}if(!db)return{error:"Session expirée."};
  const {error}=await db.rpc("review_purchase_order_supplier_claim",{
   target_organization_id:p.data.organizationId,target_claim_id:p.data.claimId,target_action:p.data.action,
