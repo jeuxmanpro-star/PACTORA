@@ -19,7 +19,7 @@ type PrintPayment = { id: string; amount_minor: number | string; currency: strin
 type ReceiptPayment = PrintPayment & { balance_minor: string; invoice_number: string };
 
 export function DocumentPrintView({
-  organization, contact, document, lines, template, sourceDocument, payments = [], receiptPayment,
+  organization, contact, document, lines, template, sourceDocument, payments = [], receiptPayment, remainingBalanceMinor,
 }: {
   organization: PrintOrganization; contact: PrintContact; document: PrintDocument; lines: PrintLine[];
   template: DocumentTemplate; sourceDocument?: { document_number: string; document_type: string } | null;
@@ -33,6 +33,7 @@ export function DocumentPrintView({
     "--print-heading-size": `${template.typography.headingSize}px`, "--print-body-size": `${template.typography.bodySize}px`,
     "--print-line-height": template.typography.lineHeight, "--print-page-bg": template.page.background,
   } as CSSProperties;
+  const isReceipt = Boolean(receiptPayment);
   const total = BigInt(String(document.total_minor));
   const paid = payments.reduce((sum, item) => sum + BigInt(String(item.amount_minor)), 0n);
   const remaining = remainingBalanceMinor !== undefined ? BigInt(remainingBalanceMinor) : total > paid ? total - paid : 0n;
@@ -45,7 +46,6 @@ export function DocumentPrintView({
   } as Record<DocumentKind, string>)[document.document_type];
   const address = [organization.address_line1, organization.address_line2, organization.city, organization.region, organization.postal_code, organization.country_code].filter(Boolean).join(" · ");
   const showPrices = document.document_type !== "delivery_note" && document.document_type !== "goods_receipt";
-  const isReceipt = Boolean(receiptPayment);
 
   return <div className={styles.printRoot}>
     <article className={`${styles.paper} ${template.page.size === "A5" ? styles.a5 : ""} ${template.page.size === "A3" ? styles.a3 : ""} ${template.page.orientation === "landscape" ? styles.landscape : ""} ${isReceipt ? styles.receipt : ""}`} style={style}>
