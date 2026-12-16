@@ -1,40 +1,20 @@
-# React Bits Pro setup
+# Receipt printer implementation
 
-PACTORA uses the official React Bits Pro shadcn registries for licensed components.
+PACTORA currently uses a native, project-owned React receipt printer component in the sales-document detail experience.
 
-## Secret handling
+## Why this is not the React Bits Pro package
 
-Add the license key as a GitHub Actions repository secret named `REACTBITS_LICENSE_KEY`:
+The React Bits Pro `@reactbits-starter/receipt-printer-tw` registry requires a valid paid license key. PACTORA does not have one, so the project does not attempt to access the protected registry or vendor source.
 
-1. Open the PACTORA repository settings.
-2. Open **Secrets and variables → Actions**.
-3. Create a repository secret named `REACTBITS_LICENSE_KEY`.
-4. Paste the key into GitHub's secret-value field and save it.
+## Current PACTORA implementation
 
-Never commit the real key, put it in a `NEXT_PUBLIC_*` variable, or paste it into source files or pull-request comments. For local installation, put it in the ignored `.env.local` file beside `package.json`.
+- `src/app/app/[organizationId]/documents/receipt-printer.tsx`
+- `src/app/app/[organizationId]/documents/receipt-printer.module.css`
 
-The root `components.json` registers both official React Bits Pro endpoints and reads the key from the environment.
+The component receives the actual sales document number, issue date, organization name, line items, subtotal, taxes and total from the authenticated document detail page. It provides an animated thermal-paper preview, a print action and a tear-off interaction.
 
-## Install Receipt Printer
+The implementation is original project code. It does not copy React Bits Pro source and does not require a third-party license key.
 
-After the secret exists, open the failed **Install React Bits Receipt Printer** run for this branch in GitHub Actions and choose **Re-run all jobs**. The workflow is also configured to run automatically on subsequent pushes to this feature branch.
+## Printing limitation
 
-The workflow runs the official command:
-
-```bash
-npx shadcn@latest add @reactbits-starter/receipt-printer-tw
-```
-
-It commits the downloaded component source and registry dependencies to this feature branch. It does not merge or deploy anything.
-
-## PACTORA integration
-
-The component is intended for the sales-document receipt/print experience. The product integration must use the actual installed source and its documented API; do not replace the licensed component with a lookalike implementation.
-
-The requested baseline usage is:
-
-```tsx
-<ReceiptPrinter />
-```
-
-The component's documented default autoplay and tear interaction should be reviewed in the final invoice/receipt flow before enabling it for real customer documents.
+The component presents an interactive receipt preview. Printing is delegated to the browser's print dialog; direct ESC/POS hardware printing is a separate integration and is not claimed here.
