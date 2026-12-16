@@ -2521,10 +2521,12 @@ select public.create_purchase_order(
   :'org_a', :'procurement_supplier_id', 'Rejected integration purchase order', 'XOF',
   current_date, current_date + 7, 'Must be rejected with a reason',
   '[{"description":"Test item","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
-) as rejected_procurement_order_id \gset
-select public.submit_purchase_order(:'org_a',:'rejected_procurement_order_id');
-select set_config('pactora.test.org_a', :'org_a', false);
-select set_config('pactora.test.rejected_purchase_order_id', :'rejected_procurement_order_id', false);
+);
+select set_config('pactora.test.org_a',
+  (select organization_id::text from public.purchase_orders where description='Rejected integration purchase order' order by created_at desc limit 1), false);
+select set_config('pactora.test.rejected_purchase_order_id',
+  (select id::text from public.purchase_orders where description='Rejected integration purchase order' order by created_at desc limit 1), false);
+select public.submit_purchase_order(current_setting('pactora.test.org_a')::uuid,current_setting('pactora.test.rejected_purchase_order_id')::uuid);
 do $test$
 begin
   begin
@@ -2547,19 +2549,20 @@ begin
   end;
 end;
 $test$;
-select public.reject_purchase_order(:'org_a',:'rejected_procurement_order_id','Budget justification is incomplete.');
+select public.reject_purchase_order(current_setting('pactora.test.org_a')::uuid,current_setting('pactora.test.rejected_purchase_order_id')::uuid,'Budget justification is incomplete.');
 select 1 / case when count(*)=1
   and min(status)='rejected'
   and (array_agg(rejected_by))[1]='10000000-0000-4000-8000-000000000001'::uuid
   and min(rejection_reason)='Budget justification is incomplete.'
   and min(rejected_at) is not null
 then 1 else 0 end
-from public.purchase_orders where id=:'rejected_procurement_order_id';
+from public.purchase_orders where id=current_setting('pactora.test.rejected_purchase_order_id')::uuid;
 select 1 / case when count(*)=1
   and min(action)='procurement.order_rejected'
   and min(metadata->>'reason')='Budget justification is incomplete.'
 then 1 else 0 end
-from public.audit_logs where entity_type='purchase_order' and entity_id=:'rejected_procurement_order_id';
+from public.audit_logs where entity_type='purchase_order'
+  and entity_id=current_setting('pactora.test.rejected_purchase_order_id')::uuid;
 reset role;
 do $test$
 begin
