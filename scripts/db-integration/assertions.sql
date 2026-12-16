@@ -2128,6 +2128,7 @@ where organization_id = :'org_a' and action = 'sales_document.file_linked'
   and entity_id = :'sales_file_link_id';
 
 -- Relationship rows are immutable even if a privileged database session attempts mutation.
+select set_config('pactora.test.sales_file_link_id', :'sales_file_link_id', false);
 reset role;
 do $test$
 begin
@@ -2145,7 +2146,6 @@ begin
   end;
 end;
 $test$;
-select set_config('pactora.test.sales_file_link_id', :'sales_file_link_id', false);
 
 -- Ordinary members cannot create commercial file relationships.
 reset role;
