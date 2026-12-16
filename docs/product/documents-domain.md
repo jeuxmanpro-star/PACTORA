@@ -101,3 +101,7 @@ Archiving is not a retention deletion workflow. Permanent erasure, legal holds, 
 ## Searchable document library
 
 The private vault supports structured classification metadata independent from file versions: an optional folder name, an optional internal reference code and up to 12 short tags. The library can filter by active/archived state, document type and folder, and search title, type, folder, reference and tags. Classification edits are restricted to the document creator and active organization managers. The database exposes only the three classification columns for this update grant and validates folder/reference lengths and tag-array shape. Metadata changes never rewrite the immutable version history, storage object, or SHA-256 digest.
+
+## Contract evidence backlinks
+
+A private document used as contract evidence is navigable in both directions. The contract dossier links to the private document; the document detail page lists the contracts that reference it, including the evidence label and whether it is attached to a specific obligation or to the contract generally. The reverse lookup is shown only to active organization managers because `contract_evidence` and contract records are manager-scoped by RLS. It is constrained to the current organization and the exact document UUID. Archiving a document does not erase its historical evidence relationship; its versions remain non-downloadable while archived, and restoration re-enables downloads under the existing membership and Storage policies.
