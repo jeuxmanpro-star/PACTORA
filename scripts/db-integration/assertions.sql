@@ -2921,3 +2921,41 @@ from public.automation_execution_actions where execution_id in (
 select 1 / case when count(*)=0 then 1 else 0 end
 from public.organization_tasks where organization_id=:'org_a' and title='Must not exist after expiry';
 reset role;
+
+
+-- Scheduled obligation event production is tenant-local, bounded and idempotent across retries.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.create_contract_with_obligations(
+  :'org_a','Automation obligation worker contract','Automation Test Counterparty','service','XOF',
+  90000,current_date,current_date+60,null,'Time-based producer integration test',
+  jsonb_build_array(
+    jsonb_build_object('title','Due soon automation obligation','obligation_type','deliverable','due_date',(current_date+3)::text),
+    jsonb_build_object('title','Overdue automation obligation','obligation_type','compliance','due_date',(current_date-1)::text)
+  )
+) as automation_obligation_contract_id \gset
+reset role;
+update public.contracts set status='active'
+where id=:'automation_obligation_contract_id' and organization_id=:'org_a';
+
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.process_automation_obligation_events(current_date,500);
+select public.process_automation_obligation_events(current_date,500);
+reset role;
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and event_type='obligation.due_soon'
+  and subject_type='contract_obligation'
+  and payload->>'contract_id'=:'automation_obligation_contract_id';
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and event_type='obligation.overdue'
+  and subject_type='contract_obligation'
+  and payload->>'contract_id'=:'automation_obligation_contract_id';
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.automation_obligation_event_markers
+where organization_id=:'org_a' and contract_id=:'automation_obligation_contract_id';
+reset role;
