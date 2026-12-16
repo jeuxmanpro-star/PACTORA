@@ -2616,8 +2616,9 @@ select public.dispatch_automation_outbox(25);
 select public.execute_automation_actions(25);
 select public.execute_automation_actions(25);
 
--- Keep the restricted worker role for all assertions against private automation
--- tables. RESET ROLE restores the unprivileged authenticator connection.
+-- Workers execute with service_role. Reset to the database owner for fixture
+-- assertions because service_role intentionally has no broad table-read grants.
+reset role;
 select 1 / case when count(*) = 1 and min(state) = 'succeeded' then 1 else 0 end
 from public.automation_executions e
 join public.automation_rule_versions v on v.id = e.rule_version_id
@@ -2791,6 +2792,8 @@ reset role;
 set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select public.execute_automation_actions(25);
+-- Inspect results as the database owner; do not widen service_role grants.
+reset role;
 select 1 / case when count(*)=1 and min(status)='open' then 1 else 0 end
 from public.organization_tasks where organization_id=:'org_a' and title='Approved follow-up task';
 select 1 / case when count(*)=1 and min(state)='approved' then 1 else 0 end
