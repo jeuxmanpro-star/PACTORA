@@ -77,3 +77,13 @@ Each invocation performs a bounded sequence:
 The endpoint returns aggregate counters only. It never returns event payloads, tenant identifiers, or raw database errors. Failures are logged with sanitized database error codes and return HTTP 500 so the scheduler can retry. Missing secrets or service credentials return HTTP 503; invalid bearer tokens return HTTP 401.
 
 The route is intentionally bounded to avoid an unbounded serverless invocation. If the queue remains busy after five passes, the next scheduled invocation continues processing. The five-minute schedule requires a Vercel plan that supports that cron frequency; on plans with stricter cron limits, configure an equivalent external scheduler to call the same protected endpoint at the supported interval.
+
+## Automation operations and recovery
+
+The organization automation dashboard includes an operations center backed by tenant-authorized RPCs. It shows aggregate counts and the ten most recent dead-letter events and failed/partially completed executions. The browser never receives raw event payloads.
+
+Only active owners, administrators, and managers can inspect the snapshot or request recovery. Each recovery operation locks its target row and writes an audit event:
+- Failed execution recovery requeues only actions in the `failed` state. Previously successful actions are left untouched, preserving their idempotency keys and outputs.
+- Dead-letter recovery resets the event to `retry_wait`, clears the previous lease/error state, and resets the attempt counter. The normal dispatcher remains responsible for matching current published rules and creating idempotent execution plans.
+
+The UI deliberately exposes no retry control for an execution without failed actions, and the database RPCs independently enforce the allowed source states. Recovery is a manager action, not an automatic infinite retry loop.
