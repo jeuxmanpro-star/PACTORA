@@ -130,6 +130,7 @@ begin
       'subtotal_minor',order_row.subtotal_minor,'tax_minor',order_row.tax_minor,
       'total_minor',order_row.total_minor,'notes',order_row.notes),
     'lines',line_data,
+    'already_responded',exists(select 1 from public.purchase_order_supplier_responses where portal_token_id=token_row.id),
     'latest_response',case when response_row.id is null then null else jsonb_build_object(
       'decision',response_row.decision,'message',response_row.message,
       'proposed_delivery_date',response_row.proposed_delivery_date,'submitted_at',response_row.submitted_at
@@ -198,6 +199,7 @@ end;
 $supplier_portal$;revoke all on function public.list_purchase_order_supplier_responses(uuid) from public,anon;
 grant execute on function public.list_purchase_order_supplier_responses(uuid) to authenticated;
 
+revoke all on function public.guard_purchase_order_supplier_response_immutable() from public;
 revoke all on function public.create_purchase_order_supplier_portal_link(uuid,uuid,integer) from public;
 revoke all on function public.revoke_purchase_order_supplier_portal_links(uuid,uuid) from public;
 revoke all on function public.resolve_purchase_order_supplier_portal(text) from public,anon,authenticated;
@@ -209,7 +211,8 @@ grant execute on function public.respond_to_purchase_order_supplier_portal(text,
 
     or target_decision not in ('accepted','declined','change_requested')
     or (target_message is not null and char_length(target_message)>3000)
-    or (target_proposed_delivery_date is not null and target_decision<>'change_requested') then
+    or (target_proposed_delivery_date is not null and target_decision<>'change_requested')
+    or (target_decision='change_requested' and target_proposed_delivery_date is null) then
     raise exception 'Invalid supplier response' using errcode='22023';
   end if;
   -- Lock order first, then token: link replacement uses the same order->token lock order.
