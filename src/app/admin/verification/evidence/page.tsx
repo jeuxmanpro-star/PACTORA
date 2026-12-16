@@ -3,6 +3,7 @@ import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {TrustReviewForm} from "./review-form";
 import {claimInstitutionalEvidenceAction,releaseInstitutionalEvidenceAction} from "./assignment-actions";
+import {TrustEscalationCenter} from "./escalation-center";
 export const dynamic="force-dynamic";
 type SearchParams=Promise<{status?:string;search?:string;priority?:string;mine?:string}>;
 const statusLabels:Record<string,string>={uploaded:"À examiner",under_review:"En cours d’examen",accepted:"Acceptée",rejected:"Refusée",replacement_requested:"Remplacement demandé",expired:"Expirée"};
@@ -58,6 +59,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
   <section className="workspace-intro"><p className="eyebrow">PACTORA / PLATFORM OPERATIONS</p><h1>Trust Reviewer Workbench.</h1>
    <p>Attribution exclusive, échéances de traitement et historique opérateur.</p>
    <p className="field-hint">Opérateur : {reviewer.display_name} · {documents?.length??0} pièces chargées (maximum 100).</p></section>
+  <TrustEscalationCenter/>
   <section className="file-list" style={{marginBottom:"1.25rem"}}><div className="sales-form-grid">
    <div className="team-governance-note"><strong>{counts.mine}</strong><p>Mes dossiers actifs</p></div>
    <div className="team-governance-note"><strong>{counts.overdue}</strong><p>Affectations en retard</p></div>
@@ -96,6 +98,6 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
      {orgTrustHistory.length||orgProviderHistory.length?<div style={{marginTop:"1rem"}}><h3>Chronologie de confiance — organisation</h3><ol className="verification-steps">{orgTrustHistory.map(e=><li key={"trust-"+e.id}><strong>{e.previous_status??"Initial"} → {e.next_status}</strong><span>{new Date(e.created_at).toLocaleString("fr-FR")} · Évaluation immuable</span><code style={{overflowWrap:"anywhere"}}>{e.assessment_sha256}</code></li>)}{orgProviderHistory.map(e=><li key={"provider-"+e.id}><strong>Événement fournisseur : {e.decision}</strong><span>{e.provider_key} · {new Date(e.received_at).toLocaleString("fr-FR")}</span>{e.reason_code?<span>Motif : {e.reason_code}</span>:null}</li>)}</ol></div>:null}
     </article>;
    }):<div className="workspace-empty"><h2>Aucun dossier pour ces filtres.</h2></div>}</section>}
-  <p className="field-hint">Le SLA est un objectif de traitement de 48 heures. Les alertes sont calculées à l'ouverture de la console, sans ordonnanceur ni notification. Les affectations sont exclusives et le reviewer ne peut libérer que ses propres dossiers. La liste reste limitée aux 100 pièces chargées.</p>
+  <p className="field-hint">Le SLA est un objectif de traitement de 48 heures. Les seuils 24 h, 48 h et 72 h sont matérialisés lors d’une actualisation manuelle ; aucun ordonnanceur ni canal externe n’est configuré. Les affectations sont exclusives et le reviewer ne peut libérer que ses propres dossiers. La liste reste limitée aux 100 pièces chargées.</p>
  </main>;
 }

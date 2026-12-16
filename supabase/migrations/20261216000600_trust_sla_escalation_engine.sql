@@ -76,51 +76,53 @@ begin
   join public.organization_verification_documents d on d.id=a.document_id
   join public.organizations o on o.id=a.organization_id
   join public.platform_verification_reviewers r on r.user_id=a.reviewer_user_id and r.active=true
-  where a.status='active'
-   and d.status in ('uploaded','under_review','replacement_requested')
+  where a.status='active' and d.status in ('uploaded','under_review','replacement_requested')
    and target_now>=a.assigned_at+interval '24 hours'
   order by a.due_at asc
   for update of a
  loop
-  stage:=case
-   when target_now>=item.assigned_at+interval '72 hours' then 'critical_72h'
-   when target_now>=item.due_at then 'overdue_48h'
-   else 'warning_24h' end;
-  kind:=case stage when 'critical_72h' then 'sla_critical'
-   when 'overdue_48h' then 'sla_overdue' else 'sla_warning' end;
-  label:=case stage when 'critical_72h' then 'SLA critique : 24 h de dépassement'
-   when 'overdue_48h' then 'SLA dépassé : échéance de 48 h'
-   else 'Rappel SLA : 24 h écoulées' end;
-  threshold:=case stage when 'critical_72h' then item.assigned_at+interval '72 hours'
-   when 'overdue_48h' then item.due_at else item.assigned_at+interval '24 hours' end;
-  insert into public.organization_verification_review_escalations
-   (organization_id,assignment_id,document_id,reviewer_user_id,escalation_level,threshold_at,detected_at)
-  values(item.organization_id,item.id,item.document_id,item.reviewer_user_id,stage,threshold,target_now)
-  on conflict(assignment_id,escalation_level) do nothing
-  returning id into escalation_id;
-  if escalation_id is not null then
-   escalation_count:=escalation_count+1;
-   insert into public.platform_reviewer_notifications
-    (reviewer_user_id,escalation_id,assignment_id,notification_type,title,body)
-   values(item.reviewer_user_id,escalation_id,item.id,kind,label,
-    coalesce(item.document_title,'Pièce institutionnelle')||' · '||
-    coalesce(item.organization_name,'Organisation')||' · affectation depuis '||
-    to_char(item.assigned_at at time zone 'UTC','YYYY-MM-DD HH24:MI')||' UTC')
-   on conflict(reviewer_user_id,escalation_id) do nothing;
-   if found then
-    notification_count:=notification_count+1;
-    insert into public.platform_reviewer_notification_events(notification_id,reviewer_user_id,event_type,metadata)
-    select n.id,item.reviewer_user_id,'created',jsonb_build_object('escalation_level',stage)
-    from public.platform_reviewer_notifications n
-    where n.escalation_id=escalation_id and n.reviewer_user_id=item.reviewer_user_id;
+  for stage,threshold in
+   select v.level,v.threshold_at from (values
+    ('warning_24h'::text,item.assigned_at+interval '24 hours'),
+    ('overdue_48h'::text,item.due_at),
+    ('critical_72h'::text,item.assigned_at+interval '72 hours')
+   ) as v(level,threshold_at)
+   where target_now>=v.threshold_at
+  loop
+   kind:=case stage when 'critical_72h' then 'sla_critical'
+    when 'overdue_48h' then 'sla_overdue' else 'sla_warning' end;
+   label:=case stage when 'critical_72h' then 'SLA critique : 24 h de dépassement'
+    when 'overdue_48h' then 'SLA dépassé : échéance de 48 h'
+    else 'Rappel SLA : 24 h écoulées' end;
+   insert into public.organization_verification_review_escalations
+    (organization_id,assignment_id,document_id,reviewer_user_id,escalation_level,threshold_at,detected_at)
+   values(item.organization_id,item.id,item.document_id,item.reviewer_user_id,stage,threshold,target_now)
+   on conflict(assignment_id,escalation_level) do nothing
+   returning id into escalation_id;
+   if escalation_id is not null then
+    escalation_count:=escalation_count+1;
+    insert into public.platform_reviewer_notifications
+     (reviewer_user_id,escalation_id,assignment_id,notification_type,title,body)
+    values(item.reviewer_user_id,escalation_id,item.id,kind,label,
+     coalesce(item.document_title,'Pièce institutionnelle')||' · '||
+     coalesce(item.organization_name,'Organisation')||' · affectation depuis '||
+     to_char(item.assigned_at at time zone 'UTC','YYYY-MM-DD HH24:MI')||' UTC')
+    on conflict(reviewer_user_id,escalation_id) do nothing;
+    if found then
+     notification_count:=notification_count+1;
+     insert into public.platform_reviewer_notification_events(notification_id,reviewer_user_id,event_type,metadata)
+     select n.id,item.reviewer_user_id,'created',jsonb_build_object('escalation_level',stage)
+     from public.platform_reviewer_notifications n
+     where n.escalation_id=escalation_id and n.reviewer_user_id=item.reviewer_user_id;
+     insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
+     values(item.organization_id,null,'organization.verification.review_sla_escalated',
+      'organization_verification_document',item.document_id,
+      jsonb_build_object('assignment_id',item.id,'reviewer_user_id',item.reviewer_user_id,
+       'escalation_level',stage,'threshold_at',threshold));
+    end if;
    end if;
-   insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
-   values(item.organization_id,null,'organization.verification.review_sla_escalated',
-    'organization_verification_document',item.document_id,
-    jsonb_build_object('assignment_id',item.id,'reviewer_user_id',item.reviewer_user_id,
-     'escalation_level',stage,'threshold_at',threshold));
-  end if;
-  escalation_id:=null;
+   escalation_id:=null;
+  end loop;
  end loop;
  return query select escalation_count,notification_count;
 end;
