@@ -194,6 +194,5 @@ begin
 end;
 $test$;
 reset role;
-update public.platform_verification_supervisors set active=false,revoked_at=now()
-where user_id='10000000-0000-4000-8000-000000000001';
+delete from public.platform_verification_supervisors where user_id='10000000-0000-4000-8000-000000000001';
 delete from public.platform_verification_reviewers where user_id='10000000-0000-4000-8000-000000000001';
