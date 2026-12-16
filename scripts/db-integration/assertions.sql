@@ -2736,7 +2736,7 @@ select public.save_automation_rule_version(
   :'org_a',null,'Approval gate integration test',
   'Approval must gate later actions',
   '{"event_type":"invoice.issued"}'::jsonb,
-  '{"op":"and","children":[]}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.document_number","operator":"eq","value":"AUTO-APPROVAL"}]}'::jsonb,
   '[
     {"type":"request_approval","title":"Review invoice follow-up","description":"Approve creation of the follow-up task","approver_user_id":"10000000-0000-4000-8000-000000000001","expires_in_days":7},
     {"type":"create_task","title":"Approved follow-up task","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
@@ -2807,4 +2807,105 @@ select 1 / case when count(*)=1 and min(state)='succeeded' then 1 else 0 end
 from public.automation_execution_actions where organization_id=:'org_a'
   and execution_id in (select execution_id from public.automation_approvals where id=:'approval_request_id')
   and action_type='request_approval';
+reset role;
+
+-- Rejection gate: a rejected approval must stop all later actions.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.save_automation_rule_version(
+  :'org_a',null,'Automation rejection integration test',
+  'A rejection must prevent downstream task creation',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.document_number","operator":"eq","value":"AUTO-REJECT"}]}'::jsonb,
+  '[
+    {"type":"request_approval","title":"Reject this follow-up","description":"Reject to stop the chain","approver_user_id":"10000000-0000-4000-8000-000000000001","expires_in_days":7},
+    {"type":"create_task","title":"Must not exist after rejection","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
+  ]'::jsonb,
+  true
+) as rejection_rule_version_id \gset
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-REJECT','invoice','XOF',
+  current_date,current_date+14,null,
+  '[{"description":"Reject trigger invoice","quantity":1,"unit_price_minor":7100,"tax_rate":0}]'::jsonb
+) as rejection_invoice_id \gset
+update public.sales_documents set status='sent' where id=:'rejection_invoice_id';
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+select id as rejection_request_id from public.automation_approvals
+where organization_id=:'org_a' and execution_id in (
+  select id from public.automation_executions
+  where event_id in (select id from public.automation_event_outbox where subject_id=:'rejection_invoice_id')
+) \gset
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.decide_automation_approval(:'org_a',:'rejection_request_id',false,'Rejected by integration test');
+reset role;
+select 1 / case when count(*)=1 and min(state)='rejected' then 1 else 0 end
+from public.automation_approvals where id=:'rejection_request_id';
+select 1 / case when count(*)=1 and min(state)='failed' then 1 else 0 end
+from public.automation_executions where event_id in (
+  select id from public.automation_event_outbox where subject_id=:'rejection_invoice_id'
+) and state='failed';
+select 1 / case when count(*)=1 and min(state)='failed' then 1 else 0 end
+from public.automation_execution_actions where execution_id in (
+  select execution_id from public.automation_approvals where id=:'rejection_request_id'
+) and action_type='request_approval';
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.organization_tasks where organization_id=:'org_a' and title='Must not exist after rejection';
+
+-- Expiry gate: an expired approval is closed by the bounded service worker.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.save_automation_rule_version(
+  :'org_a',null,'Automation expiry integration test',
+  'An expired approval must terminate its execution',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.document_number","operator":"eq","value":"AUTO-EXPIRE"}]}'::jsonb,
+  '[
+    {"type":"request_approval","title":"Expire this follow-up","description":"This approval will be expired by the test worker","approver_user_id":"10000000-0000-4000-8000-000000000001","expires_in_days":7},
+    {"type":"create_task","title":"Must not exist after expiry","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
+  ]'::jsonb,
+  true
+) as expiry_rule_version_id \gset
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-EXPIRE','invoice','XOF',
+  current_date,current_date+14,null,
+  '[{"description":"Expiry trigger invoice","quantity":1,"unit_price_minor":7200,"tax_rate":0}]'::jsonb
+) as expiry_invoice_id \gset
+update public.sales_documents set status='sent' where id=:'expiry_invoice_id';
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+select id as expiry_request_id from public.automation_approvals
+where organization_id=:'org_a' and execution_id in (
+  select id from public.automation_executions
+  where event_id in (select id from public.automation_event_outbox where subject_id=:'expiry_invoice_id')
+) \gset
+update public.automation_approvals set expires_at=now()-interval '1 minute'
+where id=:'expiry_request_id' and state='pending';
+select public.expire_automation_approvals(25);
+reset role;
+select 1 / case when count(*)=1 and min(state)='expired' then 1 else 0 end
+from public.automation_approvals where id=:'expiry_request_id';
+select 1 / case when count(*)=1 and min(state)='expired' then 1 else 0 end
+from public.automation_executions where event_id in (
+  select id from public.automation_event_outbox where subject_id=:'expiry_invoice_id'
+) and state='expired';
+select 1 / case when count(*)=1 and min(state)='skipped' then 1 else 0 end
+from public.automation_execution_actions where execution_id in (
+  select execution_id from public.automation_approvals where id=:'expiry_request_id'
+) and action_type='request_approval';
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.organization_tasks where organization_id=:'org_a' and title='Must not exist after expiry';
 reset role;
