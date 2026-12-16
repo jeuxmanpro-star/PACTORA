@@ -9,13 +9,13 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications";
+  active?: "overview" | "files" | "billing" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
 };
 
-function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" }) {
+function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "billing" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" }) {
   if (name === "overview") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5a1 1 0 0 1-1 1h-5.2v-7h-4.6v7H4.5a1 1 0 0 1-1-1V10Z" /></svg>;
   if (name === "files") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5v12H5z" /><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7" /></svg>;
   if (name === "contacts") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20c.5-3.6 2.7-5.4 6.2-5.4s5.7 1.8 6.2 5.4M16 5.3a3.2 3.2 0 0 1 0 6.2M17.2 14.7c2.3.7 3.6 2.4 4 5.3" /></svg>;
@@ -33,6 +33,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
     ...(organizationId ? [
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
+      { label: "Facturation & devis", href: `${base}/billing`, key: "billing", icon: "files" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
       ...(canManageFinance ? [
