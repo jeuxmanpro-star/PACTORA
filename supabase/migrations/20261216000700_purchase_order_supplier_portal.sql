@@ -127,6 +127,7 @@ begin
   where purchase_order_id=order_row.id and organization_id=order_row.organization_id;
   select * into response_row from public.purchase_order_supplier_responses
     where purchase_order_id=order_row.id and organization_id=order_row.organization_id
+      and portal_token_id=token_row.id
     order by submitted_at desc limit 1;
   return jsonb_build_object(
     'organization_name',org_name,'supplier_name',supplier_name,
