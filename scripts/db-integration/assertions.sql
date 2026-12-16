@@ -2594,6 +2594,16 @@ update public.sales_documents set status = 'sent' where id = :'automation_invoic
 reset role;
 set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+do $immutability$
+begin
+  begin
+    update public.automation_rule_versions set version_number = version_number;
+    raise exception 'Service role unexpectedly updated an immutable automation rule version';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$immutability$;
 select 1 / case when count(*) = 1
   and min(event_type) = 'invoice.issued'
   and min(state) = 'pending'
