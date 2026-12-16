@@ -15,11 +15,27 @@ const STATIC_PATHS = new Set([
 ]);
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const offlineResponse = await fetch("/offline");
+    if (!offlineResponse.ok) throw new Error("Unable to pre-cache the offline page");
+    const offlineHtml = await offlineResponse.clone().text();
+    await cache.put("/offline", offlineResponse);
+
+    const stylesheetUrls = [...offlineHtml.matchAll(/href=["']([^"']+\\.css(?:\\?[^"']*)?)["']/g)]
+      .map(match => new URL(match[1], self.location.origin))
+      .filter(url => url.origin === self.location.origin && url.pathname.startsWith("/_next/static/"));
+
+    await Promise.all(stylesheetUrls.map(async url => {
+      const response = await fetch(url.toString());
+      if (response.ok && response.type === "basic") {
+        await cache.put(url.toString(), response);
+      }
+    }));
+
+    await cache.addAll(PRECACHE_URLS.filter(path => path !== "/offline"));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
