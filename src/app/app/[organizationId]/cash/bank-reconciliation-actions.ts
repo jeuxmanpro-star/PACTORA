@@ -48,13 +48,15 @@ export async function createBankReconciliationSessionAction(
   _previous: BankReconciliationActionState,
   formData: FormData,
 ): Promise<BankReconciliationActionState> {
+  const openingRaw = formData.get("openingBalanceMinor");
+  const closingRaw = formData.get("closingBalanceMinor");
   const parsed = sessionSchema.safeParse({
     organizationId: formData.get("organizationId"),
     accountId: formData.get("accountId"),
     periodStart: formData.get("periodStart"),
     periodEnd: formData.get("periodEnd"),
-    openingBalanceMinor: Number(formData.get("openingBalanceMinor")),
-    closingBalanceMinor: Number(formData.get("closingBalanceMinor")),
+    openingBalanceMinor: typeof openingRaw === "string" && openingRaw.trim() !== "" ? Number(openingRaw) : Number.NaN,
+    closingBalanceMinor: typeof closingRaw === "string" && closingRaw.trim() !== "" ? Number(closingRaw) : Number.NaN,
     fileName: formData.get("fileName"),
     checksumSha256: formData.get("checksumSha256"),
   });
