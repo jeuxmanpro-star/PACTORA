@@ -7,7 +7,7 @@ export function SupplierPortalAccess({organizationId,purchaseOrderId}:{organizat
  const [created,createAction,creating]=useActionState(createSupplierPortalLinkAction,{});
  const [revoked,revokeAction,revoking]=useActionState(revokeSupplierPortalLinksAction,{});
  const [copied,setCopied]=useState(false);
- const url=created.token?windowSafeUrl(created.token):"";
+ const url=created.token?"/supplier/"+created.token:"";
  return <details className="supplier-portal-access">
   <summary>Portail fournisseur sécurisé</summary>
   <p>Partagez cette commande avec le fournisseur via un lien individuel, révocable et valable jusqu’à 30 jours. Le fournisseur peut confirmer, décliner ou proposer une autre date.</p>
@@ -19,7 +19,7 @@ export function SupplierPortalAccess({organizationId,purchaseOrderId}:{organizat
   </form>
   {created.error&&<p className="auth-error" role="alert">{created.error}</p>}
   {created.success&&<p className="auth-success" role="status">{created.success}</p>}
-  {created.token&&<div className="supplier-portal-link-result"><label>Lien à transmettre une seule fois<input readOnly value={url}/></label><button type="button" className="quiet-button" onClick={async()=>{try{await navigator.clipboard.writeText(url);setCopied(true);}catch{setCopied(false);}}}>{copied?"Copié":"Copier le lien"}</button><p>Le secret brut n’est pas conservé par Pactora. Conservez ce lien et transmettez-le uniquement au fournisseur concerné.</p></div>}
+  {created.token&&<div className="supplier-portal-link-result"><label>Lien à transmettre une seule fois<input readOnly value={url}/></label><button type="button" className="quiet-button" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.origin+url);setCopied(true);}catch{setCopied(false);}}}>{copied?"Copié":"Copier le lien"}</button><p>Le secret brut n’est pas conservé par Pactora. Conservez ce lien et transmettez-le uniquement au fournisseur concerné.</p></div>}
   <form action={revokeAction}>
    <input type="hidden" name="organizationId" value={organizationId}/>
    <input type="hidden" name="purchaseOrderId" value={purchaseOrderId}/>
@@ -29,4 +29,4 @@ export function SupplierPortalAccess({organizationId,purchaseOrderId}:{organizat
   {revoked.success&&<p className="auth-success" role="status">{revoked.success}</p>}
  </details>;
 }
-function windowSafeUrl(token:string){return typeof window==="undefined"?"":window.location.origin+"/supplier/"+token;}
+
