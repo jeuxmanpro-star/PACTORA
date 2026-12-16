@@ -300,7 +300,7 @@ end;
 $$;
 
 create or replace function public.guard_supplier_rfq_immutable()
-returns trigger language plpgsql security definer set search_path=pg_catalog,public as $
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
 begin
  if old.status<>'submitted' or new.status not in ('selected','declined') then
   raise exception 'Supplier offer is immutable outside its single award transition' using errcode='55000';
@@ -322,15 +322,15 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 create trigger supplier_rfq_quotes_guard_update before update on public.supplier_rfq_quotes for each row execute function public.guard_supplier_rfq_immutable();
 
 create or replace function public.guard_supplier_rfq_quote_line_immutable()
-returns trigger language plpgsql security definer set search_path=pg_catalog,public as $
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
 begin
  raise exception 'Supplier offer line history is append-only' using errcode='55000';
 end;
-$;
+$$;
 create trigger supplier_rfq_quote_lines_immutable before update or delete on public.supplier_rfq_quote_lines for each row execute function public.guard_supplier_rfq_quote_line_immutable();
 
 alter table public.supplier_rfqs enable row level security;
