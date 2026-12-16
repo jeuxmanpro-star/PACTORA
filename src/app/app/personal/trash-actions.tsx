@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { restorePersonalDocumentFromTrashAction, deletePersonalDocumentPermanentlyAction, type PersonalDocumentDeletionState } from "../actions";
+import { restorePersonalDocumentFromTrashAction, deletePersonalDocumentPermanentlyAction, type PersonalDocumentDeletionState } from "./actions";
 const initialState: PersonalDocumentDeletionState = {};
 export function PersonalTrashActions({ documentId, expired }: { documentId: string; expired: boolean }) {
   const [restoreState, restoreAction, restoring] = useActionState(restorePersonalDocumentFromTrashAction, initialState);
