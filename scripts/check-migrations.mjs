@@ -271,6 +271,8 @@ if (!salesDocumentFileLinksMigration) {
     ["on conflict (sales_document_id, document_id, relation_type) do nothing", "idempotent relationship creation"],
     ["'sales_document.file_linked'", "relationship audit event"],
     ["grant execute on function public.link_private_file_to_sales_document", "explicit RPC grant"],
+    ["create trigger sales_document_files_immutable", "append-only relationship trigger"],
+    ["sales document file relationships are append-only", "immutable relationship guard"],
   ]) {
     if (!source.includes(contract)) errors.push(`${salesDocumentFileLinksMigration}: missing private-file relationship contract: ${label}.`);
   }
