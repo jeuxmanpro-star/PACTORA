@@ -2585,11 +2585,13 @@ select public.create_purchase_order_supplier_portal_link(
   :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,14
 ) as supplier_portal_token_one \gset
 select encode(public.digest(:'supplier_portal_token_one','sha256'),'hex') as supplier_portal_hash_one \gset
+reset role;
 select 1 / case when count(*)=1 and min(token_hash)=:'supplier_portal_hash_one'
   and min(revoked_at) is null and min(max_accesses)=100
 then 1 else 0 end
 from public.purchase_order_supplier_portal_tokens
 where purchase_order_id=current_setting('pactora.test.purchase_order_id')::uuid;
+set role authenticated;
 do $test$
 begin
   begin
@@ -2604,6 +2606,7 @@ select public.create_purchase_order_supplier_portal_link(
   :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,7
 ) as supplier_portal_token_two \gset
 select encode(public.digest(:'supplier_portal_token_two','sha256'),'hex') as supplier_portal_hash_two \gset
+reset role;
 select 1 / case when count(*)=1 and min(revoked_at) is not null
 then 1 else 0 end
 from public.purchase_order_supplier_portal_tokens
