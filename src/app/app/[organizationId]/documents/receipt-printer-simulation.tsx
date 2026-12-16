@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 
-type ReceiptLine = { description: string; quantity: string; unitAmount: string; total: string };
-type ReceiptPayment = { date: string; amount: string; method: string; reference: string | null };
+type ReceiptLine = { id: string; description: string; quantity: string; unitAmount: string; total: string };
+type ReceiptPayment = { id: string; date: string; amount: string; method: string; reference: string | null };
 
 type Props = {
   organizationName: string;
   documentNumber: string;
   issueDate: string;
-  currency: string;
   lines: ReceiptLine[];
   subtotal: string;
   tax: string;
@@ -38,7 +37,7 @@ export function ReceiptPrinterSimulation(props: Props) {
         <button className="receipt-print-action" type="button" onClick={startPrint}>Lancer l’impression simulée</button>
       </div>
 
-      <div className={printed ? "receipt-machine is-printing" : "receipt-machine"}>
+      <div className={printed ? "receipt-machine is-printing" : "receipt-machine"} aria-live="polite">
         <div className="receipt-machine-top"><span /><span /><span /><b>PACTORA · THERMAL</b></div>
         <div className="receipt-machine-slot"><i /></div>
         <div className="receipt-paper-stage">
@@ -52,7 +51,7 @@ export function ReceiptPrinterSimulation(props: Props) {
             <div className="receipt-paper-rule" />
             <div className="receipt-paper-lines">
               {props.lines.map((line, index) => (
-                <div className="receipt-paper-line" key={index}>
+                <div className="receipt-paper-line" key={line.id}>
                   <strong>{line.description}</strong>
                   <span>{line.quantity} × {line.unitAmount}</span>
                   <b>{line.total}</b>
@@ -66,7 +65,7 @@ export function ReceiptPrinterSimulation(props: Props) {
             <div className="receipt-paper-rule" />
             <strong className="receipt-paper-payment-title">PAIEMENTS ENREGISTRÉS</strong>
             {props.payments.length ? props.payments.map((payment, index) => (
-              <div className="receipt-paper-payment" key={index}>
+              <div className="receipt-paper-payment" key={payment.id}>
                 <span>{payment.date} · {payment.method}</span>
                 <b>{payment.amount}</b>
                 {payment.reference ? <small>Réf. {payment.reference}</small> : null}
