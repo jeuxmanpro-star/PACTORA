@@ -2647,9 +2647,11 @@ select 1 / case when count(*) = 2
   and bool_and(metadata ? 'matches')
   and bool_and(metadata->>'algorithm' = 'sha256')
   and bool_and(metadata ? 'version_id')
+  and count(*) filter (where action = 'document.version_integrity_verified') = 1
+  and count(*) filter (where action = 'document.version_integrity_mismatch') = 1
   then 1 else 0 end
 from public.audit_logs
 where organization_id = :'org_a'
-  and action = 'document.version_integrity_checked'
+  and action in ('document.version_integrity_verified', 'document.version_integrity_mismatch')
   and entity_id = :'integrity_document_id';
 reset role;
