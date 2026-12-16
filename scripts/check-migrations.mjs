@@ -294,7 +294,8 @@ if (!organizationTaskRemindersFile) {
     ["when days_until_due between -31 and -30 then 'overdue_30d'", "thirty-day overdue checkpoint"],
     ["on conflict (task_id, recipient_user_id, due_at, checkpoint) do nothing", "idempotent task reminder ledger"],
     ["on conflict (user_id, dedupe_key) do nothing", "idempotent in-app notification"],
-    ["grant execute on function public.process_organization_task_reminders(date) to service_role", "service-role-only processor grant"],
+    ["grant execute on function public.process_organization_task_reminders(date)", "scheduled processor execute grant"],
+    ["to service_role;", "service-role-only processor grant"],
   ]) {
     if (!source.includes(contract)) errors.push(`${organizationTaskRemindersFile}: missing organization reminder contract: ${label}.`);
   }
