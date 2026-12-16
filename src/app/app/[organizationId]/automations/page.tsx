@@ -109,8 +109,9 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
               <article className={styles.ruleCard} key={rule.id}>
                 <div><span className={rule.enabled ? styles.enabled : styles.disabled}>{rule.enabled ? "Active" : "Désactivée"}</span><h3>{rule.name}</h3>
                   {rule.description ? <p>{rule.description}</p> : null}
-                  <small>Créée le {formatDate(rule.created_at)} · {rule.current_version_id ? "Version publiée" : "Aucune version publiée"}</small>
+                  <small>Créée le {formatDate(rule.created_at)} · {rule.current_version_id ? "Version courante disponible" : "Aucune version publiée"}</small>
                 </div>
+                <Link href={"/app/" + organizationId + "/automations/" + rule.id + "/edit"} className={styles.backLink}>Modifier la règle →</Link>
               </article>
             ))}
           </div>
