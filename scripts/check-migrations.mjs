@@ -161,7 +161,8 @@ for (const [contract, label] of [
   ['"contact.created"', "server allow-list for connected CRM events"],
   ['"payment.recorded"', "server allow-list for connected payment events"],
   ['"obligation.due_soon"', "server allow-list for scheduled obligation events"],
-  ['z.enum(activeEventTypes)', "server-side rejection of unconnected catalogue events"],
+  ['z.enum(catalogEventTypes)', "server-side catalogue validation"],
+  ['!activeEventSet.has(eventType.data) && !targetRuleId.data', "server-side rejection of unconnected new rules"],
 ]) {
   if (!automationRuleActionSource.includes(contract)) errors.push(`Automation rule action: missing ${label}.`);
 }
