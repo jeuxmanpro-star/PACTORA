@@ -69,77 +69,100 @@ const eventTypes = [
   "verification.created", "verification.revoked", "subscription.payment_failed", "usage.threshold_reached",
 ] as const;
 
+const conditionInputSchema = z.object({
+  field: z.string().trim().min(1).max(160).regex(/^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,3}$/),
+  operator: z.enum(["exists", "eq", "neq", "contains", "gt", "gte", "lt", "lte", "in"]),
+  value: z.string().max(500).optional().default(""),
+});
+const actionInputSchema = z.object({
+  type: z.enum(["create_task", "in_app_notice", "request_approval"]),
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(1000).default(""),
+  priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
+  recipient: z.union([z.literal(""), uuid]).default(""),
+});
+
 export async function saveAutomationRuleAction(
   _previous: RuleEditorState,
   formData: FormData,
 ): Promise<RuleEditorState> {
   const organizationId = uuid.safeParse(formData.get("organizationId"));
+  const targetRuleId = z.union([z.literal(""), uuid]).safeParse(formData.get("ruleId") ?? "");
   const name = z.string().trim().min(2).max(120).safeParse(formData.get("name"));
   const description = z.string().trim().max(2000).safeParse(formData.get("description") ?? "");
   const eventType = z.enum(eventTypes).safeParse(formData.get("eventType"));
-  const actionType = z.enum(["create_task", "in_app_notice", "request_approval"]).safeParse(formData.get("actionType"));
   const publish = formData.get("publish") === "on";
-  if (!organizationId.success || !name.success || !description.success || !eventType.success || !actionType.success) {
-    return { error: "Vérifiez le nom, l’événement et le type d’action sélectionnés." };
+  if (!organizationId.success || !targetRuleId.success || !name.success || !description.success || !eventType.success) {
+    return { error: "Vérifiez le nom, l’événement et les informations générales." };
   }
 
-  const field = z.string().trim().max(160).refine((value) => value === "" || /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,3}$/.test(value)).safeParse(formData.get("conditionField") ?? "");
-  const operator = z.enum(["exists", "eq", "neq", "contains", "gt", "gte", "lt", "lte", "in"]).safeParse(formData.get("conditionOperator"));
-  const rawValue = z.string().max(500).safeParse(formData.get("conditionValue") ?? "");
-  if (!field.success || !operator.success || !rawValue.success) return { error: "La condition contient des informations invalides." };
+  let rawConditions: unknown;
+  let rawActions: unknown;
+  try {
+    rawConditions = JSON.parse(String(formData.get("conditionsJson") ?? "[]"));
+    rawActions = JSON.parse(String(formData.get("actionsJson") ?? "[]"));
+  } catch {
+    return { error: "Les conditions ou les actions ne sont pas dans un format valide." };
+  }
+  const conditions = z.array(conditionInputSchema).max(20).safeParse(rawConditions);
+  const actions = z.array(actionInputSchema).min(1).max(10).safeParse(rawActions);
+  if (!conditions.success) return { error: "Une condition contient un champ, un opérateur ou une valeur invalide." };
+  if (!actions.success) return { error: "Ajoutez entre 1 et 10 actions valides, avec un titre de 2 à 160 caractères." };
 
-  const conditionTree = !field.data
-    ? { op: "and", children: [] }
-    : (() => {
-        if (operator.data === "exists") return { op: "and", children: [{ field: field.data, operator: "exists" }] };
-        let value: unknown;
-        try { value = JSON.parse(rawValue.data); } catch { value = rawValue.data; }
-        if (value === undefined || value === null || (typeof value === "string" && !value.trim())) return null;
-        if (operator.data === "in" && !Array.isArray(value)) return null;
-        if (["gt", "gte", "lt", "lte"].includes(operator.data) && typeof value !== "number") return null;
-        return { op: "and", children: [{ field: field.data, operator: operator.data, value }] };
-      })();
-  if (!conditionTree) return { error: "La valeur de condition est invalide pour cet opérateur. Pour « dans », fournissez un tableau JSON." };
-
-  const actionTitle = z.string().trim().min(2).max(160).safeParse(formData.get("actionTitle"));
-  const actionDescription = z.string().trim().max(1000).safeParse(formData.get("actionDescription") ?? "");
-  const priority = z.enum(["low", "normal", "high", "urgent"]).safeParse(formData.get("priority") ?? "normal");
-  const recipient = z.union([z.literal(""), uuid]).safeParse(formData.get("recipient") ?? "");
-  if (!actionTitle.success || !actionDescription.success || !priority.success || !recipient.success) {
-    return { error: "Les paramètres de l’action sont invalides." };
+  const conditionChildren: Record<string, unknown>[] = [];
+  for (const condition of conditions.data) {
+    if (condition.operator === "exists") {
+      conditionChildren.push({ field: condition.field, operator: "exists" });
+      continue;
+    }
+    let value: unknown;
+    try { value = JSON.parse(condition.value); } catch { value = condition.value; }
+    if (value === undefined || value === null || (typeof value === "string" && !value.trim())) {
+      return { error: "Chaque condition doit avoir une valeur, sauf l’opérateur « Existe »." };
+    }
+    if (condition.operator === "in" && !Array.isArray(value)) {
+      return { error: "L’opérateur « Appartient à une liste » exige un tableau JSON, par exemple [\"XOF\",\"EUR\"]." };
+    }
+    if (["gt", "gte", "lt", "lte"].includes(condition.operator) && typeof value !== "number") {
+      return { error: "Les comparaisons numériques exigent une valeur numérique." };
+    }
+    conditionChildren.push({ field: condition.field, operator: condition.operator, value });
   }
 
-  let actionConfig: Record<string, unknown>;
-  if (actionType.data === "create_task") {
-    actionConfig = { type: "create_task", title: actionTitle.data, description: actionDescription.data, priority: priority.data, timezone: "UTC" };
-  } else if (actionType.data === "in_app_notice") {
-    if (actionDescription.data.length < 2) return { error: "Une notification doit contenir un message d’au moins 2 caractères." };
-    actionConfig = { type: "in_app_notice", title: actionTitle.data, body: actionDescription.data, ...(recipient.data ? { user_id: recipient.data } : {}) };
-  } else {
-    actionConfig = { type: "request_approval", title: actionTitle.data, description: actionDescription.data, expires_in_days: 7, ...(recipient.data ? { approver_user_id: recipient.data } : {}) };
+  const actionConfigs: Record<string, unknown>[] = [];
+  for (const item of actions.data) {
+    if (item.type === "in_app_notice") {
+      if (item.description.length < 2) return { error: "Chaque notification doit contenir un message d’au moins 2 caractères." };
+      actionConfigs.push({ type: item.type, title: item.title, body: item.description, ...(item.recipient ? { user_id: item.recipient } : {}) });
+    } else if (item.type === "request_approval") {
+      actionConfigs.push({ type: item.type, title: item.title, description: item.description, expires_in_days: 7, ...(item.recipient ? { approver_user_id: item.recipient } : {}) });
+    } else {
+      actionConfigs.push({ type: item.type, title: item.title, description: item.description, priority: item.priority, timezone: "UTC", ...(item.recipient ? { assignee_id: item.recipient } : {}) });
+    }
   }
 
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch { return { error: "Votre session n’est plus disponible." }; }
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { error: "Connectez-vous pour créer une règle." };
+  if (!auth.user) return { error: "Connectez-vous pour enregistrer cette règle." };
   const { data: membership } = await supabase.from("organization_memberships")
     .select("role,status").eq("organization_id", organizationId.data).eq("user_id", auth.user.id).maybeSingle();
   if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
-    return { error: "La création de règles est réservée aux responsables actifs." };
+    return { error: "La création et la modification des règles sont réservées aux responsables actifs." };
   }
 
   const { error } = await supabase.rpc("save_automation_rule_version", {
     target_organization_id: organizationId.data,
-    target_rule_id: null,
+    target_rule_id: targetRuleId.data || null,
     target_name: name.data,
     target_description: description.data || null,
     target_trigger_config: { event_type: eventType.data },
-    target_condition_tree: conditionTree,
-    target_actions: [actionConfig],
+    target_condition_tree: { op: "and", children: conditionChildren },
+    target_actions: actionConfigs,
     publish_version: publish,
   });
   if (error) return { error: "La règle n’a pas été enregistrée. Vérifiez les paramètres et les droits, puis réessayez." };
   revalidatePath("/app/" + organizationId.data + "/automations");
-  return { success: publish ? "Règle enregistrée et activée." : "Brouillon enregistré. Vous pourrez l’activer après vérification." };
+  revalidatePath("/app/" + organizationId.data + "/automations/new");
+  return { success: publish ? "Nouvelle version enregistrée et activée." : "Version enregistrée en brouillon désactivé." };
 }
