@@ -2622,7 +2622,7 @@ do $test$
 begin
   begin
     perform public.respond_to_purchase_order_supplier_portal(
-      current_setting('pactora.test.supplier_hash_two','true'),'accepted',null,null
+      current_setting('pactora.test.supplier_hash_two'),'accepted',null,null
     );
     raise exception 'A second supplier response on the same capability was accepted';
   exception when check_violation then null;
@@ -2651,7 +2651,7 @@ do $test$
 begin
   begin
     update public.purchase_order_supplier_responses set message='tampered'
-    where id=:'supplier_response_id';
+    where id=current_setting('pactora.test.supplier_response_id')::uuid;
     raise exception 'Supplier response history was mutable';
   exception when sqlstate '55000' then null;
   end;
