@@ -68,3 +68,8 @@ This is the treasury foundation, not yet a full bank reconciliation product. The
 - end-to-end browser testing of the complete historical attribution workflow and its mobile presentation.
 
 PACTORA must never infer a bank balance from invoices, expense commitments or payment methods. Only posted, attributed movements and an explicit opening balance contribute to an account balance.
+
+
+## Source traceability in the activity journal
+
+The treasury activity view exposes the originating source ID for each movement. The workspace uses that source ID to link customer receipts and refunds to their sales invoice, and expense payments to their expense record. Internal transfers remain identified as transfers and are not presented as invoices or expenses. These links are navigation only: they do not create, edit or duplicate financial records.
