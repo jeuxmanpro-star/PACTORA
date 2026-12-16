@@ -119,7 +119,7 @@ begin
  if target_title is null or char_length(trim(target_title)) not between 2 and 200 or target_currency !~ '^[A-Z]{3}$'
   or target_deadline is null or target_deadline<current_date
   or coalesce(array_length(target_supplier_ids,1),0) not between 2 and 50
-  or case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end
+  or (case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end)
   or (select count(distinct x) from unnest(target_supplier_ids) x)<>array_length(target_supplier_ids,1) then
   raise exception 'Invalid supplier RFQ details' using errcode='22023';
  end if;
@@ -198,7 +198,7 @@ begin
   or (target_delivery_days is not null and target_delivery_days not between 0 and 3650)
   or (target_valid_until is not null and target_valid_until<current_date)
   or (target_notes is not null and char_length(target_notes)>3000)
-  or case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end then
+  or (case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end) then
   raise exception 'Invalid supplier offer' using errcode='22023';
  end if;
  if exists(select 1 from public.supplier_rfq_quotes
