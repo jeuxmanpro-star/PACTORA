@@ -37,12 +37,18 @@ export async function recordGoodsReceiptAction(_p:State,fd:FormData):Promise<Sta
  revalidatePath("/app/"+p.data.organizationId+"/procurement");return{success:"Réception enregistrée dans le journal append-only."};
 }
 export async function linkPurchaseOrderExpenseAction(_p:State,fd:FormData):Promise<State>{
- const p=z.object({organizationId:z.string().uuid(),purchaseOrderId:z.string().uuid(),expenseId:z.string().uuid()}).safeParse({organizationId:fd.get("organizationId"),purchaseOrderId:fd.get("purchaseOrderId"),expenseId:fd.get("expenseId")});
- if(!p.success)return{error:"Référence de facture fournisseur invalide."};
+ let matches:unknown;try{matches=JSON.parse(String(fd.get("matches")??"[]"));}catch{return{error:"Le détail du rapprochement est invalide."};}
+ const p=z.object({
+  organizationId:z.string().uuid(),
+  purchaseOrderId:z.string().uuid(),
+  expenseId:z.string().uuid(),
+  matches:z.array(z.object({expense_line_id:z.string().uuid(),purchase_order_line_id:z.string().uuid(),quantity:z.number().positive().max(1_000_000).refine(v=>Number.isInteger(v*1000))})).min(1).max(100),
+ }).safeParse({organizationId:fd.get("organizationId"),purchaseOrderId:fd.get("purchaseOrderId"),expenseId:fd.get("expenseId"),matches});
+ if(!p.success)return{error:"Chaque ligne de facture doit être associée à une ligne de commande et à une quantité valide."};
  let db;try{db=await client();}catch{return{error:"Service indisponible."};}if(!db)return{error:"Session expirée."};
- const {error}=await db.rpc("link_purchase_order_expense",{target_organization_id:p.data.organizationId,target_purchase_order_id:p.data.purchaseOrderId,target_expense_id:p.data.expenseId});
- if(error)return{error:error.code==="42501"?"Seul un responsable peut rapprocher une facture.":error.code==="23514"?"Rapprochement refusé : vérifiez le fournisseur, la devise, le statut et le montant restant.":"La facture n'a pas pu être rapprochée."};
- revalidatePath("/app/"+p.data.organizationId+"/procurement");revalidatePath("/app/"+p.data.organizationId+"/expenses");return{success:"Facture fournisseur rapprochée du bon de commande."};
+ const {error}=await db.rpc("reconcile_purchase_order_expense",{target_organization_id:p.data.organizationId,target_purchase_order_id:p.data.purchaseOrderId,target_expense_id:p.data.expenseId,target_matches:p.data.matches});
+ if(error)return{error:error.code==="42501"?"Seul un responsable peut rapprocher une facture.":error.code==="23514"?"Rapprochement refusé : les lignes, prix, taxes ou quantités acceptées ne correspondent pas à la commande.":error.code==="22023"?"Le détail des lignes de facture est invalide.":"La facture n'a pas pu être rapprochée."};
+ revalidatePath("/app/"+p.data.organizationId+"/procurement");revalidatePath("/app/"+p.data.organizationId+"/expenses");return{success:"Facture rapprochée ligne par ligne des marchandises acceptées et des conditions approuvées."};
 }
 
 export async function rejectPurchaseOrderAction(_p:State,fd:FormData):Promise<State>{
