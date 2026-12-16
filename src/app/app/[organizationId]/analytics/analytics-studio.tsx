@@ -160,6 +160,9 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
             <option value="clean">Clair</option><option value="editorial">Éditorial</option><option value="soft">Doux</option><option value="bold">Contrasté</option><option value="technical">Technique</option>
           </select>
         </label>
+        {config.kind === "gauge" ? <label>Objectif à atteindre
+          <input type="number" min="1" max="1000000000000" value={config.target ?? 100} onChange={(event) => updateConfig("target", Number(event.target.value))}/>
+        </label> : null}
         <label>Palette
           <select value={config.palette} onChange={(event) => updateConfig("palette", event.target.value as ChartPaletteId)}>
             <option value="pactora">PACTORA</option><option value="mineral">Minérale</option><option value="forest">Forêt</option><option value="earth">Terre</option><option value="monochrome">Monochrome</option><option value="contrast">Contraste</option>
@@ -171,13 +174,13 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
       </div>
     </section>
 
-    <section className={styles.visualCard} data-style={config.style} style={{ "--chart-accent": palette[0], "--chart-grid": config.style === "bold" ? "#d6d9dc" : "#e9ebed", "--chart-muted": "#737982", "--chart-text": "#24282d", "--chart-surface": "#ffffff" } as React.CSSProperties}>
+    <section className={styles.visualCard} data-style={config.style} style={{ "--chart-accent": palette[0], "--chart-grid": "var(--workspace-line, #e9ebed)", "--chart-muted": "var(--workspace-muted, #737982)", "--chart-text": "var(--workspace-ink, #24282d)", "--chart-surface": "var(--workspace-panel, #ffffff)" } as React.CSSProperties}>
       <div className={styles.visualHeader}>
         <div><p className={styles.eyebrow}>APERÇU EN DIRECT · {snapshot.currency}</p><h2>{config.title}</h2><p>{config.subtitle || currentDefinition?.description}</p></div>
         <span className={styles.total}><strong>{dataset.total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</strong><small>{source === "payments_monthly" ? snapshot.currency : "éléments observés"}</small></span>
       </div>
       {currentDefinition ? <div className={styles.chartHint}><strong>{currentDefinition.label}</strong><span>{currentDefinition.bestFor}</span>{currentDefinition.caution ? <em>{currentDefinition.caution}</em> : null}</div> : null}
-      <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} currency={source === "payments_monthly" ? snapshot.currency : undefined}/>
+      <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} target={config.target} currency={source === "payments_monthly" ? snapshot.currency : undefined}/>
       <div className={styles.visualFoot}><span>Source : données réelles de l’organisation</span><span>{dataset.labels.length} période(s) / catégorie(s)</span></div>
     </section>
 
