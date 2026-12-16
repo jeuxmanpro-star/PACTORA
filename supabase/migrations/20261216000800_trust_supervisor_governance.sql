@@ -11,8 +11,18 @@ alter table public.platform_verification_supervisors enable row level security;
 revoke all on public.platform_verification_supervisors from public,anon,authenticated;
 grant select,insert,update,delete on public.platform_verification_supervisors to service_role;
 
-alter table public.organization_verification_review_assignment_events
- drop constraint if exists organization_verification_review_assignment_events_event_type_check;
+do $block$
+declare existing_check record;
+begin
+ for existing_check in
+  select conname from pg_constraint
+  where conrelid='public.organization_verification_review_assignment_events'::regclass
+   and contype='c' and pg_get_constraintdef(oid) ilike '%event_type%'
+ loop
+  execute format('alter table public.organization_verification_review_assignment_events drop constraint %I',existing_check.conname);
+ end loop;
+end;
+$block$;
 alter table public.organization_verification_review_assignment_events
  add constraint organization_verification_review_assignment_events_event_type_check
  check(event_type in ('claimed','released','completed','reassigned'));
