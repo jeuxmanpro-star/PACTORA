@@ -361,9 +361,9 @@ if (!rfqPortalFile) {
 }
 const rfqPortalActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "rfq-portal-actions.ts"), "utf8");
 for (const [contract, label] of [
-  [\u0027rpc("create_supplier_rfq_portal_links"\u0027, "manager link creation"],
-  [\u0027rpc("revoke_supplier_rfq_portal_links"\u0027, "manager link revocation"],
-  [\u0027rpc("submit_supplier_rfq_quote_portal"\u0027, "server-side external offer submission"],
+  [`rpc("create_supplier_rfq_portal_links"`, "manager link creation"],
+  [`rpc("revoke_supplier_rfq_portal_links"`, "manager link revocation"],
+  [`rpc("submit_supplier_rfq_quote_portal"`, "server-side external offer submission"],
   ["createHash", "SHA-256 token hashing"],
 ]) {
   if (!rfqPortalActions.includes(contract)) errors.push(`RFQ portal actions: missing ${label}.`);
@@ -371,7 +371,7 @@ for (const [contract, label] of [
 const publicRfqPage = readFileSync(join(process.cwd(), "src", "app", "rfq", "[token]", "page.tsx"), "utf8");
 for (const [contract, label] of [
   ["noarchive:true", "non-indexable token page"],
-  [\u0027rpc("resolve_supplier_rfq_portal"\u0027, "server-side public RFQ resolution"],
+  [`rpc("resolve_supplier_rfq_portal"`, "server-side public RFQ resolution"],
   ["SupplierRfqQuoteForm", "external quote submission form"],
 ]) {
   if (!publicRfqPage.includes(contract)) errors.push(`Public RFQ page: missing ${label}.`);
