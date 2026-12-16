@@ -275,6 +275,44 @@ if (!taskEngineFile) {
 }
 
 
+const taskRemindersFile = files.find((file) => file.startsWith("20261216000200_organization_task_due_reminders"));
+if (!taskRemindersFile) {
+  errors.push("Missing organization task due reminders migration (20261216000200).");
+} else {
+  const source = readFileSync(join(directory, taskRemindersFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.process_organization_task_reminders", "scheduled task reminder processor"],
+    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only reminder processing"],
+    ["grant execute on function public.process_organization_task_reminders(timestamptz,integer)", "service-role-only reminder grant signature"],
+    ["to service_role", "service-role-only reminder grant recipient"],
+    ["task_due_soon", "due-soon notification type"],
+    ["task_overdue", "overdue notification type"],
+    ["interval '24 hours'", "24-hour due-soon window"],
+    ["to_char(target_now at time zone item.timezone,'yyyy-mm-dd')", "organization-local overdue deduplication day"],
+    ["on conflict (user_id,dedupe_key) do nothing", "idempotent notification insertion"],
+    ["not exists (", "bounded batch skips previously delivered reminders"],
+    ["create trigger organization_task_due_soon_notification", "immediate due-soon notification for newly created tasks"],
+    ["create or replace function public.notify_organization_task_due_soon", "immediate due-soon trigger function"],
+    ["join public.organization_memberships m", "active assignee membership check"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${taskRemindersFile}: missing task reminder security contract: ${label}.`);
+  }
+}
+const taskReminderRoute = join(process.cwd(), "src", "app", "api", "cron", "task-reminders", "route.ts");
+const taskReminderRouteSource = readFileSync(taskReminderRoute, "utf8");
+for (const [contract, label] of [
+  ["process.env.CRON_SECRET", "server-only cron secret"],
+  ["timingSafeEqual", "constant-time cron authorization comparison"],
+  ["process.env.SUPABASE_SERVICE_ROLE_KEY", "server-only Supabase service credential"],
+  ['rpc("process_organization_task_reminders"', "scheduled task reminder processor invocation"],
+]) {
+  if (!taskReminderRouteSource.includes(contract)) errors.push(`Task reminder route: missing ${label}.`);
+}
+if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/task-reminders" && cron.schedule === "13 0 * * *")) {
+  errors.push("Vercel daily organization task reminder schedule is missing or has changed.");
+}
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
