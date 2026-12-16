@@ -210,6 +210,7 @@ export function PdfStampPlacementEditor({
           </select>
         </label>
       </div>
+      {!pngStamps.length ? <p className={styles.pdfHint}>Aucun cachet PNG disponible. Créez un cachet dans l’atelier puis enregistrez-le dans la bibliothèque pour l’utiliser sur un PDF.</p> : null}
 
       <div className={styles.pdfToolbar}>
         <div>
