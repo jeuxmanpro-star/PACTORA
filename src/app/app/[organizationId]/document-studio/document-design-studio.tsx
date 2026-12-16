@@ -36,7 +36,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
   function update<K extends keyof DocumentTemplate>(key: K, value: DocumentTemplate[K]) {
     setTemplate((current) => ({ ...current, [key]: value }));
   }
-  function updateNested<K extends "page" | "palette" | "typography" | "visibility">(key: K, value: DocumentTemplate[K]) {
+  function updateNested<K extends "page" | "palette" | "typography" | "visibility" | "layout">(key: K, value: DocumentTemplate[K]) {
     setTemplate((current) => ({ ...current, [key]: value }));
   }
   function createForType(kind: DocumentKind) {
@@ -180,6 +180,41 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
         <label className={styles.field}>Marges · {template.page.margin} mm
           <input type="range" min="4" max="32" value={template.page.margin} onChange={(event) => updateNested("page", { ...template.page, margin: Number(event.target.value) })} disabled={!canManage}/>
         </label>
+        <label className={styles.field}>Fond de page
+          <input type="color" value={template.page.background} onChange={(event) => updateNested("page", { ...template.page, background: event.target.value })} disabled={!canManage}/>
+        </label>
+        <div className={styles.fieldGrid}>
+          <label className={styles.field}>Style d’en-tête
+            <select value={template.layout.headerStyle} onChange={(event) => updateNested("layout", { ...template.layout, headerStyle: event.target.value as DocumentTemplate["layout"]["headerStyle"] })} disabled={!canManage}>
+              <option value="rule">Ligne structurante</option><option value="band">Bande colorée</option><option value="editorial">Éditorial</option><option value="minimal">Minimal</option>
+            </select>
+          </label>
+          <label className={styles.field}>Densité
+            <select value={template.layout.density} onChange={(event) => updateNested("layout", { ...template.layout, density: event.target.value as DocumentTemplate["layout"]["density"] })} disabled={!canManage}>
+              <option value="compact">Compacte</option><option value="balanced">Équilibrée</option><option value="spacious">Aérée</option>
+            </select>
+          </label>
+          <label className={styles.field}>Style des tableaux
+            <select value={template.layout.tableStyle} onChange={(event) => updateNested("layout", { ...template.layout, tableStyle: event.target.value as DocumentTemplate["layout"]["tableStyle"] })} disabled={!canManage}>
+              <option value="classic">Classique</option><option value="striped">Alterné</option><option value="minimal">Minimal</option><option value="boxed">Encadré</option>
+            </select>
+          </label>
+          <label className={styles.field}>Alignement des totaux
+            <select value={template.layout.totalsAlignment} onChange={(event) => updateNested("layout", { ...template.layout, totalsAlignment: event.target.value as DocumentTemplate["layout"]["totalsAlignment"] })} disabled={!canManage}>
+              <option value="right">À droite</option><option value="left">À gauche</option><option value="full">Pleine largeur</option>
+            </select>
+          </label>
+          <label className={styles.field}>Position du cachet
+            <select value={template.layout.stampPosition} onChange={(event) => updateNested("layout", { ...template.layout, stampPosition: event.target.value as DocumentTemplate["layout"]["stampPosition"] })} disabled={!canManage}>
+              <option value="top-right">Haut droite</option><option value="bottom-right">Bas droite</option><option value="bottom-left">Bas gauche</option>
+            </select>
+          </label>
+          <label className={styles.field}>Disposition des signatures
+            <select value={template.layout.signatureLayout} onChange={(event) => updateNested("layout", { ...template.layout, signatureLayout: event.target.value as DocumentTemplate["layout"]["signatureLayout"] })} disabled={!canManage}>
+              <option value="side-by-side">Côte à côte</option><option value="stacked">Verticale</option>
+            </select>
+          </label>
+        </div>
         <div className={styles.colorGrid}>
           {(["primary", "accent", "text", "muted", "surface", "border"] as const).map((key) => <label key={key}> {({ primary: "Couleur principale", accent: "Accent", text: "Texte", muted: "Texte secondaire", surface: "Fond", border: "Bordures" })[key]} <input type="color" value={template.palette[key]} onChange={(event) => updateNested("palette", { ...template.palette, [key]: event.target.value })} disabled={!canManage}/></label>)}
         </div>
@@ -202,6 +237,9 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
           <label className={styles.field}>Taille du texte · {template.typography.bodySize}px
             <input type="range" min="8" max="16" value={template.typography.bodySize} onChange={(event) => updateNested("typography", { ...template.typography, bodySize: Number(event.target.value) })} disabled={!canManage}/>
           </label>
+          <label className={styles.field}>Interligne · {template.typography.lineHeight.toFixed(2)}
+            <input type="range" min="1.1" max="2" step="0.05" value={template.typography.lineHeight} onChange={(event) => updateNested("typography", { ...template.typography, lineHeight: Number(event.target.value) })} disabled={!canManage}/>
+          </label>
         </div>
         <div className={styles.field}>
           <span>Éléments affichés</span>
@@ -212,6 +250,14 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
         <label className={styles.field}>Libellé du titre (personnalisable)
           <input value={template.labels.documentTitle ?? ""} placeholder={meta.label} maxLength={80} onChange={(event) => update("labels", { ...template.labels, documentTitle: event.target.value })} disabled={!canManage}/>
         </label>
+        <div className={styles.fieldGrid}>
+          <label className={styles.field}>Libellé destinataire
+            <input value={template.labels.recipientLabel ?? ""} placeholder="DESTINATAIRE" maxLength={80} onChange={(event) => update("labels", { ...template.labels, recipientLabel: event.target.value })} disabled={!canManage}/>
+          </label>
+          <label className={styles.field}>Texte du pied de page
+            <input value={template.labels.footerText ?? ""} placeholder="Document généré par PACTORA" maxLength={80} onChange={(event) => update("labels", { ...template.labels, footerText: event.target.value })} disabled={!canManage}/>
+          </label>
+        </div>
         <label className={styles.defaultToggle}><input type="checkbox" checked={template.isDefault} onChange={(event) => update("isDefault", event.target.checked)} disabled={!canManage}/> Utiliser par défaut pour les nouveaux documents de ce type</label>
         <div className={styles.actions}>
           <button type="button" onClick={save} disabled={!canManage || pending}>{pending ? "Enregistrement…" : "Enregistrer le modèle"}</button>
@@ -226,7 +272,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
       <section className={styles.previewPanel}>
         <div className={styles.previewHeading}><div><p className="eyebrow">APERÇU EN DIRECT</p><h2>Le rendu prend forme.</h2></div><span>02 / 03</span></div>
         <div className={styles.paperStage}>
-          <article className={`${styles.paper} ${thermal ? styles.thermal : ""}`} data-kind={template.documentType} data-style={template.styleId} style={cssPalette(template)}>
+          <article className={`${styles.paper} ${thermal ? styles.thermal : ""}`} data-kind={template.documentType} data-style={template.styleId} data-header={template.layout.headerStyle} data-density={template.layout.density} data-table={template.layout.tableStyle} data-totals={template.layout.totalsAlignment} data-stamp={template.layout.stampPosition} data-signature={template.layout.signatureLayout} style={cssPalette(template)}>
             <header className={styles.paperHeader}>
               <div className={styles.paperBrand}>{template.visibility.logo ? <span className={styles.logoMark}>P</span> : null}<div><strong>VOTRE ORGANISATION</strong><small>Adresse · Téléphone · Identifiant fiscal</small></div></div>
               <div className={styles.paperTitle}><small>{template.labels.documentTitle || meta.label.toUpperCase()}</small><h3>{template.documentType === "quote" ? "Proposition commerciale" : template.documentType === "receipt" ? "Paiement reçu" : template.documentType === "contract" ? "Accord des parties" : meta.label}</h3><span>REF · PCT-000024</span></div>
@@ -253,8 +299,8 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
               {template.visibility.signature ? <div className={styles.signatureRow}><span>Signature émetteur</span><span>Signature client</span></div> : null}
             </div>}
             {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <section key={block.id}><strong>{block.title}</strong>{block.content ? <p>{block.content}</p> : null}{block.kind === "divider" ? <hr/> : null}</section>)}</div> : null}
-            {template.visibility.stamp ? <div className={styles.stampPreview}>CACHEt / VISA</div> : null}
-            {template.visibility.footer ? <footer className={styles.paperFooter}><span>Document de démonstration · Données fictives</span>{template.visibility.pageNumbers ? <span>Page 1 / 1</span> : null}</footer> : null}
+            {template.visibility.stamp ? <div className={styles.stampPreview}>CACHET / VISA</div> : null}
+            {template.visibility.footer ? <footer className={styles.paperFooter}><span>{template.labels.footerText || "Document de démonstration · Données fictives"}</span>{template.visibility.pageNumbers ? <span>Page 1 / 1</span> : null}</footer> : null}
             {template.visibility.watermark ? <span className={styles.watermark}>APERÇU</span> : null}
           </article>
         </div>
