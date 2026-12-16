@@ -3005,6 +3005,8 @@ select 1 / case when
   and not has_table_privilege('authenticated','public.personal_document_integrity_checks','UPDATE')
   and not has_table_privilege('authenticated','public.personal_document_integrity_checks','DELETE')
   and has_table_privilege('service_role','public.personal_document_integrity_checks','INSERT')
+  and not has_table_privilege('service_role','public.personal_document_integrity_checks','UPDATE')
+  and not has_table_privilege('service_role','public.personal_document_integrity_checks','DELETE')
   then 1 else 0 end;
 
 do $test$
