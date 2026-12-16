@@ -157,6 +157,7 @@ for (const [contract, label] of [
 
 const automationRuleActionSource = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "automations", "actions.ts"), "utf8");
 const automationRuleEditorSource = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "automations", "rule-editor.tsx"), "utf8");
+const automationRuleEditPageSource = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "automations", "[ruleId]", "edit", "page.tsx"), "utf8");
 for (const [contract, label] of [
   ['"contact.created"', "server allow-list for connected CRM events"],
   ['"payment.recorded"', "server allow-list for connected payment events"],
@@ -166,6 +167,27 @@ for (const [contract, label] of [
 ]) {
   if (!automationRuleActionSource.includes(contract)) errors.push(`Automation rule action: missing ${label}.`);
 }
+for (const [contract, label] of [
+  ['conditionNegate.data === "true"', "server-side NOT wrapper persistence"],
+  ['name="conditionNegate"', "submitted boolean negation state"],
+]) {
+  if (!automationRuleActionSource.includes(contract) && !automationRuleEditorSource.includes(contract)) {
+    errors.push(`Automation rule condition editor: missing ${label}.`);
+  }
+}
+for (const [contract, label] of [
+  ['const [conditionNegate, setConditionNegate]', "interactive NOT group state"],
+  ['Inverser le résultat du groupe (NON)', "visible NOT group control"],
+]) {
+  if (!automationRuleEditorSource.includes(contract)) errors.push(`Automation rule editor: missing ${label}.`);
+}
+for (const [contract, label] of [
+  ['const conditionNegate = tree.op === "not"', "NOT tree hydration"],
+  ['conditionNegate, conditions, actions', "NOT state passed to version editor"],
+]) {
+  if (!automationRuleEditPageSource.includes(contract)) errors.push(`Automation rule edit page: missing ${label}.`);
+}
+
 for (const [contract, label] of [
   ['const connectedEvents = events.filter((event) => event[2])', "connected event selector group"],
   ['const pendingEvents = events.filter((event) => !event[2])', "future event selector group"],
