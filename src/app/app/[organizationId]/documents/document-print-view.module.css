@@ -65,10 +65,10 @@
   @page a3 { size:A3; margin:0; }
   @page landscape { size:A4 landscape; margin:0; }
   @page receipt { size:80mm 200mm; margin:0; }
-  body { background:#fff !important; }
-  body * { visibility:hidden !important; }
-  .printRoot,.printRoot * { visibility:visible !important; }
-  .printRoot { position:fixed !important; inset:0 !important; z-index:999999 !important; display:block !important; width:100% !important; min-height:100vh !important; margin:0 !important; padding:0 !important; background:#fff !important; }
+  body.pactora-printing { background:#fff !important; }
+  body.pactora-printing * { visibility:hidden !important; }
+  body.pactora-printing .printRoot,body.pactora-printing .printRoot * { visibility:visible !important; }
+  body.pactora-printing .printRoot { position:fixed !important; inset:0 !important; z-index:999999 !important; display:block !important; width:100% !important; min-height:100vh !important; margin:0 !important; padding:0 !important; background:#fff !important; }
   .paper { max-width:none; min-height:100vh; margin:0; padding:var(--print-margin,15mm); overflow:visible !important; box-shadow:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .lines tr,.contractMeta,.totals,.signatureGrid { break-inside:avoid; }
   .footer { position:static; margin-top:14mm; }
