@@ -2897,3 +2897,111 @@ html[data-theme="dark"] .workspace-frame .workspace-globalbar {border-color:#343
  .workspace-frame .workspace-nav-link.is-active,.workspace-frame .workspace-sidebar-context,.workspace-frame .workspace-signout {border:1px solid CanvasText}
  .workspace-frame .workspace-nav-link.is-active:before {background:Highlight}
 }
+
+
+/* PACTORA final module polish — budget planning and contact operations. */
+.workspace-content.budget-page {max-width:1280px;padding-bottom:76px}
+.workspace-content.budget-page>.workspace-intro {position:relative;padding:clamp(26px,4vw,42px);overflow:hidden;border:1px solid rgba(118,103,187,.16);border-radius:20px;background:radial-gradient(ellipse at 88% 12%,rgba(151,132,225,.17),transparent 34%),linear-gradient(125deg,#24243b,#34304f 58%,#47406a);box-shadow:0 18px 46px rgba(39,34,76,.12)}
+.workspace-content.budget-page>.workspace-intro:after {content:"";position:absolute;right:-76px;bottom:-155px;width:300px;height:300px;border:1px solid rgba(220,213,255,.16);border-radius:50%;box-shadow:0 0 0 25px rgba(220,213,255,.025),0 0 0 55px rgba(220,213,255,.02);pointer-events:none}
+.workspace-content.budget-page>.workspace-intro .eyebrow {color:#c5b9f5;font-size:8px;font-weight:850;letter-spacing:.17em}
+.workspace-content.budget-page>.workspace-intro h1 {max-width:650px;color:#fff;font:800 clamp(29px,4vw,43px)/1.08 Manrope,sans-serif;letter-spacing:-.055em}
+.workspace-content.budget-page>.workspace-intro>p:last-child {max-width:620px;color:rgba(239,237,255,.72);font-size:12px;line-height:1.8}
+.workspace-content.budget-page>.workspace-section {margin-top:22px;padding:clamp(19px,3vw,28px);border:1px solid var(--workspace-line);border-radius:17px;background:var(--workspace-panel);box-shadow:0 10px 32px rgba(31,35,64,.035)}
+.workspace-content.budget-page .workspace-section-heading {align-items:center;gap:16px;margin-bottom:22px}
+.workspace-content.budget-page .workspace-section-heading h2 {font-size:19px;letter-spacing:-.035em}
+.workspace-content.budget-page .workspace-section-heading>span {padding:7px 10px;border:1px solid var(--workspace-line);border-radius:8px;background:color-mix(in srgb,var(--workspace-panel) 90%,var(--workspace-accent) 4%);color:var(--workspace-muted);font-size:9px;font-weight:700}
+.workspace-content.budget-page .workspace-create {padding:0;border:0;background:transparent;box-shadow:none}
+.workspace-content.budget-page .budget-form-stack {gap:18px}
+.workspace-content.budget-page .budget-form {gap:25px}
+.workspace-content.budget-page .budget-form-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.workspace-content.budget-page .budget-form label {gap:8px;color:var(--workspace-ink);font-size:10px;font-weight:750}
+.workspace-content.budget-page .budget-form input,.workspace-content.budget-page .budget-form select {
+ min-height:44px;padding:10px 12px;border-radius:9px;background:color-mix(in srgb,var(--workspace-panel) 95%,var(--workspace-bg));font-size:11px
+}
+.workspace-content.budget-page .budget-currency-note {min-height:68px;border-radius:10px;background:color-mix(in srgb,var(--workspace-accent) 4%,var(--workspace-panel))}
+.workspace-content.budget-page .budget-lines-heading {padding-bottom:12px;border-bottom:1px solid var(--workspace-line)}
+.workspace-content.budget-page .budget-lines-heading h3 {font-size:16px;letter-spacing:-.025em}
+.workspace-content.budget-page .budget-lines-heading .quiet-button {
+ min-height:35px;padding:0 12px;border:1px solid color-mix(in srgb,var(--workspace-accent) 25%,var(--workspace-line));border-radius:9px;
+ background:color-mix(in srgb,var(--workspace-accent) 6%,var(--workspace-panel));color:var(--workspace-accent);font-size:10px;font-weight:800
+}
+.workspace-content.budget-page .budget-line {grid-template-columns:minmax(0,1fr) minmax(160px,.55fr) 38px;gap:13px;padding:13px;border-radius:11px;background:color-mix(in srgb,var(--workspace-panel) 96%,var(--workspace-bg))}
+.workspace-content.budget-page .budget-remove {width:36px;height:42px;border-radius:9px;color:var(--workspace-muted);font-size:18px}
+.workspace-content.budget-page .budget-remove:hover:not(:disabled) {border-color:rgba(196,83,93,.35);background:rgba(196,83,93,.07);color:#bd535d}
+.workspace-content.budget-page .budget-submit,.workspace-content.budget-page .budget-activate {
+ min-height:43px;padding:0 17px;border:1px solid transparent;border-radius:10px;background:linear-gradient(115deg,#6855b8,#8068d6);color:#fff;font-size:10px;font-weight:800;box-shadow:0 7px 17px rgba(91,72,166,.16)
+}
+.workspace-content.budget-page .budget-submit {justify-self:start}
+.workspace-content.budget-page .budget-submit:hover:not(:disabled),.workspace-content.budget-page .budget-activate:hover:not(:disabled) {transform:translateY(-1px);box-shadow:0 10px 22px rgba(91,72,166,.22)}
+.workspace-content.budget-page :is(.budget-submit,.budget-activate):disabled,.workspace-content.budget-page .budget-remove:disabled {opacity:.48;cursor:not-allowed}
+.workspace-content.budget-page .budget-activate-form {display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 18px;border:1px solid rgba(183,146,76,.24);border-radius:12px;background:color-mix(in srgb,#c99b4b 6%,var(--workspace-panel))}
+.workspace-content.budget-page .budget-activate-form p {max-width:680px;margin:0;color:var(--workspace-muted);font-size:10px;line-height:1.7}
+.workspace-content.budget-page .budget-card {overflow:hidden;border:1px solid var(--workspace-line);border-radius:14px;background:var(--workspace-panel);box-shadow:0 8px 22px rgba(31,35,64,.035)}
+.workspace-content.budget-page .budget-card+.budget-card {margin-top:14px}
+.workspace-content.budget-page .budget-card-heading {padding:17px 19px;border-bottom:1px solid var(--workspace-line);background:color-mix(in srgb,var(--workspace-panel) 94%,var(--workspace-accent) 3%)}
+.workspace-content.budget-page .budget-card-heading h3 {margin-top:5px;color:var(--workspace-ink);font:750 16px Manrope,sans-serif;letter-spacing:-.025em}
+.workspace-content.budget-page .budget-card-heading small {color:var(--workspace-muted);font-size:9px;font-weight:700;letter-spacing:.05em}
+.workspace-content.budget-page .budget-state {padding:5px 9px;border:1px solid var(--workspace-line);border-radius:999px;color:var(--workspace-muted);font-size:8px;font-weight:800}
+.workspace-content.budget-page .budget-state.is-active {border-color:rgba(51,157,113,.22);background:rgba(51,157,113,.08);color:#27875f}
+.workspace-content.budget-page .budget-table-wrap {overflow-x:auto}
+.workspace-content.budget-page .budget-table {width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.workspace-content.budget-page .budget-table thead th {padding:12px 16px;background:color-mix(in srgb,var(--workspace-bg) 72%,var(--workspace-panel));color:var(--workspace-muted);font-size:8px;font-weight:850;letter-spacing:.09em;text-align:right;white-space:nowrap}
+.workspace-content.budget-page .budget-table thead th:first-child,.workspace-content.budget-page .budget-table tbody th {text-align:left}
+.workspace-content.budget-page .budget-table tbody :is(th,td) {padding:13px 16px;border-bottom:1px solid var(--workspace-line);color:var(--workspace-ink);font-size:10px;text-align:right;white-space:nowrap}
+.workspace-content.budget-page .budget-table tbody th {font-weight:700}
+.workspace-content.budget-page .budget-table tbody tr:last-child>* {border-bottom:0}
+.workspace-content.budget-page .budget-table tbody tr:hover {background:color-mix(in srgb,var(--workspace-accent) 3%,transparent)}
+.workspace-content.budget-page .budget-negative {color:#c0525c!important;font-weight:850}
+.workspace-content.budget-page .workspace-empty {padding:36px 24px;border:1px dashed color-mix(in srgb,var(--workspace-accent) 28%,var(--workspace-line));border-radius:13px;background:color-mix(in srgb,var(--workspace-accent) 3%,var(--workspace-panel));text-align:center}
+.workspace-content.budget-page .budget-definition-note {margin-top:18px;padding:14px 17px;border-left:2px solid color-mix(in srgb,var(--workspace-accent) 52%,transparent);border-radius:0 9px 9px 0;background:color-mix(in srgb,var(--workspace-accent) 4%,var(--workspace-panel));color:var(--workspace-muted);font-size:9px;line-height:1.8}
+.workspace-content.budget-page .budget-definition-note strong {color:var(--workspace-ink)}
+/* Contact forms share the same quiet, high-clarity control language. */
+.workspace-content :is(.contact-form,.contact-edit-form) {gap:18px}
+.workspace-content :is(.contact-form,.contact-edit-form) .sales-form-grid {gap:13px}
+.workspace-content :is(.contact-form,.contact-edit-form) .sales-form-grid label,
+.workspace-content .contact-notes-label {display:grid;gap:7px;color:var(--workspace-ink);font-size:10px;font-weight:750}
+.workspace-content :is(.contact-form,.contact-edit-form) .sales-form-grid :is(input,select),
+.workspace-content .contact-notes-label textarea {width:100%;min-width:0;min-height:43px;padding:10px 12px;border:1px solid var(--workspace-line);border-radius:9px;background:var(--workspace-panel);color:var(--workspace-ink);font:inherit;font-size:11px}
+.workspace-content .contact-notes-label textarea {min-height:90px;resize:vertical}
+.workspace-content :is(.contact-form,.contact-edit-form) .pactora-action-button {min-height:42px;border-radius:10px;font-size:10px;font-weight:800;box-shadow:0 7px 18px rgba(87,67,157,.15)}
+.workspace-content .contact-card {min-width:0;padding:15px;border-color:var(--workspace-line);border-radius:11px;background:var(--workspace-panel);transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.workspace-content .contact-card:hover {transform:translateY(-1px);border-color:color-mix(in srgb,var(--workspace-accent) 25%,var(--workspace-line));box-shadow:0 8px 20px rgba(32,35,65,.05)}
+.workspace-content .contact-management {min-width:0}
+.workspace-content .contact-management>summary {width:max-content;cursor:pointer;color:var(--workspace-accent);font-size:10px;font-weight:800}
+.workspace-content .contact-management[open] {padding:14px;border:1px solid var(--workspace-line);border-radius:11px;background:color-mix(in srgb,var(--workspace-panel) 96%,var(--workspace-bg))}
+.workspace-content .contact-management[open]>summary {margin-bottom:14px}
+.workspace-content .contact-archive-form {margin-top:16px;padding-top:14px;border-top:1px solid var(--workspace-line)}
+.workspace-content .contact-archive-form>p {color:var(--workspace-muted);font-size:10px;line-height:1.7}
+html[data-theme="dark"] .workspace-content.budget-page>.workspace-intro {border-color:rgba(184,165,255,.15);background:radial-gradient(ellipse at 88% 12%,rgba(151,132,225,.2),transparent 34%),linear-gradient(125deg,#171725,#25213b 58%,#302a49)}
+html[data-theme="dark"] .workspace-content.budget-page .budget-state.is-active {color:#79d4aa}
+html[data-theme="dark"] .workspace-content.budget-page .budget-negative {color:#ff8b94!important}
+html[data-theme="dark"] .workspace-content.budget-page .budget-table thead th {background:#202033}
+html[data-theme="dark"] .workspace-content.budget-page .budget-card-heading {background:#202033}
+html[data-theme="dark"] .workspace-content.budget-page .budget-activate-form {border-color:rgba(202,164,91,.2);background:rgba(202,164,91,.055)}
+@media(max-width:760px) {
+ .workspace-content.budget-page .budget-form-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace-content.budget-page .budget-table {min-width:680px}
+}
+@media(max-width:560px) {
+ .workspace-content.budget-page>.workspace-intro {padding:25px 21px}
+ .workspace-content.budget-page .budget-form-grid {grid-template-columns:1fr}
+ .workspace-content.budget-page .budget-lines-heading {align-items:flex-start;flex-direction:column}
+ .workspace-content.budget-page .budget-line {grid-template-columns:minmax(0,1fr) 36px;gap:9px}
+ .workspace-content.budget-page .budget-line label:first-child {grid-column:1/-1}
+ .workspace-content.budget-page .budget-remove {grid-column:2;grid-row:2}
+ .workspace-content.budget-page .budget-activate-form {align-items:flex-start;flex-direction:column}
+ .workspace-content.budget-page .workspace-section-heading {align-items:flex-start;flex-direction:column}
+ .workspace-content .contact-card {align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce) {
+ .workspace-content.budget-page *, .workspace-content .contact-card {transition:none!important;scroll-behavior:auto!important}
+ .workspace-content .contact-card:hover {transform:none}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+ .workspace-content.budget-page>.workspace-intro {background:#302d49}
+ .workspace-content.budget-page .budget-card,.workspace-content.budget-page .budget-line {background:var(--workspace-panel)}
+}
+@media(forced-colors:active) {
+ .workspace-content.budget-page :is(.budget-card,.budget-line,.budget-currency-note,.budget-activate-form),.workspace-content .contact-card {border:1px solid CanvasText}
+ .workspace-content.budget-page :is(.budget-submit,.budget-activate) {border:1px solid ButtonText}
+}
