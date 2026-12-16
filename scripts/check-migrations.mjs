@@ -560,6 +560,7 @@ for (const contract of [
   "personal document integrity ledger is owner-readable only",
   "personal document integrity history is immutable to authenticated users",
   "personal document integrity writes are restricted to trusted server code",
+  "repeated integrity checks are throttled per version",
 ]) {
   if (!integrityTests.includes(contract)) errors.push("Personal document integrity integration suite: missing " + contract + ".");
 }
