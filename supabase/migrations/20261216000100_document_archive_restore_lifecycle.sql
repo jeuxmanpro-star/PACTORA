@@ -16,7 +16,7 @@ begin
   end if;
 
   if old.status = 'active' and new.status = 'archived' then
-    new.archived_at := coalesce(new.archived_at, now());
+    new.archived_at := now();
     return new;
   end if;
 
