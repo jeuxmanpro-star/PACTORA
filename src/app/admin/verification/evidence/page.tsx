@@ -31,7 +31,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
   .select("id,organization_id,category,title,status,latest_version_id,latest_version_number,expires_at,created_at")
   .order("created_at",{ascending:true}).limit(100);
  const ids=(documents??[]).map(x=>x.id),orgIds=[...new Set((documents??[]).map(x=>x.organization_id))];
- const [{data:versions},{data:organizations},{data:profiles},{data:events},{data:vaults},{data:assessments},{data:trustEvents},{data:providerEvents},{data:assignments}]=ids.length?await Promise.all([
+ const [{data:versions},{data:organizations},{data:profiles},{data:events},{data:vaults},{data:assessments},{data:trustEvents},{data:providerEvents},{data:assignments},{data:assignmentEvents}]=ids.length?await Promise.all([
   admin.from("organization_verification_document_versions").select("id,document_id,version_number,original_filename,mime_type,byte_size,checksum_sha256,created_at").in("document_id",ids).order("version_number",{ascending:false}),
   admin.from("organizations").select("id,name").in("id",orgIds),
   admin.from("organization_verification_profiles").select("organization_id,legal_name,registration_country,registration_number,verification_status").in("organization_id",orgIds),
@@ -40,12 +40,13 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
   admin.from("organization_trust_assessments").select("id,organization_id,assessment_status,completeness_percent,evidence_total,evidence_accepted,evidence_blockers,provider_decision,assessment_sha256,assessed_at").in("organization_id",orgIds).order("assessed_at",{ascending:false}),
   admin.from("organization_trust_assessment_events").select("id,organization_id,assessment_id,previous_status,next_status,assessment_sha256,actor_user_id,created_at").in("organization_id",orgIds).order("created_at",{ascending:false}).limit(300),
   admin.from("organization_verification_provider_events").select("id,organization_id,provider_key,decision,reason_code,received_at,evidence_sha256").in("organization_id",orgIds).order("received_at",{ascending:false}).limit(100),
-  admin.from("organization_verification_review_assignments").select("id,document_id,reviewer_user_id,status,assigned_at,due_at,released_at,completed_at").in("document_id",ids).order("assigned_at",{ascending:false})
+  admin.from("organization_verification_review_assignments").select("id,document_id,reviewer_user_id,status,assigned_at,due_at,released_at,completed_at").in("document_id",ids).order("assigned_at",{ascending:false}),
+  admin.from("organization_verification_review_assignment_events").select("id,document_id,actor_user_id,event_type,metadata,created_at").in("document_id",ids).order("created_at",{ascending:false}).limit(300)
  ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
  const orgMap=new Map((organizations??[]).map(x=>[x.id,x])),profileMap=new Map((profiles??[]).map(x=>[x.organization_id,x]));
  const trustMap=new Map((assessments??[]).slice().reverse().map(a=>[a.organization_id,a] as const));
  const versionMap=new Map<string,typeof versions>();for(const v of versions??[]){const a=versionMap.get(v.document_id)??[];a.push(v);versionMap.set(v.document_id,a);}
- const assignmentMap=new Map<string,typeof assignments extends (infer T)[]?T:never>();for(const a of assignments??[])if(!assignmentMap.has(a.document_id))assignmentMap.set(a.document_id,a);
+ const assignmentMap=new Map<string,{id:string;document_id:string;reviewer_user_id:string;status:string;assigned_at:string;due_at:string;released_at:string|null;completed_at:string|null}>();for(const a of assignments??[])if(!assignmentMap.has(a.document_id))assignmentMap.set(a.document_id,a);
  const reviewerIds=[...new Set((assignments??[]).map(a=>a.reviewer_user_id))];
  const {data:reviewers}=reviewerIds.length?await admin.from("platform_verification_reviewers").select("user_id,display_name").in("user_id",reviewerIds):{data:[]};
  const reviewerNames=new Map((reviewers??[]).map(r=>[r.user_id,r.display_name]));
@@ -74,8 +75,8 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
   {error?<section className="workspace-empty"><h2>File de revue indisponible</h2></section>:
    <section className="file-list">{visible.length?visible.map(({doc,org,profile,trust,assignment,urgency})=>{
     const current=(versionMap.get(doc.id)??[]).find(v=>v.id===doc.latest_version_id),vault=(vaults??[]).find(v=>v.document_version_id===doc.latest_version_id);
-    const history=(events??[]).filter(e=>e.document_id===doc.id).slice(0,8),orgTrustHistory=(trustEvents??[]).filter(e=>e.organization_id===doc.organization_id).slice(0,8),orgProviderHistory=(providerEvents??[]).filter(e=>e.organization_id===doc.organization_id).slice(0,5);
-    const assignmentEvents=(awaitableNoop=>assignment?[]:[])(null);
+    const history=(events??[]).filter(e=>e.document_id===doc.id).slice(0,8),assignmentHistory=(assignmentEvents??[]).filter(e=>e.document_id===doc.id).slice(0,8),orgTrustHistory=(trustEvents??[]).filter(e=>e.organization_id===doc.organization_id).slice(0,8),orgProviderHistory=(providerEvents??[]).filter(e=>e.organization_id===doc.organization_id).slice(0,5);
+
     const assessmentAge=trust?Math.floor((now.getTime()-new Date(trust.assessed_at).getTime())/3600000):null,expiryDays=doc.expires_at?daysUntil(doc.expires_at,now):null;
     const overdue=assignment?.status==="active"&&new Date(assignment.due_at)<now;
     return <article className="workspace-section" key={doc.id} style={{marginBottom:"1rem"}}>
@@ -90,6 +91,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
      {current?<div className="file-card" style={{alignItems:"flex-start"}}><span className="file-icon">DOC</span><div style={{minWidth:0,flex:1}}><strong>Version {current.version_number} · {current.original_filename}</strong><p>{current.mime_type} · {(current.byte_size/1024).toFixed(0)} Ko · {new Date(current.created_at).toLocaleString("fr-FR")}</p><code style={{display:"block",overflowWrap:"anywhere"}}>SHA-256 fichier : {current.checksum_sha256}</code><a className="file-open" href={"/admin/verification/evidence/"+doc.id+"/"+current.id}>Ouvrir la pièce sécurisée ↗</a></div></div>:<p className="auth-error">Version courante introuvable. Aucune décision possible.</p>}
      {vault?<p className="field-hint">Evidence Vault scellé · {vault.snapshot_sha256}</p>:null}
      {current?<TrustReviewForm documentId={doc.id} versionId={current.id} status={doc.status}/>:null}
+     {assignmentHistory.length?<div style={{marginTop:"1rem"}}><h3>Journal des affectations</h3><ol className="verification-steps">{assignmentHistory.map(e=><li key={e.id}><strong>{e.event_type==="claimed"?"Dossier pris en charge":e.event_type==="released"?"Dossier libéré":"Traitement terminé"}</strong><span>{reviewerNames.get(e.actor_user_id)??"Reviewer"} · {new Date(e.created_at).toLocaleString("fr-FR")}</span></li>)}</ol></div>:null}
      {history.length?<div style={{marginTop:"1rem"}}><h3>Historique des décisions</h3><ol className="verification-steps">{history.map(e=><li key={e.id}><strong>{e.event_type}</strong><span>{new Date(e.created_at).toLocaleString("fr-FR")}</span>{typeof e.metadata.message==="string"?<span>{e.metadata.message}</span>:null}</li>)}</ol></div>:null}
      {orgTrustHistory.length||orgProviderHistory.length?<div style={{marginTop:"1rem"}}><h3>Chronologie de confiance — organisation</h3><ol className="verification-steps">{orgTrustHistory.map(e=><li key={"trust-"+e.id}><strong>{e.previous_status??"Initial"} → {e.next_status}</strong><span>{new Date(e.created_at).toLocaleString("fr-FR")} · Évaluation immuable</span><code style={{overflowWrap:"anywhere"}}>{e.assessment_sha256}</code></li>)}{orgProviderHistory.map(e=><li key={"provider-"+e.id}><strong>Événement fournisseur : {e.decision}</strong><span>{e.provider_key} · {new Date(e.received_at).toLocaleString("fr-FR")}</span>{e.reason_code?<span>Motif : {e.reason_code}</span>:null}</li>)}</ol></div>:null}
     </article>;
