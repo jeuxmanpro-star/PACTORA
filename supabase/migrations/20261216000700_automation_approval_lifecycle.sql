@@ -176,7 +176,7 @@ begin
 
   update public.automation_approvals
   set state=case when approve then 'approved' else 'rejected' end,
-      decided_by=actor_id,decided_at=now(),decision_note=nullif(btrim(decision_note),'')
+      decided_by=actor_id,decided_at=now(),decision_note=nullif(btrim($4),'')
   where id=approval_row.id;
 
   if approve then
@@ -202,7 +202,7 @@ begin
   values(target_organization_id,actor_id,
     case when approve then 'automation.approval_approved' else 'automation.approval_rejected' end,
     'automation_approval',approval_row.id,
-    jsonb_build_object('execution_id',approval_row.execution_id,'decision_note',nullif(btrim(decision_note),'')));
+    jsonb_build_object('execution_id',approval_row.execution_id,'decision_note',nullif(btrim($4),'')));
   return jsonb_build_object('approval_id',approval_row.id,
     'state',case when approve then 'approved' else 'rejected' end,
     'execution_state',case when approve then 'queued' else 'failed' end);
