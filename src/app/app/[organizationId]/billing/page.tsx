@@ -36,7 +36,6 @@ export default async function BillingPage({ params }: { params: Promise<{ organi
     supabase.from("sales_documents").select("id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("document_type", "quote").is("archived_at", null),
     supabase.from("business_contacts").select("id,display_name,kind").eq("organization_id", organizationId).is("archived_at", null).order("display_name"),
   ]);
-  const contactIds = [...new Set((documents ?? []).map((document) => document.contact_id).filter((id): id is string => Boolean(id)))];
   const contactNames = new Map((contacts ?? []).map((contact) => [contact.id, contact.display_name]));
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
