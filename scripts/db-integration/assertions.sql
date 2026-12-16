@@ -3159,11 +3159,21 @@ select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id'
 select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id','request_follow_up','Please provide the credit note issuance date.',null,null,null);
 select public.create_purchase_order_supplier_claim_link(:'org_a',:'supplier_claim_id',7) as claim_token_three \gset
 select encode(public.digest(:'claim_token_three','sha256'),'hex') as claim_hash_three \gset
+select set_config('pactora.test.claim_hash_three', :'claim_hash_three', false);
 reset role;
 set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select 1 / case when public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_two') is null
 then 1 else 0 end;
+do $test$
+declare portal_payload jsonb;
+begin
+  portal_payload:=public.resolve_purchase_order_supplier_claim_portal(current_setting('pactora.test.claim_hash_three'));
+  if portal_payload->>'already_responded'<>'false' then
+    raise exception 'A renewed claim link was blocked by an earlier supplier response';
+  end if;
+end;
+$test$;
 select public.respond_to_purchase_order_supplier_claim(
   :'claim_hash_three','contest_claim',null,null,'We contest the requested amount but agree to issue a credit note.'
 );
