@@ -583,7 +583,7 @@ if (!institutionalExpiryMigration) {
     ["create or replace function public.process_institutional_evidence_expirations", "bounded institutional expiry processor"],
     ["actor_role<>'service_role'", "service-role-only processor authorization"],
     ["for update skip locked", "concurrent batch safety"],
-    ["target_batch_size>500", "maximum batch size guard"],
+    ["batch_size>500", "maximum batch size guard"],
     ["organization.verification.evidence_expired", "immutable audit event"],
     ["grant execute on function public.process_institutional_evidence_expirations(date,integer) to service_role", "service-role-only execute grant"],
   ]) {
