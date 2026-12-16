@@ -73,3 +73,51 @@ PACTORA must never infer a bank balance from invoices, expense commitments or pa
 ## Source traceability in the activity journal
 
 The treasury activity view exposes the originating source ID for each movement. The workspace uses that source ID to link customer receipts and refunds to their sales invoice, and expense payments to their expense record. Internal transfers remain identified as transfers and are not presented as invoices or expenses. These links are navigation only: they do not create, edit or duplicate financial records.
+
+## Bank reconciliation — implementation specification
+
+### Product boundary
+
+Bank reconciliation compares a statement supplied by the organization with movements already recorded in PACTORA. It is not a bank connection, a new accounting ledger, or a mechanism for silently changing balances. The first delivery should support a manager-controlled CSV import and matching workflow. Direct bank APIs and automatic synchronization are explicitly out of scope until a provider, authorization model and operational requirements are selected.
+
+The current repository does not yet contain statement-import tables, reconciliation sessions, statement-line persistence or a matching interface. This section is a design contract, not a claim that those features are already implemented.
+
+### Import and preview
+
+- Accept CSV files only in the first iteration. Do not accept arbitrary spreadsheets, PDFs or executable content.
+- Parse the file in a preview step before any database write. Enforce a conservative file-size and row-count limit in both browser and server code.
+- Support an explicitly selected delimiter when automatic detection is ambiguous; normalize a documented set of header aliases for booking date, description, reference, debit, credit, amount and currency.
+- Require the user to map columns when the source format is not recognized. Never guess silently which column is debit or credit.
+- Parse dates strictly and amounts as exact decimal strings converted to integer minor units using the selected currency's fraction digits. Reject ambiguous locale formats, invalid dates, non-finite values, unsupported currencies and rows with both debit and credit populated.
+- Preserve the original signed statement amount, date, description and reference. Keep the original file name and a cryptographic file checksum as import metadata; do not store sensitive bank credentials.
+- Show row-level validation errors and duplicate candidates before import. A duplicate candidate must not be silently discarded: identical statements can legitimately be re-imported for review.
+- Do not persist an import until the manager confirms the preview and the target bank account, currency, statement period and opening/closing balances have been validated.
+
+### Data model and integrity
+
+The implementation should add a separate, append-only statement domain rather than inserting imported rows into sales_payments, sales_refunds, expense_payments or cash_transfers.
+
+A reconciliation session should identify organization, bank account, statement period, statement opening/closing balances, currency, import checksum, actor and lifecycle status. Statement lines should belong to one session and retain their bank-provided date, signed amount in minor units, currency, description, reference and stable row ordinal. Use unique constraints and foreign keys to prevent cross-organization or cross-currency references.
+
+Statement lines and finalized sessions must be immutable. Corrections should use an explicit void/replacement workflow with an audit record, not in-place edits that erase the imported evidence. Enforce organization isolation with RLS and manager-only server-side operations. Never expose direct client write access to statement or match tables.
+
+### Matching rules
+
+- Match only within the same organization, bank account, currency and permitted statement period.
+- Start with explainable candidate matching: exact signed amount, compatible direction, date window and reference when present. Description similarity may rank candidates but must never establish a match by itself.
+- A statement line may match at most one PACTORA movement; a PACTORA movement may be matched at most once within the applicable reconciliation scope. Enforce this in the database, not only in the UI.
+- Support manual match, unmatch (while the session is open), and an explicit unmatched / needs-review state.
+- Distinguish an imported bank transaction from an internal PACTORA movement. A transfer may appear on two different bank statements, one debit and one credit; each side must be reconciled to the corresponding account-side movement, never to a second invented transfer.
+- A match is a reconciliation relationship only. It must not create a receipt, refund, expense payment, transfer, credit note or adjustment, and must not alter an existing source movement.
+
+### Completion and discrepancy handling
+
+A session can be finalized only after its statement lines have been reviewed and its calculated statement balance has been checked against the bank-provided closing balance. Report unmatched statement lines, unmatched PACTORA movements, duplicate candidates and balance differences separately.
+
+Do not create automatic balancing entries. Any real-world bank fee, interest, correction or other missing movement must be recorded through a separately authorized and audited financial workflow after the user identifies its nature and supporting evidence. A difference is a warning to investigate, not permission for the software to fabricate an adjustment.
+
+### Audit and acceptance criteria
+
+Record who imported the statement, who confirmed it, every match/unmatch action, session finalization and any void/replacement. Preserve timestamps and source identifiers. Never log full bank account numbers or credentials in application logs.
+
+Before release, automated tests must cover malformed CSV input, delimiter and header mapping, decimal/currency conversion, date validation, duplicate imports, cross-organization access, cross-currency matching, one-to-one match constraints, transfer-side matching, immutable finalized sessions and balance-difference reporting. Browser tests must verify preview, review, matching, cancellation and finalization on desktop and mobile.
