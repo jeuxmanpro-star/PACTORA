@@ -404,6 +404,7 @@ if (!personalSharingMigration) {
     ["expires_at <= created_at + interval '30 days'", "bounded share expiry"],
     ["max_access_count integer not null default 20", "bounded access count"],
     ["revoke all on public.personal_document_shares from anon, authenticated", "no direct client share ledger access"],
+    ["grant select, insert, update on public.personal_document_shares to service_role", "server-only share ledger management"],
     ["create or replace function public.resolve_personal_document_share", "server-only share resolver"],
     ["create or replace function public.inspect_personal_document_share", "non-consuming public share metadata lookup"],
     ["grant execute on function public.inspect_personal_document_share(text) to service_role", "service-role-only share metadata lookup"],
