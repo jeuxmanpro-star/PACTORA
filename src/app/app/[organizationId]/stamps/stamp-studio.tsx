@@ -20,7 +20,7 @@ function safeFileName(value: string) {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "pactora-cachet";
 }
 
-export function StampStudio({ organizationId, organizationName, savedStamps, pdfDocuments }: { organizationId: string; organizationName: string; savedStamps: Array<{ id: string; name: string; url: string; createdAt: string }>; pdfDocuments: Array<{ id: string; title: string; versionId: string; versionNumber: number; filename: string }> }) {
+export function StampStudio({ organizationId, organizationName, savedStamps, pdfDocuments }: { organizationId: string; organizationName: string; savedStamps: Array<{ id: string; name: string; url: string; mimeType: string; createdAt: string }>; pdfDocuments: Array<{ id: string; title: string; versionId: string; versionNumber: number; filename: string }> }) {
   const router = useRouter();
   const [applyState, applyAction, applyPending] = useActionState<ApplyStampToPdfState, FormData>(applyStampToPdfAction, {});
   const svgRef = useRef<SVGSVGElement>(null);
