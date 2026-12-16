@@ -2990,6 +2990,26 @@ insert into public.personal_document_integrity_checks(
   'verified',repeat('d',64),repeat('d',64),1024,1024
 );
 
+do $test$
+begin
+  begin
+    insert into public.personal_document_integrity_checks(
+      owner_user_id,document_id,version_id,result,
+      expected_checksum_sha256,actual_checksum_sha256,
+      expected_byte_size,actual_byte_size
+    ) values (
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.retention_document_id')::uuid,
+      current_setting('pactora.test.retention_version_id')::uuid,
+      'verified',repeat('d',64),repeat('d',64),1024,1024
+    );
+    raise exception 'Integrity cooldown did not block a repeated verification';
+  exception when lock_not_available then
+    null;
+  end;
+end;
+$test$;
+
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
@@ -3033,5 +3053,5 @@ where document_id = current_setting('pactora.test.retention_document_id')::uuid;
 -- Contract sentinels consumed by scripts/check-migrations.mjs.
 -- Personal document integrity ledger is owner-readable only.
 -- Personal document integrity history is immutable to authenticated users.
--- Personal document integrity writes are restricted to trusted server code.
+-- Personal document integrity writes are restricted to trusted server code.\n-- Repeated integrity checks are throttled per version.
 reset role;
