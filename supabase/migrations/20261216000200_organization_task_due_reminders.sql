@@ -31,7 +31,8 @@ begin
     raise exception 'Service role required to process organization task reminders'
       using errcode = '42501';
   end if;
-  if target_now is null or batch_limit is null or batch_limit < 1 or batch_limit > 1000 then
+  target_now := coalesce(target_now, statement_timestamp());
+  if batch_limit is null or batch_limit < 1 or batch_limit > 1000 then
     raise exception 'Invalid reminder processing window or batch size'
       using errcode = '22023';
   end if;
