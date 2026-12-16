@@ -113,7 +113,9 @@ export async function GET(
     description: "Snapshot canonique complet du dossier de preuve Pactora Evidence Vault.",
   });
   const bytes = await pdf.save();
-  return new Response(bytes, {
+  const responseBody = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(responseBody).set(bytes);
+  return new Response(responseBody, {
     headers: {
       "Content-Type": "application/pdf",
       "Content-Disposition": `attachment; filename="${filename}.pdf"`,
