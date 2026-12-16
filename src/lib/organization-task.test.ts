@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTaskStatusChoices, isOrganizationTaskOverdue } from "./organization-task";
+import { getTaskStatusChoices, isOrganizationTaskOverdue, parseTaskLinkedRecord } from "./organization-task";
 
 describe("organization task lifecycle presentation", () => {
   it("offers only valid active-state transitions", () => {
@@ -28,7 +28,6 @@ describe("organization task lifecycle presentation", () => {
 
 describe("organization task linked-record selection", () => {
   it("parses each supported tenant record type with a UUID", async () => {
-    const { parseTaskLinkedRecord } = await import("./organization-task");
     const id = "123e4567-e89b-42d3-a456-426614174000";
     for (const type of ["document","sales_document","contract","obligation","contact"]) {
       expect(parseTaskLinkedRecord(type+":"+id)).toEqual({type,id});
@@ -36,7 +35,6 @@ describe("organization task linked-record selection", () => {
   });
 
   it("rejects unsupported types, malformed ids and partial selections", async () => {
-    const { parseTaskLinkedRecord } = await import("./organization-task");
     expect(parseTaskLinkedRecord("")).toBeNull();
     expect(parseTaskLinkedRecord("unknown:123e4567-e89b-42d3-a456-426614174000")).toBeNull();
     expect(parseTaskLinkedRecord("contract:not-a-uuid")).toBeNull();
