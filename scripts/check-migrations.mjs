@@ -245,7 +245,7 @@ if (!automationEngineMigration) {
 } else {
   const source = readFileSync(join(directory, automationEngineMigration), "utf8").toLowerCase();
   for (const [contract, label] of [
-    ["create table public.automation_event_catalog", "allow-listed versioned event catalog"],
+    ["create or replace function public.automation_condition_matches", "bounded typed condition evaluator"],\n    ["grant execute on function public.automation_condition_matches(jsonb,jsonb,integer) to service_role", "service-role-only condition evaluation"],\n    ["automation_condition_matches(event_row.payload, v.condition_tree, 0)", "condition-gated event planning"],\n    ["create table public.automation_event_catalog", "allow-listed versioned event catalog"],
     ["create table public.automation_event_outbox", "transactional tenant-scoped event outbox"],
     ["automation_event_outbox_id_org_unique", "composite tenant key for outbox references"],
     ["create table public.automation_rules", "organization-scoped automation rules"],
