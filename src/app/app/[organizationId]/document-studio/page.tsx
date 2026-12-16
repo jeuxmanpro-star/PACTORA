@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { documentTemplateSchema, getDefaultDocumentTemplate, documentKinds } from "@/lib/document-design";
+import { documentTemplateSchema, documentKinds } from "@/lib/document-design";
 import { DocumentDesignStudio } from "./document-design-studio";
 
 export const dynamic = "force-dynamic";
