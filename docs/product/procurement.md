@@ -12,7 +12,8 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 4. Un responsable émet le bon approuvé.
 5. Un responsable enregistre une ou plusieurs réceptions. Les quantités reçues sont cumulatives et ne peuvent pas dépasser les quantités commandées.
 6. Le statut passe à `partially_received` ou `received` selon les quantités cumulées.
-7. Une commande rejetée devient terminale ; son motif, son auteur et sa date sont conservés pour audit. Le créateur peut repartir d'un nouveau brouillon corrigé.\n8. Une dépense fournisseur en brouillon peut être rapprochée du bon émis si le fournisseur et la devise correspondent, si elle n'est pas déjà liée et si le cumul des factures rapprochées ne dépasse pas le total du bon.
+7. Une commande rejetée devient terminale ; son motif, son auteur et sa date sont conservés pour audit. Le créateur peut repartir d'un nouveau brouillon corrigé.
+8. Une dépense fournisseur en brouillon peut être rapprochée du bon émis si le fournisseur et la devise correspondent, si elle n'est pas déjà liée et si le cumul des factures rapprochées ne dépasse pas le total du bon.
 
 ## Contrôles financiers
 
