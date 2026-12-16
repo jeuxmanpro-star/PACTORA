@@ -2959,3 +2959,40 @@ select 1 / case when count(*)=2 then 1 else 0 end
 from public.automation_obligation_event_markers
 where organization_id=:'org_a' and contract_id=:'automation_obligation_contract_id';
 reset role;
+
+
+-- Issued invoice payloads expose the exact committed totals used by downstream rules.
+select 1 / case when count(*)=1
+  and min(payload->>'total_minor')='7000'
+  and min(payload->>'document_type')='invoice'
+  and min(payload->>'status')='sent'
+  then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'approval_invoice_id'
+  and event_type='invoice.issued';
+
+-- A rolled-back business write must never leave a committed automation event behind.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+do $rollback$
+declare transient_contact_id uuid := '90000000-0000-4000-8000-000000000099';
+begin
+  begin
+    insert into public.business_contacts(id,organization_id,kind,display_name,created_by)
+    values (transient_contact_id,
+      (select id from public.organizations where slug='pactora-test-org'),
+      'customer','Must Roll Back',auth.uid());
+    raise exception 'intentional transaction rollback' using errcode='P0001';
+  exception when sqlstate 'P0001' then
+    null;
+  end;
+  if exists (
+    select 1 from public.automation_event_outbox where subject_id=transient_contact_id
+  ) then
+    raise exception 'Rolled-back contact unexpectedly left an automation event';
+  end if;
+end;
+$rollback$;
+reset role;
