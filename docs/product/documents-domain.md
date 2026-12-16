@@ -97,3 +97,11 @@ Archiving is a reversible visibility and access-control state, not deletion. A d
 An authorized creator, owner, administrator or manager can restore an archived document. Restoration transitions it to `active`, clears `archived_at` in the database guard, and re-enables access to the original registered versions subject to current organization membership. Restoration does not copy, rewrite, renumber or replace any version. Both transitions append distinct `document.archived` / `document.restored` audit events. The UI lists archived documents separately and exposes restoration only to the creator or organization managers.
 
 Archiving is not a retention deletion workflow. Permanent erasure, legal holds, retention schedules, malware scanning and privileged object cleanup remain separate controls and must not be implemented by deleting immutable version rows.
+
+## Document center: discovery and navigation
+
+The private vault exposes one organization-scoped document center. Search is performed on the server against document titles; filters narrow by lifecycle state (active or archived) and document type; sorting supports most recent, oldest and title A–Z. Results are paginated in stable batches of 20 and preserve the selected filters while navigating pages. The query parser caps input length, removes wildcard characters and falls back to safe defaults for unknown values.
+
+The center does not widen permissions: every query remains constrained to the selected organization and is still evaluated under Supabase RLS. Archived items remain discoverable to authorized organization members, but the version download route and private Storage policy continue to block downloads until restoration. Search results are metadata only and never expose storage paths or signed URLs.
+
+This first search release indexes and searches document titles. Full-text search across extracted PDF/Office contents, tags, folders, OCR, semantic search and cross-module discovery are separate future capabilities and require explicit extraction, privacy and retention controls.
