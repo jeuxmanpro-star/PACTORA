@@ -9,7 +9,6 @@ export const dynamic = "force-dynamic";
 type Rule = { id: string; name: string; description: string | null; enabled: boolean; current_version_id: string | null; created_at: string };
 type Execution = { id: string; rule_id: string; rule_version_id: string; event_id: string; state: string; created_at: string; started_at: string | null; finished_at: string | null; failure_code: string | null };
 type Action = { id: string; execution_id: string; ordinal: number; action_type: string; state: string; failure_code: string | null };
-type Event = { id: string; event_type: string };
 
 const executionLabels: Record<string, string> = {
   queued: "En attente", evaluating: "Évaluation", awaiting_approval: "Approbation requise",
@@ -60,19 +59,11 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
 
   const executionRows = executions ?? [];
   const executionIds = executionRows.map((row) => row.id);
-  const eventIds = [...new Set(executionRows.map((row) => row.event_id))];
-  const [{ data: actions, error: actionsError }, { data: events }] = await Promise.all([
-    executionIds.length
-      ? supabase.from("automation_execution_actions").select("id,execution_id,ordinal,action_type,state,failure_code")
-        .eq("organization_id", organizationId).in("execution_id", executionIds).order("ordinal").returns<Action[]>()
-      : Promise.resolve({ data: [] as Action[], error: null }),
-    eventIds.length
-      ? supabase.from("automation_event_outbox").select("id,event_type").eq("organization_id", organizationId)
-        .in("id", eventIds).returns<Event[]>()
-      : Promise.resolve({ data: [] as Event[] }),
-  ]);
+  const { data: actions, error: actionsError } = executionIds.length
+    ? await supabase.from("automation_execution_actions").select("id,execution_id,ordinal,action_type,state,failure_code")
+      .eq("organization_id", organizationId).in("execution_id", executionIds).order("ordinal").returns<Action[]>()
+    : { data: [] as Action[], error: null };
   const ruleNames = new Map((rules ?? []).map((rule) => [rule.id, rule.name]));
-  const eventNames = new Map((events ?? []).map((event) => [event.id, event.event_type]));
   const actionMap = new Map<string, Action[]>();
   for (const action of actions ?? []) actionMap.set(action.execution_id, [...(actionMap.get(action.execution_id) ?? []), action]);
   const metricsError = Boolean(pendingError || failedError || succeededError);
@@ -135,7 +126,7 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
                 <div className={styles.executionTop}>
                   <div><span className={styles.stateBadge + " " + styles["state_" + execution.state]}>{executionLabels[execution.state] ?? execution.state}</span>
                     <h3>{ruleNames.get(execution.rule_id) ?? "Règle d’automatisation"}</h3>
-                    <small>{eventNames.get(execution.event_id) ?? "Événement"} · {formatDate(execution.created_at)}</small>
+                    <small>Événement métier · {formatDate(execution.created_at)}</small>
                   </div>
                   {execution.failure_code ? <span className={styles.failureCode}>{execution.failure_code}</span> : null}
                 </div>
