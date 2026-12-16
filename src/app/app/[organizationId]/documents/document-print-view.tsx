@@ -17,13 +17,17 @@ type PrintDocument = {
 type PrintLine = { id: string; description: string; quantity: number | string; unit_price_minor: number | string; tax_rate: number | string; line_total_minor: number | string };
 type PrintPayment = { id: string; amount_minor: number | string; currency: string; payment_date: string; method: string; reference: string | null };
 type ReceiptPayment = PrintPayment & { balance_minor?: string; invoice_number: string };
+type ContractPrintDetails = {
+  contractType: string; status: string; startDate: string | null; endDate: string | null;
+  valueMinor: string | null; obligations: Array<{ id: string; title: string; type: string; status: string; dueDate: string | null; amountMinor: string | null; currency: string | null }>;
+};
 
 export function DocumentPrintView({
-  organization, contact, document, lines, template, sourceDocument, payments = [], receiptPayment, remainingBalanceMinor,
+  organization, contact, document, lines, template, sourceDocument, payments = [], receiptPayment, remainingBalanceMinor, contractDetails,
 }: {
   organization: PrintOrganization; contact: PrintContact; document: PrintDocument; lines: PrintLine[];
   template: DocumentTemplate; sourceDocument?: { document_number: string; document_type: string } | null;
-  payments?: PrintPayment[]; receiptPayment?: ReceiptPayment; remainingBalanceMinor?: string;
+  payments?: PrintPayment[]; receiptPayment?: ReceiptPayment; remainingBalanceMinor?: string; contractDetails?: ContractPrintDetails;
 }) {
   const palette = template.palette;
   const style = {
@@ -87,18 +91,33 @@ export function DocumentPrintView({
           </div>
         </section>
 
+        {document.document_type === "contract" && contractDetails ? <section className={styles.contractContent}>
+          <div className={styles.contractMeta}>
+            <div><small>TYPE DE CONTRAT</small><strong>{contractDetails.contractType}</strong></div>
+            <div><small>STATUT</small><strong>{contractDetails.status}</strong></div>
+            <div><small>DÉBUT</small><strong>{contractDetails.startDate || "À définir"}</strong></div>
+            <div><small>FIN</small><strong>{contractDetails.endDate || "À définir"}</strong></div>
+            {contractDetails.valueMinor !== null ? <div><small>VALEUR CONTRACTUELLE</small><strong>{formatMinorAmount(BigInt(contractDetails.valueMinor), document.currency)}</strong></div> : null}
+          </div>
+          <h2>Objet et cadre de l’accord</h2>
+          <p>Les parties identifiées dans le présent document conviennent de formaliser leur engagement selon les dispositions particulières, les obligations et les échéances ci-dessous.</p>
+          <h2>Obligations et jalons</h2>
+          {contractDetails.obligations.length ? <table className={styles.lines}><thead><tr><th>Obligation</th><th>Nature</th><th>Échéance</th><th>Statut</th><th>Montant</th></tr></thead><tbody>{contractDetails.obligations.map((item) => <tr key={item.id}><td>{item.title}</td><td>{item.type}</td><td>{item.dueDate || "—"}</td><td>{item.status}</td><td>{item.amountMinor !== null && item.currency ? formatMinorAmount(BigInt(item.amountMinor), item.currency) : "—"}</td></tr>)}</tbody></table> : <p>Aucune obligation structurée n’est associée à ce contrat.</p>}
+          <h2>Dispositions particulières</h2>
+          <p>Les clauses et annexes propres à cet engagement sont à compléter dans les blocs personnalisés du modèle contractuel.</p>
+        </section> : null}
         {document.document_type === "quote" ? <section className={styles.proposalIntro}><small>PROPOSITION COMMERCIALE</small><h2>Votre projet, notre proposition.</h2><p>Cette proposition décrit les prestations, les quantités, les prix et les conditions de réalisation. Elle devient un engagement après acceptation selon les modalités convenues.</p></section> : null}
         {document.document_type === "proforma" ? <p className={styles.notice}>DOCUMENT PRO FORMA — estimation commerciale. Ce document n’est pas une facture définitive ni une preuve de paiement.</p> : null}
         {document.document_type === "credit_note" ? <p className={styles.notice}>AVOIR — correction commerciale liée à la facture d’origine indiquée ci-dessus.</p> : null}
         {document.document_type === "purchase_order" ? <p className={styles.notice}>COMMANDE FOURNISSEUR — merci de confirmer les quantités et la date de livraison avant exécution.</p> : null}
         {document.document_type === "delivery_note" ? <p className={styles.notice}>BON DE LIVRAISON — les quantités reçues sont à contrôler et à confirmer par le destinataire.</p> : null}
 
-        <table className={styles.lines}>
+        {document.document_type !== "contract" ?         <table className={styles.lines}>
           <thead><tr><th>Désignation</th><th>Quantité</th>{showPrices ? <><th>Prix unitaire</th><th>Total</th></> : <th>Reçu / livré</th>}</tr></thead>
           <tbody>{lines.map((line) => <tr key={line.id}><td>{line.description}</td><td>{line.quantity}</td>{showPrices ? <><td>{formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency)}</td><td>{formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency)}</td></> : <td>À confirmer</td>}</tr>)}</tbody>
-        </table>
+        </table> : null}
 
-        {showPrices ? <section className={styles.totals}>
+        {showPrices && document.document_type !== "contract" ? <section className={styles.totals}>
           <p><span>Sous-total</span><strong>{formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}</strong></p>
           {template.visibility.taxBreakdown ? <p><span>Taxes</span><strong>{formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}</strong></p> : null}
           <p className={styles.grandTotal}><span>{document.document_type === "credit_note" ? "Total de l’avoir" : "Total à régler"}</span><strong>{formatMinorAmount(total, document.currency)}</strong></p>
