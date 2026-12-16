@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { presentAuditEvent } from "@/lib/audit";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 
 const PAGE_SIZE = 50;
 
@@ -81,14 +82,14 @@ export default async function AuditActivityPage({ params, searchParams }: AuditP
   return (
     <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="activity" canViewAudit canManageTeam canManageFinance>
       <main className="workspace-content audit-page">
-        <section className="workspace-intro audit-intro">
+        <section className="workspace-intro audit-intro operations-hero" data-glass-host><GlassLayer material="clear" blur={0.16}/>
           <p className="eyebrow">{organization.name} / GOUVERNANCE</p>
           <h1>Journal d’activité.</h1>
           <p>Une chronologie des opérations importantes de votre organisation, réservée aux propriétaires et administrateurs.</p>
         </section>
 
-        <section className="workspace-section audit-overview" aria-label="Synthèse du journal">
-          <div className="audit-total-card">
+        <section className="workspace-section audit-overview" data-glass-host aria-label="Synthèse du journal"><GlassLayer material="clear" blur={0.18}/>
+          <div className="audit-total-card" data-glass-host><GlassLayer material="clear" blur={0.14}/>
             <span className="eyebrow">ÉVÉNEMENTS JOURNALISÉS</span>
             <strong>{total.toLocaleString("fr-FR")}</strong>
             <small>Depuis la création de cet espace</small>
@@ -102,7 +103,7 @@ export default async function AuditActivityPage({ params, searchParams }: AuditP
           <p className="audit-scope-note">Répartition calculée sur les {currentEvents.length} événements affichés sur cette page.</p>
         </section>
 
-        <section className="workspace-section audit-timeline-section">
+        <section className="workspace-section audit-timeline-section" data-glass-host><GlassLayer material="clear" blur={0.18}/>
           <div className="workspace-section-heading">
             <div><p className="eyebrow">TRAÇABILITÉ</p><h2>Événements récents</h2></div>
             <span>{total.toLocaleString("fr-FR")} au total</span>
@@ -116,7 +117,7 @@ export default async function AuditActivityPage({ params, searchParams }: AuditP
                 {currentEvents.map((event) => {
                   const presentation = presentAuditEvent(event.action, event.entity_type);
                   return (
-                    <li className="audit-event" key={event.id}>
+                    <li className="audit-event" data-glass-host key={event.id}><GlassLayer material="clear" blur={0.1}/>
                       <span className={`audit-event-marker audit-tone-${presentation.tone}`} aria-hidden="true" />
                       <div className="audit-event-body">
                         <div className="audit-event-heading">
