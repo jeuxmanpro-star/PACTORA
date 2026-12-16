@@ -43,3 +43,13 @@ Le lien est un secret d'accès : il ne doit pas être publié dans un espace pub
 - Pas de paiement automatique à la réception.
 - Le rapprochement lie une dépense brouillon à un bon ; il ne marque pas automatiquement la dépense comme approuvée ou payée.
 - Le registre affiche les 100 commandes les plus récentes et les 200 dépenses brouillon disponibles au rapprochement ; pagination et recherche avancée restent à traiter.
+
+
+## Réponse fournisseur et traitement interne
+
+- Un fournisseur répond depuis un lien à durée limitée, révocable et à usage unique.
+- Sa réponse originale reste immuable ; elle n'entraîne jamais seule une modification du bon de commande.
+- Un responsable de l'organisation peut enregistrer une décision interne distincte : prise en compte, suivi nécessaire ou clôture du dossier.
+- Chaque décision interne est append-only, horodatée, attribuée à son auteur et auditée sans recopier le commentaire dans les métadonnées d'audit.
+- Plusieurs décisions successives sont conservées ; le registre expose le dernier traitement tout en préservant l'historique complet.
+- Les commentaires de suivi sont obligatoires lorsque le statut « suivi nécessaire » est choisi.
