@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { InstitutionalVerificationForm } from "../institutional-verification-form";
+import { InstitutionalEvidenceCenter } from "./evidence-center";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function InstitutionalVerificationPage({
     .eq("user_id", auth.user.id).maybeSingle();
   if (membership?.status !== "active" || !["owner","admin"].includes(membership.role)) notFound();
 
-  const [{ data: organization }, { data: profile, error }, { data: providerEvents }] = await Promise.all([
+  const [{ data: organization }, { data: profile, error }, { data: providerEvents }, { data: evidenceDocuments, error: evidenceError }] = await Promise.all([
     supabase.from("organizations").select("id,name").eq("id", organizationId).maybeSingle(),
     supabase.from("organization_verification_profiles").select(
       "legal_name,entity_type,registration_country,registration_number,tax_identifier,registered_address,contact_email,contact_phone,website_url,verification_status"
@@ -28,8 +29,23 @@ export default async function InstitutionalVerificationPage({
     supabase.from("organization_verification_provider_events").select(
       "id,provider_key,provider_event_id,decision,assurance_level,reason_code,checked_at,evidence_sha256,received_at"
     ).eq("organization_id", organizationId).order("received_at", { ascending: false }).limit(20),
+    supabase.from("organization_verification_documents").select(
+      "id,category,title,status,latest_version_number,expires_at,created_at"
+    ).eq("organization_id", organizationId).order("created_at", { ascending: false }),
   ]);
   if (!organization) notFound();
+
+  const evidenceIds = (evidenceDocuments ?? []).map((doc) => doc.id);
+  const { data: evidenceVersions } = evidenceIds.length
+    ? await supabase.from("organization_verification_document_versions").select(
+        "id,document_id,version_number,original_filename,mime_type,byte_size,checksum_sha256,created_at"
+      ).eq("organization_id", organizationId).in("document_id", evidenceIds)
+      .order("version_number", { ascending: false })
+    : { data: [] };
+  const evidenceItems = (evidenceDocuments ?? []).map((doc) => ({
+    ...doc,
+    versions: (evidenceVersions ?? []).filter((version) => version.document_id === doc.id),
+  }));
 
   return (
     <WorkspaceShell organizationId={organizationId} organizationName={organization.name}
@@ -45,6 +61,8 @@ export default async function InstitutionalVerificationPage({
           <>
             <InstitutionalVerificationForm organizationId={organizationId} profile={profile ?? null}
               canEdit={["owner","admin"].includes(membership.role)}/>
+            {!evidenceError ? <InstitutionalEvidenceCenter organizationId={organizationId} documents={evidenceItems}/> :
+              <section className="workspace-section"><h2>Centre de pièces indisponible</h2><p>Appliquez la migration Institutional Evidence Center pour activer le dépôt privé.</p></section>}
             <section className="workspace-section" style={{ marginTop: "1.5rem" }}>
               <div className="workspace-section-heading">
                 <div><p className="eyebrow">JOURNAL DE CONFIANCE</p><h2>Décisions des contrôles externes</h2></div>
