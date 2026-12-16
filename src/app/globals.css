@@ -2349,3 +2349,18 @@ html[data-theme="dark"] .receipt-printer-section { background:var(--workspace-pa
   }
 }
 @media(prefers-reduced-motion:reduce) { .payment-receipt-print-action { transition:none !important; } }
+
+/* Source traceability links in the treasury activity journal. */
+.cash-page .cash-movement-description a {
+  width: fit-content;
+  color: var(--workspace-accent);
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.cash-page .cash-movement-description a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cash-page .cash-movement-origin { overflow-wrap: anywhere; }
+html[data-theme="dark"] .cash-page .cash-movement-description a { color: #b9b4ff; }
+@media(prefers-reduced-motion:reduce) {
+  .cash-page .cash-movement-description a { transition: none !important; }
+}
