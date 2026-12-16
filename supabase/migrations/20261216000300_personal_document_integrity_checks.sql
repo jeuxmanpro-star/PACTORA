@@ -65,7 +65,7 @@ begin
       using errcode = '42501';
   end if;
 
-  perform pg_advisory_xact_lock(hashtext(new.version_id::text));
+  perform pg_advisory_xact_lock(hashtextextended(new.version_id::text, 0));
   if exists (
     select 1
     from public.personal_document_integrity_checks c
