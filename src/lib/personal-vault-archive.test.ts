@@ -1,3 +1,4 @@
+import { inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
   createPersonalVaultZip,
@@ -16,6 +17,12 @@ describe("personal vault export archive", () => {
     expect(view.getUint32(zip.byteLength - 22, true)).toBe(0x06054b50);
     expect(new TextDecoder().decode(zip)).toContain("manifest.json");
     expect(new TextDecoder().decode(zip)).toContain("documents/one.pdf");
+    const nameLength = view.getUint16(26, true);
+    const extraLength = view.getUint16(28, true);
+    const compressedLength = view.getUint32(18, true);
+    const dataStart = 30 + nameLength + extraLength;
+    const restored = inflateRawSync(zip.subarray(dataStart, dataStart + compressedLength));
+    expect(Array.from(restored)).toEqual([123, 125]);
   });
 
   it("rejects traversal, absolute paths and duplicate entries", () => {
