@@ -84,6 +84,8 @@ export function parseBankStatementCsv(
     }
     if (char === '"' && field.length === 0 && !afterQuote) {
       quoted = true;
+    } else if (char === '"') {
+      throw new Error("Guillemet inattendu dans un champ CSV non délimité par des guillemets.");
     } else if (char === separator) {
       row.push(field.trim());
       field = "";
