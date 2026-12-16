@@ -11,6 +11,7 @@ export function UploadDocumentForm({ organizationId, onSuccess }: { organization
   const [state, action, pending] = useActionState(uploadDocumentAction, initialState);
   const handledSuccess = useRef<string | undefined>(undefined);
   useEffect(() => {
+    if (pending) { handledSuccess.current = undefined; return; }
     if (state.success && handledSuccess.current !== state.success) {
       handledSuccess.current = state.success;
       onSuccess?.();
