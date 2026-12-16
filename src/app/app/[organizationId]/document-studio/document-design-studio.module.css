@@ -201,3 +201,7 @@
 .reportInsight { margin-top:18px; padding:12px; border-left:3px solid var(--doc-accent); }
 .reportInsight strong { color:var(--doc-primary); font-size:9px; }
 .reportInsight p { color:var(--doc-muted); font-size:8px; }
+
+.paper.a5 { width:min(100%,420px); min-height:595px; }
+.paper.a3 { width:min(100%,842px); min-height:1190px; }
+.paper.landscape { width:min(100%,842px); min-height:595px; }
