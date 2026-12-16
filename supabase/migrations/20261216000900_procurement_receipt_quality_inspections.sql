@@ -56,7 +56,7 @@ begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
     raise exception 'Manager role required' using errcode='42501';
   end if;
-  if target_disposition not in ('accepted','rejected')
+  if target_disposition is null or target_disposition not in ('accepted','rejected')
      or target_quantity is null or target_quantity <= 0 or target_quantity > 1000000
      or (clean_reason is not null and char_length(clean_reason)>1000)
      or (target_disposition='rejected' and char_length(coalesce(clean_reason,''))<5) then
