@@ -209,3 +209,6 @@
 .customBlocks table { width:100%; margin-top:8px; border-collapse:collapse; font-size:8px; }
 .customBlocks th { padding:7px; background:var(--doc-primary); color:white; text-align:left; }
 .customBlocks td { padding:7px; border-bottom:1px solid var(--doc-border); color:var(--doc-muted); }
+
+.paper.a5Landscape { width:min(100%,595px); min-height:420px; }
+.paper.a3Landscape { width:min(100%,1190px); min-height:842px; }
