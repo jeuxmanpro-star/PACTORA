@@ -2755,3 +2755,84 @@ where entity_type='purchase_order_supplier_response'
   and entity_id=current_setting('pactora.test.supplier_response_id')::uuid
   and action='procurement.supplier_response_reviewed';
 reset role;
+
+-- Goods receipt quality inspection: split delivered quantities into accepted and rejected amounts.
+select r.id as inspection_receipt_id, grl.id as inspection_receipt_line_id
+from public.goods_receipts r
+join public.goods_receipt_lines grl on grl.receipt_id=r.id
+where r.purchase_order_id=:'procurement_order_id'
+order by r.created_at desc, grl.created_at desc
+limit 1 \gset
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.record_goods_receipt_inspection(
+  :'org_a', :'inspection_receipt_id', :'inspection_receipt_line_id', 'accepted', 0.5, null
+) as accepted_inspection_id \gset
+select public.record_goods_receipt_inspection(
+  :'org_a', :'inspection_receipt_id', :'inspection_receipt_line_id', 'rejected', 0.5, 'Packaging arrived damaged.'
+) as rejected_inspection_id \gset
+do $test$
+begin
+  begin
+    perform public.record_goods_receipt_inspection(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.inspection_receipt_id')::uuid,
+      current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+      'rejected', 0.1, null
+    );
+    raise exception 'A rejected inspection without a reason was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.record_goods_receipt_inspection(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.inspection_receipt_id')::uuid,
+      current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+      'accepted', 0.6, null
+    );
+    raise exception 'Inspection accepted more than the uninspected delivered quantity';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select set_config('pactora.test.inspection_receipt_id', :'inspection_receipt_id', false);
+select set_config('pactora.test.inspection_receipt_line_id', :'inspection_receipt_line_id', false);
+select set_config('pactora.test.accepted_inspection_id', :'accepted_inspection_id', false);
+select set_config('pactora.test.rejected_inspection_id', :'rejected_inspection_id', false);
+reset role;
+select 1 / case when count(*)=2
+  and sum(quantity)=1.0
+  and count(*) filter(where disposition='accepted')=1
+  and count(*) filter(where disposition='rejected' and reason='Packaging arrived damaged.')=1
+then 1 else 0 end
+from public.goods_receipt_inspections
+where receipt_line_id=current_setting('pactora.test.inspection_receipt_line_id')::uuid;
+select 1 / case when count(*)=2
+  and bool_and(action='procurement.receipt_inspected')
+then 1 else 0 end
+from public.audit_logs
+where entity_type='goods_receipt_inspection'
+  and entity_id in (
+    current_setting('pactora.test.accepted_inspection_id')::uuid,
+    current_setting('pactora.test.rejected_inspection_id')::uuid
+  );
+set role postgres;
+do $test$
+begin
+  begin
+    update public.goods_receipt_inspections set reason='tampered'
+    where id=current_setting('pactora.test.rejected_inspection_id')::uuid;
+    raise exception 'Goods receipt inspection history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.goods_receipt_inspections
+    where id=current_setting('pactora.test.accepted_inspection_id')::uuid;
+    raise exception 'Goods receipt inspection history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
