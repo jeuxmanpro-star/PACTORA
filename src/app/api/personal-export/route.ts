@@ -28,6 +28,7 @@ function dosDateTime(date: Date) {
 }
 
 function zipStore(entries: Array<{ name: string; bytes: Uint8Array; modifiedAt: Date }>): Uint8Array {
+  if (entries.length > 65535) throw new Error("Too many files for this ZIP format.");
   const local: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
@@ -148,7 +149,7 @@ export async function GET(_request: NextRequest) {
         return NextResponse.json({ error: "Votre coffre dépasse la limite d'export de 200 Mio. Contactez le support pour un export assisté." }, { status: 413 });
       }
       const document = documents.find((item) => item.id === version.document_id);
-      const folder = safeFilename(document?.title ?? version.document_id);
+      const folder = `${safeFilename(document?.title ?? version.document_id)}-${version.document_id.slice(0, 8)}`;
       const filename = safeFilename(version.original_filename);
       entries.push({
         name: `fichiers/${folder}/version-${version.version_number}-${filename}`,
