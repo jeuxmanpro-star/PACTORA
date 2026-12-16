@@ -34,6 +34,21 @@ export async function createOrganizationTaskAction(_previous: ActionState, formD
   const description = z.string().max(4000).safeParse(textValue(formData,"description"));
   const priority = z.enum(["low","normal","high","urgent"]).safeParse(textValue(formData,"priority") || "normal");
   const timezone = z.string().min(1).max(80).safeParse(textValue(formData,"timezone"));
+  const linkedRecordRaw = textValue(formData,"linkedRecord");
+  let linkedType: "document" | "sales_document" | "contract" | "obligation" | "contact" | null = null;
+  let linkedId: string | null = null;
+  if (linkedRecordRaw) {
+    const separator = linkedRecordRaw.indexOf(":");
+    const type = linkedRecordRaw.slice(0, separator);
+    const id = linkedRecordRaw.slice(separator + 1);
+    const allowedTypes = ["document", "sales_document", "contract", "obligation", "contact"] as const;
+    const parsedId = uuid.safeParse(id);
+    if (separator <= 0 || !allowedTypes.includes(type as typeof allowedTypes[number]) || !parsedId.success) {
+      return { error: "Le dossier associé sélectionné est invalide." };
+    }
+    linkedType = type as typeof allowedTypes[number];
+    linkedId = parsedId.data;
+  }
   const dueLocalRaw = textValue(formData,"dueLocal");
   const dueLocal = dueLocalRaw ? z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).safeParse(dueLocalRaw) : {success:true as const,data:""};
   if (!organizationId.success || !assigneeId.success || !title.success || !description.success || !priority.success || !timezone.success || !dueLocal.success) {
@@ -50,8 +65,8 @@ export async function createOrganizationTaskAction(_previous: ActionState, formD
     due_local: dueLocal.data ? dueLocal.data.replace("T"," ") : null,
     due_timezone: timezone.data,
     task_priority: priority.data,
-    linked_type: null,
-    linked_id: null,
+    linked_type: linkedType,
+    linked_id: linkedId,
   });
   if (error) return { error: error.message.includes("active organization member") ? "Le membre choisi n’est plus actif." : "La tâche n’a pas pu être créée. Vérifiez les informations et les droits." };
   refresh(organizationId.data);
