@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -26,7 +26,7 @@ function failure(message: string, status: number) {
   });
 }
 
-export async function GET(_request: NextRequest) {
+export async function GET() {
   let session;
   try {
     session = await createSupabaseServerClient();
@@ -95,7 +95,7 @@ export async function GET(_request: NextRequest) {
     }
     const segments = version.storage_path.split("/");
     if (segments.length !== 4 || segments[0] !== ownerId ||
-        segments[1] !== version.document_id || segments[2] !== version.id ||
+        segments[1] !== version.document_id || segments[2] !== version.id || segments[3] !== version.original_filename ||
         segments.some((segment) => !segment || segment === "." || segment === "..")) {
       return failure("Un chemin de stockage ne correspond pas à son propriétaire ou à sa version. Export interrompu.", 409);
     }
