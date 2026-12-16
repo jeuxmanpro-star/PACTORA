@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-type State={error?:string;success?:string;purchaseOrderId?:string};
+type State={error?:string;success?:string;purchaseOrderId?:string;claimId?:string;token?:string};
 const lineSchema=z.object({description:z.string().trim().min(1).max(500),quantity:z.number().positive().max(1_000_000).refine(v=>Number.isInteger(v*1000)),unit_price_minor:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),tax_rate:z.number().min(0).max(100)});
 const createSchema=z.object({organizationId:z.string().uuid(),supplierContactId:z.string().uuid(),description:z.string().trim().min(2).max(240),currency:z.string().regex(/^[A-Z]{3}$/),issueDate:z.iso.date(),expectedDate:z.iso.date().nullable(),notes:z.string().max(5000).nullable(),lines:z.array(lineSchema).min(1).max(100)}).superRefine((v,c)=>{if(v.expectedDate&&v.expectedDate<v.issueDate)c.addIssue({code:"custom",path:["expectedDate"],message:"La date de réception prévue précède la commande."});});
 async function client(){const supabase=await createSupabaseServerClient();const {data}=await supabase.auth.getUser();return data.user?supabase:null;}
