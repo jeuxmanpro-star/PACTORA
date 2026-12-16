@@ -285,9 +285,11 @@ begin
   from (
     select months.month_start::date as month_start,
       count(d.id)::integer as document_count,
-      count(d.id) filter (where d.document_type = 'invoice')::integer as invoice_count,
+      count(d.id) filter (where d.document_type = 'invoice' and d.status in ('sent','partially_paid','paid','overdue'))::integer as invoice_count,
       coalesce(sum(d.total_minor) filter (
-        where d.document_type = 'invoice' and d.currency = base_currency
+        where d.document_type = 'invoice'
+          and d.status in ('sent','partially_paid','paid','overdue')
+          and d.currency = base_currency
       ), 0)::numeric as invoice_total_minor,
       count(d.id) filter (where d.document_type = 'quote')::integer as quote_count
     from generate_series(
