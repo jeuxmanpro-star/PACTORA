@@ -2429,6 +2429,11 @@ reset role;
 -- Procurement: independent approval, ordered receiving, append-only receipts and role boundaries.
 reset role;
 set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','manager','active');
+reset role;
+set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 insert into public.business_contacts (organization_id,kind,display_name,created_by)
