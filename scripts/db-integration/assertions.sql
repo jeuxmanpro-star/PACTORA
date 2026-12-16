@@ -2765,9 +2765,10 @@ insert into public.personal_document_share_events(share_id, owner_user_id, docum
 select id, owner_user_id, document_id, 'revoked'
 from public.personal_document_shares where token_hash = repeat('c',64);
 select 1 / case when (
-  select count(*) = 2 from public.personal_document_share_events
+  select count(*) = 3 from public.personal_document_share_events
   where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64))
 ) then 1 else 0 end;
+reset role;
 do $test$
 begin
   begin
@@ -2779,6 +2780,8 @@ begin
   end;
 end;
 $test$;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is null
   then 1 else 0 end;
 
@@ -2787,6 +2790,10 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when (
+  select count(*) = 3 from public.personal_document_share_events
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+) then 1 else 0 end;
 do $test$
 begin
   begin
