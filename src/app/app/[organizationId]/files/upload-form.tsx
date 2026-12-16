@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { uploadDocumentAction, type UploadDocumentState } from "./actions";
 
@@ -9,7 +9,13 @@ const initialState: UploadDocumentState = {};
 
 export function UploadDocumentForm({ organizationId, onSuccess }: { organizationId: string; onSuccess?: () => void }) {
   const [state, action, pending] = useActionState(uploadDocumentAction, initialState);
-  useEffect(() => { if (state.success) onSuccess?.(); }, [state.success, onSuccess]);
+  const handledSuccess = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (state.success && handledSuccess.current !== state.success) {
+      handledSuccess.current = state.success;
+      onSuccess?.();
+    }
+  }, [state.success, onSuccess]);
   return <form action={action} className="sales-form" encType="multipart/form-data">
     <input type="hidden" name="organizationId" value={organizationId} />
     <div className="sales-form-grid">
