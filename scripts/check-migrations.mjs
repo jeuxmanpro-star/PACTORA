@@ -238,6 +238,55 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
+
+const taskCenterFile = files.find((file) => file.startsWith("20261216000100_workspace_task_center"));
+if (!taskCenterFile) {
+  errors.push("Missing tenant-scoped workspace task center migration (20261216000100).");
+} else {
+  const source = readFileSync(join(directory, taskCenterFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.workspace_tasks", "tenant-scoped task registry"],
+    ["alter table public.workspace_tasks enable row level security", "task row-level security"],
+    ["create policy workspace_tasks_select_active_members", "active-member task visibility"],
+    ["create or replace function public.create_workspace_task", "validated task creation RPC"],
+    ["only managers may assign tasks to another member", "manager-only cross-member assignment"],
+    ["task assignee must be an active organization member", "active assignee validation"],
+    ["create or replace function public.update_workspace_task_status", "audited task status transition RPC"],
+    ["task.reopened", "explicit audited task reopening"],
+    ["create or replace function public.reassign_workspace_task", "manager-only task reassignment RPC"],
+    ["actor_role is null or actor_role not in ('owner','admin','manager')", "fail-closed manager authorization"],
+    ["'task_assigned'", "task assignment notification type"],
+    ["create trigger workspace_tasks_set_updated_at", "task update timestamp trigger"],
+    ["revoke all on function public.create_workspace_task", "public task creation execution revoked"],
+    ["revoke all on function public.update_workspace_task_status", "public task status execution revoked"],
+    ["revoke all on function public.reassign_workspace_task", "public task reassignment execution revoked"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${taskCenterFile}: missing task center security contract: ${label}.`);
+  }
+}
+
+const taskActionsFile = join(process.cwd(), "src", "app", "app", "[organizationId]", "task-actions.ts");
+const taskActionsSource = readFileSync(taskActionsFile, "utf8");
+for (const [contract, label] of [
+  ['rpc("create_workspace_task"', "server-side validated task creation RPC"],
+  ['rpc("update_workspace_task_status"', "server-side status transition RPC"],
+  ['rpc("reassign_workspace_task"', "server-side reassignment RPC"],
+  ["revalidatePath", "task route cache invalidation"],
+]) {
+  if (!taskActionsSource.includes(contract)) errors.push(`Task actions: missing ${label}.`);
+}
+
+const taskPageFile = join(process.cwd(), "src", "app", "app", "[organizationId]", "tasks", "page.tsx");
+const taskPageSource = readFileSync(taskPageFile, "utf8");
+for (const [contract, label] of [
+  ['active="tasks"', "task center navigation state"],
+  ["workspace_tasks", "organization task listing"],
+  ["completed", "task completion state"],
+  ["timezone", "organization-local due-date context"],
+]) {
+  if (!taskPageSource.includes(contract)) errors.push(`Task center page: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
