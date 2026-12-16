@@ -13,6 +13,7 @@ import {
   RejectQuoteForm,
 } from "../document-actions";
 import { PrintDocumentButton } from "../print-button";
+import { ReceiptPrinter } from "../receipt-printer";
 
 export default async function SalesDocumentDetailPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -99,6 +100,24 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       <h2 className="detail-section-title">Lignes du document</h2>
       <div className="detail-lines">{(lines ?? []).map((line) => <div className="detail-line" key={line.id}><div><strong>{line.description}</strong><span>{line.quantity} × {formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency)} · taxe {line.tax_rate}%</span></div><strong>{formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency)}</strong></div>)}</div>
       <div className="document-totals"><p><span>Sous-total</span><strong>{formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}</strong></p><p><span>Taxes</span><strong>{formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}</strong></p><p className="grand-total"><span>Total</span><strong>{formatMinorAmount(total, document.currency)}</strong></p></div>
+      <div className="receipt-preview-section">
+        <h2 className="detail-section-title">Aperçu du reçu thermique</h2>
+        <ReceiptPrinter
+          title={organization?.name ?? "PACTORA"}
+          subtitle="Document commercial"
+          documentNumber={document.document_number}
+          issueDate={document.issue_date}
+          items={(lines ?? []).map((line) => ({
+            label: line.description,
+            quantity: String(line.quantity),
+            amount: formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency),
+          }))}
+          subtotal={formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}
+          tax={formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}
+          total={formatMinorAmount(total, document.currency)}
+          footer="Merci pour votre confiance."
+        />
+      </div>
       {sourceDocument && <p className="document-notes">{document.document_type === "credit_note" ? "Avoir rattaché à la facture " : "Document issu de "} <Link href={`/app/${organizationId}/documents/${sourceDocument.id}`}>{sourceDocument.document_number}</Link>.</p>}
       {document.notes && <p className="document-notes">{document.notes}</p>}
       {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>{document.document_type === "credit_note" ? "Émettre cet avoir ?" : "Prêt à émettre ?"}</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
