@@ -7,6 +7,7 @@ import { PurchaseOrderCreateForm, PurchaseOrderWorkflow } from "../procurement-f
 import { SupplierPortalAccess } from "../supplier-portal-access";
 import { SupplierResponseReview } from "../supplier-response-review";
 import { ReceiptQualityReview } from "../receipt-quality-review";
+import { SupplierClaimCenter } from "../supplier-claim-center";
 
 export const dynamic = "force-dynamic";
 const statusLabels: Record<string,string> = {
@@ -54,7 +55,17 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
     ? await supabase.rpc("list_purchase_order_supplier_responses",{target_organization_id:organizationId})
     : {data:[],error:null};
   const supplierResponseList=Array.isArray(supplierResponses)?supplierResponses:[];
-  const loadError=ordersError??suppliersError??expensesError??linesError??receiptsError??receiptLinesError??receiptInspectionsError??expenseLinesError??supplierResponsesError;
+  const {data:supplierClaims,error:supplierClaimsError}=canManage&&orderIds.length
+    ? await supabase.from("purchase_order_supplier_claims").select("id,organization_id,purchase_order_id,claim_number,category,severity,requested_resolution,status,subject,description,created_at,affected_quantity,requested_amount_minor,currency,supplier_response_due_at,resolution_code,resolution_note,supplier_credit_note_reference,supplier_credit_amount_minor").eq("organization_id",organizationId).in("purchase_order_id",orderIds).order("created_at",{ascending:false})
+    : {data:[],error:null};
+  const claimIds=(supplierClaims??[]).map(claim=>claim.id);
+  const [{data:supplierClaimEvents,error:supplierClaimEventsError},{data:supplierClaimResponses,error:supplierClaimResponsesError}]=canManage&&claimIds.length
+    ? await Promise.all([
+      supabase.from("purchase_order_supplier_claim_events").select("claim_id,event_type,from_status,to_status,actor_kind,note,created_at").eq("organization_id",organizationId).in("claim_id",claimIds).order("created_at",{ascending:false}),
+      supabase.from("purchase_order_supplier_claim_responses").select("claim_id,decision,proposed_resolution,proposed_amount_minor,message,submitted_at").eq("organization_id",organizationId).in("claim_id",claimIds).order("submitted_at",{ascending:false}),
+    ])
+    : [{data:[],error:null},{data:[],error:null}];
+  const loadError=ordersError??suppliersError??expensesError??linesError??receiptsError??receiptLinesError??receiptInspectionsError??expenseLinesError??supplierResponsesError??supplierClaimsError??supplierClaimEventsError??supplierClaimResponsesError;
   const supplierMap=new Map((suppliers??[]).map(s=>[s.id,s.display_name]));
   const linesByOrder=new Map<string,NonNullable<typeof lines>>();
   for(const line of lines??[])linesByOrder.set(line.purchase_order_id,[...(linesByOrder.get(line.purchase_order_id)??[]),line]);
@@ -62,6 +73,8 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   for(const receipt of receipts??[])receiptsByOrder.set(receipt.purchase_order_id,[...(receiptsByOrder.get(receipt.purchase_order_id)??[]),receipt]);
   const receiptLinesByReceipt=new Map<string,NonNullable<typeof receiptLines>>();
   for(const line of receiptLines??[])receiptLinesByReceipt.set(line.receipt_id,[...(receiptLinesByReceipt.get(line.receipt_id)??[]),line]);
+  const claimsByOrder=new Map<string,NonNullable<typeof supplierClaims>>();
+  for(const claim of supplierClaims??[])claimsByOrder.set(claim.purchase_order_id,[...(claimsByOrder.get(claim.purchase_order_id)??[]),claim]);
   const expenseLinesByExpense=new Map<string,NonNullable<typeof expenseLines>>();
   for(const line of expenseLines??[])expenseLinesByExpense.set(line.expense_id,[...(expenseLinesByExpense.get(line.expense_id)??[]),line]);
   const receiptLineToOrderLine=new Map((receiptLines??[]).map(line=>[line.id,line.purchase_order_line_id]));
@@ -95,6 +108,12 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
             <div className="procurement-order-lines">{orderLines.map(line=><div key={line.id}><span>{line.description}</span><strong>{Number(line.received_quantity).toLocaleString("fr-FR")} / {Number(line.quantity).toLocaleString("fr-FR")}</strong></div>)}</div>
             <PurchaseOrderWorkflow organizationId={organizationId} order={{id:order.id,status:order.status,createdBy:order.created_by}} lines={orderLines.map(line=>({...line,acceptedQuantity:acceptedByOrderLine.get(line.id)??0}))} today={today} canManage={canManage} currentUserId={auth.user.id} expenses={matchedExpenses}/>
             {canManage&&["issued","partially_received","received"].includes(order.status)&&<SupplierPortalAccess organizationId={organizationId} purchaseOrderId={order.id}/>}
+            <SupplierClaimCenter organizationId={organizationId} purchaseOrderId={order.id} currency={order.currency} canManage={canManage}
+              lines={orderLines} receiptLines={(receiptsByOrder.get(order.id)??[]).flatMap(receipt=>receiptLinesByReceipt.get(receipt.id)??[])}
+              inspections={(receiptInspections??[]).filter(item=>(receiptsByOrder.get(order.id)??[]).some(receipt=>receipt.id===item.receipt_id))}
+              claims={claimsByOrder.get(order.id)??[]}
+              events={(supplierClaimEvents??[]).filter(event=>(claimsByOrder.get(order.id)??[]).some(claim=>claim.id===event.claim_id))}
+              responses={(supplierClaimResponses??[]).filter(response=>(claimsByOrder.get(order.id)??[]).some(claim=>claim.id===response.claim_id))}/>
             {canManage&&supplierResponseList.filter((response)=>response.purchase_order_id===order.id).map((response)=><details className="supplier-response-history" key={response.id}><summary>Réponse fournisseur · {response.decision==="accepted"?"Acceptée":response.decision==="declined"?"Déclinée":"Modification demandée"}</summary><p><strong>{response.supplier_name}</strong> · {new Date(response.submitted_at).toLocaleString("fr-FR")}</p>{response.proposed_delivery_date&&<p>Date proposée : {response.proposed_delivery_date}</p>}{response.message&&<p>{response.message}</p>}<SupplierResponseReview organizationId={organizationId} purchaseOrderId={order.id} responseId={response.id} review={response.review??null}/></details>)}
             {orderReceipts.length>0&&<details className="procurement-receipt-history"><summary>{orderReceipts.length} réception(s) enregistrée(s)</summary>{orderReceipts.map(receipt=><div key={receipt.id}><strong>{receipt.receipt_number}</strong><span>{receipt.received_on}</span><small>{(receiptLinesByReceipt.get(receipt.id)??[]).map(x=>Number(x.quantity).toLocaleString("fr-FR")).join(" · ")} unité(s)</small><ReceiptQualityReview organizationId={organizationId} receiptId={receipt.id} canManage={canManage} lines={(receiptLinesByReceipt.get(receipt.id)??[]).map(x=>({...x,description:orderLines.find(line=>line.id===x.purchase_order_line_id)?.description??null}))} inspections={(receiptInspections??[]).filter(item=>item.receipt_id===receipt.id)}/></div>)}</details>}
             <footer><span>Créée le {new Date(order.issue_date+"T12:00:00").toLocaleDateString("fr-FR")}</span><Link href={"/app/"+organizationId+"/expenses"}>Registre des dépenses ↗</Link></footer>
