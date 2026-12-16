@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PACTORA">
+  <rect width="512" height="512" rx="112" fill="#c9343a"/>
+  <path d="M128 386V126h125c82 0 130 43 130 114s-48 114-130 114h-48v32H128zm77-101h48c34 0 53-16 53-45s-19-45-53-45h-48v90z" fill="#fff"/>
+  <path d="M205 360h80v26h-80z" fill="#fff" opacity=".72"/>
+</svg>
