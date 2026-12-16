@@ -108,7 +108,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
     document={{id:contract.id,document_number:contract.contract_number,document_type:"contract",status:contract.status,issue_date:contract.start_date??contract.created_at.slice(0,10),due_date:contract.end_date,currency:contract.currency,subtotal_minor:String(contract.value_minor??0),tax_minor:"0",total_minor:String(contract.value_minor??0),notes:null}}
     lines={[]}
     template={contractTemplate}
-    contractDetails={{contractType:contract.contract_type,status:statusLabels[contract.status]??contract.status,startDate:contract.start_date,endDate:contract.end_date,valueMinor:contract.value_minor===null?null:String(contract.value_minor),obligations:printObligations.map(item=>({id:item.id,title:item.title,type:item.obligation_type,status:obligationStatus[item.status]??item.status,dueDate:item.due_date,amountMinor:item.amount_minor===null?null:String(item.amount_minor),currency:item.currency}))}}
+    contractDetails={{title:contract.title,contractType:contract.contract_type,status:statusLabels[contract.status]??contract.status,startDate:contract.start_date,endDate:contract.end_date,valueMinor:contract.value_minor===null?null:String(contract.value_minor),obligations:printObligations.map(item=>({id:item.id,title:item.title,type:item.obligation_type,status:obligationStatus[item.status]??item.status,dueDate:item.due_date,amountMinor:item.amount_minor===null?null:String(item.amount_minor),currency:item.currency}))}}
    />
   </main>
  </WorkspaceShell>;
