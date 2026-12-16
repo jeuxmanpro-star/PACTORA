@@ -114,3 +114,8 @@
 .paper.a5 { page:a5; max-width:148mm; min-height:210mm; }
 .paper.a3 { page:a3; max-width:297mm; min-height:420mm; }
 .paper.landscape { page:landscape; max-width:297mm; min-height:210mm; }
+
+@page a5Landscape { size:A5 landscape; margin:0; }
+@page a3Landscape { size:A3 landscape; margin:0; }
+.paper.a5Landscape { page:a5Landscape; max-width:210mm; min-height:148mm; }
+.paper.a3Landscape { page:a3Landscape; max-width:420mm; min-height:297mm; }
