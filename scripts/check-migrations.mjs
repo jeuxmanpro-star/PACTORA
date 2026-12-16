@@ -630,6 +630,33 @@ for (const contract of [
   if (!recycleTests.includes(contract)) errors.push("Personal recycle-bin integration suite: missing " + contract + ".");
 }
 
+
+const personalDocumentBrowser = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "document-list.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["useState", "interactive filter state"],
+  ["toLocaleLowerCase", "case-insensitive title/category search"],
+  ["categoryLabels", "category filtering"],
+  ['type ExpiryFilter = "all" | "expiring" | "expired" | "no-date"', "expiration filters"],
+  ['type SortOrder = "recent" | "oldest" | "title"', "stable sort choices"],
+  ["aria-live=\"polite\"", "announced result count"],
+  ["Réinitialiser", "filter reset"],
+]) {
+  if (!personalDocumentBrowser.includes(contract)) errors.push("Personal document browser: missing " + label + ".");
+}
+const personalVaultPage = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "page.tsx"),
+  "utf8",
+);
+for (const contract of [
+  '<PersonalDocumentList documents={documents} mode="active" />',
+  '<PersonalDocumentList documents={archived} mode="archived" />',
+]) {
+  if (!personalVaultPage.includes(contract)) errors.push("Personal vault page: missing searchable list integration " + contract + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
