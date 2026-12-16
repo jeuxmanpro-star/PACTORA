@@ -109,3 +109,27 @@ Dans `pactora-glass.css`, les mêmes six tokens apparaissent six fois chacun. Le
 
 **Limite :** cette étape réduit les blocs racine contradictoires, mais ne constitue pas encore la consolidation complète des tokens ni une validation visuelle à 100 %.
 
+## Consolidation du shell — 16 décembre 2026
+
+La cartographie des déclarations par sélecteur a confirmé que six tokens du shell étaient redéfinis dans plusieurs générations de styles. Les définitions concurrentes ont été retirées en conservant une seule paire claire/sombre dans la couche design system V1.
+
+| Token | Clair canonique | Sombre canonique |
+| --- | --- | --- |
+| `--workspace-bg` | `#f5f6fa` | `#11141d` |
+| `--workspace-panel` | `#ffffff` | `#1b2030` |
+| `--workspace-ink` | `#202438` | `#f0f2fa` |
+| `--workspace-muted` | `#737b8d` | `#a6afc2` |
+| `--workspace-line` | `#e4e7ef` | `#30394d` |
+| `--workspace-accent` | `#6651c9` | `#b8a9ff` |
+| `--workspace-accent-soft` | `#f0edff` | `#2c2945` |
+
+### Résultat vérifié par scan après migration
+
+- `globals.css` : une paire de valeurs de repli par thème pour les six tokens historiques ; aucun bloc vide.
+- `pactora-glass.css` : une paire canonique par thème pour les six tokens du shell, plus une paire pour `--workspace-accent-soft`.
+- Les anciennes déclarations concurrentes ont été supprimées : 12 dans `globals.css` et 26 dans `pactora-glass.css`.
+- Les dimensions, règles de navigation, surfaces, formulaires et styles de contenu n'ont pas été retouchés par cette migration.
+- Les valeurs actives du shell restent celles de la dernière couche V1 ; l'objectif est de rendre cette source de vérité explicite et maintenable, pas de changer la palette.
+
+La validation de non-régression doit confirmer les deux thèmes sur les modules, car un scan CSS ne remplace pas le rendu navigateur.
+
