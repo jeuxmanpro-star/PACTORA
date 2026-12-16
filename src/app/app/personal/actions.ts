@@ -353,22 +353,27 @@ export async function verifyPersonalDocumentVersionAction(
   try { admin = createSupabaseAdminClient(); }
   catch { return { error: "Le service de vérification sécurisée n'est pas configuré." }; }
 
-  const { data: storedFile, error: storageError } = await admin.storage
-    .from("pactora-personal-documents")
-    .download(version.storage_path);
-
   let result: PersonalIntegrityCheckState["result"] = "storage_error";
   let actualChecksum: string | null = null;
   let actualByteSize: number | null = null;
-  if (!storageError && storedFile) {
-    actualByteSize = storedFile.size;
-    if (storedFile.size !== version.byte_size) {
-      result = "size_mismatch";
-    } else {
-      const bytes = new Uint8Array(await storedFile.arrayBuffer());
-      actualChecksum = sha256Hex(bytes);
-      result = actualChecksum === version.checksum_sha256 ? "verified" : "checksum_mismatch";
+  try {
+    const { data: storedFile, error: storageError } = await admin.storage
+      .from("pactora-personal-documents")
+      .download(version.storage_path);
+    if (!storageError && storedFile) {
+      actualByteSize = storedFile.size;
+      if (storedFile.size !== version.byte_size) {
+        result = "size_mismatch";
+      } else {
+        const bytes = new Uint8Array(await storedFile.arrayBuffer());
+        actualChecksum = sha256Hex(bytes);
+        result = actualChecksum === version.checksum_sha256 ? "verified" : "checksum_mismatch";
+      }
     }
+  } catch {
+    result = "storage_error";
+    actualChecksum = null;
+    actualByteSize = null;
   }
 
   const checkedAt = new Date().toISOString();
