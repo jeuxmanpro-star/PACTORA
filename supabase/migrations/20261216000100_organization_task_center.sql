@@ -266,7 +266,7 @@ begin
     task_row.organization_id,next_assignee_id,'task_assigned','Tâche réattribuée',
     'Une tâche vous a été attribuée : ' || task_row.title,
     '/app/' || task_row.organization_id::text || '/tasks',
-    'task-reassigned:' || target_task_id::text || ':' || extract(epoch from now())::bigint::text,
+    'task-reassigned:' || target_task_id::text || ':' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSUS'),
     jsonb_build_object('task_id',target_task_id)
   ) on conflict(user_id,dedupe_key) do nothing;
 end;
