@@ -14,6 +14,21 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 6. Le statut passe à `partially_received` ou `received` selon les quantités cumulées.
 7. Une dépense fournisseur en brouillon peut être rapprochée du bon émis si le fournisseur et la devise correspondent, si elle n'est pas déjà liée et si le cumul des factures rapprochées ne dépasse pas le total du bon.
 
+## Consultations multi-fournisseurs (RFQ)
+
+- Un responsable crée une consultation commune pour 2 à 50 fournisseurs actifs, avec 1 à 100 lignes, une devise et une échéance.
+- Les offres sont comparées sur le total TTC recalculé côté PostgreSQL, avec référence, délai, validité et observations.
+- Une offre retenue crée un bon de commande brouillon ; elle ne contourne jamais le circuit d'approbation distinct.
+- Les offres déposées par un fournisseur via le portail sont distinguées des offres saisies par un membre de l'organisation.
+
+## Portail fournisseur RFQ
+
+- Un responsable génère un lien privé distinct pour chaque fournisseur invité ; les liens sont valides de 1 à 30 jours et révocables.
+- Le jeton de 256 bits n'est montré qu'à la création ; seule son empreinte SHA-256 est stockée.
+- Le fournisseur peut déposer son devis sans compte Pactora. Le serveur valide chaque ligne et recalcule sous-total, taxes et total.
+- Une offre complète est enregistrée une seule fois, sans faux auteur interne, puis apparaît dans le comparateur.
+- Les liens sont copiés et transmis manuellement. L'envoi automatique par email, les pièces jointes et la négociation multi-tours restent hors périmètre.
+
 ## Contrôles financiers
 
 - Montants stockés en unités monétaires mineures entières ; quantités à trois décimales.
@@ -27,7 +42,8 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 
 ## Limites de cette tranche
 
-- Pas encore de portail fournisseur, de demandes de devis multi-fournisseurs, de comparateur d'offres ou de génération PDF du bon.
+- La transmission des liens fournisseurs reste manuelle ; aucun email automatique n'est envoyé.
+- Pas encore de pièces jointes aux offres, de négociation multi-tours ni de génération PDF du bon dans cette tranche.
 - Pas de paiement automatique à la réception.
 - Le rapprochement lie une dépense brouillon à un bon ; il ne marque pas automatiquement la dépense comme approuvée ou payée.
 - Le registre affiche les 100 commandes les plus récentes et les 200 dépenses brouillon disponibles au rapprochement ; pagination et recherche avancée restent à traiter.
