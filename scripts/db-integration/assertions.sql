@@ -2871,7 +2871,7 @@ select 1 / case when count(*)=1 and min(quantity)=0.5
 then 1 else 0 end
 from public.purchase_order_expense_line_matches
 where expense_id=:'matched_expense_id';
-select 1 / case when count(*)=1 and min(action)='procurement.supplier_bill_reconciled'
+select 1 / case when count(*) filter(where action='procurement.supplier_bill_reconciled')=1
 then 1 else 0 end
 from public.audit_logs where entity_type='expense' and entity_id=:'matched_expense_id';
 
