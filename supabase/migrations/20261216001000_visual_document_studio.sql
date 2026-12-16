@@ -615,14 +615,14 @@ create or replace function public.clear_untrusted_sales_document_template()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $$
 begin
   new.document_template_id := null;
   new.document_template_revision := null;
   new.document_template_snapshot := null;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.clear_untrusted_sales_document_template() from public;
 
