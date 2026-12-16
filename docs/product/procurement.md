@@ -8,11 +8,11 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 
 1. Un membre actif crée un brouillon avec un fournisseur actif, une devise, des dates et 1 à 100 lignes.
 2. Le créateur soumet le bon. Les conditions commerciales deviennent immuables.
-3. Un responsable distinct approuve ou refuse implicitement la demande en ne l'approuvant pas ; l'approbation par le créateur est interdite.
+3. Un responsable distinct approuve ou rejette explicitement la demande ; le rejet exige un motif de 5 à 1 000 caractères et l'approbation/rejet par le créateur est interdit.
 4. Un responsable émet le bon approuvé.
 5. Un responsable enregistre une ou plusieurs réceptions. Les quantités reçues sont cumulatives et ne peuvent pas dépasser les quantités commandées.
 6. Le statut passe à `partially_received` ou `received` selon les quantités cumulées.
-7. Une dépense fournisseur en brouillon peut être rapprochée du bon émis si le fournisseur et la devise correspondent, si elle n'est pas déjà liée et si le cumul des factures rapprochées ne dépasse pas le total du bon.
+7. Une commande rejetée devient terminale ; son motif, son auteur et sa date sont conservés pour audit. Le créateur peut repartir d'un nouveau brouillon corrigé.\n8. Une dépense fournisseur en brouillon peut être rapprochée du bon émis si le fournisseur et la devise correspondent, si elle n'est pas déjà liée et si le cumul des factures rapprochées ne dépasse pas le total du bon.
 
 ## Contrôles financiers
 
