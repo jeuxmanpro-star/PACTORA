@@ -311,7 +311,7 @@ if (!supplierRfqFile) {
     ["subtotal::bigint,tax_total::bigint,(subtotal+tax_total)::bigint", "final monetary totals inserted without mutable placeholders"],
     ["create trigger supplier_rfq_quote_lines_immutable", "append-only supplier quote line history"],
     ["guard_supplier_rfq_quote_line_immutable", "dedicated supplier quote line immutability guard"],
-    ["case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end", "safe JSON array validation"],
+    ["(case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end)", "safe JSON array validation"],
     ["alter table public.supplier_rfqs enable row level security", "RFQ row-level security"],
     ["revoke all on public.supplier_rfq_sequences,public.supplier_rfqs,public.supplier_rfq_suppliers,public.supplier_rfq_lines,public.supplier_rfq_quotes,public.supplier_rfq_quote_lines from anon,authenticated", "direct client writes revoked"],
     ["set search_path=pg_catalog,public", "pinned SECURITY DEFINER search path"],
