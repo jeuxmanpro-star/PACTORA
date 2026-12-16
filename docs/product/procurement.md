@@ -26,9 +26,9 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 - Les mutations passent par des RPC SECURITY DEFINER à `search_path` épinglé ; les droits directs d'écriture sur les tables sont révoqués.
 - Les événements sont inscrits dans le journal d'audit organisationnel.
 
-## Limites de cette tranche
+## Portail fournisseur sécurisé\n\n- Un responsable peut générer un lien individuel pour un bon émis, partiellement réceptionné ou réceptionné. La validité est comprise entre 1 et 30 jours ; le plafond est de 100 consultations.\n- La création d'un nouveau lien révoque atomiquement les liens précédents. La révocation manuelle est disponible à tout moment.\n- Le secret est généré côté PostgreSQL ; seul son SHA-256 est conservé. Le secret brut n'est retourné qu'à la création pour transmission manuelle au fournisseur.\n- Le portail public ne nécessite pas de compte fournisseur et n'expose que la commande liée au jeton : identité du fournisseur et de l'acheteur, lignes, quantités, prix, taxes, total et notes. Il ne révèle ni coordonnées privées ni données d'autres commandes.\n- Le fournisseur peut accepter, décliner ou demander une modification avec message et date de livraison proposée. Une seule réponse est autorisée par lien ; l'historique est append-only et visible aux responsables de l'organisation.\n- Les réponses ne changent pas automatiquement le statut interne de la commande : elles constituent une décision fournisseur à examiner par l'organisation.\n- Les pages publiques sont dynamiques et non indexables. Le portail n'envoie pas encore automatiquement les liens par e-mail.\n\n## Limites de cette tranche
 
-- Pas encore de portail fournisseur, de demandes de devis multi-fournisseurs, de comparateur d'offres ou de génération PDF du bon.
+- Pas encore de demandes de devis multi-fournisseurs ni de comparateur d'offres.
 - Pas de paiement automatique à la réception.
 - Le rapprochement lie une dépense brouillon à un bon ; il ne marque pas automatiquement la dépense comme approuvée ou payée.
 - Le registre affiche les 100 commandes les plus récentes et les 200 dépenses brouillon disponibles au rapprochement ; pagination et recherche avancée restent à traiter.
