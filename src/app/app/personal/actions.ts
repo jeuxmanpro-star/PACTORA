@@ -406,3 +406,50 @@ export async function verifyPersonalDocumentVersionAction(
   } as const;
   return { warning: messages[result], result, checkedAt };
 }
+
+export async function movePersonalDocumentToTrashAction(
+  _previous: PersonalDocumentDeletionState,
+  formData: FormData,
+): Promise<PersonalDocumentDeletionState> {
+  const parsed = z.string().uuid().safeParse(formData.get("documentId"));
+  if (!parsed.success) return { error: "Identifiant de document invalide." };
+  let session;
+  try { session = await createSupabaseServerClient(); } catch { return { error: "Le coffre personnel est indisponible." }; }
+  const { data: auth, error } = await session.auth.getUser();
+  if (error || !auth.user) return { error: "Reconnectez-vous avant de déplacer ce document." };
+  let admin;
+  try { admin = createSupabaseAdminClient(); } catch { return { error: "Le service sécurisé est indisponible." }; }
+  const { error: trashError } = await admin.rpc("trash_personal_document", {
+    p_owner_user_id: auth.user.id,
+    p_document_id: parsed.data,
+  });
+  if (trashError) return { error: "Le document n'a pas pu être déplacé dans la corbeille." };
+  revalidatePath("/app/personal");
+  revalidatePath("/app/personal/trash");
+  revalidatePath(`/app/personal/${parsed.data}`);
+  revalidatePath("/app/personal/reminders");
+  return { success: "Document déplacé dans la corbeille. Ses fichiers sont conservés pendant 30 jours et ses liens externes sont révoqués." };
+}
+
+export async function restorePersonalDocumentFromTrashAction(
+  _previous: PersonalDocumentDeletionState,
+  formData: FormData,
+): Promise<PersonalDocumentDeletionState> {
+  const parsed = z.string().uuid().safeParse(formData.get("documentId"));
+  if (!parsed.success) return { error: "Identifiant de document invalide." };
+  let session;
+  try { session = await createSupabaseServerClient(); } catch { return { error: "Le coffre personnel est indisponible." }; }
+  const { data: auth, error } = await session.auth.getUser();
+  if (error || !auth.user) return { error: "Reconnectez-vous avant de restaurer ce document." };
+  let admin;
+  try { admin = createSupabaseAdminClient(); } catch { return { error: "Le service sécurisé est indisponible." }; }
+  const { data: restoredStatus, error: restoreError } = await admin.rpc("restore_personal_document_from_trash", {
+    p_owner_user_id: auth.user.id,
+    p_document_id: parsed.data,
+  });
+  if (restoreError) return { error: "La restauration est impossible : le délai de 30 jours est peut-être expiré." };
+  revalidatePath("/app/personal");
+  revalidatePath("/app/personal/trash");
+  revalidatePath(`/app/personal/${parsed.data}`);
+  return { success: restoredStatus === "archived" ? "Document restauré dans les archives." : "Document restauré dans votre coffre actif." };
+}
