@@ -160,3 +160,37 @@ begin
  end if;
 end;
 $test$;
+
+-- Repeated access denials and provider signature rejects surface as explainable supervisor signals.
+insert into public.platform_verification_reviewers(user_id,display_name,active)
+values('10000000-0000-4000-8000-000000000001','Trust Telemetry Supervisor',true)
+on conflict(user_id) do update set active=true;
+insert into public.platform_verification_supervisors(user_id,active)
+values('10000000-0000-4000-8000-000000000001',true)
+on conflict(user_id) do update set active=true,revoked_at=null;
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $test$
+declare snapshot jsonb;
+begin
+ perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000002','trust.evidence.access_denied',null,null,null,'{"failure_code":"assignment_required"}'::jsonb);
+ perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000003','trust.evidence.access_denied',null,null,null,'{"failure_code":"assignment_required"}'::jsonb);
+ perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000004','trust.evidence.access_denied',null,null,null,'{"failure_code":"assignment_required"}'::jsonb);
+ perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000005','trust.provider.signature_rejected',null,null,null,'{"failure_code":"signature_or_schema_invalid"}'::jsonb);
+ perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000006','trust.provider.signature_rejected',null,null,null,'{"failure_code":"signature_or_schema_invalid"}'::jsonb);
+ perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000007','trust.provider.signature_rejected',null,null,null,'{"failure_code":"signature_or_schema_invalid"}'::jsonb);
+ snapshot:=public.get_platform_security_center_snapshot('10000000-0000-4000-8000-000000000001',now()-interval '30 days',now(),null,1,25);
+ if not exists(select 1 from jsonb_array_elements(snapshot->'signals') s
+  where s->>'code'='evidence_access_denials' and (s->>'count')::integer>=3) then
+  raise exception 'Repeated private evidence denials did not surface as a supervisor signal';
+ end if;
+ if not exists(select 1 from jsonb_array_elements(snapshot->'signals') s
+  where s->>'code'='provider_signature_rejections' and (s->>'count')::integer>=3) then
+  raise exception 'Repeated provider signature rejects did not surface as a supervisor signal';
+ end if;
+end;
+$test$;
+reset role;
+update public.platform_verification_supervisors set active=false,revoked_at=now()
+where user_id='10000000-0000-4000-8000-000000000001';
+delete from public.platform_verification_reviewers where user_id='10000000-0000-4000-8000-000000000001';

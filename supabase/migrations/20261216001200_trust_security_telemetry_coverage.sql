@@ -1,4 +1,6 @@
 -- Extend the immutable security ledger to private evidence access, provider callbacks and review decisions.
+create index if not exists platform_security_events_code_occurred_idx on public.platform_security_events(event_code,occurred_at desc,id desc);
+
 create or replace function public.record_platform_security_event(
  target_event_id uuid,target_event_code text,target_actor_user_id uuid default null,
  target_organization_id uuid default null,target_document_id uuid default null,target_metadata jsonb default '{}'::jsonb
