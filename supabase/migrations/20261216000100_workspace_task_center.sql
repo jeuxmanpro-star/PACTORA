@@ -269,7 +269,19 @@ $$;
 revoke all on function public.reassign_workspace_task(uuid,uuid,uuid) from public, anon;
 grant execute on function public.reassign_workspace_task(uuid,uuid,uuid) to authenticated;
 
+create or replace function public.set_workspace_task_updated_at()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $
+begin
+  new.updated_at := now();
+  return new;
+end;
+$;
+revoke all on function public.set_workspace_task_updated_at() from public;
+
 create trigger workspace_tasks_set_updated_at
 before update on public.workspace_tasks
-for each row execute function public.set_updated_at();
+for each row execute function public.set_workspace_task_updated_at();
 
