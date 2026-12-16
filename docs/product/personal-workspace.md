@@ -74,3 +74,8 @@ La suppression depuis la fiche déplace le document dans une corbeille privée p
 Tous les liens de partage sont révoqués dans la même transaction que le déplacement vers la corbeille ; les rappels encore actifs sont remplacés. Aucun nouveau partage, téléchargement ou ajout de version n'est autorisé tant que le document est dans la corbeille. Le propriétaire peut restaurer le document avant l'échéance : il revient exactement à son état précédent (actif ou archivé). Les liens précédemment révoqués ne sont jamais réactivés automatiquement.
 
 La suppression définitive n'est possible qu'après l'expiration des 30 jours. La préparation SQL refuse toute purge anticipée, puis le serveur supprime les objets Storage par lots et finalise uniquement après vérification de l'absence de tous les objets, y compris les orphelins. En cas d'échec partiel, le document reste en attente de purge et l'opération peut être relancée. Les artefacts Pactora Sign et dossiers de preuve restent hors de ce cycle.
+
+
+### Purge automatique après échéance
+
+Un cron quotidien sécurisé traite au maximum 10 documents expirés par exécution. Il utilise le secret CRON_SECRET, sélectionne uniquement les dossiers en corbeille dont l'échéance est passée, réutilise les RPC de préparation et de finalisation, supprime les objets privés par lots de 100 et conserve les dossiers en attente si un lot Storage échoue. Les exécutions sont relançables ; les traitements manuels et automatiques partagent les mêmes contrôles SQL. Les erreurs partielles sont remontées avec un statut HTTP 207 pour permettre la surveillance et une nouvelle tentative le lendemain.
