@@ -2809,3 +2809,11 @@ begin
 end;
 $test$;
 reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when (
+  select count(*) = 0 from public.personal_document_share_events
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+) then 1 else 0 end;
+reset role;
