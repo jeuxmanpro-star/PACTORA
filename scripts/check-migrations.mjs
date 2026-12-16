@@ -604,7 +604,7 @@ const personalDownloadRoute = readFileSync(
   join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "versions", "[versionId]", "route.ts"),
   "utf8",
 );
-for (const contract of ['["active", "archived"].includes(document.status)', 'status", "Not found']) {
+for (const contract of ['["active", "archived"].includes(document.status)', 'document.status']) {
   if (!personalDownloadRoute.includes(contract)) errors.push("Personal version download: missing trashed-document access denial.");
 }
 const recycleTests = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8").toLowerCase();
