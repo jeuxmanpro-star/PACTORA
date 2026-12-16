@@ -377,3 +377,27 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
 }
+
+
+const automationApprovalMigration = files.find((file) => file.startsWith("20261216000700_automation_approval_lifecycle"));
+if (!automationApprovalMigration) {
+  errors.push("Missing automation approval lifecycle migration (20261216000700).");
+} else {
+  const source = readFileSync(join(directory, automationApprovalMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.automation_approvals", "durable tenant-scoped approval requests"],
+    ["automation_approvals_action_unique", "one approval per gated action"],
+    ["create or replace function public.create_automation_approval_request", "approval request creation from gate"],
+    ["create or replace function public.decide_automation_approval", "authorized approve/reject RPC"],
+    ["role in ('owner','admin','manager')", "manager-only review authority"],
+    ["create or replace function public.expire_automation_approvals", "bounded approval expiry worker"],
+    ["set state='queued'", "safe resume after approval"],
+    ["approval_rejected", "terminal rejection handling"],
+    ["automation.approval_requested", "request audit event"],
+    ["automation.approval_approved", "approval audit event"],
+    ["automation.approval_rejected", "rejection audit event"],
+    ["for update skip locked", "concurrent-safe expiry processing"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationApprovalMigration}: missing approval lifecycle contract: ${label}.`);
+  }
+}
