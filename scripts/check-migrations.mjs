@@ -390,6 +390,45 @@ for (const contract of ["rejects path traversal", "accepts only the declared per
   if (!personalVaultTests.includes(contract)) errors.push("Personal vault unit tests: missing " + contract + ".");
 }
 
+const personalExportPrivilegeMigration = files.find((file) => file.startsWith("20261216000100_personal_vault_export_service_access"));
+if (!personalExportPrivilegeMigration) {
+  errors.push("Missing service-role read grants for the personal vault export endpoint.");
+} else {
+  const source = readFileSync(join(directory, personalExportPrivilegeMigration), "utf8").toLowerCase();
+  for (const table of ["personal_documents", "personal_document_versions", "personal_document_events", "personal_document_reminders"]) {
+    if (!source.includes(`grant select on public.${table} to service_role`)) {
+      errors.push(personalExportPrivilegeMigration + ": missing service-role SELECT grant for " + table + ".");
+    }
+  }
+}
+
+const personalExportRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "personal", "export", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["session.auth.getUser()", "verified authenticated export owner"],
+  ['.eq("owner_user_id", ownerId)', "owner-filtered personal data export"],
+  ['.from(BUCKET).download(version.storage_path)', "private Storage source retrieval"],
+  ["sha256ArchiveEntry(bytes)", "per-version SHA-256 verification"],
+  ["MAX_EXPORT_BYTES", "bounded export size"],
+  ['"Cache-Control": "private, no-store', "non-cacheable private archive response"],
+  ["manifest.sha256", "independent manifest integrity sidecar"],
+]) {
+  if (!personalExportRoute.includes(contract)) errors.push("Personal vault export route: missing " + label + ".");
+}
+const personalArchiveBuilder = readFileSync(
+  join(process.cwd(), "src", "lib", "personal-vault-archive.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["MAX_UNCOMPRESSED_BYTES", "archive size limit"],
+  ["Unsafe archive entry path", "ZIP path traversal protection"],
+  ["Duplicate archive entry path", "duplicate archive entry rejection"],
+  ["deflateRawSync", "built-in ZIP compression"],
+]) {
+  if (!personalArchiveBuilder.includes(contract)) errors.push("Personal vault archive builder: missing " + label + ".");
+}
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);

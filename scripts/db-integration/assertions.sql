@@ -2707,3 +2707,14 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from public.personal_document_reminders
 where document_id = current_setting('pactora.test.personal_document_id')::uuid;
 reset role;
+
+
+-- The private export endpoint uses the service role for owner-filtered reads only.
+select 1 / case when has_table_privilege('service_role', 'public.personal_documents', 'SELECT')
+  then 1 else 0 end;
+select 1 / case when has_table_privilege('service_role', 'public.personal_document_versions', 'SELECT')
+  then 1 else 0 end;
+select 1 / case when has_table_privilege('service_role', 'public.personal_document_events', 'SELECT')
+  then 1 else 0 end;
+select 1 / case when has_table_privilege('service_role', 'public.personal_document_reminders', 'SELECT')
+  then 1 else 0 end;
