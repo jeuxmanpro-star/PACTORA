@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updatePersonalDocumentLifecycleAction } from "../actions";
 import { PersonalDocumentVersionUploadForm } from "./version-upload-form";
 import { PersonalDocumentSharePanel } from "./share-panel";
-import { PersonalDocumentDeleteButton } from "./delete-button";
+import { PersonalDocumentTrashButton } from "./trash-button";
 import { PersonalDocumentIntegrityButton } from "./integrity-button";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -41,7 +41,7 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
       latestIntegrityByVersion.set(check.version_id, { result: check.result, checked_at: check.checked_at });
     }
   }
-  if(!document || document.status === "deleted" || document.status === "deletion_pending") notFound();
+  if(!document || !["active", "archived"].includes(document.status)) notFound();
   let shares: { id: string; permission: "view" | "download"; expires_at: string; access_count: number; max_access_count: number; revoked_at: string | null; created_at: string }[] = [];
   let shareEvents: { id: string; share_id: string; event_type: string; occurred_at: string }[] = [];
   try {
@@ -70,7 +70,7 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
       <div className="workspace-section-heading"><div><p className="eyebrow">ÉTAT DU DOCUMENT</p><h2>{archived?"Document archivé":"Document actif"}</h2></div><Link className="quiet-button" href="/app/personal">Retour au coffre</Link></div>
       <p>{document.expires_on ? `Date d’expiration : ${new Date(document.expires_on+"T00:00:00").toLocaleDateString("fr-FR")}` : "Aucune date d’expiration renseignée."}</p>
       <form action={updatePersonalDocumentLifecycleAction}><input type="hidden" name="documentId" value={document.id}/><input type="hidden" name="intent" value={archived?"restore":"archive"}/><button className="quiet-button" type="submit">{archived?"Restaurer le document":"Archiver sans supprimer l’historique"}</button></form>
-      <PersonalDocumentDeleteButton documentId={document.id} />
+      <PersonalDocumentTrashButton documentId={document.id} />
     </section>
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">VERSIONS IMMUTABLES</p><h2>Fichiers conservés</h2></div><span>{versions?.length??0} version(s)</span></div>
       {!archived ? <div className="workspace-create"><PersonalDocumentVersionUploadForm documentId={document.id} /></div> : <p>Le document est archivé : restaurez-le pour ajouter une version.</p>}

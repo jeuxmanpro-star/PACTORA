@@ -65,3 +65,17 @@ Depuis la fiche d'un document, le propriétaire peut vérifier chaque version in
 Chaque contrôle est inscrit dans un registre append-only, lié au propriétaire, au document et à la version. Un verrou transactionnel et un délai minimal de 30 secondes par version limitent les contrôles répétés et concurrents. Les résultats possibles sont : `verified`, `checksum_mismatch`, `size_mismatch` et `storage_error`. Le propriétaire peut consulter le dernier résultat par version ; l'historique complet reste disponible dans le registre sécurisé. Les clients authentifiés ne peuvent ni créer, ni modifier, ni supprimer directement ces contrôles. Les contrôles ne modifient jamais le fichier ni son empreinte de référence.
 
 Un résultat de divergence signale une anomalie d'intégrité et ne répare ni ne remplace automatiquement le fichier. Une erreur temporaire de stockage peut être relancée.
+
+
+## Corbeille et fenêtre de récupération
+
+La suppression depuis la fiche déplace le document dans une corbeille privée pendant 30 jours. Le statut précédent (actif ou archivé), la date de mise en corbeille et l'échéance de purge sont conservés côté serveur. Les fichiers, toutes les versions, leurs empreintes et l'historique restent dans le bucket privé pendant cette fenêtre.
+
+Tous les liens de partage sont révoqués dans la même transaction que le déplacement vers la corbeille ; les rappels encore actifs sont remplacés. Aucun nouveau partage, téléchargement ou ajout de version n'est autorisé tant que le document est dans la corbeille. Le propriétaire peut restaurer le document avant l'échéance : il revient exactement à son état précédent (actif ou archivé). Les liens précédemment révoqués ne sont jamais réactivés automatiquement.
+
+La suppression définitive n'est possible qu'après l'expiration des 30 jours. La préparation SQL refuse toute purge anticipée, puis le serveur supprime les objets Storage par lots et finalise uniquement après vérification de l'absence de tous les objets, y compris les orphelins. En cas d'échec partiel, le document reste en attente de purge et l'opération peut être relancée. Les artefacts Pactora Sign et dossiers de preuve restent hors de ce cycle.
+
+
+### Purge automatique après échéance
+
+Un cron quotidien sécurisé traite au maximum 10 documents expirés par exécution. Il utilise le secret CRON_SECRET, sélectionne uniquement les dossiers en corbeille dont l'échéance est passée, réutilise les RPC de préparation et de finalisation, supprime les objets privés par lots de 100 et conserve les dossiers en attente si un lot Storage échoue. Les exécutions sont relançables ; les traitements manuels et automatiques partagent les mêmes contrôles SQL. Les erreurs partielles sont remontées avec un statut HTTP 207 pour permettre la surveillance et une nouvelle tentative le lendemain.

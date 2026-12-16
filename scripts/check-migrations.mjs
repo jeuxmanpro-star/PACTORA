@@ -452,7 +452,7 @@ const personalDeletionMigration = files.find((file) => file.startsWith("20261216
 if (!personalDeletionMigration) {
   errors.push("Missing personal document retention and permanent deletion migration (20261216000200).");
 } else {
-  const source = readFileSync(join(directory, personalDeletionMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, personalDeletionMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["'deletion_pending','deleted'", "explicit pending and deleted lifecycle states"],
     ["create or replace function public.prepare_personal_document_deletion", "transactional deletion preparation"],
@@ -510,7 +510,7 @@ const integrityMigration = files.find((file) => file.startsWith("20261216000300_
 if (!integrityMigration) {
   errors.push("Missing personal document integrity verification migration (20261216000300).");
 } else {
-  const source = readFileSync(join(directory, integrityMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, integrityMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["create table public.personal_document_integrity_checks", "append-only integrity ledger"],
     ["enable row level security", "RLS enabled for integrity ledger"],
@@ -565,9 +565,75 @@ for (const contract of [
   if (!integrityTests.includes(contract)) errors.push("Personal document integrity integration suite: missing " + contract + ".");
 }
 
+const recycleBinMigration = files.find((file) => file.startsWith("20261216000400_personal_document_recycle_bin"));
+if (!recycleBinMigration) {
+  errors.push("Missing personal document recycle-bin migration (20261216000400).");
+} else {
+  const source = readFileSync(join(directory, recycleBinMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
+  for (const [contract, label] of [
+    ["interval '30 days'", "fixed 30-day recovery window"],
+    ["create or replace function public.trash_personal_document", "privileged trash transition"],
+    ["create or replace function public.restore_personal_document_from_trash", "privileged restore transition"],
+    ["create or replace function public.prepare_personal_document_deletion", "expiry-gated permanent purge"],
+    ["now() >= document_row.purge_after", "server-side recovery deadline enforcement"],
+    ["document.trashed", "append-only trash audit event"],
+    ["document.restored_from_trash", "append-only restore audit event"],
+    ["set revoked_at=now()", "immediate share revocation"],
+    ["grant execute on function public.trash_personal_document(uuid,uuid) to service_role", "service-role-only trash RPC"],
+    ["grant execute on function public.restore_personal_document_from_trash(uuid,uuid) to service_role", "service-role-only restore RPC"],
+  ]) {
+    if (!source.includes(contract)) errors.push(recycleBinMigration + ": missing recycle-bin contract: " + label + ".");
+  }
+}
+const recycleActions = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "actions.ts"), "utf8");
+for (const [contract, label] of [
+  ['rpc("trash_personal_document"', "authenticated trash orchestration"],
+  ['rpc("restore_personal_document_from_trash"', "authenticated restore orchestration"],
+  ['rpc("prepare_personal_document_deletion"', "expiry-gated purge orchestration"],
+]) {
+  if (!recycleActions.includes(contract)) errors.push("Personal recycle-bin actions: missing " + label + ".");
+}
+const recycleDownloadRoute = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "versions", "[versionId]", "route.ts"),
+  "utf8",
+);
+for (const contract of ['["active", "archived"].includes(document.status)', 'document.status']) {
+  if (!recycleDownloadRoute.includes(contract)) errors.push("Personal version download: missing trashed-document access denial.");
+}
+
+const recycleCron = readFileSync(join(process.cwd(), "src", "app", "api", "cron", "personal-document-purge", "route.ts"), "utf8");
+for (const contract of [
+  'request.headers.get("authorization")',
+  'process.env.CRON_SECRET',
+  'prepare_personal_document_deletion',
+  'complete_personal_document_deletion',
+  '.in("status", ["trashed", "deletion_pending"])',
+  '.lte("purge_after", new Date().toISOString())',
+  '.limit(10)',
+  'maxDuration = 60',
+]) {
+  if (!recycleCron.includes(contract)) errors.push("Personal recycle-bin cron: missing " + contract + ".");
+}
+const personalPurgeVercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+if (!personalPurgeVercelConfig.crons?.some((cron) => cron.path === "/api/cron/personal-document-purge" && cron.schedule === "43 3 * * *")) {
+  errors.push("Vercel cron: missing daily personal document purge schedule.");
+}
+
+const recycleTests = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8").toLowerCase();
+for (const contract of [
+  "personal document trash is a service-role transition",
+  "a personal document is recoverable for 30 days",
+  "permanent purge is rejected before the recovery deadline",
+  "a trashed document restores to its previous active or archived state",
+  "expired personal documents can be purged through the existing idempotent storage cleanup",
+]) {
+  if (!recycleTests.includes(contract)) errors.push("Personal recycle-bin integration suite: missing " + contract + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
 } else {
   process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\n`);
 }
+

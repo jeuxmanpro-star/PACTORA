@@ -2880,6 +2880,16 @@ insert into public.personal_document_shares(
   repeat('e',64),'view',now() + interval '1 day'
 );
 
+-- Enter the recycle-bin lifecycle before simulating an expired recovery deadline.
+select public.trash_personal_document(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+update public.personal_documents
+set trashed_at = now() - interval '31 days',
+    purge_after = now() - interval '1 day'
+where id = current_setting('pactora.test.retention_document_id')::uuid;
+
 select 1 / case when jsonb_array_length(public.prepare_personal_document_deletion(
   '10000000-0000-4000-8000-000000000001',
   current_setting('pactora.test.retention_document_id')::uuid
@@ -3054,4 +3064,154 @@ where document_id = current_setting('pactora.test.retention_document_id')::uuid;
 -- Personal document integrity ledger is owner-readable only.
 -- Personal document integrity history is immutable to authenticated users.
 -- Personal document integrity writes are restricted to trusted server code.\n-- Repeated integrity checks are throttled per version.
+reset role;
+
+-- Personal vault recycle bin: owner can restore within 30 days; purge is impossible before expiry.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+insert into public.personal_documents(owner_user_id,title,category)
+values (auth.uid(),'Recycle bin lifecycle test','identity')
+returning id as recycle_document_id \gset
+select set_config('pactora.test.recycle_document_id', :'recycle_document_id', false);
+
+do $test$
+begin
+  begin
+    update public.personal_documents set status='trashed'
+    where id=current_setting('pactora.test.recycle_document_id')::uuid;
+    raise exception 'Authenticated owner bypassed the trash RPC';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}',false);
+select gen_random_uuid() as recycle_version_id \gset
+select set_config('pactora.test.recycle_version_id', :'recycle_version_id', false);
+insert into storage.objects(bucket_id,name)
+values ('pactora-personal-documents',
+  '10000000-0000-4000-8000-000000000001/' ||
+  current_setting('pactora.test.recycle_document_id') || '/' ||
+  current_setting('pactora.test.recycle_version_id') || '/recycle.pdf');
+select public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid,
+  current_setting('pactora.test.recycle_version_id')::uuid,
+  '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/' ||
+    current_setting('pactora.test.recycle_version_id') || '/recycle.pdf',
+  'recycle.pdf','application/pdf',1024,repeat('f',64)
+);
+insert into public.personal_document_shares(
+  owner_user_id,document_id,version_id,token_hash,permission,expires_at
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid,
+  current_setting('pactora.test.recycle_version_id')::uuid,
+  repeat('a',64),'view',now()+interval '1 day'
+);
+select public.trash_personal_document(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+select 1 / case when count(*)=1 and bool_and(status='trashed')
+  and bool_and(status_before_trash='active')
+  and bool_and(purge_after > now() + interval '29 days')
+  then 1 else 0 end
+from public.personal_documents
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1 and bool_and(revoked_at is not null)
+  then 1 else 0 end
+from public.personal_document_shares
+where document_id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1 and bool_and(event_type='revoked')
+  then 1 else 0 end
+from public.personal_document_share_events
+where document_id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1
+  then 1 else 0 end
+from storage.objects
+where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/%';
+
+do $test$
+begin
+  begin
+    perform public.prepare_personal_document_deletion(
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.recycle_document_id')::uuid
+    );
+    raise exception 'Permanent deletion started during the recovery window';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+select 1 / case when public.restore_personal_document_from_trash(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+)='active' then 1 else 0 end;
+select 1 / case when count(*)=1 and bool_and(status='active')
+  and bool_and(status_before_trash is null) and bool_and(purge_after is null)
+  then 1 else 0 end
+from public.personal_documents
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+
+-- Move it back to trash and age the fixture to exercise the exact expiry boundary.
+select public.trash_personal_document(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+update public.personal_documents
+set trashed_at=now()-interval '31 days', purge_after=now()-interval '1 second'
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+
+do $test$
+begin
+  begin
+    perform public.restore_personal_document_from_trash(
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.recycle_document_id')::uuid
+    );
+    raise exception 'Expired document was restored';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+select public.prepare_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+delete from storage.objects
+where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/%';
+select public.complete_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+select 1 / case when count(*)=1 and bool_and(status='deleted')
+  then 1 else 0 end
+from public.personal_documents
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+
+select 1 / case when not has_function_privilege(
+  'authenticated','public.trash_personal_document(uuid,uuid)','EXECUTE'
+) and not has_function_privilege(
+  'authenticated','public.restore_personal_document_from_trash(uuid,uuid)','EXECUTE'
+) then 1 else 0 end;
+
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Personal document trash is a service-role transition.
+-- A personal document is recoverable for 30 days.
+-- Permanent purge is rejected before the recovery deadline.
+-- A trashed document restores to its previous active or archived state.
+-- Expired personal documents can be purged through the existing idempotent storage cleanup.
+-- Personal trash revokes shares immediately and preserves private files during recovery.
 reset role;
