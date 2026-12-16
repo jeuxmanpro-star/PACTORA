@@ -1,30 +1,4 @@
--- Deterministic operational trust assessment; never a legal certification.
-create table public.organization_trust_assessments(
- id uuid primary key default gen_random_uuid(), organization_id uuid not null references public.organizations(id) on delete restrict,
- assessment_status text not null check(assessment_status in('draft','incomplete','submitted','in_review','needs_information','evidence_accepted','provider_pending','verified','rejected','expired')),
- completeness_percent integer not null check(completeness_percent between 0 and 100),
- profile_complete boolean not null,evidence_total integer not null default 0,evidence_accepted integer not null default 0,evidence_blockers integer not null default 0,
- provider_decision text,blockers jsonb not null default '[]'::jsonb check(jsonb_typeof(blockers)='array'),
- assessment_payload jsonb not null check(jsonb_typeof(assessment_payload)='object'),
- assessment_sha256 text not null check(assessment_sha256 ~ '^[a-f0-9]{64}$'),assessed_at timestamptz not null default now(),assessed_by uuid references auth.users(id) on delete set null
-);
-create index organization_trust_assessments_latest_idx on public.organization_trust_assessments(organization_id,assessed_at desc);
-create table public.organization_trust_assessment_events(
- id uuid primary key default gen_random_uuid(),organization_id uuid not null references public.organizations(id) on delete restrict,
- assessment_id uuid not null references public.organization_trust_assessments(id) on delete restrict,
- previous_status text,next_status text not null,assessment_sha256 text not null check(assessment_sha256 ~ '^[a-f0-9]{64}$'),
- actor_user_id uuid references auth.users(id) on delete set null,created_at timestamptz not null default now()
-);
-alter table public.organization_trust_assessments enable row level security;
-alter table public.organization_trust_assessment_events enable row level security;
-revoke all on public.organization_trust_assessments,public.organization_trust_assessment_events from public,anon,authenticated;
-grant select on public.organization_trust_assessments,public.organization_trust_assessment_events to authenticated;
-create policy organization_trust_assessments_admin_read on public.organization_trust_assessments for select to authenticated using(public.is_org_admin(organization_id));
-create policy organization_trust_assessment_events_admin_read on public.organization_trust_assessment_events for select to authenticated using(public.is_org_admin(organization_id));
-create or replace function public.prevent_trust_assessment_mutation() returns trigger language plpgsql set search_path=pg_catalog,public as $$ begin raise exception 'Trust assessments are immutable' using errcode='55000'; end; $$;
-create trigger trust_assessments_immutable before update or delete on public.organization_trust_assessments for each row execute function public.prevent_trust_assessment_mutation();
-create trigger trust_assessment_events_immutable before update or delete on public.organization_trust_assessment_events for each row execute function public.prevent_trust_assessment_mutation();
-
+-- Automatic recalculation hooks for the existing immutable Trust Engine.
 create or replace function public.assess_organization_trust(target_organization_id uuid)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
 declare
@@ -78,15 +52,11 @@ begin
  values(target_organization_id,new_id,previous_status,computed_status,digest_value,actor_id);
  return payload||jsonb_build_object('assessment_id',new_id,'assessment_sha256',digest_value,'assessed_at',now(),'completeness_percent',round(completed_fields::numeric/total_fields*100)::integer);
 end; $$;
-revoke all on function public.assess_organization_trust(uuid) from public,anon;
-grant execute on function public.assess_organization_trust(uuid) to authenticated;
 
--- Recalculate the immutable Trust Engine snapshot whenever a source of truth changes.
 create or replace function public.recompute_organization_trust_after_change()
 returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
-declare target_org uuid; begin
- target_org:=new.organization_id;
- if target_org is not null then perform public.assess_organization_trust(target_org); end if;
+begin
+ perform public.assess_organization_trust(new.organization_id);
  return new;
 end; $$;
 revoke all on function public.recompute_organization_trust_after_change() from public,anon,authenticated;
