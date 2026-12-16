@@ -390,6 +390,33 @@ for (const contract of ["rejects path traversal", "accepts only the declared per
   if (!personalVaultTests.includes(contract)) errors.push("Personal vault unit tests: missing " + contract + ".");
 }
 
+const personalExportRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "personal", "export", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["supabase.auth.getUser()", "verified authenticated export owner"],
+  ['.eq("owner_user_id", ownerId)', "owner-filtered personal data export"],
+  ['.from(BUCKET).download(version.storage_path)', "private Storage source retrieval"],
+  ["sha256ArchiveEntry(bytes)", "per-version SHA-256 verification"],
+  ["MAX_EXPORT_BYTES", "bounded export size"],
+  ['"Cache-Control": "private, no-store', "non-cacheable private archive response"],
+  ["manifest.sha256", "independent manifest integrity sidecar"],
+]) {
+  if (!personalExportRoute.includes(contract)) errors.push("Personal vault export route: missing " + label + ".");
+}
+const personalArchiveBuilder = readFileSync(
+  join(process.cwd(), "src", "lib", "personal-vault-archive.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["MAX_UNCOMPRESSED_BYTES", "archive size limit"],
+  ["Unsafe archive entry path", "ZIP path traversal protection"],
+  ["Duplicate archive entry path", "duplicate archive entry rejection"],
+  ["deflateRawSync", "built-in ZIP compression"],
+]) {
+  if (!personalArchiveBuilder.includes(contract)) errors.push("Personal vault archive builder: missing " + label + ".");
+}
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
