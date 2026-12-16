@@ -155,6 +155,24 @@ for (const [contract, label] of [
   if (!cronSource.includes(contract)) errors.push(`Contract reminder route: missing ${label}.`);
 }
 
+const automationRuleActionSource = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "automations", "actions.ts"), "utf8");
+const automationRuleEditorSource = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "automations", "rule-editor.tsx"), "utf8");
+for (const [contract, label] of [
+  ['"contact.created"', "server allow-list for connected CRM events"],
+  ['"payment.recorded"', "server allow-list for connected payment events"],
+  ['"obligation.due_soon"', "server allow-list for scheduled obligation events"],
+  ['z.enum(activeEventTypes)', "server-side rejection of unconnected catalogue events"],
+]) {
+  if (!automationRuleActionSource.includes(contract)) errors.push(`Automation rule action: missing ${label}.`);
+}
+for (const [contract, label] of [
+  ['const connectedEvents = events.filter((event) => event[2])', "connected event selector group"],
+  ['const pendingEvents = events.filter((event) => !event[2])', "future event selector group"],
+  ['disabled>{label} · bientôt</option>', "disabled UI for events without a producer"],
+]) {
+  if (!automationRuleEditorSource.includes(contract)) errors.push(`Automation rule editor: missing ${label}.`);
+}
+
 const linkPreviewRetentionFile = files.find((file) => file.startsWith("20261214001900_link_preview_retention"));
 if (!linkPreviewRetentionFile) {
   errors.push("Missing bounded link-preview retention migration (20261214001900).");
@@ -405,6 +423,9 @@ if (!automationDomainProducers) {
     ["create or replace function public.process_automation_obligation_events", "bounded service-role obligation event worker"],
     ["for update of o skip locked", "concurrent-safe obligation event claiming"],
     ["grant execute on function public.process_automation_obligation_events(date,integer) to service_role", "service-role-only obligation event processing"],
+    ["and not exists (", "skip already emitted obligation markers to prevent batch starvation"],
+    ["target_limit > 5000", "hard maximum on scheduled worker batch size"],
+
   ]) {
     if (!source.includes(contract)) errors.push(`${automationDomainProducers}: missing domain event contract: ${label}.`);
   }
