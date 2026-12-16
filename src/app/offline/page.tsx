@@ -1,5 +1,6 @@
 import Link from "next/link";
 import styles from "./offline.module.css";
+import { RetryButton } from "./retry-button";
 
 export const dynamic = "force-static";
 
@@ -22,9 +23,7 @@ export default function OfflinePage() {
           Reconnectez-vous pour reprendre votre travail en toute sécurité.
         </p>
         <div className={styles.actions}>
-          <button className={styles.retry} type="button" onClick={() => window.location.reload()}>
-            Réessayer
-          </button>
+          <RetryButton className={styles.retry} />
           <Link className={styles.home} href="/">Retour à l’accueil</Link>
         </div>
         <p className={styles.note}>Aucune opération n’a été envoyée ni mise en attente.</p>
