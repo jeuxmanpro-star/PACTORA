@@ -146,3 +146,21 @@ end;
 $$;
 revoke all on function public.claim_organization_verification_document(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.claim_organization_verification_document(uuid,uuid) to service_role;
+
+create or replace function public.get_trust_reviewer_assignment_counts(target_supervisor_user_id uuid,target_reviewer_ids uuid[])
+returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $fn$
+declare result jsonb;
+begin
+ if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'Trusted supervisor workflow required' using errcode='42501'; end if;
+ if not exists(select 1 from public.platform_verification_supervisors where user_id=target_supervisor_user_id and active=true) then raise exception 'Active platform supervisor required' using errcode='42501'; end if;
+ if coalesce(cardinality(target_reviewer_ids),0)>50 then raise exception 'At most 50 reviewer IDs can be aggregated per request' using errcode='22023'; end if;
+ select coalesce(jsonb_object_agg(q.user_id::text,q.active_assignments),'{}'::jsonb) into result
+ from (select requested.user_id,count(a.id) filter(where a.status='active')::integer active_assignments
+  from unnest(coalesce(target_reviewer_ids,'{}'::uuid[])) requested(user_id)
+  left join public.organization_verification_review_assignments a on a.reviewer_user_id=requested.user_id
+  group by requested.user_id) q;
+ return result;
+end;
+$fn$;
+revoke all on function public.get_trust_reviewer_assignment_counts(uuid,uuid[]) from public,anon,authenticated;
+grant execute on function public.get_trust_reviewer_assignment_counts(uuid,uuid[]) to service_role;
