@@ -41,7 +41,7 @@ export default async function PersonalDocumentDetailPage({params}:{params:Promis
       latestIntegrityByVersion.set(check.version_id, { result: check.result, checked_at: check.checked_at });
     }
   }
-  if(!document || document.status === "deleted" || document.status === "deletion_pending") notFound();
+  if(!document || !["active", "archived"].includes(document.status)) notFound();
   let shares: { id: string; permission: "view" | "download"; expires_at: string; access_count: number; max_access_count: number; revoked_at: string | null; created_at: string }[] = [];
   let shareEvents: { id: string; share_id: string; event_type: string; occurred_at: string }[] = [];
   try {
