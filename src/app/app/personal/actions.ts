@@ -383,7 +383,12 @@ export async function verifyPersonalDocumentVersionAction(
     actual_byte_size: actualByteSize,
     checked_at: checkedAt,
   });
-  if (ledgerError) return { error: "Le résultat a été calculé, mais son journal sécurisé n'a pas pu être enregistré." };
+  if (ledgerError) {
+    if (ledgerError.message.toLowerCase().includes("checked recently")) {
+      return { error: "Cette version vient d’être vérifiée. Attendez 30 secondes avant un nouveau contrôle." };
+    }
+    return { error: "Le résultat a été calculé, mais son journal sécurisé n'a pas pu être enregistré." };
+  }
 
   revalidatePath(`/app/personal/${document.id}`);
   if (result === "verified") {
