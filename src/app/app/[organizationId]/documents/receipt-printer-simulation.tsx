@@ -37,7 +37,7 @@ export function ReceiptPrinterSimulation(props: Props) {
         <button className="receipt-print-action" type="button" onClick={startPrint}>Lancer l’impression simulée</button>
       </div>
 
-      <div className={printed ? "receipt-machine is-printing" : "receipt-machine"} aria-live="polite">
+      <div className={printed ? "receipt-machine is-printing" : "receipt-machine"}>
         <div className="receipt-machine-top"><span /><span /><span /><b>PACTORA · THERMAL</b></div>
         <div className="receipt-machine-slot"><i /></div>
         <div className="receipt-paper-stage">
@@ -50,7 +50,7 @@ export function ReceiptPrinterSimulation(props: Props) {
             </header>
             <div className="receipt-paper-rule" />
             <div className="receipt-paper-lines">
-              {props.lines.map((line, index) => (
+              {props.lines.map((line) => (
                 <div className="receipt-paper-line" key={line.id}>
                   <strong>{line.description}</strong>
                   <span>{line.quantity} × {line.unitAmount}</span>
@@ -64,7 +64,7 @@ export function ReceiptPrinterSimulation(props: Props) {
             <div className="receipt-paper-grand"><span>TOTAL</span><strong>{props.total}</strong></div>
             <div className="receipt-paper-rule" />
             <strong className="receipt-paper-payment-title">PAIEMENTS ENREGISTRÉS</strong>
-            {props.payments.length ? props.payments.map((payment, index) => (
+            {props.payments.length ? props.payments.map((payment) => (
               <div className="receipt-paper-payment" key={payment.id}>
                 <span>{payment.date} · {payment.method}</span>
                 <b>{payment.amount}</b>
@@ -76,6 +76,7 @@ export function ReceiptPrinterSimulation(props: Props) {
         </div>
         <div className="receipt-machine-base"><span>FEED</span><i /><span>STATUS · READY</span></div>
       </div>
+      <p className="sr-only" role="status">{torn ? "Ticket détaché." : printed ? "Ticket affiché dans la simulation." : ""}</p>
       {printed && !torn ? <button className="receipt-tear-action" type="button" onClick={() => setTorn(true)}>Détacher le ticket</button> : null}
       {torn ? <p className="receipt-torn-note" role="status">Ticket détaché de la simulation. Les données de la facture n’ont pas été modifiées.</p> : null}
       <p className="receipt-printer-disclaimer">Simulation d’interface uniquement : aucun ticket physique ni reçu fiscal n’est émis par cette animation.</p>
