@@ -230,3 +230,65 @@ export async function updatePersonalDocumentLifecycleAction(formData: FormData) 
   revalidatePath("/app/personal");
   revalidatePath(`/app/personal/${parsed.data.documentId}`);
 }
+
+
+export type PersonalDocumentDeletionState = { error?: string; success?: string };
+
+export async function deletePersonalDocumentPermanentlyAction(
+  _previous: PersonalDocumentDeletionState,
+  formData: FormData,
+): Promise<PersonalDocumentDeletionState> {
+  const parsedDocumentId = z.string().uuid().safeParse(formData.get("documentId"));
+  if (!parsedDocumentId.success) return { error: "Identifiant de document invalide." };
+
+  let session;
+  try { session = await createSupabaseServerClient(); }
+  catch { return { error: "Le service documentaire est indisponible." }; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return { error: "Reconnectez-vous avant de supprimer ce document." };
+
+  let admin;
+  try { admin = createSupabaseAdminClient(); }
+  catch { return { error: "Le service de suppression sécurisée n’est pas configuré." }; }
+
+  const { data: prepared, error: prepareError } = await admin.rpc("prepare_personal_document_deletion", {
+    p_owner_user_id: auth.user.id,
+    p_document_id: parsedDocumentId.data,
+  });
+  if (prepareError || !prepared || typeof prepared !== "object" || !("storage_paths" in prepared)) {
+    return { error: "La suppression n’a pas pu être préparée. Aucun fichier n’a été supprimé." };
+  }
+
+  const pathsResult = z.array(z.string().min(1)).max(10_000).safeParse(
+    (prepared as { storage_paths: unknown }).storage_paths,
+  );
+  if (!pathsResult.success || pathsResult.data.some((path) =>
+    !path.startsWith(`${auth.user.id}/${parsedDocumentId.data}/`) ||
+    path.split("/").length !== 4 ||
+    path.split("/").some((segment) => !segment || segment === "." || segment === "..")
+  )) {
+    return { error: "Le registre de fichiers est incohérent. La suppression est suspendue par sécurité." };
+  }
+
+  const bucket = admin.storage.from("pactora-personal-documents");
+  for (let offset = 0; offset < pathsResult.data.length; offset += 100) {
+    const batch = pathsResult.data.slice(offset, offset + 100);
+    const { error: removeError } = await bucket.remove(batch);
+    if (removeError) {
+      return { error: "La suppression des fichiers est partielle. Les liens sont déjà révoqués ; relancez la suppression pour terminer le nettoyage." };
+    }
+  }
+
+  const { error: completeError } = await admin.rpc("complete_personal_document_deletion", {
+    p_owner_user_id: auth.user.id,
+    p_document_id: parsedDocumentId.data,
+  });
+  if (completeError) {
+    return { error: "Les fichiers ont été nettoyés, mais la confirmation finale a échoué. Relancez la suppression pour vérifier et finaliser le dossier." };
+  }
+
+  revalidatePath("/app/personal");
+  revalidatePath(`/app/personal/${parsedDocumentId.data}`);
+  revalidatePath("/app/personal/reminders");
+  return { success: "Document supprimé définitivement. Les liens de partage sont révoqués et la trace minimale de suppression est conservée." };
+}

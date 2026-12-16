@@ -447,6 +447,64 @@ for (const [contract, label] of [
   if (!personalShareActions.includes(contract)) errors.push("Personal share actions: missing " + label + ".");
 }
 
+
+const personalDeletionMigration = files.find((file) => file.startsWith("20261216000200_personal_document_retention_and_deletion"));
+if (!personalDeletionMigration) {
+  errors.push("Missing personal document retention and permanent deletion migration (20261216000200).");
+} else {
+  const source = readFileSync(join(directory, personalDeletionMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  for (const [contract, label] of [
+    ["'deletion_pending','deleted'", "explicit pending and deleted lifecycle states"],
+    ["create or replace function public.prepare_personal_document_deletion", "transactional deletion preparation"],
+    ["create or replace function public.complete_personal_document_deletion", "storage-verified deletion finalization"],
+    ["grant execute on function public.prepare_personal_document_deletion(uuid,uuid) to service_role", "service-role-only preparation"],
+    ["grant execute on function public.complete_personal_document_deletion(uuid,uuid) to service_role", "service-role-only finalization"],
+    ["set revoked_at = now()", "share revocation before file removal"],
+    ["set superseded_at = coalesce(superseded_at,now())", "expiry reminder supersession"],
+    ["from storage.objects", "storage object absence verification"],
+    ["document.deletion_started", "deletion-start audit event"],
+    ["document.deleted", "deletion-completion audit event"],
+    ["old.status = 'deleted'", "immutable deleted tombstone"],
+    ["only the service role can prepare a personal document deletion", "service-role-only lifecycle transitions"],
+    ["from storage.objects o", "orphan-inclusive private object enumeration"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalDeletionMigration + ": missing deletion lifecycle contract: " + label + ".");
+  }
+}
+const personalActionsForDeletion = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["supabase.auth.getUser()", "verified user identity"],
+  ['rpc("prepare_personal_document_deletion"', "transactional deletion preparation"],
+  ["bucket.remove(batch)", "private Storage removal"],
+  ['rpc("complete_personal_document_deletion"', "verified finalization"],
+  ["pathsResult.data.slice(offset, offset + 100)", "bounded idempotent Storage batches"],
+]) {
+  if (!personalActionsForDeletion.includes(contract)) errors.push("Personal document deletion action: missing " + label + ".");
+}
+const personalDeleteUi = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "delete-button.tsx"),
+  "utf8",
+);
+for (const contract of ["window.confirm", "disabled={pending}", "deletePersonalDocumentPermanentlyAction"]) {
+  if (!personalDeleteUi.includes(contract)) errors.push("Personal document deletion UI: missing " + contract + ".");
+}
+const personalDeletionTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["personal document deletion is not exposed to authenticated clients", "service-role-only deletion RPC grants"],
+  ["deletion preparation revokes every active share", "share revocation before deletion"],
+  ["deletion cannot finalize while storage objects remain", "fail-closed storage verification"],
+  ["deletion retains immutable version fingerprints", "retained integrity evidence"],
+  ["a deleted personal document cannot be restored", "terminal deleted state"],
+]) {
+  if (!personalDeletionTests.includes(contract)) errors.push("Personal vault deletion integration suite: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
