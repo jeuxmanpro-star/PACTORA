@@ -46,3 +46,10 @@ Les obligations légales et fiscales dépendent du pays, du statut de l'organisa
 ## Évolution future
 
 Le composant React Bits Pro Receipt Printer reste une référence d'interaction/animation à évaluer, pas une dépendance requise pour imprimer. Le rendu métier doit rester disponible sans cette bibliothèque, sans clé de licence et sans connexion réseau.
+
+
+## Justificatif individuel d'encaissement
+
+Chaque paiement enregistré sur une facture dispose maintenant d'une action d'impression dédiée. Le justificatif reprend uniquement les données persistées du paiement : identifiant, date, montant, mode et référence lorsqu'elle existe, ainsi que le numéro de facture associé.
+
+Ce document est un justificatif d'enregistrement du paiement dans PACTORA. Il complète la facture et ne la remplace pas ; aucun numéro de reçu réglementaire, statut fiscal ou signature n'est inventé. L'impression isole le justificatif sélectionné et ne réimprime pas la facture complète ni la simulation animée.
