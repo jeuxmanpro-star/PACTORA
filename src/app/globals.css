@@ -1440,6 +1440,10 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .procurement-status-partial { color:#9a6a18; }
 .procurement-status-complete { color:#23734e; background:color-mix(in srgb,#2e9c69 9%,var(--panel,white)); }
 .procurement-status-cancelled { color:var(--muted); text-decoration:line-through; }
+.procurement-rejection-note { margin:0; padding:11px 13px; border-left:3px solid #b45353; border-radius:7px; background:color-mix(in srgb,#b45353 8%,var(--panel,white)); color:var(--ink); font-size:11px; line-height:1.55; }
+.procurement-rejection-note span { color:var(--muted); }
+.procurement-transition label { display:grid; flex:1 1 100%; gap:6px; color:var(--muted); font-size:10px; font-weight:700; }
+.procurement-transition textarea { width:100%; min-height:64px; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:var(--panel,white); color:var(--ink); font:inherit; font-size:12px; resize:vertical; }
 .procurement-order-total { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--line); }
 .procurement-order-total strong { font-size:20px; letter-spacing:-.035em; }
 .procurement-order-total span { color:var(--muted); font-size:10px; }
