@@ -520,6 +520,7 @@ for (const contract of [
   "Supplier claim exceeded rejected inspection quantity",
   "Supplier claim exceeded unreceived order balance",
   "Supplier claim portal exposed an internal note",
+  "A renewed claim link was blocked by an earlier supplier response",
   "A second supplier claim response on the same link was accepted",
   "Supplier claim response history was mutable",
   "Supplier claim response history was deletable",
