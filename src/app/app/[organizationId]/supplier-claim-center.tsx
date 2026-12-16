@@ -1,5 +1,6 @@
 "use client";
 import {useActionState} from "react";
+import {formatMinorAmount} from "@/lib/money";
 import {openSupplierClaimAction,createSupplierClaimPortalLinkAction,reviewSupplierClaimAction} from "./procurement-actions";
 
 type Line={id:string;description:string;quantity:number|string};
@@ -25,10 +26,9 @@ function ClaimReview({organizationId,claim}:{organizationId:string;claim:Claim})
 }
 export function SupplierClaimCenter({organizationId,purchaseOrderId,canManage,lines,receiptLines,inspections,claims,events,responses}:{organizationId:string;purchaseOrderId:string;currency:string;canManage:boolean;lines:Line[];receiptLines:ReceiptLine[];inspections:Inspection[];claims:Claim[];events:Event[];responses:Response[]}){
  const [state,action,pending]=useActionState(openSupplierClaimAction,{});
- if(!canManage)return null;
  return <section className="supplier-claim-center">
   <div className="supplier-claim-heading"><div><strong>Réclamations et litiges fournisseur</strong><small>{claims.length} dossier(s) · historique conservé</small></div><span>{claims.filter(x=>!["resolved","closed"].includes(x.status)).length} ouvert(s)</span></div>
-  <details className="supplier-claim-create"><summary>Ouvrir une réclamation</summary><form action={action}>
+  {canOpenClaim&&<details className="supplier-claim-create"><summary>Ouvrir une réclamation</summary><form action={action}>
    <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="purchaseOrderId" value={purchaseOrderId}/>
    <div className="supplier-claim-form-grid">
     <label>Type de problème<select name="category" defaultValue="quality_rejection">{Object.entries(categoryLabel).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
@@ -45,15 +45,15 @@ export function SupplierClaimCenter({organizationId,purchaseOrderId,canManage,li
    </div>
    {state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
    <button className="quiet-button" disabled={pending}>{pending?"Ouverture du dossier…":"Créer la réclamation"}</button>
-  </form></details>
+  </form></details>}
   {claims.length===0?<p className="supplier-claim-empty">Aucun litige enregistré pour cette commande.</p>:<div className="supplier-claim-list">{claims.map(claim=>{
    const history=events.filter(e=>e.claim_id===claim.id);const reply=responses.filter(r=>r.claim_id===claim.id).sort((a,b)=>b.submitted_at.localeCompare(a.submitted_at))[0];
    return <article className="supplier-claim-card" key={claim.id}>
     <header><div><small>{claim.claim_number} · {categoryLabel[claim.category]??claim.category}</small><h3>{claim.subject}</h3></div><span className={"supplier-claim-status "+claim.status}>{statusLabel[claim.status]??claim.status}</span></header>
     <p>{claim.description}</p>
-    <div className="supplier-claim-meta"><span>Priorité : <b>{claim.severity}</b></span><span>Demande : <b>{resolutionLabel[claim.requested_resolution]??claim.requested_resolution}</b></span>{claim.affected_quantity!==null&&<span>Quantité : <b>{Number(claim.affected_quantity).toLocaleString("fr-FR")}</b></span>}{claim.requested_amount_minor!==null&&<span>Montant : <b>{claim.requested_amount_minor} {claim.currency}</b></span>}</div>
+    <div className="supplier-claim-meta"><span>Priorité : <b>{claim.severity}</b></span><span>Demande : <b>{resolutionLabel[claim.requested_resolution]??claim.requested_resolution}</b></span>{claim.affected_quantity!==null&&<span>Quantité : <b>{Number(claim.affected_quantity).toLocaleString("fr-FR")}</b></span>}{claim.requested_amount_minor!==null&&<span>Montant : <b>{formatMinorAmount(BigInt(String(claim.requested_amount_minor)),claim.currency)}</b></span>}</div>
     {reply&&<div className="supplier-claim-response"><strong>Réponse fournisseur · {date(reply.submitted_at)}</strong><p>{reply.decision==="accept_claim"?"Réclamation acceptée":reply.decision==="contest_claim"?"Réclamation contestée":"Proposition de résolution : "+(resolutionLabel[reply.proposed_resolution??""]??reply.proposed_resolution)}</p>{reply.proposed_amount_minor!==null&&<p>Montant proposé : {reply.proposed_amount_minor} {claim.currency}</p>}{reply.message&&<p>{reply.message}</p>}</div>}
-    {claim.resolution_code&&<div className="supplier-claim-resolution"><strong>Résolution : {outcomeLabel[claim.resolution_code]??claim.resolution_code}</strong>{claim.resolution_note&&<p>{claim.resolution_note}</p>}{claim.supplier_credit_note_reference&&<p>Avoir fournisseur : {claim.supplier_credit_note_reference} · {claim.supplier_credit_amount_minor} {claim.currency}</p>}<small>Cette référence constitue une preuve de résolution ; aucune écriture comptable n&apos;est automatiquement créée.</small></div>}
+    {claim.resolution_code&&<div className="supplier-claim-resolution"><strong>Résolution : {outcomeLabel[claim.resolution_code]??claim.resolution_code}</strong>{claim.resolution_note&&<p>{claim.resolution_note}</p>}{claim.supplier_credit_note_reference&&<p>Avoir fournisseur : {claim.supplier_credit_note_reference} · {formatMinorAmount(BigInt(String(claim.supplier_credit_amount_minor)),claim.currency)}</p>}<small>Cette référence constitue une preuve de résolution ; aucune écriture comptable n&apos;est automatiquement créée.</small></div>}
     {!['resolved','closed'].includes(claim.status)&&<CreateClaimLink organizationId={organizationId} claimId={claim.id}/>}
     <ClaimReview organizationId={organizationId} claim={claim}/>
     <details className="supplier-claim-history"><summary>Historique du dossier · {history.length} événement(s)</summary>{history.map(item=><div key={item.claim_id+item.created_at+item.event_type}><b>{eventLabel[item.event_type]??item.event_type}</b><small>{date(item.created_at)} · {item.actor_kind==="supplier"?"Fournisseur":item.actor_kind==="system"?"Système":"Organisation"}</small>{item.note&&<p>{item.note}</p>}</div>)}</details>
