@@ -359,12 +359,12 @@ body { background: var(--paper); }
 
 /* Application shell — persistent navigation and accessible glass controls */
 .workspace-frame {
-  --workspace-bg: #f6f4ef;
-  --workspace-panel: #fffefa;
-  --workspace-ink: #252621;
-  --workspace-muted: #85867d;
-  --workspace-line: #e7e3da;
-  --workspace-accent: #758579;
+  
+  
+  
+  
+  
+  
   min-height: 100vh;
   display: grid;
   grid-template-columns: 248px minmax(0,1fr);
@@ -417,12 +417,12 @@ body { background: var(--paper); }
 .workspace-content .quiet-button { border-radius: 999px; }
 .workspace-content .auth-error { color: #9b5148; }
 html[data-theme="dark"] .workspace-frame {
-  --workspace-bg: #1b1d1b;
-  --workspace-panel: #242724;
-  --workspace-ink: #eeeDE6;
-  --workspace-muted: #a6a79d;
-  --workspace-line: #383c37;
-  --workspace-accent: #a4b2a5;
+  
+  
+  
+  
+  
+  
   background: var(--workspace-bg);
   color: var(--workspace-ink);
 }
