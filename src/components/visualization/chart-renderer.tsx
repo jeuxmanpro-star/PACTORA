@@ -49,6 +49,7 @@ export function ChartRenderer({
   const maximum = maxOf(series);
   const svg = (children: ReactNode, viewBox = "0 0 760 300") => (
     <svg className={styles.svg} viewBox={viewBox} role="img" aria-label={`Visualisation ${kind} : ${labels.join(", ")}`}>
+      <title>Graphique ${kind}</title><desc>Valeurs de ${labels.length} catégorie(s), réparties en ${series.length} série(s).</desc>
       <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={paletteColors[0]} stopOpacity=".28"/><stop offset="100%" stopColor={paletteColors[0]} stopOpacity=".015"/></linearGradient></defs>
       {children}
     </svg>
@@ -104,13 +105,13 @@ export function ChartRenderer({
       const radius = (Math.max(0, value) / maximum) * 100;
       return polar(380, 150, radius, angle);
     };
-    return <>{svg(<>{[25, 50, 75, 100].map((level) => <polygon key={level} points={labels.map((_, index) => { const p = polar(380, 150, level, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return `${p.x},${p.y}`; }).join(" ")} fill="none" className={styles.gridLine} />)}{radarSeries.map((item, index) => <polygon key={item.name} points={labels.map((_, i) => { const p = pointFor(item.values[i] ?? 0, i); return `${p.x},${p.y}`; }).join(" ")} fill={paletteColors[index % paletteColors.length]} fillOpacity=".12" stroke={paletteColors[index % paletteColors.length]} strokeWidth="2"/>)}</>)}</>;
+    return <>{svg(<>{[25, 50, 75, 100].map((level) => <polygon key={level} points={labels.map((_, index) => { const p = polar(380, 150, level, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return `${p.x},${p.y}`; }).join(" ")} fill="none" className={styles.gridLine} />)}{radarSeries.map((item, index) => <polygon key={item.name} points={labels.map((_, i) => { const p = pointFor(item.values[i] ?? 0, i); return `${p.x},${p.y}`; }).join(" ")} fill={paletteColors[index % paletteColors.length]} fillOpacity=".12" stroke={paletteColors[index % paletteColors.length]} strokeWidth="2"/>)}{labels.map((label, index) => { const p = polar(380, 150, 118, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return <text key={label} x={p.x} y={p.y} textAnchor="middle" className={styles.axisLabel}>{label.length > 12 ? label.slice(0, 11) + "…" : label}</text>; })}</>)}</>;
   }
 
   if (kind === "heatmap") {
-    const cellWidth = 660 / rows;
+    const cellWidth = 630 / rows;
     const heatSeries = series.slice(0, 12);
-    return <>{svg(<>{heatSeries.map((item, row) => item.values.map((value, col) => <g key={item.name + col}><rect x={70 + col * cellWidth} y={35 + row * 34} width={Math.max(4, cellWidth - 4)} height="28" rx="4" fill={paletteColors[0]} fillOpacity={Math.max(.08, safeNumber(value) / maximum)}/><title>{item.name} · {labels[col]} : {number(value, locale, currency)}</title></g>))}</>)}</>;
+    return <>{svg(<>{labels.map((label, col) => <text key={label} x={100 + col * cellWidth + cellWidth / 2} y="22" textAnchor="middle" className={styles.axisLabel}>{label.length > 9 ? label.slice(0, 8) + "…" : label}</text>)}{heatSeries.map((item, row) => <g key={item.name}><text x="5" y={53 + row * 34} className={styles.axisLabel}>{item.name.length > 12 ? item.name.slice(0, 11) + "…" : item.name}</text>{item.values.map((value, col) => <g key={col}><rect x={100 + col * cellWidth} y={35 + row * 34} width={Math.max(4, cellWidth - 4)} height="28" rx="4" fill={paletteColors[0]} fillOpacity={Math.max(.08, safeNumber(value) / maximum)}/><title>{item.name} · {labels[col]} : {number(value, locale, currency)}</title></g>)}</g>)}</>)}</>;
   }
 
   if (kind === "funnel") {
@@ -135,7 +136,7 @@ export function ChartRenderer({
   }
 
   if (kind === "line" || kind === "area" || kind === "stacked_area") {
-    const plotSeries = series.slice(0, 8);
+    const plotSeries = series.slice(0, 5);
     let cumulative = labels.map(() => 0);
     const linePaths = plotSeries.map((item, seriesIndex) => {
       const effective = kind === "stacked_area" ? item.values.map((value, index) => { cumulative[index] += Math.max(0, safeNumber(value)); return cumulative[index]; }) : item.values;
@@ -144,13 +145,13 @@ export function ChartRenderer({
       const path = coords.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
       return { item, coords, path, color: paletteColors[seriesIndex % paletteColors.length] };
     });
-    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine}/>) : null}{linePaths.map(({ item, coords, path, color }, index) => <g key={item.name}>{kind !== "line" ? <path d={`${path} L ${coords[coords.length - 1]?.x ?? 730} 250 L ${coords[0]?.x ?? 65} 250 Z`} fill={kind === "stacked_area" ? color : `url(#${gradientId})`} fillOpacity={kind === "stacked_area" ? .28 : .8}/> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}</g>)}</>)}</>;
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine}/>) : null}{linePaths.map(({ item, coords, path, color }, index) => <g key={item.name}>{kind !== "line" ? <path d={`${path} L ${coords[coords.length - 1]?.x ?? 730} 250 L ${coords[0]?.x ?? 65} 250 Z`} fill={kind === "stacked_area" ? color : `url(#${gradientId})`} fillOpacity={kind === "stacked_area" ? .28 : .8}/> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}{plotSeries.length > 1 && coords.length ? <text x={Math.min(720, coords[coords.length - 1].x + 8)} y={coords[coords.length - 1].y - 8} className={styles.axisLabel}>{item.name}</text> : null}</g>)}</>)}</>;
   }
 
   if (["bar", "column", "stacked_bar", "stacked_column", "histogram"].includes(kind)) {
     const horizontal = kind === "bar" || kind === "stacked_bar";
     const stacked = kind === "stacked_bar" || kind === "stacked_column";
-    const columns = series.slice(0, 8);
+    const columns = series.slice(0, 5);
     const maxStack = Math.max(1, ...labels.map((_, i) => columns.reduce((sum, item) => sum + Math.max(0, item.values[i] ?? 0), 0)));
     const maxValue = stacked ? maxStack : maximum;
     return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => horizontal ? <line key={line} x1={65 + line * 215} x2={65 + line * 215} y1="25" y2="265" className={styles.gridLine}/> : <line key={line} x1="55" x2="735" y1={35 + line * 70} y2={35 + line * 70} className={styles.gridLine}/>) : null}{labels.map((label, index) => {
