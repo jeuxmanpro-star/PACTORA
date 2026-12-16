@@ -2697,9 +2697,13 @@ select public.review_purchase_order_supplier_response(
 ) as supplier_review_two \gset
 select 1 / case when
   public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'status'='follow_up_required'
-  and (select count(*) from public.purchase_order_supplier_response_reviews
-    where supplier_response_id=current_setting('pactora.test.supplier_response_id')::uuid)=2
 then 1 else 0 end;
+-- The review ledger is intentionally unreadable to authenticated users; inspect it as database owner.
+reset role;
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.purchase_order_supplier_response_reviews
+where supplier_response_id=current_setting('pactora.test.supplier_response_id')::uuid;
+set role authenticated;
 do $test$
 begin
   begin
