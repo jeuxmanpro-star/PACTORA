@@ -29,3 +29,20 @@ Run these checks against an isolated Supabase/PostgreSQL environment with the St
 - Exercise SQL table policies and Storage API policies separately.
 - Assert both positive and negative outcomes; a successful insert alone does not prove tenant isolation.
 - Record the database/storage version and migration revision used by the test run.
+
+
+## Archive and restoration lifecycle
+
+| Scenario | Expected result |
+| --- | --- |
+| Authorized creator or manager archives an active document | Allow; database sets `archived_at`; append `document.archived` |
+| Caller changes `archived_at` without changing status | Reject in database trigger |
+| Caller changes status between unsupported values | Reject in database trigger and status constraint |
+| Archived document is downloaded through the signed-download route | Deny because registered-object Storage policy requires active document |
+| Authorized creator or manager restores an archived document | Allow; database clears `archived_at`; append `document.restored` |
+| Restored document exposes its previously registered versions | Allow to current active organization members; version rows and objects remain unchanged |
+| Non-creator ordinary member restores another user's document | Deny by server authorization and document update RLS |
+| Suspended member attempts archive or restore | Deny by active-membership checks and RLS |
+| Restore races with another lifecycle transition | At most one conditional update succeeds; stale transition returns a conflict message |
+
+Restoration is a metadata state transition only. It must never create a new version row, alter a checksum, change a storage path or delete an archived object.
