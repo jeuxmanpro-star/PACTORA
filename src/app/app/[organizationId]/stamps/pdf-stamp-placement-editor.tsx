@@ -35,6 +35,8 @@ export function PdfStampPlacementEditor({
   const [error, setError] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(760);
   const gestureRef = useRef<Gesture | null>(null);
 
   const selectedStamp = stamps.find((stamp) => stamp.id === stampId);
@@ -91,7 +93,7 @@ export function PdfStampPlacementEditor({
         if (safePage !== pageNumber) setPageNumber(safePage);
         const page = await pdf.getPage(safePage);
         const baseViewport = page.getViewport({ scale: 1 });
-        const availableWidth = Math.max(280, Math.min(frameRef.current?.clientWidth ?? 760, 900));
+        const availableWidth = Math.max(280, Math.min(containerWidth, 900));
         const scale = availableWidth / baseViewport.width;
         const viewport = page.getViewport({ scale });
         const canvas = canvasRef.current;
@@ -102,7 +104,7 @@ export function PdfStampPlacementEditor({
         canvas.style.width = `${viewport.width}px`;
         canvas.style.height = `${viewport.height}px`;
         setPageWidth(viewport.width);
-        renderTask = page.render({ canvas, canvasContext: context, viewport });
+        renderTask = page.render({ canvasContext: context, viewport });
         await renderTask.promise;
         if (!cancelled) setLoading(false);
       } catch {
@@ -117,23 +119,24 @@ export function PdfStampPlacementEditor({
       renderTask?.cancel();
       void loadingTask?.destroy();
     };
-  }, [previewUrl, pageNumber]);
+  }, [previewUrl, pageNumber, containerWidth]);
 
   useEffect(() => {
-    if (!previewUrl) return;
-    const onResize = () => {
-      const width = frameRef.current?.clientWidth ?? 0;
-      if (width > 0 && Math.abs(width - pageWidth) > 30) setPageNumber((current) => current);
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, [previewUrl, pageWidth]);
+    const element = frameRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width && width > 0) setContainerWidth(Math.floor(width - 36));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const updateGesture = useCallback((event: PointerEvent<HTMLDivElement>) => {
     const gesture = gestureRef.current;
-    const frame = frameRef.current;
-    if (!gesture || gesture.pointerId !== event.pointerId || !frame) return;
-    const bounds = frame.getBoundingClientRect();
+    const page = pageRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId || !page) return;
+    const bounds = page.getBoundingClientRect();
     const dx = (event.clientX - gesture.startX) / bounds.width;
     const dy = (event.clientY - gesture.startY) / bounds.height;
     if (gesture.mode === "move") {
@@ -210,6 +213,7 @@ export function PdfStampPlacementEditor({
       <div className={styles.pdfViewport} ref={frameRef}>
         {previewUrl ? (
           <div
+            ref={pageRef}
             className={styles.pdfPage}
             style={{ width: pageWidth || "100%" }}
             onPointerMove={updateGesture}
