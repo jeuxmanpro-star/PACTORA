@@ -278,6 +278,31 @@ if (!automationEngineMigration) {
   }
 }
 
+
+const automationRunnerMigration = files.find((file) => file.startsWith("20261216000400_automation_action_runner"));
+if (!automationRunnerMigration) {
+  errors.push("Missing automation condition evaluator and action runner migration (20261216000400).");
+} else {
+  const source = readFileSync(join(directory, automationRunnerMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.evaluate_automation_condition", "bounded recursive condition evaluator"],
+    ["depth > 5", "condition recursion depth limit"],
+    ["condition_node -> 'children'", "boolean condition groups"],
+    ["create or replace function public.execute_automation_actions", "service-role action runner"],
+    ["grant execute on function public.execute_automation_actions(integer) to service_role", "service-role-only action execution"],
+    ["'automation_notice'", "private automation notification type"],
+    ["'automation',execution_row.event_id", "task provenance and source event attribution"],
+    ["unique (user_id,dedupe_key)", "notification idempotency"],
+    ["state = 'awaiting_approval'", "approval action pause state"],
+    ["'automation_action_failed'", "sanitized action failure recording"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationRunnerMigration}: missing automation runner contract: ${label}.`);
+  }
+  if (!source.includes("revoke all on function public.evaluate_automation_condition")) {
+    errors.push(`${automationRunnerMigration}: condition evaluator must not be executable by browser roles.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
