@@ -6,10 +6,14 @@ import {
 
 describe("document design system", () => {
   it("defines distinct purposes and default layouts for each document family", () => {
-    expect(documentKinds.length).toBeGreaterThanOrEqual(15);
+    expect(documentKinds.length).toBeGreaterThanOrEqual(16);
+    expect(documentStyleIds.length).toBeGreaterThanOrEqual(16);
     expect(new Set(documentKinds.map((kind) => documentKindMeta[kind].defaultStyle)).size).toBeGreaterThanOrEqual(10);
     expect(documentKindMeta.invoice.sections).not.toEqual(documentKindMeta.quote.sections);
     expect(documentKindMeta.receipt.pageSize).toBe("thermal");
+    expect(getDefaultDocumentTemplate("receipt").layout.density).toBe("compact");
+    expect(getDefaultDocumentTemplate("contract").layout.signatureLayout).toBe("stacked");
+    expect(getDefaultDocumentTemplate("quote").layout.headerStyle).toBe("editorial");
     expect(documentKindMeta.contract.sections).toContain("clauses");
     expect(documentKindMeta.delivery_note.sections).toContain("ordered-delivered-items");
   });
