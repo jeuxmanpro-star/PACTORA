@@ -87,13 +87,15 @@ begin
     processed_count := processed_count + 1;
 
     reminder_title := case checkpoint_name
-      when 'due_1d' then 'Une tâche arrive à échéance demain'
+      when 'due_1d' then 'Une tâche approche de son échéance'
       when 'due_today' then 'Une tâche arrive à échéance aujourd’hui'
       when 'overdue_1d' then 'Une tâche est en retard'
-      when 'overdue_7d' then 'Une tâche est en retard depuis 7 jours'
-      when 'overdue_30d' then 'Une tâche est en retard depuis 30 jours'
+      when 'overdue_7d' then 'Une tâche présente un retard prolongé'
+      when 'overdue_30d' then 'Une tâche présente un retard important'
     end;
-    reminder_body := '« ' || item.title || ' » — consultez votre centre de tâches.';
+    reminder_body := '« ' || item.title || ' » — échéance le '
+      || to_char((item.due_at at time zone item.timezone)::date, 'DD/MM/YYYY')
+      || '. Consultez votre centre de tâches.';
     reminder_key := 'task-reminder:' || item.id::text || ':'
       || to_char(item.due_at at time zone 'UTC', 'YYYYMMDDHH24MISSUS')
       || ':' || checkpoint_name;
