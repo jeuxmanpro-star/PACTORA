@@ -2724,6 +2724,10 @@ begin
     raise exception 'Unknown operator must fail closed';
   end if;
   if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"op":"xor","field":"payload.status","operator":"eq","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'Unknown logical operator must not be reinterpreted as a valid leaf under NOT';
+  end if;
+  if public.automation_condition_matches(context_payload,
     '{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"field":"payload.status","operator":"eq","value":"sent"}]}]}]}]}]}]}'::jsonb, 0) then
     raise exception 'Excessive nesting must fail closed';
   end if;
