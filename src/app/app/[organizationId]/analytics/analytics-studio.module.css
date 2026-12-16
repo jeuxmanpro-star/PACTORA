@@ -37,3 +37,20 @@
 .suggestions button { padding:8px 11px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--muted); font-size:10px; cursor:pointer; }
 .suggestions button:hover,.suggestions .suggestedActive { border-color:var(--red); background:#fff5f4; color:var(--red-dark); }
 @media(max-width:760px) { .savePanel { grid-template-columns:1fr; } .visualHeader { flex-direction:column; } .total { text-align:left; } .toolbar select { min-width:135px; } }
+
+:global(html[data-theme="dark"]) .toolbar,
+:global(html[data-theme="dark"]) .visualCard,
+:global(html[data-theme="dark"]) .savePanel,
+:global(html[data-theme="dark"]) .suggestions {
+  border-color:var(--workspace-line); background:var(--workspace-panel); color:var(--workspace-ink);
+}
+:global(html[data-theme="dark"]) .visualHeader h2,
+:global(html[data-theme="dark"]) .savePanel h3 { color:var(--workspace-ink); }
+:global(html[data-theme="dark"]) .toolbar select,
+:global(html[data-theme="dark"]) .saveControls select,
+:global(html[data-theme="dark"]) .saveControls input,
+:global(html[data-theme="dark"]) .suggestions button {
+  border-color:var(--workspace-line); background:#1c1f1c; color:var(--workspace-ink);
+}
+:global(html[data-theme="dark"]) .suggestions .suggestedActive { border-color:#b95a5e; background:rgba(201,52,58,.13); color:#e4a4a5; }
+:global(html[data-theme="dark"]) .saveControls button { background:#d5ddd4; color:#1c211d; }
