@@ -128,7 +128,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
   }
 
   const meta = documentKindMeta[template.documentType];
-  const enabledBlocks = template.blocks.filter((block) => block.enabled).sort((a, b) => a.order - b.order);
+  const enabledBlocks = template.blocks.filter((block) => block.enabled && (!meta.sections.includes(block.id) || block.content.trim())).sort((a, b) => a.order - b.order);
   const thermal = template.page.size === "thermal" || template.documentType === "receipt";
 
   return <div className={styles.studio}>
@@ -314,7 +314,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
               {template.visibility.paymentInstructions ? <div className={styles.paymentBox}>MODALITÉS DE PAIEMENT · Mobile Money / Banque / Espèces</div> : null}
               {template.visibility.signature ? <div className={styles.signatureRow}><span>Signature émetteur</span><span>Signature client</span></div> : null}
             </div>}
-            {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <section key={block.id}><strong>{block.title}</strong>{block.content ? <p>{block.content}</p> : null}{block.kind === "divider" ? <hr/> : null}</section>)}</div> : null}
+            {enabledBlocks.length ? {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <section key={block.id}><strong>{block.title}</strong>{block.content ? <p>{block.content}</p> : null}{block.kind === "divider" ? <hr/> : null}</section>)}</div> : null} : null}
             {template.visibility.stamp ? <div className={styles.stampPreview}>CACHET / VISA</div> : null}
             {template.visibility.footer ? <footer className={styles.paperFooter}><span>{template.labels.footerText || "Document de démonstration · Données fictives"}</span>{template.visibility.pageNumbers ? <span>Page 1 / 1</span> : null}</footer> : null}
             {template.visibility.watermark ? <span className={styles.watermark}>APERÇU</span> : null}
