@@ -169,8 +169,8 @@ export default async function TasksPage({
                     </div>
                     {task.description ? <p>{task.description}</p> : null}
                     <div className={styles.meta}>
-                      <span>{assignee === (names.get(auth.user.id) ?? "Collaborateur") ? "Moi" : assignee}</span>
-                      {task.due_date ? <span className={isOverdue ? styles.overdue : ""}>{isOverdue ? "En retard · " : "Échéance · "}{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: task.timezone }).format(new Date(`${task.due_date}T12:00:00Z`))}</span> : <span>Sans échéance</span>}
+                      <span>{task.assignee_user_id === auth.user.id ? "Moi" : assignee}</span>
+                      {task.due_date ? <span className={isOverdue ? styles.overdue : ""}>{isOverdue ? "En retard · " : "Échéance · "}{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${task.due_date}T00:00:00Z`))}</span> : <span>Sans échéance</span>}
                       <span>Créée le {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(task.created_at))}</span>
                     </div>
                   </div>
