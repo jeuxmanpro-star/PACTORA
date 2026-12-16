@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {notFound} from "next/navigation";
+import Link from "next/link";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {formatMinorAmount} from "@/lib/money";
 import {SupplierResponseForm} from "../response-form";
@@ -27,7 +28,7 @@ export default async function SupplierPortalPage({params}:{params:Promise<{token
  }catch{notFound();}
  const status=payload.order.status==="received"?"Réceptionnée":payload.order.status==="partially_received"?"Partiellement réceptionnée":"Émise";
  return <main className="supplier-portal-page">
-  <header className="supplier-portal-header"><a href="/">PACTORA</a><span>ESPACE FOURNISSEUR SÉCURISÉ</span></header>
+  <header className="supplier-portal-header"><Link href="/">PACTORA</Link><span>ESPACE FOURNISSEUR SÉCURISÉ</span></header>
   <article className="supplier-portal-card">
    <p className="eyebrow">COMMANDE FOURNISSEUR · {payload.order.order_number}</p>
    <h1>{payload.order.description}</h1>
