@@ -2880,6 +2880,15 @@ insert into public.personal_document_shares(
   repeat('e',64),'view',now() + interval '1 day'
 );
 
+-- Enter the recycle-bin lifecycle before simulating an expired recovery deadline.
+select public.trash_personal_document(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+update public.personal_documents
+set purge_after = now() - interval '1 day'
+where id = current_setting('pactora.test.retention_document_id')::uuid;
+
 select 1 / case when jsonb_array_length(public.prepare_personal_document_deletion(
   '10000000-0000-4000-8000-000000000001',
   current_setting('pactora.test.retention_document_id')::uuid
