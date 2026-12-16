@@ -3175,11 +3175,11 @@ from public.automation_event_outbox
 where organization_id=:'org_a' and subject_id=:'automation_completed_contract_id'
   and event_type='contract.completed';
 
-select 1 / case when public.automation_condition_matches(
+select 1 / case when not public.automation_condition_matches(
   '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
   '{"op":"not","children":[{"op":"or","children":[{"field":"payload.amount_minor","operator":"gt","value":50},{"field":"payload.currency","operator":"eq","value":"USD"}]}]}'::jsonb
 ) then 1 else 0 end;
-select 1 / case when not public.automation_condition_matches(
+select 1 / case when public.automation_condition_matches(
   '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
   '{"op":"not","children":[{"op":"or","children":[{"field":"payload.amount_minor","operator":"gt","value":150},{"field":"payload.currency","operator":"eq","value":"USD"}]}]}'::jsonb
 ) then 1 else 0 end;
