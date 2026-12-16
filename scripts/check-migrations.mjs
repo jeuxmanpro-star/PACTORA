@@ -287,6 +287,7 @@ if (!organizationTaskRemindersFile) {
     ["organization_task_reminders_recipient_member_fk", "recipient membership integrity"],
     ["recipient_user_id = auth.uid()", "recipient-only reminder visibility"],
     ["create or replace function public.process_organization_task_reminders", "service-role scheduled processor"],
+    ["and m.status = 'active'", "active-assignee eligibility check"],
     ["for update of t skip locked", "concurrent-safe task claim"],
     ["when days_until_due between 1 and 2 then 'due_1d'", "one-day-before checkpoint with missed-run recovery"],
     ["when days_until_due = 0 then 'due_today'", "due-day checkpoint"],
