@@ -28,7 +28,7 @@ function parseDate(value: string): string | null {
   return date.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
-function parseMinor(value: string, digits: number, decimalSeparator: "." | ","): number | null {
+function parseMinor(value: string, digits: number, decimalSeparator: "." | ",", allowZero = false): number | null {
   let raw = value.trim().replace(/[\u00a0\u202f ]/g, "");
   if (!raw) return null;
   let negative = false;
@@ -50,7 +50,7 @@ function parseMinor(value: string, digits: number, decimalSeparator: "." | ","):
   const scale = 10n ** BigInt(digits);
   const minor = BigInt(normalizedInteger) * scale + BigInt((fraction + "0".repeat(digits)).slice(0, digits) || "0");
   const signed = negative ? -minor : minor;
-  if (signed === 0n || signed < -BigInt(Number.MAX_SAFE_INTEGER) || signed > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  if ((!allowZero && signed === 0n) || signed < -BigInt(Number.MAX_SAFE_INTEGER) || signed > BigInt(Number.MAX_SAFE_INTEGER)) return null;
   return Number(signed);
 }
 
@@ -133,7 +133,7 @@ export function BankReconciliationImportPanel({
   }
 
   function moneyToMinor(value: string): number | null {
-    return parseMinor(value, digits, decimalSeparator);
+    return parseMinor(value, digits, decimalSeparator, true);
   }
 
   async function beginImport() {
@@ -170,7 +170,7 @@ export function BankReconciliationImportPanel({
       importData.set("organizationId", organizationId); importData.set("sessionId", activeSessionId);
       importData.set("lines", JSON.stringify(mappedLines.lines));
       const result = await importBankStatementLinesAction({}, importData);
-      if (result.error) { setError(`Dossier créé (${created.sessionId}), mais import non terminé : ${result.error} Vous pouvez conserver ce dossier pour diagnostic.`); return; }
+      if (result.error) { setError(`Dossier créé (${activeSessionId}), mais import non terminé : ${result.error} Vous pouvez conserver ce dossier pour diagnostic.`); return; }
       setImported(true);
       setNotice(result.success ?? "Lignes importées.");
     } catch {
