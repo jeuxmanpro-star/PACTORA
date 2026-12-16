@@ -1900,6 +1900,7 @@ insert into public.contract_obligations(
 
 set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select set_config('request.jwt.claim.role', 'service_role', false);
 select public.process_contract_obligation_reminders(current_date) as reminder_summary \gset
 reset role;
 select 1 / case when
