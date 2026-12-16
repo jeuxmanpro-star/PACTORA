@@ -122,7 +122,7 @@ export function DocumentPrintView({
           <tbody>{lines.map((line) => <tr key={line.id}><td>{line.description}</td><td>{line.quantity}</td>{showPrices ? <><td>{formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency)}</td><td>{formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency)}</td></> : <td>À confirmer</td>}</tr>)}</tbody>
         </table> : null}
 
-        {showPrices && document.document_type !== "contract" ? <section className={styles.totals}>
+        {!isReceipt && showPrices && document.document_type !== "contract" ? <section className={styles.totals}>
           <p><span>Sous-total</span><strong>{formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}</strong></p>
           {template.visibility.taxBreakdown ? <p><span>Taxes</span><strong>{formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}</strong></p> : null}
           <p className={styles.grandTotal}><span>{document.document_type === "credit_note" ? "Total de l’avoir" : "Total à régler"}</span><strong>{formatMinorAmount(total, document.currency)}</strong></p>
@@ -130,7 +130,7 @@ export function DocumentPrintView({
 
         {document.document_type === "invoice" && payments.length ? <section className={styles.paymentSummary}><strong>RÈGLEMENTS ENREGISTRÉS</strong>{payments.map((payment) => <p key={payment.id}><span>{payment.payment_date} · {payment.method.replaceAll("_", " ")}</span><strong>{formatMinorAmount(BigInt(String(payment.amount_minor)), payment.currency)}</strong></p>)}<p className={styles.balance}><span>Solde restant</span><strong>{formatMinorAmount(remaining, document.currency)}</strong></p></section> : null}
         {template.visibility.paymentInstructions && document.document_type !== "credit_note" ? <section className={styles.paymentInstructions}><strong>MODALITÉS DE PAIEMENT</strong><p>Espèces · Virement bancaire · Mobile Money · Référence : {document.document_number}</p></section> : null}
-        {document.notes ? <section className={styles.notes}><strong>NOTES ET CONDITIONS</strong><p>{document.notes}</p></section> : null}
+        {!isReceipt && document.notes ? <section className={styles.notes}><strong>NOTES ET CONDITIONS</strong><p>{document.notes}</p></section> : null}
         {document.document_type === "quote" ? <section className={styles.acceptance}><strong>ACCEPTATION DE LA PROPOSITION</strong><p>Je confirme accepter le périmètre, les prix et les conditions décrits dans ce devis.</p></section> : null}
         {document.document_type === "delivery_note" ? <section className={styles.acceptance}><strong>CONFIRMATION DE RÉCEPTION</strong><p>Réserves éventuelles : ____________________________________________________</p></section> : null}
         {template.visibility.signature ? <section className={styles.signatureGrid}><div><span>Pour {organization.name}</span><small>Nom, qualité et signature</small></div><div><span>Pour {contact?.display_name ?? "Le destinataire"}</span><small>Nom, qualité et signature</small></div></section> : null}
