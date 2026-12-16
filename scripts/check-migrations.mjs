@@ -407,7 +407,7 @@ if (!personalSharingMigration) {
     ["grant select, insert, update on public.personal_document_shares to service_role", "server-only share ledger management"],
     ["create table public.personal_document_share_events", "append-only share audit ledger"],
     ["grant select, insert on public.personal_document_share_events to service_role", "server-only share audit writes"],
-    ["Owners can read their personal document share events", "owner-only share audit visibility"],
+    ["owners can read their personal document share events", "owner-only share audit visibility"],
     ["personal_document_share_events_immutable", "immutable share audit history"],
     ["create or replace function public.resolve_personal_document_share", "server-only share resolver"],
     ["create or replace function public.inspect_personal_document_share", "non-consuming public share metadata lookup"],
