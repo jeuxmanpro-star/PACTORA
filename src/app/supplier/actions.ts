@@ -9,11 +9,10 @@ export async function submitSupplierResponseAction(_previous:ResponseState,formD
  const parsed=z.object({
   token:z.string(),decision:z.enum(["accepted","declined","change_requested"]),
   message:z.string().trim().max(3000).nullable(),
-  proposedDate:z.string().nullable(),
- }).safeParse({token:formData.get("token"),decision:formData.get("decision"),message:formData.get("message")||null,proposedDate:formData.get("proposedDate")||null});
+  proposedDate:z.union([z.iso.date(),z.literal("")]).nullable(),
+ }).superRefine((value,ctx)=>{if(value.decision==="change_requested"&&!value.proposedDate)ctx.addIssue({code:"custom",path:["proposedDate"],message:"Date de livraison requise."});if(value.decision!=="change_requested"&&value.proposedDate)ctx.addIssue({code:"custom",path:["proposedDate"],message:"La date proposée est réservée aux demandes de modification."});}).safeParse({token:formData.get("token"),decision:formData.get("decision"),message:formData.get("message")||null,proposedDate:formData.get("proposedDate")||null});
  if(!parsed.success||!tokenSchema.safeParse(parsed.data?.token).success)return{error:"Le formulaire de réponse est invalide."};
- if(parsed.data.proposedDate&&parsed.data.decision!=="change_requested")return{error:"Une nouvelle date n’est possible que pour une demande de modification."};
- if(parsed.data.decision==="change_requested"&&!parsed.data.proposedDate)return{error:"Indiquez la date de livraison proposée."};
+ 
  const hash=createHash("sha256").update(parsed.data.token,"utf8").digest("hex");
  try{
   const admin=createSupabaseAdminClient();
