@@ -2444,6 +2444,8 @@ select 1 / case when count(*)=1 and min(order_number) ~ '^BC-[0-9]{4}-[0-9]{5}$'
   then 1 else 0 end
 from public.purchase_orders where id=:'procurement_order_id';
 select public.submit_purchase_order(:'org_a',:'procurement_order_id');
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.purchase_order_id', :'procurement_order_id', false);
 do $test$
 begin
   begin
@@ -2461,7 +2463,7 @@ select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select public.approve_purchase_order(:'org_a',:'procurement_order_id');
 select public.issue_purchase_order(:'org_a',:'procurement_order_id');
-select 1 / case when count(*)=1 and min(status)='issued' and min(approved_by)='10000000-0000-4000-8000-000000000001'::uuid
+select 1 / case when count(*)=1 and min(status)='issued' and bool_and(approved_by='10000000-0000-4000-8000-000000000001'::uuid)
   then 1 else 0 end from public.purchase_orders where id=:'procurement_order_id';
 select public.record_goods_receipt(
   :'org_a',:'procurement_order_id',current_date,'First partial delivery',
