@@ -6,7 +6,7 @@ import {
 
 describe("visualization catalog", () => {
   it("exposes broad chart families with a defined analytical purpose", () => {
-    expect(chartCatalog.length).toBeGreaterThanOrEqual(18);
+    expect(chartCatalog.length).toBeGreaterThanOrEqual(20);
     expect(new Set(chartCatalog.map((item) => item.kind)).size).toBe(chartCatalog.length);
     expect(chartCatalog.every((item) => item.description.length > 10 && item.bestFor.length > 10)).toBe(true);
   });
@@ -16,10 +16,13 @@ describe("visualization catalog", () => {
     expect(suggestChartKinds("relationship")).toContain("scatter");
     expect(suggestChartKinds("flow")).toContain("funnel");
     expect(suggestChartKinds("detail")).toContain("table");
+    expect(suggestChartKinds("composition")).toContain("donut");
+    expect(suggestChartKinds("performance")).toContain("gauge");
   });
 
   it("rejects malformed configs and validates style options", () => {
-    expect(visualizationConfigSchema.safeParse({ title: "Ventes", kind: "line", goal: "trend" }).success).toBe(true);
+    expect(visualizationConfigSchema.safeParse({ title: "Ventes", kind: "line", goal: "trend", period: "3m" }).success).toBe(true);
+    expect(visualizationConfigSchema.safeParse({ title: "Objectif", kind: "gauge", goal: "performance", target: 0 }).success).toBe(false);
     expect(visualizationConfigSchema.safeParse({ title: "", kind: "unknown", goal: "trend" }).success).toBe(false);
   });
 
