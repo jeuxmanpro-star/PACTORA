@@ -282,7 +282,7 @@ begin
       count(d.id) filter (where d.document_type = 'invoice')::integer as invoice_count,
       coalesce(sum(d.total_minor) filter (
         where d.document_type = 'invoice' and d.currency = base_currency
-      ), 0)::bigint as invoice_total_minor,
+      ), 0)::numeric as invoice_total_minor,
       count(d.id) filter (where d.document_type = 'quote')::integer as quote_count
     from generate_series(
       date_trunc('month', from_date)::date,
@@ -306,7 +306,7 @@ begin
   into monthly_payments
   from (
     select months.month_start::date as month_start,
-      coalesce(sum(p.amount_minor), 0)::bigint as amount_minor,
+      coalesce(sum(p.amount_minor), 0)::numeric as amount_minor,
       count(p.id)::integer as payment_count
     from generate_series(
       date_trunc('month', from_date)::date,
