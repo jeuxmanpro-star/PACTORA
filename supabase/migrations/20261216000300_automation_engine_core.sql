@@ -301,6 +301,47 @@ from public, anon, authenticated;
 grant execute on function public.enqueue_automation_event(uuid,text,text,uuid,jsonb,uuid,uuid,uuid)
 to service_role;
 
+-- First real domain producer: issuing a quote or invoice emits an outbox event
+-- in the same transaction as the status transition.
+create or replace function public.emit_sales_document_issued_automation_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  emitted_type text;
+begin
+  if new.status = 'sent' and old.status is distinct from new.status
+     and new.document_type in ('invoice','quote') then
+    emitted_type := case
+      when new.document_type = 'invoice' then 'invoice.issued'
+      else 'quote.issued'
+    end;
+    perform public.enqueue_automation_event(
+      new.organization_id,
+      emitted_type,
+      'sales_document',
+      new.id,
+      jsonb_build_object(
+        'document_type', new.document_type,
+        'document_number', new.document_number,
+        'currency', new.currency
+      ),
+      auth.uid(),
+      null,
+      null
+    );
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists sales_document_automation_event on public.sales_documents;
+create trigger sales_document_automation_event
+after update of status on public.sales_documents
+for each row execute function public.emit_sales_document_issued_automation_event();
+
 create or replace function public.save_automation_rule_version(
   target_organization_id uuid,
   target_rule_id uuid,
