@@ -2093,10 +2093,64 @@ from public.contract_evidence
 where id = :'contract_document_evidence_id'
   and organization_id = :'org_a';
 
+-- Commercial documents can reference immutable private vault files through a manager-only RPC.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.create_sales_document_with_lines(
+  :'org_a', null, 'FILELINK-TEST', 'invoice', 'XOF',
+  current_date, null, null,
+  '[{"description":"Private file link test","quantity":1,"unit_price_minor":500,"tax_rate":0}]'::jsonb
+) as linked_sales_document_id \\gset
+select public.link_private_file_to_sales_document(
+  :'org_a', :'linked_sales_document_id', :'document_id',
+  'supporting', 'Supporting invoice document'
+) as sales_file_link_id \\gset
+select public.link_private_file_to_sales_document(
+  :'org_a', :'linked_sales_document_id', :'document_id',
+  'supporting', 'Supporting invoice document'
+) as duplicate_sales_file_link_id \\gset
+select 1 / case when count(*) = 1
+  and min(label) = 'Supporting invoice document'
+  and min(document_id) = :'document_id'::uuid
+  then 1 else 0 end
+from public.sales_document_files
+where id = :'sales_file_link_id'
+  and sales_document_id = :'linked_sales_document_id'
+  and organization_id = :'org_a';
+select 1 / case when :'sales_file_link_id' = :'duplicate_sales_file_link_id'
+  and count(*) = 1
+  then 1 else 0 end
+from public.audit_logs
+where organization_id = :'org_a' and action = 'sales_document.file_linked'
+  and entity_id = :'sales_file_link_id';
+
+-- Ordinary members cannot create commercial file relationships.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+do $test$
+begin
+  begin
+    perform public.link_private_file_to_sales_document(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.sales_document_id')::uuid,
+      current_setting('pactora.test.document_id')::uuid,
+      'supporting', 'Unauthorized link'
+    );
+    raise exception 'A non-manager unexpectedly linked a private file';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
 -- psql variables are not expanded inside dollar-quoted PL/pgSQL blocks.
 select set_config('pactora.test.org_a', :'org_a', false);
 select set_config('pactora.test.contract_id', :'contract_test_id', false);
 select set_config('pactora.test.document_id', :'document_id', false);
+select set_config('pactora.test.sales_document_id', :'linked_sales_document_id', false);
 
 -- A document that has been archived cannot be linked by a new evidence record.
 update public.documents
