@@ -35,13 +35,13 @@ export async function GET(
   }
 
   const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
-  const { data: share, error: resolveError } = await supabase.rpc(
-    "resolve_personal_document_share",
-    { p_token_hash: tokenHash, p_download_requested: wantsDownload },
-  );
+  const wantsDownload = request.nextUrl.searchParams.get("download") === "1";
+  const { data: share, error: resolveError } = await supabase.rpc("resolve_personal_document_share", {
+    p_token_hash: tokenHash,
+    p_download_requested: wantsDownload,
+  });
   if (resolveError || !share || typeof share !== "object") return unavailable();
 
-  const wantsDownload = request.nextUrl.searchParams.get("download") === "1";
   if (wantsDownload && share.permission !== "download") {
     return NextResponse.json(
       { error: "Le propriétaire a autorisé la consultation, pas le téléchargement." },
