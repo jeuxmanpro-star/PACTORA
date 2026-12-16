@@ -74,3 +74,19 @@ Le rapprochement d'une facture fournisseur n'est plus un simple rattachement au 
 - Le rapprochement est réservé aux responsables, cloisonné par organisation et conservé dans un journal append-only.
 - L'ancien rattachement au seul montant global est désactivé pour empêcher le contournement du contrôle ligne par ligne.
 - Les factures restent en brouillon après rapprochement : leur approbation et leur paiement suivent le circuit financier existant.
+
+
+## Centre de réclamations et litiges fournisseurs
+
+Les réceptions non conformes, livraisons incomplètes, dommages, écarts de prix et dossiers documentaires peuvent désormais faire l'objet d'une réclamation fournisseur formelle, rattachée à la commande et, si disponible, à une ligne de réception et à une inspection précise.
+
+- Chaque dossier possède un identifiant, une catégorie, une priorité, une demande de résolution, une description factuelle et une échéance de réponse facultative.
+- Une réclamation qualité doit référencer une inspection effectivement enregistrée comme rejetée ; les références de lignes et de réceptions sont vérifiées dans le périmètre de la commande.
+- Les liens de réponse fournisseur sont des capacités bearer à usage unique, stockées sous forme de hash, révocables, limités dans le temps et en nombre d'accès.
+- Le portail externe ne révèle que le dossier nécessaire à la réponse. La réponse du fournisseur est immuable et horodatée.
+- Les décisions internes (examen, demande de complément, résolution, clôture) sont séparées des déclarations du fournisseur et conservées dans un journal append-only.
+- Une résolution « avoir fournisseur reçu » exige une référence et un montant justificatifs. Ces données constituent une preuve documentaire : cette fonction ne comptabilise pas automatiquement l'avoir, ne crée pas de paiement et ne modifie pas le grand livre des dépenses.
+- Les transitions sensibles sont réservées aux responsables et chaque changement important est audité sans recopier les commentaires privés dans les métadonnées d'audit.
+- Les preuves et réponses restent cloisonnées par organisation ; les tables de jetons ne sont jamais lisibles directement par les utilisateurs authentifiés.
+
+Le prochain raccord financier distinct devra convertir une pièce justificative validée en écriture contrôlée dans le sous-ledger fournisseurs, sans permettre à une simple réponse de portail de modifier une dette ou un paiement.

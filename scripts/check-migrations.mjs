@@ -477,6 +477,61 @@ for (const contract of [
   if (!threeWayAssertions.includes(contract)) errors.push(`Three-way invoice match integration tests: missing ${contract}.`);
 }
 
+const supplierClaimsFile = files.find((file) => file.startsWith("20261216001100_procurement_supplier_claims_and_disputes"));
+if (!supplierClaimsFile) {
+  errors.push("Missing supplier claims and dispute lifecycle migration (20261216001100).");
+} else {
+  const source = readFileSync(join(directory, supplierClaimsFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_supplier_claims", "tenant-scoped supplier claim register"],
+    ["create table public.purchase_order_supplier_claim_events", "append-only dispute event history"],
+    ["create table public.purchase_order_supplier_claim_portal_tokens", "revocable supplier response capabilities"],
+    ["create table public.purchase_order_supplier_claim_responses", "immutable supplier response evidence"],
+    ["public.can_manage_org(target_organization_id)", "manager-only claim creation and resolution"],
+    ["public.is_org_member(organization_id)", "organization-scoped claim visibility"],
+    ["inspection_row.disposition<>'rejected'", "quality claims require rejected inspection evidence"],
+    ["create trigger supplier_claim_events_immutable", "immutable claim event history"],
+    ["create trigger supplier_claim_responses_immutable", "immutable supplier responses"],
+    ["public.resolve_purchase_order_supplier_claim_portal", "supplier portal payload resolver"],
+    ["public.respond_to_purchase_order_supplier_claim", "single-response supplier portal RPC"],
+    ["public.review_purchase_order_supplier_claim", "internal resolution lifecycle"],
+    ["procurement.supplier_claim_opened", "claim opening audit event"],
+    ["procurement.supplier_claim_response_received", "supplier response audit event"],
+    ["procurement.supplier_claim_reviewed", "internal resolution audit event"],
+    ["supplier_credit_note_reference is not null and supplier_credit_amount_minor is not null", "credit note evidence is recorded for financial follow-up"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierClaimsFile}: missing supplier claim contract: ${label}.`);
+  }
+}
+const supplierClaimActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement-actions.ts"), "utf8");
+const supplierClaimComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-claim-center.tsx"), "utf8");
+const supplierClaimPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+const supplierClaimPortalPage = readFileSync(join(process.cwd(), "src", "app", "supplier", "claim", "[token]", "page.tsx"), "utf8");
+const supplierClaimPortalAction = readFileSync(join(process.cwd(), "src", "app", "supplier", "claim-actions.ts"), "utf8");
+if (!supplierClaimActions.includes('rpc("open_purchase_order_supplier_claim"')) errors.push("Supplier claim action: opening RPC is missing.");
+if (!supplierClaimActions.includes('rpc("review_purchase_order_supplier_claim"')) errors.push("Supplier claim action: review RPC is missing.");
+if (!supplierClaimComponent.includes("createSupplierClaimPortalLinkAction")) errors.push("Supplier claim UI: supplier response link workflow is missing.");
+if (!supplierClaimPage.includes("SupplierClaimCenter")) errors.push("Procurement page: supplier claim center is not rendered.");
+if (!supplierClaimPortalPage.includes("resolve_purchase_order_supplier_claim_portal")) errors.push("Supplier claim portal: secure resolver is missing.");
+if (!supplierClaimPortalAction.includes("respond_to_purchase_order_supplier_claim")) errors.push("Supplier claim portal: response submission is missing.");
+const supplierClaimAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "Supplier claim without rejected inspection was accepted",
+  "Supplier claim exceeded rejected inspection quantity",
+  "Supplier claim exceeded unreceived order balance",
+  "Supplier claim portal exposed an internal note",
+  "A renewed claim link was blocked by an earlier supplier response",
+  "A second supplier claim response on the same link was accepted",
+  "Supplier claim response history was mutable",
+  "Supplier claim response history was deletable",
+  "Supplier claim event history was mutable",
+  "Supplier claim event history was deletable",
+  "supplier_credit_note_received",
+  "procurement.supplier_claim_response_received",
+]) {
+  if (!supplierClaimAssertions.includes(contract)) errors.push(`Supplier claim integration tests: missing ${contract}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
