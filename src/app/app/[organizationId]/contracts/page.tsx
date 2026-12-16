@@ -4,6 +4,7 @@ import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates"
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { ContractCreateForm, ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../contract-forms";
 
 export const dynamic = "force-dynamic";
@@ -82,15 +83,15 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
     <main className="workspace-content contract-page">
-      <section className="workspace-intro"><p className="eyebrow">ENGAGEMENTS / SUIVI DES OBLIGATIONS</p><h1>Contrats & engagements.</h1><p>Centralisez vos accords, échéances, livrables et éléments de preuve dans un registre traçable.</p></section>
+      <section className="workspace-intro contract-hero" data-glass-host><GlassLayer material="clear" blur={0.16} tint={0.12}/><div className="contract-hero-copy"><p className="eyebrow">PACTORA / CONTRACT INTELLIGENCE</p><h1>Vos engagements,<br/><span>en parfaite maîtrise.</span></h1><p>Un espace de confiance pour piloter vos accords, suivre les obligations et conserver chaque preuve au même endroit.</p><div className="contract-hero-foot"><span><i/> Registre sécurisé de votre organisation</span><span>CONTRACTS · 01</span></div></div><div className="contract-hero-object" aria-hidden="true"><i/><b/><span>§</span></div></section>
       <section className="contract-metrics">
-        <article><span>Contrats suivis</span><strong>{totalContractCount}</strong><small>Total exact de l’organisation</small></article>
-        <article><span>Contrats actifs</span><strong>{activeCount}</strong><small>Total exact de l’organisation</small></article>
-        <article><span>Obligations ouvertes</span><strong>{openCount}</strong><small>Total exact sur les contrats actifs</small></article>
-        <article><span>À échéance sous 7 jours</span><strong>{dueSoonCount}</strong><small>Total exact · date locale de l’organisation</small></article>
-        <article className={overdueCount?"is-warning":""}><span>Échéances dépassées</span><strong>{overdueCount}</strong><small>Total exact · date locale de l’organisation</small></article>
+        <article data-glass-host><GlassLayer material="clear" blur={0.2}/><span>Contrats suivis</span><strong>{totalContractCount}</strong><small>Total exact de l’organisation</small></article>
+        <article data-glass-host><GlassLayer material="clear" blur={0.2}/><span>Contrats actifs</span><strong>{activeCount}</strong><small>Total exact de l’organisation</small></article>
+        <article data-glass-host><GlassLayer material="clear" blur={0.2}/><span>Obligations ouvertes</span><strong>{openCount}</strong><small>Total exact sur les contrats actifs</small></article>
+        <article data-glass-host><GlassLayer material="clear" blur={0.2}/><span>À échéance sous 7 jours</span><strong>{dueSoonCount}</strong><small>Total exact · date locale de l’organisation</small></article>
+        <article className={overdueCount?"is-warning":""} data-glass-host><GlassLayer material="clear" blur={0.2}/><span>Échéances dépassées</span><strong>{overdueCount}</strong><small>Total exact · date locale de l’organisation</small></article>
       </section>
-      <section className="contract-deadline-panel" aria-labelledby="contract-deadline-title">
+      <section className="contract-deadline-panel" data-glass-host aria-labelledby="contract-deadline-title"><GlassLayer material="clear" blur={0.18}/>
         <div className="workspace-section-heading"><div><p className="eyebrow">PILOTAGE DES ENGAGEMENTS</p><h2 id="contract-deadline-title">Échéances prioritaires</h2></div><span>{priorityObligations.length} priorité(s) affichée(s)</span></div>
         {priorityObligations.length? <div className="contract-deadline-list">{priorityObligations.map(item=>{
           const dueState=getObligationDueState(item.due_date,today);
@@ -102,7 +103,7 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
         })}</div>:<div className="workspace-empty contract-deadline-empty"><p>Aucune échéance urgente dans les sept prochains jours. Les obligations ouvertes restent suivies dans le registre.</p></div>}
         <p className="contract-muted">Les rappels sont envoyés dans PACTORA au responsable et au propriétaire du contrat. Les retards persistants sont escaladés aux administrateurs de l’organisation.</p>
       </section>
-      <section className="workspace-section contract-create-section">
+      <section className="workspace-section contract-create-section" data-glass-host><GlassLayer material="clear" blur={0.18}/>
         <div className="workspace-section-heading"><div><p className="eyebrow">NOUVEL ENGAGEMENT</p><h2>Créer un contrat</h2></div><span>Numérotation automatique</span></div>
         <ContractCreateForm organizationId={organizationId} currency={organization.currency_code} today={today}/>
       </section>
