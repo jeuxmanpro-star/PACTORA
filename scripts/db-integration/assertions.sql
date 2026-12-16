@@ -2436,7 +2436,7 @@ do $test$
 begin
   begin
     perform public.create_organization_task(
-      :'org_a','Nonexistent DST time',null,
+      current_setting('pactora.test.org_a')::uuid,'Nonexistent DST time',null,
       '10000000-0000-4000-8000-000000000001',
       timestamp '2026-03-29 02:30','Europe/Paris','normal',null,null
     );
@@ -2445,7 +2445,7 @@ begin
   end;
   begin
     perform public.create_organization_task(
-      :'org_a','Cross-tenant link',null,
+      current_setting('pactora.test.org_a')::uuid,'Cross-tenant link',null,
       '10000000-0000-4000-8000-000000000001',
       null,'Africa/Ouagadougou','normal','document',
       '99999999-9999-4999-8999-999999999999'
@@ -2455,9 +2455,9 @@ begin
   end;
 end;
 $test$;
-select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.org_a', current_setting('pactora.test.org_a')::uuid, false);
 select public.create_organization_task(
-  :'org_a','Prepare quarterly review','Collect supporting documents',
+  current_setting('pactora.test.org_a')::uuid,'Prepare quarterly review','Collect supporting documents',
   '20000000-0000-4000-8000-000000000002',
   timestamp '2026-12-20 15:00','Africa/Ouagadougou','high',null,null
 ) as task_a \gset
@@ -2518,7 +2518,7 @@ from public.audit_logs where entity_id = :'task_a' and action = 'task.reassigned
 
 -- Cancelled tasks cannot be reopened or reassigned; task records are not directly writable.
 select public.create_organization_task(
-  :'org_a','Archive obsolete request',null,
+  current_setting('pactora.test.org_a')::uuid,'Archive obsolete request',null,
   '10000000-0000-4000-8000-000000000001',null,'Africa/Ouagadougou','low',null,null
 ) as task_b \gset
 select set_config('pactora.test.task_b', :'task_b', false);
@@ -2551,5 +2551,5 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
 select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test","role":"authenticated"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.organization_tasks where organization_id = :'org_a';
+from public.organization_tasks where organization_id = current_setting('pactora.test.org_a')::uuid;
 reset role;
