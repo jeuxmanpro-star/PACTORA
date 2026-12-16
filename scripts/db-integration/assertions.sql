@@ -2553,3 +2553,116 @@ select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-0000000
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.organization_tasks where organization_id = current_setting('pactora.test.org_a')::uuid;
 reset role;
+
+
+-- Organization task reminders are tenant-scoped, recipient-only, idempotent and suppressed for terminal tasks.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.org_b', :'org_b', false);
+
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,
+  'Prepare reminder test',
+  'Must receive one due-soon reminder',
+  '20000000-0000-4000-8000-000000000002',
+  (current_date + 2)::timestamp + time '15:00',
+  'Africa/Ouagadougou',
+  'normal', null, null
+) as reminder_task_active \gset
+select set_config('pactora.test.reminder_task_active', :'reminder_task_active', false);
+
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,
+  'Completed before reminder',
+  null,
+  '10000000-0000-4000-8000-000000000001',
+  (current_date + 2)::timestamp + time '15:00',
+  'Africa/Ouagadougou',
+  'normal', null, null
+) as reminder_task_completed \gset
+select set_config('pactora.test.reminder_task_completed', :'reminder_task_completed', false);
+select public.set_organization_task_status(:'reminder_task_completed','completed');
+
+-- Only the service role can execute the scheduler; duplicate runs create one ledger row and one notification.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_organization_task_reminders(current_date);
+select public.process_organization_task_reminders(current_date);
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 1 and bool_and(checkpoint = 'due_1d') then 1 else 0 end
+from public.organization_task_reminders
+where task_id = current_setting('pactora.test.reminder_task_active')::uuid;
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_updated'
+  and metadata ->> 'task_id' = current_setting('pactora.test.reminder_task_active')
+  and metadata ->> 'reminder_checkpoint' = 'due_1d';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.organization_task_reminders
+where task_id = current_setting('pactora.test.reminder_task_completed')::uuid;
+
+
+-- The database owner can exercise the composite FK directly; application roles retain no INSERT privilege.
+reset role;
+do $test$
+begin
+  begin
+    insert into public.organization_task_reminders(
+      organization_id, task_id, recipient_user_id, due_at, checkpoint
+    )
+    select current_setting('pactora.test.org_b')::uuid, id, assignee_id, due_at, 'due_today'
+    from public.organization_tasks
+    where id = current_setting('pactora.test.reminder_task_active')::uuid;
+    raise exception 'A task reminder was attached to the wrong tenant';
+  exception when foreign_key_violation then null;
+  end;
+end;
+$test$;
+
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+do $test$
+begin
+  begin
+    insert into public.organization_task_reminders(
+      organization_id, task_id, recipient_user_id, due_at, checkpoint
+    )
+    select organization_id, id, assignee_id, due_at, 'due_today'
+    from public.organization_tasks
+    where id = current_setting('pactora.test.reminder_task_active')::uuid;
+    raise exception 'Authenticated user unexpectedly inserted a task reminder';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Reminder history is recipient-only and cannot be read by an unrelated account.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.organization_task_reminders
+where organization_id = current_setting('pactora.test.org_a')::uuid;
+do $test$
+begin
+  begin
+    perform public.process_organization_task_reminders(current_date);
+    raise exception 'Authenticated user unexpectedly executed the task reminder processor';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;

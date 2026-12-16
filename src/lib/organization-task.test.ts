@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getTaskStatusChoices, isOrganizationTaskOverdue } from "./organization-task";
+import {
+  getOrganizationTaskReminderCheckpoint,
+  getTaskStatusChoices,
+  isOrganizationTaskOverdue,
+} from "./organization-task";
 
 describe("organization task lifecycle presentation", () => {
   it("offers only valid active-state transitions", () => {
@@ -22,5 +26,29 @@ describe("organization task lifecycle presentation", () => {
     expect(isOrganizationTaskOverdue("2026-12-16T11:59:00.000Z","open",now)).toBe(true);
     expect(isOrganizationTaskOverdue("2026-12-16T11:59:00.000Z","completed",now)).toBe(false);
     expect(isOrganizationTaskOverdue(null,"blocked",now)).toBe(false);
+  });
+});
+
+describe("organization task reminder checkpoints", () => {
+  it("covers one-day-before and due-day reminders", () => {
+    expect(getOrganizationTaskReminderCheckpoint(1)).toBe("due_1d");
+    expect(getOrganizationTaskReminderCheckpoint(2)).toBe("due_1d");
+    expect(getOrganizationTaskReminderCheckpoint(0)).toBe("due_today");
+  });
+
+  it("covers overdue reminders with recovery windows", () => {
+    expect(getOrganizationTaskReminderCheckpoint(-1)).toBe("overdue_1d");
+    expect(getOrganizationTaskReminderCheckpoint(-2)).toBe("overdue_1d");
+    expect(getOrganizationTaskReminderCheckpoint(-7)).toBe("overdue_7d");
+    expect(getOrganizationTaskReminderCheckpoint(-8)).toBe("overdue_7d");
+    expect(getOrganizationTaskReminderCheckpoint(-30)).toBe("overdue_30d");
+    expect(getOrganizationTaskReminderCheckpoint(-31)).toBe("overdue_30d");
+  });
+
+  it("does not create repeated daily reminders outside a checkpoint window", () => {
+    expect(getOrganizationTaskReminderCheckpoint(3)).toBeNull();
+    expect(getOrganizationTaskReminderCheckpoint(-3)).toBeNull();
+    expect(getOrganizationTaskReminderCheckpoint(-14)).toBeNull();
+    expect(getOrganizationTaskReminderCheckpoint(-45)).toBeNull();
   });
 });
