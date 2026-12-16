@@ -106,7 +106,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
     }
     const rows = snapshot.documents_by_status;
     return { labels: rows.map((row) => statusLabels[row.status] ?? row.status), series: [{ name: "Documents", values: rows.map((row) => row.count) }], total: rows.reduce((sum, row) => sum + row.count, 0) };
-  }, [config.period, snapshot, source]);
+  }, [config.comparison, config.period, snapshot, source]);
 
   function updateConfig<K extends keyof VisualizationConfig>(key: K, value: VisualizationConfig[K]) {
     setConfig((current) => ({ ...current, [key]: value }));
