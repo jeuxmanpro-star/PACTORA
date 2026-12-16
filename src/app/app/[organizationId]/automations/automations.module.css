@@ -1,0 +1,24 @@
+.page { padding-bottom: 4rem; }
+.metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:0 0 28px; }
+.metrics article { display:flex; flex-direction:column; gap:7px; padding:18px 20px; border:1px solid var(--line,#e5e7eb); border-radius:18px; background:var(--surface,#fff); }
+.metrics article span { color:var(--muted,#697386); font-size:.78rem; }
+.metrics article strong { color:var(--foreground,#171923); font-size:1.8rem; letter-spacing:-.04em; }
+.metrics article small { color:var(--muted,#697386); font-size:.72rem; }
+.section { margin-top:22px; }
+.backLink { color:var(--brand-primary,#3420a8); text-decoration:none; font-size:.78rem; font-weight:650; }
+.approvalList { display:grid; gap:12px; }
+.approvalCard { display:grid; gap:12px; padding:20px; border:1px solid var(--line,#e5e7eb); border-radius:18px; background:var(--surface,#fff); }
+.approvalHeading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.approvalHeading h3 { margin:9px 0 0; color:var(--foreground,#171923); font-size:1.02rem; }
+.approvalHeading small,.approvalMeta { color:var(--muted,#697386); font-size:.73rem; }
+.stateBadge { display:inline-flex; border-radius:999px; padding:4px 9px; background:var(--surface-muted,#f3f4f6); color:var(--muted,#596273); font-size:.68rem; font-weight:700; }
+.state_pending { background:#fff5e6; color:#945a00; }
+.state_approved { background:#edf6f1; color:#27724b; }
+.state_rejected,.state_expired { background:#fff0ed; color:#b42318; }
+.description { margin:0; color:var(--muted,#697386); font-size:.85rem; white-space:pre-wrap; }
+.approvalMeta { display:flex; flex-wrap:wrap; gap:8px 20px; }
+.approvalMeta strong { color:var(--foreground,#262b36); }
+.decisionSummary { color:var(--muted,#697386); font-size:.76rem; }
+.decisionSummary p { margin:7px 0 0; color:var(--foreground,#262b36); }
+.limit { color:var(--muted,#697386); font-size:.76rem; }
+@media(max-width:760px) { .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .approvalHeading { flex-direction:column; } }
