@@ -2555,17 +2555,23 @@ from public.organization_tasks where organization_id = current_setting('pactora.
 reset role;
 
 
--- Organization task reminders: service-only processing, due-soon/overdue windows and idempotency.
+-- Organization task reminders: service-only processing, immediate alerts, daily scheduler and idempotency.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
 select public.create_organization_task(
-  current_setting('pactora.test.org_a')::uuid,'Due-soon reminder test',null,
+  current_setting('pactora.test.org_a')::uuid,'Immediate due-soon reminder test',null,
   '20000000-0000-4000-8000-000000000002',
   timezone('Africa/Ouagadougou',now()) + interval '2 hours',
   'Africa/Ouagadougou','normal',null,null
 ) as task_due_soon \gset
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,'Scheduled due-soon reminder test',null,
+  '20000000-0000-4000-8000-000000000002',
+  timezone('Africa/Ouagadougou',now()) + interval '25 hours',
+  'Africa/Ouagadougou','normal',null,null
+) as task_due_soon_cron \gset
 select public.create_organization_task(
   current_setting('pactora.test.org_a')::uuid,'Overdue reminder test',null,
   '20000000-0000-4000-8000-000000000002',
@@ -2573,8 +2579,26 @@ select public.create_organization_task(
   'Africa/Ouagadougou','high',null,null
 ) as task_overdue \gset
 select set_config('pactora.test.task_due_soon', :'task_due_soon', false);
+select set_config('pactora.test.task_due_soon_cron', :'task_due_soon_cron', false);
 select set_config('pactora.test.task_overdue', :'task_overdue', false);
 
+-- A short-deadline task is notified at creation without waiting for the daily cron.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_due_soon'
+  and metadata ->> 'task_id' = :'task_due_soon';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_due_soon'
+  and metadata ->> 'task_id' = :'task_due_soon_cron';
+
+-- Authenticated users cannot run the scheduled processor, even if they are organization owners.
 do $test$
 begin
   begin
@@ -2588,7 +2612,8 @@ $test$;
 reset role;
 set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
-select public.process_organization_task_reminders(now(),500);
+-- The second task enters the 24-hour window after creation and is picked up by the daily run.
+select public.process_organization_task_reminders(now() + interval '2 hours',500);
 
 -- Notification rows are inspected as their recipient, through the normal RLS policy.
 reset role;
@@ -2599,18 +2624,18 @@ select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
   and notification_type = 'task_due_soon'
-  and metadata ->> 'task_id' = :'task_due_soon';
+  and metadata ->> 'task_id' = :'task_due_soon_cron';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
   and notification_type = 'task_overdue'
   and metadata ->> 'task_id' = :'task_overdue';
 
--- A repeated scheduler run cannot duplicate the same due-soon or local-day overdue reminder.
+-- A repeated scheduler run cannot duplicate due-soon or local-day overdue reminders.
 reset role;
 set role service_role;
 select set_config('request.jwt.claims', '{"role":"service_role"}', false);
-select public.process_organization_task_reminders(now(),500);
+select public.process_organization_task_reminders(now() + interval '2 hours',500);
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
@@ -2619,7 +2644,7 @@ select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
   and notification_type = 'task_due_soon'
-  and metadata ->> 'task_id' = :'task_due_soon';
+  and metadata ->> 'task_id' = :'task_due_soon_cron';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
@@ -2639,6 +2664,6 @@ select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '20000000-0000-4000-8000-000000000002'
   and notification_type = 'task_overdue'
-  and metadata ->> 'task_id' = :'task_due_soon'
+  and metadata ->> 'task_id' = :'task_due_soon_cron'
   and dedupe_key like 'task-overdue:%';
 reset role;
