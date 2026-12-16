@@ -27,6 +27,9 @@ function cssPalette(template: DocumentTemplate): CSSProperties {
   } as CSSProperties;
 }
 function safeBlockId() { return `custom-${crypto.randomUUID()}`; }
+function parseTableBlock(content: string) {
+  return content.split("\\n").filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
+}
 
 export function DocumentDesignStudio({ organizationId, templates: initialTemplates, canManage }: { organizationId: string; templates: DocumentTemplate[]; canManage: boolean }) {
   const [templates, setTemplates] = useState(initialTemplates);
@@ -54,7 +57,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
     const order = template.blocks.length;
     const block: DocumentDesignBlock = {
       id: safeBlockId(), kind, title: kind === "heading" ? "Nouvelle section" : "Bloc personnalisé",
-      content: kind === "signature" ? "Nom et qualité du signataire" : "",
+      content: kind === "signature" ? "Nom et qualité du signataire" : kind === "table" ? "Colonne 1 | Colonne 2\\nValeur 1 | Valeur 2" : "",
       enabled: true, order,
     };
     update("blocks", [...template.blocks, block]);
@@ -314,7 +317,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
               {template.visibility.paymentInstructions ? <div className={styles.paymentBox}>MODALITÉS DE PAIEMENT · Mobile Money / Banque / Espèces</div> : null}
               {template.visibility.signature ? <div className={styles.signatureRow}><span>Signature émetteur</span><span>Signature client</span></div> : null}
             </div>}
-            {enabledBlocks.length ? {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <section key={block.id}><strong>{block.title}</strong>{block.content ? <p>{block.content}</p> : null}{block.kind === "divider" ? <hr/> : null}</section>)}</div> : null} : null}
+            {enabledBlocks.length ? {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <section key={block.id}><strong>{block.title}</strong>{block.kind === "divider" ? <hr/> : block.kind === "table" && block.content.trim() ? <table><tbody>{parseTableBlock(block.content).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => rowIndex === 0 ? <th key={cellIndex}>{cell}</th> : <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table> : block.content ? <p>{block.content}</p> : null}</section>)}</div> : null} : null}
             {template.visibility.stamp ? <div className={styles.stampPreview}>CACHET / VISA</div> : null}
             {template.visibility.footer ? <footer className={styles.paperFooter}><span>{template.labels.footerText || "Document de démonstration · Données fictives"}</span>{template.visibility.pageNumbers ? <span>Page 1 / 1</span> : null}</footer> : null}
             {template.visibility.watermark ? <span className={styles.watermark}>APERÇU</span> : null}
@@ -330,12 +333,12 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
       <div className={styles.addBlockRow}>
         <button type="button" onClick={() => addBlock("heading")} disabled={!canManage}>＋ Titre</button>
         <button type="button" onClick={() => addBlock("text")} disabled={!canManage}>＋ Texte</button>
-        <button type="button" onClick={() => addBlock("image")} disabled={!canManage}>＋ Image</button>
-        <button type="button" onClick={() => addBlock("table")} disabled={!canManage}>＋ Tableau</button>
+         <button type="button" onClick={() => addBlock("table")} disabled={!canManage}>＋ Tableau</button>
         <button type="button" onClick={() => addBlock("signature")} disabled={!canManage}>＋ Signature</button>
         <button type="button" onClick={() => addBlock("stamp")} disabled={!canManage}>＋ Cachet</button>
-        <button type="button" onClick={() => addBlock("chart")} disabled={!canManage}>＋ Graphique</button>
-        <button type="button" onClick={() => addBlock("terms")} disabled={!canManage}>＋ Conditions</button>
+         <button type="button" onClick={() => addBlock("terms")} disabled={!canManage}>＋ Conditions</button>
+        <button type="button" onClick={() => addBlock("divider")} disabled={!canManage}>＋ Séparateur</button>
+        <button type="button" onClick={() => addBlock("timeline")} disabled={!canManage}>＋ Chronologie</button>
       </div>
       <div className={styles.blockList}>
         {template.blocks.map((block, index) => <article className={styles.blockCard} key={block.id}>
