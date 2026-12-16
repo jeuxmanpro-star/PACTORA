@@ -356,6 +356,21 @@ if (!automationConditionMigration) {
   }
 }
 
+
+const automationVersionImmutability = files.find((file) => file.startsWith("20261216000600_automation_rule_version_immutability"));
+if (!automationVersionImmutability) {
+  errors.push("Missing immutable automation rule version guard migration (20261216000600).");
+} else {
+  const source = readFileSync(join(directory, automationVersionImmutability), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.reject_automation_rule_version_mutation", "immutable version mutation guard"],
+    ["before update or delete on public.automation_rule_versions", "update/delete trigger"],
+    ["using errcode = '55000'", "stable immutable-version error"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationVersionImmutability}: missing version immutability contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
