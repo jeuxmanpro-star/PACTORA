@@ -8,7 +8,7 @@ import styles from "./rule-editor.module.css";
 type Member = { user_id: string; display_name: string | null; role: string };
 type Condition = { id: number; field: string; operator: string; value: string };
 type RuleAction = { id: number; type: "create_task" | "in_app_notice" | "request_approval"; title: string; description: string; priority: string; recipient: string };
-type InitialRule = { id?: string; name?: string; description?: string; eventType?: string; enabled?: boolean; conditions?: Omit<Condition,"id">[]; actions?: Omit<RuleAction,"id">[] };
+type InitialRule = { id?: string; name?: string; description?: string; eventType?: string; enabled?: boolean; conditionJoin?: "and" | "or"; conditions?: Omit<Condition,"id">[]; actions?: Omit<RuleAction,"id">[] };
 
 const initialState: { success?: string; error?: string } = {};
 const events = [
@@ -31,6 +31,7 @@ const pendingEvents = events.filter((event) => !event[2]);
 export function AutomationRuleEditor({ organizationId, members, initial = {} }: { organizationId: string; members: Member[]; initial?: InitialRule }) {
   const [state, action, pending] = useActionState(saveAutomationRuleAction, initialState);
   const [conditions, setConditions] = useState<Condition[]>((initial.conditions ?? []).map((item,id)=>({...item,id})));
+  const [conditionJoin, setConditionJoin] = useState<"and" | "or">(initial.conditionJoin ?? "and");
   const [steps, setSteps] = useState<RuleAction[]>((initial.actions ?? [{type:"create_task",title:"",description:"",priority:"normal",recipient:""}]).map((item,id)=>({...item,id})));
   const nextConditionId = conditions.reduce((max,item)=>Math.max(max,item.id),-1)+1;
   const nextActionId = steps.reduce((max,item)=>Math.max(max,item.id),-1)+1;
@@ -43,6 +44,7 @@ export function AutomationRuleEditor({ organizationId, members, initial = {} }: 
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="ruleId" value={initial.id ?? ""} />
       <input type="hidden" name="conditionsJson" value={JSON.stringify(conditions.map(({field,operator,value})=>({field,operator,value})))} />
+      <input type="hidden" name="conditionJoin" value={conditionJoin} />
       <input type="hidden" name="actionsJson" value={JSON.stringify(steps.map(({type,title,description,priority,recipient})=>({type,title,description,priority,recipient})))} />
       <section className={styles.panel}>
         <p className={styles.eyebrow}>01 / IDENTITÉ</p>
@@ -69,6 +71,7 @@ export function AutomationRuleEditor({ organizationId, members, initial = {} }: 
 
       <section className={styles.panel}>
         <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>03 / CONDITIONS</p><h2>Filtrer les événements</h2></div><button type="button" className={styles.secondaryButton} disabled={conditions.length>=20} onClick={()=>setConditions((rows)=>[...rows,{id:nextConditionId,field:"",operator:"eq",value:""}])}>+ Ajouter une condition</button></div>
+        {conditions.length>1?<label>Combiner les conditions<select value={conditionJoin} onChange={(event)=>setConditionJoin(event.target.value as "and" | "or")}><option value="and">Toutes les conditions doivent être vraies (ET)</option><option value="or">Au moins une condition doit être vraie (OU)</option></select></label>:null}
         {!conditions.length?<p className={styles.empty}>Aucune condition : chaque événement correspondant au déclencheur sera traité.</p>:null}
         {conditions.map((condition,index)=><article className={styles.builderCard} key={condition.id}>
           <div className={styles.builderTop}><strong>Condition {index+1}</strong><button type="button" className={styles.removeButton} onClick={()=>setConditions((rows)=>rows.filter((row)=>row.id!==condition.id))}>Supprimer</button></div>
@@ -80,7 +83,7 @@ export function AutomationRuleEditor({ organizationId, members, initial = {} }: 
             {condition.operator!=="exists"?<label>Valeur<input value={condition.value} maxLength={500} onChange={(event)=>updateCondition(condition.id,{value:event.target.value})} placeholder={condition.operator==="in"?'["XOF","EUR"]':"Valeur attendue"} /></label>:<p className={styles.help}>Aucune valeur nécessaire pour cet opérateur.</p>}
           </div>
         </article>)}
-        <p className={styles.help}>Les conditions sont combinées avec ET. Maximum : 20 conditions. Pour « appartient à une liste », utilisez un tableau JSON.</p>
+        <p className={styles.help}>Maximum : 20 conditions. Choisissez ET pour exiger toutes les conditions, ou OU pour accepter dès qu’une condition correspond. Pour « appartient à une liste », utilisez un tableau JSON.</p>
       </section>
 
       <section className={styles.panel}>
