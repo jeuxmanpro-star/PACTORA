@@ -31,12 +31,12 @@ begin
   end if;
 
   logical_operator := condition_node ->> 'op';
-  if logical_operator in ('and','or') then
+  if logical_operator in ('and','or','not') then
     if jsonb_typeof(condition_node -> 'children') <> 'array' then
       return false;
     end if;
     child_count := jsonb_array_length(condition_node -> 'children');
-    if child_count > 20 then
+    if child_count > 20 or (logical_operator = 'not' and child_count <> 1) then
       return false;
     end if;
 
@@ -47,6 +47,11 @@ begin
         if not child_result then return false; end if;
       end loop;
       return true;
+    elsif logical_operator = 'not' then
+      select value into child_node
+      from jsonb_array_elements(condition_node -> 'children')
+      limit 1;
+      return not public.automation_condition_matches(event_context, child_node, nesting_depth + 1);
     end if;
 
     for child_node in select value from jsonb_array_elements(condition_node -> 'children')
