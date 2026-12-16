@@ -83,7 +83,7 @@ export async function saveAutomationRuleAction(
     return { error: "Vérifiez le nom, l’événement et le type d’action sélectionnés." };
   }
 
-  const field = z.string().trim().max(160).regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,3}$/).safeParse(formData.get("conditionField") ?? "");
+  const field = z.string().trim().max(160).refine((value) => value === "" || /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,3}$/.test(value)).safeParse(formData.get("conditionField") ?? "");
   const operator = z.enum(["exists", "eq", "neq", "contains", "gt", "gte", "lt", "lte", "in"]).safeParse(formData.get("conditionOperator"));
   const rawValue = z.string().max(500).safeParse(formData.get("conditionValue") ?? "");
   if (!field.success || !operator.success || !rawValue.success) return { error: "La condition contient des informations invalides." };
@@ -104,7 +104,7 @@ export async function saveAutomationRuleAction(
   const actionTitle = z.string().trim().min(2).max(160).safeParse(formData.get("actionTitle"));
   const actionDescription = z.string().trim().max(1000).safeParse(formData.get("actionDescription") ?? "");
   const priority = z.enum(["low", "normal", "high", "urgent"]).safeParse(formData.get("priority") ?? "normal");
-  const recipient = z.string().trim().max(80).safeParse(formData.get("recipient") ?? "");
+  const recipient = z.union([z.literal(""), uuid]).safeParse(formData.get("recipient") ?? "");
   if (!actionTitle.success || !actionDescription.success || !priority.success || !recipient.success) {
     return { error: "Les paramètres de l’action sont invalides." };
   }
