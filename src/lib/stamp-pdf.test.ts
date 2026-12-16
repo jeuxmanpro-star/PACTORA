@@ -28,7 +28,8 @@ describe("Pactora PDF stamp rendering", () => {
     expect(result.finalPdfSha256).not.toBe(result.sourceSha256);
     const rendered = await PDFDocument.load(result.pdfBytes);
     expect(rendered.getPageCount()).toBe(1);
-    expect(rendered.getProducer()).toContain("PACTORA Stamp Studio");
+    expect(rendered.getSubject()).toContain("Pactora Stamp Studio");
+    expect(rendered.getProducer()).toBeTruthy();
   });
 
   it("refuses a source version whose checksum no longer matches", async () => {
