@@ -147,7 +147,7 @@ declare token_row public.supplier_rfq_portal_tokens%rowtype; rfq public.supplier
  subtotal numeric:=0; tax_total numeric:=0; pos integer:=0;
  prepared_lines jsonb:='[]'::jsonb; seen_line_ids uuid[]:=array[]::uuid[];
 begin
- if auth.role()<>'service_role' or target_token_hash !~ '^[0-9a-f]{64}$' then
+ if coalesce(auth.jwt()->>'role','')<>'service_role' or target_token_hash !~ '^[0-9a-f]{64}$' then
   raise exception 'Service role required' using errcode='42501';
  end if;
  select * into token_row from public.supplier_rfq_portal_tokens
@@ -288,7 +288,7 @@ declare token_row public.supplier_rfq_portal_tokens%rowtype; rfq public.supplier
  subtotal numeric:=0; tax_total numeric:=0; pos integer:=0;
  prepared_lines jsonb:='[]'::jsonb; seen_line_ids uuid[]:=array[]::uuid[];
 begin
- if auth.role()<>'service_role' or target_token_hash !~ '^[0-9a-f]{64}$' then
+ if coalesce(auth.jwt()->>'role','')<>'service_role' or target_token_hash !~ '^[0-9a-f]{64}$' then
   raise exception 'Service role required' using errcode='42501';
  end if;
  select * into token_row from public.supplier_rfq_portal_tokens
