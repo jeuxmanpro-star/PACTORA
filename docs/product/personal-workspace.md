@@ -56,3 +56,12 @@ Le serveur supprime les objets du bucket privé par lots idempotents. Si Storage
 Les octets des fichiers sont supprimés. Le registre conserve un tombstone minimal, les identifiants/numéros de versions, les empreintes SHA-256, les événements historiques et l'événement de suppression ; les liens de partage restent révoqués. Le titre et les champs descriptifs du dossier sont remplacés/vidés. Cette conservation d'éléments de preuve permet de tracer la suppression sans conserver le contenu binaire. Le coffre ne présente plus le dossier supprimé et sa fiche n'est plus accessible.
 
 Les artefacts contractuels Pactora Sign et leurs dossiers de preuve ne sont pas concernés : cette opération s'applique exclusivement au coffre personnel.
+
+
+## Vérification d'intégrité des versions
+
+Depuis la fiche d'un document, le propriétaire peut vérifier chaque version indépendamment. Le serveur relit l'objet depuis le bucket privé, compare sa taille à la taille enregistrée et recalcule son SHA-256. Le navigateur ne fournit jamais le chemin Storage ni les empreintes de référence.
+
+Chaque contrôle est inscrit dans un registre append-only, lié au propriétaire, au document et à la version. Un verrou transactionnel et un délai minimal de 30 secondes par version limitent les contrôles répétés et concurrents. Les résultats possibles sont : `verified`, `checksum_mismatch`, `size_mismatch` et `storage_error`. Le propriétaire peut consulter le dernier résultat par version ; l'historique complet reste disponible dans le registre sécurisé. Les clients authentifiés ne peuvent ni créer, ni modifier, ni supprimer directement ces contrôles. Les contrôles ne modifient jamais le fichier ni son empreinte de référence.
+
+Un résultat de divergence signale une anomalie d'intégrité et ne répare ni ne remplace automatiquement le fichier. Une erreur temporaire de stockage peut être relancée.
