@@ -2553,3 +2553,73 @@ select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-0000000
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.organization_tasks where organization_id = current_setting('pactora.test.org_a')::uuid;
 reset role;
+
+
+-- Organization task reminders: service-only processing, due-soon/overdue windows and idempotency.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,'Due-soon reminder test',null,
+  '20000000-0000-4000-8000-000000000002',
+  timezone('Africa/Ouagadougou',now()) + interval '2 hours',
+  'Africa/Ouagadougou','normal',null,null
+) as task_due_soon \gset
+select public.create_organization_task(
+  current_setting('pactora.test.org_a')::uuid,'Overdue reminder test',null,
+  '20000000-0000-4000-8000-000000000002',
+  timezone('Africa/Ouagadougou',now()) - interval '2 hours',
+  'Africa/Ouagadougou','high',null,null
+) as task_overdue \gset
+select set_config('pactora.test.task_due_soon', :'task_due_soon', false);
+select set_config('pactora.test.task_overdue', :'task_overdue', false);
+
+do $test$
+begin
+  begin
+    perform public.process_organization_task_reminders(now(),500);
+    raise exception 'Authenticated user unexpectedly ran the task reminder processor';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_organization_task_reminders(now(),500);
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_due_soon'
+  and metadata ->> 'task_id' = :'task_due_soon';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_overdue'
+  and metadata ->> 'task_id' = :'task_overdue';
+
+-- A repeated scheduler run cannot duplicate the same due-soon or local-day overdue reminder.
+select public.process_organization_task_reminders(now(),500);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_due_soon'
+  and metadata ->> 'task_id' = :'task_due_soon';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_overdue'
+  and metadata ->> 'task_id' = :'task_overdue';
+
+-- An overdue reminder may recur once on the next organization-local calendar day.
+select public.process_organization_task_reminders(now() + interval '1 day',500);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.user_notifications
+where user_id = '20000000-0000-4000-8000-000000000002'
+  and notification_type = 'task_overdue'
+  and metadata ->> 'task_id' = :'task_due_soon'
+  and dedupe_key like 'task-overdue:%';
+reset role;
