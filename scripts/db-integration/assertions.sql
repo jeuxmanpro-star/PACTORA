@@ -2674,6 +2674,18 @@ begin
     '{"op":"and","children":[{"field":"payload.invoice.total_minor","operator":"gt","value":20000}]}'::jsonb, 0) then
     raise exception 'Non-matching numeric condition must be false';
   end if;
+  if not public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"eq","value":"draft"}]}'::jsonb, 0) then
+    raise exception 'NOT should invert a false child condition';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"eq","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'NOT should invert a true child condition';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"eq","value":"sent"},{"field":"event_type","operator":"exists"}]}'::jsonb, 0) then
+    raise exception 'NOT with multiple children must fail closed';
+  end if;
   if public.automation_condition_matches(context_payload,
     '{"op":"and","children":[{"field":"payload.invoice.total_minor; select true","operator":"eq","value":12500}]}'::jsonb, 0) then
     raise exception 'Invalid field path must fail closed';
