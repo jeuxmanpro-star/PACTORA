@@ -476,7 +476,7 @@ const personalActionsForDeletion = readFileSync(
 for (const [contract, label] of [
   ["supabase.auth.getUser()", "verified user identity"],
   ['rpc("prepare_personal_document_deletion"', "transactional deletion preparation"],
-  ['.from("pactora-personal-documents").remove(batch)', "private Storage removal"],
+  ["bucket.remove(batch)", "private Storage removal"],
   ['rpc("complete_personal_document_deletion"', "verified finalization"],
   ["pathsResult.data.slice(offset, offset + 100)", "bounded idempotent Storage batches"],
 ]) {
