@@ -31,6 +31,7 @@ begin
     for update skip locked
     limit batch_size
   loop
+    updated_id:=null;
     update public.organization_verification_documents
       set status='expired',updated_at=now()
       where id=item.id and organization_id=item.organization_id and status='accepted'
