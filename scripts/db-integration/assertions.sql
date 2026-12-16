@@ -2886,7 +2886,8 @@ select public.trash_personal_document(
   current_setting('pactora.test.retention_document_id')::uuid
 );
 update public.personal_documents
-set purge_after = now() - interval '1 day'
+set trashed_at = now() - interval '31 days',
+    purge_after = now() - interval '1 day'
 where id = current_setting('pactora.test.retention_document_id')::uuid;
 
 select 1 / case when jsonb_array_length(public.prepare_personal_document_deletion(
