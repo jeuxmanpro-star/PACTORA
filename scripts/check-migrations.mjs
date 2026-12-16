@@ -349,6 +349,8 @@ if (!rfqPortalFile) {
     ["create or replace function public.resolve_supplier_rfq_portal", "minimal public RFQ resolution"],
     ["create or replace function public.submit_supplier_rfq_quote_portal", "external quote submission"],
     ["submission_channel", "internal versus supplier portal provenance"],
+    ["supplier_rfq_quotes_submission_actor", "submission actor/channel consistency"],
+    ["new.submission_channel is distinct from old.submission_channel", "immutable offer provenance"],
     ["\u0027supplier_portal\u0027", "external submission channel marker"],
     ["keep the same rfq -> token lock order", "deadlock-safe RFQ/token lock order"],
     ["grant execute on function public.resolve_supplier_rfq_portal(text) to service_role", "service-role-only portal resolver"],
