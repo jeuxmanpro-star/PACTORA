@@ -122,6 +122,39 @@ begin
 
   if due_local is not null then
     due_instant := due_local at time zone due_timezone;
+    if (due_instant at time zone due_timezone) is distinct from due_local then
+      raise exception 'Local due time does not exist in the selected timezone'
+        using errcode = '22023';
+    end if;
+  end if;
+
+  if linked_type = 'document' and not exists (
+    select 1 from public.documents d
+    where d.id = linked_id and d.organization_id = target_organization_id
+      and d.status = 'active' and d.archived_at is null
+  ) then
+    raise exception 'Linked document must be active in this organization' using errcode = '42501';
+  elsif linked_type = 'sales_document' and not exists (
+    select 1 from public.sales_documents d
+    where d.id = linked_id and d.organization_id = target_organization_id
+  ) then
+    raise exception 'Linked sales document must belong to this organization' using errcode = '42501';
+  elsif linked_type = 'contract' and not exists (
+    select 1 from public.contracts c
+    where c.id = linked_id and c.organization_id = target_organization_id
+  ) then
+    raise exception 'Linked contract must belong to this organization' using errcode = '42501';
+  elsif linked_type = 'obligation' and not exists (
+    select 1 from public.contract_obligations o
+    where o.id = linked_id and o.organization_id = target_organization_id
+  ) then
+    raise exception 'Linked obligation must belong to this organization' using errcode = '42501';
+  elsif linked_type = 'contact' and not exists (
+    select 1 from public.business_contacts c
+    where c.id = linked_id and c.organization_id = target_organization_id
+      and c.archived_at is null
+  ) then
+    raise exception 'Linked contact must be active in this organization' using errcode = '42501';
   end if;
 
   insert into public.organization_tasks(
