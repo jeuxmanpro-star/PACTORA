@@ -180,7 +180,7 @@ html[data-theme="dark"] .workspace-frame {
 }
 
 html[data-theme="dark"] .workspace-sidebar {
-  background: color-mix(in srgb, var(--workspace-dark-panel, #20232A) 88%, transparent);
+  background: color-mix(in srgb, var(--workspace-panel) 88%, transparent);
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
