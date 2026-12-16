@@ -69,7 +69,7 @@ export const visualizationConfigSchema = z.object({
   showValues: z.boolean().default(true),
   showTrend: z.boolean().default(false),
   animate: z.boolean().default(false),
-  period: z.enum(["30d", "90d", "6m", "12m", "24m", "all"]).default("12m"),
+  period: z.enum(["30d", "90d", "3m", "6m", "12m", "24m", "all"]).default("12m"),
   comparison: z.enum(["none", "previous_period", "previous_year", "target"]).default("none"),
   target: z.number().finite().positive().max(1_000_000_000_000).optional(),
 });
