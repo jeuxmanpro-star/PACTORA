@@ -358,8 +358,8 @@ begin
       and o.status in ('open','in_progress')
       and o.due_date is not null
     order by o.due_date,o.id
-    for update of o skip locked
     limit target_limit
+    for update of o skip locked
   loop
     processed_count := processed_count + 1;
     local_today := coalesce(
