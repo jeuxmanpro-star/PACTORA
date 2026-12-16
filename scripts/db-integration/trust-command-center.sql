@@ -85,6 +85,20 @@ delete from public.platform_verification_supervisors where user_id='f1000000-000
 delete from public.platform_verification_reviewers where user_id='f1000000-0000-4000-8000-000000000001';
 delete from auth.users where id='f1000000-0000-4000-8000-000000000001';
 
+-- Browser roles cannot invoke application telemetry, even with a forged role claim.
+set role authenticated;
+select set_config('request.jwt.claim.role','service_role',false);
+do $test$
+begin
+ begin
+  perform public.record_platform_security_event('f2000000-0000-4000-8000-000000000099','trust.provider.signature_rejected',null,null,null,'{}'::jsonb);
+  raise exception 'Authenticated role unexpectedly wrote platform security telemetry';
+ exception when insufficient_privilege then null;
+ end;
+end;
+$test$;
+reset role;
+
 -- Application telemetry is service-role only, idempotent and allowlist-sanitized.
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);

@@ -10,8 +10,8 @@
 - Explainable operational signals detect reassignment bursts, privilege-change bursts and active assignments overdue by more than 24 hours.
 
 ## Extended telemetry coverage
-- Private institutional evidence access is recorded as granted or denied, with actor, organization and document references only after those references are trusted. Signed URLs and storage paths are never copied into the ledger.
-- Provider callback outcomes record accepted normalized decisions, rejected payload/signature/schema attempts, event-ID conflicts, idempotent replays, submitted-profile mismatches and persistence failures. Raw request bodies, provider subjects, callback IDs and signatures are excluded.
+- Private institutional evidence access is recorded as granted or denied. Access requires an active reviewer and an active assignment to that exact document; actor, organization and document references are recorded only after those references are trusted. Signed URLs and storage paths are never copied into the ledger.
+- Provider callback outcomes record accepted normalized decisions, rejected payload/signature/schema attempts, event-ID conflicts, idempotent replays, submitted-profile mismatches and persistence failures. The request body is streamed with a strict 32 KB cap before parsing. Raw request bodies, provider subjects, callback IDs and signatures are excluded.
 - Institutional evidence review events are mirrored automatically from the append-only document event stream, including accepted, rejected, information-requested and expiry decisions.
 - New explainable 24-hour signals cover repeated private-evidence access denials, provider signature/schema rejects, provider event-ID conflicts and idempotent callback replays.
 
