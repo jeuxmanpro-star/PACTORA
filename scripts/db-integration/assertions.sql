@@ -2611,10 +2611,8 @@ from public.organization_task_reminders
 where task_id = current_setting('pactora.test.reminder_task_completed')::uuid;
 
 
--- A service-role write cannot associate a valid task with the wrong tenant.
+-- The database owner can exercise the composite FK directly; application roles retain no INSERT privilege.
 reset role;
-set role service_role;
-select set_config('request.jwt.claims', '{"role":"service_role"}', false);
 do $test$
 begin
   begin
