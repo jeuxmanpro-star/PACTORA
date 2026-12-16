@@ -25,6 +25,9 @@ export async function reviewInstitutionalEvidenceAction(_previous:TrustReviewSta
  const {data:doc}=await admin.from("organization_verification_documents").select("id,organization_id,latest_version_id")
   .eq("id",parsed.data.documentId).maybeSingle();
  if(!doc||doc.latest_version_id!==parsed.data.versionId)return{error:"Cette version n’est plus la version courante."};
+ const {data:assignment}=await admin.from("organization_verification_review_assignments").select("id,reviewer_user_id,status")
+  .eq("document_id",doc.id).eq("status","active").maybeSingle();
+ if(!assignment||assignment.reviewer_user_id!==auth.user.id)return{error:"Prenez d’abord ce dossier en charge. Seul le reviewer attribué peut décider."};
  const {data,error}=await admin.rpc("review_organization_verification_document",{
   target_document_id:parsed.data.documentId,target_version_id:parsed.data.versionId,target_decision:parsed.data.decision,
   target_reason_code:parsed.data.reasonCode??null,target_request_message:parsed.data.message??null,
