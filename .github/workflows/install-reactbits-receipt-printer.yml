@@ -1,6 +1,9 @@
 name: Install React Bits Receipt Printer
 
 on:
+  push:
+    branches:
+      - feature/pactora-reactbits-receipt-printer-v1
   workflow_dispatch:
 
 permissions:
