@@ -122,7 +122,10 @@ security definer
 set search_path = pg_catalog, public
 as $$
 declare
-  share_row public.personal_document_shares%rowtype;
+  share_permission text;
+  share_expires_at timestamptz;
+  share_max_access_count integer;
+  share_access_count integer;
   document_title text;
 begin
   if coalesce(auth.jwt() ->> 'role','') <> 'service_role' then
@@ -160,9 +163,9 @@ begin
 
   return jsonb_build_object(
     'title', document_title,
-    'permission', share_row.permission,
-    'expires_at', share_row.expires_at,
-    'remaining_accesses', share_row.max_access_count - share_row.access_count
+    'permission', share_permission,
+    'expires_at', share_expires_at,
+    'remaining_accesses', share_max_access_count - share_access_count
   );
 end;
 $$;
