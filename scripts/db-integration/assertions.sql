@@ -2826,8 +2826,8 @@ select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 insert into public.personal_documents(owner_user_id,title,category)
 values (auth.uid(),'Retention test identity','identity')
-returning id as retention_document_id \\gset
-select gen_random_uuid() as retention_version_id \\gset
+returning id as retention_document_id \gset
+select gen_random_uuid() as retention_version_id \gset
 select set_config('pactora.test.retention_document_id', :'retention_document_id', false);
 select set_config('pactora.test.retention_version_id', :'retention_version_id', false);
 
