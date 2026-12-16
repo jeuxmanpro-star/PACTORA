@@ -1,0 +1,293 @@
+"use client";
+
+import { useState, useTransition, type ChangeEvent, type CSSProperties } from "react";
+import {
+  documentKinds, documentKindMeta, documentStyleIds, duplicateDocumentTemplate,
+  getDefaultDocumentTemplate, getDocumentStylePalette, validateDocumentTemplate,
+  type DocumentDesignBlock, type DocumentKind, type DocumentStyleId, type DocumentTemplate,
+} from "@/lib/document-design";
+import { archiveDocumentTemplateAction, saveDocumentTemplateAction } from "../studio-actions";
+import styles from "./document-design-studio.module.css";
+
+function cssPalette(template: DocumentTemplate): CSSProperties {
+  return {
+    "--doc-primary": template.palette.primary,
+    "--doc-accent": template.palette.accent,
+    "--doc-text": template.palette.text,
+    "--doc-muted": template.palette.muted,
+    "--doc-surface": template.palette.surface,
+    "--doc-border": template.palette.border,
+    "--doc-heading-font": template.typography.headingFont,
+    "--doc-body-font": template.typography.bodyFont,
+    "--doc-heading-size": `${template.typography.headingSize}px`,
+    "--doc-body-size": `${template.typography.bodySize}px`,
+    "--doc-line-height": template.typography.lineHeight,
+    "--doc-margin": `${template.page.margin}px`,
+  } as CSSProperties;
+}
+function safeBlockId() { return `custom-${crypto.randomUUID()}`; }
+
+export function DocumentDesignStudio({ organizationId, templates: initialTemplates, canManage }: { organizationId: string; templates: DocumentTemplate[]; canManage: boolean }) {
+  const [templates, setTemplates] = useState(initialTemplates);
+  const [template, setTemplate] = useState<DocumentTemplate>(initialTemplates[0] ?? getDefaultDocumentTemplate("invoice"));
+  const [message, setMessage] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  function update<K extends keyof DocumentTemplate>(key: K, value: DocumentTemplate[K]) {
+    setTemplate((current) => ({ ...current, [key]: value }));
+  }
+  function updateNested<K extends "page" | "palette" | "typography" | "visibility">(key: K, value: DocumentTemplate[K]) {
+    setTemplate((current) => ({ ...current, [key]: value }));
+  }
+  function createForType(kind: DocumentKind) {
+    const existing = templates.find((item) => item.documentType === kind);
+    setTemplate(existing ?? getDefaultDocumentTemplate(kind));
+    setMessage(existing ? "Modèle existant chargé." : "Nouveau modèle de départ créé. Personnalisez-le puis enregistrez-le.");
+  }
+  function duplicate() {
+    const copy = duplicateDocumentTemplate(template);
+    setTemplate(copy);
+    setMessage("Copie locale créée. Enregistrez-la pour l’ajouter à votre bibliothèque.");
+  }
+  function addBlock(kind: DocumentDesignBlock["kind"]) {
+    const order = template.blocks.length;
+    const block: DocumentDesignBlock = {
+      id: safeBlockId(), kind, title: kind === "heading" ? "Nouvelle section" : "Bloc personnalisé",
+      content: kind === "signature" ? "Nom et qualité du signataire" : "",
+      enabled: true, order,
+    };
+    update("blocks", [...template.blocks, block]);
+  }
+  function updateBlock(index: number, patch: Partial<DocumentDesignBlock>) {
+    update("blocks", template.blocks.map((item, i) => i === index ? { ...item, ...patch } : item));
+  }
+  function moveBlock(index: number, direction: -1 | 1) {
+    const next = [...template.blocks];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    update("blocks", next.map((item, order) => ({ ...item, order })));
+  }
+  function changeStyle(styleId: DocumentStyleId) {
+    setTemplate((current) => ({ ...current, styleId, palette: getDocumentStylePalette(styleId) }));
+  }
+  function save() {
+    const parsed = (() => { try { return validateDocumentTemplate(template); } catch { return null; } })();
+    if (!parsed) { setMessage("Le modèle contient des paramètres invalides. Vérifiez le nom, les couleurs et les blocs."); return; }
+    const form = new FormData();
+    form.set("organizationId", organizationId);
+    form.set("template", JSON.stringify(parsed));
+    startTransition(async () => {
+      const result = await saveDocumentTemplateAction(form);
+      setMessage(result.success ?? result.error ?? "Enregistrement terminé.");
+      if (result.id) {
+        const saved = { ...parsed, id: result.id };
+        setTemplate(saved);
+        setTemplates((current) => [...current.filter((item) => item.id !== result.id), saved]);
+      }
+    });
+  }
+  function archive() {
+    if (!template.id) return;
+    const form = new FormData();
+    form.set("organizationId", organizationId);
+    form.set("templateId", template.id);
+    startTransition(async () => {
+      const result = await archiveDocumentTemplateAction(form);
+      setMessage(result.success ?? result.error ?? "Archivage terminé.");
+      if (result.success) {
+        const next = templates.filter((item) => item.id !== template.id);
+        setTemplates(next);
+        setTemplate(next[0] ?? getDefaultDocumentTemplate("invoice"));
+      }
+    });
+  }
+  function exportTemplate() {
+    const blob = new Blob([JSON.stringify(template, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pactora-${template.documentType}-template.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setMessage("Configuration JSON exportée.");
+  }
+  async function importTemplate(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 65536) { setMessage("Fichier trop volumineux. Limite : 64 Kio."); return; }
+    try {
+      const imported = validateDocumentTemplate(JSON.parse(await file.text()));
+      setTemplate({ ...imported, id: undefined, isDefault: false });
+      setMessage("Modèle importé localement. Vérifiez l’aperçu avant de l’enregistrer.");
+    } catch {
+      setMessage("Import refusé : fichier JSON ou configuration de modèle invalide.");
+    }
+  }
+
+  const meta = documentKindMeta[template.documentType];
+  const enabledBlocks = template.blocks.filter((block) => block.enabled).sort((a, b) => a.order - b.order);
+  const thermal = template.page.size === "thermal" || template.documentType === "receipt";
+
+  return <div className={styles.studio}>
+    <section className={styles.library}>
+      <div className={styles.libraryHeading}><div><p className="eyebrow">BIBLIOTHÈQUE DE MODÈLES</p><h2>Des identités par document.</h2></div><span>{templates.length} modèle(s) enregistré(s)</span></div>
+      <div className={styles.libraryControls}>
+        <label>Type de document
+          <select value={template.documentType} onChange={(event) => createForType(event.target.value as DocumentKind)}>
+            {documentKinds.map((kind) => <option key={kind} value={kind}>{documentKindMeta[kind].label}</option>)}
+          </select>
+        </label>
+        <label>Modèle enregistré
+          <select value={template.id ?? ""} onChange={(event) => {
+            const next = templates.find((item) => item.id === event.target.value);
+            if (next) { setTemplate(next); setMessage(""); }
+            else setTemplate(getDefaultDocumentTemplate(template.documentType));
+          }}>
+            <option value="">Modèle de départ · non enregistré</option>
+            {templates.map((item) => <option key={item.id} value={item.id}>{documentKindMeta[item.documentType].label} — {item.name}{item.isDefault ? " · par défaut" : ""}</option>)}
+          </select>
+        </label>
+        <button type="button" className={styles.secondaryButton} onClick={duplicate} disabled={!canManage}>Dupliquer</button>
+      </div>
+      <p className={styles.purpose}><strong>{meta.label} :</strong> {meta.purpose}</p>
+    </section>
+
+    <div className={styles.editorGrid}>
+      <section className={styles.editor}>
+        <div className={styles.sectionHeading}><div><p className="eyebrow">ÉDITEUR DE STYLE</p><h2>Composez votre document.</h2></div><span>01 / 03</span></div>
+        <label className={styles.field}>Nom du modèle
+          <input value={template.name} maxLength={80} onChange={(event) => update("name", event.target.value)} disabled={!canManage}/>
+        </label>
+        <label className={styles.field}>Identité visuelle prédéfinie
+          <select value={template.styleId} onChange={(event) => changeStyle(event.target.value as DocumentStyleId)} disabled={!canManage}>
+            {documentStyleIds.map((style) => <option key={style} value={style}>{style.replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase())}</option>)}
+          </select>
+        </label>
+        <div className={styles.fieldGrid}>
+          <label className={styles.field}>Format papier
+            <select value={template.page.size} onChange={(event) => updateNested("page", { ...template.page, size: event.target.value as DocumentTemplate["page"]["size"] })} disabled={!canManage}>
+              <option value="A4">A4</option><option value="A5">A5</option><option value="A3">A3</option><option value="thermal">Ticket thermique</option>
+            </select>
+          </label>
+          <label className={styles.field}>Orientation
+            <select value={template.page.orientation} onChange={(event) => updateNested("page", { ...template.page, orientation: event.target.value as DocumentTemplate["page"]["orientation"] })} disabled={!canManage}>
+              <option value="portrait">Portrait</option><option value="landscape">Paysage</option>
+            </select>
+          </label>
+        </div>
+        <label className={styles.field}>Marges · {template.page.margin} mm
+          <input type="range" min="4" max="32" value={template.page.margin} onChange={(event) => updateNested("page", { ...template.page, margin: Number(event.target.value) })} disabled={!canManage}/>
+        </label>
+        <div className={styles.colorGrid}>
+          {(["primary", "accent", "text", "muted", "surface", "border"] as const).map((key) => <label key={key}> {({ primary: "Couleur principale", accent: "Accent", text: "Texte", muted: "Texte secondaire", surface: "Fond", border: "Bordures" })[key]} <input type="color" value={template.palette[key]} onChange={(event) => updateNested("palette", { ...template.palette, [key]: event.target.value })} disabled={!canManage}/></label>)}
+        </div>
+        <div className={styles.fieldGrid}>
+          <label className={styles.field}>Police des titres
+            <select value={template.typography.headingFont} onChange={(event) => updateNested("typography", { ...template.typography, headingFont: event.target.value as DocumentTemplate["typography"]["headingFont"] })} disabled={!canManage}>
+              {["Manrope", "DM Sans", "Georgia", "Arial", "Times New Roman"].map((font) => <option key={font}>{font}</option>)}
+            </select>
+          </label>
+          <label className={styles.field}>Police du corps
+            <select value={template.typography.bodyFont} onChange={(event) => updateNested("typography", { ...template.typography, bodyFont: event.target.value as DocumentTemplate["typography"]["bodyFont"] })} disabled={!canManage}>
+              {["DM Sans", "Manrope", "Georgia", "Arial", "Times New Roman"].map((font) => <option key={font}>{font}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className={styles.fieldGrid}>
+          <label className={styles.field}>Taille des titres · {template.typography.headingSize}px
+            <input type="range" min="16" max="44" value={template.typography.headingSize} onChange={(event) => updateNested("typography", { ...template.typography, headingSize: Number(event.target.value) })} disabled={!canManage}/>
+          </label>
+          <label className={styles.field}>Taille du texte · {template.typography.bodySize}px
+            <input type="range" min="8" max="16" value={template.typography.bodySize} onChange={(event) => updateNested("typography", { ...template.typography, bodySize: Number(event.target.value) })} disabled={!canManage}/>
+          </label>
+        </div>
+        <div className={styles.field}>
+          <span>Éléments affichés</span>
+          <div className={styles.visibilityGrid}>
+            {Object.entries({ logo: "Logo", pageNumbers: "Pagination", footer: "Pied de page", taxBreakdown: "Détail des taxes", paymentInstructions: "Instructions de paiement", signature: "Zone de signature", stamp: "Zone de cachet", watermark: "Filigrane" }).map(([key, label]) => <label key={key}><input type="checkbox" checked={template.visibility[key as keyof DocumentTemplate["visibility"]]} onChange={(event) => updateNested("visibility", { ...template.visibility, [key]: event.target.checked })} disabled={!canManage}/>{label}</label>)}
+          </div>
+        </div>
+        <label className={styles.field}>Libellé du titre (personnalisable)
+          <input value={template.labels.documentTitle ?? ""} placeholder={meta.label} maxLength={80} onChange={(event) => update("labels", { ...template.labels, documentTitle: event.target.value })} disabled={!canManage}/>
+        </label>
+        <label className={styles.defaultToggle}><input type="checkbox" checked={template.isDefault} onChange={(event) => update("isDefault", event.target.checked)} disabled={!canManage}/> Utiliser par défaut pour les nouveaux documents de ce type</label>
+        <div className={styles.actions}>
+          <button type="button" onClick={save} disabled={!canManage || pending}>{pending ? "Enregistrement…" : "Enregistrer le modèle"}</button>
+          <button type="button" className={styles.secondaryButton} onClick={exportTemplate}>Exporter JSON</button>
+          <label className={styles.importButton}>Importer JSON<input type="file" accept="application/json,.json" onChange={(event) => { void importTemplate(event); }} disabled={!canManage}/></label>
+          {template.id && canManage ? <button type="button" className={styles.dangerButton} onClick={archive} disabled={pending}>Archiver</button> : null}
+        </div>
+        {message ? <p className={styles.message} role="status">{message}</p> : null}
+        {!canManage ? <p className={styles.readOnly}>Consultation seule : les responsables de l’organisation peuvent créer, modifier et archiver les modèles.</p> : null}
+      </section>
+
+      <section className={styles.previewPanel}>
+        <div className={styles.previewHeading}><div><p className="eyebrow">APERÇU EN DIRECT</p><h2>Le rendu prend forme.</h2></div><span>02 / 03</span></div>
+        <div className={styles.paperStage}>
+          <article className={`${styles.paper} ${thermal ? styles.thermal : ""}`} data-kind={template.documentType} data-style={template.styleId} style={cssPalette(template)}>
+            <header className={styles.paperHeader}>
+              <div className={styles.paperBrand}>{template.visibility.logo ? <span className={styles.logoMark}>P</span> : null}<div><strong>VOTRE ORGANISATION</strong><small>Adresse · Téléphone · Identifiant fiscal</small></div></div>
+              <div className={styles.paperTitle}><small>{template.labels.documentTitle || meta.label.toUpperCase()}</small><h3>{template.documentType === "quote" ? "Proposition commerciale" : template.documentType === "receipt" ? "Paiement reçu" : template.documentType === "contract" ? "Accord des parties" : meta.label}</h3><span>REF · PCT-000024</span></div>
+            </header>
+            {template.documentType === "receipt" ? <div className={styles.receiptBody}>
+              <div className={styles.receiptStatus}>✓ PAIEMENT ENREGISTRÉ</div><p>Reçu de : <strong>Client Exemple</strong></p><p>Référence : <strong>FAC-000124</strong></p><p>Mode : <strong>Mobile Money</strong></p><div className={styles.receiptAmount}><small>MONTANT REÇU</small><strong>125 000 FCFA</strong></div><p>Solde restant : 0 FCFA</p><div className={styles.dashedLine}/><small>Merci pour votre confiance.</small>
+            </div> : template.documentType === "contract" ? <div className={styles.contractBody}>
+              <p>ENTRE LES SOUSSIGNÉS</p><h4>Organisation Exemple</h4><p>ET</p><h4>Partenaire Exemple</h4><div className={styles.contractClause}><strong>ARTICLE 1 — OBJET</strong><p>Les parties conviennent des prestations, obligations et conditions décrites dans le présent accord.</p></div><div className={styles.contractClause}><strong>ARTICLE 2 — DURÉE ET EXÉCUTION</strong><p>Les échéances, responsabilités et modalités d’exécution sont précisées ci-dessous.</p></div><div className={styles.signatureRow}><span>La première partie</span><span>La seconde partie</span></div>
+            </div> : template.documentType === "quote" ? <div className={styles.quoteBody}>
+              <div className={styles.quoteLead}><small>VOTRE PROJET, NOTRE PROPOSITION</small><h4>Une solution adaptée à votre besoin.</h4><p>Proposition valable jusqu’au 30/06/2027 · Réponse attendue avant échéance.</p></div><div className={styles.quoteScope}><strong>01 / PÉRIMÈTRE</strong><p>Définition de la prestation, livrables attendus et calendrier d’exécution.</p></div><div className={styles.quotePrice}><span>Budget proposé</span><strong>450 000 FCFA</strong></div><div className={styles.signatureRow}><span>Acceptation du client</span><span>Date et signature</span></div>
+            </div> : template.documentType === "delivery_note" || template.documentType === "goods_receipt" ? <div className={styles.logisticsBody}>
+              <div className={styles.infoGrid}><span>Destinataire <strong>Client Exemple</strong></span><span>Livraison <strong>16/12/2026</strong></span><span>Référence <strong>CMD-00031</strong></span><span>Transport <strong>À préciser</strong></span></div><table><thead><tr><th>Désignation</th><th>Commandé</th><th>Reçu</th><th>Écart</th></tr></thead><tbody><tr><td>Produit A</td><td>10</td><td>10</td><td>0</td></tr><tr><td>Produit B</td><td>8</td><td>7</td><td>-1</td></tr></tbody></table><div className={styles.signatureRow}><span>Remis par</span><span>Reçu par</span></div>
+            </div> : template.documentType === "credit_note" ? <div className={styles.creditBody}>
+              <div className={styles.creditAlert}>AVOIR · CORRECTION COMMERCIALE</div><p>Facture d’origine : <strong>FAC-000118</strong></p><p>Motif : correction de quantité / retour.</p><table><thead><tr><th>Élément crédité</th><th>Montant</th></tr></thead><tbody><tr><td>Prestation annulée</td><td>− 25 000</td></tr></tbody></table><div className={styles.creditTotal}>TOTAL À CRÉDITER <strong>25 000 FCFA</strong></div>
+            </div> : template.documentType === "purchase_order" ? <div className={styles.orderBody}>
+              <div className={styles.infoGrid}><span>Fournisseur <strong>Fournisseur Exemple</strong></span><span>Commande <strong>BC-00038</strong></span><span>Livraison attendue <strong>30/06/2027</strong></span><span>Lieu <strong>Magasin principal</strong></span></div><table><thead><tr><th>Article commandé</th><th>Qté</th><th>Prix</th><th>Total</th></tr></thead><tbody><tr><td>Matériel A</td><td>5</td><td>20 000</td><td>100 000</td></tr><tr><td>Matériel B</td><td>2</td><td>35 000</td><td>70 000</td></tr></tbody></table><div className={styles.orderApproval}>Visa / approbation interne</div>
+            </div> : template.documentType === "certificate" ? <div className={styles.certificateBody}>
+              <small>DOCUMENT DE RECONNAISSANCE</small><h4>ATTESTATION</h4><p>Il est certifié que</p><strong>Nom du bénéficiaire</strong><p>a satisfait aux conditions précisées dans le présent document.</p><div className={styles.certificateSeal}>CERTIFIÉ<br/>PACTORA</div><div className={styles.signatureRow}><span>Autorité émettrice</span><span>Cachet officiel</span></div>
+            </div> : <div className={styles.commercialBody}>
+              <div className={styles.infoGrid}><span>Destinataire <strong>Client Exemple</strong></span><span>Date <strong>16/12/2026</strong></span><span>Référence <strong>REF-00024</strong></span><span>Échéance <strong>30/12/2026</strong></span></div>
+              <table><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody><tr><td>Prestation de service</td><td>2</td><td>50 000</td><td>100 000</td></tr><tr><td>Fourniture</td><td>1</td><td>25 000</td><td>25 000</td></tr></tbody></table>
+              <div className={styles.totals}><span>Sous-total <strong>125 000 FCFA</strong></span>{template.visibility.taxBreakdown ? <span>Taxes <strong>0 FCFA</strong></span> : null}<span className={styles.grandTotal}>Total <strong>125 000 FCFA</strong></span></div>
+              {template.visibility.paymentInstructions ? <div className={styles.paymentBox}>MODALITÉS DE PAIEMENT · Mobile Money / Banque / Espèces</div> : null}
+              {template.visibility.signature ? <div className={styles.signatureRow}><span>Signature émetteur</span><span>Signature client</span></div> : null}
+            </div>}
+            {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <section key={block.id}><strong>{block.title}</strong>{block.content ? <p>{block.content}</p> : null}{block.kind === "divider" ? <hr/> : null}</section>)}</div> : null}
+            {template.visibility.stamp ? <div className={styles.stampPreview}>CACHEt / VISA</div> : null}
+            {template.visibility.footer ? <footer className={styles.paperFooter}><span>Document de démonstration · Données fictives</span>{template.visibility.pageNumbers ? <span>Page 1 / 1</span> : null}</footer> : null}
+            {template.visibility.watermark ? <span className={styles.watermark}>APERÇU</span> : null}
+          </article>
+        </div>
+        <p className={styles.previewNote}>Aperçu structurel avec données fictives. Les données réelles, numéros et preuves sont chargés au moment de générer un document.</p>
+      </section>
+    </div>
+
+    <section className={styles.blocksPanel}>
+      <div className={styles.sectionHeading}><div><p className="eyebrow">COMPOSITION LIBRE</p><h2>Ajoutez vos propres blocs.</h2></div><span>03 / 03</span></div>
+      <p className={styles.blocksIntro}>Réorganisez, activez ou personnalisez les sections. Le contenu est enregistré comme texte structuré : aucun HTML ou script libre n’est exécuté.</p>
+      <div className={styles.addBlockRow}>
+        <button type="button" onClick={() => addBlock("heading")} disabled={!canManage}>＋ Titre</button>
+        <button type="button" onClick={() => addBlock("text")} disabled={!canManage}>＋ Texte</button>
+        <button type="button" onClick={() => addBlock("image")} disabled={!canManage}>＋ Image</button>
+        <button type="button" onClick={() => addBlock("table")} disabled={!canManage}>＋ Tableau</button>
+        <button type="button" onClick={() => addBlock("signature")} disabled={!canManage}>＋ Signature</button>
+        <button type="button" onClick={() => addBlock("stamp")} disabled={!canManage}>＋ Cachet</button>
+        <button type="button" onClick={() => addBlock("chart")} disabled={!canManage}>＋ Graphique</button>
+        <button type="button" onClick={() => addBlock("terms")} disabled={!canManage}>＋ Conditions</button>
+      </div>
+      <div className={styles.blockList}>
+        {template.blocks.map((block, index) => <article className={styles.blockCard} key={block.id}>
+          <div className={styles.blockTools}>
+            <label><input type="checkbox" checked={block.enabled} onChange={(event) => updateBlock(index, { enabled: event.target.checked })} disabled={!canManage}/> {block.enabled ? "Visible" : "Masqué"}</label>
+            <span>{block.kind.toUpperCase()}</span>
+            <button type="button" onClick={() => moveBlock(index, -1)} disabled={!canManage || index === 0} aria-label="Monter le bloc">↑</button>
+            <button type="button" onClick={() => moveBlock(index, 1)} disabled={!canManage || index === template.blocks.length - 1} aria-label="Descendre le bloc">↓</button>
+            <button type="button" onClick={() => update("blocks", template.blocks.filter((_, i) => i !== index).map((item, order) => ({ ...item, order })))} disabled={!canManage} aria-label="Supprimer le bloc">×</button>
+          </div>
+          <input value={block.title} maxLength={100} onChange={(event) => updateBlock(index, { title: event.target.value })} disabled={!canManage} aria-label="Titre du bloc"/>
+          <textarea value={block.content} maxLength={5000} onChange={(event) => updateBlock(index, { content: event.target.value })} disabled={!canManage} rows={2} aria-label="Contenu du bloc" placeholder="Ajoutez vos instructions, clauses, notes ou texte personnalisé…"/>
+        </article>)}
+      </div>
+    </section>
+  </div>;
+}
