@@ -2845,7 +2845,7 @@ end;
 $test$;
 
 reset role;
-set role service_role;
+-- Keep the database owner for Storage fixture writes while presenting the trusted service JWT to SECURITY DEFINER RPCs.
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}', false);
 insert into storage.objects(bucket_id,name)
