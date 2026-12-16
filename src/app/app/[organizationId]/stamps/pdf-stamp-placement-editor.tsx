@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react";
+import type { PDFDocumentLoadingTask, RenderTask } from "pdfjs-dist";
 import { createPdfPreviewUrlAction } from "./actions";
 import styles from "./stamp-studio.module.css";
 
@@ -79,8 +80,8 @@ export function PdfStampPlacementEditor({
   useEffect(() => {
     if (!previewUrl) return;
     let cancelled = false;
-    let loadingTask: { destroy: () => Promise<void> } | undefined;
-    let renderTask: { cancel: () => void } | undefined;
+    let loadingTask: PDFDocumentLoadingTask | undefined;
+    let renderTask: RenderTask | undefined;
     setLoading(true);
     void (async () => {
       try {
