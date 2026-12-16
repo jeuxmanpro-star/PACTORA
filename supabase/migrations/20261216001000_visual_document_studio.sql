@@ -587,7 +587,7 @@ begin
     raise exception 'Document template snapshot is assigned by the issuance workflow' using errcode = '42501';
   end if;
 
-  if old.status = 'draft' and new.status <> 'draft' then
+  if old.status = 'draft' and new.status in ('sent','accepted','partially_paid','paid','overdue') then
     select * into selected_template
     from public.organization_document_templates
     where organization_id = new.organization_id
@@ -611,6 +611,26 @@ create trigger sales_documents_capture_template
 before update on public.sales_documents
 for each row execute function public.capture_sales_document_template();
 
+create or replace function public.clear_untrusted_sales_document_template()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $
+begin
+  new.document_template_id := null;
+  new.document_template_revision := null;
+  new.document_template_snapshot := null;
+  return new;
+end;
+$;
+
+revoke all on function public.clear_untrusted_sales_document_template() from public;
+
+create trigger sales_documents_clear_untrusted_template
+before insert on public.sales_documents
+for each row execute function public.clear_untrusted_sales_document_template();
+
+
 create or replace function public.capture_payment_receipt_template()
 returns trigger
 language plpgsql
@@ -619,6 +639,9 @@ as $$
 declare
   selected_template public.organization_document_templates%rowtype;
 begin
+  new.receipt_template_id := null;
+  new.receipt_template_revision := null;
+  new.receipt_template_snapshot := null;
   select * into selected_template
   from public.organization_document_templates
   where organization_id = new.organization_id
