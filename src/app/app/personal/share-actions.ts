@@ -72,7 +72,7 @@ export async function createPersonalDocumentShareAction(
     return { error: "Le service sécurisé de partage n’est pas configuré." };
   }
 
-  const { error } = await admin.from("personal_document_shares").insert({
+  const { data: createdShare, error } = await admin.from("personal_document_shares").insert({
     owner_user_id: auth.user.id,
     document_id: document.id,
     version_id: version.id,
@@ -80,8 +80,21 @@ export async function createPersonalDocumentShareAction(
     permission: parsed.data.permission,
     expires_at: expiresAt.toISOString(),
     max_access_count: 20,
+  }).select("id").single();
+  if (error || !createdShare) return { error: "Impossible de créer ce lien de partage." };
+
+  const { error: auditError } = await admin.from("personal_document_share_events").insert({
+    share_id: createdShare.id,
+    owner_user_id: auth.user.id,
+    document_id: document.id,
+    event_type: "created",
   });
-  if (error) return { error: "Impossible de créer ce lien de partage." };
+  if (auditError) {
+    await admin.from("personal_document_shares")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("id", createdShare.id);
+    return { error: "Le lien n’a pas pu être enregistré dans l’historique sécurisé." };
+  }
 
   revalidatePath(`/app/personal/${document.id}`);
   return { url: `/share/personal/${token}` };
@@ -107,11 +120,21 @@ export async function revokePersonalDocumentShareAction(formData: FormData): Pro
   } catch {
     return;
   }
-  await admin.from("personal_document_shares")
+  const { data: revokedShare } = await admin.from("personal_document_shares")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", shareId.data)
     .eq("document_id", documentId.data)
     .eq("owner_user_id", auth.user.id)
-    .is("revoked_at", null);
+    .is("revoked_at", null)
+    .select("id")
+    .maybeSingle();
+  if (revokedShare) {
+    await admin.from("personal_document_share_events").insert({
+      share_id: revokedShare.id,
+      owner_user_id: auth.user.id,
+      document_id: documentId.data,
+      event_type: "revoked",
+    });
+  }
   revalidatePath(`/app/personal/${documentId.data}`);
 }
