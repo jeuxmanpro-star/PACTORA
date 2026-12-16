@@ -12,7 +12,8 @@ declare
   effective_today date:=coalesce(target_today,current_date);
   batch_size integer:=coalesce(target_batch_size,200);
   item record;
-  processed integer:=0;\n  updated_id uuid;
+  processed integer:=0;
+  updated_id uuid;
 begin
   if actor_role<>'service_role' then
     raise exception 'Trusted service role required' using errcode='42501';
