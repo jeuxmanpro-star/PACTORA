@@ -3055,6 +3055,7 @@ select public.create_purchase_order_supplier_claim_link(:'org_a',:'supplier_clai
 select encode(public.digest(:'claim_token_one','sha256'),'hex') as claim_hash_one \gset
 select public.create_purchase_order_supplier_claim_link(:'org_a',:'supplier_claim_id',7) as claim_token_two \gset
 select encode(public.digest(:'claim_token_two','sha256'),'hex') as claim_hash_two \gset
+select set_config('pactora.test.claim_hash_two', :'claim_hash_two', false);
 reset role;
 select 1 / case when count(*)=1 and min(revoked_at) is not null
 then 1 else 0 end
