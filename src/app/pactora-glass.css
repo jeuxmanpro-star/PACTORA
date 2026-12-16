@@ -2030,3 +2030,124 @@ html[data-theme="dark"] .billing-page .remove-line-button {border-color:#684044;
   .billing-page .billing-hero,.billing-page .billing-metric,.billing-page .billing-register,.billing-page .billing-create-section,.billing-page .sales-line {border:1px solid CanvasText}
   .billing-page .billing-status,.billing-page .billing-document-icon {border:1px solid CanvasText}
 }
+
+
+/* PACTORA private vault — library, document dossier and version history. */
+.pactora-library {
+  --vault-ink:var(--workspace-ink,#242236);
+  --vault-muted:var(--workspace-muted,#777589);
+  --vault-line:var(--workspace-line,#e9e7ef);
+  --vault-paper:var(--workspace-panel,#fff);
+}
+.pactora-library .vault-hero {
+  min-height:260px;
+  border:1px solid rgba(184,166,255,.22);
+  background:radial-gradient(ellipse at 78% 22%,rgba(157,130,255,.25),transparent 31%),radial-gradient(ellipse at 15% 110%,rgba(91,75,150,.32),transparent 42%),linear-gradient(112deg,#201d35 0%,#302849 58%,#4b3a72 100%);
+  box-shadow:0 22px 60px rgba(31,25,56,.14);
+}
+.pactora-library .vault-hero-copy {max-width:620px}
+.pactora-library .vault-hero h1 {font-family:Manrope,Inter,sans-serif;font-size:clamp(32px,4.2vw,48px);font-weight:760;letter-spacing:-.065em}
+.pactora-library .vault-hero-copy>p:not(.eyebrow) {max-width:500px;font-size:11px;line-height:1.85}
+.pactora-library .vault-trust-line {gap:9px;font-size:8px;letter-spacing:.025em}
+.pactora-library .vault-glass-object {width:150px;height:160px;right:clamp(36px,10vw,145px);filter:drop-shadow(0 22px 28px rgba(8,5,25,.2))}
+.pactora-library .vault-glass-sheet {border-radius:14px}
+.pactora-library .vault-glass-sheet.sheet-front {border-color:rgba(255,255,255,.48);background:linear-gradient(145deg,rgba(255,255,255,.3),rgba(255,255,255,.055));box-shadow:inset 1px 1px 0 rgba(255,255,255,.48),0 15px 32px rgba(8,5,25,.2);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+.pactora-library .vault-glass-object>b {font-family:Manrope,Inter,sans-serif;font-weight:780;letter-spacing:-.09em}
+.pactora-library .vault-metrics {gap:10px}
+.pactora-library .vault-metrics article {position:relative;min-height:112px;border:1px solid var(--vault-line);border-radius:15px;background:var(--vault-paper);box-shadow:0 5px 18px rgba(32,28,58,.035)}
+.pactora-library .vault-metric-icon {width:34px;height:34px;border-radius:10px;background:#f0edff;color:#6954c8}
+.pactora-library .vault-metric-icon.metric-green {background:#edf7f0;color:#39845a}
+.pactora-library .vault-metrics article>span:nth-child(2) {font-size:8px;font-weight:800;letter-spacing:.06em}
+.pactora-library .vault-metrics strong {font-family:Manrope,Inter,sans-serif;font-size:25px;font-weight:760;letter-spacing:-.05em}
+.pactora-library .vault-metrics small {font-size:8px}
+.pactora-library .vault-library-panel {border:1px solid var(--vault-line);border-radius:18px;background:var(--vault-paper);box-shadow:0 9px 28px rgba(32,28,58,.035)}
+.pactora-library .vault-library-heading h2 {font-family:Manrope,Inter,sans-serif;font-size:21px;font-weight:740;letter-spacing:-.045em}
+.pactora-library .vault-library-heading>div>p:last-child {font-size:9px}
+.pactora-library .vault-upload-trigger {min-height:40px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:linear-gradient(120deg,#6954c8,#846be0);box-shadow:0 7px 18px rgba(105,84,200,.2);font-size:9px;font-weight:800}
+.pactora-library .vault-toolbar {gap:9px}
+.pactora-library .vault-search {min-height:40px;border:1px solid var(--vault-line);border-radius:10px;background:color-mix(in srgb,var(--vault-paper) 96%,var(--workspace-accent,#7157d9) 4%)}
+.pactora-library .vault-search:focus-within {border-color:var(--workspace-accent,#7157d9);box-shadow:0 0 0 3px color-mix(in srgb,var(--workspace-accent,#7157d9) 12%,transparent)}
+.pactora-library .vault-search input {font-size:10px}
+.pactora-library .vault-sort select {min-height:38px;border:1px solid var(--vault-line);border-radius:9px;background:var(--vault-paper);font-size:9px}
+.pactora-library .vault-view-switch {min-height:38px;border:1px solid var(--vault-line);border-radius:9px;background:var(--vault-paper);font-size:9px}
+.pactora-library .vault-filter-row {position:relative;gap:5px;padding:5px;border:1px solid var(--vault-line);border-radius:12px;background:color-mix(in srgb,var(--vault-paper) 94%,var(--workspace-accent,#7157d9) 6%)}
+.pactora-library .vault-filter-tab {position:relative;z-index:1;min-height:34px;border-radius:8px;font-size:9px;font-weight:750}
+.pactora-library .vault-filter-tab small {min-width:18px;height:18px;border-radius:6px;background:rgba(120,112,145,.1);font-size:8px}
+.pactora-library .vault-filter-tab.is-active {color:var(--workspace-accent,#7157d9)}
+.pactora-library .vault-selection-bar {padding:12px 3px;border-bottom:1px solid var(--vault-line);color:var(--vault-muted);font-size:9px}
+.pactora-library .vault-select-all input,.pactora-library .vault-card-check input {accent-color:var(--workspace-accent,#7157d9)}
+.pactora-library .vault-document-grid {gap:12px}
+.pactora-library .vault-document-card {position:relative;min-height:205px;padding:15px;border:1px solid var(--vault-line);border-radius:14px;background:var(--vault-paper);box-shadow:0 4px 15px rgba(32,28,58,.025);transition:transform .2s,border-color .2s,box-shadow .2s}
+.pactora-library .vault-document-card:hover {transform:translateY(-3px);border-color:color-mix(in srgb,var(--workspace-accent,#7157d9) 38%,var(--vault-line));box-shadow:0 12px 26px rgba(32,28,58,.08)}
+.pactora-library .vault-document-card.is-selected {border-color:var(--workspace-accent,#7157d9);background:color-mix(in srgb,var(--workspace-accent,#7157d9) 5%,var(--vault-paper));box-shadow:0 0 0 2px color-mix(in srgb,var(--workspace-accent,#7157d9) 12%,transparent)}
+.pactora-library .vault-file-art {width:49px;height:57px;border:1px solid color-mix(in srgb,var(--workspace-accent,#7157d9) 22%,var(--vault-line));border-radius:9px;background:linear-gradient(145deg,#f3f0ff,#e9e4ff);box-shadow:inset 0 1px 0 #fff,0 5px 12px rgba(70,52,130,.07)}
+.pactora-library .vault-file-art span {font-size:9px;font-weight:900;letter-spacing:.08em}
+.pactora-library .vault-file-art.file-contract {border-color:#d6e2f1;background:linear-gradient(145deg,#f0f6fc,#e3edf8);color:#50749e}
+.pactora-library .vault-file-art.file-receipt {border-color:#d7e9dc;background:linear-gradient(145deg,#f0f8f2,#e2f0e5);color:#4b8a61}
+.pactora-library .vault-document-copy {gap:5px}
+.pactora-library .vault-document-type {color:var(--workspace-accent,#7157d9);font-size:7px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.pactora-library .vault-document-copy h3 {font-size:11px;font-weight:800;line-height:1.45}
+.pactora-library .vault-document-copy p {font-size:8px}
+.pactora-library .vault-card-footer {padding-top:10px;border-top:1px solid var(--vault-line);font-size:8px}
+.pactora-library .vault-card-footer a {color:var(--workspace-accent,#7157d9);font-size:9px;font-weight:800}
+.pactora-library .vault-empty-state {padding:50px 18px}
+.pactora-library .vault-empty-state>span {display:grid;width:43px;height:43px;place-items:center;margin:0 auto 12px;border:1px solid var(--vault-line);border-radius:13px;background:color-mix(in srgb,var(--workspace-accent,#7157d9) 7%,var(--vault-paper));color:var(--workspace-accent,#7157d9);font-size:23px}
+.pactora-library .vault-empty-state h3 {font-family:Manrope,Inter,sans-serif;font-size:15px;font-weight:750}
+.pactora-library .vault-empty-state p {font-size:10px;line-height:1.65}
+.pactora-library .vault-upload-dialog {border:1px solid var(--vault-line);border-radius:19px;background:var(--vault-paper);box-shadow:0 30px 90px rgba(12,10,25,.28)}
+.pactora-library .vault-dialog-head h2 {font-family:Manrope,Inter,sans-serif;font-size:23px;font-weight:760;letter-spacing:-.045em}
+.pactora-library .vault-dialog-head>button {width:34px;height:34px;border:1px solid var(--vault-line);border-radius:10px;background:var(--vault-paper);color:var(--vault-ink);font-size:19px}
+.document-detail {display:grid;gap:clamp(20px,2.5vw,30px);max-width:1180px;margin-inline:auto}
+.document-detail>.workspace-intro {position:relative;overflow:hidden;padding:clamp(22px,3vw,34px);border:1px solid var(--workspace-line);border-radius:18px;background:linear-gradient(120deg,color-mix(in srgb,var(--workspace-accent) 7%,var(--workspace-panel)),var(--workspace-panel));}
+.document-detail>.workspace-intro:after {position:absolute;right:28px;top:50%;width:74px;height:74px;border:1px solid color-mix(in srgb,var(--workspace-accent) 25%,transparent);border-radius:22px;content:"";transform:translateY(-50%) rotate(12deg);box-shadow:inset 0 0 0 8px color-mix(in srgb,var(--workspace-accent) 4%,transparent),0 8px 25px rgba(50,40,90,.06)}
+.document-detail>.workspace-intro h1 {max-width:calc(100% - 95px);font-family:Manrope,Inter,sans-serif;font-size:clamp(24px,3.2vw,35px);font-weight:760;letter-spacing:-.055em}
+.document-detail>.workspace-intro>p:last-child {color:var(--workspace-muted);font-size:10px}
+.document-detail>.workspace-section {padding:clamp(17px,2.4vw,25px);border:1px solid var(--workspace-line);border-radius:16px;background:var(--workspace-panel);box-shadow:0 7px 24px rgba(32,28,58,.03)}
+.document-detail .workspace-section-heading {margin-bottom:17px}
+.document-detail .workspace-section-heading h2 {font-family:Manrope,Inter,sans-serif;font-size:18px;font-weight:740;letter-spacing:-.04em}
+.document-detail .document-edit-form {gap:17px}
+.document-detail .document-optional {color:var(--workspace-muted);font-size:8px;font-weight:500}
+.document-detail .document-readonly {padding:15px;border:1px solid var(--workspace-line);border-radius:11px;background:color-mix(in srgb,var(--workspace-panel) 96%,var(--workspace-accent) 4%);color:var(--workspace-muted);font-size:10px;line-height:1.7}
+.document-detail .file-list {display:grid;gap:9px}
+.document-detail .file-card {display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:13px;padding:13px;border:1px solid var(--workspace-line);border-radius:12px;background:color-mix(in srgb,var(--workspace-panel) 97%,var(--workspace-accent) 3%);transition:border-color .18s,background .18s}
+.document-detail .file-card:hover {border-color:color-mix(in srgb,var(--workspace-accent) 34%,var(--workspace-line));background:color-mix(in srgb,var(--workspace-panel) 92%,var(--workspace-accent) 8%)}
+.document-detail .file-icon {display:grid;width:40px;height:42px;place-items:center;border:1px solid color-mix(in srgb,var(--workspace-accent) 20%,var(--workspace-line));border-radius:10px;background:color-mix(in srgb,var(--workspace-accent) 8%,var(--workspace-panel));color:var(--workspace-accent);font-size:10px;font-weight:850}
+.document-detail .file-card h3 {overflow-wrap:anywhere;color:var(--workspace-ink);font-size:10px;font-weight:800}
+.document-detail .file-card p {margin-top:4px;color:var(--workspace-muted);font-size:8px;line-height:1.5}
+.document-detail .file-card .file-checksum {overflow-wrap:anywhere}
+.document-detail .file-card .file-checksum code {font-size:8px}
+.document-detail .file-open {padding:8px 10px;border:1px solid color-mix(in srgb,var(--workspace-accent) 24%,var(--workspace-line));border-radius:8px;background:color-mix(in srgb,var(--workspace-accent) 6%,var(--workspace-panel));color:var(--workspace-accent);font-size:8px;font-weight:800;text-decoration:none;white-space:nowrap}
+.document-detail .file-open:hover {background:color-mix(in srgb,var(--workspace-accent) 12%,var(--workspace-panel))}
+html[data-theme="dark"] .pactora-library .vault-file-art {background:linear-gradient(145deg,#302b46,#252238);border-color:#49415f}
+html[data-theme="dark"] .pactora-library .vault-file-art.file-contract {background:linear-gradient(145deg,#263548,#202b3a);border-color:#3b5069}
+html[data-theme="dark"] .pactora-library .vault-file-art.file-receipt {background:linear-gradient(145deg,#263b30,#202f27);border-color:#3d5b47}
+html[data-theme="dark"] .pactora-library .vault-metric-icon {background:#302b46;color:#d0c5ff}
+html[data-theme="dark"] .pactora-library .vault-metric-icon.metric-green {background:#243a2d;color:#a4dfb8}
+html[data-theme="dark"] .document-detail>.workspace-intro {background:linear-gradient(120deg,color-mix(in srgb,var(--workspace-accent) 13%,var(--workspace-panel)),var(--workspace-panel))}
+@media(max-width:760px) {
+ .pactora-library .vault-hero {min-height:225px}
+ .pactora-library .vault-glass-object {right:5%;width:112px;height:120px}
+ .document-detail .file-card {grid-template-columns:38px minmax(0,1fr);gap:10px}
+ .document-detail .file-open {grid-column:2;justify-self:start}
+}
+@media(max-width:520px) {
+ .pactora-library .vault-hero-copy {max-width:82%}
+ .pactora-library .vault-hero h1 {font-size:29px}
+ .pactora-library .vault-glass-object {right:-12px;opacity:.62}
+ .pactora-library .vault-metrics article {min-height:100px}
+ .pactora-library .vault-document-card {min-height:174px}
+ .document-detail>.workspace-intro:after {right:13px;width:48px;height:48px;border-radius:15px}
+ .document-detail>.workspace-intro h1 {max-width:calc(100% - 45px)}
+ .document-detail .file-card {padding:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .pactora-library .vault-document-card,.document-detail .file-card {transition:none}
+ .pactora-library .vault-document-card:hover {transform:none}
+}
+@media(prefers-reduced-transparency:reduce) {
+ .pactora-library .vault-glass-sheet.sheet-front {backdrop-filter:none;-webkit-backdrop-filter:none;background:#514477}
+}
+@media(forced-colors:active) {
+ .pactora-library .vault-document-card,.pactora-library .vault-library-panel,.document-detail>.workspace-section,.document-detail .file-card {border:1px solid CanvasText}
+ .document-detail .file-open {border:1px solid LinkText}
+}
