@@ -95,6 +95,7 @@ begin
   jsonb_build_object('decision',target_decision,'version_id',version_row.id,'reason_code',target_reason_code,'reviewer_name',reviewer.display_name));
  if target_decision='accepted' then
   select * into profile_row from public.organization_verification_profiles where organization_id=doc.organization_id;
+  if not found then raise exception 'Institutional profile is required before evidence acceptance' using errcode='23514'; end if;
   select e.evidence_sha256 into provider_digest from public.organization_verification_provider_events e
    where e.organization_id=doc.organization_id order by e.received_at desc limit 1;
   payload:=jsonb_build_object(
