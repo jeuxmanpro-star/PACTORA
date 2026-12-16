@@ -2137,3 +2137,46 @@ html[data-theme="dark"] .dashboard-stat-card,html[data-theme="dark"] .dashboard-
 @media(prefers-reduced-motion:reduce) { .dashboard-quick-card,.dashboard-text-link { transition:none!important; }.dashboard-quick-card:hover { transform:none; } }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .dashboard-welcome,.dashboard-stat-card,.dashboard-panel,.dashboard-quick-card { background:Canvas!important; box-shadow:none!important; } }
 
+/* Workspace navigation — clearer hierarchy and module identity */
+.workspace-sidebar { padding-top:24px; }
+.workspace-sidebar-brand { min-height:42px; }
+.workspace-sidebar-brand .pactora-mark { filter:drop-shadow(0 4px 8px rgba(89,66,167,.12)); }
+.workspace-sidebar-label { display:flex; align-items:center; gap:9px; margin-top:42px; }
+.workspace-sidebar-label:after { height:1px; flex:1; background:var(--workspace-line); content:""; }
+.workspace-navigation { gap:4px; }
+.workspace-nav-link { position:relative; min-height:42px; gap:11px; padding:0 11px; border-radius:9px; color:#777b73; }
+.workspace-nav-link:before { position:absolute; top:9px; bottom:9px; left:-17px; width:2px; border-radius:0 3px 3px 0; background:transparent; content:""; transition:background .18s; }
+.workspace-nav-link.is-active { border-color:rgba(117,133,121,.13); background:linear-gradient(100deg,rgba(117,133,121,.14),rgba(117,133,121,.045)); color:#435348; }
+.workspace-nav-link.is-active:before { background:#758579; }
+.workspace-nav-icon { width:20px; height:20px; flex-basis:20px; color:#92988f; transition:color .18s,transform .18s; }
+.workspace-nav-icon svg { width:19px; height:19px; }
+.workspace-nav-link:hover .workspace-nav-icon { color:#617565; transform:translateX(1px); }
+.workspace-nav-link.is-active .workspace-nav-icon { color:#617565; }
+.workspace-sidebar-context { border-radius:12px; background:rgba(255,255,255,.42); }
+.workspace-sidebar-context strong { max-width:170px; }
+.workspace-globalbar { min-height:67px; }
+.workspace-breadcrumb { letter-spacing:.045em; }
+.workspace-breadcrumb > span:first-child { color:#858b81; font-weight:700; }
+.workspace-global-actions { gap:13px; }
+.workspace-secure-label { padding-left:3px; }
+.workspace-signout { min-height:34px; }
+html[data-theme="dark"] .workspace-nav-link { color:#a9afa6; }
+html[data-theme="dark"] .workspace-nav-link.is-active { border-color:rgba(164,178,165,.18); background:linear-gradient(100deg,rgba(164,178,165,.16),rgba(164,178,165,.045)); color:#e0e9df; }
+html[data-theme="dark"] .workspace-nav-link:before { background:transparent; }
+html[data-theme="dark"] .workspace-nav-link.is-active:before { background:#a4b2a5; }
+html[data-theme="dark"] .workspace-nav-icon { color:#9da69a; }
+html[data-theme="dark"] .workspace-nav-link.is-active .workspace-nav-icon { color:#c1d0c0; }
+@media(max-width:680px) {
+ .workspace-sidebar { padding:12px 15px 9px; }
+ .workspace-navigation { gap:6px; }
+ .workspace-nav-link { min-height:36px; border:1px solid var(--workspace-line); border-radius:999px; background:rgba(255,255,255,.36); }
+ .workspace-nav-link:before { display:none; }
+ .workspace-nav-link.is-active { border-color:rgba(117,133,121,.3); background:rgba(117,133,121,.13); }
+ .workspace-nav-icon { width:16px; height:16px; flex-basis:16px; }
+ .workspace-nav-icon svg { width:16px; height:16px; }
+ html[data-theme="dark"] .workspace-nav-link { border-color:var(--workspace-line); background:rgba(255,255,255,.025); }
+ html[data-theme="dark"] .workspace-nav-link.is-active { border-color:rgba(164,178,165,.3); background:rgba(164,178,165,.13); }
+}
+@media(prefers-reduced-motion:reduce) { .workspace-nav-link:before,.workspace-nav-icon { transition:none!important; } .workspace-nav-link:hover .workspace-nav-icon { transform:none; } }
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .workspace-sidebar,.workspace-globalbar,.workspace-sidebar-context { background:Canvas!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important; } .workspace-nav-link.is-active { border-color:currentColor; } }
+
