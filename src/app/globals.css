@@ -2311,3 +2311,7 @@ html[data-theme="dark"] .workspace-nav-link.is-active .workspace-nav-icon { colo
 html[data-theme="dark"] .receipt-printer-section { background:var(--workspace-panel); }
 @media(max-width:640px) { .receipt-printer-section { padding:16px; }.receipt-printer-heading { flex-direction:column; }.receipt-machine { padding:13px 12px 0; }.receipt-machine-base { margin:0 -12px; padding:0 12px; } }
 @media(prefers-reduced-motion:reduce) { .receipt-paper,.receipt-paper.is-torn { transition:none; animation:none; }.receipt-machine.is-printing .receipt-paper { transform:none; opacity:1; } }
+
+
+/* The animated on-screen printer is a preview, never part of paper/PDF output. */
+@media print { .receipt-printer-section { display:none !important; } }
