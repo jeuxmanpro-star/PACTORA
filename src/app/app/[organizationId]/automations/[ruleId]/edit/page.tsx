@@ -66,7 +66,7 @@ export default async function EditAutomationPage({ params }: { params: Promise<{
         </section>
         <AutomationRuleEditor organizationId={organizationId} members={members} initial={{
           id: rule.id, name: rule.name, description: rule.description ?? "", enabled: rule.enabled,
-          eventType: String(trigger.event_type ?? "invoice.issued"), conditions, actions,
+          eventType: String(trigger.event_type ?? "invoice.issued"), conditionJoin: tree.op === "or" ? "or" : "and", conditions, actions,
         }} />
       </main>
     </WorkspaceShell>
