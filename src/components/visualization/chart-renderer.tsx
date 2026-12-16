@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import {
   chartPalettes, type ChartKind, type ChartPaletteId, type VisualizationPoint,
 } from "@/lib/visualization";
@@ -52,7 +52,7 @@ export function ChartRenderer({
   const maximum = maxOf(series);
   const minimum = Math.min(0, ...values);
   const chartTotal = totalOf(series);
-  const svg = (children: React.ReactNode, viewBox = "0 0 760 300") => (
+  const svg = (children: ReactNode, viewBox = "0 0 760 300") => (
     <svg className={styles.svg} viewBox={viewBox} role="img" aria-label={`Visualisation ${kind} : ${labels.join(", ")}`}>
       <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={paletteColors[0]} stopOpacity=".28"/><stop offset="100%" stopColor={paletteColors[0]} stopOpacity=".015"/></linearGradient></defs>
       {children}
@@ -64,7 +64,7 @@ export function ChartRenderer({
   }
 
   if (kind === "kpi") {
-    const last = series[0].values.at(-1) ?? 0;
+    const last = series[0].values[series[0].values.length - 1] ?? 0;
     const first = series[0].values[0] ?? 0;
     const delta = first === 0 ? null : ((last - first) / Math.abs(first)) * 100;
     return <div className={styles.kpi}><span>{series[0].name}</span><strong>{number(last, locale, currency)}</strong><small>{delta === null ? "Période observée" : `${delta >= 0 ? "+" : ""}${delta.toFixed(1)} % depuis le début de la période`}</small>{legend}</div>;
@@ -109,7 +109,7 @@ export function ChartRenderer({
       const radius = (Math.max(0, value) / maximum) * 100;
       return polar(380, 150, radius, angle);
     };
-    return <>{svg(<>{[25, 50, 75, 100].map((level) => <polygon key={level} points={labels.map((_, index) => { const p = polar(380, 150, level, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return `${p.x},${p.y}`; }).join(" ")} fill="none" className={styles.gridLine}/ >)}{radarSeries.map((item, index) => <polygon key={item.name} points={labels.map((_, i) => { const p = pointFor(item.values[i] ?? 0, i); return `${p.x},${p.y}`; }).join(" ")} fill={paletteColors[index % paletteColors.length]} fillOpacity=".12" stroke={paletteColors[index % paletteColors.length]} strokeWidth="2"/>)}</>)}</>;
+    return <>{svg(<>{[25, 50, 75, 100].map((level) => <polygon key={level} points={labels.map((_, index) => { const p = polar(380, 150, level, -Math.PI / 2 + (index / dimensions) * Math.PI * 2); return `${p.x},${p.y}`; }).join(" ")} fill="none" className={styles.gridLine} />)}{radarSeries.map((item, index) => <polygon key={item.name} points={labels.map((_, i) => { const p = pointFor(item.values[i] ?? 0, i); return `${p.x},${p.y}`; }).join(" ")} fill={paletteColors[index % paletteColors.length]} fillOpacity=".12" stroke={paletteColors[index % paletteColors.length]} strokeWidth="2"/>)}</>)}</>;
   }
 
   if (kind === "heatmap") {
@@ -149,7 +149,7 @@ export function ChartRenderer({
       const path = coords.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
       return { item, coords, path, color: paletteColors[seriesIndex % paletteColors.length] };
     });
-    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine}/>) : null}{linePaths.map(({ item, coords, path, color }, index) => <g key={item.name}>{kind !== "line" ? <path d={`${path} L ${coords.at(-1)?.x ?? 730} 250 L ${coords[0]?.x ?? 65} 250 Z`} fill={kind === "stacked_area" ? color : `url(#${gradientId})`} fillOpacity={kind === "stacked_area" ? .28 : .8}/> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}</g>)}</>)}</>;
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine}/>) : null}{linePaths.map(({ item, coords, path, color }, index) => <g key={item.name}>{kind !== "line" ? <path d={`${path} L ${coords[coords.length - 1]?.x ?? 730} 250 L ${coords[0]?.x ?? 65} 250 Z`} fill={kind === "stacked_area" ? color : `url(#${gradientId})`} fillOpacity={kind === "stacked_area" ? .28 : .8}/> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}</g>)}</>)}</>;
   }
 
   if (["bar", "column", "stacked_bar", "stacked_column", "histogram"].includes(kind)) {
