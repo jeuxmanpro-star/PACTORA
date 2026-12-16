@@ -91,12 +91,13 @@ create or replace function public.get_platform_security_center_snapshot(
  target_supervisor_user_id uuid,target_from timestamptz default now()-interval '30 days',
  target_to timestamptz default now(),target_severity text default null,target_page integer default 1,target_page_size integer default 25
 ) returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $fn$
-declare result jsonb; total_count integer; clean_page integer:=greatest(1,coalesce(target_page,1)); clean_size integer:=least(50,greatest(10,coalesce(target_page_size,25));
+declare result jsonb; total_count integer; clean_page integer:=greatest(1,coalesce(target_page,1)); clean_size integer:=least(50,greatest(10,coalesce(target_page_size,25)));
 begin
  if coalesce(current_setting('request.jwt.claim.role',true),'')<>'service_role' then raise exception 'Trusted supervisor workflow required' using errcode='42501'; end if;
  if not exists(select 1 from public.platform_verification_supervisors where user_id=target_supervisor_user_id and active=true) then raise exception 'Active platform supervisor required' using errcode='42501'; end if;
  if target_from is null or target_to is null or target_from>=target_to or target_to>now()+interval '5 minutes' or target_from<target_to-interval '90 days' then raise exception 'Security query window must be within 90 days' using errcode='22023'; end if;
  if target_severity is not null and target_severity not in ('critical','high','warning','info') then raise exception 'Invalid severity filter' using errcode='22023'; end if;
+ if target_page is null or target_page<1 or target_page>500 then raise exception 'Page must be between 1 and 500' using errcode='22023'; end if;
  select count(*)::integer into total_count from public.platform_security_events e where e.occurred_at>=target_from and e.occurred_at<=target_to and (target_severity is null or e.severity=target_severity);
  with filtered as (
   select e.*,u.action as resolution_status,u.reason as resolution_reason from public.platform_security_events e
