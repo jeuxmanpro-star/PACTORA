@@ -9,18 +9,20 @@ export async function TrustEscalationCenter(){
  const {data:reviewer}=await admin.from("platform_verification_reviewers").select("user_id")
   .eq("user_id",auth.user.id).eq("active",true).maybeSingle();
  if(!reviewer)return null;
- const [{data:notifications},{data:assignments}]=await Promise.all([
+ const [{data:notifications},{data:assignments},{count:unreadCount}]=await Promise.all([
   admin.from("platform_reviewer_notifications").select("id,title,body,notification_type,created_at,read_at")
    .eq("reviewer_user_id",auth.user.id).order("created_at",{ascending:false}).limit(20),
   admin.from("organization_verification_review_assignments").select("id,status,assigned_at,due_at,completed_at")
-   .eq("reviewer_user_id",auth.user.id)
+   .eq("reviewer_user_id",auth.user.id),
+  admin.from("platform_reviewer_notifications").select("id",{count:"exact",head:true})
+   .eq("reviewer_user_id",auth.user.id).is("read_at",null)
  ]);
  const now=Date.now(),rows=assignments??[];
  const active=rows.filter(x=>x.status==="active"),completed=rows.filter(x=>x.status==="completed");
  const overdue=active.filter(x=>new Date(x.due_at).getTime()<now);
  const durations=completed.filter(x=>x.completed_at).map(x=>(new Date(x.completed_at!).getTime()-new Date(x.assigned_at).getTime())/3600000).filter(x=>Number.isFinite(x)&&x>=0);
  const average=durations.length?durations.reduce((a,b)=>a+b,0)/durations.length:null;
- const unread=(notifications??[]).filter(x=>!x.read_at).length;
+ const unread=unreadCount??0;
  return <section className="file-list" style={{marginBottom:"1.25rem"}}>
   <div className="workspace-section-heading"><div><p className="eyebrow">TRUST SLA / OPERATIONS</p><h2>Alertes et performance reviewer</h2></div><span className="document-status">{unread} non lue(s)</span></div>
   <div className="sales-form-grid">
