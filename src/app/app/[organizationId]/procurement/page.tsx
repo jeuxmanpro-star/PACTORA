@@ -7,7 +7,7 @@ import { PurchaseOrderCreateForm, PurchaseOrderWorkflow } from "../procurement-f
 
 export const dynamic = "force-dynamic";
 const statusLabels: Record<string,string> = {
-  draft:"Brouillon", pending_approval:"En attente d’approbation", approved:"Approuvé",
+  draft:"Brouillon", pending_approval:"En attente d’approbation", approved:"Approuvé", rejected:"Rejeté",
   issued:"Émis", partially_received:"Partiellement réceptionné", received:"Réceptionné", cancelled:"Annulé",
 };
 const statusTone: Record<string,string> = {
