@@ -31,7 +31,7 @@ create table public.workspace_tasks (
     (status = 'completed' and completed_at is not null)
     or (status <> 'completed' and completed_at is null)
   ),
-  constraint workspace_tasks_timezone check (timezone in (select name from pg_catalog.pg_timezone_names))
+  constraint workspace_tasks_timezone_length check (char_length(timezone) between 1 and 100)
 );
 
 create index workspace_tasks_org_status_due_idx
