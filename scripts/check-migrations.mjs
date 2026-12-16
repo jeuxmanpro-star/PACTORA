@@ -451,6 +451,8 @@ if (!threeWayMatchFile) {
     ["create trigger purchase_order_expense_matches_immutable", "immutable reconciliation history"],
     ["procurement.supplier_bill_reconciled", "reconciliation audit event"],
     ["revoke execute on function public.link_purchase_order_expense", "legacy amount-only matching disabled"],
+    ["create trigger expenses_reconciled_supplier_bill_guard", "reconciled invoice cannot be detached or voided"],
+    ["create trigger expense_lines_reconciled_supplier_bill_guard", "reconciled invoice line evidence is frozen"],
   ]) {
     if (!source.includes(contract)) errors.push(`${threeWayMatchFile}: missing three-way match contract: ${label}.`);
   }
@@ -467,6 +469,9 @@ for (const contract of [
   "Invoice with a unit-price deviation was reconciled",
   "Three-way match history was mutable",
   "Three-way match history was deletable",
+  "A reconciled supplier bill was voided",
+  "A reconciled supplier bill line was mutable",
+  "A reconciled supplier bill line was deletable",
   "procurement.supplier_bill_reconciled",
 ]) {
   if (!threeWayAssertions.includes(contract)) errors.push(`Three-way invoice match integration tests: missing ${contract}.`);
