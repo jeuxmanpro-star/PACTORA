@@ -505,6 +505,61 @@ for (const [contract, label] of [
   if (!personalDeletionTests.includes(contract)) errors.push("Personal vault deletion integration suite: missing " + label + ".");
 }
 
+
+const integrityMigration = files.find((file) => file.startsWith("20261216000300_personal_document_integrity_checks"));
+if (!integrityMigration) {
+  errors.push("Missing personal document integrity verification migration (20261216000300).");
+} else {
+  const source = readFileSync(join(directory, integrityMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  for (const [contract, label] of [
+    ["create table public.personal_document_integrity_checks", "append-only integrity ledger"],
+    ["enable row level security", "RLS enabled for integrity ledger"],
+    ["create policy personal_document_integrity_select_owner", "owner-only integrity history reads"],
+    ["grant insert on public.personal_document_integrity_checks to service_role", "trusted server-only integrity writes"],
+    ["grant select on public.personal_document_integrity_checks to authenticated", "owner-visible integrity history"],
+    ["checksum_mismatch", "checksum mismatch result"],
+    ["size_mismatch", "size mismatch result"],
+    ["storage_error", "storage read error result"],
+    ["personal_document_integrity_result_shape", "consistent integrity result constraints"],
+  ]) {
+    if (!source.includes(contract)) errors.push(integrityMigration + ": missing integrity verification contract: " + label + ".");
+  }
+  if (/grant\\s+(?:all|update|delete)\\s+on\\s+public\\.personal_document_integrity_checks\\s+to\\s+(?:authenticated|service_role)/i.test(source)) {
+    errors.push(integrityMigration + ": integrity history must not be mutable.");
+  }
+}
+const integrityAction = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["verifyPersonalDocumentVersionAction", "owner-authenticated integrity action"],
+  ['.download(version.storage_path)', "private Storage read"],
+  ["sha256Hex(bytes)", "server-side SHA-256 recomputation"],
+  ['from("personal_document_integrity_checks").insert', "append-only result registration"],
+  ['segments[0] !== auth.user.id', "owner-bound storage path validation"],
+]) {
+  if (!integrityAction.includes(contract)) errors.push("Personal document integrity action: missing " + label + ".");
+}
+const integrityUi = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "integrity-button.tsx"),
+  "utf8",
+);
+for (const contract of ["Vérifier l’intégrité", "verifyPersonalDocumentVersionAction", "role=\"alert\""]) {
+  if (!integrityUi.includes(contract)) errors.push("Personal document integrity UI: missing " + contract + ".");
+}
+const integrityTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const contract of [
+  "personal document integrity ledger is owner-readable only",
+  "personal document integrity history is immutable to authenticated users",
+  "personal document integrity writes are restricted to trusted server code",
+]) {
+  if (!integrityTests.includes(contract)) errors.push("Personal document integrity integration suite: missing " + contract + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
