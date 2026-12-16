@@ -66,6 +66,7 @@ create table public.automation_event_outbox (
     check (pg_column_size(payload) <= 32768),
   constraint automation_event_outbox_lease_pair
     check ((lease_token is null) = (lease_expires_at is null)),
+  constraint automation_event_outbox_id_org_unique unique (id, organization_id),
   constraint automation_event_outbox_actor_member
     foreign key (organization_id, actor_user_id)
     references public.organization_memberships(organization_id, user_id)
@@ -196,8 +197,6 @@ from anon, authenticated;
 grant select on public.automation_event_catalog to authenticated;
 grant select on public.automation_rules, public.automation_rule_versions,
   public.automation_executions, public.automation_execution_actions to authenticated;
-grant select, insert, update on public.automation_rules to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
 
 create policy automation_event_catalog_read on public.automation_event_catalog
 for select to authenticated using (enabled);
