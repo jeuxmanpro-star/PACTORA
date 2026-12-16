@@ -100,8 +100,8 @@ export async function openSupplierClaimAction(_p:State,fd:FormData):Promise<Stat
   requestedResolution:z.enum(["replacement_goods","supplier_credit_note","refund","price_correction","written_explanation"]),
   subject:z.string().trim().min(5).max(180),description:z.string().trim().min(10).max(5000),
   purchaseOrderLineId:z.string().uuid().nullable(),goodsReceiptLineId:z.string().uuid().nullable(),
-  inspectionId:z.string().uuid().nullable(),affectedQuantity:z.coerce.number().positive().max(1_000_000).nullable(),
-  requestedAmountMinor:z.coerce.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable(),
+  inspectionId:z.string().uuid().nullable(),affectedQuantity:z.preprocess(v=>v===null||v===""?null:Number(v),z.number().positive().max(1_000_000).nullable()),
+  requestedAmountMinor:z.preprocess(v=>v===null||v===""?null:Number(v),z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable()),
   responseDueAt:z.union([z.iso.date(),z.literal("")]).nullable(),
  }).safeParse({
   organizationId:fd.get("organizationId"),purchaseOrderId:fd.get("purchaseOrderId"),
