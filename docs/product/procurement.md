@@ -62,3 +62,15 @@ Le lien est un secret d'accès : il ne doit pas être publié dans un espace pub
 - Le rejet exige un motif explicite (5 à 1 000 caractères) ; une acceptation peut être enregistrée sans commentaire.
 - Les contrôles sont attribués à un responsable, horodatés, audités et conservés dans un journal append-only.
 - Une réception non encore entièrement contrôlée reste ouverte au contrôle ; le contrôle qualité ne réécrit jamais la réception initiale ni les quantités commandées.
+
+
+## Rapprochement à trois pièces (commande, réception, facture)
+
+Le rapprochement d'une facture fournisseur n'est plus un simple rattachement au montant global du bon de commande. Chaque ligne de facture doit être associée à une ligne du bon approuvé et à des quantités réceptionnées puis explicitement acceptées au contrôle qualité.
+
+- Les quantités facturées cumulées ne peuvent pas dépasser les quantités acceptées et non encore facturées.
+- Prix unitaire et taux de taxe doivent correspondre aux conditions approuvées ; tout écart est bloqué pour résolution humaine.
+- Toutes les lignes de la facture doivent être rapprochées une fois, dans une même transaction.
+- Le rapprochement est réservé aux responsables, cloisonné par organisation et conservé dans un journal append-only.
+- L'ancien rattachement au seul montant global est désactivé pour empêcher le contournement du contrôle ligne par ligne.
+- Les factures restent en brouillon après rapprochement : leur approbation et leur paiement suivent le circuit financier existant.
