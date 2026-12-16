@@ -286,6 +286,45 @@ for (const [contract, label] of [
   if (!procurementPage.includes(contract)) errors.push(`Procurement page: missing ${label}.`);
 }
 
+
+const supplierPortalFile = files.find((file) => file.startsWith("20261216000700_purchase_order_supplier_portal"));
+if (!supplierPortalFile) {
+  errors.push("Missing supplier portal capability migration (20261216000700).");
+} else {
+  const source = readFileSync(join(directory, supplierPortalFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_supplier_portal_tokens", "private supplier capability ledger"],
+    ["create table public.purchase_order_supplier_responses", "append-only supplier response history"],
+    ["public.gen_random_bytes(32)", "cryptographically random bearer token generation"],
+    ["public.digest(raw_token,'sha256')", "one-way token digest storage"],
+    ["now_at + make_interval(days=>target_valid_days)", "bounded token expiry"],
+    ["max_accesses integer not null default 100", "bounded portal consultation count"],
+    ["set revoked_at=now_at", "automatic previous-link revocation"],
+    ["create or replace function public.resolve_purchase_order_supplier_portal", "service-role-only token resolution"],
+    ["create or replace function public.respond_to_purchase_order_supplier_portal", "service-role-only supplier response"],
+    ["supplier_response_one_per_token", "one response per bearer capability"],
+    ["create or replace function public.list_purchase_order_supplier_responses", "manager-only supplier response history"],
+    ["create trigger purchase_order_supplier_responses_immutable", "immutable supplier response ledger"],
+    ["grant execute on function public.resolve_purchase_order_supplier_portal(text) to service_role", "service-role-only public token resolution"],
+    ["grant execute on function public.respond_to_purchase_order_supplier_portal(text,text,text,date) to service_role", "service-role-only public response submission"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierPortalFile}: missing supplier portal security contract: ${label}.`);
+  }
+  if (source.includes("grant select on public.purchase_order_supplier_portal_tokens")) errors.push(`${supplierPortalFile}: portal token ledger must not be directly readable.`);
+}
+const supplierPortalActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-portal-actions.ts"), "utf8");
+const supplierPublicActions = readFileSync(join(process.cwd(), "src", "app", "supplier", "actions.ts"), "utf8");
+const supplierPublicPage = readFileSync(join(process.cwd(), "src", "app", "supplier", "[token]", "page.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [supplierPortalActions, 'rpc("create_purchase_order_supplier_portal_link"', "authenticated link creation RPC"],
+  [supplierPortalActions, 'rpc("revoke_purchase_order_supplier_portal_links"', "authenticated link revocation RPC"],
+  [supplierPublicActions, 'createHash("sha256")', "server-side public token hashing"],
+  [supplierPublicActions, 'rpc("respond_to_purchase_order_supplier_portal"', "server-side supplier response RPC"],
+  [supplierPublicPage, 'rpc("resolve_purchase_order_supplier_portal"', "server-side token resolution"],
+  [supplierPublicPage, 'robots:{index:false', "non-indexable supplier portal"],
+]) {
+  if (!source.includes(contract)) errors.push(`Supplier portal: missing ${label}.`);
+}
 const procurementRejectionFile = files.find((file) => file.startsWith("20261216000600_procurement_rejection"));
 if (!procurementRejectionFile) {
   errors.push("Missing explicit purchase order rejection migration (20261216000600).");
