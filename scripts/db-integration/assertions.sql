@@ -2728,6 +2728,14 @@ begin
     raise exception 'Unknown logical operator must not be reinterpreted as a valid leaf under NOT';
   end if;
   if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"op":null,"field":"payload.status","operator":"eq","value":"sent"}]}'::jsonb, 0) is distinct from false then
+    raise exception 'Null logical operator must fail closed under NOT';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","value":"sent"}]}'::jsonb, 0) is distinct from false then
+    raise exception 'Missing comparison operator must fail closed under NOT';
+  end if;
+  if public.automation_condition_matches(context_payload,
     '{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"field":"payload.status","operator":"eq","value":"sent"}]}]}]}]}]}]}'::jsonb, 0) then
     raise exception 'Excessive nesting must fail closed';
   end if;
