@@ -153,7 +153,7 @@ export function PdfStampPlacementEditor({
     }
   }, []);
 
-  function startGesture(event: PointerEvent<HTMLDivElement>, mode: Gesture["mode"]) {
+  function startGesture(event: PointerEvent<HTMLElement>, mode: Gesture["mode"]) {
     if (!selectedStamp) return;
     event.preventDefault();
     event.stopPropagation();
@@ -179,7 +179,7 @@ export function PdfStampPlacementEditor({
     }
   }
 
-  function endGesture(event: PointerEvent<HTMLDivElement>) {
+  function endGesture(event: PointerEvent<HTMLElement>) {
     if (gestureRef.current?.pointerId === event.pointerId) gestureRef.current = null;
   }
 
