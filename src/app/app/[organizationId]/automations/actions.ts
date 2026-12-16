@@ -64,7 +64,7 @@ const activeEventTypes = [
   "document.uploaded", "document.version_created",
   "quote.issued", "quote.accepted", "invoice.issued", "invoice.overdue",
   "credit_note.issued", "payment.recorded", "refund.recorded",
-  "expense.approved", "contract.approval_requested", "contract.completed",
+  "expense.approved", "contract.approval_requested", "obligation.due_soon", "obligation.overdue", "contract.completed",
 ] as const;
 
 const conditionInputSchema = z.object({
