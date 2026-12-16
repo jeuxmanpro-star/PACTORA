@@ -1550,3 +1550,40 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .procurement-three-way-lines span{display:grid;gap:4px}
 .procurement-three-way-lines small{color:var(--text-muted, #687084)}
 @media(max-width:680px){.procurement-three-way-lines>label{grid-template-columns:1fr}}
+
+.supplier-claim-center{display:grid;gap:12px;margin-top:16px;padding:14px;border:1px solid var(--border-subtle,#d8dce5);border-radius:14px;background:var(--surface-muted,#f4f5f8)}
+.supplier-claim-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.supplier-claim-heading>div{display:grid;gap:3px}.supplier-claim-heading strong{font-size:.9rem}.supplier-claim-heading small,.supplier-claim-heading>span{font-size:.72rem;color:var(--text-muted,#687084)}
+.supplier-claim-create,.supplier-claim-review,.supplier-claim-history{border:1px solid var(--border-subtle,#d8dce5);border-radius:10px;padding:10px;background:var(--surface,#fff)}
+.supplier-claim-create>summary,.supplier-claim-review>summary,.supplier-claim-history>summary{cursor:pointer;font-size:.8rem;font-weight:750}
+.supplier-claim-create form,.supplier-claim-review form,.supplier-claim-link-form{display:grid;gap:10px;margin-top:12px}
+.supplier-claim-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.supplier-claim-form-grid label,.supplier-claim-review label,.supplier-claim-link-form label{display:grid;gap:5px;font-size:.74rem;color:var(--text-muted,#687084)}
+.supplier-claim-form-grid input,.supplier-claim-form-grid select,.supplier-claim-form-grid textarea,.supplier-claim-review input,.supplier-claim-review select,.supplier-claim-review textarea,.supplier-claim-link-form select{width:100%;min-width:0}
+.supplier-claim-subject{grid-column:span 1}.supplier-claim-description{grid-column:1/-1}
+.supplier-claim-list{display:grid;gap:10px}
+.supplier-claim-card{display:grid;gap:10px;padding:13px;border:1px solid var(--border-subtle,#d8dce5);border-radius:12px;background:var(--surface,#fff)}
+.supplier-claim-card>header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.supplier-claim-card>header small{font-size:.68rem;color:var(--text-muted,#687084)}
+.supplier-claim-card h3{margin:3px 0;font-size:.92rem}
+.supplier-claim-card>p,.supplier-claim-response p,.supplier-claim-resolution p{margin:0;font-size:.8rem;line-height:1.5;white-space:pre-wrap}
+.supplier-claim-status{padding:4px 8px;border-radius:99px;background:var(--surface-muted,#f1f2f5);font-size:.68rem;font-weight:700;white-space:nowrap}
+.supplier-claim-status.resolved{background:#e7f5ed;color:#17633c}.supplier-claim-status.closed{background:#e9ebef;color:#596170}.supplier-claim-status.awaiting_supplier{background:#fff2d8;color:#8a5a00}
+.supplier-claim-meta{display:flex;gap:8px 14px;flex-wrap:wrap;color:var(--text-muted,#687084);font-size:.7rem}
+.supplier-claim-meta b{color:var(--text,#222)}
+.supplier-claim-response,.supplier-claim-resolution{display:grid;gap:5px;padding:10px;border-radius:9px;background:var(--surface-muted,#f4f5f8)}
+.supplier-claim-response strong,.supplier-claim-resolution strong{font-size:.78rem}.supplier-claim-resolution small{font-size:.68rem;color:var(--text-muted,#687084)}
+.supplier-claim-link-form{grid-template-columns:minmax(110px,180px) auto;align-items:end}
+.supplier-claim-link-form>p,.supplier-claim-link-form>.supplier-claim-generated-link{grid-column:1/-1}
+.supplier-claim-generated-link{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.75rem}
+.supplier-claim-history>div{display:grid;gap:3px;padding:9px 0;border-top:1px solid var(--border-subtle,#d8dce5)}
+.supplier-claim-history>div b{font-size:.74rem}.supplier-claim-history>div small{font-size:.67rem;color:var(--text-muted,#687084)}.supplier-claim-history>div p{margin:0;font-size:.75rem;white-space:pre-wrap}
+.supplier-claim-empty{margin:0;color:var(--text-muted,#687084);font-size:.78rem}
+.supplier-claim-public-form{display:grid;gap:12px}
+.supplier-claim-public-form label{display:grid;gap:6px;font-size:.8rem}
+.supplier-claim-public-form input,.supplier-claim-public-form select,.supplier-claim-public-form textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit}
+.supplier-claim-public-description{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.supplier-claim-public-description p{white-space:pre-wrap;line-height:1.6}
+.supplier-claim-public-description h2{font-size:1rem}
+@media(max-width:760px){.supplier-claim-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.supplier-claim-link-form{grid-template-columns:1fr}.supplier-claim-link-form>p,.supplier-claim-link-form>.supplier-claim-generated-link{grid-column:auto}}
+@media(max-width:480px){.supplier-claim-form-grid{grid-template-columns:1fr}.supplier-claim-description{grid-column:auto}.supplier-claim-card>header{display:grid}.supplier-claim-link-form{grid-template-columns:1fr}}
