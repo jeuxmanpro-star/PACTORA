@@ -2742,13 +2742,13 @@ select public.save_automation_rule_version(
     {"type":"create_task","title":"Approved follow-up task","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
   ]'::jsonb,
   true
-) as approval_rule_version_id \\gset
+) as approval_rule_version_id \gset
 
 select public.create_sales_document_with_lines(
   :'org_a',:'commercial_contact_id','AUTO-APPROVAL','invoice','XOF',
   current_date,current_date+14,null,
   '[{"description":"Approval trigger invoice","quantity":1,"unit_price_minor":7000,"tax_rate":0}]'::jsonb
-) as approval_invoice_id \\gset
+) as approval_invoice_id \gset
 update public.sales_documents set status='sent' where id=:'approval_invoice_id';
 
 reset role;
@@ -2762,7 +2762,7 @@ where organization_id=:'org_a'
   and execution_id in (
     select id from public.automation_executions
     where event_id in (select id from public.automation_event_outbox where subject_id=:'approval_invoice_id')
-  ) \\gset
+  ) \gset
 select set_config('pactora.test.approval_request_id', :'approval_request_id', false);
 
 select 1 / case when count(*)=1 and min(state)='pending' then 1 else 0 end
