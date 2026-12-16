@@ -157,7 +157,7 @@ export function CreateSignatureRequestForm({
             </div>
           ))}
           <p className="team-governance-note">
-            Chaque lien est un secret individuel, affiché uniquement lorsque l&apos;envoi automatique n'est pas configuré. Transmettez-le seulement au destinataire correspondant.
+            Chaque lien est un secret individuel, affiché uniquement lorsque l&apos;envoi automatique n&apos;est pas configuré. Transmettez-le seulement au destinataire correspondant.
           </p>
         </section>
       ) : null}
