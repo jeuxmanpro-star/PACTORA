@@ -607,7 +607,7 @@ for (const contract of [
   'process.env.CRON_SECRET',
   'prepare_personal_document_deletion',
   'complete_personal_document_deletion',
-  '.eq("status", "trashed")',
+  '.in("status", ["trashed", "deletion_pending"])',
   '.lte("purge_after", new Date().toISOString())',
   '.limit(10)',
   'maxDuration = 60',
