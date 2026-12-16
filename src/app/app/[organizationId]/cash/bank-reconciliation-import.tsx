@@ -149,16 +149,20 @@ export function BankReconciliationImportPanel({
     }
     setBusy(true);
     try {
-      const createData = new FormData();
-      createData.set("organizationId", organizationId); createData.set("accountId", account.id);
-      createData.set("periodStart", periodStart); createData.set("periodEnd", periodEnd);
-      createData.set("openingBalanceMinor", String(openMinor)); createData.set("closingBalanceMinor", String(closeMinor));
-      createData.set("fileName", fileName); createData.set("checksumSha256", checksum);
-      const created = await createBankReconciliationSessionAction({}, createData);
-      if (!created.sessionId) { setError(created.error ?? "Impossible de créer le dossier."); return; }
-      setSessionId(created.sessionId);
+      let activeSessionId = sessionId;
+      if (!activeSessionId) {
+        const createData = new FormData();
+        createData.set("organizationId", organizationId); createData.set("accountId", account.id);
+        createData.set("periodStart", periodStart); createData.set("periodEnd", periodEnd);
+        createData.set("openingBalanceMinor", String(openMinor)); createData.set("closingBalanceMinor", String(closeMinor));
+        createData.set("fileName", fileName); createData.set("checksumSha256", checksum);
+        const created = await createBankReconciliationSessionAction({}, createData);
+        if (!created.sessionId) { setError(created.error ?? "Impossible de créer le dossier."); return; }
+        activeSessionId = created.sessionId;
+        setSessionId(activeSessionId);
+      }
       const importData = new FormData();
-      importData.set("organizationId", organizationId); importData.set("sessionId", created.sessionId);
+      importData.set("organizationId", organizationId); importData.set("sessionId", activeSessionId);
       importData.set("lines", JSON.stringify(mappedLines.lines));
       const result = await importBankStatementLinesAction({}, importData);
       if (result.error) { setError(`Dossier créé (${created.sessionId}), mais import non terminé : ${result.error} Vous pouvez conserver ce dossier pour diagnostic.`); return; }
