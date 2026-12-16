@@ -501,7 +501,7 @@ html[data-theme="dark"] .auth-liquid-body {
   color:rgba(233,237,255,.58);
   letter-spacing:.16em;
 }
-.auth-liquid-aside-foot span { padding:0 5px; color:#b7a9ff; }
+.auth-liquid .auth-v2-aside-foot span { padding:0 5px; color:#b7a9ff; }
 .auth-liquid-panel {
   position:relative;
   display:flex;
@@ -686,6 +686,8 @@ html[data-theme="dark"] .auth-liquid .auth-v2-field input {
 }
 @media(prefers-reduced-motion:reduce) {
   .auth-liquid-object,.auth-liquid-light { animation:none !important; }
+  /* Disable the animated SVG displacement filter as well as CSS motion. */
+  .auth-liquid-object { filter:none !important; }
   .auth-liquid .auth-v2-submit,.auth-liquid .auth-v2-field input { transition:none !important; }
   .auth-liquid .auth-v2-submit:hover:not(:disabled),.auth-liquid .auth-v2-submit:active:not(:disabled) { transform:none; }
   .auth-liquid .auth-v2-submit::before,.auth-liquid .auth-v2-submit::after { display:none; }
