@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { ArchiveCashAccountForm, AttributeCashMovementForm, CashAccountForm, CashTransferForm } from "../cash-forms";
+import { BankStatementCsvPreviewPanel } from "./bank-statement-csv-preview";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,10 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
               {account.status === "active" && <ArchiveCashAccountForm organizationId={organizationId} accountId={account.id}/>}
             </article>;
           })}</div> : <div className="workspace-empty"><h3>Aucun compte de trésorerie.</h3><p>Créez votre première caisse, votre compte bancaire ou votre portefeuille Mobile Money. Le solde initial doit correspondre à un montant réellement constaté.</p></div>}
+        </section>
+
+        <section className="workspace-section">
+          <BankStatementCsvPreviewPanel/>
         </section>
 
         <section className="workspace-section">
