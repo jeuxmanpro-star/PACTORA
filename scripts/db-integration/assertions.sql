@@ -2569,6 +2569,11 @@ begin
   raise exception 'A supplier submitted two offers for one RFQ';
  exception when unique_violation then null;
  end;
+end;
+$test$;
+reset role;
+do $test$
+begin
  begin
   update public.supplier_rfq_quotes set quote_reference='TAMPERED'
   where id=current_setting('pactora.test.rfq_quote_a')::uuid;
@@ -2583,6 +2588,9 @@ begin
  end;
 end;
 $test$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
 select set_config('pactora.test.org_a', :'org_a', false);
 select set_config('pactora.test.rfq_id', :'rfq_id', false);
 select set_config('pactora.test.rfq_supplier_a', :'rfq_supplier_a', false);
