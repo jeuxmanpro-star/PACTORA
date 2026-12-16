@@ -56,7 +56,7 @@ export default async function SignatureWorkspacePage({
         <section className="workspace-intro">
           <p className="eyebrow">{organization.name} / PACTORA SIGN</p>
           <h1>Signature électronique.</h1>
-          <p>Créez un circuit ordonné jusqu&apos;à dix signataires, lié à une version immuable du document, puis suivez chaque action dans un dossier d'audit.</p>
+          <p>Créez un circuit ordonné jusqu&apos;à dix signataires, lié à une version immuable du document, puis suivez chaque action dans un dossier d&apos;audit.</p>
           <div className="workspace-actions">
             <Link className="quiet-button" href={`/app/${organizationId}/files`}>Ouvrir le coffre documentaire</Link>
           </div>
@@ -75,7 +75,7 @@ export default async function SignatureWorkspacePage({
 
         <section className="workspace-section signature-asset-library">
           <div className="workspace-section-heading"><div><p className="eyebrow">BIBLIOTHÈQUE PRIVÉE</p><h2>Signatures et tampons enregistrés</h2></div><span>{assetCards.length} actif(s)</span></div>
-          {canManage ? <div className="workspace-create"><SignatureAssetUploadForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle permet de consulter les actifs, mais pas d&apos;en ajouter ou d'en archiver.</p>}
+          {canManage ? <div className="workspace-create"><SignatureAssetUploadForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle permet de consulter les actifs, mais pas d&apos;en ajouter ou d&apos;en archiver.</p>}
           {assetsError ? <p className="auth-error">Impossible de charger la bibliothèque. Vérifiez la migration de stockage des actifs Pactora Sign.</p> : assetCards.length ? (
             <div className="signature-asset-grid">
               {assetCards.map((asset) => (
@@ -97,7 +97,7 @@ export default async function SignatureWorkspacePage({
               ))}
             </div>
           ) : <div className="workspace-empty"><h3>Votre bibliothèque est vide.</h3><p>Ajoutez une signature ou un tampon PNG pour le réutiliser dans les prochains documents.</p></div>}
-          <p className="team-governance-note">Les actifs archivés restent conservés dans le stockage privé et dans l&apos;historique d'audit. Ils ne sont plus proposés dans la bibliothèque active.</p>
+          <p className="team-governance-note">Les actifs archivés restent conservés dans le stockage privé et dans l&apos;historique d&apos;audit. Ils ne sont plus proposés dans la bibliothèque active.</p>
         </section>
 
         <section className="workspace-section">
@@ -151,7 +151,7 @@ export default async function SignatureWorkspacePage({
                               <form action={resendSignatureInvitationEmailAction}>
                                 <input type="hidden" name="organizationId" value={organizationId} />
                                 <input type="hidden" name="deliveryId" value={delivery.id} />
-                                <button className="quiet-button" type="submit">Renvoyer l'invitation</button>
+                                <button className="quiet-button" type="submit">Renvoyer l&apos;invitation</button>
                               </form>
                             ) : null}
                           </div>
