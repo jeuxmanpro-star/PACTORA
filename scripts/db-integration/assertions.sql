@@ -2708,6 +2708,14 @@ begin
     raise exception 'NOT with multiple children must fail closed';
   end if;
   if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"unknown","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'NOT must not turn an invalid operator into a match';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.invoice.total_minor","operator":"gt","value":"not-a-number"}]}'::jsonb, 0) then
+    raise exception 'NOT must not turn an invalid numeric comparison into a match';
+  end if;
+  if public.automation_condition_matches(context_payload,
     '{"op":"and","children":[{"field":"payload.invoice.total_minor; select true","operator":"eq","value":12500}]}'::jsonb, 0) then
     raise exception 'Invalid field path must fail closed';
   end if;
