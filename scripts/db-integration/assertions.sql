@@ -2640,6 +2640,7 @@ select id as rfq_portal_line_id from public.supplier_rfq_lines where rfq_id=:'rf
 select set_config('pactora.test.rfq_portal_id',:'rfq_portal_id',false);
 select set_config('pactora.test.rfq_portal_token_a',:'rfq_portal_token_a',false);
 select set_config('pactora.test.rfq_portal_token_b',:'rfq_portal_token_b',false);
+select set_config('pactora.test.rfq_portal_line_id',:'rfq_portal_resolved_line_id',false);
 reset role;
 set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
@@ -2650,6 +2651,19 @@ select public.submit_supplier_rfq_quote_portal(
  'EXT-PORTAL-001',4,current_date+21,'Offer submitted from public supplier portal',
  jsonb_build_array(jsonb_build_object('rfq_line_id',:'rfq_portal_resolved_line_id'::uuid,'unit_price_minor',10000,'tax_rate',18))
 ) as rfq_portal_quote_id \gset
+do $test$
+begin
+ begin
+  perform public.submit_supplier_rfq_quote_portal(
+   encode(public.digest(current_setting('pactora.test.rfq_portal_token_a'),'sha256'),'hex'),
+   'EXT-PORTAL-DUPLICATE',4,current_date+21,null,
+   jsonb_build_array(jsonb_build_object('rfq_line_id',current_setting('pactora.test.rfq_portal_line_id')::uuid,'unit_price_minor',9000,'tax_rate',18))
+  );
+  raise exception 'Supplier portal accepted a second offer from the same supplier';
+ exception when unique_violation then null;
+ end;
+end;
+$test$;
 reset role;
 select 1 / case when
  (select submission_channel='supplier_portal' and submitted_by is null
