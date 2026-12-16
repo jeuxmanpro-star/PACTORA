@@ -48,7 +48,7 @@ export function DocumentPrintView({
   const showPrices = document.document_type !== "delivery_note" && document.document_type !== "goods_receipt";
 
   return <div className={styles.printRoot}>
-    <article className={`${styles.paper} ${template.page.size === "A5" ? styles.a5 : ""} ${template.page.size === "A3" ? styles.a3 : ""} ${template.page.orientation === "landscape" ? styles.landscape : ""} ${isReceipt ? styles.receipt : ""}`} style={style}>
+    <article className={`${styles.paper} ${template.page.size === "A5" ? styles.a5 : ""} ${template.page.size === "A3" ? styles.a3 : ""} ${template.page.orientation === "landscape" ? styles.landscape : ""} ${isReceipt ? styles.receipt : ""}`} data-header={template.layout.headerStyle} data-density={template.layout.density} data-table={template.layout.tableStyle} data-totals={template.layout.totalsAlignment} data-stamp={template.layout.stampPosition} data-signature={template.layout.signatureLayout} style={style}>
       <header className={styles.header}>
         <div className={styles.issuer}>
           {template.visibility.logo ? <span className={styles.mark}>P</span> : null}
@@ -77,11 +77,11 @@ export function DocumentPrintView({
         <p className={styles.receiptThanks}>Merci pour votre confiance.</p>
       </section> : <>
         <section className={styles.parties}>
-          <div><small>{document.document_type === "purchase_order" ? "FOURNISSEUR" : "DESTINATAIRE"}</small><strong>{contact?.display_name ?? "Contact non renseigné"}</strong>
+          <div><small>{template.labels.recipientLabel || (document.document_type === "purchase_order" ? "FOURNISSEUR" : "DESTINATAIRE")}</small><strong>{contact?.display_name ?? "Contact non renseigné"}</strong>
             {contact?.address ? <span>{contact.address}</span> : null}{contact?.phone ? <span>{contact.phone}</span> : null}
             {contact?.email ? <span>{contact.email}</span> : null}{contact?.tax_identifier ? <span>Identifiant : {contact.tax_identifier}</span> : null}
           </div>
-          <div><small>RÉFÉRENCES</small><strong>{document.document_number}</strong><span>Statut : {document.status}</span>
+          <div><small>{template.labels.referenceLabel || "RÉFÉRENCES"}</small><strong>{document.document_number}</strong><span>Statut : {document.status}</span>
             {sourceDocument ? <span>{document.document_type === "credit_note" ? "Facture d’origine" : "Document lié"} : {sourceDocument.document_number}</span> : null}
             {document.document_type === "quote" && document.due_date ? <span>Validité jusqu’au : {document.due_date}</span> : null}
           </div>
@@ -113,8 +113,8 @@ export function DocumentPrintView({
       </>}
 
       {template.blocks.filter((block) => block.enabled && block.content.trim()).sort((a, b) => a.order - b.order).map((block) => <section className={styles.customBlock} key={block.id}><strong>{block.title}</strong><p>{block.content}</p></section>)}
-      {template.visibility.stamp ? <div className={styles.stamp}>VISA / CACHET</div> : null}
-      {template.visibility.footer ? <footer className={styles.footer}><span>{organization.name} · Document généré par PACTORA</span>{template.visibility.pageNumbers ? <span>Document {document.document_number}</span> : null}</footer> : null}
+      {template.visibility.stamp ? <div className={`${styles.stamp} ${template.layout.stampPosition === "top-right" ? styles.stampTopRight : template.layout.stampPosition === "bottom-left" ? styles.stampBottomLeft : styles.stampBottomRight}`}>VISA / CACHET</div> : null}
+      {template.visibility.footer ? <footer className={styles.footer}><span>{template.labels.footerText || `${organization.name} · Document généré par PACTORA`}</span>{template.visibility.pageNumbers ? <span>Document {document.document_number}</span> : null}</footer> : null}
       {template.visibility.watermark ? <div className={styles.watermark}>COPIE</div> : null}
     </article>
   </div>;
