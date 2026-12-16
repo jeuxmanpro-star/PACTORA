@@ -2346,3 +2346,74 @@ html[data-theme="dark"] .cash-page .cash-movement-description a { color: #b9b4ff
   .cash-statement-controls { grid-template-columns:1fr; }
 }
 @media(prefers-reduced-motion:reduce) { .cash-statement-preview * { scroll-behavior:auto !important; } }
+
+/* Cross-cutting finish — accessible receipt printer simulation. */
+.receipt-print-action:focus-visible,
+.receipt-tear-action:focus-visible {
+  outline: 3px solid var(--workspace-accent, #6848d8);
+  outline-offset: 3px;
+}
+@media (max-width: 620px) {
+  .receipt-printer-section {
+    margin: 22px 0 30px;
+    padding: 18px 14px;
+  }
+  .receipt-printer-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .receipt-print-action,
+  .receipt-tear-action {
+    width: 100%;
+    min-height: 44px;
+  }
+  .receipt-machine {
+    width: 100%;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+  .receipt-paper {
+    width: min(100%, 280px);
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-paper {
+    transition: none !important;
+  }
+  .receipt-machine.is-printing .receipt-paper {
+    transform: none;
+    opacity: 1;
+  }
+  .receipt-paper.is-torn {
+    animation: none !important;
+    transform: translateY(12px);
+    opacity: 0;
+    clip-path: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .receipt-printer-section {
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
+  }
+  .receipt-machine {
+    box-shadow: none;
+  }
+  .receipt-paper {
+    box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  .receipt-print-action,
+  .receipt-tear-action {
+    border: 1px solid ButtonText;
+  }
+  .receipt-print-action:focus-visible,
+  .receipt-tear-action:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
