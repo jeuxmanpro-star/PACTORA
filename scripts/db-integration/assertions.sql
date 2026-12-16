@@ -205,6 +205,99 @@ end;
 $test$;
 
 
+
+-- Document lifecycle: archive disables downloads, restoration re-enables the same immutable version.
+update public.documents
+set status = 'archived'
+where id = current_setting('pactora.test.document_id')::uuid
+  and organization_id = current_setting('pactora.test.org_a')::uuid;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.documents
+where id = current_setting('pactora.test.document_id')::uuid
+  and status = 'archived'
+  and archived_at is not null;
+
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-private-documents'
+  and name = current_setting('pactora.test.org_a') || '/' || current_setting('pactora.test.document_id') || '/' || current_setting('pactora.test.version_id') || '/document.pdf';
+
+do $test$
+begin
+  begin
+    update public.documents
+    set archived_at = now() - interval '1 day'
+    where id = current_setting('pactora.test.document_id')::uuid;
+    raise exception 'An archived document timestamp was mutable without a lifecycle transition';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+update public.documents
+set status = 'active'
+where id = current_setting('pactora.test.document_id')::uuid
+  and organization_id = current_setting('pactora.test.org_a')::uuid;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.documents
+where id = current_setting('pactora.test.document_id')::uuid
+  and status = 'active'
+  and archived_at is null;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-private-documents'
+  and name = current_setting('pactora.test.org_a') || '/' || current_setting('pactora.test.document_id') || '/' || current_setting('pactora.test.version_id') || '/document.pdf';
+
+reset role;
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.audit_logs
+where entity_type = 'document'
+  and entity_id = current_setting('pactora.test.document_id')::uuid
+  and action in ('document.archived', 'document.restored');
+set role authenticated;
+
+
+-- Document library classification metadata is scoped, validated and independent of immutable versions.
+update public.documents
+set folder_name = 'Clients',
+    reference_code = 'CTR-2026-014',
+    tags = array['urgent', 'signature']
+where id = current_setting('pactora.test.document_id')::uuid
+  and organization_id = current_setting('pactora.test.org_a')::uuid;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.documents
+where id = current_setting('pactora.test.document_id')::uuid
+  and folder_name = 'Clients'
+  and reference_code = 'CTR-2026-014'
+  and tags = array['urgent', 'signature'];
+
+do $test$
+begin
+  if public.document_tags_are_valid(array['urgent', 'signature']) is not true then
+    raise exception 'Valid document tags were rejected';
+  end if;
+  if public.document_tags_are_valid(array_fill('too-many'::text, array[13])) is not false then
+    raise exception 'Document tag limit was not enforced';
+  end if;
+  if public.document_tags_are_valid(array['']) is not false then
+    raise exception 'Empty document tag was accepted';
+  end if;
+  if public.document_tags_are_valid(array[repeat('x', 33)]) is not false then
+    raise exception 'Oversized document tag was accepted';
+  end if;
+end;
+$test$;
+
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.document_versions
+where id = current_setting('pactora.test.version_id')::uuid
+  and document_id = current_setting('pactora.test.document_id')::uuid
+  and checksum_sha256 is not null;
+
 -- Commercial ledger: database-derived totals, permissions, automatic numbering and payment invariants.
 reset role;
 set role authenticated;

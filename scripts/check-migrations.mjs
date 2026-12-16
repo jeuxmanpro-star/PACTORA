@@ -238,6 +238,25 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
+
+const documentLifecycleFile = files.find((file) => file.startsWith("20261216000100_document_archive_restore_lifecycle"));
+if (!documentLifecycleFile) {
+  errors.push("Missing reversible document archive lifecycle migration (20261216000100).");
+} else {
+  const source = readFileSync(join(directory, documentLifecycleFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.guard_document_archive_transition", "database-enforced archive state transition guard"],
+    ["old.status = 'active' and new.status = 'archived'", "active-to-archived transition"],
+    ["old.status = 'archived' and new.status = 'active'", "archived-to-active restoration"],
+    ["raise exception 'document archive timestamp can only change with its lifecycle status'", "archive timestamp immutability"],
+    ["create trigger documents_guard_archive_transition", "document lifecycle trigger"],
+    ["when new.status = 'active' and old.status = 'archived' then 'document.restored'", "distinct restoration audit event"],
+    ["revoke all on function public.guard_document_archive_transition() from public", "public execution revoked for lifecycle guard"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${documentLifecycleFile}: missing document lifecycle contract: ${label}.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
