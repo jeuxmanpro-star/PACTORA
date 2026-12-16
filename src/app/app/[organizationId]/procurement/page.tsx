@@ -55,7 +55,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
     <main className="workspace-content procurement-page">
       <section className="workspace-intro"><p className="eyebrow">ACHATS / APPROVISIONNEMENT</p><h1>Commandes fournisseurs.</h1><p>Préparez les achats, obtenez une approbation indépendante, suivez les réceptions et rapprochez les factures fournisseurs.</p></section>
       <section className="procurement-summary" aria-label="Synthèse des commandes">
-        {(["draft","pending_approval","issued","partially_received","received"] as const).map(status=><article key={status}><small>{statusLabels[status]}</small><strong>{(orders??[]).filter(o=>o.status===status).length}</strong></article>)}
+        {(["draft","pending_approval","rejected","issued","partially_received","received"] as const).map(status=><article key={status}><small>{statusLabels[status]}</small><strong>{(orders??[]).filter(o=>o.status===status).length}</strong></article>)}
       </section>
       {canEdit&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">NOUVEL ENGAGEMENT</p><h2>Créer un bon de commande</h2></div><span>Devise : {organization.currency_code}</span></div><div className="workspace-create"><PurchaseOrderCreateForm organizationId={organizationId} currency={organization.currency_code} today={today} suppliers={suppliers??[]}/></div></section>}
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES ACHATS</p><h2>Commandes et réceptions</h2></div><span>{orders?.length??0} commande(s)</span></div>
