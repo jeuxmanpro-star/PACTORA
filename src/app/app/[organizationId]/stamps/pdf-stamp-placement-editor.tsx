@@ -132,7 +132,7 @@ export function PdfStampPlacementEditor({
     return () => observer.disconnect();
   }, []);
 
-  const updateGesture = useCallback((event: PointerEvent<HTMLDivElement>) => {
+  const updateGesture = useCallback((event: PointerEvent<HTMLElement>) => {
     const gesture = gestureRef.current;
     const page = pageRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId || !page) return;
