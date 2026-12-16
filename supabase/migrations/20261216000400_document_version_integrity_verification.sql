@@ -39,7 +39,8 @@ begin
   insert into public.audit_logs(
     organization_id, actor_user_id, action, entity_type, entity_id, metadata
   ) values (
-    target_organization_id, target_actor_user_id, 'document.version_integrity_checked',
+    target_organization_id, target_actor_user_id,
+    case when target_matches then 'document.version_integrity_verified' else 'document.version_integrity_mismatch' end,
     'document', target_document_id,
     jsonb_build_object('version_id', target_version_id, 'matches', target_matches, 'algorithm', 'sha256')
   );
