@@ -57,3 +57,8 @@ A producer must be added in a migration, not by a client-side event call. It mus
 ## Rule condition editor
 
 The visual rule editor now supports a flat boolean group: choose AND to require every condition, or OR to accept any matching condition. Existing rules without an explicit operator remain AND for backward compatibility. Nested groups and NOT remain available to the SQL evaluator but are not exposed by the visual editor yet.
+
+
+## Constructeur de conditions logiques
+
+Le constructeur visuel prend désormais en charge un groupe racine ET ou OU, ainsi que sa négation NON. La négation est représentée par un nœud `not` contenant exactement un groupe ET/OU; l'édition recharge cette structure sans en inverser la signification. Le serveur valide explicitement le choix et le moteur SQL valide récursivement l'arbre avant évaluation. La limite du constructeur reste de 20 conditions plates dans un groupe; les groupes imbriqués libres ne sont pas encore exposés.
