@@ -2431,6 +2431,30 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+
+do $test$
+begin
+  begin
+    perform public.create_organization_task(
+      :'org_a','Nonexistent DST time',null,
+      '10000000-0000-4000-8000-000000000001',
+      timestamp '2026-03-29 02:30','Europe/Paris','normal',null,null
+    );
+    raise exception 'A nonexistent daylight-saving local time was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.create_organization_task(
+      :'org_a','Cross-tenant link',null,
+      '10000000-0000-4000-8000-000000000001',
+      null,'Africa/Ouagadougou','normal','document',
+      '99999999-9999-4999-8999-999999999999'
+    );
+    raise exception 'A document outside this organization was linked';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
 select set_config('pactora.test.org_a', :'org_a', false);
 select public.create_organization_task(
   :'org_a','Prepare quarterly review','Collect supporting documents',
