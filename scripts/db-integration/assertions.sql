@@ -2666,6 +2666,7 @@ begin
 end;
 $test$;
 set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two') is null
 then 1 else 0 end;
 reset role;
