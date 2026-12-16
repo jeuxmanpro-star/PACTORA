@@ -25,7 +25,7 @@ begin
   logical_operator := condition_node ->> 'op';
   -- If an op key is supplied, it must identify a supported logical node.
   -- Never reinterpret an unknown logical operator as a valid leaf condition.
-  if condition_node ? 'op' and logical_operator not in ('and','or','not') then
+  if condition_node ? 'op' and (logical_operator is null or logical_operator not in ('and','or','not')) then
     return false;
   end if;
   if logical_operator in ('and','or','not') then
@@ -43,6 +43,7 @@ begin
   expected_value := condition_node -> 'value';
   if field_path is null or char_length(field_path) > 160
      or field_path !~ '^[a-z][a-z0-9_]*([.][a-z][a-z0-9_]*){0,3}$'
+     or comparison_operator is null
      or comparison_operator not in ('exists','eq','neq','contains','gt','gte','lt','lte','in') then
     return false;
   end if;
