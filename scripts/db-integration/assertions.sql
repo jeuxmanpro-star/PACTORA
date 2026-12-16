@@ -2701,11 +2701,23 @@ where user_id = '20000000-0000-4000-8000-000000000002'
   and notification_type = 'task_updated'
   and metadata ->> 'comment_id' = :'task_comment_owner';
 select public.add_organization_task_comment(:'task_discussion','I will confirm before noon.') as task_comment_assignee \gset
+
+-- Verify the creator's notification as its owner; notification RLS is recipient-only.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.user_notifications
 where user_id = '10000000-0000-4000-8000-000000000001'
   and notification_type = 'task_updated'
   and metadata ->> 'comment_id' = :'task_comment_assignee';
+
+-- Return to the assignee for append-only write-denial checks.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 do $test$
 begin
   begin
