@@ -3080,7 +3080,7 @@ $test$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}',false);
-select gen_random_uuid() as recycle_version_id \\gset
+select gen_random_uuid() as recycle_version_id \gset
 select set_config('pactora.test.recycle_version_id', :'recycle_version_id', false);
 insert into storage.objects(bucket_id,name)
 values ('pactora-personal-documents',
