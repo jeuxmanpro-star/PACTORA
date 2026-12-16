@@ -24,7 +24,7 @@ export default async function PersonalTrashPage() {
           return <article className="file-card personal-trash-card" key={doc.id}>
             <div><h3>{doc.title}</h3><p>État avant suppression : {doc.status_before_trash === "archived" ? "archivé" : "actif"}</p>
               <p>{expired ? "Délai de récupération terminé" : "Récupérable jusqu’au " + deadline.toLocaleDateString("fr-FR")}</p></div>
-            <PersonalTrashActions documentId={doc.id} purgeAfter={doc.purge_after} />
+            <PersonalTrashActions documentId={doc.id} expired={expired} />
           </article>;
         })}</div> : <div className="workspace-empty"><h3>Votre corbeille est vide.</h3><p>Les documents déplacés ici pourront être restaurés pendant 30 jours.</p></div>}
     </section></main></WorkspaceShell>;
