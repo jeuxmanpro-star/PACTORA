@@ -65,3 +65,6 @@
 :global(html[data-theme="dark"]) .dataDetails { border-color:var(--workspace-line); }
 :global(html[data-theme="dark"]) .dataDetails table th,
 :global(html[data-theme="dark"]) .dataDetails table td { border-color:var(--workspace-line); color:var(--workspace-ink); }
+
+.toolbar input[type="number"] { min-width:130px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); font:500 12px "DM Sans",sans-serif; }
+:global(html[data-theme="dark"]) .toolbar input[type="number"] { border-color:var(--workspace-line); background:#1c1f1c; color:var(--workspace-ink); }
