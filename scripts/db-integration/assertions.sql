@@ -2551,6 +2551,10 @@ select 1 / case when
  and (select response_status='quoted' from public.supplier_rfq_suppliers
   where rfq_id=:'rfq_id' and supplier_contact_id=:'rfq_supplier_a')
 then 1 else 0 end;
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.rfq_id', :'rfq_id', false);
+select set_config('pactora.test.rfq_supplier_a', :'rfq_supplier_a', false);
+select set_config('pactora.test.rfq_quote_a', :'rfq_quote_a', false);
 do $test$
 begin
  begin
