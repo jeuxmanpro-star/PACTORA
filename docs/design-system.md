@@ -13,16 +13,25 @@ PACTORA is a restrained professional SaaS interface, not a violet/blue themed pr
 
 | Token | Value | Intended use |
 | --- | --- | --- |
-| Brand lilac | `#B45BDB` | Dark-theme active controls and soft brand highlights, sampled from the current SVG mark |\n| Brand violet | `#5539C8` | Light-theme primary action, active navigation and selected states, sampled from the current SVG mark |\n| Brand night | `#15213F` | Deep logo tone for restrained contrast, never a page-wide accent |\n| Brand star | `#6C4AD0` | Small identity detail from the current SVG mark |
-| Secondary series | Use a data-specific accessible colour | Charts must encode data meaning, not add decorative brand gradients |
-| Dark surface | `#17191D` | Dark theme page surface |
-| Dark panel | `#20232A` | Dark theme cards and work surfaces |
-| Light surface | `#FAFAFB` | Light theme page surface |
-| Light panel | `#FFFFFF` | Light theme cards and work surfaces |
+| Brand lilac | `#B45BDB` | Dark-theme active controls and soft brand highlights, sampled from the current SVG mark |
+| Brand violet | `#5539C8` | Light-theme primary action, active navigation and selected states, sampled from the current SVG mark |
+| Brand night | `#15213F` | Deep logo tone for restrained contrast, never a page-wide accent |
+| Brand star | `#6C4AD0` | Small identity detail from the current SVG mark |
+| Semantic colours | Context-specific | Success, warning and destructive states retain their own meaning |
 
-Semantic states (success, warning, destructive) retain their own meaning and must not be replaced by brand violet.
+## Neutral surface tokens
 
-## Neutral surface tokens\n\n| Token | Light | Dark |\n| --- | --- | --- |\n| Canvas | `#FAFAFB` | `#17191D` |\n| Panel | `#FFFFFF` | `#20232A` |\n| Primary text | `#17191D` | `#F4F5F7` |\n| Muted text | `#737982` | `#A8ADB7` |\n| Divider | `#E8E9EC` | `#363B45` |\n\nThe values are implemented as workspace-scoped CSS custom properties. They keep financial tables, document previews and long-form content opaque.\n\n## Where effects belong
+| Token | Light | Dark |
+| --- | --- | --- |
+| Canvas | `#FAFAFB` | `#17191D` |
+| Panel | `#FFFFFF` | `#20232A` |
+| Primary text | `#17191D` | `#F4F5F7` |
+| Muted text | `#737982` | `#A8ADB7` |
+| Divider | `#E8E9EC` | `#363B45` |
+
+The values are implemented as workspace-scoped CSS custom properties. They keep financial tables, document previews and long-form content opaque.
+
+## Where effects belong
 
 - Liquid Glass belongs on controls and transient surfaces: action buttons, tabs, popovers, menus, dialogs and confirmations.
 - Tables, forms, document previews, financial figures and long-reading surfaces must remain sufficiently opaque.
@@ -41,7 +50,15 @@ The current pilot vendors the exact dependency closure of `GlassActionButton` un
 
 Tailwind CSS v4 is configured for the component utilities without importing Tailwind Preflight. This avoids a global reset over the existing application CSS.
 
-## Motion and interaction policy\n\n- Use the upstream `GlassActionButton` for meaningful asynchronous actions where pending and success states are real.\n- Use `sweepPage` only for rare, deliberate transitions after a completed action or route change; it is not a page-load animation.\n- The in-repository `glass-sweep.ts` documents the transition timing and fallback. Keep upstream renderer/model files verbatim and customize through the documented options.\n- Never animate continuously when the interface is idle. Honour reduced-motion and reduced-transparency preferences, and provide a non-WebGL/non-backdrop-filter fallback.\n- Do not apply glass to tables, document bodies, money values, text fields that require precision, or dense operational lists.\n\n## Current adoption
+## Motion and interaction policy
+
+- Use the upstream `GlassActionButton` for meaningful asynchronous actions where pending and success states are real.
+- Use `sweepPage` only for rare, deliberate transitions after a completed action or route change; it is not a page-load animation.
+- The in-repository `glass-sweep.ts` documents the transition timing and fallback. Keep upstream renderer/model files verbatim and customize through the documented options.
+- Never animate continuously when the interface is idle. Honour reduced-motion and reduced-transparency preferences, and provide a non-WebGL/non-backdrop-filter fallback.
+- Do not apply glass to tables, document bodies, money values, text fields that require precision, or dense operational lists.
+
+## Current adoption
 
 - Liquid Glass action button: contact creation, contact update/archive and sales document creation.
 - A short violet/blue success burst is added by PACTORA CSS around the component's success state; the upstream component itself remains untouched.
