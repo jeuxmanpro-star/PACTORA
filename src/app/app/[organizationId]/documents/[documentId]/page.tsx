@@ -37,6 +37,16 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
   const paymentAccounts = (cashAccounts ?? []).map(account => ({ id: account.id, name: account.name }));
   const canCreateDocuments = membership?.status === "active" && ["owner", "admin", "manager", "member"].includes(membership.role);
 
+  const { data: fileLinks } = await supabase.from("sales_document_files")
+    .select("id,document_id,relation_type,label,created_at")
+    .eq("organization_id", organizationId).eq("sales_document_id", documentId)
+    .order("created_at", { ascending: false });
+  const linkedFileIds = [...new Set((fileLinks ?? []).map((item) => item.document_id))];
+  const { data: linkedFiles } = linkedFileIds.length
+    ? await supabase.from("documents").select("id,title,document_type,status")
+        .eq("organization_id", organizationId).in("id", linkedFileIds)
+    : { data: [] };
+
   const sourceId = document.source_document_id ?? document.credited_invoice_id;
   const { data: sourceDocument } = sourceId
     ? await supabase.from("sales_documents").select("id, document_number, document_type").eq("id", sourceId).eq("organization_id", organizationId).maybeSingle()
@@ -101,6 +111,12 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       <div className="document-totals"><p><span>Sous-total</span><strong>{formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}</strong></p><p><span>Taxes</span><strong>{formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}</strong></p><p className="grand-total"><span>Total</span><strong>{formatMinorAmount(total, document.currency)}</strong></p></div>
       {sourceDocument && <p className="document-notes">{document.document_type === "credit_note" ? "Avoir rattaché à la facture " : "Document issu de "} <Link href={`/app/${organizationId}/documents/${sourceDocument.id}`}>{sourceDocument.document_number}</Link>.</p>}
       {document.notes && <p className="document-notes">{document.notes}</p>}
+      <div className="sales-document-file-links"><h2 className="detail-section-title">Pièces jointes du coffre privé</h2>
+        {fileLinks?.length ? <div className="sales-document-list">{fileLinks.map((item) => {
+          const file = (linkedFiles ?? []).find((candidate) => candidate.id === item.document_id);
+          return file ? <article className="sales-document-card" key={item.id}><div><h3><Link href={`/app/${organizationId}/files/${file.id}`}>{file.title}</Link></h3><p>{file.document_type.replaceAll("_", " ")} · {item.label} · {item.relation_type.replaceAll("_", " ")}</p></div><span>{file.status === "archived" ? "Archivé · téléchargement suspendu" : "Fichier privé"}</span></article> : null;
+        })}</div> : <div className="workspace-empty"><p>Aucune pièce privée rattachée à ce document commercial.</p></div>}
+      </div>
       {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>{document.document_type === "credit_note" ? "Émettre cet avoir ?" : "Prêt à émettre ?"}</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
     </section>
     {document.status === "draft" && !canManageOperations && <p className="team-governance-note">Votre rôle permet de préparer des documents, mais leur émission est réservée aux gestionnaires et administrateurs.</p>}
