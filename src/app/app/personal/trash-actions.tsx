@@ -2,10 +2,9 @@
 import { useActionState } from "react";
 import { restorePersonalDocumentFromTrashAction, deletePersonalDocumentPermanentlyAction, type PersonalDocumentDeletionState } from "../actions";
 const initialState: PersonalDocumentDeletionState = {};
-export function PersonalTrashActions({ documentId, purgeAfter }: { documentId: string; purgeAfter: string }) {
+export function PersonalTrashActions({ documentId, expired }: { documentId: string; expired: boolean }) {
   const [restoreState, restoreAction, restoring] = useActionState(restorePersonalDocumentFromTrashAction, initialState);
   const [purgeState, purgeAction, purging] = useActionState(deletePersonalDocumentPermanentlyAction, initialState);
-  const expired = Date.now() >= new Date(purgeAfter).getTime();
   return <div className="personal-trash-actions">
     {!expired ? <form action={restoreAction}><input type="hidden" name="documentId" value={documentId} />
       <button className="quiet-button" type="submit" disabled={restoring}>{restoring ? "Restauration…" : "Restaurer"}</button></form> :
