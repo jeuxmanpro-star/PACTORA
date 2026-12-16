@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
@@ -67,7 +68,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
  const visible=enriched.filter(item=>(selectedStatus==="all"||item.doc.status===selectedStatus)&&(selectedPriority==="all"||(selectedPriority==="urgent"?item.urgency.rank<=1:selectedPriority==="pending"?[2,3].includes(item.urgency.rank):item.urgency.rank===4))&&(!mine||(item.assignment?.status==="active"&&item.assignment.reviewer_user_id===auth.user.id))&&(!search||[item.org?.name,item.profile?.legal_name,item.doc.title,item.doc.category].some(v=>v?.toLocaleLowerCase("fr").includes(search))));
  const counts={urgent:enriched.filter(x=>x.urgency.rank<=1).length,pending:enriched.filter(x=>[2,3].includes(x.urgency.rank)).length,expired:enriched.filter(x=>x.doc.expires_at&&daysUntil(x.doc.expires_at,now)<0).length,soon:enriched.filter(x=>x.doc.status==="accepted"&&x.doc.expires_at&&daysUntil(x.doc.expires_at,now)>=0&&daysUntil(x.doc.expires_at,now)<=30).length,mine:enriched.filter(x=>x.assignment?.status==="active"&&x.assignment.reviewer_user_id===auth.user.id).length,overdue:enriched.filter(x=>x.assignment?.status==="active"&&new Date(x.assignment.due_at)<now).length};
  return <main className="workspace-content" style={{maxWidth:"1180px",margin:"0 auto",padding:"2rem"}}>
-  <section className="workspace-intro"><p className="eyebrow">PACTORA / PLATFORM OPERATIONS</p><h1>Trust Reviewer Workbench.</h1>{isSupervisor?<p><a className="file-open" href="/admin/verification/command-center">Ouvrir le Trust Command Center ↗</a></p>:null}
+  <section className="workspace-intro"><p className="eyebrow">PACTORA / PLATFORM OPERATIONS</p><h1>Trust Reviewer Workbench.</h1>{isSupervisor?<p><Link className="file-open" href="/admin/verification/command-center">Ouvrir le Trust Command Center ↗</Link></p>:null}
    <p>Attribution exclusive, échéances de traitement et historique opérateur.</p>
    <p className="field-hint">Opérateur : {reviewer.display_name} · {isSupervisor?"Superviseur habilité":"Reviewer"} · {totalDocuments??0} pièces au total · page {pageNumber}/{totalPages} · {PAGE_SIZE} par page.</p></section>
   <TrustEscalationCenter/>
@@ -84,7 +85,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
    <label>Statut<select name="status" defaultValue={selectedStatus}><option value="all">Tous les statuts</option>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
    <label>Priorité<select name="priority" defaultValue={selectedPriority}><option value="all">Toutes</option><option value="urgent">Urgente</option><option value="pending">À traiter</option><option value="normal">Suivi normal</option></select></label>
   </div><label style={{display:"flex",gap:".5rem",alignItems:"center"}}><input type="checkbox" name="mine" value="true" defaultChecked={mine}/>Afficher uniquement mes dossiers actifs</label>
-  <button className="sales-submit" type="submit">Appliquer les filtres</button><a className="file-open" href="/admin/verification/evidence">Réinitialiser</a></form></section>
+  <button className="sales-submit" type="submit">Appliquer les filtres</button><Link className="file-open" href="/admin/verification/evidence">Réinitialiser</Link></form></section>
   {error?<section className="workspace-empty"><h2>File de revue indisponible</h2></section>:
    <section className="file-list">{visible.length?visible.map(({doc,org,profile,trust,assignment,urgency})=>{
     const current=(versionMap.get(doc.id)??[]).find(v=>v.id===doc.latest_version_id),vault=(vaults??[]).find(v=>v.document_version_id===doc.latest_version_id);
