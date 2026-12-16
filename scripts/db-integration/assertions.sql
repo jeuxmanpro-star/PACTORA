@@ -2102,7 +2102,8 @@ select public.create_sales_document_with_lines(
   :'org_a', null, 'FILELINK-TEST', 'invoice', 'XOF',
   current_date, null, null,
   '[{"description":"Private file link test","quantity":1,"unit_price_minor":500,"tax_rate":0}]'::jsonb
-) as linked_sales_document_id \gset
+ ) as linked_sales_document_id \gset
+select set_config('pactora.test.sales_document_id', :'linked_sales_document_id', false);
 select public.link_private_file_to_sales_document(
   :'org_a', :'linked_sales_document_id', :'document_id',
   'supporting', 'Supporting invoice document'
@@ -2113,7 +2114,7 @@ select public.link_private_file_to_sales_document(
 ) as duplicate_sales_file_link_id \gset
 select 1 / case when count(*) = 1
   and min(label) = 'Supporting invoice document'
-  and min(document_id) = :'document_id'::uuid
+  and bool_and(document_id = :'document_id'::uuid)
   then 1 else 0 end
 from public.sales_document_files
 where id = :'sales_file_link_id'
