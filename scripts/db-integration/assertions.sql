@@ -2553,3 +2553,808 @@ select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-0000000
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.organization_tasks where organization_id = current_setting('pactora.test.org_a')::uuid;
 reset role;
+
+
+-- Automation engine: manager-authored rule, transactional invoice event,
+-- condition evaluation, task/notification actions and retry idempotency.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+
+select public.save_automation_rule_version(
+  :'org_a',
+  null,
+  'Invoice issuance automation test',
+  'Integration test for safe automation actions',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.currency","operator":"eq","value":"XOF"}]}'::jsonb,
+  '[
+    {"type":"create_task","title":"Follow up issued invoice","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"high"},
+    {"type":"in_app_notice","user_id":"20000000-0000-4000-8000-000000000002","title":"Invoice issued","body":"An invoice was issued and the automation ran."}
+  ]'::jsonb,
+  true
+) as automation_rule_version_id \gset
+
+select public.create_sales_document_with_lines(
+  :'org_a',
+  :'commercial_contact_id',
+  'AUTO',
+  'invoice',
+  'XOF',
+  current_date,
+  current_date + 14,
+  null,
+  '[{"description":"Automation trigger invoice","quantity":1,"unit_price_minor":5000,"tax_rate":0}]'::jsonb
+) as automation_invoice_id \gset
+update public.sales_documents set status = 'sent' where id = :'automation_invoice_id';
+
+-- The outbox is intentionally not readable by authenticated users.
+-- Inspect it only after switching to the trusted worker role.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+do $immutability$
+begin
+  begin
+    update public.automation_rule_versions set version_number = version_number;
+    raise exception 'Service role unexpectedly updated an immutable automation rule version';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$immutability$;
+select 1 / case when count(*) = 1
+  and min(event_type) = 'invoice.issued'
+  and min(state) = 'pending'
+  and min(payload ->> 'currency') = 'XOF'
+  then 1 else 0 end
+from public.automation_event_outbox
+where organization_id = :'org_a' and subject_id = :'automation_invoice_id';
+select public.dispatch_automation_outbox(25);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+select public.execute_automation_actions(25);
+
+-- Run cross-domain assertions as the database owner. The service role is
+-- intentionally not granted direct read access to organization_tasks.
+set role postgres;
+select 1 / case when count(*) = 1 and min(state) = 'succeeded' then 1 else 0 end
+from public.automation_executions e
+join public.automation_rule_versions v on v.id = e.rule_version_id
+where e.organization_id = :'org_a'
+  and e.event_id = (
+    select id from public.automation_event_outbox
+    where subject_id = :'automation_invoice_id'
+  )
+  and v.id = :'automation_rule_version_id';
+
+select 1 / case when count(*) = 1
+  and min(status) = 'open'
+  and min(source_type) = 'automation'
+  and min(source_event_id::text) = (
+    select id::text from public.automation_event_outbox
+    where subject_id = :'automation_invoice_id'
+  )
+  then 1 else 0 end
+from public.organization_tasks
+where organization_id = :'org_a'
+  and title = 'Follow up issued invoice'
+  and source_event_id = (
+    select id from public.automation_event_outbox where subject_id = :'automation_invoice_id'
+  );
+
+select 1 / case when count(*) = 1
+  and min(notification_type) = 'automation_notice'
+  and min(title) = 'Invoice issued'
+  then 1 else 0 end
+from public.user_notifications
+where organization_id = :'org_a'
+  and user_id = '20000000-0000-4000-8000-000000000002'
+  and metadata ->> 'event_id' = (
+    select id::text from public.automation_event_outbox where subject_id = :'automation_invoice_id'
+  );
+
+select 1 / case when count(*) = 2
+  and bool_and(a.state = 'succeeded')
+  then 1 else 0 end
+from public.automation_execution_actions a
+join public.automation_executions e on e.id = a.execution_id
+where e.organization_id = :'org_a'
+  and e.event_id = (
+    select id from public.automation_event_outbox
+    where subject_id = :'automation_invoice_id'
+  );
+reset role;
+
+
+-- Shared automation condition evaluator: typed, nested, bounded and fail-closed.
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+do $test$
+declare
+  context_payload jsonb := '{"event_type":"invoice.issued","subject_type":"sales_document","subject_id":"00000000-0000-4000-8000-000000000001","payload":{"invoice":{"total_minor":12500,"currency":"XOF"},"customer":{"name":"Kaya Market"},"tags":["urgent","wholesale"],"status":"sent"}}'::jsonb;
+begin
+  if not public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"field":"payload.invoice.total_minor","operator":"gte","value":10000},{"field":"payload.invoice.currency","operator":"eq","value":"XOF"},{"field":"event_type","operator":"in","value":["invoice.issued","invoice.overdue"]}]}'::jsonb, 0) then
+    raise exception 'Nested AND/numeric/in condition should match';
+  end if;
+  if not public.automation_condition_matches(context_payload,
+    '{"op":"or","children":[{"field":"payload.status","operator":"eq","value":"draft"},{"field":"payload.customer.name","operator":"contains","value":"Market"}]}'::jsonb, 0) then
+    raise exception 'OR/string contains condition should match';
+  end if;
+  if not public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"field":"payload.tags","operator":"contains","value":"urgent"},{"field":"payload.customer.name","operator":"exists"}]}'::jsonb, 0) then
+    raise exception 'Array contains and exists condition should match';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"field":"payload.invoice.total_minor","operator":"gt","value":20000}]}'::jsonb, 0) then
+    raise exception 'Non-matching numeric condition must be false';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"field":"payload.missing.value","operator":"neq","value":"present"}]}'::jsonb, 0) then
+    raise exception 'Missing fields must not satisfy neq conditions';
+  end if;
+  if not public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"eq","value":"draft"}]}'::jsonb, 0) then
+    raise exception 'NOT should invert a false child condition';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"eq","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'NOT should invert a true child condition';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"eq","value":"sent"},{"field":"event_type","operator":"exists"}]}'::jsonb, 0) then
+    raise exception 'NOT with multiple children must fail closed';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","operator":"unknown","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'NOT must not turn an invalid operator into a match';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.invoice.total_minor","operator":"gt","value":"not-a-number"}]}'::jsonb, 0) then
+    raise exception 'NOT must not turn an invalid numeric comparison into a match';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"field":"payload.invoice.total_minor; select true","operator":"eq","value":12500}]}'::jsonb, 0) then
+    raise exception 'Invalid field path must fail closed';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"field":"payload.status","operator":"unknown","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'Unknown operator must fail closed';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"op":"xor","field":"payload.status","operator":"eq","value":"sent"}]}'::jsonb, 0) then
+    raise exception 'Unknown logical operator must not be reinterpreted as a valid leaf under NOT';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"op":null,"field":"payload.status","operator":"eq","value":"sent"}]}'::jsonb, 0) is distinct from false then
+    raise exception 'Null logical operator must fail closed under NOT';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"not","children":[{"field":"payload.status","value":"sent"}]}'::jsonb, 0) is distinct from false then
+    raise exception 'Missing comparison operator must fail closed under NOT';
+  end if;
+  if public.automation_condition_matches(context_payload,
+    '{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"op":"and","children":[{"field":"payload.status","operator":"eq","value":"sent"}]}]}]}]}]}]}'::jsonb, 0) then
+    raise exception 'Excessive nesting must fail closed';
+  end if;
+  if not public.automation_condition_matches(context_payload, '{"op":"and","children":[]}'::jsonb, 0) then
+    raise exception 'Empty AND tree must preserve unconditional rules';
+  end if;
+  if public.automation_condition_matches(context_payload, '{"op":"or","children":[]}'::jsonb, 0) then
+    raise exception 'Empty OR tree must not match';
+  end if;
+end;
+$test$;
+reset role;
+
+
+-- Approval gate: request creation, reviewer authorization, resume and no replay.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+
+select public.save_automation_rule_version(
+  :'org_a',null,'Approval gate integration test',
+  'Approval must gate later actions',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.document_number","operator":"eq","value":"AUTO-APPROVAL"}]}'::jsonb,
+  '[
+    {"type":"request_approval","title":"Review invoice follow-up","description":"Approve creation of the follow-up task","approver_user_id":"10000000-0000-4000-8000-000000000001","expires_in_days":7},
+    {"type":"create_task","title":"Approved follow-up task","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
+  ]'::jsonb,
+  true
+) as approval_rule_version_id \gset
+
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-APPROVAL','invoice','XOF',
+  current_date,current_date+14,null,
+  '[{"description":"Approval trigger invoice","quantity":1,"unit_price_minor":7000,"tax_rate":0}]'::jsonb
+) as approval_invoice_id \gset
+update public.sales_documents set status='sent' where id=:'approval_invoice_id';
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+
+select id as approval_request_id from public.automation_approvals
+where organization_id=:'org_a'
+  and execution_id in (
+    select id from public.automation_executions
+    where event_id in (select id from public.automation_event_outbox where subject_id=:'approval_invoice_id')
+  ) \gset
+select set_config('pactora.test.approval_request_id', :'approval_request_id', false);
+
+select 1 / case when count(*)=1 and min(state)='pending' then 1 else 0 end
+from public.automation_approvals where id=:'approval_request_id';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}',false);
+do $unauthorized$
+begin
+  begin
+    perform public.decide_automation_approval(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.approval_request_id')::uuid,
+      true,'should be denied'
+    );
+    raise exception 'Non-manager unexpectedly decided an automation approval';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$unauthorized$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.decide_automation_approval(:'org_a',:'approval_request_id',true,'Approved by integration test');
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.execute_automation_actions(25);
+-- Inspect results as the database owner; do not widen service_role grants.
+reset role;
+select 1 / case when count(*)=1 and min(status)='open' then 1 else 0 end
+from public.organization_tasks where organization_id=:'org_a' and title='Approved follow-up task';
+select 1 / case when count(*)=1 and min(state)='approved' then 1 else 0 end
+from public.automation_approvals where id=:'approval_request_id';
+select 1 / case when count(*)=1 and min(state)='succeeded' then 1 else 0 end
+from public.automation_execution_actions where organization_id=:'org_a'
+  and execution_id in (select execution_id from public.automation_approvals where id=:'approval_request_id')
+  and action_type='request_approval';
+reset role;
+
+-- Rejection gate: a rejected approval must stop all later actions.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.save_automation_rule_version(
+  :'org_a',null,'Automation rejection integration test',
+  'A rejection must prevent downstream task creation',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.document_number","operator":"eq","value":"AUTO-REJECT"}]}'::jsonb,
+  '[
+    {"type":"request_approval","title":"Reject this follow-up","description":"Reject to stop the chain","approver_user_id":"10000000-0000-4000-8000-000000000001","expires_in_days":7},
+    {"type":"create_task","title":"Must not exist after rejection","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
+  ]'::jsonb,
+  true
+) as rejection_rule_version_id \gset
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-REJECT','invoice','XOF',
+  current_date,current_date+14,null,
+  '[{"description":"Reject trigger invoice","quantity":1,"unit_price_minor":7100,"tax_rate":0}]'::jsonb
+) as rejection_invoice_id \gset
+update public.sales_documents set status='sent' where id=:'rejection_invoice_id';
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+select id as rejection_request_id from public.automation_approvals
+where organization_id=:'org_a' and execution_id in (
+  select id from public.automation_executions
+  where event_id in (select id from public.automation_event_outbox where subject_id=:'rejection_invoice_id')
+) \gset
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.decide_automation_approval(:'org_a',:'rejection_request_id',false,'Rejected by integration test');
+reset role;
+select 1 / case when count(*)=1 and min(state)='rejected' then 1 else 0 end
+from public.automation_approvals where id=:'rejection_request_id';
+select 1 / case when count(*)=1 and min(state)='failed' then 1 else 0 end
+from public.automation_executions where event_id in (
+  select id from public.automation_event_outbox where subject_id=:'rejection_invoice_id'
+) and state='failed';
+select 1 / case when count(*)=1 and min(state)='failed' then 1 else 0 end
+from public.automation_execution_actions where execution_id in (
+  select execution_id from public.automation_approvals where id=:'rejection_request_id'
+) and action_type='request_approval';
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.organization_tasks where organization_id=:'org_a' and title='Must not exist after rejection';
+
+-- Expiry gate: an expired approval is closed by the bounded service worker.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.save_automation_rule_version(
+  :'org_a',null,'Automation expiry integration test',
+  'An expired approval must terminate its execution',
+  '{"event_type":"invoice.issued"}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.document_number","operator":"eq","value":"AUTO-EXPIRE"}]}'::jsonb,
+  '[
+    {"type":"request_approval","title":"Expire this follow-up","description":"This approval will be expired by the test worker","approver_user_id":"10000000-0000-4000-8000-000000000001","expires_in_days":7},
+    {"type":"create_task","title":"Must not exist after expiry","assignee_id":"20000000-0000-4000-8000-000000000002","priority":"normal"}
+  ]'::jsonb,
+  true
+) as expiry_rule_version_id \gset
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-EXPIRE','invoice','XOF',
+  current_date,current_date+14,null,
+  '[{"description":"Expiry trigger invoice","quantity":1,"unit_price_minor":7200,"tax_rate":0}]'::jsonb
+) as expiry_invoice_id \gset
+update public.sales_documents set status='sent' where id=:'expiry_invoice_id';
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.dispatch_automation_outbox(25);
+select public.execute_automation_actions(25);
+select id as expiry_request_id from public.automation_approvals
+where organization_id=:'org_a' and execution_id in (
+  select id from public.automation_executions
+  where event_id in (select id from public.automation_event_outbox where subject_id=:'expiry_invoice_id')
+) \gset
+update public.automation_approvals set expires_at=now()-interval '1 minute'
+where id=:'expiry_request_id' and state='pending';
+select public.expire_automation_approvals(25);
+reset role;
+select 1 / case when count(*)=1 and min(state)='expired' then 1 else 0 end
+from public.automation_approvals where id=:'expiry_request_id';
+select 1 / case when count(*)=1 and min(state)='expired' then 1 else 0 end
+from public.automation_executions where event_id in (
+  select id from public.automation_event_outbox where subject_id=:'expiry_invoice_id'
+) and state='expired';
+select 1 / case when count(*)=1 and min(state)='skipped' then 1 else 0 end
+from public.automation_execution_actions where execution_id in (
+  select execution_id from public.automation_approvals where id=:'expiry_request_id'
+) and action_type='request_approval';
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.organization_tasks where organization_id=:'org_a' and title='Must not exist after expiry';
+reset role;
+
+
+-- Scheduled obligation event production is tenant-local, bounded and idempotent across retries.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.create_contract_with_obligations(
+  :'org_a','Automation obligation worker contract','Automation Test Counterparty','service','XOF',
+  90000,current_date,current_date+60,null,'Time-based producer integration test',
+  jsonb_build_array(
+    jsonb_build_object('title','Due soon automation obligation','obligation_type','deliverable','due_date',(current_date+3)::text),
+    jsonb_build_object('title','Overdue automation obligation','obligation_type','compliance','due_date',(current_date-1)::text)
+  )
+) as automation_obligation_contract_id \gset
+reset role;
+update public.contracts set status='active'
+where id=:'automation_obligation_contract_id' and organization_id=:'org_a';
+
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.process_automation_obligation_events(current_date,500);
+select public.process_automation_obligation_events(current_date,500);
+reset role;
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and event_type='obligation.due_soon'
+  and subject_type='contract_obligation'
+  and payload->>'contract_id'=:'automation_obligation_contract_id';
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and event_type='obligation.overdue'
+  and subject_type='contract_obligation'
+  and payload->>'contract_id'=:'automation_obligation_contract_id';
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.automation_obligation_event_markers
+where organization_id=:'org_a' and contract_id=:'automation_obligation_contract_id';
+reset role;
+
+
+-- Issued invoice payloads expose the exact committed totals used by downstream rules.
+select 1 / case when count(*)=1
+  and min(payload->>'total_minor')='7000'
+  and min(payload->>'document_type')='invoice'
+  and min(payload->>'status')='sent'
+  then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'approval_invoice_id'
+  and event_type='invoice.issued';
+
+-- A rolled-back business write must never leave a committed automation event behind.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+do $rollback$
+declare transient_contact_id uuid := '90000000-0000-4000-8000-000000000099';
+begin
+  begin
+    insert into public.business_contacts(id,organization_id,kind,display_name,created_by)
+    values (transient_contact_id,
+      (select id from public.organizations where slug='pactora-test-org'),
+      'customer','Must Roll Back',auth.uid());
+    raise exception 'intentional transaction rollback' using errcode='P0001';
+  exception when sqlstate 'P0001' then
+    null;
+  end;
+end;
+$rollback$;
+reset role;
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.automation_event_outbox
+where subject_id='90000000-0000-4000-8000-000000000099';
+
+
+-- Transactional domain producers: CRM, private document versions, sales finance and expenses.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+
+insert into public.business_contacts(organization_id,kind,display_name,email,created_by)
+values (:'org_a','customer','Automation Contact','private@example.test',auth.uid())
+returning id as automation_contact_id \gset
+update public.business_contacts set display_name='Automation Contact Updated'
+where id=:'automation_contact_id' and organization_id=:'org_a';
+update public.business_contacts set archived_at=now()
+where id=:'automation_contact_id' and organization_id=:'org_a';
+reset role;
+select 1 / case when count(*)=3
+  and count(*) filter (where event_type='contact.created')=1
+  and count(*) filter (where event_type='contact.updated')=1
+  and count(*) filter (where event_type='contact.archived')=1
+  then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_contact_id';
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.automation_event_outbox
+where subject_id=:'automation_contact_id' and payload ? 'email';
+
+-- The first registered private file is document.uploaded; later versions are version_created.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+insert into public.documents(organization_id,title,document_type,created_by)
+values (:'org_a','Automation evidence','contract',auth.uid())
+returning id as automation_document_id \gset
+select gen_random_uuid() as automation_version_1_id \gset
+insert into public.document_versions(
+  id,document_id,organization_id,version_number,storage_path,
+  original_filename,mime_type,byte_size,checksum_sha256,created_by
+) values (
+  :'automation_version_1_id',:'automation_document_id',:'org_a',1,
+  :'org_a'||'/'||:'automation_document_id'||'/'||:'automation_version_1_id'||'/evidence.pdf',
+  'evidence.pdf','application/pdf',2048,repeat('a',64),auth.uid()
+);
+select gen_random_uuid() as automation_version_2_id \gset
+insert into public.document_versions(
+  id,document_id,organization_id,version_number,storage_path,
+  original_filename,mime_type,byte_size,checksum_sha256,created_by
+) values (
+  :'automation_version_2_id',:'automation_document_id',:'org_a',2,
+  :'org_a'||'/'||:'automation_document_id'||'/'||:'automation_version_2_id'||'/evidence-v2.pdf',
+  'evidence-v2.pdf','application/pdf',3072,repeat('b',64),auth.uid()
+);
+reset role;
+select 1 / case when count(*)=2
+  and count(*) filter (where event_type='document.uploaded')=1
+  and count(*) filter (where event_type='document.version_created')=1
+  then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_document_id';
+
+-- Quote acceptance and invoice overdue are separate business transitions.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-QUOTE-ACCEPT','quote','XOF',
+  current_date,null,null,
+  '[{"description":"Accepted quote event","quantity":1,"unit_price_minor":1500,"tax_rate":0}]'::jsonb
+) as automation_quote_id \gset
+update public.sales_documents set status='sent' where id=:'automation_quote_id';
+update public.sales_documents set status='accepted' where id=:'automation_quote_id';
+
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-INVOICE-OVERDUE','invoice','XOF',
+  current_date-10,current_date-1,null,
+  '[{"description":"Overdue invoice event","quantity":1,"unit_price_minor":2500,"tax_rate":0}]'::jsonb
+) as automation_overdue_invoice_id \gset
+update public.sales_documents set status='sent' where id=:'automation_overdue_invoice_id';
+update public.sales_documents set status='overdue' where id=:'automation_overdue_invoice_id';
+reset role;
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_quote_id' and event_type='quote.accepted';
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_overdue_invoice_id' and event_type='invoice.overdue';
+
+-- Incoming payment, credit-note issuance and refund are distinct ledger events.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.create_sales_document_with_lines(
+  :'org_a',:'commercial_contact_id','AUTO-PAYMENT-EVENT','invoice','XOF',
+  current_date,current_date+10,null,
+  '[{"description":"Payment producer invoice","quantity":1,"unit_price_minor":2000,"tax_rate":0}]'::jsonb
+) as automation_paid_invoice_id \gset
+update public.sales_documents set status='sent' where id=:'automation_paid_invoice_id';
+insert into public.sales_payments(
+  organization_id,sales_document_id,amount_minor,currency,payment_date,method,recorded_by
+) values (:'org_a',:'automation_paid_invoice_id',2000,'XOF',current_date,'cash',auth.uid());
+select public.create_credit_note_from_invoice(
+  :'org_a',:'automation_paid_invoice_id',current_date,'Automation producer credit note',
+  '[{"description":"Credit note event","quantity":1,"unit_price_minor":500,"tax_rate":0}]'::jsonb
+) as automation_credit_note_id \gset
+update public.sales_documents set status='sent' where id=:'automation_credit_note_id';
+insert into public.sales_refunds(
+  organization_id,sales_document_id,credit_note_id,amount_minor,currency,refund_date,method,recorded_by
+) values (:'org_a',:'automation_paid_invoice_id',:'automation_credit_note_id',500,'XOF',current_date,'cash',auth.uid());
+reset role;
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and event_type='payment.recorded'
+  and payload->>'sales_document_id'=:'automation_paid_invoice_id';
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_credit_note_id' and event_type='credit_note.issued';
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and event_type='refund.recorded'
+  and payload->>'sales_document_id'=:'automation_paid_invoice_id';
+
+-- Expense approval emits only after the guarded draft -> approved transition.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.create_expense_with_lines(
+  :'org_a',null,'supplies','Automation approved expense',
+  current_date,current_date+7,'XOF','Producer integration test',
+  '[{"description":"Office supplies","quantity":1,"unit_price_minor":3000,"tax_rate":0}]'::jsonb
+) as automation_expense_id \gset
+select public.approve_expense(:'org_a',:'automation_expense_id');
+reset role;
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_expense_id' and event_type='expense.approved';
+
+-- Contract approval and completion are separate, valid lifecycle paths.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select public.create_contract_with_obligations(
+  :'org_a','Automation approval event contract','Pactora Approval Counterparty','service','XOF',
+  50000,current_date,current_date+30,null,'Approval event producer test','[]'::jsonb
+) as automation_approval_contract_id \gset
+select public.create_contract_with_obligations(
+  :'org_a','Automation completion event contract','Pactora Completion Counterparty','service','XOF',
+  60000,current_date,current_date+30,null,'Completion event producer test','[]'::jsonb
+) as automation_completed_contract_id \gset
+reset role;
+insert into public.contract_approvals(organization_id,contract_id,requested_by,request_note)
+values (:'org_a',:'automation_approval_contract_id','10000000-0000-4000-8000-000000000001','Producer test');
+update public.contracts set status='active'
+where id=:'automation_completed_contract_id' and organization_id=:'org_a';
+update public.contracts set status='completed'
+where id=:'automation_completed_contract_id' and organization_id=:'org_a';
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_approval_contract_id'
+  and event_type='contract.approval_requested';
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.automation_event_outbox
+where organization_id=:'org_a' and subject_id=:'automation_completed_contract_id'
+  and event_type='contract.completed';
+
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"op":"or","children":[{"field":"payload.amount_minor","operator":"gt","value":50},{"field":"payload.currency","operator":"eq","value":"USD"}]}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"op":"or","children":[{"field":"payload.amount_minor","operator":"gt","value":150},{"field":"payload.currency","operator":"eq","value":"USD"}]}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"op":"and","children":[{"field":"payload.amount_minor","operator":"gt","value":50},{"field":"payload.currency","operator":"eq","value":"XOF"}]}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"field":"payload.currency","operator":"eq","value":"USD"},{"field":"payload.amount_minor","operator":"gt","value":50}]}'::jsonb
+) then 1 else 0 end;
+
+reset role;
+
+
+-- The visual rule editor exposes AND/OR groups and a NOT wrapper. Verify the shared evaluator
+-- keeps the boolean semantics fail-closed and that malformed negated leaves cannot pass.
+reset role;
+set role service_role;
+select 1 / case when public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"or","children":[{"field":"payload.amount_minor","operator":"gt","value":50},{"field":"payload.currency","operator":"eq","value":"USD"}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"and","children":[{"field":"payload.amount_minor","operator":"gt","value":50},{"field":"payload.currency","operator":"eq","value":"USD"}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"field":"payload.currency","operator":"eq","value":"USD"}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"field":"payload.currency","operator":"eq","value":"USD"},{"field":"payload.amount_minor","operator":"gt","value":50}]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"and","children":[]}'::jsonb
+) then 1 else 0 end;
+select 1 / case when not public.automation_condition_matches(
+  '{"payload":{"amount_minor":100,"currency":"XOF"}}'::jsonb,
+  '{"op":"not","children":[{"field":"payload.amount_minor","operator":"execute_sql","value":50}]}'::jsonb
+) then 1 else 0 end;
+reset role;
+
+-- Automation operations center: tenant manager can inspect and safely requeue failed work.
+-- Fixture rows are inserted as the database owner; service-role privileges remain read-only.
+reset role;
+insert into public.automation_event_outbox(
+  organization_id,event_type,schema_version,actor_user_id,subject_type,subject_id,
+  payload,state,attempts,last_error_code
+) values (
+  :'org_a','contact.created',1,'10000000-0000-4000-8000-000000000001',
+  'contact',gen_random_uuid(),'{}'::jsonb,'dead_letter',8,'worker_lease_expired'
+) returning id as automation_dead_letter_id \gset
+
+insert into public.automation_event_outbox(
+  organization_id,event_type,schema_version,actor_user_id,subject_type,subject_id,
+  payload,state,processed_at
+) values (
+  :'org_a','contact.created',1,'10000000-0000-4000-8000-000000000001',
+  'contact',gen_random_uuid(),'{}'::jsonb,'processed',now()
+) returning id as automation_failed_event_id \gset
+
+insert into public.automation_rules(organization_id,name,owner_id)
+values (:'org_a','Operations recovery integration rule','10000000-0000-4000-8000-000000000001')
+returning id as automation_recovery_rule_id \gset
+
+insert into public.automation_rule_versions(
+  organization_id,rule_id,version_number,trigger_type,trigger_config,
+  condition_tree,actions,created_by,published_at
+) values (
+  :'org_a',:'automation_recovery_rule_id',1,'event',
+  '{"event_type":"contact.created"}'::jsonb,
+  '{"op":"and","children":[]}'::jsonb,
+  '[{"type":"create_task","title":"Recovery test"}]'::jsonb,
+  '10000000-0000-4000-8000-000000000001',now()
+) returning id as automation_recovery_version_id \gset
+
+update public.automation_rules
+set current_version_id = :'automation_recovery_version_id',enabled = true
+where id = :'automation_recovery_rule_id' and organization_id = :'org_a';
+
+insert into public.automation_executions(
+  organization_id,rule_id,rule_version_id,event_id,state,correlation_id,
+  started_at,finished_at,failure_code
+) values (
+  :'org_a',:'automation_recovery_rule_id',:'automation_recovery_version_id',
+  :'automation_failed_event_id','partially_succeeded',gen_random_uuid(),
+  now(),now(),'one_or_more_actions_failed'
+) returning id as automation_failed_execution_id \gset
+
+insert into public.automation_execution_actions(
+  organization_id,execution_id,ordinal,action_type,action_config,idempotency_key,
+  state,attempt_count,failure_code,finished_at
+) values (
+  :'org_a',:'automation_failed_execution_id',0,'create_task',
+  '{"type":"create_task","title":"Recovery test"}'::jsonb,
+  :'automation_failed_execution_id' || ':0','failed',1,'automation_action_failed',now()
+);
+insert into public.automation_execution_actions(
+  organization_id,execution_id,ordinal,action_type,action_config,idempotency_key,
+  state,attempt_count,output_reference,finished_at
+) values (
+  :'org_a',:'automation_failed_execution_id',1,'in_app_notice',
+  '{"type":"in_app_notice","title":"Already completed","body":"Do not replay"}'::jsonb,
+  :'automation_failed_execution_id' || ':1','succeeded',1,'{"notification_id":"20000000-0000-4000-8000-000000000099"}'::jsonb,now()
+);
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
+select 1 / case when
+  (public.get_automation_operations_snapshot(:'org_a')->>'dead_letter_count')::integer >= 1
+  and (public.get_automation_operations_snapshot(:'org_a')->>'partial_execution_count')::integer >= 1
+then 1 else 0 end;
+
+select public.retry_automation_execution(:'org_a',:'automation_failed_execution_id');
+select 1 / case when exists (
+  select 1 from public.automation_executions
+  where id = :'automation_failed_execution_id' and organization_id = :'org_a'
+    and state = 'queued' and finished_at is null and failure_code is null
+) and exists (
+  select 1 from public.automation_execution_actions
+  where execution_id = :'automation_failed_execution_id' and organization_id = :'org_a'
+    and ordinal = 0 and state = 'pending' and failure_code is null and finished_at is null
+) and exists (
+  select 1 from public.automation_execution_actions
+  where execution_id = :'automation_failed_execution_id' and organization_id = :'org_a'
+    and ordinal = 1 and state = 'succeeded' and attempt_count = 1
+) then 1 else 0 end;
+
+select public.retry_automation_dead_letter(:'org_a',:'automation_dead_letter_id');
+reset role;
+select 1 / case when exists (
+  select 1 from public.automation_event_outbox
+  where id = :'automation_dead_letter_id' and organization_id = :'org_a'
+    and state = 'retry_wait' and attempts = 0 and last_error_code is null
+) then 1 else 0 end;
+reset role;
+
+-- A viewer cannot inspect or recover automation operations.
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}',false);
+select set_config('test.org_a', :'org_a', false);
+select set_config('test.execution_id', :'automation_failed_execution_id', false);
+select set_config('test.event_id', :'automation_dead_letter_id', false);
+do $test$
+begin
+  begin
+    perform public.get_automation_operations_snapshot(current_setting('test.org_a',true)::uuid);
+    raise exception 'Viewer unexpectedly inspected automation operations';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform public.retry_automation_execution(
+      current_setting('test.org_a',true)::uuid,
+      current_setting('test.execution_id',true)::uuid
+    );
+    raise exception 'Viewer unexpectedly retried an automation execution';
+  exception when insufficient_privilege then
+    null;
+  end;
+  begin
+    perform public.retry_automation_dead_letter(
+      current_setting('test.org_a',true)::uuid,
+      current_setting('test.event_id',true)::uuid
+    );
+    raise exception 'Viewer unexpectedly retried a dead-letter event';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+reset role;

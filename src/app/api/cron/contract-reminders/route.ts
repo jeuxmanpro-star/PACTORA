@@ -31,12 +31,17 @@ export async function GET(request: Request) {
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const { data, error } = await supabase.rpc("process_contract_obligation_reminders", {
-    target_today: null,
-  });
-  if (error) {
-    console.error("Contract reminder processing failed:", error.code);
-    return NextResponse.json({ error: "Reminder processing failed." }, { status: 500 });
+  const [reminders, automationEvents] = await Promise.all([
+    supabase.rpc("process_contract_obligation_reminders", { target_today: null }),
+    supabase.rpc("process_automation_obligation_events", { target_today: null, target_limit: 500 }),
+  ]);
+  if (reminders.error || automationEvents.error) {
+    console.error("Contract reminder/automation processing failed:", reminders.error?.code ?? automationEvents.error?.code);
+    return NextResponse.json({ error: "Scheduled obligation processing failed." }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, ...data });
+  return NextResponse.json({
+    ok: true,
+    ...reminders.data,
+    automation_events: automationEvents.data,
+  });
 }
