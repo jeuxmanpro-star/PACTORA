@@ -100,7 +100,7 @@ export default async function AutomationsPage({ params }: { params: Promise<{ or
         <section className={"workspace-section " + styles.section}>
           <div className="workspace-section-heading">
             <div><p className="eyebrow">CONFIGURATION</p><h2>Règles d’automatisation</h2></div>
-            <span>{rules?.length ?? 0} affichée(s)</span>
+            <Link href={"/app/" + organizationId + "/automations/new"} className={styles.backLink}>+ Créer une règle</Link>
           </div>
           {rulesError ? <p className="auth-error">Les règles ne sont pas accessibles. Vérifiez les droits et les migrations.</p> : null}
           {!rules?.length && !rulesError ? <div className="workspace-empty"><p>Aucune règle d’automatisation n’est encore configurée.</p></div> : null}
