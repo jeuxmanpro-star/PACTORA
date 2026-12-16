@@ -11,6 +11,7 @@ type DocumentItem = {
   id: string;
   title: string;
   category?: string | null;
+  description?: string | null;
   expires_on?: string | null;
   purge_after?: string | null;
   status_before_trash?: string | null;
@@ -73,7 +74,7 @@ export function PersonalBulkList({
             </label>
             <Link href={mode === "restore" ? "/app/personal/trash" : `/app/personal/${document.id}`} className="personal-bulk-document">
               <h3>{document.title}</h3>
-              <p>{document.category ?? "Document personnel"}{mode === "restore" ? ` · État précédent : ${document.status_before_trash === "archived" ? "archivé" : "actif"}` : ""}</p>
+              <p>{document.description ?? document.category ?? "Document personnel"}{mode === "restore" ? ` · État précédent : ${document.status_before_trash === "archived" ? "archivé" : "actif"}` : ""}</p>
             </Link>
           </article>
         ))}
