@@ -4,6 +4,7 @@ import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {TrustReviewForm} from "./review-form";
 import {claimInstitutionalEvidenceAction,releaseInstitutionalEvidenceAction} from "./assignment-actions";
 import {TrustEscalationCenter} from "./escalation-center";
+import {reassignInstitutionalEvidenceAction} from "./supervisor-actions";
 export const dynamic="force-dynamic";
 type SearchParams=Promise<{status?:string;search?:string;priority?:string;mine?:string;page?:string}>;
 const PAGE_SIZE=25;
@@ -27,6 +28,8 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
  const {data:reviewer,error:reviewerError}=await admin.from("platform_verification_reviewers").select("user_id,display_name,active")
   .eq("user_id",auth.user.id).eq("active",true).maybeSingle();
  if(reviewerError||!reviewer)notFound();
+ const {data:supervisorGrant}=await admin.from("platform_verification_supervisors").select("user_id,active").eq("user_id",auth.user.id).eq("active",true).maybeSingle();
+ const isSupervisor=!!supervisorGrant;
  const filters=searchParams?await searchParams:{};
  const selectedStatus=filters.status??"all",search=(filters.search??"").trim().toLocaleLowerCase("fr"),selectedPriority=filters.priority??"all",mine=filters.mine==="true";
  const requestedPage=Number.parseInt(filters.page??"1",10),pageNumber=Number.isFinite(requestedPage)?Math.max(1,requestedPage):1;
@@ -58,6 +61,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
  const reviewerIds=[...new Set((assignments??[]).map(a=>a.reviewer_user_id))];
  const {data:reviewers}=reviewerIds.length?await admin.from("platform_verification_reviewers").select("user_id,display_name").in("user_id",reviewerIds):{data:[]};
  const reviewerNames=new Map((reviewers??[]).map(r=>[r.user_id,r.display_name]));
+ const {data:activeReviewers}=await admin.from("platform_verification_reviewers").select("user_id,display_name").eq("active",true).order("display_name");
  const now=new Date(),all=(documents??[]).map(doc=>({doc,org:orgMap.get(doc.organization_id),profile:profileMap.get(doc.organization_id),trust:trustMap.get(doc.organization_id),assignment:assignmentMap.get(doc.id)}));
  const enriched=all.map(item=>({...item,urgency:priority(item.doc,now)})).sort((a,b)=>a.urgency.rank-b.urgency.rank||new Date(a.doc.created_at).getTime()-new Date(b.doc.created_at).getTime());
  const visible=enriched.filter(item=>(selectedStatus==="all"||item.doc.status===selectedStatus)&&(selectedPriority==="all"||(selectedPriority==="urgent"?item.urgency.rank<=1:selectedPriority==="pending"?[2,3].includes(item.urgency.rank):item.urgency.rank===4))&&(!mine||(item.assignment?.status==="active"&&item.assignment.reviewer_user_id===auth.user.id))&&(!search||[item.org?.name,item.profile?.legal_name,item.doc.title,item.doc.category].some(v=>v?.toLocaleLowerCase("fr").includes(search))));
@@ -65,7 +69,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
  return <main className="workspace-content" style={{maxWidth:"1180px",margin:"0 auto",padding:"2rem"}}>
   <section className="workspace-intro"><p className="eyebrow">PACTORA / PLATFORM OPERATIONS</p><h1>Trust Reviewer Workbench.</h1>
    <p>Attribution exclusive, échéances de traitement et historique opérateur.</p>
-   <p className="field-hint">Opérateur : {reviewer.display_name} · {totalDocuments??0} pièces au total · page {pageNumber}/{totalPages} · {PAGE_SIZE} par page.</p></section>
+   <p className="field-hint">Opérateur : {reviewer.display_name} · {isSupervisor?"Superviseur habilité":"Reviewer"} · {totalDocuments??0} pièces au total · page {pageNumber}/{totalPages} · {PAGE_SIZE} par page.</p></section>
   <TrustEscalationCenter/>
   <section className="file-list" style={{marginBottom:"1.25rem"}}><div className="sales-form-grid">
    <div className="team-governance-note"><strong>{counts.mine}</strong><p>Mes dossiers actifs</p></div>
@@ -95,6 +99,12 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
      <div className="team-governance-note" style={{margin:".75rem 0"}}><strong>Attribution : {assignment?.status==="active"?(assignment.reviewer_user_id===auth.user.id?"Vous":reviewerNames.get(assignment.reviewer_user_id)??"Reviewer"):"Non attribué"}</strong>
       {assignment?.status==="active"?<><p>Attribué le {new Date(assignment.assigned_at).toLocaleString("fr-FR")} · échéance {new Date(assignment.due_at).toLocaleString("fr-FR")}</p><p>{overdue?"En retard":"Dans le délai SLA de 48 heures"}</p></>:null}
       {doc.status==="uploaded"||doc.status==="under_review"||doc.status==="replacement_requested"?assignment?.status==="active"?(assignment.reviewer_user_id===auth.user.id?<form action={releaseInstitutionalEvidenceAction}><input type="hidden" name="documentId" value={doc.id}/><button className="sales-submit" type="submit">Libérer mon dossier</button></form>:<p>Pris en charge par un autre reviewer.</p>):<form action={claimInstitutionalEvidenceAction}><input type="hidden" name="documentId" value={doc.id}/><button className="sales-submit" type="submit">Prendre en charge · SLA 48 h</button></form>:null}
+      {isSupervisor&&assignment?.status==="active"?<form action={reassignInstitutionalEvidenceAction} className="sales-form" style={{marginTop:".75rem"}}>
+       <input type="hidden" name="documentId" value={doc.id}/>
+       <label>Réattribuer à un reviewer actif<select name="targetReviewerId" required defaultValue=""><option value="" disabled>Choisir un reviewer</option>{(activeReviewers??[]).filter(r=>r.user_id!==assignment.reviewer_user_id).map(r=><option key={r.user_id} value={r.user_id}>{r.display_name}</option>)}</select></label>
+       <label>Justification obligatoire<textarea name="reason" minLength={12} maxLength={800} required rows={2} placeholder="Expliquez la raison opérationnelle de cette réattribution."/></label>
+       <button className="sales-submit" type="submit">Réattribuer sous contrôle</button>
+      </form>:null}
      </div>
      <div className="team-governance-note" style={{margin:".75rem 0"}}><strong>Évaluation de confiance : {trust?trustLabels[trust.assessment_status]??trust.assessment_status:"Pas encore calculée"}</strong><p>{trust?trust.completeness_percent+"% de complétude · "+trust.evidence_accepted+"/"+trust.evidence_total+" pièces acceptées · "+trust.evidence_blockers+" blocage(s) · fournisseur : "+(trust.provider_decision??"aucune décision"):"Aucun instantané disponible."}</p>{trust?<><p>Évaluation : {new Date(trust.assessed_at).toLocaleString("fr-FR")} {assessmentAge!==null&&assessmentAge>24?"· instantané de plus de 24 h":""}</p><code style={{overflowWrap:"anywhere"}}>SHA-256 : {trust.assessment_sha256}</code></>:null}</div>
      {current?<div className="file-card" style={{alignItems:"flex-start"}}><span className="file-icon">DOC</span><div style={{minWidth:0,flex:1}}><strong>Version {current.version_number} · {current.original_filename}</strong><p>{current.mime_type} · {(current.byte_size/1024).toFixed(0)} Ko · {new Date(current.created_at).toLocaleString("fr-FR")}</p><code style={{display:"block",overflowWrap:"anywhere"}}>SHA-256 fichier : {current.checksum_sha256}</code><a className="file-open" href={"/admin/verification/evidence/"+doc.id+"/"+current.id}>Ouvrir la pièce sécurisée ↗</a></div></div>:<p className="auth-error">Version courante introuvable. Aucune décision possible.</p>}
