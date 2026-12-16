@@ -58,6 +58,8 @@ begin
   order by c.display_name
  loop
   if exists(select 1 from public.supplier_rfq_quotes q where q.rfq_id=rfq.id and q.supplier_contact_id=invited.supplier_contact_id) then
+   update public.supplier_rfq_portal_tokens set revoked_at=now_at
+    where rfq_id=rfq.id and supplier_contact_id=invited.supplier_contact_id and revoked_at is null;
    continue;
   end if;
   update public.supplier_rfq_portal_tokens set revoked_at=now_at
