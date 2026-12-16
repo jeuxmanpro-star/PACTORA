@@ -40,14 +40,21 @@ begin
   if old.status = 'deleted' then
     raise exception 'A deleted personal document is immutable' using errcode = '55000';
   end if;
-  if old.status = 'deletion_pending' and new.status <> 'deleted' then
-    raise exception 'A pending deletion cannot be cancelled or restored' using errcode = '55000';
+  if old.status = 'deletion_pending'
+    and (new.status <> 'deleted' or coalesce(auth.jwt() ->> 'role','') <> 'service_role') then
+    raise exception 'A pending deletion can only be finalized by the service role' using errcode = '42501';
   end if;
-  if new.status = 'deletion_pending' and old.status not in ('active','archived') then
-    raise exception 'Invalid personal document deletion transition' using errcode = '23514';
+  if new.status = 'deletion_pending' and (
+    old.status not in ('active','archived')
+    or coalesce(auth.jwt() ->> 'role','') <> 'service_role'
+  ) then
+    raise exception 'Only the service role can prepare a personal document deletion' using errcode = '42501';
   end if;
-  if new.status = 'deleted' and old.status <> 'deletion_pending' then
-    raise exception 'Deletion must be prepared before completion' using errcode = '23514';
+  if new.status = 'deleted' and (
+    old.status <> 'deletion_pending'
+    or coalesce(auth.jwt() ->> 'role','') <> 'service_role'
+  ) then
+    raise exception 'Deletion must be prepared and finalized by the service role' using errcode = '42501';
   end if;
 
   if old.status = 'archived' and new.status = 'active' then
