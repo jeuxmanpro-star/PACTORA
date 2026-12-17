@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 import {
-  chartPalettes, type ChartKind, type ChartPaletteId, type VisualizationPoint,
+  buildHistogramBins, chartPalettes, type ChartKind, type ChartPaletteId, type VisualizationPoint,
 } from "@/lib/visualization";
 import styles from "./chart-renderer.module.css";
 
@@ -142,23 +142,13 @@ export function ChartRenderer({
   }
 
   if (kind === "histogram") {
-    const raw = (series[0]?.values ?? []).map(safeNumber);
-    const min = Math.min(...raw), max = Math.max(...raw);
-    const binCount = Math.max(1, Math.min(8, Math.ceil(Math.sqrt(raw.length))));
-    const span = max - min || 1;
-    const bins = Array.from({ length: binCount }, (_, index) => ({
-      label: number(min + (span * index) / binCount, locale) + "–" + number(min + (span * (index + 1)) / binCount, locale),
-      count: 0,
-    }));
-    raw.forEach((value) => {
-      const index = Math.min(binCount - 1, Math.floor(((value - min) / span) * binCount));
-      bins[index].count += 1;
-    });
+    const bins = buildHistogramBins(series[0]?.values ?? []);
     const peak = Math.max(1, ...bins.map((bin) => bin.count));
     return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={35 + line * 70} y2={35 + line * 70} className={styles.gridLine}/>) : null}{bins.map((bin, index) => {
-      const width = 650 / binCount;
+      const width = 650 / Math.max(1, bins.length);
       const height = (bin.count / peak) * 205;
-      return <g key={bin.label}><rect x={65 + index * width} y={250 - height} width={Math.max(2, width - 2)} height={height} fill={paletteColors[index % paletteColors.length]} rx="3"><title>{bin.label}: {bin.count}</title></rect>{showValues ? <text x={65 + index * width + width / 2} y={242 - height} textAnchor="middle" className={styles.barValue}>{bin.count}</text> : null}{showLabels ? <text x={65 + index * width + width / 2} y="276" textAnchor="middle" className={styles.axisLabel}>{bin.label}</text> : null}</g>;
+      const label = number(bin.start, locale) + "–" + number(bin.end, locale);
+      return <g key={index}><rect x={65 + index * width} y={250 - height} width={Math.max(2, width - 2)} height={height} fill={paletteColors[index % paletteColors.length]} rx="3"><title>{label}: {bin.count} observation(s)</title></rect>{showValues ? <text x={65 + index * width + width / 2} y={242 - height} textAnchor="middle" className={styles.barValue}>{bin.count}</text> : null}{showLabels ? <text x={65 + index * width + width / 2} y="276" textAnchor="middle" className={styles.axisLabel}>{label}</text> : null}</g>;
     })}</>)}{legend}</>;
   }
 
