@@ -3416,3 +3416,126 @@ select 1 / case when count(*)=20 then 1 else 0 end
 from public.personal_document_saved_views
 where owner_user_id='10000000-0000-4000-8000-000000000001' and document_mode='active';
 -- Saved-view quota is enforced under a transaction-scoped owner/list lock.
+
+
+-- Personal folder/tag maintenance and bulk organization are owner-scoped and atomic.
+reset role;
+insert into public.personal_document_folders(owner_user_id,name)
+values
+ ('10000000-0000-4000-8000-000000000001','Bulk folder owner one'),
+ ('20000000-0000-4000-8000-000000000002','Bulk folder owner two');
+insert into public.personal_document_tags(owner_user_id,name)
+values ('10000000-0000-4000-8000-000000000001','Bulk tag one');
+insert into public.personal_documents(owner_user_id,title,category)
+values ('10000000-0000-4000-8000-000000000001','Bulk organization one','other')
+returning id as bulk_organization_doc_one \gset
+insert into public.personal_documents(owner_user_id,title,category)
+values ('10000000-0000-4000-8000-000000000001','Bulk organization two','other')
+returning id as bulk_organization_doc_two \gset
+select set_config('pactora.test.bulk_organization_doc_one', :'bulk_organization_doc_one', false);
+select set_config('pactora.test.bulk_organization_doc_two', :'bulk_organization_doc_two', false);
+select set_config('pactora.test.bulk_organization_folder_one',
+ (select id::text from public.personal_document_folders where name='Bulk folder owner one'), false);
+select set_config('pactora.test.bulk_organization_folder_two',
+ (select id::text from public.personal_document_folders where name='Bulk folder owner two'), false);
+select set_config('pactora.test.bulk_organization_tag_one',
+ (select id::text from public.personal_document_tags where name='Bulk tag one'), false);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000001"}',false);
+set role authenticated;
+select public.bulk_organize_personal_documents(
+ array[
+  current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+  current_setting('pactora.test.bulk_organization_doc_two')::uuid
+ ],
+ current_setting('pactora.test.bulk_organization_folder_one')::uuid,
+ array[current_setting('pactora.test.bulk_organization_tag_one')::uuid],
+ true
+);
+-- A bulk folder-only change preserves existing tags unless replacement is explicit.
+select public.bulk_organize_personal_documents(
+ array[
+  current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+  current_setting('pactora.test.bulk_organization_doc_two')::uuid
+ ],
+ current_setting('pactora.test.bulk_organization_folder_one')::uuid,
+ '{}'::uuid[],
+ false
+);
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.personal_document_tag_assignments
+where document_id=any(array[
+ current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+ current_setting('pactora.test.bulk_organization_doc_two')::uuid
+]) and tag_id=current_setting('pactora.test.bulk_organization_tag_one')::uuid;
+select 1 / case when count(*)=2 and bool_and(folder_id=current_setting('pactora.test.bulk_organization_folder_one')::uuid)
+ then 1 else 0 end
+from public.personal_documents
+where id=any(array[
+ current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+ current_setting('pactora.test.bulk_organization_doc_two')::uuid
+]);
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.personal_document_tag_assignments
+where document_id=any(array[
+ current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+ current_setting('pactora.test.bulk_organization_doc_two')::uuid
+]) and tag_id=current_setting('pactora.test.bulk_organization_tag_one')::uuid;
+do $test$
+begin
+  begin
+    perform public.bulk_organize_personal_documents(
+      array[current_setting('pactora.test.bulk_organization_doc_one')::uuid],
+      current_setting('pactora.test.bulk_organization_folder_two')::uuid,
+      array[current_setting('pactora.test.bulk_organization_tag_one')::uuid],
+      true
+    );
+    raise exception 'Bulk organization accepted a foreign-owned folder';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.bulk_organize_personal_documents(
+      array_fill(gen_random_uuid(), array[101]), null, '{}'::uuid[], true
+    );
+    raise exception 'Bulk organization accepted more than 100 documents';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$test$;
+reset role;
+select 1 / case when count(*)=2 and bool_and(folder_id=current_setting('pactora.test.bulk_organization_folder_one')::uuid)
+ then 1 else 0 end
+from public.personal_documents
+where id=any(array[
+ current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+ current_setting('pactora.test.bulk_organization_doc_two')::uuid
+]);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000001"}',false);
+set role authenticated;
+update public.personal_document_folders
+set name='Bulk folder renamed',color='green'
+where id=current_setting('pactora.test.bulk_organization_folder_one')::uuid;
+delete from public.personal_document_folders
+where id=current_setting('pactora.test.bulk_organization_folder_one')::uuid
+  and owner_user_id=auth.uid();
+delete from public.personal_document_tags
+where id=current_setting('pactora.test.bulk_organization_tag_one')::uuid
+  and owner_user_id=auth.uid();
+reset role;
+select 1 / case when count(*)=2 and bool_and(folder_id is null) then 1 else 0 end
+from public.personal_documents
+where id=any(array[
+ current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+ current_setting('pactora.test.bulk_organization_doc_two')::uuid
+]);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.personal_document_tag_assignments
+where document_id=any(array[
+ current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+ current_setting('pactora.test.bulk_organization_doc_two')::uuid
+]);
+select 1 / case when not has_function_privilege(
+ 'anon','public.bulk_organize_personal_documents(uuid[],uuid,uuid[],boolean)','EXECUTE'
+) then 1 else 0 end;
+-- Contract sentinels: bulk organization is atomic, bounded, and owner-scoped.
