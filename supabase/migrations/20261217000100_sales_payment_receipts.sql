@@ -101,7 +101,8 @@ security definer
 set search_path = pg_catalog, public
 as $$
 declare
-  source_document public.sales_documents%rowtype;
+  source_document_type text;
+  source_document_number text;
   organization_label text;
   payer_label text;
   payer_email_snapshot text;
@@ -112,8 +113,8 @@ declare
   final_receipt_number text;
   receipt_id uuid;
 begin
-  select d, o.name, c.display_name, c.email, c.phone, c.address
-    into source_document, organization_label, payer_label,
+  select d.document_type, d.document_number, o.name, c.display_name, c.email, c.phone, c.address
+    into source_document_type, source_document_number, organization_label, payer_label,
          payer_email_snapshot, payer_phone_snapshot, payer_address_snapshot
   from public.sales_documents d
   join public.organizations o on o.id = d.organization_id
@@ -123,7 +124,7 @@ begin
     and d.organization_id = new.organization_id
     and d.currency = new.currency;
 
-  if not found or source_document.document_type <> 'invoice' then
+  if not found or source_document_type <> 'invoice' then
     raise exception 'A receipt requires a valid source invoice'
       using errcode = '23514';
   end if;
@@ -153,7 +154,7 @@ begin
   ) values (
     new.organization_id, new.id, new.sales_document_id,
     final_receipt_number, issued_year, new.payment_date, new.amount_minor, new.currency,
-    new.method, new.reference, source_document.document_number,
+    new.method, new.reference, source_document_number,
     coalesce(nullif(trim(organization_label), ''), 'PACTORA'),
     coalesce(nullif(trim(payer_label), ''), 'Client non renseigné'),
     payer_email_snapshot, payer_phone_snapshot, payer_address_snapshot,
