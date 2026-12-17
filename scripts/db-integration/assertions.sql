@@ -3491,6 +3491,7 @@ select public.open_purchase_order_supplier_claim(
   'This claim intentionally has no approved amount and must not resolve as a refund.',
   null,null,null,null,null,null
 ) as supplier_refund_missing_amount_claim_id \gset
+select set_config('pactora.test.supplier_refund_missing_amount_claim_id', :'supplier_refund_missing_amount_claim_id', false);
 do $test$
 begin
   begin
