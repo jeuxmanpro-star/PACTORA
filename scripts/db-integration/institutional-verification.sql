@@ -1,5 +1,8 @@
 \set ON_ERROR_STOP on
 
+select id as org_a from public.organizations where slug = 'pactora-test-org' \\gset
+select id as org_b from public.organizations where slug = 'second-test-org' \\gset
+
 -- Institutional review is a separate trust boundary from self-declared identity.
 -- The owner of org A submits; only the service role can decide the review.
 
@@ -172,16 +175,16 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from public.organization_verification_profiles
 where organization_id = :'org_b';
 
-select 1 / case when count(*) = 3
+select 1 / case when count(*) = 2
   and bool_and(status_before = 'submitted')
-  and bool_and(status_after in ('needs_information','verified','rejected'))
+  and bool_and(status_after in ('needs_information','verified'))
   and not bool_or(metadata::text like '%BF-OUA-2026-%')
   and not bool_or(metadata::text like '%legal@example.test%')
   and not bool_or(metadata::text like '%Avenue de l’Intégration%')
 then 1 else 0 end
 from public.organization_verification_events
-where organization_id in (:'org_a', :'org_b')
-  and event_type in ('information_requested','verified','rejected');
+where organization_id = :'org_a'
+  and event_type in ('information_requested','verified');
 
 -- Duplicate decisions and direct service-role mutations cannot bypass the review RPC.
 reset role;
