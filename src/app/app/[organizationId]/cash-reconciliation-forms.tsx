@@ -23,7 +23,7 @@ function signedMinor(value: string, currency: string): string {
   const normalized = value.trim().replace(",", ".");
   const negative = normalized.startsWith("-");
   const unsigned = negative ? normalized.slice(1) : normalized;
-  if (!/^\\d+(?:\\.\\d+)?$/.test(unsigned)) return "";
+  if (!/^\d+(?:\.\d+)?$/.test(unsigned)) return "";
   const [whole, fraction=""] = unsigned.split(".");
   if (fraction.length > digits) return "";
   const amount = BigInt(whole) * (10n ** BigInt(digits)) + BigInt((fraction + "0".repeat(digits)).slice(0,digits) || "0");
