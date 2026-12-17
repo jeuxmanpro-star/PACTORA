@@ -456,3 +456,40 @@ if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\\n");
   process.exitCode = 1;
 }
+
+
+const signatureCertificateMigration = files.find((file) => file.startsWith("20261217000600_signature_evidence_certificates"));
+if (!signatureCertificateMigration) {
+  errors.push("Missing immutable Pactora Sign evidence certificate migration (20261217000600).");
+} else {
+  const source = readFileSync(join(directory, signatureCertificateMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.signature_artifacts", "certificate artifact registry"],
+    ["unique(envelope_id,artifact_type)", "idempotent certificate identity"],
+    ["checksum_sha256 text not null", "certificate checksum"],
+    ["source_checksum_sha256 text not null", "frozen source checksum"],
+    ["public.can_manage_org(organization_id)", "manager-only artifact reads"],
+    ["create trigger signature_artifacts_immutable", "immutable certificate records"],
+    ["'certificate_generated'", "certificate event in signature ledger"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signatureCertificateMigration + ": missing certificate security contract: " + label + ".");
+  }
+}
+const certificateAction = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "sign", "actions.ts"), "utf8");
+for (const [contract, label] of [
+  ["sourceHash !== version.checksum_sha256", "source PDF integrity re-verification"],
+  ["createHash(\"sha256\").update(pdfBytes)", "certificate SHA-256 calculation"],
+  ["status !== \"completed\"", "completed-envelope-only certificate generation"],
+  ["signature_artifacts", "private artifact registry persistence"],
+  ["pactora-private-documents", "private certificate storage"],
+]) {
+  if (!certificateAction.includes(contract)) errors.push("Certificate action: missing " + label + ".");
+}
+const certificateRoute = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "sign", "[envelopeId]", "certificate", "route.ts"), "utf8");
+for (const [contract, label] of [
+  ["membership?.status !== \"active\"", "active membership check"],
+  ["createHash(\"sha256\")", "download-time checksum verification"],
+  ["Cache-Control", "private no-store download"],
+]) {
+  if (!certificateRoute.includes(contract)) errors.push("Certificate download route: missing " + label + ".");
+}
