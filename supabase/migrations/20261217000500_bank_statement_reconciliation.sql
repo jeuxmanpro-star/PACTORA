@@ -192,7 +192,7 @@ begin
   end if;
   select * into line_row from public.cash_reconciliation_lines
     where id=target_line_id and organization_id=target_organization_id for update;
-  if not found then raise exception 'Statement line not found' using errcode='P0002'); end if;
+  if not found then raise exception 'Statement line not found' using errcode='P0002'; end if;
   select * into reconciliation_row from public.cash_reconciliations
     where id=line_row.reconciliation_id and organization_id=target_organization_id for update;
   if reconciliation_row.status<>'open' then raise exception 'Reconciliation is closed' using errcode='55000'; end if;
