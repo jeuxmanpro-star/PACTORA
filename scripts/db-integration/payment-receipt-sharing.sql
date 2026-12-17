@@ -91,11 +91,15 @@ from public.resolve_payment_receipt_share(repeat('c', 64));
 
 reset role;
 do $
+declare
+  target_link_id uuid;
 begin
+  select id into target_link_id from public.payment_receipt_share_links
+  where token_hash = repeat('a', 64);
   begin
     update public.payment_receipt_share_events
     set event_type = 'viewed'
-    where share_link_id = :'share_test_link';
+    where share_link_id = target_link_id;
     raise exception 'Share event mutation unexpectedly succeeded';
   exception when check_violation then
     null;
