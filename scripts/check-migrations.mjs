@@ -732,6 +732,9 @@ if (!savedViewsMigration) {
     ["filters - array['query','category','expiry','sort'] = '{}'::jsonb", "allowlisted saved filter keys"],
     ["create or replace function public.bulk_update_personal_document_lifecycle", "atomic bulk lifecycle RPC"],
     ["cardinality(p_document_ids) > 100", "bounded bulk operation size"],
+    ["pg_advisory_xact_lock", "concurrent saved-view quota serialization"],
+    ["at most 20 saved views are allowed per list", "hard database saved-view quota"],
+    ["p_intent is null or p_intent not in", "null bulk intent rejection"],
     ["for update", "row locks during bulk lifecycle transition"],
     ["revoke all on function public.bulk_update_personal_document_lifecycle(uuid[],text) from public, anon", "bulk lifecycle RPC unavailable to public callers"],
   ]) {
