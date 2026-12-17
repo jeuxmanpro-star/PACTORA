@@ -3637,94 +3637,66 @@ html[data-theme="dark"] .vault-document-card:hover { border-color:rgba(165,145,2
 }
 @media(prefers-reduced-motion:reduce) { .vault-document-card { transition:none; }.vault-document-card:hover { transform:none; } }
 
-/* Documents, contacts and activity — tactile, calm, legible glass surfaces. */
-.documents-page,.files-page,.notifications-page,.activity-page,.contacts-page {
-  position:relative; isolation:isolate;
+/* Team and organization settings — selectors verified against existing components. */
+.team-panel-stack { display:grid; gap:22px; }
+.team-invite-section,.team-members-section,.team-pending-section {
+  border:1px solid rgba(255,255,255,.84); border-radius:20px;
+  background:rgba(255,255,255,.68);
+  box-shadow:0 16px 42px rgba(43,47,98,.055),inset 0 1px rgba(255,255,255,.94);
+  backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%);
 }
-.documents-page :is(.document-card,.document-row,.document-preview,.document-toolbar),
-.files-page :is(.file-card,.file-row,.file-preview,.file-toolbar),
-.contacts-page :is(.contact-card,.contact-row,.contact-toolbar),
-.notifications-page :is(.notification-card,.notification-row,.notification-toolbar),
-.activity-page :is(.activity-card,.activity-row,.activity-toolbar) {
-  border:1px solid rgba(255,255,255,.86);
-  border-radius:16px;
-  background:rgba(255,255,255,.72);
-  box-shadow:0 12px 32px rgba(43,47,94,.052),inset 0 1px rgba(255,255,255,.94);
-  backdrop-filter:blur(18px) saturate(140%);
-  -webkit-backdrop-filter:blur(18px) saturate(140%);
-  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+.team-invite-form { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(190px,.8fr) auto; gap:14px; align-items:end; }
+.team-invite-form label { display:grid; gap:8px; color:var(--text-secondary,#66677d); font-size:.82rem; font-weight:650; }
+.team-invite-form input,.team-invite-form select,.team-member-form select {
+  min-height:44px; border:1px solid rgba(116,111,164,.2); border-radius:11px;
+  background:rgba(255,255,255,.76); padding:0 12px; color:var(--text-primary,#25263b);
 }
-.documents-page :is(.document-card,.document-row):hover,
-.files-page :is(.file-card,.file-row):hover,
-.contacts-page :is(.contact-card,.contact-row):hover {
-  border-color:rgba(126,105,218,.27);
-  box-shadow:0 17px 38px rgba(43,47,94,.085),inset 0 1px rgba(255,255,255,.94);
-  transform:translateY(-1px);
+.team-invite-form button,.team-member-form button,.team-revoke-form button {
+  min-height:42px; border:1px solid rgba(255,255,255,.6); border-radius:11px;
+  padding:0 16px; background:linear-gradient(120deg,#7162c9,#8d78df);
+  color:#fff; font-weight:700; box-shadow:0 8px 20px rgba(90,73,176,.18);
 }
-.documents-page :is(.document-icon,.document-type),
-.files-page :is(.file-icon,.file-type) {
-  border:1px solid rgba(126,105,218,.16);
-  border-radius:13px;
-  background:linear-gradient(145deg,rgba(239,235,255,.95),rgba(232,242,255,.82));
-  color:#6250bd;
+.team-member-list,.team-invitation-list { display:grid; gap:10px; }
+.team-member-card,.team-invitation-card {
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  padding:15px 16px; border:1px solid rgba(255,255,255,.86); border-radius:15px;
+  background:rgba(255,255,255,.64); box-shadow:0 8px 24px rgba(43,47,98,.04),inset 0 1px rgba(255,255,255,.9);
 }
-.documents-page :is(.document-toolbar,.document-filters),
-.files-page :is(.file-toolbar,.file-filters),
-.contacts-page :is(.contact-toolbar,.contact-filters) {
-  border:1px solid rgba(255,255,255,.82);
-  border-radius:14px;
-  background:rgba(255,255,255,.58);
-  box-shadow:inset 0 1px rgba(255,255,255,.9);
-}
-.notifications-page :is(.notification-unread,.is-unread) {
-  background:linear-gradient(100deg,rgba(128,105,222,.09),rgba(255,255,255,.58));
-  border-left:3px solid #8068d8;
-}
-.activity-page :is(.activity-timeline,.activity-feed) { position:relative; }
-.activity-page :is(.activity-dot,.activity-marker) {
-  box-shadow:0 0 0 5px rgba(126,105,218,.1),0 0 18px rgba(126,105,218,.18);
-}
-.documents-page :is(input,select),.files-page :is(input,select),
-.contacts-page :is(input,select),.notifications-page :is(input,select) {
-  border-radius:11px;
-}
-.documents-page :is(button,a):focus-visible,.files-page :is(button,a):focus-visible,
-.contacts-page :is(button,a):focus-visible,.notifications-page :is(button,a):focus-visible,
-.activity-page :is(button,a):focus-visible { outline:3px solid rgba(123,99,218,.72); outline-offset:3px; }
-html[data-theme="dark"] .documents-page :is(.document-card,.document-row,.document-preview,.document-toolbar),
-html[data-theme="dark"] .files-page :is(.file-card,.file-row,.file-preview,.file-toolbar),
-html[data-theme="dark"] .contacts-page :is(.contact-card,.contact-row,.contact-toolbar),
-html[data-theme="dark"] .notifications-page :is(.notification-card,.notification-row,.notification-toolbar),
-html[data-theme="dark"] .activity-page :is(.activity-card,.activity-row,.activity-toolbar) {
+.team-member-identity,.team-invitation-card > div { display:grid; gap:4px; min-width:0; }
+.team-member-identity strong,.team-invitation-card strong { color:var(--text-primary,#292a40); }
+.team-member-identity small,.team-invitation-card small,.team-protected-note { color:var(--text-secondary,#77788d); }
+.team-member-access { display:grid; justify-items:end; gap:5px; }
+.team-member-form { display:flex; flex-wrap:wrap; gap:8px; }
+.team-member-form select { min-height:38px; }
+.team-member-form button,.team-revoke-form button { min-height:38px; }
+.team-invite-result { display:grid; gap:8px; margin-top:14px; padding:14px; border:1px solid rgba(105,160,132,.25); border-radius:12px; background:rgba(100,170,130,.08); overflow-wrap:anywhere; }
+.team-governance-note { color:var(--text-secondary,#73748a); }
+.organization-settings-page > .workspace-section { border:1px solid rgba(255,255,255,.82); border-radius:20px; background:rgba(255,255,255,.66); box-shadow:0 16px 42px rgba(43,47,98,.05),inset 0 1px rgba(255,255,255,.94); backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%); }
+.organization-settings-page form { display:grid; gap:22px; }
+.organization-settings-page form > section { padding:20px; border:1px solid rgba(126,116,181,.12); border-radius:15px; background:rgba(255,255,255,.42); }
+.organization-settings-page form input,.organization-settings-page form select { border-radius:10px; }
+.organization-settings-page form button { min-height:44px; border-radius:11px; }
+html[data-theme="dark"] .team-invite-section,html[data-theme="dark"] .team-members-section,html[data-theme="dark"] .team-pending-section,
+html[data-theme="dark"] .team-member-card,html[data-theme="dark"] .team-invitation-card,
+html[data-theme="dark"] .organization-settings-page > .workspace-section {
   border-color:rgba(255,255,255,.1); background:rgba(29,32,49,.78);
-  box-shadow:0 12px 32px rgba(0,0,0,.15),inset 0 1px rgba(255,255,255,.045);
+  box-shadow:0 14px 38px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.045);
 }
-html[data-theme="dark"] .documents-page :is(.document-icon,.document-type),
-html[data-theme="dark"] .files-page :is(.file-icon,.file-type) {
-  border-color:rgba(177,157,255,.16);
-  background:linear-gradient(145deg,rgba(126,103,218,.24),rgba(64,104,167,.18));
-  color:#d2c6ff;
-}
-html[data-theme="dark"] .notifications-page :is(.notification-unread,.is-unread) {
-  background:linear-gradient(100deg,rgba(128,105,222,.16),rgba(29,32,49,.68));
-  border-left-color:#a894f3;
-}
+html[data-theme="dark"] .team-member-identity strong,html[data-theme="dark"] .team-invitation-card strong { color:#f0efff; }
+html[data-theme="dark"] .team-invite-form input,html[data-theme="dark"] .team-invite-form select,html[data-theme="dark"] .team-member-form select { border-color:rgba(255,255,255,.13); background:rgba(255,255,255,.055); color:#f0efff; }
+html[data-theme="dark"] .organization-settings-page form > section { border-color:rgba(255,255,255,.1); background:rgba(255,255,255,.025); }
 @media(max-width:760px) {
-  .documents-page :is(.document-card,.document-row),.files-page :is(.file-card,.file-row),
-  .contacts-page :is(.contact-card,.contact-row) { border-radius:13px; }
+  .team-invite-form { grid-template-columns:1fr; }
+  .team-member-card,.team-invitation-card { align-items:stretch; flex-direction:column; }
+  .team-member-access { justify-items:stretch; }
+  .team-member-form { display:grid; grid-template-columns:1fr 1fr; }
+  .team-member-form button { grid-column:1/-1; }
+  .team-invite-section,.team-members-section,.team-pending-section,.organization-settings-page > .workspace-section { border-radius:15px; }
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
-  .documents-page :is(.document-card,.document-row,.document-preview,.document-toolbar),
-  .files-page :is(.file-card,.file-row,.file-preview,.file-toolbar),
-  .contacts-page :is(.contact-card,.contact-row,.contact-toolbar),
-  .notifications-page :is(.notification-card,.notification-row,.notification-toolbar),
-  .activity-page :is(.activity-card,.activity-row,.activity-toolbar) {
-    backdrop-filter:none; -webkit-backdrop-filter:none; background:Canvas;
-  }
+  .team-invite-section,.team-members-section,.team-pending-section,.team-member-card,.team-invitation-card,
+  .organization-settings-page > .workspace-section { backdrop-filter:none; -webkit-backdrop-filter:none; background:Canvas; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .documents-page :is(.document-card,.document-row),.files-page :is(.file-card,.file-row),
-  .contacts-page :is(.contact-card,.contact-row) { transition:none; }
-  .documents-page :is(.document-card,.document-row):hover,.files-page :is(.file-card,.file-row):hover,
-  .contacts-page :is(.contact-card,.contact-row):hover { transform:none; }
+  .team-member-card,.team-invitation-card { transition:none; }
 }
