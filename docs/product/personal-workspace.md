@@ -89,3 +89,11 @@ La liste des documents actifs et celle des archives proposent une recherche loca
 Le propriétaire peut modifier le titre, la catégorie, la note et la date d'expiration d'un document actif ou archivé. Cette opération ne touche jamais aux fichiers binaires, aux identifiants de version, aux numéros de version ni aux empreintes SHA-256. Le trigger d'audit enregistre la modification dans le journal privé ; les rappels d'expiration devenus obsolètes sont remplacés par le processeur existant.
 
 Les privilèges SQL sont limités aux colonnes de métadonnées et aux champs de cycle de vie déjà nécessaires à l'archivage/restauration. Les colonnes d'identité, de propriétaire, de corbeille et de purge restent non modifiables par les clients authentifiés. Les mises à jour sont filtrées par propriétaire et limitées aux états actif/archivé.
+
+## Dossiers privés et étiquettes personnalisées
+
+Le propriétaire peut créer des dossiers et des étiquettes privées, chacun avec un nom et une couleur contrôlée. Les dossiers sont volontairement plats dans cette première tranche : cela évite les cycles, les déplacements ambigus et les suppressions en cascade de documents. Supprimer un dossier détache les documents sans supprimer leurs fichiers ni leurs versions. Les étiquettes sont indépendantes des catégories métier ; plusieurs étiquettes peuvent être associées à un même document.
+
+La page **Organiser mes documents** regroupe les dossiers, les étiquettes et les documents actifs ou archivés. Chaque document peut être rangé dans un dossier ou rester sans dossier, puis recevoir jusqu'à 20 étiquettes. L'enregistrement du classement est atomique dans une RPC SQL : la propriété du document, du dossier et de chaque étiquette est vérifiée avant tout changement. Une erreur laisse donc l'ancien classement intact.
+
+Les tables de dossiers, d'étiquettes et d'associations sont isolées par RLS. Les associations ne sont pas directement modifiables par le navigateur ; leur remplacement passe par la RPC `organize_personal_document`, qui exige une session propriétaire, refuse les documents en corbeille/suppression et vérifie les appartenances. Un trigger défensif interdit également toute association inter-comptes. Ces opérations ne changent ni le fichier, ni son empreinte, ni l'historique des versions.
