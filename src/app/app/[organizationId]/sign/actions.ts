@@ -3,6 +3,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export type CreateEnvelopeState = { error?: string; success?: string; invitationLinks?: string[] };
 
@@ -53,4 +54,149 @@ export async function createAndSendSignatureEnvelopeAction(
   const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
   if (!origin) return { success: "Circuit envoyé. Configurez NEXT_PUBLIC_APP_URL pour générer les liens partageables.", invitationLinks: [] };
   return { success: "Circuit envoyé. Copiez et transmettez chaque lien au signataire correspondant.", invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`) };
+}
+
+
+export type FinalizeSignatureCertificateState = { error?: string; success?: string; certificateId?: string };
+
+export async function generateSignatureEvidenceCertificateAction(
+  _previous: FinalizeSignatureCertificateState,
+  formData: FormData,
+): Promise<FinalizeSignatureCertificateState> {
+  const organizationId = String(formData.get("organizationId") ?? "");
+  const envelopeId = String(formData.get("envelopeId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(envelopeId)) {
+    return { error: "Référence de circuit invalide." };
+  }
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); } catch { return { error: "Service indisponible." }; }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Connectez-vous pour générer le certificat." };
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("role,status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle();
+  if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
+    return { error: "Accès responsable requis." };
+  }
+
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const { createHash } = await import("node:crypto");
+  const admin = createSupabaseAdminClient();
+  const { data: envelope, error: envelopeError } = await admin.from("signature_envelopes")
+    .select("id,organization_id,document_id,document_version_id,title,status,signing_order,created_at,sent_at,completed_at,expires_at")
+    .eq("id", envelopeId).eq("organization_id", organizationId).maybeSingle();
+  if (envelopeError || !envelope || envelope.status !== "completed" || !envelope.completed_at) {
+    return { error: "Le circuit doit être entièrement signé avant la génération du certificat." };
+  }
+  const { data: existing } = await admin.from("signature_artifacts")
+    .select("id,checksum_sha256").eq("envelope_id", envelopeId).eq("artifact_type", "evidence_certificate").maybeSingle();
+  if (existing) return { success: "Le certificat existe déjà. Aucun doublon n’a été créé.", certificateId: existing.id };
+
+  const [{ data: version }, { data: participants }, { data: events }, { data: document }] = await Promise.all([
+    admin.from("document_versions").select("id,storage_path,original_filename,mime_type,byte_size,checksum_sha256,version_number")
+      .eq("id", envelope.document_version_id).eq("document_id", envelope.document_id).eq("organization_id", organizationId).maybeSingle(),
+    admin.from("signature_participants").select("id,email,display_name,signing_order,status,signed_name,signed_at,consent_text,signature_method,viewed_at")
+      .eq("envelope_id", envelopeId).eq("organization_id", organizationId).order("signing_order"),
+    admin.from("signature_events").select("id,event_type,actor_user_id,metadata,occurred_at")
+      .eq("envelope_id", envelopeId).order("occurred_at"),
+    admin.from("documents").select("title").eq("id", envelope.document_id).eq("organization_id", organizationId).maybeSingle(),
+  ]);
+  if (!version || version.mime_type !== "application/pdf" || !version.checksum_sha256 || !participants?.length || !document) {
+    return { error: "Le PDF source, son empreinte SHA-256 ou les preuves de signature sont incomplets." };
+  }
+  if (participants.some((p) => p.status !== "signed" || !p.signed_at || !p.signed_name || !p.consent_text)) {
+    return { error: "Au moins un signataire ne possède pas une preuve de signature complète." };
+  }
+  const { data: sourceBlob, error: downloadError } = await admin.storage.from("pactora-private-documents").download(version.storage_path);
+  if (downloadError || !sourceBlob) return { error: "Le PDF source privé est indisponible." };
+  const sourceBytes = new Uint8Array(await sourceBlob.arrayBuffer());
+  const sourceHash = createHash("sha256").update(sourceBytes).digest("hex");
+  if (sourceHash !== version.checksum_sha256) return { error: "Échec d’intégrité : le PDF source ne correspond plus à son empreinte enregistrée." };
+
+  const pdf = await PDFDocument.create();
+  pdf.setTitle("Certificat de preuve — " + envelope.title);
+  pdf.setSubject("Dossier de preuve Pactora Sign · signature électronique simple");
+  pdf.setCreator("PACTORA");
+  pdf.setProducer("PACTORA Sign");
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const page = pdf.addPage([595.28, 841.89]);
+  const margin = 48, width = 499;
+  let y = 790;
+  const line = (value: string, options: { bold?: boolean; size?: number } = {}) => {
+    const size = options.size ?? 10;
+    const face = options.bold ? bold : font;
+    const normalized = value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?");
+    const words = normalized.split(/\s+/);
+    let current = "";
+    for (const word of words) {
+      const next = current ? current + " " + word : word;
+      if (face.widthOfTextAtSize(next, size) > width && current) {
+        page.drawText(current, { x: margin, y, size, font: face, color: rgb(0.12, 0.15, 0.22) });
+        y -= size + 5; current = word;
+      } else current = next;
+    }
+    if (current) { page.drawText(current, { x: margin, y, size, font: face, color: rgb(0.12, 0.15, 0.22) }); y -= size + 7; }
+  };
+  const section = (heading: string) => { y -= 7; line(heading.toUpperCase(), { bold: true, size: 11 }); page.drawLine({ start: { x: margin, y: y + 3 }, end: { x: margin + width, y: y + 3 }, thickness: 0.7, color: rgb(0.28, 0.25, 0.55) }); y -= 8; };
+  line("PACTORA SIGN", { bold: true, size: 17 });
+  line("CERTIFICAT DE PREUVE DE SIGNATURE ELECTRONIQUE", { bold: true, size: 12 });
+  line("Identifiant du certificat : en attente de finalisation");
+  line("Genere le : " + new Date().toISOString());
+  section("Document source");
+  line("Document : " + document.title);
+  line("Fichier : " + version.original_filename + " · version " + version.version_number);
+  line("Identifiant de version : " + version.id);
+  line("Type : " + version.mime_type + " · taille : " + version.byte_size + " octets");
+  line("SHA-256 du PDF source : " + sourceHash);
+  section("Circuit de signature");
+  line("Objet : " + envelope.title);
+  line("Identifiant du circuit : " + envelope.id);
+  line("Ordre : " + envelope.signing_order);
+  line("Cree : " + new Date(envelope.created_at).toISOString());
+  line("Envoye : " + (envelope.sent_at ? new Date(envelope.sent_at).toISOString() : "non renseigne"));
+  line("Termine : " + new Date(envelope.completed_at).toISOString());
+  line("Echeance : " + new Date(envelope.expires_at).toISOString());
+  section("Signataires et consentements");
+  for (const participant of participants) {
+    line(participant.signing_order + ". " + participant.signed_name + " <" + participant.email + ">", { bold: true });
+    line("Nom declare : " + participant.display_name + " · statut : " + participant.status);
+    line("Consultation : " + (participant.viewed_at ? new Date(participant.viewed_at).toISOString() : "non renseignee"));
+    line("Signature enregistree : " + new Date(participant.signed_at).toISOString());
+    line("Methode : " + (participant.signature_method ?? "non renseignee"));
+    line("Consentement : " + participant.consent_text);
+  }
+  section("Journal des evenements");
+  for (const event of events ?? []) {
+    line(new Date(event.occurred_at).toISOString() + " · " + event.event_type + " · " + event.id);
+  }
+  section("Portee et limites");
+  line("Ce certificat est un releve technique des donnees et evenements conserves par Pactora Sign.");
+  line("Il ne constitue pas, a lui seul, une certification d'identite, une signature avancee ou qualifiee, ni une attestation de conformite juridique.");
+  line("Le PDF source reste conserve separement et n'est pas modifie par ce certificat.");
+  const pdfBytes = await pdf.save();
+  if (pdfBytes.byteLength > 52428800) return { error: "Le certificat dépasse la taille maximale autorisée." };
+  const certificateHash = createHash("sha256").update(pdfBytes).digest("hex");
+  const artifactId = crypto.randomUUID();
+  const storagePath = organizationId + "/" + envelopeId + "/evidence-certificate-" + artifactId + ".pdf";
+  const { error: uploadError } = await admin.storage.from("pactora-private-documents")
+    .upload(storagePath, pdfBytes, { contentType: "application/pdf", upsert: false });
+  if (uploadError) return { error: "Le certificat a été généré mais son archivage privé a échoué." };
+  const { data: artifact, error: insertError } = await admin.from("signature_artifacts").insert({
+    id: artifactId, organization_id: organizationId, envelope_id: envelopeId,
+    artifact_type: "evidence_certificate", storage_path: storagePath,
+    mime_type: "application/pdf", byte_size: pdfBytes.byteLength,
+    checksum_sha256: certificateHash, source_checksum_sha256: sourceHash,
+    generated_by: auth.user.id,
+  }).select("id").single();
+  if (insertError || !artifact) {
+    await admin.storage.from("pactora-private-documents").remove([storagePath]);
+    return { error: "L’archivage du certificat a échoué. Aucun certificat n’a été enregistré." };
+  }
+  await admin.from("signature_events").insert({
+    envelope_id: envelopeId, event_type: "certificate_generated", actor_user_id: auth.user.id,
+    metadata: { artifact_id: artifact.id, checksum_sha256: certificateHash, source_checksum_sha256: sourceHash },
+  });
+  revalidatePath("/app/" + organizationId + "/sign");
+  revalidatePath("/app/" + organizationId + "/files/" + envelope.document_id);
+  return { success: "Certificat de preuve généré, archivé en stockage privé et empreinte SHA-256 enregistrée.", certificateId: artifact.id };
 }
