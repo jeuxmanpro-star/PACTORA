@@ -454,6 +454,22 @@ if (!automationDomainProducers) {
   }
 }
 
+const automationTaskDeadlineMigration = files.find((file) => file.startsWith("20261216001200_automation_task_deadline_events"));
+if (!automationTaskDeadlineMigration) {
+  errors.push("Missing automation task deadline events migration (20261216001200).");
+} else {
+  const source = readFileSync(join(directory, automationTaskDeadlineMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.automation_task_deadline_event_markers", "idempotent task deadline markers"],
+    ["create or replace function public.process_automation_task_deadline_events", "bounded task deadline event processor"],
+    ["for update of t skip locked", "concurrent-safe task deadline claiming"],
+    ["grant execute on function public.process_automation_task_deadline_events(integer) to service_role", "service-role-only task deadline processing"],
+    ["on conflict do nothing", "duplicate deadline marker protection"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${automationTaskDeadlineMigration}: missing task deadline contract: ${label}.`);
+  }
+}
+
 const automationWorkerRoute = join(process.cwd(), "src", "app", "api", "cron", "automation-worker", "route.ts");
 const automationWorkerSource = readFileSync(automationWorkerRoute, "utf8");
 for (const [contract, label] of [
@@ -462,6 +478,7 @@ for (const [contract, label] of [
   ["createSupabaseAdminClient()", "service-role Supabase client"],
   ['rpc("recover_automation_outbox_leases")', "expired outbox lease recovery"],
   ['rpc("expire_automation_approvals"', "bounded approval expiry"],
+  ['rpc("process_automation_task_deadline_events"', "scheduled task deadline event production"],
   ['rpc("dispatch_automation_outbox"', "transactional event dispatch"],
   ['rpc("execute_automation_actions"', "automation action execution"],
   ["MAX_PASSES = 5", "bounded worker passes"],

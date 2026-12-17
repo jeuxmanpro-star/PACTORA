@@ -52,6 +52,19 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Automation worker returned invalid counters." }, { status: 500 });
   }
 
+  const taskDeadlines = await supabase.rpc("process_automation_task_deadline_events", {
+    target_limit: WORKER_BATCH_SIZE,
+  });
+  if (taskDeadlines.error) {
+    console.error("Automation task deadline processing failed:", taskDeadlines.error.code);
+    return NextResponse.json({ error: "Automation task deadline processing failed." }, { status: 500 });
+  }
+  const taskDeadlineEventsCreated = readCounter(taskDeadlines.data, "automation_events_created");
+  if (taskDeadlineEventsCreated === null) {
+    console.error("Automation task deadline processing returned an invalid counter.");
+    return NextResponse.json({ error: "Automation worker returned invalid counters." }, { status: 500 });
+  }
+
   const expired = await supabase.rpc("expire_automation_approvals", {
     batch_limit: WORKER_BATCH_SIZE,
   });
@@ -117,6 +130,7 @@ export async function GET(request: Request) {
     ok: true,
     recoveredLeases: recoveredCount,
     expiredApprovals: expiredCount,
+    taskDeadlineEventsCreated,
     ...totals,
     passes: passesRun,
     maxPasses: MAX_PASSES,

@@ -3358,3 +3358,123 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Organization task lifecycle events are transactional, tenant-scoped and data-minimized.
+reset role;
+insert into public.organization_tasks(
+  organization_id,title,creator_id,assignee_id,priority,timezone,source_type
+) values (
+  :'org_a','Automation producer task',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'high','Africa/Ouagadougou','manual'
+) returning id as automation_task_id \gset
+
+update public.organization_tasks
+set assignee_id='20000000-0000-4000-8000-000000000002'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set status='blocked'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set status='completed'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set status='open'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set description='Changed without lifecycle transition'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set status='cancelled'
+where id=:'automation_task_id' and organization_id=:'org_a';
+
+select 1 / case when
+  (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.assigned')=2
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.status_changed')=1
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.completed')=1
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.cancelled')=1
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.reopened')=1
+  and not exists (
+    select 1 from public.automation_event_outbox
+    where subject_id=:'automation_task_id'
+      and (payload ? 'title' or payload ? 'description' or payload ? 'assignee_id')
+  )
+then 1 else 0 end;
+
+
+-- Automation-generated tasks are outputs, not fresh triggers: prevent recursive fan-out.
+insert into public.organization_tasks(
+  organization_id,title,creator_id,assignee_id,priority,timezone,source_type,source_event_id
+) values (
+  :'org_a','Automation-created task',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'normal','Africa/Ouagadougou','automation',
+  (select id from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.completed' limit 1)
+) returning id as automation_generated_task_id \gset
+
+select 1 / case when not exists (
+  select 1 from public.automation_event_outbox
+  where organization_id=:'org_a' and subject_id=:'automation_generated_task_id'
+    and event_type='task.assigned'
+) then 1 else 0 end;
+
+
+-- Scheduled task deadline events are idempotent and follow the current due_at.
+insert into public.organization_tasks(
+  organization_id,title,creator_id,assignee_id,priority,timezone,due_at,source_type
+) values (
+  :'org_a','Task due soon',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'normal','Africa/Ouagadougou',now()+interval '3 days','manual'
+) returning id as task_due_soon_id \gset
+
+insert into public.organization_tasks(
+  organization_id,title,creator_id,assignee_id,priority,timezone,due_at,source_type
+) values (
+  :'org_a','Task overdue',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'urgent','Africa/Ouagadougou',now()-interval '1 day','manual'
+) returning id as task_overdue_id \gset
+
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.process_automation_task_deadline_events(500);
+select public.process_automation_task_deadline_events(500);
+reset role;
+
+-- A changed due instant starts a new, independently deduplicated reminder window.
+update public.organization_tasks
+set due_at=now()+interval '4 days'
+where id=:'task_due_soon_id' and organization_id=:'org_a';
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.process_automation_task_deadline_events(500);
+reset role;
+
+select 1 / case when
+  (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'task_due_soon_id'
+     and event_type='task.due_soon')=2
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'task_overdue_id'
+     and event_type='task.overdue')=1
+  and (select count(*) from public.automation_task_deadline_event_markers
+   where organization_id=:'org_a' and task_id in (:'task_due_soon_id',:'task_overdue_id'))=3
+then 1 else 0 end;
