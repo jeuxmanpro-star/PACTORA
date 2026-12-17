@@ -2653,7 +2653,19 @@ select public.create_contract_with_obligations(
   '[{"title":"Livrer le premier lot","obligation_type":"deliverable","due_date":"2027-01-15"}]'::jsonb
 ) as visual_contract_id \gset
 select set_config('pactora.test.visual_contract_id', :'visual_contract_id', false);
-select public.change_contract_status(:'org_a', :'visual_contract_id', 'active');
+
+-- Draft contracts must be activated through independent review, not direct status mutation.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select public.request_contract_approval(:'org_a', :'visual_contract_id', 'Review the legal document layout.') as visual_contract_approval \gset
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select public.decide_contract_approval(:'org_a', :'visual_contract_approval', 'approved', 'Approved for document snapshot test.');
 
 select 1 / case when
   (select document_template_id = :'frozen_contract_template'::uuid
