@@ -23,3 +23,19 @@ Le lot est borné à 30 placements ; le PDF source et le PDF final sont limités
 ## Portée juridique
 
 Un cachet graphique apposé par Stamp Studio reste un élément visuel. Il ne constitue ni une signature électronique, ni une preuve d'identité, ni une certification institutionnelle ou juridique.
+
+
+## Preuve d'apposition et traçabilité
+
+Chaque application réussie est enregistrée dans `document_stamp_applications` au cours de la même transaction que l'enregistrement de la nouvelle version du PDF. Le registre conserve :
+
+- l'organisation, le document, l'acteur et la date ;
+- l'identifiant et l'empreinte SHA-256 de la version source ;
+- l'identifiant et l'empreinte SHA-256 de la version produite ;
+- pour chaque placement : l'identifiant et le nom figé du cachet, son empreinte SHA-256, la page, les coordonnées, les dimensions et la rotation.
+
+Le RPC verrouille le document pendant la vérification de la dernière version, puis verrouille les cachets référencés pendant l'enregistrement. Deux traitements concurrents ne peuvent donc pas produire deux versions portant le même numéro ni valider une version source devenue obsolète.
+
+Les preuves sont lisibles par les membres autorisés de l'organisation et immuables, y compris depuis une session SQL privilégiée. La page du document dans le coffre privé affiche l'historique des appositions et permet d'ouvrir les versions source et résultante.
+
+Les nouveaux cachets enregistrent aussi une empreinte calculée côté serveur. Le serveur contrôle les signatures binaires PNG/JPEG/WebP à l'import et re-vérifie le PNG et son empreinte avant chaque apposition. Les anciens cachets sans empreinte sont pris en charge en calculant leur empreinte au moment de l'utilisation.
