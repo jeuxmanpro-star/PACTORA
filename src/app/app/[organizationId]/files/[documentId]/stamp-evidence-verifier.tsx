@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { verifyStampApplicationAction, type StampEvidenceVerificationActionResult } from "./actions";
+import { verifyStampApplicationAction, type StampEvidenceVerificationActionResult } from "../../stamps/actions";
 
 export function StampEvidenceVerifier({
   organizationId,
