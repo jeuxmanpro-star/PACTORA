@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { PersonalOrganizationPanel } from "./organization-panel";
+import { PersonalOrganizationPanel } from "../organization-panel";
 
 export default async function PersonalOrganizationPage() {
   let supabase;
