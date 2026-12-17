@@ -71,9 +71,9 @@
   :global(.document-detail-page) { max-width: none !important; padding: 0 !important; }
   :global(.document-detail-page > .workspace-topbar),
   :global(.document-detail-page > .workspace-intro),
-  :global(.document-detail-page > .workspace-section:not(:has(.studio))) { display: none !important; }
-  :global(.document-detail-page > .workspace-section > :not(.studio)) { display: none !important; }
-  :global(.document-detail-page > .workspace-section:has(.studio)) { display: block !important; padding: 0 !important; }
+  :global(.document-detail-page > .workspace-section:not(.document-studio-section)) { display: none !important; }
+  :global(.document-detail-page > .document-studio-section > :not(.studio)) { display: none !important; }
+  :global(.document-detail-page > .document-studio-section) { display: block !important; padding: 0 !important; }
   .studio { display: block; }
   .toolbar, .disclaimer { display: none !important; }
   .paper { width: 100%; max-width: none; min-height: 0; margin: 0; padding: 8mm 7mm 4mm; border: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
