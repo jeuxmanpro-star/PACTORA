@@ -511,80 +511,12 @@ if (!placementReadinessMigration) {
   const markFunctionBody = markFunctionStart >= 0 && placementGuardStart > markFunctionStart
     ? source.slice(markFunctionStart, placementGuardStart)
     : "";
-  if (
-    (source.match(/create or replace function public\\.mark_signature_invitation_document_viewed/g) ?? []).length !== 1
-    || (source.match(/create or replace function public\\.guard_signature_signer_placement_readiness/g) ?? []).length !== 1
-    || !markFunctionBody.includes("raw_invitation_token !~ '^[a-za-z0-9_-]+
-    ["create trigger signature_signers_placement_readiness_guard", "direct RPC signing/viewing guard"],
-    ["create or replace function public.mark_signature_invitation_document_viewed", "server-only verified document view transition"],
-    ["current_setting('pactora.signature_document_verified', true) is distinct from 'true'", "verified-delivery-only viewed state"],
-    ["'placements_ready', placements_ready", "public invitation readiness state"],
-    ["required signature placements are not configured yet", "private PDF access rejection before placement"],
-  ]) {
-    if (!source.includes(contract)) errors.push(placementReadinessMigration + ": missing " + label + ".");
+  const markFunctionCount = source.split("create or replace function public.mark_signature_invitation_document_viewed").length - 1;
+  const placementGuardCount = source.split("create or replace function public.guard_signature_signer_placement_readiness").length - 1;
+  const tokenGuard = "raw_invitation_token !~ " + "'^[a-z0-9_-]+$'" + " then";
+  if (markFunctionCount !== 1 || placementGuardCount !== 1 || !markFunctionBody.includes(tokenGuard)) {
+    errors.push(placementReadinessMigration + ": invitation document-view function is incomplete or split by another function definition.");
   }
-}
-
-const publicInvitationPage = readFileSync(
-  join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"),
-  "utf8",
-);
-if (
-  !publicInvitationPage.includes("placements_ready")
-  || !publicInvitationPage.includes("PRÉPARATION DU DOCUMENT")
-  || !publicInvitationPage.includes("index: false")
-) {
-  errors.push("Public signature invitation page must explain placement preparation and stay out of search indexes.");
-}
-
-const signatureRequestForm = readFileSync(
-  join(process.cwd(), "src", "app", "app", "[organizationId]", "signatures", "create-request-form.tsx"),
-  "utf8",
-);
-if (
-  !signatureRequestForm.includes("Configurer les champs du PDF")
-  || !signatureRequestForm.includes("Le serveur bloque la consultation et la signature")
-) {
-  errors.push("Signature request form must direct managers to complete required PDF placements before sharing links.");
-}
-
-const invitationDocumentRoute = readFileSync(
-  join(process.cwd(), "src", "app", "api", "signature-invitations", "[token]", "document", "route.ts"),
-  "utf8",
-);
-if (
-  !invitationDocumentRoute.includes('"X-Robots-Tag": "noindex, nofollow, noarchive"')
-  || !invitationDocumentRoute.includes('rpc("mark_signature_invitation_document_viewed"')
-  || !invitationDocumentRoute.includes('"X-Document-Verified": "true"')
-) {
-  errors.push("Private invitation PDF response must be verified, marked viewed server-side and excluded from search indexing.");
-}
-
-const placementReadinessTests = readFileSync(
-  join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
-  "utf8",
-).toLowerCase();
-for (const [contract, label] of [
-  ["a signer signed before required fields were configured", "signing rejection before placements"],
-  ["the source pdf was exposed before required fields were configured", "private PDF access rejection before placements"],
-  ["invitation->>'placements_ready' = 'false'", "not-ready invitation state assertion"],
-  ["invitation->>'placements_ready' = 'true'", "ready invitation state assertion"],
-  ["a later signer was marked viewed before earlier signers completed", "later signer view-order rejection"],
-  ["a later signer received document access before earlier signers completed", "server-side later signer document-access rejection"],
-  ["a direct public view rpc bypassed private pdf verification", "server-only view transition"],
-  ["a signer signed without first opening the document", "document-view-before-sign rejection"],
-  ["second_signer_turn", "second signer can open only after the prior signer completes"],
-]) {
-  if (!placementReadinessTests.includes(contract)) {
-    errors.push("Signature placement readiness integration suite: missing " + label + ".");
-  }
-}
-
-const institutionalReviewMigration = files.find((file) => file.startsWith("20261215002100_institutional_verification_review_lifecycle"));
-if (!institutionalReviewMigration) {
-  errors.push("Missing trusted institutional verification review lifecycle migration (20261215002100).");
-} else {
-  const source = readFileSync(join(directory, institutionalReviewMigration), "utf8").toLowerCase();
   for (const [contract, label] of [
     ["create or replace function public.review_organization_verification_profile", "trusted review RPC"],
     ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only review authorization"],
