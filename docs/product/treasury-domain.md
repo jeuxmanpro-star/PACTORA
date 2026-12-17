@@ -54,11 +54,21 @@ All calculations use exact integer/numeric arithmetic. Currency is never mixed. 
 - Composite foreign keys enforce organization and currency consistency.
 - Existing unattributed rows remain valid and are not automatically assigned.
 
+## Remboursements d'avoirs fournisseurs reçus
+
+Un avoir fournisseur peut être utilisé de deux façons mutuellement plafonnées par son solde restant : être affecté à une dépense fournisseur ou être remboursé réellement en trésorerie.
+
+- Un remboursement est une écriture entrante append-only, liée à l'avoir source et à un compte de trésorerie actif de la même organisation et de la même devise.
+- La somme des affectations et des remboursements ne peut jamais dépasser le montant initial de l'avoir. Les deux opérations verrouillent la ligne de l'avoir avant de calculer le disponible ; les remboursements verrouillent aussi le compte de destination.
+- Le remboursement conserve la date de valeur, le mode de réception, la référence bancaire/reçu, l'auteur et le compte crédité. Les preuves ne peuvent être ni modifiées ni supprimées.
+- Les remboursements apparaissent comme entrées dans le journal de trésorerie et augmentent le solde dérivé du compte. Ils sont aussi pris en compte dans le calcul de liquidité disponible pour les décaissements et transferts ultérieurs.
+- Un remboursement ne modifie pas rétroactivement le statut d'une dépense déjà réglée et ne se confond pas avec une affectation de crédit.
+
 ## Current implementation boundary
 
 The treasury migrations add account creation, archiving, immutable internal transfers, optional account attribution on the three existing financial ledgers, an account-aware expense-payment RPC, immutable historical movement attribution and manager-only derived balance/activity views.
 
-The current workspace interface now supports account creation and archival, opening-balance capture, account balance and activity views, historical movement attribution, and internal transfer entry. These workflows are server-authorized and backed by immutable database records. Browser-level end-to-end validation and responsive-device QA remain outstanding.
+The current workspace interface now supports account creation and archival, opening-balance capture, account balance and activity views, historical movement attribution, internal transfer entry, and supplier-credit cash refund receipt recording. These workflows are server-authorized and backed by immutable database records. Browser-level end-to-end validation and responsive-device QA remain outstanding.
 
 This is the treasury foundation, not yet a full bank reconciliation product. The following remain separate work:
 - bank statement import and transaction matching against the reconciled source movements;
