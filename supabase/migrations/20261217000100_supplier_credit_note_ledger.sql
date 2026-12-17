@@ -395,7 +395,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.post_supplier_credit_note_from_claim() from public,anon;
 drop trigger if exists purchase_order_supplier_claim_credit_note_posting on public.purchase_order_supplier_claims;
 create trigger purchase_order_supplier_claim_credit_note_posting
