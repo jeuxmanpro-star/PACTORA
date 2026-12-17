@@ -23,6 +23,7 @@ Tables have RLS enabled and browser-role privileges revoked. SECURITY DEFINER RP
 
 ## Limitations
 - Telemetry is operational and best-effort: a telemetry write failure does not grant or deny evidence access and does not change a webhook response.
+- Unassigned evidence requests return the same not-found response as missing resources. Assignment is checked before version lookup; untrusted document identifiers are not copied into denial events.
 - Webhook attempts rejected before the persistence layer are logged only when the service-role client is available.
 - Signals are deterministic operational heuristics, not an AI fraud score or proof of malicious activity.
 - No external alerts, email, SMS, background scheduler, SIEM export or IP geolocation.
@@ -32,4 +33,4 @@ Tables have RLS enabled and browser-role privileges revoked. SECURITY DEFINER RP
 The PostgreSQL and disposable Supabase integration failures were traced to a malformed, interleaved SQL body in the signature placement-readiness migration. The invitation-token regular-expression condition had been cut off before the following function declaration. The migration was reconstructed as ordered, complete PL/pgSQL definitions. The signer-state trigger also enforces the verified-private-PDF session marker, and the integration suite attempts a direct service-role table update that must be rejected.
 
 ## Current validation
-The latest CI run on the current PR head completed both the PostgreSQL migration/security integration suite and the disposable Supabase Auth/RLS/Storage smoke test successfully, followed by typecheck, lint, unit tests and production build.
+CI validation is tracked against the exact head SHA in the associated pull request. A green PostgreSQL, Supabase Auth/RLS/Storage, typecheck, lint, unit-test and production-build result is required before merge.
