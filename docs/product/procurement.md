@@ -107,3 +107,5 @@ Les avoirs reçus ne sont plus de simples références documentaires : une réso
 - L'affectation est auditée séparément du décaissement ; la référence et la pièce source restent consultables sur la fiche dépense.
 
 Le cycle prend désormais en charge : réclamation → preuve d'avoir reçu → sous-ledger fournisseur → affectation à une facture → solde fournisseur net. Les remboursements effectivement reçus en espèces et les rapprochements bancaires des crédits restent des flux distincts à construire.
+
+- Les budgets affichent séparément l'engagement brut, les avoirs imputés, l'engagement net et les paiements cash ; la disponibilité budgétaire tient compte des crédits sans les assimiler à des décaissements.
