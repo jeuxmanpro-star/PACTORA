@@ -20,11 +20,14 @@ export default async function InstitutionalVerificationPage({
     .eq("user_id", auth.user.id).maybeSingle();
   if (membership?.status !== "active" || !["owner","admin"].includes(membership.role)) notFound();
 
-  const [{ data: organization }, { data: profile, error }] = await Promise.all([
+  const [{ data: organization }, { data: profile, error }, { data: providerEvents }] = await Promise.all([
     supabase.from("organizations").select("id,name").eq("id", organizationId).maybeSingle(),
     supabase.from("organization_verification_profiles").select(
       "legal_name,entity_type,registration_country,registration_number,tax_identifier,registered_address,contact_email,contact_phone,website_url,verification_status"
     ).eq("organization_id", organizationId).maybeSingle(),
+    supabase.from("organization_verification_provider_events").select(
+      "id,provider_key,provider_event_id,decision,assurance_level,reason_code,checked_at,evidence_sha256,received_at"
+    ).eq("organization_id", organizationId).order("received_at", { ascending: false }).limit(20),
   ]);
   if (!organization) notFound();
 
@@ -39,8 +42,26 @@ export default async function InstitutionalVerificationPage({
           <p>Centralisez l’identité légale de votre organisation et préparez les contrôles de confiance.</p>
         </section>
         {error ? <div className="workspace-empty"><h3>Le module n’est pas encore disponible.</h3><p>Vérifiez que la migration d’identité institutionnelle est appliquée.</p></div> :
-          <InstitutionalVerificationForm organizationId={organizationId} profile={profile ?? null}
-            canEdit={["owner","admin"].includes(membership.role)}/>}
+          <>
+            <InstitutionalVerificationForm organizationId={organizationId} profile={profile ?? null}
+              canEdit={["owner","admin"].includes(membership.role)}/>
+            <section className="workspace-section" style={{ marginTop: "1.5rem" }}>
+              <div className="workspace-section-heading">
+                <div><p className="eyebrow">JOURNAL DE CONFIANCE</p><h2>Décisions des contrôles externes</h2></div>
+                <span className="document-status">{providerEvents?.length ?? 0} événement(s)</span>
+              </div>
+              {providerEvents?.length ? <ol className="verification-steps">
+                {providerEvents.map((event) => <li key={event.id}>
+                  <strong>{event.decision === "verified" ? "Vérification acceptée" : event.decision === "rejected" ? "Vérification refusée" : "Informations complémentaires requises"}</strong>
+                  <span>{event.provider_key} · Niveau : {event.assurance_level} · Contrôle : {new Date(event.checked_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</span>
+                  {event.reason_code ? <span>Code de motif : {event.reason_code}</span> : null}
+                  <span>Référence : {event.provider_event_id}</span>
+                  <code style={{ overflowWrap: "anywhere" }}>SHA-256 attestation : {event.evidence_sha256}</code>
+                </li>)}
+              </ol> : <p>Aucune décision externe authentifiée enregistrée pour le moment.</p>}
+              <p className="field-hint">Les événements sont conservés en append-only. Les données brutes et documents d’identité ne sont pas exposés dans ce journal.</p>
+            </section>
+          </>}
       </main>
     </WorkspaceShell>
   );
