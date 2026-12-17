@@ -660,6 +660,9 @@ if (!bankReconciliationFile) {
     ["statement and ledger balances differ", "difference blocks closing"],
     ["all statement lines must be matched", "unmatched lines block closing"],
     ["cash_reconciliation_lines_source_match_unique", "one-to-one movement matching"],
+    ["matched_account_id", "account-scoped matching for both sides of internal transfers"],
+    ["all ledger movements in the statement period must be matched", "complete ledger matching before close"],
+    ["cash_reconciliations_account_org_currency_fk", "account organization and currency integrity"],
   ]) {
     if (!source.includes(contract)) errors.push(`${bankReconciliationFile}: missing bank reconciliation contract: ${label}.`);
   }
