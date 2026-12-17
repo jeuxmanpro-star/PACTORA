@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildMonthlyBuckets, chartCatalog, formatChartValue, normalizeVisualizationPoints,
+  buildHistogramBins, buildMonthlyBuckets, chartCatalog, formatChartValue, normalizeVisualizationPoints,
   suggestChartKinds, visualizationConfigSchema,
 } from "./visualization";
 
@@ -44,6 +44,14 @@ describe("visualization catalog", () => {
       { key: "2026-02", label: "févr", value: 0 },
       { key: "2026-03", label: "mars", value: 7 },
     ]);
+  });
+
+  it("builds complete histogram bins without losing observations", () => {
+    const bins = buildHistogramBins([1, 2, 2, 3, 9, 10]);
+    expect(bins.length).toBeGreaterThan(1);
+    expect(bins.reduce((sum, bin) => sum + bin.count, 0)).toBe(6);
+    expect(buildHistogramBins([5, 5, 5])).toEqual([{ start: 5, end: 5, count: 3 }]);
+    expect(buildHistogramBins([Number.NaN, Number.POSITIVE_INFINITY])).toEqual([]);
   });
 
   it("formats values in a locale-aware way", () => {
