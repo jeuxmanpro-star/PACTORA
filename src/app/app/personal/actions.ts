@@ -575,6 +575,11 @@ export async function savePersonalDocumentViewAction(
   catch { return { error: "Le service des vues enregistrées est indisponible." }; }
   const { data: auth, error: authError } = await session.auth.getUser();
   if (authError || !auth.user) return { error: "Reconnectez-vous pour enregistrer cette vue." };
+  const { count, error: countError } = await session.from("personal_document_saved_views")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_user_id", auth.user.id).eq("document_mode", parsed.data.mode);
+  if (countError) return { error: "Impossible de vérifier le nombre de vues enregistrées." };
+  if ((count ?? 0) >= 20) return { error: "Cette liste contient déjà 20 vues enregistrées. Supprimez-en une avant d'en créer une autre." };
   const { error } = await session.from("personal_document_saved_views").insert({
     owner_user_id: auth.user.id,
     name: parsed.data.name,
