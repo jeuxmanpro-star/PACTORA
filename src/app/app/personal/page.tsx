@@ -19,7 +19,7 @@ export default async function PersonalVaultPage() {
     supabase.from("personal_documents")
       .select("id,title,category,expires_on,updated_at")
       .eq("owner_user_id",auth.user.id).eq("status","archived")
-      .order("updated_at",{ascending:false}).limit(20),
+      .order("updated_at",{ascending:false}).limit(100),
     supabase.from("personal_document_reminders")
       .select("id", { count: "exact", head: true })
       .eq("owner_user_id", auth.user.id).is("read_at", null).is("superseded_at", null),
