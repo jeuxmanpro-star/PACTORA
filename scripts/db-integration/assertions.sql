@@ -3562,6 +3562,7 @@ $test$;
 select public.create_cash_reconciliation(
   :'org_a', :'supplier_refund_bank_id', current_date - 1, current_date - 1, 0, 500, 'XOF'
 ) as bank_csv_reconciliation_id \\gset
+select set_config('pactora.test.bank_csv_reconciliation_id', :'bank_csv_reconciliation_id', false);
 select count(*)::text as csv_movement_count_before
 from public.cash_account_movements where organization_id=:'org_a' \\gset
 select public.import_cash_reconciliation_lines(
