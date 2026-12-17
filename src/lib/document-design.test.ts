@@ -7,7 +7,7 @@ import {
 describe("document design system", () => {
   it("defines distinct purposes and default layouts for each document family", () => {
     expect(documentKinds.length).toBeGreaterThanOrEqual(16);
-    expect(documentStyleIds.length).toBeGreaterThanOrEqual(16);
+    expect(documentStyleIds.length).toBeGreaterThanOrEqual(24);
     expect(new Set(documentKinds.map((kind) => documentKindMeta[kind].defaultStyle)).size).toBeGreaterThanOrEqual(10);
     expect(documentKindMeta.invoice.sections).not.toEqual(documentKindMeta.quote.sections);
     expect(documentKindMeta.receipt.pageSize).toBe("thermal");
@@ -16,6 +16,13 @@ describe("document design system", () => {
     expect(getDefaultDocumentTemplate("quote").layout.headerStyle).toBe("editorial");
     expect(documentKindMeta.contract.sections).toContain("clauses");
     expect(documentKindMeta.delivery_note.sections).toContain("ordered-delivered-items");
+  });
+
+  it("offers distinct editorial, business, technical and monochrome visual presets", () => {
+    for (const style of ["modern", "classic", "executive", "artisan", "natural", "technical", "luxury", "monochrome"]) {
+      expect(documentStyleIds).toContain(style);
+      expect(getDocumentStylePalette(style as typeof documentStyleIds[number]).primary).toMatch(/^#[0-9a-fA-F]{6}$/);
+    }
   });
 
   it("creates a validated type-specific starting template", () => {
