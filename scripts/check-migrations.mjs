@@ -829,3 +829,8 @@ for (const contract of [
 if (!personalVaultPage.includes('href="/app/personal/analytics"')) {
   errors.push("Personal vault navigation: missing analytics entry point.");
 }
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+}
