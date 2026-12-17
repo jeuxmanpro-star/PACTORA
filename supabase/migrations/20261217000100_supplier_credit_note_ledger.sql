@@ -7,7 +7,7 @@ create table public.supplier_credit_notes (
   supplier_contact_id uuid not null,
   source_claim_id uuid,
   credit_note_reference text not null,
-  issue_date date not null,
+  received_on date not null,
   currency varchar(3) not null,
   amount_minor bigint not null check (amount_minor between 1 and 9007199254740991),
   note text,
@@ -74,7 +74,7 @@ create or replace function public.record_supplier_credit_note(
   target_organization_id uuid,
   target_supplier_contact_id uuid,
   target_credit_note_reference text,
-  target_issue_date date,
+  target_received_on date,
   target_currency varchar,
   target_amount_minor bigint,
   target_note text default null,
@@ -89,7 +89,7 @@ begin
   if target_supplier_contact_id is null
     or target_credit_note_reference is null
     or char_length(trim(target_credit_note_reference)) not between 1 and 160
-    or target_issue_date is null
+    or target_received_on is null
     or target_currency is null or upper(target_currency) !~ '^[A-Z]{3}$'
     or target_amount_minor is null or target_amount_minor not between 1 and 9007199254740991
     or (target_note is not null and char_length(target_note)>2000) then
@@ -119,7 +119,7 @@ begin
   end if;
   insert into public.supplier_credit_notes(
     organization_id,supplier_contact_id,source_claim_id,credit_note_reference,
-    issue_date,currency,amount_minor,note,recorded_by
+    received_on,currency,amount_minor,note,recorded_by
   ) values(
     target_organization_id,target_supplier_contact_id,target_source_claim_id,
     trim(target_credit_note_reference),target_issue_date,upper(target_currency),
