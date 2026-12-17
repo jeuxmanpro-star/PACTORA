@@ -112,24 +112,38 @@ function parseCsvRows(source: string, currency: string): { rows: ImportedStateme
   const descriptionIndex=find(["description","libelle","label","details","motif"]);
   const amountIndex=find(["amount","montant","value"]);
   const directionIndex=find(["direction","sens","type"]);
+  const debitIndex=find(["debit","debitamount","montantdebit","sortie"]);
+  const creditIndex=find(["credit","creditamount","montantcredit","entree"]);
   const referenceIndex=find(["reference","ref","externalreference","referenceexterne","id"]);
   const errors:string[]=[];
-  if(dateIndex<0||descriptionIndex<0||amountIndex<0||directionIndex<0)
-    return { rows: [], errors: ["Colonnes requises : date, libellé, montant et sens (entrée/sortie)."], delimiter };
+  const signedAmountColumns=amountIndex>=0&&directionIndex>=0;
+  const splitAmountColumns=debitIndex>=0&&creditIndex>=0;
+  if(dateIndex<0||descriptionIndex<0||(!signedAmountColumns&&!splitAmountColumns))
+    return { rows: [], errors: ["Colonnes requises : date, libellé et montant/sens, ou deux colonnes débit/crédit."], delimiter };
   const rows:ImportedStatementRow[]=[];
   records.slice(1).forEach((values,index)=>{
     const line=index+2, dateRaw=values[dateIndex]??"", description=values[descriptionIndex]??"";
     let date="";
     if(/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) date=dateRaw;
     else { const match=dateRaw.match(/^(\d{2})[\/.](\d{2})[\/.](\d{4})$/); if(match) date=`${match[3]}-${match[2]}-${match[1]}`; }
-    const directionRaw=normalize(values[directionIndex]??"");
-    const direction= ["in","credit","entree","entrant","recu","recu"].includes(directionRaw) ? "in" : ["out","debit","sortie","sortant","emis","paye"].includes(directionRaw) ? "out" : null;
-    const amount=minor((values[amountIndex]??"").replace(/\s/g,""),currency);
+    let direction:"in"|"out"|null=null;
+    let amount="";
+    if(signedAmountColumns){
+      const directionRaw=normalize(values[directionIndex]??"");
+      direction=["in","credit","entree","entrant","recu"].includes(directionRaw)?"in":["out","debit","sortie","sortant","emis","paye"].includes(directionRaw)?"out":null;
+      amount=minor((values[amountIndex]??"").replace(/\s/g,""),currency);
+    } else {
+      const debit=minor((values[debitIndex]??"").replace(/\s/g,""),currency);
+      const credit=minor((values[creditIndex]??"").replace(/\s/g,""),currency);
+      const hasDebit=!!debit&&debit!=="0", hasCredit=!!credit&&credit!=="0";
+      if(hasDebit!==hasCredit){direction=hasCredit?"in":"out";amount=hasCredit?credit:debit;}
+      else if(hasDebit&&hasCredit) direction=null;
+    }
     const reference=(values[referenceIndex]??"").trim()||null;
     const rowErrors:string[]=[];
     if(!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date+"T00:00:00Z")) || new Date(date+"T00:00:00Z").toISOString().slice(0,10)!==date) rowErrors.push("date invalide");
     if(!description.trim()||description.length>500) rowErrors.push("libellé manquant ou trop long");
-    if(!direction) rowErrors.push("sens attendu : entrée ou sortie");
+    if(!direction) rowErrors.push("sens invalide ou débit et crédit renseignés simultanément");
     if(!amount||amount==="0") rowErrors.push("montant invalide ou précision excessive");
     if(reference && reference.length>160) rowErrors.push("référence trop longue");
     if(rowErrors.length) errors.push(`Ligne ${line} : ${rowErrors.join(", ")}.`);
