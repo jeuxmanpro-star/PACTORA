@@ -3565,6 +3565,7 @@ select public.create_cash_reconciliation(
 select set_config('pactora.test.bank_csv_reconciliation_id', :'bank_csv_reconciliation_id', false);
 select count(*)::text as csv_movement_count_before
 from public.cash_account_movements where organization_id=:'org_a' \\gset
+select set_config('pactora.test.csv_movement_count_before', :'csv_movement_count_before', false);
 select public.import_cash_reconciliation_lines(
   :'org_a', :'bank_csv_reconciliation_id',
   jsonb_build_array(
@@ -3610,6 +3611,14 @@ from public.cash_reconciliation_lines where reconciliation_id=:'bank_csv_reconci
 select 1 / case when count(*)=:'csv_movement_count_before'::bigint then 1 else 0 end
 from public.cash_account_movements where organization_id=:'org_a';
 select set_config('pactora.test.bank_csv_reconciliation_id', :'bank_csv_reconciliation_id', false);
+do $test$
+begin
+  if (select count(*) from public.cash_account_movements where organization_id=current_setting('pactora.test.org_a')::uuid)
+    <> current_setting('pactora.test.csv_movement_count_before')::bigint then
+    raise exception 'CSV statement import created a cash ledger movement';
+  end if;
+end;
+$test$;
 
 -- A regular member and an unrelated user cannot read or mutate reconciliation evidence.
 reset role;
