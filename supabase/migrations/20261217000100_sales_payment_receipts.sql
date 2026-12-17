@@ -98,7 +98,7 @@ declare
   final_receipt_number text;
   receipt_id uuid;
 begin
-  select d.*, o.name, c.display_name, c.email, c.phone, c.address
+  select d, o.name, c.display_name, c.email, c.phone, c.address
     into source_document, organization_label, payer_label,
          payer_email_snapshot, payer_phone_snapshot, payer_address_snapshot
   from public.sales_documents d
