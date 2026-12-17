@@ -1,5 +1,15 @@
 import { createHash } from "node:crypto";
-import { PDFDocument, type PDFImage } from "pdf-lib";
+import { degrees, PDFDocument, type PDFImage } from "pdf-lib";
+
+export interface StampPdfPlacement {
+  stampPng: Uint8Array;
+  pageNumber: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation?: number;
+}
 
 export interface StampPdfInput {
   sourcePdf: Uint8Array;
@@ -10,6 +20,13 @@ export interface StampPdfInput {
   y: number;
   width: number;
   height: number;
+  generatedAt?: Date;
+}
+
+export interface StampPdfBatchInput {
+  sourcePdf: Uint8Array;
+  expectedSourceSha256: string;
+  placements: StampPdfPlacement[];
   generatedAt?: Date;
 }
 
@@ -96,7 +113,21 @@ function sha256(bytes: Uint8Array): string {
  * Adds a PNG stamp to a PDF without mutating the source bytes.
  * Coordinates are normalized against the visually displayed page, from its top-left.
  */
-export async function applyStampToPdf(input: StampPdfInput): Promise<StampPdfResult> {
+function validatePlacement(placement: StampPdfPlacement, pageCount: number) {
+  const rotation = placement.rotation ?? 0;
+  if (
+    !Number.isInteger(placement.pageNumber) || placement.pageNumber < 1 || placement.pageNumber > pageCount
+    || ![placement.x, placement.y, placement.width, placement.height, rotation].every(Number.isFinite)
+    || placement.x < 0 || placement.y < 0 || placement.width <= 0 || placement.height <= 0
+    || placement.width > 1 || placement.height > 1
+    || placement.x + placement.width > 1 || placement.y + placement.height > 1
+    || !Number.isInteger(rotation) || rotation < 0 || rotation > 359
+  ) {
+    throw new StampPdfError("Le placement du cachet est invalide ou dépasse la page.", "invalid_geometry");
+  }
+}
+
+export async function applyStampsToPdf(input: StampPdfBatchInput): Promise<StampPdfResult> {
   if (!/^[a-f0-9]{64}$/.test(input.expectedSourceSha256)) {
     throw new StampPdfError("L’empreinte SHA-256 du document source est invalide.", "invalid_checksum");
   }
@@ -104,14 +135,8 @@ export async function applyStampToPdf(input: StampPdfInput): Promise<StampPdfRes
   if (sourceSha256 !== input.expectedSourceSha256) {
     throw new StampPdfError("La version source a changé depuis sa sélection.", "source_checksum_mismatch");
   }
-  if (
-    !Number.isInteger(input.pageNumber) || input.pageNumber < 1
-    || ![input.x, input.y, input.width, input.height].every(Number.isFinite)
-    || input.x < 0 || input.y < 0 || input.width <= 0 || input.height <= 0
-    || input.width > 1 || input.height > 1
-    || input.x + input.width > 1 || input.y + input.height > 1
-  ) {
-    throw new StampPdfError("Le placement du cachet est invalide ou dépasse la page.", "invalid_geometry");
+  if (!Array.isArray(input.placements) || input.placements.length < 1 || input.placements.length > 30) {
+    throw new StampPdfError("Ajoutez entre 1 et 30 cachets pour traiter le PDF.", "invalid_geometry");
   }
 
   let pdf: PDFDocument;
@@ -120,48 +145,54 @@ export async function applyStampToPdf(input: StampPdfInput): Promise<StampPdfRes
   } catch {
     throw new StampPdfError("Le fichier source n’est pas un PDF lisible.", "invalid_pdf");
   }
-
   const pages = pdf.getPages();
-  if (input.pageNumber > pages.length) {
-    throw new StampPdfError("La page choisie n’existe pas dans le document.", "page_not_found");
+  const embedded = new Map<string, PDFImage>();
+
+  for (const placement of input.placements) {
+    validatePlacement(placement, pages.length);
+    const page = pages[placement.pageNumber - 1];
+    if (!page) throw new StampPdfError("La page choisie est introuvable.", "page_not_found");
+
+    const stampDigest = sha256(placement.stampPng);
+    let image = embedded.get(stampDigest);
+    if (!image) {
+      try {
+        image = await pdf.embedPng(placement.stampPng);
+      } catch {
+        throw new StampPdfError("Un cachet enregistré n’est pas un PNG valide.", "invalid_stamp");
+      }
+      embedded.set(stampDigest, image);
+    }
+
+    const size = page.getSize();
+    const pageRotation = ((page.getRotation().angle % 360) + 360) % 360;
+    if (![0, 90, 180, 270].includes(pageRotation)) {
+      throw new StampPdfError("La rotation de cette page PDF n’est pas prise en charge.", "invalid_geometry");
+    }
+    const rect = mapDisplayedPlacementToPdfRect(size.width, size.height, pageRotation, placement);
+    const stampRotation = placement.rotation ?? 0;
+    const radians = stampRotation * Math.PI / 180;
+    const cosine = Math.abs(Math.cos(radians));
+    const sine = Math.abs(Math.sin(radians));
+    const scale = Math.min(
+      rect.width / (image.width * cosine + image.height * sine),
+      rect.height / (image.width * sine + image.height * cosine),
+    );
+    const drawWidth = image.width * scale;
+    const drawHeight = image.height * scale;
+    page.drawImage(image, {
+      x: rect.x + (rect.width - drawWidth) / 2,
+      y: rect.y + (rect.height - drawHeight) / 2,
+      width: drawWidth,
+      height: drawHeight,
+      rotate: degrees(stampRotation),
+    });
   }
-
-  const page = pages[input.pageNumber - 1];
-  if (!page) throw new StampPdfError("La page choisie est introuvable.", "page_not_found");
-
-  let image: PDFImage;
-  try {
-    image = await pdf.embedPng(input.stampPng);
-  } catch {
-    throw new StampPdfError("Le cachet enregistré n’est pas un PNG valide.", "invalid_stamp");
-  }
-
-  const size = page.getSize();
-  const rotation = ((page.getRotation().angle % 360) + 360) % 360;
-  if (![0, 90, 180, 270].includes(rotation)) {
-    throw new StampPdfError("La rotation de cette page PDF n’est pas prise en charge.", "invalid_geometry");
-  }
-  const rect = mapDisplayedPlacementToPdfRect(size.width, size.height, rotation, {
-    x: input.x,
-    y: input.y,
-    width: input.width,
-    height: input.height,
-  });
-
-  const scale = Math.min(rect.width / image.width, rect.height / image.height);
-  const drawWidth = image.width * scale;
-  const drawHeight = image.height * scale;
-  page.drawImage(image, {
-    x: rect.x + (rect.width - drawWidth) / 2,
-    y: rect.y + (rect.height - drawHeight) / 2,
-    width: drawWidth,
-    height: drawHeight,
-  });
 
   const generatedAt = input.generatedAt ?? new Date();
   pdf.setModificationDate(generatedAt);
   pdf.setProducer("PACTORA Stamp Studio / pdf-lib");
-  pdf.setSubject("Document avec cachet graphique ajouté par Pactora Stamp Studio");
+  pdf.setSubject("Document avec cachets graphiques ajoutés par Pactora Stamp Studio");
   const pdfBytes = await pdf.save({ useObjectStreams: false });
   return {
     pdfBytes,
@@ -169,4 +200,20 @@ export async function applyStampToPdf(input: StampPdfInput): Promise<StampPdfRes
     finalPdfSha256: sha256(pdfBytes),
     pageCount: pages.length,
   };
+}
+
+export async function applyStampToPdf(input: StampPdfInput): Promise<StampPdfResult> {
+  return applyStampsToPdf({
+    sourcePdf: input.sourcePdf,
+    expectedSourceSha256: input.expectedSourceSha256,
+    generatedAt: input.generatedAt,
+    placements: [{
+      stampPng: input.stampPng,
+      pageNumber: input.pageNumber,
+      x: input.x,
+      y: input.y,
+      width: input.width,
+      height: input.height,
+    }],
+  });
 }
