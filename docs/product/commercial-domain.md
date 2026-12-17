@@ -21,3 +21,12 @@ All monetary values are integer minor units with an ISO 4217 currency code. For 
 - Line mutations are limited to draft documents. The application must still validate tax policy, rounding jurisdiction, payment settlement and audit events before production.
 - A payment is a record of an event, not a mutable balance. Outstanding balance is derived from posted payments and must be reconciled by a trusted transaction.
 - This migration has not been applied to a live database. PostgreSQL integration, RLS role-matrix tests, transaction-safe numbering, tax rounding, audit event writes and legal review remain release gates.
+
+
+## Présentation documentaire et graphiques
+
+Les documents commerciaux existants (devis, factures, pro forma, avoirs, bons de commande et bons de livraison) disposent d'un studio de présentation côté interface. Quatre thèmes sont disponibles : classique, éditorial, minimal et registre. Le thème agit uniquement sur le rendu et l'impression PDF du navigateur ; il ne modifie ni les données, ni les montants calculés en base, ni le statut, ni l'historique. Les coordonnées du destinataire proviennent du contact lié au document et sont lues dans le périmètre de l'organisation.
+
+Le tableau de bord propose quatre géométries de visualisation (courbe lissée, aire, barres et paliers) ainsi que trois traitements visuels (signature de marque, monochrome et chaleureux). La géométrie SVG est construite par une fonction pure testée, avec contrôles des dimensions et des valeurs. Les données affichées restent celles de l'activité commerciale réelle.
+
+Limites de cette version : les modèles ne sont pas encore sauvegardés par organisation ou par utilisateur ; l'édition libre de blocs, le logo/tampon dynamique, les mentions fiscales paramétrables, les numéros de page, les formats d'export serveur et les reçus de paiement autonomes ne sont pas couverts par ce studio. L'impression utilise la fonction PDF du navigateur, et ne constitue pas une signature électronique ni un archivage probant.
