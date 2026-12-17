@@ -36,3 +36,7 @@
   .receiptActions { display: none !important; }
   .receiptPaper { padding: 12mm 10mm; border: 0; border-radius: 0; box-shadow: none; }
 }
+
+.receiptDownload { display: inline-flex; min-height: 42px; align-items: center; padding: 0 15px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 12px; font-weight: 700; text-decoration: none; }
+.receiptActions { flex-wrap: wrap; }
+@media print { .receiptDownload { display: none !important; } }
