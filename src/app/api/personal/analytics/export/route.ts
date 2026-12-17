@@ -58,7 +58,8 @@ export async function GET() {
     return NextResponse.json({ error: "Impossible de préparer l’export du coffre." }, { status: 500 });
   }
 
-  const documents = documentsResult.data ?? [];
+  const documentRows = documentsResult.data ?? [];
+  const documents = documentRows.slice(0, 5000);
   const folderNames = new Map((foldersResult.data ?? []).map((folder) => [folder.id, folder.name]));
   const tagNames = new Map((tagsResult.data ?? []).map((tag) => [tag.id, tag.name]));
   const tagsByDocument = new Map<string, string[]>();
@@ -87,7 +88,7 @@ export async function GET() {
   ];
   const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n") + "\r\n";
   const date = new Date().toISOString().slice(0, 10);
-  const truncated = documents.length > 5000;
+  const truncated = documentRows.length > 5000;
 
   return new Response(csv, {
     status: 200,
