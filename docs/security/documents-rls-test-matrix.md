@@ -37,3 +37,16 @@ Run these checks against an isolated Supabase/PostgreSQL environment with the St
 - Les références de cachets sont relues côté serveur avec le filtre d'organisation et l'exclusion des actifs archivés ; aucun chemin Storage fourni par le client n'est accepté.
 - Le moteur vérifie l'empreinte SHA-256 du PDF source, charge les octets des PNG privés et crée une nouvelle version sans écraser la source.
 - Les tests unitaires couvrent plusieurs cachets sur plusieurs pages, rotations, pages inexistantes, rotations invalides, lots vides/surdimensionnés et empreinte source.
+
+
+## Stamp Studio — preuve d'apposition
+
+| Surface | Acteur | Contrôle attendu |
+| --- | --- | --- |
+| Enregistrement d'un cachet | Gestionnaire | Signature binaire conforme au MIME, checksum SHA-256 et stockage privé |
+| Apposition sur PDF | Gestionnaire | Cachet actif du même tenant, PNG réel valide, checksum re-vérifié |
+| Enregistrement de version | Gestionnaire | RPC transactionnel, document verrouillé, source toujours dernière version |
+| Historique d'apposition | Membre actif du tenant | Lecture RLS limitée au document et à l'organisation |
+| Modification/suppression de preuve | Tout acteur, y compris SQL privilégié | Refus par trigger immuable |
+| Apposition concurrente sur même source | Deux gestionnaires | Un seul enregistrement peut consommer la version source ; l'autre doit recharger |
+| Référence de cachet archivé ou autre tenant | Gestionnaire | Refus atomique par RPC et verrouillage des lignes de cachet |
