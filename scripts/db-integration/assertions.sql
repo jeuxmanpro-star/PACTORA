@@ -3395,6 +3395,8 @@ select public.review_purchase_order_supplier_claim(
 select set_config('pactora.test.supplier_refund_claim_id', :'supplier_refund_claim_id', false);
 select balance_minor::numeric as refund_account_before
 from public.cash_account_balances where account_id=:'cash_account_main_id' \gset
+select set_config('pactora.test.cash_account_main_id', :'cash_account_main_id', false);
+select set_config('pactora.test.refund_account_before', :'refund_account_before', false);
 
 select public.record_supplier_refund(
   :'org_a',:'supplier_refund_claim_id',:'cash_account_main_id',
@@ -3404,6 +3406,8 @@ select public.record_supplier_refund(
   :'org_a',:'supplier_refund_claim_id',:'cash_account_main_id',
   1000,current_date,'mobile_money','FOURN-REF-2026-02','Solde du remboursement'
 ) as supplier_refund_second_id \gset
+select set_config('pactora.test.supplier_refund_first_id', :'supplier_refund_first_id', false);
+select set_config('pactora.test.supplier_refund_second_id', :'supplier_refund_second_id', false);
 
 select 1 / case when count(*)=2 and sum(amount_minor)=3000
 then 1 else 0 end
