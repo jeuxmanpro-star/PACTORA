@@ -20,11 +20,16 @@ export default async function InstitutionalVerificationPage({
     .eq("user_id", auth.user.id).maybeSingle();
   if (membership?.status !== "active" || !["owner","admin"].includes(membership.role)) notFound();
 
-  const [{ data: organization }, { data: profile, error }] = await Promise.all([
+  const [{ data: organization }, { data: profile, error }, { data: reviewEvents }] = await Promise.all([
     supabase.from("organizations").select("id,name").eq("id", organizationId).maybeSingle(),
     supabase.from("organization_verification_profiles").select(
       "legal_name,entity_type,registration_country,registration_number,tax_identifier,registered_address,contact_email,contact_phone,website_url,verification_status"
     ).eq("organization_id", organizationId).maybeSingle(),
+    supabase.from("organization_verification_events")
+      .select("id,event_type,status_before,status_after,created_at")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false })
+      .limit(20),
   ]);
   if (!organization) notFound();
 
@@ -40,7 +45,9 @@ export default async function InstitutionalVerificationPage({
         </section>
         {error ? <div className="workspace-empty"><h3>Le module n’est pas encore disponible.</h3><p>Vérifiez que la migration d’identité institutionnelle est appliquée.</p></div> :
           <InstitutionalVerificationForm organizationId={organizationId} profile={profile ?? null}
-            canEdit={["owner","admin"].includes(membership.role)}/>}
+            reviewEvents={reviewEvents ?? []}
+            canEdit={["owner","admin"].includes(membership.role)}/>
+        }
       </main>
     </WorkspaceShell>
   );
