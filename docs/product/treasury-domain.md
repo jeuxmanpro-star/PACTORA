@@ -78,3 +78,14 @@ This is the treasury foundation, not yet a full bank reconciliation product. The
 - end-to-end browser testing of the complete historical attribution workflow and its mobile presentation.
 
 PACTORA must never infer a bank balance from invoices, expense commitments or payment methods. Only posted, attributed movements and an explicit opening balance contribute to an account balance.
+
+
+## Relevés bancaires et rapprochement
+
+Le rapprochement bancaire est un registre séparé du journal de trésorerie. Une session conserve le compte, la période, le solde d'ouverture et le solde de clôture déclarés sur le relevé. Les lignes importées ou saisies restent des preuves du relevé ; elles ne créent jamais de mouvement de trésorerie.
+
+Chaque ligne doit être rapprochée d'un mouvement Pactora existant sur le même compte, à la même date, dans la même devise, avec le même montant signé et le même sens. Un mouvement source ne peut être utilisé qu'une fois pour un compte donné. Les transferts internes sont distingués par compte et par sens. Une ligne non rapprochée empêche la clôture.
+
+La clôture vérifie successivement que toutes les lignes sont rapprochées, que le solde d'ouverture augmenté des lignes du relevé égale le solde de clôture déclaré, puis que ce solde correspond au solde du grand livre de trésorerie à la date de fin. Toute différence bloque la clôture : aucune écriture d'ajustement automatique n'est créée et aucun mouvement historique n'est modifié.
+
+Les sessions sont limitées à l'organisation et aux responsables financiers. L'ouverture, le rapprochement d'une ligne et la clôture sont audités. L'import CSV, les suggestions automatiques de correspondance, les justificatifs joints et les ajustements contrôlés restent des étapes d'interface et d'évolution distinctes ; cette première tranche fournit le registre SQL et les RPC atomiques.
