@@ -8,7 +8,7 @@ import { AddStatementLineForm, CloseReconciliationForm, MatchStatementLineForm, 
 export const dynamic = "force-dynamic";
 
 type Account={id:string;name:string;currency:string;status:string};
-type Session={id:string;account_id:string;period_start:string;period_end:string;statement_opening_balance_minor:number|string;statement_closing_balance_minor:number|string;currency:string;status:"open"|"closed";matched_count:number;unmatched_count:number;ledger_closing_balance_minor:number|string|null;difference_minor:number|string|null;created_at:string};
+type Session={id:string;account_id:string;period_start:string;period_end:string;statement_opening_balance_minor:number|string;statement_closing_balance_minor:number|string;currency:string;status:"open"|"closed";matched_count:number;unmatched_count:number;ledger_closing_balance_minor:number|string|null;difference_minor:number|string|null;created_at:string;closed_at:string|null};
 type Line={id:string;reconciliation_id:string;transaction_date:string;description:string;external_reference:string|null;direction:"in"|"out";amount_minor:number|string;currency:string;matched_source_type:string|null;matched_movement_id:string|null};
 type Movement={movement_id:string;account_id:string;movement_date:string;direction:"in"|"out";amount_minor:number|string;currency:string;description:string;source_type:string};
 
@@ -26,13 +26,13 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
  if(!organization) notFound();
  const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:movements,error:movementError}]=await Promise.all([
   supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id",organizationId).order("name") as unknown as Promise<{data:Account[]|null;error:{message:string}|null}>,
-  supabase.from("cash_reconciliations").select("id,account_id,period_start,period_end,statement_opening_balance_minor,statement_closing_balance_minor,currency,status,matched_count,unmatched_count,ledger_closing_balance_minor,difference_minor,created_at").eq("organization_id",organizationId).order("period_end",{ascending:false}).limit(50) as unknown as Promise<{data:Session[]|null;error:{message:string}|null}>,
+  supabase.from("cash_reconciliations").select("id,account_id,period_start,period_end,statement_opening_balance_minor,statement_closing_balance_minor,currency,status,matched_count,unmatched_count,ledger_closing_balance_minor,difference_minor,created_at,closed_at").eq("organization_id",organizationId).order("period_end",{ascending:false}).limit(50) as unknown as Promise<{data:Session[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_lines").select("id,reconciliation_id,transaction_date,description,external_reference,direction,amount_minor,currency,matched_source_type,matched_movement_id").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(500) as unknown as Promise<{data:Line[]|null;error:{message:string}|null}>,
   supabase.from("cash_account_movements").select("movement_id,account_id,movement_date,direction,amount_minor,currency,description,source_type").eq("organization_id",organizationId).order("movement_date",{ascending:false}).limit(500) as unknown as Promise<{data:Movement[]|null;error:{message:string}|null}>,
  ]);
  const error=accountError||sessionError||lineError||movementError;
  const accountNames=new Map((accounts??[]).map(a=>[a.id,a.name]));
- const today=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone??"UTC"}).format(new Date());
+ const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone??"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());\n const today=`${todayParts.find(p=>p.type==="year")?.value}-${todayParts.find(p=>p.type==="month")?.value}-${todayParts.find(p=>p.type==="day")?.value}`;
  const sessionsList=sessions??[], linesList=lines??[], movementsList=movements??[];
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canManageFinance>
   <main className="workspace-content cash-page">
@@ -72,7 +72,7 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
         </article>)}
        </div>
        {session.status==="open"&&<div className="workspace-create"><p className="cash-form-note">La clôture exige que toutes les lignes du relevé soient rapprochées, que les soldes du relevé se recalculent correctement et que le solde final corresponde au grand livre.</p><CloseReconciliationForm organizationId={organizationId} reconciliationId={session.id}/></div>}
-       {session.status==="closed"&&<p className="cash-form-note">Clôturé le {session.created_at.slice(0,10)}. Cette session est conservée dans l’historique.</p>}
+       {session.status==="closed"&&<p className="cash-form-note">Clôturé le {session.created_at.slice(0,10)}. Cette session est conservée dans l’historique. {session.closed_at?new Date(session.closed_at).toLocaleString("fr-FR",{timeZone:organization.timezone??"UTC"}):""}</p>}
       </article>;
      })}
     </section>
