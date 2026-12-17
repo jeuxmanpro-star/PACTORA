@@ -170,3 +170,51 @@ export async function applySupplierCreditNoteAction(_previous: ExpenseActionStat
   revalidatePath("/app/" + parsed.data.organizationId + "/procurement");
   return { success: "Avoir fournisseur affecté au solde de la dépense. Aucun mouvement de trésorerie n'a été créé." };
 }
+
+const supplierCreditCashRefundSchema = z.object({
+  organizationId: z.string().uuid(),
+  creditNoteId: z.string().uuid(),
+  accountId: z.string().uuid(),
+  amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  refundDate: z.iso.date(),
+  method: z.enum(["cash","bank_transfer","mobile_money","card","cheque","other"]),
+  reference: z.string().trim().max(160).nullable(),
+  notes: z.string().trim().max(2000).nullable(),
+});
+
+export async function recordSupplierCreditNoteCashRefundAction(_previous: ExpenseActionState, formData: FormData): Promise<ExpenseActionState> {
+  const parsed = supplierCreditCashRefundSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    creditNoteId: formData.get("creditNoteId"),
+    accountId: formData.get("accountId"),
+    amountMinor: Number(formData.get("amountMinor")),
+    refundDate: formData.get("refundDate"),
+    method: formData.get("method"),
+    reference: formData.get("reference") || null,
+    notes: formData.get("notes") || null,
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Données de remboursement invalides." };
+  let context;
+  try { context = await getAuthenticatedClient(); } catch { return { error: "Service indisponible." }; }
+  if (!context) return { error: "Session expirée. Reconnectez-vous." };
+  const { error } = await context.supabase.rpc("record_supplier_credit_note_cash_refund", {
+    target_organization_id: parsed.data.organizationId,
+    target_credit_note_id: parsed.data.creditNoteId,
+    target_account_id: parsed.data.accountId,
+    target_amount_minor: parsed.data.amountMinor,
+    target_refund_date: parsed.data.refundDate,
+    target_method: parsed.data.method,
+    target_reference: parsed.data.reference,
+    target_notes: parsed.data.notes,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Seuls les responsables peuvent enregistrer un remboursement fournisseur." };
+    if (error.code === "23514") return { error: "Remboursement refusé : vérifiez le solde inutilisé de l'avoir, le compte, la devise et la date." };
+    if (error.code === "P0002") return { error: "L'avoir fournisseur n'existe pas dans cet espace." };
+    return { error: "Le remboursement fournisseur n'a pas pu être enregistré." };
+  }
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
+  revalidatePath("/app/" + parsed.data.organizationId + "/cash");
+  revalidatePath("/app/" + parsed.data.organizationId + "/procurement");
+  return { success: "Remboursement fournisseur enregistré comme entrée réelle de trésorerie." };
+}
