@@ -686,3 +686,44 @@ if (errors.length) {
   process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\n`);
 }
 
+
+
+const personalOrganizationMigration = files.find((file) => file.startsWith("20261217000100_personal_document_folders_and_tags"));
+if (!personalOrganizationMigration) {
+  errors.push("Missing private personal document folders and tags migration (20261217000100).");
+} else {
+  const source = readFileSync(join(directory, personalOrganizationMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
+  for (const [contract, label] of [
+    ["create table public.personal_document_folders", "owner-scoped private folders"],
+    ["create table public.personal_document_tags", "owner-scoped custom tags"],
+    ["create table public.personal_document_tag_assignments", "many-to-many document tag assignments"],
+    ["create or replace function public.organize_personal_document", "atomic owner-verified document organization RPC"],
+    ["cardinality(p_tag_ids) > 20", "bounded tag assignment count"],
+    ["personal folder belongs to another owner", "cross-owner folder assignment rejection"],
+    ["personal tag assignment crosses owner boundary", "cross-owner tag assignment rejection"],
+    ["revoke update(folder_id) on public.personal_documents from authenticated", "folder changes restricted to guarded RPC"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalOrganizationMigration + ": missing organization security contract: " + label + ".");
+  }
+}
+const personalOrganizationPanel = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "organization-panel.tsx"),
+  "utf8",
+);
+for (const contract of ["createPersonalFolderAction", "createPersonalTagAction", "organizePersonalDocumentAction", 'name="tagIds"', "Enregistrer le classement"]) {
+  if (!personalOrganizationPanel.includes(contract)) errors.push("Personal organization UI: missing " + contract + ".");
+}
+const personalOrganizationPage = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "organize", "page.tsx"),
+  "utf8",
+);
+if (!personalOrganizationPage.includes("personal_document_tag_assignments") || !personalOrganizationPage.includes("PersonalOrganizationPanel")) {
+  errors.push("Personal organization page: missing owner-scoped folder/tag/document data integration.");
+}
+const personalOrganizationActions = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+  "utf8",
+);
+for (const contract of ["createPersonalFolderAction", "createPersonalTagAction", 'rpc("organize_personal_document"', "p_tag_ids: [...new Set(tagIds.data)]"]) {
+  if (!personalOrganizationActions.includes(contract)) errors.push("Personal organization actions: missing " + contract + ".");
+}
