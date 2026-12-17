@@ -3381,6 +3381,7 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select public.create_cash_account(
   :'org_a','Supplier refund bank','bank','XOF',0,current_date
 ) as supplier_refund_bank_id \gset
+select set_config('pactora.test.supplier_refund_bank_id', :'supplier_refund_bank_id', false);
 select public.record_supplier_credit_note(
   :'org_a',
   (select supplier_contact_id from public.purchase_orders where id=current_setting('pactora.test.purchase_order_id')::uuid),
