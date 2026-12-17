@@ -45,7 +45,7 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
     ? await supabase.from("business_contacts").select("display_name,email,phone").eq("id",expense.supplier_contact_id).eq("organization_id",organizationId).maybeSingle()
     : {data:null};
   const {data:creditNotes,error:creditNotesError}=expense.supplier_contact_id
-    ? await supabase.from("supplier_credit_notes").select("id,credit_note_reference,issue_date,amount_minor").eq("organization_id",organizationId).eq("supplier_contact_id",expense.supplier_contact_id).eq("currency",expense.currency).order("issue_date",{ascending:false}).limit(100)
+    ? await supabase.from("supplier_credit_notes").select("id,credit_note_reference,received_on,amount_minor").eq("organization_id",organizationId).eq("supplier_contact_id",expense.supplier_contact_id).eq("currency",expense.currency).order("issue_date",{ascending:false}).limit(100)
     : {data:[],error:null};
   const creditNoteIds=(creditNotes??[]).map(note=>note.id);
   const {data:creditAllocations,error:creditAllocationsError}=creditNoteIds.length
