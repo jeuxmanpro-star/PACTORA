@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   documentKinds, documentKindMeta, documentStyleIds, duplicateDocumentTemplate,
-  getDefaultDocumentTemplate, isTemplateCompatible, validateDocumentTemplate,
+  getDefaultDocumentTemplate, getDocumentStyleProfile, isTemplateCompatible, validateDocumentTemplate,
 } from "./document-design";
 
 describe("document design system", () => {
@@ -22,6 +22,10 @@ describe("document design system", () => {
     for (const style of ["modern", "classic", "executive", "artisan", "natural", "technical", "luxury", "monochrome"]) {
       expect(documentStyleIds).toContain(style);
       expect(getDocumentStylePalette(style as typeof documentStyleIds[number]).primary).toMatch(/^#[0-9a-fA-F]{6}$/);
+      const profile = getDocumentStyleProfile(style as typeof documentStyleIds[number]);
+      expect(profile.layout.headerStyle).toBeTruthy();
+      expect(profile.typography.headingSize).toBeGreaterThanOrEqual(16);
+      expect(profile.typography.bodySize).toBeGreaterThanOrEqual(8);
     }
   });
 
