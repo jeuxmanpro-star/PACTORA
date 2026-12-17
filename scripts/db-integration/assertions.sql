@@ -948,6 +948,25 @@ select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select gen_random_uuid() as stamp_asset_id \gset
 select gen_random_uuid() as stamp_output_version_id \gset
+select set_config('pactora.test.stamp_asset_id', :'stamp_asset_id', false);
+do $test$
+begin
+  begin
+    insert into public.stamp_assets (
+      id, organization_id, name, storage_path, mime_type, byte_size, checksum_sha256, created_by
+    ) values (
+      current_setting('pactora.test.stamp_asset_id')::uuid,
+      (select id from public.organizations where slug = 'pactora-test-org'),
+      'Invalid checksum seal',
+      (select id::text from public.organizations where slug = 'pactora-test-org') || '/' ||
+        current_setting('pactora.test.stamp_asset_id') || '/stamp.png',
+      'image/png', 128, 'not-a-digest', auth.uid()
+    );
+    raise exception 'A stamp asset with a malformed checksum was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
 insert into storage.objects (bucket_id, name)
 values ('pactora-private-stamps', :'org_a' || '/' || :'stamp_asset_id' || '/stamp.png');
 insert into public.stamp_assets (
