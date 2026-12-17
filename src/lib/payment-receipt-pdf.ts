@@ -1,4 +1,4 @@
-import { formatMinorAmount } from "@/lib/money";
+import { formatMinorAmount } from "./money";
 
 export interface PaymentReceiptPdfData {
   receiptNumber: string;
