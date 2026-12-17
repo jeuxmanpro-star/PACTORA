@@ -3339,6 +3339,7 @@ reset role;
 
 -- Supplier credit evidence and its applications are append-only.
 reset role;
+set role postgres;
 do $test$
 declare credit_id uuid;
 begin
