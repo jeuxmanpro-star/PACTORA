@@ -1429,3 +1429,29 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   .stamp-evidence-placements { gap:12px; font-size:11px; }
   .stamp-evidence-placements li small { font-size:9px; }
 }
+
+
+.stamp-evidence-verifier {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border, rgba(120, 130, 150, 0.22));
+}
+.stamp-evidence-verifier [role="status"] {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.85rem;
+  border-radius: 0.75rem;
+  background: var(--surface-muted, rgba(120, 130, 150, 0.08));
+  font-size: 0.875rem;
+}
+.stamp-evidence-verifier [role="status"] ul {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.stamp-evidence-verifier [role="status"] p,
+.stamp-evidence-verifier [role="alert"] { margin: 0; }
+.stamp-evidence-verifier [role="status"] small { color: var(--muted-foreground, #64748b); }
