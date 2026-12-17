@@ -782,8 +782,8 @@ if (!personalOrganizationManagementMigration) {
     ["order by d.id", "stable row lock order"],
     ["for update", "document row locks"],
     ["nothing was changed", "all-or-nothing failure"],
-    ["grant execute on function public.bulk_organize_personal_documents(uuid[],uuid,uuid[]) to authenticated", "authenticated owner organization permission"],
-    ["revoke all on function public.bulk_organize_personal_documents(uuid[],uuid,uuid[]) from public, anon", "no public or anonymous organization access"],
+    ["grant execute on function public.bulk_organize_personal_documents(uuid[],uuid,uuid[],boolean) to authenticated", "authenticated owner organization permission"],
+    ["revoke all on function public.bulk_organize_personal_documents(uuid[],uuid,uuid[],boolean) from public, anon", "no public or anonymous organization access"],
   ]) {
     if (!source.includes(contract)) errors.push(personalOrganizationManagementMigration + ": missing organization management contract: " + label + ".");
   }
