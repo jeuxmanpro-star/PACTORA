@@ -57,6 +57,11 @@ export async function saveStampAssetAction(formData: FormData): Promise<StampAct
   const checksumSha256 = sha256(fileBytes);
   const access = await authorize(organizationId);
   if ("error" in access) return { error: access.error };
+  const { count, error: countError } = await access.supabase.from("stamp_assets")
+    .select("id", { count: "exact", head: true })
+    .eq("organization_id", organizationId).is("archived_at", null);
+  if (countError) return { error: "Impossible de vérifier la capacité de la bibliothèque." };
+  if ((count ?? 0) >= 50) return { error: "La bibliothèque est limitée à 50 cachets actifs. Archivez un ancien cachet pour libérer une place." };
   const id = randomUUID();
   const path = `${organizationId}/${id}/stamp.${extensions[file.type]}`;
   const { error: uploadError } = await access.supabase.storage.from("pactora-private-stamps")
@@ -68,6 +73,7 @@ export async function saveStampAssetAction(formData: FormData): Promise<StampAct
   });
   if (insertError) {
     await access.supabase.storage.from("pactora-private-stamps").remove([path]);
+    if (insertError.code === "23514") return { error: "La bibliothèque est limitée à 50 cachets actifs. Archivez un ancien cachet pour libérer une place." };
     return { error: "Le fichier a été transféré mais son enregistrement a échoué. Réessayez." };
   }
   revalidatePath(`/app/${organizationId}/stamps`);
