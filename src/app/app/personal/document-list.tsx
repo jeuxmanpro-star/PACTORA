@@ -87,7 +87,9 @@ export function PersonalDocumentList({
 
   const visibleIds = filtered.map((document) => document.id);
   const selectedVisibleIds = selectedIds.filter((id) => visibleIds.includes(id));
-  const allVisibleSelected = filtered.length > 0 && selectedVisibleIds.length === filtered.length;
+  const selectionLimit = 100;
+  const selectAllIds = visibleIds.slice(0, selectionLimit);
+  const allVisibleSelected = selectAllIds.length > 0 && selectAllIds.every((id) => selectedVisibleIds.includes(id));
   const hasFilters = Boolean(query.trim()) || category !== "all" || (mode === "active" && expiry !== "all") || sort !== "recent";
   const modeViews = savedViews.filter((view) => view.document_mode === mode);
 
@@ -157,8 +159,8 @@ export function PersonalDocumentList({
       {filtered.length ? <form action={bulkAction} className="personal-bulk-form">
         <input type="hidden" name="intent" value={mode === "active" ? "archive" : "restore"} />
         <div className="personal-bulk-toolbar">
-          <label><input type="checkbox" checked={allVisibleSelected} onChange={(event) => setSelectedIds(event.target.checked ? visibleIds : [])} /> Sélectionner les {filtered.length} résultats</label>
-          <span>{selectedVisibleIds.length} sélectionné(s)</span>
+          <label><input type="checkbox" checked={allVisibleSelected} onChange={(event) => setSelectedIds(event.target.checked ? selectAllIds : [])} /> Sélectionner {filtered.length > selectionLimit ? "les 100 premiers" : "tous les"} résultats</label>
+          <span>{selectedVisibleIds.length} sélectionné(s) · maximum 100 par opération</span>
           <button type="submit" disabled={!selectedVisibleIds.length || updatingBulk}>
             {updatingBulk ? "Traitement…" : mode === "active" ? "Archiver la sélection" : "Restaurer la sélection"}
           </button>
@@ -166,7 +168,7 @@ export function PersonalDocumentList({
         {filtered.map((document) => {
           const isExpired = Boolean(document.expires_on && document.expires_on < today);
           return <article className="personal-bulk-document" key={document.id}>
-            <label className="personal-bulk-select"><input type="checkbox" name="documentIds" value={document.id} checked={selectedIds.includes(document.id)} onChange={(event) => setSelectedIds((current) => event.target.checked ? [...current, document.id] : current.filter((id) => id !== document.id))} /><span className="sr-only">Sélectionner {document.title}</span></label>
+            <label className="personal-bulk-select"><input type="checkbox" name="documentIds" value={document.id} checked={selectedIds.includes(document.id)} disabled={!selectedIds.includes(document.id) && selectedIds.length >= selectionLimit} onChange={(event) => setSelectedIds((current) => event.target.checked ? (current.length >= selectionLimit ? current : [...current, document.id]) : current.filter((id) => id !== document.id))} /><span className="sr-only">Sélectionner {document.title}</span></label>
             <Link className="file-card" href={`/app/personal/${document.id}`}>
               {mode === "active" ? <span className="file-icon">DOC</span> : null}
               <div><h3>{document.title}</h3><p>{categoryLabels[document.category] ?? "Autre"} · {mode === "archived" ? "Archivé" : document.expires_on ? `Expire le ${new Date(document.expires_on + "T00:00:00").toLocaleDateString("fr-FR")}` : "Sans date d’expiration"}</p></div>
