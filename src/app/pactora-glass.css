@@ -3372,3 +3372,19 @@ html[data-theme="light"] .auth-liquid-v2-intro > p:last-child { color:#414b70; }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
   .auth-liquid-v2-backdrop-mark { display:none; }
 }
+
+html[data-theme="dark"] .pactora-home {
+  background:
+    radial-gradient(ellipse at 78% 12%,rgba(126,105,230,.2),transparent 32%),
+    radial-gradient(ellipse at 12% 52%,rgba(65,120,210,.13),transparent 36%),
+    linear-gradient(145deg,#101321 0%,#171a2b 48%,#121827 100%);
+}
+html[data-theme="dark"] .home-header { border-color:rgba(255,255,255,.1); background:rgba(25,28,44,.62); box-shadow:0 12px 40px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.08); }
+html[data-theme="dark"] .showcase-window { border-color:rgba(255,255,255,.15); background:rgba(28,31,47,.86); }
+html[data-theme="dark"] .showcase-top { background:rgba(255,255,255,.035); }
+html[data-theme="dark"] .showcase-sidebar { background:rgba(20,23,38,.88); }
+html[data-theme="dark"] .showcase-content { background:rgba(31,35,53,.72); }
+html[data-theme="dark"] .showcase-float,html[data-theme="dark"] .home-module,html[data-theme="dark"] .home-approach { border-color:rgba(255,255,255,.12); background:rgba(31,35,53,.76); box-shadow:0 18px 48px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.07); }
+html[data-theme="dark"] .showcase-metrics > div,html[data-theme="dark"] .showcase-chart,html[data-theme="dark"] .showcase-tasks { border-color:rgba(255,255,255,.1); background:rgba(19,22,36,.78); }
+html[data-theme="dark"] .home-module-icon { border-color:rgba(173,155,255,.2); background:rgba(129,103,231,.13); }
+html[data-theme="dark"] .home-header-cta,html[data-theme="dark"] .home-primary { color:#fff; }
