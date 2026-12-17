@@ -122,6 +122,7 @@ export default async function PersonalVaultAnalyticsPage() {
         <Link className="quiet-button" href="/app/personal">← Retour au coffre</Link>
         <Link className="quiet-button" href="/app/personal/organize">Gérer dossiers et étiquettes ↗</Link>
         <Link className="quiet-button" href="/app/personal/reminders">Centre des rappels ↗</Link>
+        <a className="quiet-button" href="/api/personal/analytics/export">Exporter les données CSV ↓</a>
       </div>
     </section>
     {failed ? <p className="auth-error" role="alert">Les statistiques n’ont pas pu être chargées. Réessayez après vérification de la connexion au coffre.</p> : <>
