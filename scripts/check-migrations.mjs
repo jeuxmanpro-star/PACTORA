@@ -630,14 +630,6 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`Supplier cash refunds: missing ${label}.`);
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
-}
-
-
 const bankReconciliationFile = files.find((file) => file.startsWith("20261217000500_bank_statement_reconciliation"));
 if (!bankReconciliationFile) {
   errors.push("Missing bank statement reconciliation migration (20261217000500).");
@@ -666,4 +658,32 @@ if (!bankReconciliationFile) {
   ]) {
     if (!source.includes(contract)) errors.push(`${bankReconciliationFile}: missing bank reconciliation contract: ${label}.`);
   }
+}
+
+const bankReconciliationPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash", "reconciliation", "page.tsx"), "utf8");
+const bankReconciliationActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-actions.ts"), "utf8");
+const bankReconciliationForms = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-forms.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [bankReconciliationPage, 'from "../../cash-reconciliation-forms"', "reconciliation page form import"],
+  [bankReconciliationPage, "cash_reconciliations", "session list"],
+  [bankReconciliationPage, "cash_reconciliation_lines", "statement line list"],
+  [bankReconciliationActions, 'rpc("create_cash_reconciliation"', "session creation server action"],
+  [bankReconciliationActions, 'rpc("add_cash_reconciliation_line"', "statement line server action"],
+  [bankReconciliationActions, 'rpc("match_cash_reconciliation_line"', "movement matching server action"],
+  [bankReconciliationActions, 'rpc("close_cash_reconciliation"', "controlled close server action"],
+  [bankReconciliationForms, 'name="movementKey"', "exact source movement selector"],
+  [bankReconciliationForms, "supplier_credit_note_cash_refund", "supplier refund movement matching support"],
+  [supplierCreditAssertions, "One ledger movement was matched to two statement lines", "one-to-one movement matching integration test"],
+  [supplierCreditAssertions, "An overlapping closed reconciliation period was accepted", "closed period overlap integration test"],
+  [supplierCreditAssertions, "A regular member closed a bank reconciliation", "manager-only close integration test"],
+  [supplierCreditAssertions, "A statement line was added after reconciliation closure", "closed session immutability integration test"],
+]) {
+  if (!source.includes(contract)) errors.push(`Bank reconciliation: missing ${label}.`);
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\\n`);
 }
