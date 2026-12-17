@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -112,6 +112,8 @@ export async function generateSignatureEvidenceCertificateAction(
   const sourceHash = createHash("sha256").update(sourceBytes).digest("hex");
   if (sourceHash !== version.checksum_sha256) return { error: "Échec d’intégrité : le PDF source ne correspond plus à son empreinte enregistrée." };
 
+  const artifactId = randomUUID();
+  const generatedAt = new Date();
   const pdf = await PDFDocument.create();
   pdf.setTitle("Certificat de preuve — " + envelope.title);
   pdf.setSubject("Dossier de preuve Pactora Sign · signature électronique simple");
@@ -131,17 +133,18 @@ export async function generateSignatureEvidenceCertificateAction(
     for (const word of words) {
       const next = current ? current + " " + word : word;
       if (face.widthOfTextAtSize(next, size) > width && current) {
+        if (y < 55) { page = pdf.addPage([595.28, 841.89]); y = 790; }
         page.drawText(current, { x: margin, y, size, font: face, color: rgb(0.12, 0.15, 0.22) });
         y -= size + 5; current = word;
       } else current = next;
     }
-    if (current) { page.drawText(current, { x: margin, y, size, font: face, color: rgb(0.12, 0.15, 0.22) }); y -= size + 7; }
+    if (current) { if (y < 55) { page = pdf.addPage([595.28, 841.89]); y = 790; } page.drawText(current, { x: margin, y, size, font: face, color: rgb(0.12, 0.15, 0.22) }); y -= size + 7; }
   };
   const section = (heading: string) => { y -= 7; line(heading.toUpperCase(), { bold: true, size: 11 }); page.drawLine({ start: { x: margin, y: y + 3 }, end: { x: margin + width, y: y + 3 }, thickness: 0.7, color: rgb(0.28, 0.25, 0.55) }); y -= 8; };
   line("PACTORA SIGN", { bold: true, size: 17 });
   line("CERTIFICAT DE PREUVE DE SIGNATURE ELECTRONIQUE", { bold: true, size: 12 });
-  line("Identifiant du certificat : en attente de finalisation");
-  line("Genere le : " + new Date().toISOString());
+  line("Identifiant du certificat : " + artifactId);
+  line("Genere le : " + generatedAt.toISOString());
   section("Document source");
   line("Document : " + document.title);
   line("Fichier : " + version.original_filename + " · version " + version.version_number);
@@ -176,7 +179,6 @@ export async function generateSignatureEvidenceCertificateAction(
   const pdfBytes = await pdf.save();
   if (pdfBytes.byteLength > 52428800) return { error: "Le certificat dépasse la taille maximale autorisée." };
   const certificateHash = createHash("sha256").update(pdfBytes).digest("hex");
-  const artifactId = crypto.randomUUID();
   const storagePath = organizationId + "/" + envelopeId + "/evidence-certificate-" + artifactId + ".pdf";
   const { error: uploadError } = await admin.storage.from("pactora-private-documents")
     .upload(storagePath, pdfBytes, { contentType: "application/pdf", upsert: false });
