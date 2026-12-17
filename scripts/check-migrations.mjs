@@ -598,6 +598,38 @@ const supplierCreditBudgetPage = readFileSync(join(process.cwd(), "src", "app", 
 if (!supplierCreditBudgetPage.includes("credited_minor")) errors.push("Budget page: supplier credit amounts are not displayed.");
 if (!supplierCreditAssertions.includes("min(credited_minor)=4500")) errors.push("Supplier credit integration tests: net budget performance assertion is missing.");
 
+const supplierCashRefundFile = files.find((file) => file.startsWith("20261217000300_supplier_credit_cash_refunds"));
+if (!supplierCashRefundFile) {
+  errors.push("Missing supplier credit cash refund ledger migration (20261217000300).");
+} else {
+  const source = readFileSync(join(directory, supplierCashRefundFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_credit_note_cash_refunds", "append-only cash refund ledger"],
+    ["create or replace function public.record_supplier_credit_note_cash_refund", "manager-only cash refund RPC"],
+    ["supplier_credit_note_allocations", "shared available-credit accounting"],
+    ["public.cash_account_balances", "cash balance integration"],
+    ["public.cash_account_movements", "treasury movement integration"],
+    ["public.cash_account_available_balance", "future outflow liquidity integration"],
+    ["finance.supplier_credit_cash_refund_received", "cash refund audit event"],
+    ["for update", "serialized credit and account locks"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierCashRefundFile}: missing supplier cash refund contract: ${label}.`);
+  }
+}
+const supplierCashRefundAction = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expense-actions.ts"), "utf8");
+const supplierCashRefundComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-credit-cash-refund.tsx"), "utf8");
+const supplierCashRefundDetail = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expenses", "[expenseId]", "page.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [supplierCashRefundAction, 'rpc("record_supplier_credit_note_cash_refund"', "cash refund server action"],
+  [supplierCashRefundComponent, "SupplierCreditCashRefunds", "cash refund user interface"],
+  [supplierCashRefundDetail, "supplier_credit_note_cash_refunds", "refund history on supplier expense detail"],
+  [supplierCreditAssertions, "Supplier cash refund exceeded the residual after allocations", "combined refund/allocation cap test"],
+  [supplierCreditAssertions, "Supplier cash refund evidence was mutable", "cash refund immutability test"],
+  [supplierCreditAssertions, "supplier_credit_note_cash_refund", "treasury movement integration test"],
+]) {
+  if (!source.includes(contract)) errors.push(`Supplier cash refunds: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
