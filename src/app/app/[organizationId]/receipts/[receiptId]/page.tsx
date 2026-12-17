@@ -36,6 +36,7 @@ export default async function PaymentReceiptPage({ params }: {
   return <main className={styles.receiptPage}>
     <div className={styles.receiptActions}>
       <Link className={styles.receiptBack} href={`/app/${organizationId}/documents/${receipt.sales_document_id}`}>← Retour à la facture {receipt.document_number}</Link>
+      <a className={styles.receiptDownload} href={`/api/organizations/${organizationId}/receipts/${receiptId}/pdf`}>Télécharger le PDF ↧</a>
       <ReceiptPrintButton />
     </div>
     <article className={styles.receiptPaper}>
