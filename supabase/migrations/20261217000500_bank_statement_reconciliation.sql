@@ -23,9 +23,7 @@ create table public.cash_reconciliations (
     or
     (status = 'closed' and closed_by is not null and closed_at is not null and ledger_closing_balance_minor is not null and difference_minor = 0)
   ),
-  constraint cash_reconciliations_account_org_fk
-    foreign key (organization_id, account_id)
-    references public.cash_accounts(organization_id, id)
+  constraint cash_reconciliations_org_id_unique unique (organization_id, id)
 );
 create index cash_reconciliations_account_period_idx
   on public.cash_reconciliations(organization_id, account_id, period_end desc);
