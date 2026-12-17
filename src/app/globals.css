@@ -1460,3 +1460,22 @@ html[data-theme="dark"] .personal-integrity-success{color:#75c9a5}
 .personal-trash-actions form{margin:0}
 .personal-trash-actions p{margin:0;font-size:11px}
 @media(max-width:640px){.personal-trash-card{align-items:stretch;flex-direction:column}.personal-trash-actions{align-items:flex-start;min-width:0}}
+
+
+.personal-bulk-list { display: grid; gap: 0.8rem; }
+.personal-bulk-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 16px; background: var(--surface-soft); }
+.personal-bulk-toolbar > span { color: var(--muted); font-size: 0.88rem; }
+.personal-bulk-toolbar > div { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.personal-bulk-toolbar button { cursor: pointer; }
+.personal-bulk-toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
+.personal-bulk-card { display: flex; align-items: center; gap: 0.9rem; }
+.personal-bulk-check { display: inline-flex; align-items: center; justify-content: center; padding: 0.35rem; cursor: pointer; }
+.personal-bulk-check input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent, currentColor); cursor: pointer; }
+.personal-bulk-document { min-width: 0; flex: 1; color: inherit; text-decoration: none; }
+.personal-bulk-document h3 { margin: 0; }
+.personal-bulk-document p { margin: 0.3rem 0 0; color: var(--muted); font-size: 0.88rem; }
+@media (max-width: 640px) {
+  .personal-bulk-toolbar { align-items: stretch; }
+  .personal-bulk-toolbar > div { display: grid; grid-template-columns: 1fr 1fr; }
+  .personal-bulk-toolbar > div button:last-child { grid-column: 1 / -1; }
+}

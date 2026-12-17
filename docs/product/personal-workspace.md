@@ -79,3 +79,10 @@ La suppression définitive n'est possible qu'après l'expiration des 30 jours. L
 ### Purge automatique après échéance
 
 Un cron quotidien sécurisé traite au maximum 10 documents expirés par exécution. Il utilise le secret CRON_SECRET, sélectionne uniquement les dossiers en corbeille dont l'échéance est passée, réutilise les RPC de préparation et de finalisation, supprime les objets privés par lots de 100 et conserve les dossiers en attente si un lot Storage échoue. Les exécutions sont relançables ; les traitements manuels et automatiques partagent les mêmes contrôles SQL. Les erreurs partielles sont remontées avec un statut HTTP 207 pour permettre la surveillance et une nouvelle tentative le lendemain.
+
+
+## Opérations groupées du coffre
+
+Depuis les listes des documents actifs et archivés, le propriétaire peut sélectionner jusqu'à 100 dossiers et les déplacer dans la corbeille en une seule opération. Depuis la corbeille, il peut sélectionner jusqu'à 100 dossiers et les restaurer ensemble. La sélection est validée côté serveur, les identifiants doivent être uniques et chaque dossier est toujours traité par les RPC de cycle de vie existantes.
+
+La RPC groupée est réservée à `service_role` et s'exécute dans une transaction PostgreSQL : si un dossier n'est plus dans un état compatible ou si une restauration a dépassé son échéance, l'ensemble de l'opération échoue sans laisser un traitement partiel. Les événements d'audit, révocations de partage, règles de récupération et états précédents restent ceux du parcours individuel. Le navigateur ne transmet jamais l'identifiant du propriétaire.

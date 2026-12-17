@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PersonalDocumentUploadForm } from "./upload-form";
+import { PersonalBulkList } from "./personal-bulk-list";
 
 const categoryLabels: Record<string,string> = {
   identity:"Identité",education:"Études",employment:"Emploi",finance:"Finances",
@@ -51,8 +52,8 @@ export default async function PersonalVaultPage() {
     </section>
     <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">ARCHIVE PERSONNELLE</p><h2>Mes documents</h2></div><span>{documents?.length ?? 0} actif(s)</span></div>
-      {error ? <p className="auth-error" role="alert">Impossible de charger votre coffre. Vérifiez les migrations personnelles.</p> : documents?.length ? <div className="file-list">{documents.map(d=><Link className="file-card" href={`/app/personal/${d.id}`} key={d.id}><span className="file-icon">DOC</span><div><h3>{d.title}</h3><p>{categoryLabels[d.category] ?? "Autre"} · {d.expires_on ? `Expire le ${new Date(d.expires_on+"T00:00:00").toLocaleDateString("fr-FR")}` : "Sans date d’expiration"}</p></div><span className="file-open">{d.expires_on && d.expires_on < today ? "Expiré" : "Ouvrir ↗"}</span></Link>)}</div> : <div className="workspace-empty"><h3>Votre coffre personnel est vide.</h3><p>Ajoutez une pièce d’identité, un diplôme, un contrat ou une attestation pour commencer.</p></div>}
+      {error ? <p className="auth-error" role="alert">Impossible de charger votre coffre. Vérifiez les migrations personnelles.</p> : documents?.length ? <PersonalBulkList mode="trash" documents={(documents ?? []).map((d) => ({ ...d, category: categoryLabels[d.category] ?? "Autre" }))} /> : <div className="workspace-empty"><h3>Votre coffre personnel est vide.</h3><p>Ajoutez une pièce d’identité, un diplôme, un contrat ou une attestation pour commencer.</p></div>}
     </section>
-    {archived?.length ? <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">ARCHIVES</p><h2>Documents archivés</h2></div><span>{archived.length}</span></div><div className="file-list">{archived.map(d=><Link className="file-card" href={`/app/personal/${d.id}`} key={d.id}><div><h3>{d.title}</h3><p>{categoryLabels[d.category] ?? "Autre"} · Archivé</p></div><span className="file-open">Consulter ↗</span></Link>)}</div></section> : null}
+    {archived?.length ? <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">ARCHIVES</p><h2>Documents archivés</h2></div><span>{archived.length}</span></div><PersonalBulkList mode="trash" documents={archived.map((d) => ({ ...d, category: categoryLabels[d.category] ?? "Autre" }))} /></section> : null}
   </main></WorkspaceShell>;
 }
