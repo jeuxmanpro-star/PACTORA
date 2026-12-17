@@ -11,10 +11,29 @@ alter table public.stamp_assets
 create or replace function public.require_stamp_asset_checksum()
 returns trigger
 language plpgsql
-set search_path = pg_catalog
-as $
+set search_path = pg_catalog, public
+as $$
 begin
-  if new.checksum_sha256 is null or new.checksum_sha256 !~ '^[a-f0-9]{64}
+  if new.checksum_sha256 is null
+     or char_length(new.checksum_sha256) <> 64
+     or new.checksum_sha256 !~ '^[a-f0-9]+' then
+    raise exception 'New stamp assets require a valid SHA-256 checksum' using errcode = '23514';
+  end if;
+  perform pg_advisory_xact_lock(hashtext(new.organization_id::text));
+  if (
+    select count(*) from public.stamp_assets s
+    where s.organization_id = new.organization_id and s.archived_at is null
+  ) >= 50 then
+    raise exception 'An organization can keep at most 50 active stamp assets' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.require_stamp_asset_checksum() from public;
+
+create trigger stamp_assets_checksum_required
+before insert on public.stamp_assets
+for each row execute function public.require_stamp_asset_checksum();
 create table public.document_stamp_applications (
   id uuid primary key,
   organization_id uuid not null,
