@@ -433,3 +433,26 @@ for (const [contract, label] of [
 ]) {
   if (!publicSignPage.includes(contract)) errors.push("Public signature page: missing " + label + ".");
 }
+
+
+const signatureTimelineMigration = files.find((file) => file.startsWith("20261217000500_signature_events_in_document_timeline"));
+if (!signatureTimelineMigration) {
+  errors.push("Missing Pactora Sign document timeline projection migration (20261217000500).");
+} else {
+  const source = readFileSync(join(directory, signatureTimelineMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["public.signature_events", "signature event projection"],
+    ["public.signature_envelopes", "document-bound envelope join"],
+    ["public.signature_participants", "participant attribution"],
+    ["signature.' || se.event_type", "distinct signature event namespace"],
+    ["e.document_id = target_document_id", "same-document timeline filtering"],
+    ["public.can_manage_org(target_organization_id)", "manager-only timeline boundary"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signatureTimelineMigration + ": missing signature timeline contract: " + label + ".");
+  }
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write("ERROR: " + error + "\\n");
+  process.exitCode = 1;
+}
