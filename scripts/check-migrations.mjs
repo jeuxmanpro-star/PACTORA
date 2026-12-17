@@ -681,6 +681,36 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`Bank reconciliation: missing ${label}.`);
 }
 
+
+const bankCsvImportFile = files.find((file) => file.startsWith("20261217000600_bank_statement_csv_import"));
+if (!bankCsvImportFile) {
+  errors.push("Missing atomic bank statement CSV import migration (20261217000600).");
+} else {
+  const source = readFileSync(join(directory, bankCsvImportFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create unique index cash_reconciliation_lines_source_line_key_unique", "CSV row idempotency key"],
+    ["create or replace function public.import_cash_reconciliation_lines", "atomic CSV import RPC"],
+    ["line_count > 2000", "CSV batch size ceiling"],
+    ["for line_item in select value from jsonb_array_elements(target_lines)", "complete row validation before insert"],
+    ["treasury.reconciliation_csv_imported", "CSV import audit event"],
+    ["revoke all on function public.import_cash_reconciliation_lines", "restricted CSV RPC execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${bankCsvImportFile}: missing CSV import contract: ${label}.`);
+  }
+}
+
+for (const [source, contract, label] of [
+  [bankReconciliationActions, 'rpc("import_cash_reconciliation_lines"', "atomic CSV import server action"],
+  [bankReconciliationForms, "function parseCsvRows", "CSV parser and preview"],
+  [bankReconciliationForms, "Le fichier contient un guillemet non fermé", "quoted CSV validation"],
+  [bankReconciliationForms, "ImportStatementCsvForm", "CSV import form"],
+  [bankReconciliationPage, "ImportStatementCsvForm", "CSV import mounted on open sessions"],
+  [supplierCreditAssertions, "CSV statement import created a cash ledger movement", "CSV import does not create cash movements integration assertion"],
+  [supplierCreditAssertions, "CSV import partially inserted invalid rows", "CSV import atomicity integration assertion"],
+]) {
+  if (!source.includes(contract)) errors.push(`Bank reconciliation CSV import: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
   process.exitCode = 1;
