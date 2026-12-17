@@ -20,6 +20,11 @@ declare
   safe_payload jsonb;
 begin
   if tg_op = 'INSERT' then
+    -- Automation-created tasks are outputs of an automation execution. Do not
+    -- re-emit task.assigned for those inserts, which could recursively fan out.
+    if new.source_type = 'automation' then
+      return new;
+    end if;
     perform public.enqueue_automation_event(
       new.organization_id,'task.assigned','organization_task',new.id,
       jsonb_build_object(
