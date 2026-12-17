@@ -733,6 +733,7 @@ if (!savedViewsMigration) {
     ["create or replace function public.bulk_update_personal_document_lifecycle", "atomic bulk lifecycle RPC"],
     ["cardinality(p_document_ids) > 100", "bounded bulk operation size"],
     ["pg_advisory_xact_lock", "concurrent saved-view quota serialization"],
+    ["create constraint trigger personal_saved_view_limit_guard", "deferred database saved-view quota enforcement"],
     ["at most 20 saved views are allowed per list", "hard database saved-view quota"],
     ["p_intent is null or p_intent not in", "null bulk intent rejection"],
     ["for update", "row locks during bulk lifecycle transition"],
