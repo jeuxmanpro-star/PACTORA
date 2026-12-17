@@ -67,7 +67,7 @@ export default function HomePage() {
           <p className="hero-copy">Documents, ventes, relations clients et engagements réunis dans un environnement unique. Une structure claire pour garder la maîtrise de chaque opération.</p>
           <div className="hero-actions">
             <Link className="primary-link" href="/auth/sign-up">Créer mon espace <span aria-hidden="true">↗</span></Link>
-            <Link className="secondary-link" href="#modules">Explorer la plateforme <span aria-hidden="true">↓</span></Link>
+            <Link className="secondary-link" href="/demo">Tester sans compte <span aria-hidden="true">↗</span></Link>
           </div>
           <div className="hero-proof"><span><i /> Cloisonnement des organisations</span><span><i /> Historique des opérations</span></div>
         </div>
