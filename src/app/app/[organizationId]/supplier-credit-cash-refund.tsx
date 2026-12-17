@@ -12,6 +12,7 @@ type Credit = {
 type Refund = {
   id: string;
   credit_note_id: string;
+  credit_note_reference: string;
   amount_minor: number | string;
   currency: string;
   refund_date: string;
@@ -46,12 +47,11 @@ function RefundForm({organizationId,credit,currency,today,accounts}:{organizatio
 }
 
 export function SupplierCreditCashRefunds({organizationId,currency,today,credits,refunds,accounts,canManage}:{organizationId:string;currency:string;today:string;credits:Credit[];refunds:Refund[];accounts:Account[];canManage:boolean}) {
-  const noteReferences=new Map(credits.map(credit=>[credit.id,credit.credit_note_reference]));
   return <section className="workspace-section supplier-credit-cash-refunds">
     <div className="workspace-section-heading"><div><p className="eyebrow">ENTRÉES DE TRÉSORERIE</p><h2>Remboursements fournisseurs reçus</h2></div><span>{refunds.length} opération(s)</span></div>
     <p className="expense-muted">Un remboursement reçu transforme une partie de l’avoir inutilisé en entrée réelle de trésorerie. Il ne constitue pas une affectation à une facture.</p>
     {refunds.length>0&&<div className="expense-list">{refunds.map(refund=><article className="expense-payment-entry" key={refund.id}>
-      <div><strong>+ {formatMinorAmount(BigInt(String(refund.amount_minor)),refund.currency)}</strong><span>{noteReferences.get(refund.credit_note_id)??"Avoir fournisseur"} · {refund.refund_date} · {methodLabels[refund.method]??refund.method}</span>{refund.reference&&<small>Référence : {refund.reference}</small>}</div>
+      <div><strong>+ {formatMinorAmount(BigInt(String(refund.amount_minor)),refund.currency)}</strong><span>{refund.credit_note_reference} · {refund.refund_date} · {methodLabels[refund.method]??refund.method}</span>{refund.reference&&<small>Référence : {refund.reference}</small>}</div>
       <span className="expense-status expense-status-paid">Encaissé</span>
     </article>)}</div>}
     {canManage&&credits.length>0&&<div className="expense-list">{credits.map(credit=><article className="expense-card" key={credit.id}>
