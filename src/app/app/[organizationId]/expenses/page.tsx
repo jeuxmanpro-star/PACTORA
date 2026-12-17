@@ -8,7 +8,7 @@ import { ExpenseApprovalForm, ExpenseCreateForm, ExpensePaymentForm } from "../e
 
 export const dynamic = "force-dynamic";
 const labels: Record<string,string> = { rent:"Loyer",utilities:"Eau et électricité",payroll:"Personnel",transport:"Transport",supplies:"Fournitures",equipment:"Équipements",marketing:"Marketing",telecom:"Télécommunications",taxes:"Impôts et taxes",insurance:"Assurances",maintenance:"Maintenance",professional_services:"Services professionnels",other:"Autres" };
-const statusLabels: Record<string,string> = { draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Soldée",void:"Annulée" };
+const statusLabels: Record<string,string> = { draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Payée",void:"Annulée" };
 const methodLabels: Record<string,string> = { cash:"Espèces",bank_transfer:"Virement",mobile_money:"Mobile money",card:"Carte",cheque:"Chèque",other:"Autre" };
 
 export default async function ExpensesPage({params}:{params:Promise<{organizationId:string}>}) {
