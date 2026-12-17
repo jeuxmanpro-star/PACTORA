@@ -578,6 +578,26 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`Supplier credit ledger: missing ${label}.`);
 }
 
+
+const supplierCreditBudgetFile = files.find((file) => file.startsWith("20261217000200_supplier_credit_budget_reporting"));
+if (!supplierCreditBudgetFile) {
+  errors.push("Missing net supplier credit budget reporting migration (20261217000200).");
+} else {
+  const source = readFileSync(join(directory, supplierCreditBudgetFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace view public.expense_budget_performance", "budget performance view extension"],
+    ["coalesce(credits.total_minor, 0)::bigint as credited_minor", "separate supplier credit measure"],
+    ["l.amount_minor - coalesce(committed.total_minor, 0) + coalesce(credits.total_minor, 0)", "net budget availability calculation"],
+    ["public.supplier_credit_note_allocations", "source supplier credit allocations"],
+    ["with (security_invoker = true)", "caller-scoped view security"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierCreditBudgetFile}: missing budget credit contract: ${label}.`);
+  }
+}
+const supplierCreditBudgetPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "budgets", "page.tsx"), "utf8");
+if (!supplierCreditBudgetPage.includes("credited_minor")) errors.push("Budget page: supplier credit amounts are not displayed.");
+if (!supplierCreditAssertions.includes("min(credited_minor)=4500")) errors.push("Supplier credit integration tests: net budget performance assertion is missing.");
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
