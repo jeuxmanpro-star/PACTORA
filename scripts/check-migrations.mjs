@@ -632,6 +632,15 @@ for (const contract of [
   if (!supplierRefundAssertions.includes(contract)) errors.push(`Supplier refund integration tests: missing ${contract}.`);
 }
 
+const supplierRefundAmountGuard = files.find((file) => file.startsWith("20261217000400_supplier_refund_claim_amount_guard"));
+if (!supplierRefundAmountGuard) {
+  errors.push("Missing positive supplier refund claim amount guard migration (20261217000400).");
+} else {
+  const source = readFileSync(join(directory, supplierRefundAmountGuard), "utf8").toLowerCase();
+  if (!source.includes("supplier_claim_refund_amount") || !source.includes("requested_amount_minor > 0")) {
+    errors.push(`${supplierRefundAmountGuard}: refund resolution must require a positive approved amount.`);
+  }
+}
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
