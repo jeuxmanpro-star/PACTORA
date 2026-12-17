@@ -20,6 +20,10 @@ export type ChartRendererProps = {
   locale?: string;
   target?: number;
   points?: VisualizationPoint[];
+  style?: "clean" | "editorial" | "soft" | "bold" | "technical";
+  showTrend?: boolean;
+  animate?: boolean;
+  lineInterpolation?: "straight" | "smooth" | "step";
 };
 
 function safeNumber(value: number) { return Number.isFinite(value) ? value : 0; }
@@ -41,6 +45,7 @@ function number(value: number, locale: string, currency?: string) {
 export function ChartRenderer({
   kind, labels, series, palette = "pactora", showGrid = true, showLegend = true,
   showValues = true, showLabels = true, currency, locale = "fr-FR", target, points = [],
+  style = "clean", showTrend = false, animate = false, lineInterpolation = "smooth",
 }: ChartRendererProps) {
   const paletteColors = chartPalettes[palette];
   const gradientId = useId().replace(/:/g, "");
@@ -48,7 +53,7 @@ export function ChartRenderer({
   const values = series.flatMap((item) => item.values.map(safeNumber));
   const maximum = maxOf(series);
   const svg = (children: ReactNode, viewBox = "0 0 760 300") => (
-    <svg className={styles.svg} viewBox={viewBox} role="img" aria-label={`Visualisation ${kind} : ${labels.join(", ")}`}>
+    <svg className={styles.svg} data-style={style} data-animate={animate ? "true" : "false"} viewBox={viewBox} role="img" aria-label={`Visualisation ${kind} : ${labels.join(", ")}`}>
       <title>Graphique {kind}</title><desc>Valeurs de ${labels.length} catégorie(s), réparties en ${series.length} série(s).</desc>
       <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={paletteColors[0]} stopOpacity=".28"/><stop offset="100%" stopColor={paletteColors[0]} stopOpacity=".015"/></linearGradient></defs>
       {children}
@@ -136,6 +141,27 @@ export function ChartRenderer({
     return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={45 + line * 65} y2={45 + line * 65} className={styles.gridLine}/>) : null}{data.map((item, index) => { const x = 65 + index * (660 / rows); const top = Math.min(y(item.start), y(item.end)); const height = Math.max(2, Math.abs(y(item.start) - y(item.end))); return <g key={item.label}><rect x={x} y={top} width={Math.max(8, 52 / rows * 2)} height={height} rx="3" fill={item.value >= 0 ? paletteColors[1] : paletteColors[0]}/><title>{item.label}: {number(item.value, locale, currency)}</title></g>; })}</>)}{legend}</>;
   }
 
+  if (kind === "histogram") {
+    const raw = (series[0]?.values ?? []).map(safeNumber);
+    const min = Math.min(...raw), max = Math.max(...raw);
+    const binCount = Math.max(1, Math.min(8, Math.ceil(Math.sqrt(raw.length))));
+    const span = max - min || 1;
+    const bins = Array.from({ length: binCount }, (_, index) => ({
+      label: number(min + (span * index) / binCount, locale) + "–" + number(min + (span * (index + 1)) / binCount, locale),
+      count: 0,
+    }));
+    raw.forEach((value) => {
+      const index = Math.min(binCount - 1, Math.floor(((value - min) / span) * binCount));
+      bins[index].count += 1;
+    });
+    const peak = Math.max(1, ...bins.map((bin) => bin.count));
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={35 + line * 70} y2={35 + line * 70} className={styles.gridLine}/>) : null}{bins.map((bin, index) => {
+      const width = 650 / binCount;
+      const height = (bin.count / peak) * 205;
+      return <g key={bin.label}><rect x={65 + index * width} y={250 - height} width={Math.max(2, width - 2)} height={height} fill={paletteColors[index % paletteColors.length]} rx="3"><title>{bin.label}: {bin.count}</title></rect>{showValues ? <text x={65 + index * width + width / 2} y={242 - height} textAnchor="middle" className={styles.barValue}>{bin.count}</text> : null}{showLabels ? <text x={65 + index * width + width / 2} y="276" textAnchor="middle" className={styles.axisLabel}>{bin.label}</text> : null}</g>;
+    })}</>)}{legend}</>;
+  }
+
   if (kind === "line" || kind === "area" || kind === "stacked_area") {
     const plotSeries = series.slice(0, 5);
     const cumulative = labels.map(() => 0);
@@ -157,13 +183,37 @@ export function ChartRenderer({
       });
       const coords = effective.map(toPoint);
       const lowerCoords = lower.map(toPoint);
-      const path = coords.map((point, index) => (index ? "L" : "M") + " " + point.x + " " + point.y).join(" ");
+      const path = (() => {
+        if (lineInterpolation === "step") {
+          return coords.map((point, index) => index === 0 ? "M " + point.x + " " + point.y : "H " + point.x + " V " + point.y).join(" ");
+        }
+        if (lineInterpolation === "smooth" && coords.length > 2) {
+          return coords.reduce((result, point, index) => {
+            if (index === 0) return "M " + point.x + " " + point.y;
+            const previous = coords[index - 1];
+            const middle = (previous.x + point.x) / 2;
+            return result + " C " + middle + " " + previous.y + ", " + middle + " " + point.y + ", " + point.x + " " + point.y;
+          }, "");
+        }
+        return coords.map((point, index) => (index ? "L" : "M") + " " + point.x + " " + point.y).join(" ");
+      })();
       const areaPath = kind === "stacked_area"
         ? path + " " + lowerCoords.slice().reverse().map((point) => "L " + point.x + " " + point.y).join(" ") + " Z"
         : path + " L " + (coords[coords.length - 1]?.x ?? 730) + " 250 L " + (coords[0]?.x ?? 65) + " 250 Z";
       return { item, coords, path, areaPath, color: paletteColors[seriesIndex % paletteColors.length] };
     });
-    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine} />) : null}{linePaths.map(({ item, coords, path, areaPath, color }) => <g key={item.name}>{kind !== "line" ? <path d={areaPath} fill={kind === "stacked_area" ? color : "url(#" + gradientId + ")"} fillOpacity={kind === "stacked_area" ? .28 : .8} /> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}{plotSeries.length > 1 && coords.length ? <text x={Math.min(720, coords[coords.length - 1].x + 8)} y={coords[coords.length - 1].y - 8} className={styles.axisLabel}>{item.name}</text> : null}</g>)}</>)}{legend}</>;
+    return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="55" x2="735" y1={40 + line * 68} y2={40 + line * 68} className={styles.gridLine} />) : null}{linePaths.map(({ item, coords, path, areaPath, color }) => <g key={item.name}>{kind !== "line" ? <path d={areaPath} fill={kind === "stacked_area" ? color : "url(#" + gradientId + ")"} fillOpacity={kind === "stacked_area" ? .28 : .8} /> : null}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />{coords.map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="4" fill={color}><title>{labels[pointIndex]} · {item.name}: {number(item.values[pointIndex] ?? 0, locale, currency)}</title></circle>)}{plotSeries.length > 1 && coords.length ? <text x={Math.min(720, coords[coords.length - 1].x + 8)} y={coords[coords.length - 1].y - 8} className={styles.axisLabel}>{item.name}</text> : null}</g>)}{showTrend && kind === "line" && plotSeries[0]?.values.length > 1 ? (() => {
+        const data = plotSeries[0].values.map((value, index) => ({ x: index, y: safeNumber(value) }));
+        const meanX = data.reduce((sum, point) => sum + point.x, 0) / data.length;
+        const meanY = data.reduce((sum, point) => sum + point.y, 0) / data.length;
+        const denominator = data.reduce((sum, point) => sum + (point.x - meanX) ** 2, 0);
+        const slope = denominator === 0 ? 0 : data.reduce((sum, point) => sum + (point.x - meanX) * (point.y - meanY), 0) / denominator;
+        const intercept = meanY - slope * meanX;
+        const first = 245 - ((intercept) / maximum) * 205;
+        const lastValue = intercept + slope * (data.length - 1);
+        const last = 245 - (lastValue / maximum) * 205;
+        return <path d={`M 65 ${first} L 730 ${last}`} fill="none" stroke={paletteColors[5]} strokeWidth="2" strokeDasharray="7 6"><title>Tendance linéaire</title></path>;
+      })() : null}</>)}{legend}</>;
   }
 
   if (["bar", "column", "stacked_bar", "stacked_column", "histogram"].includes(kind)) {
