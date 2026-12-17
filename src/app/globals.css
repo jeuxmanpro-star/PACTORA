@@ -1557,3 +1557,5 @@ html[data-theme="dark"] .personal-saved-views,html[data-theme="dark"] .personal-
 html[data-theme="dark"] .personal-organization-bulk{background:var(--workspace-panel)}
 @media(max-width:900px){.personal-organization-bulk{grid-template-columns:1fr 1fr}.personal-organization-bulk>button{grid-column:1/-1}.personal-organization-single{grid-template-columns:1fr 1fr;grid-column:1/-1}.personal-organization-single .quiet-button{grid-column:1/-1}}
 @media(max-width:640px){.personal-organization-manage{grid-template-columns:minmax(0,1fr) 76px}.personal-organization-manage button{width:100%}.personal-organization-bulk{grid-template-columns:1fr}.personal-organization-bulk-heading{grid-column:auto}.personal-organization-bulk>button{grid-column:auto;width:100%}.personal-organization-single{grid-template-columns:1fr}.personal-organization-row{grid-template-columns:1fr}.personal-organization-row .personal-organization-document{grid-column:auto}.personal-organization-single{grid-column:auto}.personal-organization-select{grid-column:auto}}
+
+/* Analytics styles */
