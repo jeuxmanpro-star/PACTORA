@@ -47,7 +47,7 @@ from public.resolve_payment_receipt_share(repeat('a', 64));
 
 reset role;
 select 1 / case when
-  (select count(*) = 3 from public.payment_receipt_share_events where share_link_id = :'share_test_link')
+  (select count(*) = 4 from public.payment_receipt_share_events where share_link_id = :'share_test_link')
   and
   (select count(*) = 1 from public.payment_receipt_share_events where share_link_id = :'share_test_link' and event_type = 'created')
   and
