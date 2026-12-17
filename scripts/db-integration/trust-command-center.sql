@@ -199,6 +199,7 @@ delete from public.platform_verification_reviewers where user_id='10000000-0000-
 
 
 -- Security incident management: lifecycle, role gates, idempotency, immutable timeline and bounded detail.
+begin;
 insert into auth.users(id,email) values
  ('f4000000-0000-4000-8000-000000000001','incident-supervisor@example.test'),
  ('f4000000-0000-4000-8000-000000000002','incident-supervisor-two@example.test')
@@ -309,6 +310,4 @@ end;
 $incident$;
 reset role;
 
-delete from public.platform_verification_supervisors where user_id in ('f4000000-0000-4000-8000-000000000001','f4000000-0000-4000-8000-000000000002');
-delete from public.platform_verification_reviewers where user_id in ('f4000000-0000-4000-8000-000000000001','f4000000-0000-4000-8000-000000000002');
-delete from auth.users where id in ('f4000000-0000-4000-8000-000000000001','f4000000-0000-4000-8000-000000000002');
+rollback;
