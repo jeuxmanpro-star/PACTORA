@@ -7,7 +7,7 @@ import { applySupplierCreditNoteAction } from "./expense-actions";
 type CreditNote = {
   id: string;
   credit_note_reference: string;
-  issue_date: string;
+  received_on: string;
   amount_minor: number | string;
   available_minor: string;
 };
@@ -18,7 +18,7 @@ function AllocationForm({organizationId,expenseId,currency,credit}:{organization
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="expenseId" value={expenseId}/>
     <input type="hidden" name="creditNoteId" value={credit.id}/>
-    <div><strong>{credit.credit_note_reference}</strong><small>Émis le {credit.issue_date} · Disponible : {formatMinorAmount(BigInt(credit.available_minor),currency)}</small></div>
+    <div><strong>{credit.credit_note_reference}</strong><small>Reçu le {credit.received_on} · Disponible : {formatMinorAmount(BigInt(credit.available_minor),currency)}</small></div>
     <label>Montant à affecter ({currency}, unité mineure)<input name="amountMinor" type="number" min="1" max={credit.available_minor} step="1" required/></label>
     {state.error&&<p className="auth-error" role="alert">{state.error}</p>}
     {state.success&&<p className="auth-success" role="status">{state.success}</p>}
