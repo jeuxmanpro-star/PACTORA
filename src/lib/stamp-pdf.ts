@@ -185,7 +185,7 @@ export async function applyStampsToPdf(input: StampPdfBatchInput): Promise<Stamp
       y: rect.y + (rect.height - drawHeight) / 2,
       width: drawWidth,
       height: drawHeight,
-      rotate: degrees(stampRotation),
+      rotate: degrees(-stampRotation),
     });
   }
 
