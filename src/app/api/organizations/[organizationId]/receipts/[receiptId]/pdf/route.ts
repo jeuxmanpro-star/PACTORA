@@ -51,12 +51,12 @@ export async function GET(_request: Request, { params }: {
     paymentRecordedAt: receipt.payment_recorded_at,
     issuedAt: receipt.issued_at,
   });
-  const filename = \`\${receipt.receipt_number.replace(/[^A-Za-z0-9_-]/g, "_")}.pdf\`;
+  const filename = `${receipt.receipt_number.replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`;
   return new Response(Buffer.from(bytes), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": \`attachment; filename="\${filename}"\`,
+      "Content-Disposition": `attachment; filename="${filename}"`,
       "Content-Length": String(bytes.byteLength),
       "Cache-Control": "private, no-store, max-age=0",
       "X-Content-Type-Options": "nosniff",
