@@ -98,5 +98,4 @@ $$;
 
 revoke all on function public.process_automation_task_deadline_events(integer)
 from public,anon,authenticated;
-grant execute on function public.process_automation_task_deadline_events(integer)
-to service_role;
+grant execute on function public.process_automation_task_deadline_events(integer) to service_role;
