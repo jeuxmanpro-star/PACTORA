@@ -42,8 +42,8 @@ describe("document design system", () => {
 
   it("rejects unsafe colors, out-of-range page settings and unsupported styles", () => {
     const template = getDefaultDocumentTemplate("invoice");
-    expect(validateDocumentTemplate({ ...template, palette: { ...template.palette, primary: "url(javascript:alert(1))" } })).toThrow();
-    expect(validateDocumentTemplate({ ...template, page: { ...template.page, margin: 100 } })).toThrow();
+    expect(() => validateDocumentTemplate({ ...template, palette: { ...template.palette, primary: "url(javascript:alert(1))" } })).toThrow();
+    expect(() => validateDocumentTemplate({ ...template, page: { ...template.page, margin: 100 } })).toThrow();
     expect(documentStyleIds).toContain(template.styleId);
   });
 });
