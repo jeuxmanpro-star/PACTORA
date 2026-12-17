@@ -59,7 +59,7 @@ export function CreateSignatureRequestForm({
           <span>{signers.length}/10</span>
         </div>
         <p className="team-governance-note">
-          Les personnes signeront dans l'ordre affiché. Le lien du signataire suivant ne pourra être utilisé qu'après la signature des précédents.
+          Les personnes signeront dans l&apos;ordre affiché. Le lien du signataire suivant ne pourra être utilisé qu&apos;après la signature des précédents.
         </p>
         {signers.map((signer, index) => (
           <div className="workspace-create" key={signer.id}>
@@ -124,7 +124,7 @@ export function CreateSignatureRequestForm({
       {state.requestId ? (
         <section className="workspace-section" aria-label="Préparation de la demande">
           <p className="team-governance-note">
-            Avant l'envoi, configurez un champ de signature obligatoire pour chaque signataire. Le serveur bloque la consultation et la signature tant que tous les emplacements ne sont pas prêts.
+            Avant l&apos;envoi, configurez un champ de signature obligatoire pour chaque signataire. Le serveur bloque la consultation et la signature tant que tous les emplacements ne sont pas prêts.
           </p>
           <a
             className="quiet-button"
@@ -157,7 +157,7 @@ export function CreateSignatureRequestForm({
             </div>
           ))}
           <p className="team-governance-note">
-            Chaque lien est un secret individuel, affiché uniquement lorsque l'envoi automatique n'est pas configuré. Transmettez-le seulement au destinataire correspondant.
+            Chaque lien est un secret individuel, affiché uniquement lorsque l&apos;envoi automatique n&apos;est pas configuré. Transmettez-le seulement au destinataire correspondant.
           </p>
         </section>
       ) : null}

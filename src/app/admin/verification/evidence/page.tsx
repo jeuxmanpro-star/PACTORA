@@ -1,4 +1,5 @@
 import {notFound,redirect} from "next/navigation";
+import Link from "next/link";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {TrustReviewForm} from "./review-form";
@@ -53,7 +54,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
   admin.from("organization_verification_provider_events").select("id,organization_id,provider_key,decision,reason_code,received_at,evidence_sha256").in("organization_id",orgIds).order("received_at",{ascending:false}).limit(100),
   admin.from("organization_verification_review_assignments").select("id,document_id,reviewer_user_id,status,assigned_at,due_at,released_at,completed_at").in("document_id",ids).order("assigned_at",{ascending:false}),
   admin.from("organization_verification_review_assignment_events").select("id,document_id,actor_user_id,event_type,metadata,created_at").in("document_id",ids).order("created_at",{ascending:false}).limit(300)
- ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
+ ]):[{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]},{data:[]}];
  const orgMap=new Map((organizations??[]).map(x=>[x.id,x])),profileMap=new Map((profiles??[]).map(x=>[x.organization_id,x]));
  const trustMap=new Map((assessments??[]).slice().reverse().map(a=>[a.organization_id,a] as const));
  const versionMap=new Map<string,typeof versions>();for(const v of versions??[]){const a=versionMap.get(v.document_id)??[];a.push(v);versionMap.set(v.document_id,a);}
@@ -84,7 +85,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
    <label>Statut<select name="status" defaultValue={selectedStatus}><option value="all">Tous les statuts</option>{Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
    <label>Priorité<select name="priority" defaultValue={selectedPriority}><option value="all">Toutes</option><option value="urgent">Urgente</option><option value="pending">À traiter</option><option value="normal">Suivi normal</option></select></label>
   </div><label style={{display:"flex",gap:".5rem",alignItems:"center"}}><input type="checkbox" name="mine" value="true" defaultChecked={mine}/>Afficher uniquement mes dossiers actifs</label>
-  <button className="sales-submit" type="submit">Appliquer les filtres</button><a className="file-open" href="/admin/verification/evidence">Réinitialiser</a></form></section>
+  <button className="sales-submit" type="submit">Appliquer les filtres</button><Link className="file-open" href="/admin/verification/evidence">Réinitialiser</Link></form></section>
   {error?<section className="workspace-empty"><h2>File de revue indisponible</h2></section>:
    <section className="file-list">{visible.length?visible.map(({doc,org,profile,trust,assignment,urgency})=>{
     const current=(versionMap.get(doc.id)??[]).find(v=>v.id===doc.latest_version_id),vault=(vaults??[]).find(v=>v.document_version_id===doc.latest_version_id);
@@ -107,7 +108,7 @@ export default async function TrustReviewConsolePage({searchParams}:{searchParam
       </form>:null}
      </div>
      <div className="team-governance-note" style={{margin:".75rem 0"}}><strong>Évaluation de confiance : {trust?trustLabels[trust.assessment_status]??trust.assessment_status:"Pas encore calculée"}</strong><p>{trust?trust.completeness_percent+"% de complétude · "+trust.evidence_accepted+"/"+trust.evidence_total+" pièces acceptées · "+trust.evidence_blockers+" blocage(s) · fournisseur : "+(trust.provider_decision??"aucune décision"):"Aucun instantané disponible."}</p>{trust?<><p>Évaluation : {new Date(trust.assessed_at).toLocaleString("fr-FR")} {assessmentAge!==null&&assessmentAge>24?"· instantané de plus de 24 h":""}</p><code style={{overflowWrap:"anywhere"}}>SHA-256 : {trust.assessment_sha256}</code></>:null}</div>
-     {current?<div className="file-card" style={{alignItems:"flex-start"}}><span className="file-icon">DOC</span><div style={{minWidth:0,flex:1}}><strong>Version {current.version_number} · {current.original_filename}</strong><p>{current.mime_type} · {(current.byte_size/1024).toFixed(0)} Ko · {new Date(current.created_at).toLocaleString("fr-FR")}</p><code style={{display:"block",overflowWrap:"anywhere"}}>SHA-256 fichier : {current.checksum_sha256}</code><a className="file-open" href={"/admin/verification/evidence/"+doc.id+"/"+current.id}>Ouvrir la pièce sécurisée ↗</a></div></div>:<p className="auth-error">Version courante introuvable. Aucune décision possible.</p>}
+     {current?<div className="file-card" style={{alignItems:"flex-start"}}><span className="file-icon">DOC</span><div style={{minWidth:0,flex:1}}><strong>Version {current.version_number} · {current.original_filename}</strong><p>{current.mime_type} · {(current.byte_size/1024).toFixed(0)} Ko · {new Date(current.created_at).toLocaleString("fr-FR")}</p><code style={{display:"block",overflowWrap:"anywhere"}}>SHA-256 fichier : {current.checksum_sha256}</code><Link className="file-open" href={"/admin/verification/evidence/"+doc.id+"/"+current.id}>Ouvrir la pièce sécurisée ↗</Link></div></div>:<p className="auth-error">Version courante introuvable. Aucune décision possible.</p>}
      {vault?<p className="field-hint">Evidence Vault scellé · {vault.snapshot_sha256}</p>:null}
      {current&&assignment?.status==="active"&&assignment.reviewer_user_id===auth.user.id?<TrustReviewForm documentId={doc.id} versionId={current.id} status={doc.status}/>:current&&["uploaded","under_review","replacement_requested"].includes(doc.status)?<p className="field-hint">La décision est disponible uniquement pour le reviewer qui a pris ce dossier en charge.</p>:null}
      {assignmentHistory.length?<div style={{marginTop:"1rem"}}><h3>Journal des affectations</h3><ol className="verification-steps">{assignmentHistory.map(e=><li key={e.id}><strong>{e.event_type==="claimed"?"Dossier pris en charge":e.event_type==="released"?"Dossier libéré":"Traitement terminé"}</strong><span>{reviewerNames.get(e.actor_user_id)??"Reviewer"} · {new Date(e.created_at).toLocaleString("fr-FR")}</span></li>)}</ol></div>:null}

@@ -56,7 +56,7 @@ export default async function SignatureWorkspacePage({
         <section className="workspace-intro">
           <p className="eyebrow">{organization.name} / PACTORA SIGN</p>
           <h1>Signature électronique.</h1>
-          <p>Créez un circuit ordonné jusqu'à dix signataires, lié à une version immuable du document, puis suivez chaque action dans un dossier d'audit.</p>
+          <p>Créez un circuit ordonné jusqu&apos;à dix signataires, lié à une version immuable du document, puis suivez chaque action dans un dossier d&apos;audit.</p>
           <div className="workspace-actions">
             <Link className="quiet-button" href={`/app/${organizationId}/files`}>Ouvrir le coffre documentaire</Link>
           </div>
@@ -67,15 +67,15 @@ export default async function SignatureWorkspacePage({
             <div className="workspace-section-heading"><div><p className="eyebrow">NOUVELLE DEMANDE</p><h2>Faire signer un document</h2></div></div>
             {documentsError ? <p className="auth-error">Impossible de charger les documents disponibles.</p> : documents?.length ? (
               <CreateSignatureRequestForm organizationId={organizationId} documents={documents} versions={versions ?? []} />
-            ) : <div className="workspace-empty"><h3>Aucun document disponible.</h3><p>Ajoutez d'abord un document actif au coffre privé.</p></div>}
+            ) : <div className="workspace-empty"><h3>Aucun document disponible.</h3><p>Ajoutez d&apos;abord un document actif au coffre privé.</p></div>}
           </section>
         ) : (
-          <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d'en créer.</p></section>
+          <section className="workspace-section"><p className="team-governance-note">Votre rôle permet de consulter les demandes, mais pas d&apos;en créer.</p></section>
         )}
 
         <section className="workspace-section signature-asset-library">
           <div className="workspace-section-heading"><div><p className="eyebrow">BIBLIOTHÈQUE PRIVÉE</p><h2>Signatures et tampons enregistrés</h2></div><span>{assetCards.length} actif(s)</span></div>
-          {canManage ? <div className="workspace-create"><SignatureAssetUploadForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle permet de consulter les actifs, mais pas d'en ajouter ou d'en archiver.</p>}
+          {canManage ? <div className="workspace-create"><SignatureAssetUploadForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle permet de consulter les actifs, mais pas d&apos;en ajouter ou d&apos;en archiver.</p>}
           {assetsError ? <p className="auth-error">Impossible de charger la bibliothèque. Vérifiez la migration de stockage des actifs Pactora Sign.</p> : assetCards.length ? (
             <div className="signature-asset-grid">
               {assetCards.map((asset) => (
@@ -97,7 +97,7 @@ export default async function SignatureWorkspacePage({
               ))}
             </div>
           ) : <div className="workspace-empty"><h3>Votre bibliothèque est vide.</h3><p>Ajoutez une signature ou un tampon PNG pour le réutiliser dans les prochains documents.</p></div>}
-          <p className="team-governance-note">Les actifs archivés restent conservés dans le stockage privé et dans l'historique d'audit. Ils ne sont plus proposés dans la bibliothèque active.</p>
+          <p className="team-governance-note">Les actifs archivés restent conservés dans le stockage privé et dans l&apos;historique d&apos;audit. Ils ne sont plus proposés dans la bibliothèque active.</p>
         </section>
 
         <section className="workspace-section">
@@ -127,8 +127,8 @@ export default async function SignatureWorkspacePage({
                           : delivery.status === "bounced" ? "E-mail rejeté (bounce)"
                           : delivery.status === "complained" ? "Signalé comme indésirable"
                           : delivery.status === "awaiting_configuration" ? "En attente de configuration des champs PDF"
-                          : delivery.status === "queued" ? "En attente d'envoi"
-                          : delivery.status === "sending" ? "En cours d'envoi"
+                          : delivery.status === "queued" ? "En attente d&apos;envoi"
+                          : delivery.status === "sending" ? "En cours d&apos;envoi"
                           : delivery.status === "retry_wait" ? "Nouvelle tentative programmée"
                           : delivery.status === "failed" ? "Échec définitif"
                           : delivery.status === "cancelled" ? "Invitation annulée"
@@ -144,14 +144,14 @@ export default async function SignatureWorkspacePage({
                               <form action={retrySignatureInvitationEmailAction}>
                                 <input type="hidden" name="organizationId" value={organizationId} />
                                 <input type="hidden" name="deliveryId" value={delivery.id} />
-                                <button className="quiet-button" type="submit">Relancer l'e-mail</button>
+                                <button className="quiet-button" type="submit">Relancer l&apos;e-mail</button>
                               </form>
                             ) : null}
                             {canManage && ["sent", "delivered", "delivery_delayed"].includes(delivery?.status ?? "") ? (
                               <form action={resendSignatureInvitationEmailAction}>
                                 <input type="hidden" name="organizationId" value={organizationId} />
                                 <input type="hidden" name="deliveryId" value={delivery.id} />
-                                <button className="quiet-button" type="submit">Renvoyer l'invitation</button>
+                                <button className="quiet-button" type="submit">Renvoyer l&apos;invitation</button>
                               </form>
                             ) : null}
                           </div>
