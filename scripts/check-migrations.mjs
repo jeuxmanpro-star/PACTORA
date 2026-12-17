@@ -376,3 +376,124 @@ for (const [contract, label] of [
 ]) {
   if (!evidenceTimelineComponent.includes(contract)) errors.push("Document evidence timeline UI: missing " + label + ".");
 }
+
+const signatureEnvelopeMigration = files.find((file) => file.startsWith("20261217000300_signature_envelopes_and_public_signing"));
+if (!signatureEnvelopeMigration) {
+  errors.push("Missing Pactora Sign envelope lifecycle migration (20261217000300).");
+} else {
+  const source = readFileSync(join(directory, signatureEnvelopeMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.signature_envelopes", "tenant-scoped signature envelopes"],
+    ["create table public.signature_participants", "one-time participant credentials"],
+    ["create table public.signature_events", "append-only signature event ledger"],
+    ["token_hash text not null unique", "unique token digest storage"],
+    ["foreign key(document_version_id,organization_id)", "same-tenant immutable source version binding"],
+    ["public.can_manage_org(target_organization_id)", "manager-only envelope lifecycle"],
+    ["create or replace function public.get_public_signature_request", "token-scoped public request lookup"],
+    ["create or replace function public.record_public_signature", "explicit public signature submission"],
+    ["for update", "concurrency-safe single-use signing"],
+    ["previous signers must complete first", "sequential signing enforcement"],
+    ["signature_method='typed_name_and_explicit_consent'", "explicit recorded signing method"],
+    ["create trigger signature_events_immutable", "immutable signature event ledger"],
+    ["grant execute on function public.get_public_signature_request(text) to anon,authenticated", "anonymous token-only request lookup"],
+    ["grant execute on function public.record_public_signature(text,text,text) to anon,authenticated", "anonymous token-only signing endpoint"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signatureEnvelopeMigration + ": missing signature security contract: " + label + ".");
+  }
+}
+
+
+const signaturePreviewMigration = files.find((file) => file.startsWith("20261217000400_signature_preview_gate"));
+if (!signaturePreviewMigration) {
+  errors.push("Missing token-scoped signer preview gate migration (20261217000400).");
+} else {
+  const source = readFileSync(join(directory, signaturePreviewMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_public_signature_preview", "token-scoped frozen-document preview authorization"],
+    ["security definer", "privileged preview lookup"],
+    ["for update", "serialized first-view transition"],
+    ["participant.status='pending'", "first-view-only state transition"],
+    ["signature_events(envelope_id,participant_id,event_type,metadata)", "immutable preview event"],
+    ["version.mime_type<>'application/pdf'", "PDF-only signer preview"],
+    ["revoke all on function public.get_public_signature_preview(text) from public,anon,authenticated", "no public preview path disclosure"],
+    ["grant execute on function public.get_public_signature_preview(text) to service_role", "trusted server-only preview lookup"],
+    ["participant.status<>'viewed'", "signature blocked until preview is recorded"],
+    ["grant execute on function public.record_public_signature(text,text,text) to anon,authenticated", "token-scoped public signing remains available"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signaturePreviewMigration + ": missing preview security contract: " + label + ".");
+  }
+}
+const publicSignPage = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ["createSupabaseAdminClient()", "server-only privileged storage access"],
+  ['rpc("get_public_signature_preview"', "token-scoped preview authorization"],
+  ['.from("pactora-private-documents").createSignedUrl', "short-lived private PDF URL"],
+  ["canSign={request.can_sign && Boolean(previewUrl)}", "signing disabled without successful preview"],
+  ['referrerPolicy="no-referrer"', "no-referrer preview embedding"],
+]) {
+  if (!publicSignPage.includes(contract)) errors.push("Public signature page: missing " + label + ".");
+}
+
+
+const signatureTimelineMigration = files.find((file) => file.startsWith("20261217000500_signature_events_in_document_timeline"));
+if (!signatureTimelineMigration) {
+  errors.push("Missing Pactora Sign document timeline projection migration (20261217000500).");
+} else {
+  const source = readFileSync(join(directory, signatureTimelineMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["public.signature_events", "signature event projection"],
+    ["public.signature_envelopes", "document-bound envelope join"],
+    ["public.signature_participants", "participant attribution"],
+    ["signature.' || se.event_type", "distinct signature event namespace"],
+    ["e.document_id = target_document_id", "same-document timeline filtering"],
+    ["public.can_manage_org(target_organization_id)", "manager-only timeline boundary"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signatureTimelineMigration + ": missing signature timeline contract: " + label + ".");
+  }
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write("ERROR: " + error + "\\n");
+  process.exitCode = 1;
+}
+
+
+const signatureCertificateMigration = files.find((file) => file.startsWith("20261217000600_signature_evidence_certificates"));
+if (!signatureCertificateMigration) {
+  errors.push("Missing immutable Pactora Sign evidence certificate migration (20261217000600).");
+} else {
+  const source = readFileSync(join(directory, signatureCertificateMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.signature_artifacts", "certificate artifact registry"],
+    ["foreign key(envelope_id,organization_id)", "tenant-scoped envelope ownership"],
+    ["unique(envelope_id,artifact_type)", "idempotent certificate identity"],
+    ["signature_artifacts_path_shape", "tenant-scoped certificate storage path"],
+    ["checksum_sha256 text not null", "certificate checksum"],
+    ["source_checksum_sha256 text not null", "frozen source checksum"],
+    ["public.can_manage_org(organization_id)", "manager-only artifact reads"],
+    ["create trigger signature_artifacts_immutable", "immutable certificate records"],
+    ["create trigger signature_artifact_certificate_event", "atomic certificate event projection"],
+    ["after insert on public.signature_artifacts", "artifact and evidence event transaction"],
+    ["'certificate_generated'", "certificate event in signature ledger"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signatureCertificateMigration + ": missing certificate security contract: " + label + ".");
+  }
+}
+const certificateAction = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "sign", "actions.ts"), "utf8");
+for (const [contract, label] of [
+  ["sourceHash !== version.checksum_sha256", "source PDF integrity re-verification"],
+  ["createHash(\"sha256\").update(pdfBytes)", "certificate SHA-256 calculation"],
+  ["status !== \"completed\"", "completed-envelope-only certificate generation"],
+  ["signature_artifacts", "private artifact registry persistence"],
+  ["pactora-private-documents", "private certificate storage"],
+]) {
+  if (!certificateAction.includes(contract)) errors.push("Certificate action: missing " + label + ".");
+}
+const certificateRoute = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "sign", "[envelopeId]", "certificate", "route.ts"), "utf8");
+for (const [contract, label] of [
+  ["membership?.status !== \"active\"", "active membership check"],
+  ["createHash(\"sha256\")", "download-time checksum verification"],
+  ["Cache-Control", "private no-store download"],
+]) {
+  if (!certificateRoute.includes(contract)) errors.push("Certificate download route: missing " + label + ".");
+}
