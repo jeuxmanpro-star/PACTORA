@@ -29,3 +29,11 @@ Run these checks against an isolated Supabase/PostgreSQL environment with the St
 - Exercise SQL table policies and Storage API policies separately.
 - Assert both positive and negative outcomes; a successful insert alone does not prove tenant isolation.
 - Record the database/storage version and migration revision used by the test run.
+
+
+## Stamp Studio — batch multi-pages
+
+- Le serveur borne chaque lot à 30 placements et valide les coordonnées, dimensions, pages et rotations avant tout rendu.
+- Les références de cachets sont relues côté serveur avec le filtre d'organisation et l'exclusion des actifs archivés ; aucun chemin Storage fourni par le client n'est accepté.
+- Le moteur vérifie l'empreinte SHA-256 du PDF source, charge les octets des PNG privés et crée une nouvelle version sans écraser la source.
+- Les tests unitaires couvrent plusieurs cachets sur plusieurs pages, rotations, pages inexistantes, rotations invalides, lots vides/surdimensionnés et empreinte source.

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { degrees, PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { applyStampToPdf, mapDisplayedPlacementToPdfRect, StampPdfError } from "./stamp-pdf";
+import { applyStampToPdf, applyStampsToPdf, mapDisplayedPlacementToPdfRect, StampPdfError } from "./stamp-pdf";
 
 const png = new Uint8Array(Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
@@ -102,4 +102,59 @@ describe("Pactora PDF stamp rendering", () => {
     })).rejects.toMatchObject({ code: "invalid_stamp" });
   });
 
+});
+
+
+describe("Pactora multi-placement stamp rendering", () => {
+  it("applies several stamps across different pages in one immutable output", async () => {
+    const sourceDoc = await PDFDocument.create();
+    sourceDoc.addPage([600, 800]);
+    sourceDoc.addPage([800, 600]);
+    const source = await sourceDoc.save();
+
+    const result = await applyStampsToPdf({
+      sourcePdf: source,
+      expectedSourceSha256: digest(source),
+      generatedAt: new Date("2026-12-17T03:00:00.000Z"),
+      placements: [
+        { stampPng: png, pageNumber: 1, x: 0.1, y: 0.2, width: 0.2, height: 0.15 },
+        { stampPng: png, pageNumber: 1, x: 0.65, y: 0.72, width: 0.18, height: 0.12, rotation: 45 },
+        { stampPng: png, pageNumber: 2, x: 0.4, y: 0.3, width: 0.25, height: 0.2, rotation: 180 },
+      ],
+    });
+
+    const rendered = await PDFDocument.load(result.pdfBytes);
+    expect(result.pageCount).toBe(2);
+    expect(rendered.getPageCount()).toBe(2);
+    expect(result.sourceSha256).toBe(digest(source));
+    expect(result.finalPdfSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.finalPdfSha256).not.toBe(result.sourceSha256);
+    expect(rendered.getSubject()).toContain("cachets graphiques");
+  });
+
+  it("rejects empty or oversized placement batches", async () => {
+    const source = await sourcePdf();
+    await expect(applyStampsToPdf({
+      sourcePdf: source, expectedSourceSha256: digest(source), placements: [],
+    })).rejects.toMatchObject({ code: "invalid_geometry" });
+    await expect(applyStampsToPdf({
+      sourcePdf: source,
+      expectedSourceSha256: digest(source),
+      placements: Array.from({ length: 31 }, () => ({
+        stampPng: png, pageNumber: 1, x: 0.1, y: 0.1, width: 0.1, height: 0.1,
+      })),
+    })).rejects.toMatchObject({ code: "invalid_geometry" });
+  });
+
+  it("rejects placements targeting a missing page or invalid rotation", async () => {
+    const source = await sourcePdf();
+    await expect(applyStampsToPdf({
+      sourcePdf: source, expectedSourceSha256: digest(source),
+      placements: [{ stampPng: png, pageNumber: 2, x: 0.1, y: 0.1, width: 0.2, height: 0.2 }],
+    })).rejects.toMatchObject({ code: "page_not_found" });
+    await expect(applyStampsToPdf({
+      sourcePdf: source, expectedSourceSha256: digest(source),
+      placements: [{ stampPng: png, pageNumber: 1, x: 0.1, y: 0.1, width: 0.2, height: 0.2, rotation: 360 }],
+    })).rejects.toMatchObject({ code: "invalid_geometry" });
+  });
 });

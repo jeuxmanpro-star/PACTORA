@@ -78,3 +78,102 @@
 .placementReadout{display:flex;gap:8px;flex-wrap:wrap}
 .placementReadout span{padding:7px 9px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--muted,#666);font-size:10px;font-variant-numeric:tabular-nums}
 @media(max-width:760px){.pdfEditorControls{grid-template-columns:1fr}.pdfViewport{padding:8px;min-height:220px}.pdfToolbar{align-items:flex-start}.pdfPageControls{width:100%}.pdfPageControls button{flex:1}}
+
+
+.placementTools {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--border, #d9deea);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+.placementActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.placementActions > div {
+  display: flex;
+  gap: 8px;
+}
+.placementList {
+  display: grid;
+  gap: 8px;
+}
+.placementRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--border, #d9deea);
+  border-radius: 12px;
+}
+.placementRowSelected {
+  border-color: var(--accent, #4722d9);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #4722d9) 14%, transparent);
+}
+.placementRow > button:first-child {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.placementRow > button:first-child span {
+  color: var(--muted, #68738a);
+  font-size: 12px;
+}
+.placementNumeric {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(110px, 1fr));
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border, #d9deea);
+}
+.placementNumeric > label {
+  display: grid;
+  gap: 6px;
+  color: var(--text, #172033);
+  font-size: 13px;
+  font-weight: 600;
+}
+.placementNumeric input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #d9deea);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+.proportionToggle {
+  grid-column: 1 / -1;
+  display: flex !important;
+  align-items: center;
+  gap: 8px !important;
+}
+.placementSelected {
+  outline: 2px solid var(--accent, #4722d9);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .placementNumeric {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .placementRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .placementRow > button:last-child {
+    grid-column: 2;
+  }
+}

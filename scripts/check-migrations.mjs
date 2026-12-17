@@ -263,6 +263,40 @@ if (!stampAssetsFile) {
   }
 }
 
+const stampRendererFile = join(process.cwd(), "src", "lib", "stamp-pdf.ts");
+const stampRendererSource = readFileSync(stampRendererFile, "utf8");
+for (const [contract, label] of [
+  ["export async function applyStampsToPdf", "server-side batch PDF renderer"],
+  ["input.placements.length > 30", "bounded maximum placement batch"],
+  ["sourceSha256 !== input.expectedSourceSha256", "source PDF checksum verification"],
+  ["rotate: degrees(-stampRotation)", "clockwise visual rotation mapped to PDF coordinates"],
+  ["mapDisplayedPlacementToPdfRect", "rotation-aware page coordinate mapping"],
+]) {
+  if (!stampRendererSource.includes(contract)) errors.push(`Stamp renderer: missing ${label}.`);
+}
+const stampActionFile = join(process.cwd(), "src", "app", "app", "[organizationId]", "stamps", "actions.ts");
+const stampActionSource = readFileSync(stampActionFile, "utf8");
+for (const [contract, label] of [
+  ["z.array(stampPlacementSchema).min(1).max(30)", "server-validated bounded placement list"],
+  ['.in("id", stampIds).eq("organization_id", input.organizationId)', "tenant-scoped multi-stamp lookup"],
+  ['.is("archived_at", null)', "archived stamp exclusion"],
+  ["stampBytesById", "server-side private stamp byte loading"],
+]) {
+  if (!stampActionSource.includes(contract)) errors.push(`Stamp action: missing ${label}.`);
+}
+const stampEditorFile = join(process.cwd(), "src", "app", "app", "[organizationId]", "stamps", "pdf-stamp-placement-editor.tsx");
+const stampEditorSource = readFileSync(stampEditorFile, "utf8");
+for (const [contract, label] of [
+  ['name="placements"', "complete placement payload"],
+  ["function undo()", "undo history"],
+  ["function redo()", "redo history"],
+  ["function duplicatePlacement", "placement duplication"],
+  ['Rotation (°)', "numeric rotation control"],
+  ["Conserver les proportions", "aspect ratio lock"],
+]) {
+  if (!stampEditorSource.includes(contract)) errors.push(`Stamp editor: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
