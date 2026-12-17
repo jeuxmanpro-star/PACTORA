@@ -42,7 +42,7 @@ export default async function PersonalVaultAnalyticsPage() {
       .select("id,title,category,status,expires_on,created_at,folder_id")
       .eq("owner_user_id", auth.user.id)
       .in("status", ["active", "archived", "trashed"])
-      .order("created_at", { ascending: false }).range(0, 4999),
+      .order("created_at", { ascending: false }).range(0, 5000),
     supabase.from("personal_document_folders").select("id,name")
       .eq("owner_user_id", auth.user.id),
     supabase.from("personal_document_tags").select("id,name")
@@ -52,7 +52,9 @@ export default async function PersonalVaultAnalyticsPage() {
   ]);
 
   const failed = documentsResult.error || foldersResult.error || tagsResult.error || assignmentsResult.error;
-  const documents = (documentsResult.data ?? []) as DocumentRow[];
+  const documentRows = documentsResult.data ?? [];
+  const documents = documentRows.slice(0, 5000) as DocumentRow[];
+  const truncated = documentRows.length > 5000;
   const active = documents.filter((doc) => doc.status === "active");
   const archived = documents.filter((doc) => doc.status === "archived");
   const trashed = documents.filter((doc) => doc.status === "trashed");
@@ -141,7 +143,7 @@ export default async function PersonalVaultAnalyticsPage() {
         <article><span>Étiquettes utilisées</span><strong>{tagCounts.size}</strong><small>Sur {tags.length} étiquettes créées</small></article>
         <article><span>Documents classés</span><strong>{activeOrArchived.filter((doc) => doc.folder_id).length}</strong><small>Avec un dossier attribué</small></article>
       </section>
-      {documents.length === 5000 ? <p className="form-hint">Affichage analytique limité aux 5 000 documents les plus récents. Les indicateurs sont calculés sur cet échantillon.</p> : null}
+      {truncated ? <p className="form-hint">Affichage analytique limité aux 5 000 documents les plus récents. Les indicateurs sont calculés sur cet échantillon.</p> : null}
     </>}
   </main></WorkspaceShell>;
 }
