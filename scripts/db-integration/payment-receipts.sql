@@ -26,11 +26,13 @@ select public.create_sales_document_with_lines(
 select set_config('pactora.test.receipt_invoice', :'receipt_test_invoice', false);
 select set_config('pactora.test.org_a', :'receipt_test_org', false);
 
+reset role;
 select coalesce((
   select last_issued from public.payment_receipt_sequences
   where organization_id = :'receipt_test_org'
     and receipt_year = extract(year from current_date)::integer
 ), 0) as receipt_sequence_before \gset
+set role authenticated;
 
 update public.sales_documents
 set status = 'sent'
