@@ -3557,6 +3557,59 @@ begin
 end;
 $test$;
 
+
+-- CSV import is atomic, idempotent for repeated source rows, and never creates ledger movements.
+select public.create_cash_reconciliation(
+  :'org_a', :'supplier_refund_bank_id', current_date - 1, current_date - 1, 0, 500, 'XOF'
+) as bank_csv_reconciliation_id \\gset
+select count(*)::text as csv_movement_count_before
+from public.cash_account_movements where organization_id=:'org_a' \\gset
+select public.import_cash_reconciliation_lines(
+  :'org_a', :'bank_csv_reconciliation_id',
+  jsonb_build_array(
+    jsonb_build_object('transaction_date',(current_date - 1)::text,'description','CSV transfer one',
+      'external_reference','CSV-BANK-001','direction','in','amount_minor','300','currency','XOF','source_line_key','csv-row-001'),
+    jsonb_build_object('transaction_date',(current_date - 1)::text,'description','CSV transfer two',
+      'external_reference','CSV-BANK-002','direction','in','amount_minor','200','currency','XOF','source_line_key','csv-row-002')
+  )
+) as csv_imported_count \\gset
+select 1 / case when :'csv_imported_count'::integer=2 then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.import_cash_reconciliation_lines(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_csv_reconciliation_id')::uuid,
+      jsonb_build_array(
+        jsonb_build_object('transaction_date',(current_date - 1)::text,'description','Would be partial',
+          'external_reference','CSV-BANK-003','direction','in','amount_minor','100','currency','XOF','source_line_key','csv-row-003'),
+        jsonb_build_object('transaction_date',(current_date - 1)::text,'description','Invalid row',
+          'external_reference','CSV-BANK-004','direction','side','amount_minor','100','currency','XOF','source_line_key','csv-row-004')
+      )
+    );
+    raise exception 'CSV import partially inserted invalid rows';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.import_cash_reconciliation_lines(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_csv_reconciliation_id')::uuid,
+      jsonb_build_array(
+        jsonb_build_object('transaction_date',(current_date - 1)::text,'description','Duplicate import',
+          'external_reference','CSV-BANK-001','direction','in','amount_minor','300','currency','XOF','source_line_key','csv-row-001')
+      )
+    );
+    raise exception 'Repeated CSV source rows were imported twice';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.cash_reconciliation_lines where reconciliation_id=:'bank_csv_reconciliation_id';
+select 1 / case when count(*)=:'csv_movement_count_before'::bigint then 1 else 0 end
+from public.cash_account_movements where organization_id=:'org_a';
+select set_config('pactora.test.bank_csv_reconciliation_id', :'bank_csv_reconciliation_id', false);
+
 -- A regular member and an unrelated user cannot read or mutate reconciliation evidence.
 reset role;
 set role authenticated;
