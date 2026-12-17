@@ -165,23 +165,6 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function archiveView() {
-    if (!selectedViewId) return;");
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
-    const rows = [
-      ["Catégorie", ...dataset.series.map((item) => item.name)],
-      ...dataset.labels.map((label, index) => [label, ...dataset.series.map((item) => item.values[index] ?? 0)]),
-    ];
-    const csv = "\\uFEFF" + rows.map((row) => row.map(quote).join(";")).join("\\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `pactora-${source}-${config.period}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-  function archiveView() {
     if (!selectedViewId) return;
     const form = new FormData();
     form.set("organizationId", organizationId);
