@@ -943,7 +943,7 @@ from public.expenses where id = :'expense_id';
 reset role;
 select set_config('pactora.test.supplier_credit_note_id',
   (select id::text from public.supplier_credit_notes
-    where source_claim_id=current_setting('pactora.test.supplier_claim_id')),false);
+    where source_claim_id=current_setting('pactora.test.supplier_claim_id')::uuid),false);
 select set_config('pactora.test.supplier_credit_allocation_one',
   (select a.id::text from public.supplier_credit_note_allocations a
     where a.credit_note_id=current_setting('pactora.test.supplier_credit_note_id')::uuid
