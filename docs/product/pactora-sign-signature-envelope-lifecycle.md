@@ -21,7 +21,7 @@ Une enveloppe référence une version documentaire précise, et non simplement l
 
 Les transitions sont enregistrées dans le journal de preuves et les événements d'audit de l'organisation. Les événements de signature ne sont pas modifiables ou supprimables.
 
-## Limites et exigences avant mise en production
+## Aperçu sécurisé et préalable obligatoire à la signature\n\nLe signataire doit maintenant consulter le PDF exact référencé par l’enveloppe avant de pouvoir signer. Le serveur valide le jeton, l’état du circuit, l’échéance, l’ordre séquentiel et la version figée. Seuls les PDF de moins de 50 Mio sont présentés. La lecture initiale fait passer le participant à `viewed` et inscrit un événement dans le registre immuable.\n\nLa résolution du chemin Storage est réservée au rôle `service_role` côté serveur ; le navigateur ne reçoit qu’une URL signée temporaire de 120 secondes. Aucun chemin Storage ni octet du document n’est renvoyé par les RPC anonymes. La RPC de signature refuse désormais un participant qui n’a pas l’état `viewed`. Si l’aperçu n’est pas disponible, la signature reste bloquée.\n\n## Limites et exigences avant mise en production
 
 Cette livraison constitue le noyau transactionnel et le contrat de données de Pactora Sign. Elle ne comprend pas encore l'envoi d'e-mails, la page publique de signature, le rendu PDF final avec certificat de preuve, ni l'intégration des événements Sign dans la chronologie documentaire. Ces composants doivent être livrés avant d'annoncer un parcours utilisateur complet.
 
@@ -31,7 +31,7 @@ La méthode actuelle est une signature électronique simple fondée sur un nom s
 
 - accès interne réservé aux responsables actifs de l'organisation ;
 - jetons bruts non stockés en base ;
-- lecture publique limitée à un jeton valide ;
+- lecture publique limitée à un jeton valide ;\n- aperçu PDF préalable, limité à la version figée et à un lien temporaire ;\n- chemin Storage résolu uniquement par une RPC `service_role` côté serveur ;\n- signature impossible tant que l’événement `viewed` n’a pas été enregistré ;
 - liaison stricte à l'organisation, au document et à la version source ;
 - expiration maximale de 90 jours ;
 - limites de 20 participants et contrôle de l'ordre séquentiel ;
