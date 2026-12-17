@@ -25,7 +25,7 @@ create table public.supplier_credit_notes (
   constraint supplier_credit_note_supplier_reference_unique unique(organization_id,supplier_contact_id,credit_note_reference)
 );
 create index supplier_credit_notes_supplier_date_idx
-  on public.supplier_credit_notes(organization_id,supplier_contact_id,issue_date desc);
+  on public.supplier_credit_notes(organization_id,supplier_contact_id,received_on desc);
 alter table public.supplier_credit_notes enable row level security;
 create policy supplier_credit_notes_select_members on public.supplier_credit_notes
   for select to authenticated using(public.is_org_member(organization_id));
@@ -122,7 +122,7 @@ begin
     received_on,currency,amount_minor,note,recorded_by
   ) values(
     target_organization_id,target_supplier_contact_id,target_source_claim_id,
-    trim(target_credit_note_reference),target_issue_date,upper(target_currency),
+    trim(target_credit_note_reference),target_received_on,upper(target_currency),
     target_amount_minor,nullif(trim(target_note),''),auth.uid()
   ) returning id into credit_id;
   insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
