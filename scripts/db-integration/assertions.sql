@@ -939,6 +939,35 @@ select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-0000000
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
+-- Supplier credit evidence and its applications are append-only.
+reset role;
+do $test$
+begin
+  begin
+    update public.supplier_credit_notes set note='tampered' where id=:'supplier_credit_note_id';
+    raise exception 'Supplier credit note was mutable';
+  exception when check_violation or insufficient_privilege then null;
+  end;
+  begin
+    delete from public.supplier_credit_notes where id=:'supplier_credit_note_id';
+    raise exception 'Supplier credit note was deletable';
+  exception when check_violation or insufficient_privilege then null;
+  end;
+  begin
+    update public.supplier_credit_note_allocations set amount_minor=1
+    where id=:'supplier_credit_allocation_one';
+    raise exception 'Supplier credit allocation was mutable';
+  exception when check_violation or insufficient_privilege then null;
+  end;
+  begin
+    delete from public.supplier_credit_note_allocations
+    where id=:'supplier_credit_allocation_two';
+    raise exception 'Supplier credit allocation was deletable';
+  exception when check_violation or insufficient_privilege then null;
+  end;
+end;
+$test$;
+
 \echo 'Database integration assertions passed.'
 
 
@@ -3195,6 +3224,59 @@ select 1 / case when count(*)=1 and min(status)='resolved'
   and min(supplier_credit_amount_minor)=4500
 then 1 else 0 end
 from public.purchase_order_supplier_claims where id=:'supplier_claim_id';
+
+-- A received credit note is posted atomically from the resolved claim to the supplier-credit ledger.
+select id as supplier_credit_note_id from public.supplier_credit_notes
+where source_claim_id=:'supplier_claim_id'
+  and credit_note_reference='AV-FOURN-2026-0042'
+  and amount_minor=4500 and currency='XOF' \gset
+select 1 / case when count(*)=1
+  and min(supplier_contact_id)=(select supplier_contact_id from public.purchase_orders
+    where id=current_setting('pactora.test.purchase_order_id')::uuid)
+then 1 else 0 end
+from public.supplier_credit_notes where id=:'supplier_credit_note_id';
+
+-- Apply the credit note in two immutable allocations, then settle the residual in cash.
+select public.create_expense_with_lines(
+  :'org_a',
+  (select supplier_contact_id from public.purchase_orders where id=current_setting('pactora.test.purchase_order_id')::uuid),
+  'supplies','Supplier credit allocation integration test',current_date,current_date+7,
+  'XOF',null,'[{"description":"Supplier invoice settlement","quantity":1,"unit_price_minor":6000,"tax_rate":0}]'::jsonb
+) as supplier_credit_expense_id \gset
+select public.approve_expense(:'org_a',:'supplier_credit_expense_id');
+select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',3000)
+  as supplier_credit_allocation_one \gset
+select 1 / case when count(*)=1 and min(status)='partially_paid'
+then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
+do $test$
+begin
+  begin
+    perform public.apply_supplier_credit_note(
+      current_setting('pactora.test.org_a')::uuid,
+      :'supplier_credit_note_id'::uuid,
+      :'supplier_credit_expense_id'::uuid,2000
+    );
+    raise exception 'Supplier credit over-allocation was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',1500)
+  as supplier_credit_allocation_two \gset
+select public.record_expense_payment(
+  :'org_a',:'supplier_credit_expense_id',1500,current_date,'bank_transfer','CREDIT-RESIDUAL','Residual after supplier credit'
+);
+select 1 / case when count(*)=1 and min(status)='paid'
+then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
+select 1 / case when count(*)=2 and sum(amount_minor)=4500
+then 1 else 0 end from public.supplier_credit_note_allocations where credit_note_id=:'supplier_credit_note_id';
+select 1 / case when count(*)=1 and sum(amount_minor)=1500
+then 1 else 0 end from public.expense_payments where expense_id=:'supplier_credit_expense_id';
+select 1 / case when count(*)=1 and min(action)='finance.supplier_credit_applied'
+then 1 else 0 end from public.audit_logs
+where action='finance.supplier_credit_applied'
+  and entity_id in (:'supplier_credit_allocation_one',:'supplier_credit_allocation_two');
+
 select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id','close',null,null,null,null);
 select 1 / case when count(*)=1 and min(status)='closed' and min(resolution_code)='supplier_credit_note_received'
 then 1 else 0 end
