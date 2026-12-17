@@ -27,7 +27,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_count integer;
 begin
@@ -42,7 +42,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.enforce_personal_saved_view_limit() from public, anon, authenticated, service_role;
 create constraint trigger personal_saved_view_limit_guard
 after insert or update of owner_user_id, document_mode on public.personal_document_saved_views
