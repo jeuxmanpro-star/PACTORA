@@ -194,10 +194,6 @@ export async function generateSignatureEvidenceCertificateAction(
     await admin.storage.from("pactora-private-documents").remove([storagePath]);
     return { error: "L’archivage du certificat a échoué. Aucun certificat n’a été enregistré." };
   }
-  await admin.from("signature_events").insert({
-    envelope_id: envelopeId, event_type: "certificate_generated", actor_user_id: auth.user.id,
-    metadata: { artifact_id: artifact.id, checksum_sha256: certificateHash, source_checksum_sha256: sourceHash },
-  });
   revalidatePath("/app/" + organizationId + "/sign");
   revalidatePath("/app/" + organizationId + "/files/" + envelope.document_id);
   return { success: "Certificat de preuve généré, archivé en stockage privé et empreinte SHA-256 enregistrée.", certificateId: artifact.id };
