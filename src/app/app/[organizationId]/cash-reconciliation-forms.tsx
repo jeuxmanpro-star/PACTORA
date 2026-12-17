@@ -18,6 +18,18 @@ function minor(value: string, currency: string): string {
   const amount = BigInt(whole) * (10n ** BigInt(digits)) + BigInt((fraction + "0".repeat(digits)).slice(0,digits) || "0");
   return amount > BigInt(Number.MAX_SAFE_INTEGER) ? "" : amount.toString();
 }
+function signedMinor(value: string, currency: string): string {
+  const digits = currencyFractionDigits(currency);
+  const normalized = value.trim().replace(",", ".");
+  const negative = normalized.startsWith("-");
+  const unsigned = negative ? normalized.slice(1) : normalized;
+  if (!/^\\d+(?:\\.\\d+)?$/.test(unsigned)) return "";
+  const [whole, fraction=""] = unsigned.split(".");
+  if (fraction.length > digits) return "";
+  const amount = BigInt(whole) * (10n ** BigInt(digits)) + BigInt((fraction + "0".repeat(digits)).slice(0,digits) || "0");
+  const signed = negative ? -amount : amount;
+  return signed < -BigInt(Number.MAX_SAFE_INTEGER) || signed > BigInt(Number.MAX_SAFE_INTEGER) ? "" : signed.toString();
+}
 function Feedback({state}:{state:ReconciliationActionState}) {
   return <>{state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}</>;
 }
@@ -37,13 +49,13 @@ export function OpenReconciliationForm({organizationId,accounts,today}:{organiza
       <label>Compte bancaire / caisse<select name="accountId" value={accountId} onChange={e=>{setAccountId(e.target.value);setOpening("0");setClosing("0");}} required>{active.map(a=><option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
       <label>Début de période<input type="date" name="periodStart" max={today} required/></label>
       <label>Fin de période<input type="date" name="periodEnd" defaultValue={today} max={today} required/></label>
-      <label>Solde initial du relevé ({account?.currency??"—"})<input type="number" min="0" step="any" value={opening} onChange={e=>setOpening(e.target.value)} required/></label>
-      <label>Solde final du relevé ({account?.currency??"—"})<input type="number" min="0" step="any" value={closing} onChange={e=>setClosing(e.target.value)} required/></label>
+      <label>Solde initial du relevé ({account?.currency??"—"})<input type="number" step="any" value={opening} onChange={e=>setOpening(e.target.value)} required/></label>
+      <label>Solde final du relevé ({account?.currency??"—"})<input type="number" step="any" value={closing} onChange={e=>setClosing(e.target.value)} required/></label>
     </div>
     {!active.length && <p className="auth-error">Aucun compte actif. Créez d’abord un compte de trésorerie.</p>}
     <p className="cash-form-note">Les soldes sont saisis dans la devise du compte. Le rapprochement n’ajoute aucune écriture au journal.</p>
     <Feedback state={state}/>
-    <button className="cash-submit" type="submit" disabled={pending||!account||!minor(opening,account.currency)||!minor(closing,account.currency)}>{pending?"Ouverture…":"Ouvrir le rapprochement"}</button>
+    <button className="cash-submit" type="submit" disabled={pending||!account||!signedMinor(opening,account.currency)||!signedMinor(closing,account.currency)}>{pending?"Ouverture…":"Ouvrir le rapprochement"}</button>
   </form>;
 }
 
