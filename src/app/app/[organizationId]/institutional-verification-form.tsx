@@ -9,11 +9,36 @@ import {
 
 const initial: InstitutionalVerificationState = {};
 
+const statusLabels: Record<string, string> = {
+  draft: "Brouillon",
+  submitted: "Soumis",
+  needs_information: "Informations requises",
+  verified: "Vérifié",
+  rejected: "Refusé",
+};
+
+const eventLabels: Record<string, string> = {
+  profile_saved: "Dossier enregistré",
+  submitted: "Dossier transmis au contrôle",
+  information_requested: "Compléments demandés",
+  verified: "Vérification confirmée",
+  rejected: "Dossier refusé",
+  provider_check_started: "Contrôle externe démarré",
+  provider_check_completed: "Contrôle externe terminé",
+};
+
 export function InstitutionalVerificationForm({
-  organizationId, profile, canEdit,
+  organizationId, profile, reviewEvents, canEdit,
 }: {
   organizationId: string;
   canEdit: boolean;
+  reviewEvents: Array<{
+    id: string;
+    event_type: string;
+    status_before: string | null;
+    status_after: string | null;
+    created_at: string;
+  }>;
   profile: {
     legal_name: string; entity_type: string; registration_country: string;
     registration_number: string; tax_identifier: string | null; registered_address: string;
@@ -62,7 +87,30 @@ export function InstitutionalVerificationForm({
           <li><strong>Contrôle indépendant</strong><span>Un prestataire ou un opérateur autorisé devra vérifier les justificatifs et les sources officielles.</span></li>
           <li><strong>Attestation</strong><span>Un statut vérifié ne sera attribué qu’après une preuve de contrôle authentifiée.</span></li>
         </ol>
-        <p className="field-hint">Statut actuel : <strong>{profile?.verification_status ?? "draft"}</strong>. Un dossier soumis n’est pas un dossier vérifié. Les connecteurs de confiance et les justificatifs chiffrés seront activés dans un bloc ultérieur.</p>
+        <p className="field-hint">Statut actuel : <strong>{statusLabels[profile?.verification_status ?? "draft"] ?? "Brouillon"}</strong>. Un dossier soumis n’est pas un dossier vérifié. Les connecteurs de confiance et les justificatifs chiffrés seront activés dans un bloc ultérieur.</p>
+        <section className="workspace-subsection" aria-labelledby="verification-history-title">
+          <div className="workspace-section-heading">
+            <div><p className="eyebrow">TRAÇABILITÉ</p><h3 id="verification-history-title">Historique du dossier</h3></div>
+            <span className="field-hint">{reviewEvents.length} événement{reviewEvents.length > 1 ? "s" : ""}</span>
+          </div>
+          {reviewEvents.length ? (
+            <ol className="verification-steps" aria-label="Historique chronologique des événements">
+              {reviewEvents.map((event) => (
+                <li key={event.id}>
+                  <strong>{eventLabels[event.event_type] ?? "Événement de vérification"}</strong>
+                  <span>
+                    {event.status_before && event.status_after
+                      ? `${statusLabels[event.status_before] ?? event.status_before} → ${statusLabels[event.status_after] ?? event.status_after}`
+                      : statusLabels[event.status_after ?? "draft"] ?? "État du dossier"}
+                  </span>
+                  <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</time>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="field-hint">Aucun événement enregistré pour le moment. Les enregistrements et décisions apparaîtront ici.</p>
+          )}
+        </section>
         {canEdit && profile?.verification_status === "draft" ? (
           <form action={submitAction}>
             <input type="hidden" name="organizationId" value={organizationId}/>

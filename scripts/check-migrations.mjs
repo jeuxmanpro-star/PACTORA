@@ -573,6 +573,171 @@ for (const [contract, label] of [
   }
 }
 
+
+const placementReadinessMigration = files.find((file) => file.startsWith("20261215001100_enforce_signature_placement_readiness"));
+if (!placementReadinessMigration) {
+  errors.push("Missing database-enforced signature placement readiness migration.");
+} else {
+  const source = readFileSync(join(directory, placementReadinessMigration), "utf8").toLowerCase();
+  const markFunctionStart = source.indexOf("create or replace function public.mark_signature_invitation_document_viewed");
+  const placementGuardStart = source.indexOf("create or replace function public.guard_signature_signer_placement_readiness");
+  const markFunctionBody = markFunctionStart >= 0 && placementGuardStart > markFunctionStart
+    ? source.slice(markFunctionStart, placementGuardStart)
+    : "";
+  const tokenGuard = "raw_invitation_token !~ " + "'^[a-za-z0-9_-]+
+  if (
+    source.split("create or replace function public.mark_signature_invitation_document_viewed").length !== 2
+    || source.split("create or replace function public.guard_signature_signer_placement_readiness").length !== 2
+    || !markFunctionBody.includes(tokenGuard)
+  ) {
+    errors.push(placementReadinessMigration + ": invitation document-view function is incomplete or split by another function definition.");
+  }
+}
+
+const institutionalReviewMigration = files.find((file) => file.startsWith("20261215002100_institutional_verification_review_lifecycle"));
+if (!institutionalReviewMigration) {
+  errors.push("Missing trusted institutional verification review lifecycle migration (20261215002100).");
+} else {
+  const source = readFileSync(join(directory, institutionalReviewMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.review_organization_verification_profile", "trusted review RPC"],
+    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only review authorization"],
+    ["create trigger organization_verification_profile_mutation_guard", "direct profile mutation guard"],
+    ["institutional profiles must begin as unreviewed drafts", "unreviewed profile insertion invariant"],
+    ["only the trusted review rpc can decide an institutional profile", "no direct status elevation"],
+    ["provider attestation predates the submitted profile", "provider evidence chronology"],
+    ["terminal institutional decisions cannot be reopened through profile saving", "terminal decision immutability"],
+    ["new.review_reference is not distinct from old.review_reference", "correction resubmission preserves prior review reference"],
+    ["provider_evidence_sha256", "provider evidence digest binding"],
+    ["create unique index organization_verification_review_reference_uidx", "review reference uniqueness"],
+    ["grant execute on function public.review_organization_verification_profile", "explicit trusted review RPC grant"],
+    ["to service_role", "service-role-only execution grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(institutionalReviewMigration + ": missing " + label + ".");
+  }
+}
+
+const institutionalReviewTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "institutional-verification.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["an organization member unexpectedly invoked the trusted review rpc", "client cannot review its own identity"],
+  ["verified status without provider attestation unexpectedly succeeded", "verified status requires provider evidence"],
+  ["a terminal verified profile was reviewed twice", "review decision replay rejection"],
+  ["a rejected institutional profile was unexpectedly editable", "rejected profile cannot be edited"],
+  ["direct service-role status mutation unexpectedly succeeded", "direct service-role status mutation rejection"],
+  ["institutional review history was unexpectedly mutable", "append-only review history"],
+  ["bf-oua-2026-", "declared registration data fixture"],
+  ["opaque-provider-subject-001", "opaque provider subject fixture"],
+]) {
+  if (!institutionalReviewTests.includes(contract)) errors.push("Institutional verification integration suite: missing " + label + ".");
+}
+
+const institutionalVerificationPage = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "verification", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ['.from("organization_verification_events")', "tenant-scoped review event query"],
+  ['.select("id,event_type,status_before,status_after,created_at")', "minimal event projection without provider evidence fields"],
+  ['.order("created_at", { ascending: false })', "reverse chronological review timeline"],
+  [".limit(20)", "bounded review history query"],
+]) {
+  if (!institutionalVerificationPage.includes(contract)) errors.push("Institutional verification page: missing " + label + ".");
+}
+const institutionalVerificationForm = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "institutional-verification-form.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["const eventLabels:", "localized event labels"],
+  ["reviewEvents.map((event)", "rendered review event history"],
+  ['dateStyle: "medium", timeStyle: "short"', "localized event timestamps"],
+]) {
+  if (!institutionalVerificationForm.includes(contract)) errors.push("Institutional verification timeline: missing " + label + ".");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
+}
+";
+  if (
+    source.split("create or replace function public.mark_signature_invitation_document_viewed").length !== 2
+    || source.split("create or replace function public.guard_signature_signer_placement_readiness").length !== 2
+    || !markFunctionBody.includes(tokenGuard)
+  ) {
+    errors.push(placementReadinessMigration + ": invitation document-view function is incomplete or split by another function definition.");
+  }
+}
+
+const institutionalReviewMigration = files.find((file) => file.startsWith("20261215002100_institutional_verification_review_lifecycle"));
+if (!institutionalReviewMigration) {
+  errors.push("Missing trusted institutional verification review lifecycle migration (20261215002100).");
+} else {
+  const source = readFileSync(join(directory, institutionalReviewMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.review_organization_verification_profile", "trusted review RPC"],
+    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only review authorization"],
+    ["create trigger organization_verification_profile_mutation_guard", "direct profile mutation guard"],
+    ["institutional profiles must begin as unreviewed drafts", "unreviewed profile insertion invariant"],
+    ["only the trusted review rpc can decide an institutional profile", "no direct status elevation"],
+    ["provider attestation predates the submitted profile", "provider evidence chronology"],
+    ["terminal institutional decisions cannot be reopened through profile saving", "terminal decision immutability"],
+    ["new.review_reference is not distinct from old.review_reference", "correction resubmission preserves prior review reference"],
+    ["provider_evidence_sha256", "provider evidence digest binding"],
+    ["create unique index organization_verification_review_reference_uidx", "review reference uniqueness"],
+    ["grant execute on function public.review_organization_verification_profile", "explicit trusted review RPC grant"],
+    ["to service_role", "service-role-only execution grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(institutionalReviewMigration + ": missing " + label + ".");
+  }
+}
+
+const institutionalReviewTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "institutional-verification.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["an organization member unexpectedly invoked the trusted review rpc", "client cannot review its own identity"],
+  ["verified status without provider attestation unexpectedly succeeded", "verified status requires provider evidence"],
+  ["a terminal verified profile was reviewed twice", "review decision replay rejection"],
+  ["a rejected institutional profile was unexpectedly editable", "rejected profile cannot be edited"],
+  ["direct service-role status mutation unexpectedly succeeded", "direct service-role status mutation rejection"],
+  ["institutional review history was unexpectedly mutable", "append-only review history"],
+  ["bf-oua-2026-", "declared registration data fixture"],
+  ["opaque-provider-subject-001", "opaque provider subject fixture"],
+]) {
+  if (!institutionalReviewTests.includes(contract)) errors.push("Institutional verification integration suite: missing " + label + ".");
+}
+
+const institutionalVerificationPage = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "verification", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ['.from("organization_verification_events")', "tenant-scoped review event query"],
+  ['.select("id,event_type,status_before,status_after,created_at")', "minimal event projection without provider evidence fields"],
+  ['.order("created_at", { ascending: false })', "reverse chronological review timeline"],
+  [".limit(20)", "bounded review history query"],
+]) {
+  if (!institutionalVerificationPage.includes(contract)) errors.push("Institutional verification page: missing " + label + ".");
+}
+const institutionalVerificationForm = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "institutional-verification-form.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["const eventLabels:", "localized event labels"],
+  ["reviewEvents.map((event)", "rendered review event history"],
+  ['dateStyle: "medium", timeStyle: "short"', "localized event timestamps"],
+]) {
+  if (!institutionalVerificationForm.includes(contract)) errors.push("Institutional verification timeline: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;

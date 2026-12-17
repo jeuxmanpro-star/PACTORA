@@ -1,35 +1,49 @@
 # Pactora Institutional Verification
 
 ## Product boundary
-This module collects an organization's self-declared legal identity and prepares a controlled verification workflow. A submitted profile is **not verified**. No KYC/KYB result, identity assurance, legal validity or provider attestation is claimed until an authenticated reviewer/provider integration is implemented and its evidence is recorded.
+
+This module collects an organization's self-declared legal identity and provides a controlled review lifecycle. A submitted profile is **not verified**. Pactora must not claim KYC/KYB assurance, legal validity, identity proof or external certification unless a trusted review integration supplies verifiable evidence.
 
 ## Current release
-- Owner/admin-only editing and submission; all active organization members may read the profile.
+
+- Owner/admin-only editing and submission; profile and review history remain organization-scoped through RLS.
 - Legal name, entity type, registration country, registration number, optional tax identifier, registered address, official contact details and HTTPS website.
 - Database-enforced profile validation and append-only event history.
-- Submitted profiles are locked against direct edits. The amendment workflow is deliberately separate.
-- Only the authenticated user can submit; client-side callers cannot set `verified`, `rejected`, provider identifiers, reviewer timestamps or evidence digests.
-- The UI explicitly distinguishes draft, submitted and verified states.
+- Submitted profiles are locked. A needs_information decision returns the profile to an editable correction state; the organization must submit it again before another review.
+- The organization settings page displays a localized, tenant-scoped timeline of the latest 20 lifecycle events without exposing provider subjects, evidence digests or raw identity documents.
+- submitted, verified and rejected profiles cannot be edited directly. A separate amendment workflow is required for terminal decisions.
+- Client roles cannot set review status, reviewer timestamps, review references, provider identifiers or evidence digests.
+- A database mutation guard also blocks direct service-role table writes; status decisions must pass through the dedicated SECURITY DEFINER review RPC.
+- The review RPC is executable only by service_role. It accepts needs_information, verified or rejected decisions for a currently submitted profile, locks the row, and writes one append-only event.
+- verified requires a provider key, opaque provider subject, provider verification timestamp at or after submission, a SHA-256 evidence digest and a unique review reference. Missing or future-dated evidence fails closed.
+- Non-verified decisions require a controlled reason code and cannot attach provider attestation fields.
+- Review event metadata contains only the decision reference, reason code, provider key and evidence digest; it never copies declared identity values.
 
 ## Trust lifecycle
-1. Draft: self-declared profile can be edited by owner/admin.
-2. Submitted: profile is locked and an audit event is written.
-3. Needs information: future authorized reviewer requests a specific correction; a new version/amendment is required.
-4. Verified / rejected: future platform reviewer or authenticated provider callback changes the state with an immutable evidence record.
 
-## Provider-neutral adapter contract (next implementation gate)
-Each provider adapter must normalize to:
-- `provider_key`, `provider_subject`, `decision`, `checked_at`, `assurance_level`
-- stable provider event ID and idempotency key
-- signature verification result and verified raw-payload digest
-- normalized claims with source and confidence, never raw identity documents in audit metadata
-- explicit failure states: timeout, unavailable, mismatch, manual_review, revoked
+1. draft: self-declared profile can be edited by an active owner/admin.
+2. submitted: profile is locked and queued for trusted review.
+3. needs_information: a trusted reviewer requests a correction with a controlled reason; an owner/admin can edit and resubmit.
+4. verified: a trusted service records a provider-backed attestation. This status cannot be self-assigned or directly downgraded.
+5. rejected: a trusted reviewer rejects the submitted profile with a controlled reason. Reopening requires a future amendment/reconsideration workflow.
 
-Provider callbacks must verify cryptographic signatures against server-held secrets, enforce timestamp/replay windows, deduplicate provider event IDs, bind the subject to the exact organization and submitted profile version, and write append-only events. No callback may promote a profile based only on an unsigned client request.
+The service-role RPC is a database trust boundary, not a provider integration by itself. No KYC/KYB provider callback, reviewer console, external registry lookup or evidence upload is enabled by this migration.
+
+## Provider-neutral adapter contract
+
+A future provider adapter must normalize to:
+- provider key, opaque provider subject, decision and checked-at timestamp;
+- stable provider event/reference ID and idempotency key;
+- cryptographic signature verification result and digest of the verified evidence;
+- normalized claims with source and confidence, never raw identity documents in audit metadata;
+- explicit failure states: timeout, unavailable, mismatch, manual review and revoked.
+
+Provider callbacks must verify cryptographic signatures against server-held secrets, enforce timestamp/replay windows, deduplicate provider event IDs, bind the subject to the exact organization and submitted profile version, and call the service-role review RPC only after validation. No callback may promote a profile based only on an unsigned client request.
 
 ## Data protection and limitations
-- Sensitive registration/tax identifiers are restricted to organization members through RLS; only owner/admin can edit.
-- Audit events record state transitions and field names, not raw identifier values.
-- The current version does not accept identity-document uploads, does not contact government registries, does not query a KYC/KYB provider, and does not issue an external certificate.
-- Provider secrets, retention schedule, lawful basis/consent, cross-border transfer assessment, data-subject request handling and human-review operations are release gates before production activation.
-- The submitted status means only that an organization sent its self-declared profile to Pactora's future verification workflow.
+
+- Sensitive registration/tax identifiers are readable only through the organization-scoped RLS policy; only owner/admin can edit through the save RPC.
+- Review events are append-only. Audit metadata records decisions and field names, not raw identifier values or document contents.
+- The current version does not accept identity-document uploads, contact government registries, query a KYC/KYB provider, issue an external certificate or provide a reviewer dashboard.
+- Provider secrets, retention schedule, lawful basis/consent, cross-border transfer assessment, data-subject request handling and human-review operations remain release gates before production activation.
+- submitted means only that an organization sent its self-declared profile to Pactora's trusted review workflow.
