@@ -3254,7 +3254,7 @@ reset role;
 insert into public.personal_document_folders(owner_user_id,name)
 values
  ('10000000-0000-4000-8000-000000000001','Owner one folder'),
- ('10000000-0000-4000-8000-000000000002','Owner two folder');
+ ('20000000-0000-4000-8000-000000000002','Owner two folder');
 insert into public.personal_document_tags(owner_user_id,name)
 values ('10000000-0000-4000-8000-000000000001','Important');
 insert into public.personal_documents(owner_user_id,title,category)
