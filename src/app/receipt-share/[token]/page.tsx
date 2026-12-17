@@ -51,7 +51,7 @@ export default function PublicReceiptSharePage() {
         <div><dt>Client</dt><dd>{receipt.payer_name}</dd></div>
         <div><dt>Facture</dt><dd>{receipt.document_number}</dd></div>
         <div><dt>Date du paiement</dt><dd>{receipt.issue_date}</dd></div>
-        <div><dt>Montant encaissé</dt><dd>{new Intl.NumberFormat("fr-FR", { style: "currency", currency: receipt.currency }).format(Number(receipt.amount_minor) / 100)}</dd></div>
+        <div><dt>Montant encaissé</dt><dd>{new Intl.NumberFormat("fr-FR", { style: "currency", currency: receipt.currency }).format(Number(receipt.amount_minor) / (10 ** new Intl.NumberFormat("fr-FR", { style: "currency", currency: receipt.currency }).resolvedOptions().maximumFractionDigits))}</dd></div>
       </dl>
       <a className={styles.download} href={`/api/public/receipt-shares/${encodeURIComponent(token)}/pdf`}>Télécharger le reçu PDF</a>
       <p className={styles.expiry}>Lien valable jusqu’au {new Date(receipt.expires_at).toLocaleString("fr-FR")}.</p>
