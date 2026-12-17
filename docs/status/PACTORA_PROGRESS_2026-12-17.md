@@ -90,7 +90,7 @@ Les deux pourcentages sont des estimations de pilotage, pas des mesures de ligne
 ## État de consolidation et déploiement
 
 - `main` reste la branche principale et n'a pas reçu les PR de cette chaîne de développement.
-- Le relevé GitHub indique 114 PR ouvertes, 9 fermées et 0 fusionnée.
+- Le relevé GitHub indique 115 PR ouvertes, 9 fermées et 0 fusionnée.
 - Le projet Vercel `pactora-preview` est un projet d'aperçu (`live: false`), sans domaine de production affecté. Le dernier déploiement READY observé était sur l'ancienne branche `feature/pactora-public-demo-v1`, commit `3609447`.
 - Le premier essai de déploiement de la chaîne #117 a été rejeté : le plan Vercel Hobby n'accepte pas le cron `*/5 * * * *` (limite d'une exécution quotidienne).
 - **Cette branche d'aperçu retire uniquement l'enregistrement cron de cinq minutes** pour permettre la compilation Preview sur Hobby. La route du worker reste dans le code, mais elle ne sera pas déclenchée automatiquement sur cet aperçu. Les deux crons quotidiens préexistants sont conservés.
