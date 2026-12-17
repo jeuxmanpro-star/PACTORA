@@ -3400,3 +3400,23 @@ select 1 / case when
       and (payload ? 'title' or payload ? 'description' or payload ? 'assignee_id')
   )
 then 1 else 0 end;
+
+
+-- Automation-generated tasks are outputs, not fresh triggers: prevent recursive fan-out.
+insert into public.organization_tasks(
+  organization_id,title,creator_id,assignee_id,priority,timezone,source_type,source_event_id
+) values (
+  :'org_a','Automation-created task',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'normal','Africa/Ouagadougou','automation',
+  (select id from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.completed' limit 1)
+) returning id as automation_generated_task_id \\gset
+
+select 1 / case when not exists (
+  select 1 from public.automation_event_outbox
+  where organization_id=:'org_a' and subject_id=:'automation_generated_task_id'
+    and event_type='task.assigned'
+) then 1 else 0 end;
