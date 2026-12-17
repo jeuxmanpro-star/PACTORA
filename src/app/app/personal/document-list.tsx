@@ -93,7 +93,7 @@ export function PersonalDocumentList({
 
   useEffect(() => {
     if (bulkState.success) setSelectedIds([]);
-  }, [bulkState.success]);
+  }, [bulkState]);
 
   function applySavedView(view: SavedView) {
     const filters = readSavedFilters(view.filters);
@@ -111,7 +111,7 @@ export function PersonalDocumentList({
   return (
     <div className="personal-document-browser">
       <section className="personal-saved-views" aria-label="Vues enregistrées">
-        <div className="personal-saved-views-heading"><div><span>VUES PERSONNELLES</span><strong>Mes vues enregistrées</strong></div><small>{modeViews.length}/20</small></div>
+        <div className="personal-saved-views-heading"><div><span>VUES PERSONNELLES</span><strong>Mes vues enregistrées</strong></div><small>{modeViews.length} enregistrée(s)</small></div>
         {modeViews.length ? <div className="personal-saved-view-list">
           {modeViews.map((view) => <div className="personal-saved-view" key={view.id}>
             <button type="button" onClick={() => applySavedView(view)}>{view.name}</button>
@@ -129,7 +129,7 @@ export function PersonalDocumentList({
           <input type="hidden" name="sort" value={sort} />
           <label className="sr-only" htmlFor={`saved-view-name-${mode}`}>Nom de la vue</label>
           <input id={`saved-view-name-${mode}`} name="name" maxLength={48} required placeholder="Nommer cette vue…" />
-          <button type="submit" disabled={savingView || modeViews.length >= 20}>{savingView ? "Enregistrement…" : "Enregistrer les filtres"}</button>
+          <button type="submit" disabled={savingView}>{savingView ? "Enregistrement…" : "Enregistrer les filtres"}</button>
         </form>
         {savedViewState.error ? <p className="auth-error" role="alert">{savedViewState.error}</p> : null}
         {savedViewState.success ? <p className="personal-action-success" role="status">{savedViewState.success}</p> : null}
