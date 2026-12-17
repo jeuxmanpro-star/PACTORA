@@ -109,3 +109,17 @@ Les avoirs reçus ne sont plus de simples références documentaires : une réso
 Le cycle prend désormais en charge : réclamation → preuve d'avoir reçu → sous-ledger fournisseur → affectation à une facture → solde fournisseur net. Les remboursements effectivement reçus en espèces et les rapprochements bancaires des crédits restent des flux distincts à construire.
 
 - Les budgets affichent séparément l'engagement brut, les avoirs imputés, l'engagement net et les paiements cash ; la disponibilité budgétaire tient compte des crédits sans les assimiler à des décaissements.
+
+## Remboursements fournisseurs reçus
+
+Les remboursements en espèces reçus d'un fournisseur sont traités comme des entrées de trésorerie distinctes des avoirs non monétaires.
+
+- Un remboursement ne peut être enregistré que sur une réclamation résolue avec le code `refund_received` et un montant autorisé strictement positif.
+- Les remboursements partiels sont permis ; le cumul de tous les reçus ne peut jamais dépasser le montant autorisé sur la réclamation.
+- Chaque reçu référence un compte de trésorerie actif de la même organisation et de la même devise, une date de valeur, un mode et une référence de paiement.
+- Les reçus sont append-only, isolés par organisation et réservés à l'enregistrement par un responsable.
+- Les entrées apparaissent dans le journal de trésorerie et dans les soldes de comptes ; elles augmentent la liquidité disponible pour les sorties ultérieures.
+- Un remboursement reçu ne réduit pas directement le solde d'une facture fournisseur : il constitue un encaissement réel. Un avoir fournisseur, lui, reste une compensation non monétaire distincte.
+- Une même référence de reçu ne peut pas être réutilisée pour le même fournisseur.
+
+Le registre des avoirs et celui des remboursements ne doivent jamais être additionnés comme s'il s'agissait de cash : seuls les reçus de remboursement alimentent les comptes de trésorerie.

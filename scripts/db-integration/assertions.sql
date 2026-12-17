@@ -3373,3 +3373,138 @@ begin
 end;
 $test$;
 
+-- Supplier refunds are separate cash receipts and are reflected in treasury, not payable offsets.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.open_purchase_order_supplier_claim(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,
+  'quality_rejection','normal','refund','Supplier refund reconciliation test',
+  'The supplier agreed to return part of the invoice amount after the rejected goods were verified.',
+  current_setting('pactora.test.procurement_order_line_id')::uuid,
+  current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+  current_setting('pactora.test.rejected_inspection_id')::uuid,
+  0.5,3000,null
+) as supplier_refund_claim_id \gset
+select public.review_purchase_order_supplier_claim(
+  :'org_a',:'supplier_refund_claim_id','resolve',
+  'Refund of the rejected goods has been confirmed by the supplier.',
+  'refund_received',null,null
+);
+select set_config('pactora.test.supplier_refund_claim_id', :'supplier_refund_claim_id', false);
+select balance_minor::numeric as refund_account_before
+from public.cash_account_balances where account_id=:'cash_account_main_id' \gset
+select set_config('pactora.test.cash_account_main_id', :'cash_account_main_id', false);
+select set_config('pactora.test.refund_account_before', :'refund_account_before', false);
+
+select public.record_supplier_refund(
+  :'org_a',:'supplier_refund_claim_id',:'cash_account_main_id',
+  2000,current_date,'bank_transfer','FOURN-REF-2026-01','Premier versement du remboursement'
+) as supplier_refund_first_id \gset
+select public.record_supplier_refund(
+  :'org_a',:'supplier_refund_claim_id',:'cash_account_main_id',
+  1000,current_date,'mobile_money','FOURN-REF-2026-02','Solde du remboursement'
+) as supplier_refund_second_id \gset
+select set_config('pactora.test.supplier_refund_first_id', :'supplier_refund_first_id', false);
+select set_config('pactora.test.supplier_refund_second_id', :'supplier_refund_second_id', false);
+
+select 1 / case when count(*)=2 and sum(amount_minor)=3000
+then 1 else 0 end
+from public.supplier_refunds where claim_id=:'supplier_refund_claim_id';
+select 1 / case when count(*)=2 and sum(amount_minor)=3000
+then 1 else 0 end
+from public.cash_account_movements
+where source_type='supplier_refund' and source_id=:'supplier_refund_claim_id';
+select 1 / case when balance_minor::numeric=current_setting('pactora.test.refund_account_before')::numeric+3000
+then 1 else 0 end
+from public.cash_account_balances where account_id=:'cash_account_main_id';
+
+do $test$
+begin
+  begin
+    perform public.record_supplier_refund(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_claim_id')::uuid,
+      current_setting('pactora.test.cash_account_main_id')::uuid,
+      1,current_date,'cash','FOURN-REF-OVER','Must exceed the approved refund'
+    );
+    raise exception 'Supplier refund exceeded the approved claim amount';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+set role postgres;
+do $test$
+begin
+  begin
+    update public.supplier_refunds set note='tampered'
+    where id=current_setting('pactora.test.supplier_refund_first_id')::uuid;
+    raise exception 'Supplier refund receipt was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.supplier_refunds
+    where id=current_setting('pactora.test.supplier_refund_second_id')::uuid;
+    raise exception 'Supplier refund receipt was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.supplier_refunds where claim_id=current_setting('pactora.test.supplier_refund_claim_id')::uuid;
+do $test$
+begin
+  begin
+    perform public.record_supplier_refund(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_claim_id')::uuid,
+      current_setting('pactora.test.cash_account_main_id')::uuid,
+      1,current_date,'cash','FOURN-REF-MEMBER','Member cannot post cash receipts'
+    );
+    raise exception 'A regular member recorded a supplier refund';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_refunds where claim_id=current_setting('pactora.test.supplier_refund_claim_id')::uuid;
+reset role;
+
+-- A refund resolution without an approved positive amount is forbidden.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.open_purchase_order_supplier_claim(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,
+  'other','normal','refund','Refund amount missing',
+  'This claim intentionally has no approved amount and must not resolve as a refund.',
+  null,null,null,null,null,null
+) as supplier_refund_missing_amount_claim_id \gset
+select set_config('pactora.test.supplier_refund_missing_amount_claim_id', :'supplier_refund_missing_amount_claim_id', false);
+do $test$
+begin
+  begin
+    perform public.review_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_missing_amount_claim_id')::uuid,
+      'resolve','A positive amount is required for any refund receipt.',
+      'refund_received',null,null
+    );
+    raise exception 'A supplier refund claim resolved without an approved amount';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+

@@ -598,6 +598,50 @@ const supplierCreditBudgetPage = readFileSync(join(process.cwd(), "src", "app", 
 if (!supplierCreditBudgetPage.includes("credited_minor")) errors.push("Budget page: supplier credit amounts are not displayed.");
 if (!supplierCreditAssertions.includes("min(credited_minor)=4500")) errors.push("Supplier credit integration tests: net budget performance assertion is missing.");
 
+const supplierRefundFile = files.find((file) => file.startsWith("20261217000300_supplier_refund_receipts"));
+if (!supplierRefundFile) {
+  errors.push("Missing supplier refund receipt and treasury integration migration (20261217000300).");
+} else {
+  const source = readFileSync(join(directory, supplierRefundFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_refunds", "append-only supplier refund receipt ledger"],
+    ["public.can_manage_org(target_organization_id)", "manager-only supplier refund recording"],
+    ["public.is_org_member(organization_id)", "tenant-scoped supplier refund visibility"],
+    ["create trigger supplier_refunds_immutable", "immutable supplier refund evidence"],
+    ["create trigger supplier_refunds_claim_guard", "claim, supplier and amount evidence guard"],
+    ["create trigger supplier_refunds_guard_cash_account", "cash account validation"],
+    ["create or replace function public.record_supplier_refund", "supplier refund recording RPC"],
+    ["finance.supplier_refund_received", "supplier refund audit event"],
+    ["create or replace view public.cash_account_balances", "supplier refund treasury balance integration"],
+    ["create or replace view public.cash_account_movements", "supplier refund treasury activity integration"],
+    ["left join public.cash_movement_attributions ma", "historical cash attribution preservation"],
+    ["public.cash_account_available_balance", "supplier refund availability integration"],
+    ["refund receipts exceed the approved claim amount", "partial refund total cap"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierRefundFile}: missing supplier refund contract: ${label}.`);
+  }
+}
+const supplierRefundAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "supplier_refund_claim_id",
+  "supplier_refund_first_id",
+  "Supplier refund exceeded the approved claim amount",
+  "Supplier refund receipt was mutable",
+  "Supplier refund receipt was deletable",
+  "source_type='supplier_refund'",
+]) {
+  if (!supplierRefundAssertions.includes(contract)) errors.push(`Supplier refund integration tests: missing ${contract}.`);
+}
+
+const supplierRefundAmountGuard = files.find((file) => file.startsWith("20261217000400_supplier_refund_claim_amount_guard"));
+if (!supplierRefundAmountGuard) {
+  errors.push("Missing positive supplier refund claim amount guard migration (20261217000400).");
+} else {
+  const source = readFileSync(join(directory, supplierRefundAmountGuard), "utf8").toLowerCase();
+  if (!source.includes("supplier_claim_refund_amount") || !source.includes("requested_amount_minor > 0")) {
+    errors.push(`${supplierRefundAmountGuard}: refund resolution must require a positive approved amount.`);
+  }
+}
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;

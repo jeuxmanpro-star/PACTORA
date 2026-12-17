@@ -1587,3 +1587,18 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .supplier-claim-public-description h2{font-size:1rem}
 @media(max-width:760px){.supplier-claim-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.supplier-claim-link-form{grid-template-columns:1fr}.supplier-claim-link-form>p,.supplier-claim-link-form>.supplier-claim-generated-link{grid-column:auto}}
 @media(max-width:480px){.supplier-claim-form-grid{grid-template-columns:1fr}.supplier-claim-description{grid-column:auto}.supplier-claim-card>header{display:grid}.supplier-claim-link-form{grid-template-columns:1fr}}
+
+
+.supplier-refund-receipt{display:grid;gap:14px;margin-top:14px;padding:16px;border:1px solid var(--line,#dfe3eb);border-radius:16px;background:var(--surface-subtle,#f8f9fb)}
+.supplier-refund-receipt>header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.supplier-refund-receipt>header div,.supplier-refund-receipt li span{display:grid;gap:4px}
+.supplier-refund-receipt>header small,.supplier-refund-receipt li small{color:var(--muted,#687083);font-size:.82rem}
+.supplier-refund-receipt>header>span{font-weight:700;font-variant-numeric:tabular-nums}
+.supplier-refund-receipt ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.supplier-refund-receipt li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#dfe3eb)}
+.supplier-refund-receipt li>strong{font-variant-numeric:tabular-nums}
+.supplier-refund-form{display:grid;gap:12px;padding-top:12px;border-top:1px solid var(--line,#dfe3eb)}
+.supplier-refund-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.supplier-refund-grid label{display:grid;gap:6px;font-size:.86rem;font-weight:600}
+.supplier-refund-grid input,.supplier-refund-grid select{width:100%;min-width:0}
+@media(max-width:680px){.supplier-refund-grid{grid-template-columns:1fr}.supplier-refund-receipt{padding:12px}}
