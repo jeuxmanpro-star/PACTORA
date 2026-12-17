@@ -297,6 +297,37 @@ for (const [contract, label] of [
   if (!stampEditorSource.includes(contract)) errors.push(`Stamp editor: missing ${label}.`);
 }
 
+
+const stampEvidenceFile = files.find((file) => file.startsWith("20261217000100_stamp_application_evidence"));
+if (!stampEvidenceFile) {
+  errors.push("Missing immutable Stamp Studio application evidence migration (20261217000100).");
+} else {
+  const source = readFileSync(join(directory, stampEvidenceFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["alter table public.stamp_assets", "stamp asset checksum metadata"],
+    ["stamp_assets_new_checksum_required", "checksum required for new stamp assets"],
+    ["create table public.document_stamp_applications", "immutable document stamp application ledger"],
+    ["document_stamp_applications_output_unique", "one application proof per output version"],
+    ["create trigger document_stamp_applications_immutable", "append-only stamp application proof"],
+    ["create or replace function public.register_stamp_application", "atomic version and stamp evidence registration"],
+    ["for update", "document-level serialization for concurrent stamping"],
+    ["for share", "source version and stamp asset locking"],
+    ["stamp.applied_to_document", "stamp application audit event"],
+    ["revoke all on function public.register_stamp_application", "public execution revoked for stamp registration"],
+  ]) {
+    if (!source.includes(contract)) errors.push(stampEvidenceFile + ": missing stamp evidence contract: " + label + ".");
+  }
+}
+const stampActionEvidenceSource = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "stamps", "actions.ts"), "utf8");
+for (const [contract, label] of [
+  ["function validImageSignature", "server-side image magic-byte validation"],
+  ["checksum_sha256: checksumSha256", "persisted stamp asset checksum"],
+  ['rpc("register_stamp_application"', "atomic evidence registration RPC"],
+  ["stampChecksumById", "server-side stamp digest verification"],
+]) {
+  if (!stampActionEvidenceSource.includes(contract)) errors.push("Stamp application action: missing " + label + ".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
