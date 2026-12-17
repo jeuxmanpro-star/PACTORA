@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { buildPersonalAnalyticsCsv, isPersonalAnalyticsExportTruncated } from "@/lib/personal-analytics-csv";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -88,7 +89,7 @@ export async function GET() {
   ];
   const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n") + "\r\n";
   const date = new Date().toISOString().slice(0, 10);
-  const truncated = documentRows.length > 5000;
+  const truncated = isPersonalAnalyticsExportTruncated(documentRows.length);
 
   return new Response(csv, {
     status: 200,
