@@ -261,66 +261,7 @@ begin
   if raw_invitation_token is null
      or char_length(raw_invitation_token) < 32
      or char_length(raw_invitation_token) > 256
-     or raw_invitation_token !~ '^[A-Za-z0-9_-]+
-create or replace function public.guard_signature_signer_placement_readiness()
-returns trigger
-language plpgsql
-security definer
-set search_path = pg_catalog, public
-as $$
-begin
-  if new.status in ('viewed','signed')
-     and old.status in ('pending','viewed') then
-    if not public.signature_request_has_required_placements(
-      new.signature_request_id, new.organization_id
-    ) then
-      raise exception 'Required signature placements must be configured before invitation access or signing'
-        using errcode = '55000';
-    end if;
-
-    if new.status = 'viewed' and old.status = 'pending'
-       and current_setting('pactora.signature_document_verified', true) is distinct from 'true' then
-      raise exception 'The private PDF must be downloaded and verified before the invitation is marked viewed'
-        using errcode = '55000';
-    end if;
-
-    if new.status = 'viewed' and old.status = 'pending' and exists (
-      select 1
-      from public.signature_signers earlier
-      where earlier.signature_request_id = new.signature_request_id
-        and earlier.organization_id = new.organization_id
-        and earlier.signing_order < new.signing_order
-        and earlier.status <> 'signed'
-    ) then
-      raise exception 'Earlier signers must complete before this invitation can be viewed'
-        using errcode = '55000';
-    end if;
-
-    if new.status = 'signed' and old.status = 'pending' then
-      raise exception 'The invitation document must be opened before signing'
-        using errcode = '55000';
-    end if;
-
-    if new.status = 'signed' and exists (
-      select 1
-      from public.signature_signers earlier
-      where earlier.signature_request_id = new.signature_request_id
-        and earlier.organization_id = new.organization_id
-        and earlier.signing_order < new.signing_order
-        and earlier.status <> 'signed'
-    ) then
-      raise exception 'Earlier signers must complete before this signer can sign'
-        using errcode = '55000';
-    end if;
-  end if;
-  return new;
-end;
-$$;
-revoke all on function public.guard_signature_signer_placement_readiness() from public;
-drop trigger if exists signature_signers_placement_readiness_guard on public.signature_signers;
-create trigger signature_signers_placement_readiness_guard
-before update of status on public.signature_signers
-for each row execute function public.guard_signature_signer_placement_readiness();
+     or raw_invitation_token !~ '^[A-Za-z0-9_-]+$'
  then
     raise exception 'Invalid invitation token' using errcode = '22023';
   end if;
@@ -411,7 +352,6 @@ revoke all on function public.mark_signature_invitation_document_viewed(text) fr
 grant execute on function public.mark_signature_invitation_document_viewed(text) to service_role;
 
 
--- Prevent direct RPC callers from viewing/signing around the placement gate.
 create or replace function public.guard_signature_signer_placement_readiness()
 returns trigger
 language plpgsql
@@ -425,6 +365,12 @@ begin
       new.signature_request_id, new.organization_id
     ) then
       raise exception 'Required signature placements must be configured before invitation access or signing'
+        using errcode = '55000';
+    end if;
+
+    if new.status = 'viewed' and old.status = 'pending'
+       and current_setting('pactora.signature_document_verified', true) is distinct from 'true' then
+      raise exception 'The private PDF must be downloaded and verified before the invitation is marked viewed'
         using errcode = '55000';
     end if;
 
