@@ -231,7 +231,7 @@ export async function applyStampToPdfAction(
   }
 
   const newVersionId = randomUUID();
-  const safeBase = version.original_filename.replace(/\\.pdf$/i, "")
+  const safeBase = version.original_filename.replace(/\.pdf$/i, "")
     .replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 180) || "document";
   const filename = `${safeBase}-cachets-v${versionNumber}.pdf`;
   const storagePath = `${input.organizationId}/${input.documentId}/${newVersionId}/${filename}`;
