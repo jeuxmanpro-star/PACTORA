@@ -24,6 +24,7 @@ export default function SignInPage() {
           {state.error && <p className="auth-error" role="alert">{state.error}</p>}
           <button type="submit" disabled={pending}>{pending ? "Connexion…" : "Se connecter"}</button>
         </form>
+        <Link className="auth-demo-link" href="/demo">Découvrir Pactora sans connexion ↗</Link>
         <p className="auth-switch">Pas encore de compte ? <Link href="/auth/sign-up">Créer un compte</Link></p>
         <Link className="auth-back" href="/">← Retour à l&apos;accueil</Link>
       </section>
