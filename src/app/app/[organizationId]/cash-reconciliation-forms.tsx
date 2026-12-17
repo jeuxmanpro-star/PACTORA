@@ -84,12 +84,9 @@ export function MatchStatementLineForm({organizationId,lineId,movements}:{organi
   return <form action={action} className="cash-reconcile-form">
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="lineId" value={lineId}/>
-    <label>Mouvement Pactora correspondant<select name="movementId" defaultValue="" required>
+    <label>Mouvement Pactora correspondant<select name="movementKey" defaultValue="" required>
       <option value="" disabled>Choisir un mouvement existant</option>
-      {movements.map(m=><option key={m.source_type+":"+m.movement_id} value={m.movement_id}>{m.movement_date} · {m.direction==="in"?"Entrée":"Sortie"} · {m.description} · {m.amount_minor} {m.currency}</option>)}
-    </select></label>
-    <label>Type de mouvement<select name="sourceType" defaultValue="" required><option value="" disabled>Type source</option>
-      {[...new Set(movements.map(m=>m.source_type))].map(t=><option key={t} value={t}>{t}</option>)}
+      {movements.map(m=><option key={m.source_type+":"+m.movement_id} value={m.source_type+"|"+m.movement_id}>{m.movement_date} · {m.direction==="in"?"Entrée":"Sortie"} · {m.description} · {m.amount_minor} {m.currency} · {m.source_type}</option>)}
     </select></label>
     <Feedback state={state}/>
     <button className="quiet-button" type="submit" disabled={pending||!movements.length}>{pending?"Rapprochement…":"Rapprocher"}</button>
