@@ -3449,7 +3449,8 @@ select public.bulk_organize_personal_documents(
   current_setting('pactora.test.bulk_organization_doc_two')::uuid
  ],
  current_setting('pactora.test.bulk_organization_folder_one')::uuid,
- array[current_setting('pactora.test.bulk_organization_tag_one')::uuid]
+ array[current_setting('pactora.test.bulk_organization_tag_one')::uuid],
+ true
 );
 select 1 / case when count(*)=2 and bool_and(folder_id=current_setting('pactora.test.bulk_organization_folder_one')::uuid)
  then 1 else 0 end
@@ -3470,14 +3471,15 @@ begin
     perform public.bulk_organize_personal_documents(
       array[current_setting('pactora.test.bulk_organization_doc_one')::uuid],
       current_setting('pactora.test.bulk_organization_folder_two')::uuid,
-      array[current_setting('pactora.test.bulk_organization_tag_one')::uuid]
+      array[current_setting('pactora.test.bulk_organization_tag_one')::uuid],
+      true
     );
     raise exception 'Bulk organization accepted a foreign-owned folder';
   exception when insufficient_privilege then null;
   end;
   begin
     perform public.bulk_organize_personal_documents(
-      array_fill(gen_random_uuid(), array[101]), null, '{}'::uuid[]
+      array_fill(gen_random_uuid(), array[101]), null, '{}'::uuid[], true
     );
     raise exception 'Bulk organization accepted more than 100 documents';
   exception when invalid_parameter_value then null;
@@ -3518,6 +3520,6 @@ where document_id=any(array[
  current_setting('pactora.test.bulk_organization_doc_two')::uuid
 ]);
 select 1 / case when not has_function_privilege(
- 'anon','public.bulk_organize_personal_documents(uuid[],uuid,uuid[])','EXECUTE'
+ 'anon','public.bulk_organize_personal_documents(uuid[],uuid,uuid[],boolean)','EXECUTE'
 ) then 1 else 0 end;
 -- Contract sentinels: bulk organization is atomic, bounded, and owner-scoped.
