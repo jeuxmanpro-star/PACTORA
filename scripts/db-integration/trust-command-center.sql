@@ -212,6 +212,7 @@ insert into public.platform_verification_supervisors(user_id,active) values
  ('f4000000-0000-4000-8000-000000000002',true)
 on conflict(user_id) do update set active=true,revoked_at=null;
 
+grant update on public.platform_security_incident_timeline to service_role;
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 do $incident$
@@ -280,7 +281,7 @@ begin
   or jsonb_array_length(snapshot->'incidents')>25 then
   raise exception 'Incident snapshot shape or pagination bound is invalid';
  end if;
- detail:=public.get_platform_security_incident_detail('f4000000-0000-4000-8000-000000000001',incident_id);
+ detail:=public.get_platform_security_incident_detail('f4000000-0000-4000-8000-000000000001',case_id);
  if jsonb_array_length(detail->'timeline')>100 or jsonb_array_length(detail->'evidence')>25
   or jsonb_array_length(detail->'security_events')<>1 then
   raise exception 'Incident detail returned invalid or unbounded related data';
@@ -292,6 +293,7 @@ begin
 end;
 $incident$;
 reset role;
+revoke update on public.platform_security_incident_timeline from service_role;
 
 -- A forged service-role claim does not grant authenticated browser roles access.
 set role authenticated;
