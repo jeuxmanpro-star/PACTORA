@@ -13,7 +13,7 @@ import {
   RejectQuoteForm,
 } from "../document-actions";
 import { DocumentPresentationStudio } from "../document-presentation-studio";
-import { getDocumentTypeLabel } from "@/lib/document-presentation";
+import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
 
 export default async function SalesDocumentDetailPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -104,7 +104,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
         organizationName: organization?.name ?? "PACTORA",
         documentNumber: document.document_number,
         documentLabel: getDocumentTypeLabel(document.document_type),
-        statusLabel: document.status.replaceAll("_", " "),
+        statusLabel: getDocumentStatusLabel(document.status),
         issueDate: document.issue_date,
         dueDate: document.due_date,
         currency: document.currency,
