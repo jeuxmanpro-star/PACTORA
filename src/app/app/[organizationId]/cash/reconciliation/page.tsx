@@ -32,7 +32,8 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
  ]);
  const error=accountError||sessionError||lineError||movementError;
  const accountNames=new Map((accounts??[]).map(a=>[a.id,a.name]));
- const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone??"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());\n const today=`${todayParts.find(p=>p.type==="year")?.value}-${todayParts.find(p=>p.type==="month")?.value}-${todayParts.find(p=>p.type==="day")?.value}`;
+ const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone??"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const today=`${todayParts.find(p=>p.type==="year")?.value}-${todayParts.find(p=>p.type==="month")?.value}-${todayParts.find(p=>p.type==="day")?.value}`;
  const sessionsList=sessions??[], linesList=lines??[], movementsList=movements??[];
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canManageFinance>
   <main className="workspace-content cash-page">
