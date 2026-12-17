@@ -3412,7 +3412,7 @@ select set_config('pactora.test.supplier_refund_second_id', :'supplier_refund_se
 select 1 / case when count(*)=2 and sum(amount_minor)=3000
 then 1 else 0 end
 from public.supplier_refunds where claim_id=:'supplier_refund_claim_id';
-select 1 / case when count(*)=1 and sum(amount_minor)=3000
+select 1 / case when count(*)=2 and sum(amount_minor)=3000
 then 1 else 0 end
 from public.cash_account_movements
 where source_type='supplier_refund' and source_id=:'supplier_refund_claim_id';
@@ -3443,6 +3443,26 @@ begin
     where id=current_setting('pactora.test.supplier_refund_second_id')::uuid;
     raise exception 'Supplier refund receipt was deletable';
   exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.supplier_refunds where claim_id=current_setting('pactora.test.supplier_refund_claim_id')::uuid;
+do $test$
+begin
+  begin
+    perform public.record_supplier_refund(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_claim_id')::uuid,
+      current_setting('pactora.test.cash_account_main_id')::uuid,
+      1,current_date,'cash','FOURN-REF-MEMBER','Member cannot post cash receipts'
+    );
+    raise exception 'A regular member recorded a supplier refund';
+  exception when insufficient_privilege then null;
   end;
 end;
 $test$;
