@@ -134,7 +134,7 @@ begin
       using errcode = '42501';
   end if;
 
-  if target_decision not in ('needs_information','verified','rejected')
+  if target_decision is null or target_decision not in ('needs_information','verified','rejected')
      or normalized_reference is null
      or char_length(normalized_reference) not between 3 and 120
      or normalized_reference !~ '^[A-Za-z0-9][A-Za-z0-9._:/-]*$' then
@@ -143,10 +143,10 @@ begin
   end if;
 
   if target_decision in ('needs_information','rejected')
-     and normalized_reason not in (
+     and (normalized_reason is null or normalized_reason not in (
        'missing_evidence','registry_mismatch','unsupported_jurisdiction',
        'manual_review_required','other'
-     ) then
+     )) then
     raise exception 'A supported review reason is required'
       using errcode = '22023';
   end if;
