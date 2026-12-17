@@ -50,3 +50,12 @@ Run these checks against an isolated Supabase/PostgreSQL environment with the St
 | Modification/suppression de preuve | Tout acteur, y compris SQL privilégié | Refus par trigger immuable |
 | Apposition concurrente sur même source | Deux gestionnaires | Un seul enregistrement peut consommer la version source ; l'autre doit recharger |
 | Référence de cachet archivé ou autre tenant | Gestionnaire | Refus atomique par RPC et verrouillage des lignes de cachet |
+
+## Stamp application evidence verification
+
+- Only active organization managers can invoke the server-side verification action.
+- The action scopes the evidence record and both immutable PDF versions to the same organization and document.
+- Source and output objects are downloaded from private Storage on the server; no signed download URL or file bytes are returned to the browser.
+- SHA-256 is recomputed from the stored bytes and compared with both the immutable evidence snapshot and the corresponding version records.
+- Placement count, identifiers, digest format, page bounds, normalized geometry and rotation are validated before a positive result is returned.
+- Missing private objects stop the check without changing document state; mismatches are reported as anomalies, never silently repaired.
