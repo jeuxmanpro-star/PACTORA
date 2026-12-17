@@ -724,7 +724,7 @@ const savedViewsMigration = files.find((file) => file.startsWith("20261217000200
 if (!savedViewsMigration) {
   errors.push("Missing saved personal document views and bulk lifecycle migration (20261217000200).");
 } else {
-  const source = readFileSync(join(directory, savedViewsMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, savedViewsMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["create table public.personal_document_saved_views", "owner-scoped saved views"],
     ["jsonb_typeof(filters) = 'object'", "structured saved filter object"],
@@ -774,7 +774,7 @@ const personalOrganizationManagementMigration = files.find((file) => file.starts
 if (!personalOrganizationManagementMigration) {
   errors.push("Missing personal vault organization management migration (20261217000300).");
 } else {
-  const source = readFileSync(join(directory, personalOrganizationManagementMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  const source = readFileSync(join(directory, personalOrganizationManagementMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
   for (const [contract, label] of [
     ["create or replace function public.bulk_organize_personal_documents", "atomic bulk folder/tag organization RPC"],
     ["cardinality(p_document_ids) > 100", "bounded bulk organization batch"],
