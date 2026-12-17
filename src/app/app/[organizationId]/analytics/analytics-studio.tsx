@@ -36,7 +36,7 @@ const defaultConfig: VisualizationConfig = {
   title: "Activité commerciale", subtitle: "Évolution des documents de l’organisation",
   kind: "line", goal: "trend", palette: "pactora", style: "clean",
   showLegend: true, showGrid: true, showLabels: true, showValues: true,
-  showTrend: false, animate: false, period: "12m", comparison: "none",
+  showTrend: false, animate: false, lineInterpolation: "smooth", period: "12m", comparison: "none",
 };
 
 function minorToMajor(value: number | string, currency: string) {
@@ -221,6 +221,15 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
         <label className={styles.check}><input type="checkbox" checked={config.showGrid} onChange={(event) => updateConfig("showGrid", event.target.checked)}/> Grille</label>
         <label className={styles.check}><input type="checkbox" checked={config.showLegend} onChange={(event) => updateConfig("showLegend", event.target.checked)}/> Légende</label>
         <label className={styles.check}><input type="checkbox" checked={config.showValues} onChange={(event) => updateConfig("showValues", event.target.checked)}/> Valeurs</label>
+        {["line", "area", "stacked_area"].includes(config.kind) ? <>
+          <label>Tracé de la courbe
+            <select value={config.lineInterpolation} onChange={(event) => updateConfig("lineInterpolation", event.target.value as VisualizationConfig["lineInterpolation"])}>
+              <option value="smooth">Courbe lissée</option><option value="straight">Segments droits</option><option value="step">En escalier</option>
+            </select>
+          </label>
+          <label className={styles.check}><input type="checkbox" checked={config.showTrend} onChange={(event) => updateConfig("showTrend", event.target.checked)}/> Ligne de tendance</label>
+        </> : null}
+        <label className={styles.check}><input type="checkbox" checked={config.animate} onChange={(event) => updateConfig("animate", event.target.checked)}/> Animation douce</label>
       </div>
     </section>
 
@@ -230,7 +239,7 @@ export function AnalyticsStudio({ organizationId, snapshot, savedViews, canManag
         <span className={styles.total}><strong>{dataset.total.toLocaleString("fr-FR", { maximumFractionDigits: 1 })}</strong><small>{source === "payments_monthly" || source === "invoice_amounts_monthly" ? snapshot.currency : "éléments observés"}</small></span>
       </div>
       {currentDefinition ? <div className={styles.chartHint}><strong>{currentDefinition.label}</strong><span>{currentDefinition.bestFor}</span>{currentDefinition.caution ? <em>{currentDefinition.caution}</em> : null}</div> : null}
-      <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} target={config.target} currency={source === "payments_monthly" || source === "invoice_amounts_monthly" ? snapshot.currency : undefined}/>
+      <ChartRenderer kind={config.kind} labels={dataset.labels} series={dataset.series} palette={config.palette} style={config.style} showGrid={config.showGrid} showLegend={config.showLegend} showValues={config.showValues} showLabels={config.showLabels} showTrend={config.showTrend} animate={config.animate} lineInterpolation={config.lineInterpolation} target={config.target} currency={source === "payments_monthly" || source === "invoice_amounts_monthly" ? snapshot.currency : undefined}/>
       {config.kind !== "table" ? <details className={styles.dataDetails}><summary>Afficher les données en tableau</summary><div><table><thead><tr><th>Catégorie</th>{dataset.series.map((item) => <th key={item.name}>{item.name}</th>)}</tr></thead><tbody>{dataset.labels.map((label, index) => <tr key={label}><th>{label}</th>{dataset.series.map((item) => <td key={item.name}>{(item.values[index] ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 })}</td>)}</tr>)}</tbody></table></div></details> : null}
       {["pie", "donut"].includes(config.kind) && dataset.labels.length > 5 ? <p className={styles.chartWarning}>Cette répartition contient plus de cinq catégories. Pour mieux comparer les valeurs, essayez les barres horizontales.</p> : null}
       <div className={styles.visualFoot}><span>Source : données réelles de l’organisation</span><span>{dataset.labels.length} période(s) / catégorie(s)</span></div>
