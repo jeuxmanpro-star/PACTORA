@@ -1,73 +1,99 @@
-type ActivityMonth = { key: string; label: string; count: number };
+"use client";
 
-function buildCurve(points: { x: number; y: number }[]) {
-  if (points.length < 2) return "";
-  return points.reduce((path, point, index) => {
-    if (index === 0) return `M ${point.x} ${point.y}`;
-    const previous = points[index - 1];
-    const middle = (previous.x + point.x) / 2;
-    return `${path} C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
-  }, "");
+import { useId, useMemo, useState } from "react";
+import { buildChartGeometry, type ChartKind } from "@/lib/chart-geometry";
+import styles from "./activity-signature-chart.module.css";
+
+type ActivityMonth = { key: string; label: string; count: number };
+type ChartTheme = "brand" | "mono" | "warm";
+
+const chartKinds: Array<{ value: ChartKind; label: string }> = [
+  { value: "line", label: "Courbe" },
+  { value: "area", label: "Aire" },
+  { value: "bar", label: "Barres" },
+  { value: "step", label: "Paliers" },
+];
+
+const chartThemes: Array<{ value: ChartTheme; label: string }> = [
+  { value: "brand", label: "Signature" },
+  { value: "mono", label: "Monochrome" },
+  { value: "warm", label: "Chaleureux" },
+];
+
+function formatCount(value: number) {
+  return new Intl.NumberFormat("fr-FR").format(value);
 }
 
 export function ActivitySignatureChart({ months, total }: { months: ActivityMonth[]; total: number }) {
-  const maximum = Math.max(1, ...months.map((month) => month.count));
-  const points = months.map((month, index) => ({
-    ...month,
-    x: 42 + index * 111,
-    y: 132 - (month.count / maximum) * 92,
-  }));
-  const curve = buildCurve(points);
-  const area = points.length
-    ? `${curve} L ${points[points.length - 1].x} 148 L ${points[0].x} 148 Z`
-    : "";
+  const gradientId = useId().replaceAll(":", "");
+  const [kind, setKind] = useState<ChartKind>("area");
+  const [theme, setTheme] = useState<ChartTheme>("brand");
+  const geometry = useMemo(
+    () => buildChartGeometry(months.map((month) => ({ ...month, value: month.count })), kind),
+    [months, kind],
+  );
 
   return (
-    <div className="pactora-pulse-chart">
-      <div className="pulse-chart-summary">
-        <span><i className="pulse-live-mark" /> Documents créés par mois</span>
-        <span>Fenêtre glissante · 6 mois</span>
+    <div className={`${styles.chart} ${styles[theme]}`}>
+      <div className={styles.toolbar}>
+        <div className={styles.legend}><i aria-hidden="true" /> Documents créés par mois</div>
+        <div className={styles.controls}>
+          <div className={styles.segment} role="group" aria-label="Type de graphique">
+            {chartKinds.map((option) => (
+              <button key={option.value} type="button" aria-pressed={kind === option.value} onClick={() => setKind(option.value)}>{option.label}</button>
+            ))}
+          </div>
+          <label className={styles.themeSelect}>Style
+            <select value={theme} onChange={(event) => setTheme(event.target.value as ChartTheme)}>
+              {chartThemes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+        </div>
       </div>
       {total === 0 ? (
-        <div className="pulse-chart-empty">
-          <span className="pulse-empty-mark" aria-hidden="true">↗</span>
-          <strong>Votre première activité dessinera cette courbe.</strong>
-          <p>Créez un devis ou une facture : votre rythme apparaîtra ici automatiquement.</p>
+        <div className={styles.empty}>
+          <span aria-hidden="true">↗</span>
+          <strong>Votre première activité dessinera ce graphique.</strong>
+          <p>Créez un devis ou une facture : les données apparaîtront ici automatiquement.</p>
         </div>
       ) : (
         <>
-          <div className="pulse-chart-canvas">
-            <div className="pulse-y-axis" aria-hidden="true"><span>{maximum}</span><span>{Math.round(maximum / 2)}</span><span>0</span></div>
-            <svg className="pulse-chart-svg" viewBox="0 0 640 166" role="img" aria-label={months.map((month) => `${month.label} : ${month.count} document(s)`).join(", ")}>
+          <div className={styles.plot}>
+            <div className={styles.axis} aria-hidden="true">
+              <span>{formatCount(Math.max(1, ...months.map((month) => month.count)))}</span>
+              <span>{formatCount(Math.round(Math.max(1, ...months.map((month) => month.count)) / 2))}</span>
+              <span>0</span>
+            </div>
+            <svg className={styles.svg} viewBox="0 0 640 190" role="img" aria-label={months.map((month) => `${month.label} : ${month.count} document(s)`).join(", ")}>
               <defs>
-                <linearGradient id="pactora-pulse-fill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="var(--pulse-start)" stopOpacity=".22" />
-                  <stop offset="100%" stopColor="var(--pulse-end)" stopOpacity="0" />
+                <linearGradient id={`${gradientId}-area`} x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stopColor="var(--chart-start)" stopOpacity=".24" />
+                  <stop offset="100%" stopColor="var(--chart-end)" stopOpacity=".015" />
                 </linearGradient>
-                <linearGradient id="pactora-pulse-stroke" x1="0" x2="1" y1="0" y2="0">
-                  <stop offset="0%" stopColor="var(--pulse-start)" />
-                  <stop offset="100%" stopColor="var(--pulse-end)" />
+                <linearGradient id={`${gradientId}-line`} x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0%" stopColor="var(--chart-start)" />
+                  <stop offset="100%" stopColor="var(--chart-end)" />
                 </linearGradient>
               </defs>
-              <path className="pulse-chart-gridline" d="M42 40H597 M42 86H597 M42 132H597" />
-              <path className="pulse-chart-area" d={area} />
-              <path className="pulse-chart-line" d={curve} stroke="url(#pactora-pulse-stroke)" />
-              {points.map((point) => (
+              {geometry.gridLines.map((y) => <line key={y} x1="42" x2="622" y1={y} y2={y} className={styles.grid} />)}
+              {kind === "area" && <path d={geometry.areaPath} fill={`url(#${gradientId}-area)`} />}
+              {kind === "bar" && geometry.bars.map((bar) => <rect key={bar.key} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="5" className={styles.bar} fill={`url(#${gradientId}-line)`} />)}
+              {(kind === "line" || kind === "area" || kind === "step") && <path d={geometry.linePath} fill="none" stroke={`url(#${gradientId}-line)`} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+              {geometry.points.map((point) => (
                 <g key={point.key}>
-                  <circle className="pulse-chart-point-halo" cx={point.x} cy={point.y} r="8" />
-                  <circle className="pulse-chart-point" cx={point.x} cy={point.y} r="3.5" />
+                  {kind !== "bar" && <circle cx={point.x} cy={point.y} r="8" className={styles.halo} />}
+                  {kind !== "bar" && <circle cx={point.x} cy={point.y} r="3.5" className={styles.point} />}
+                  <title>{point.label} : {point.value}</title>
                 </g>
               ))}
             </svg>
           </div>
-          <div className="pulse-chart-months">
-            {points.map((month) => (
-              <div key={month.key}><strong>{month.count}</strong><span>{month.label}</span></div>
-            ))}
+          <div className={styles.months}>
+            {months.map((month) => <div key={month.key}><strong>{formatCount(month.count)}</strong><span>{month.label}</span></div>)}
           </div>
         </>
       )}
-      <div className="pulse-chart-footnote"><span>DONNÉES COMPLÈTES DE VOTRE ESPACE</span><span>{total} document(s) observé(s)</span></div>
+      <div className={styles.footnote}><span>DONNÉES DE VOTRE ESPACE</span><span>{formatCount(total)} document(s) · 6 mois</span></div>
     </div>
   );
 }
