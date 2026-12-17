@@ -306,6 +306,6 @@ export async function applyStampToPdfAction(
   return {
     success: `${input.placements.length} cachet(s) appliqué(s). Une nouvelle version PDF v${registeredVersionNumber} a été créée avec sa preuve de placement immuable ; la source reste conservée.`,
     documentId: input.documentId,
-    versionNumber,
+    versionNumber: registeredVersionNumber,
   };
 }
