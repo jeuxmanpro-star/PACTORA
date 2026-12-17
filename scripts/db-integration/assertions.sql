@@ -3486,3 +3486,102 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Bank statement reconciliation: statement evidence must match every real ledger movement exactly.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_cash_reconciliation(
+  :'org_a', :'supplier_refund_bank_id', current_date, current_date, 0, 500, 'XOF'
+) as bank_reconciliation_id \gset
+select public.add_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_id', current_date, 'Supplier refund 1', 'BANK-REFUND-001',
+  'in', 400, 'XOF', 'statement-line-001'
+) as bank_reconciliation_line_one_id \gset
+select public.add_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_id', current_date, 'Supplier refund 2', 'BANK-REFUND-002',
+  'in', 100, 'XOF', 'statement-line-002'
+) as bank_reconciliation_line_two_id \gset
+select public.match_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_line_one_id', 'supplier_credit_note_cash_refund', :'supplier_refund_one_id'
+);
+do $test$
+begin
+  begin
+    perform public.match_cash_reconciliation_line(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_line_two_id')::uuid,
+      'supplier_credit_note_cash_refund',
+      current_setting('pactora.test.supplier_refund_one_id')::uuid
+    );
+    raise exception 'One ledger movement was matched to two statement lines';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+select public.match_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_line_two_id', 'supplier_credit_note_cash_refund', :'supplier_refund_two_id'
+);
+select public.close_cash_reconciliation(:'org_a', :'bank_reconciliation_id');
+select 1 / case when count(*)=1 and min(status)='closed' and min(matched_count)=2
+  and min(unmatched_count)=0 and min(ledger_closing_balance_minor)=500 and min(difference_minor)=0
+then 1 else 0 end
+from public.cash_reconciliations where id=:'bank_reconciliation_id';
+select 1 / case when count(*)=2 and count(*) filter(where matched_source_type='supplier_credit_note_cash_refund')=2
+then 1 else 0 end
+from public.cash_reconciliation_lines where reconciliation_id=:'bank_reconciliation_id';
+do $test$
+begin
+  begin
+    perform public.add_cash_reconciliation_line(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_id')::uuid,
+      current_date,'Late line',null,'in',1,'XOF',null
+    );
+    raise exception 'A statement line was added after reconciliation closure';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    perform public.create_cash_reconciliation(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_bank_id')::uuid,
+      current_date,current_date,0,500,'XOF'
+    );
+    raise exception 'An overlapping closed reconciliation period was accepted';
+  exception when exclusion_violation then null;
+  end;
+end;
+$test$;
+
+-- A regular member and an unrelated user cannot read or mutate reconciliation evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.cash_reconciliations where id=:'bank_reconciliation_id';
+do $test$
+begin
+  if has_table_privilege('authenticated','public.cash_reconciliations','INSERT')
+    or has_table_privilege('authenticated','public.cash_reconciliation_lines','UPDATE') then
+    raise exception 'Authenticated users have direct reconciliation write privileges';
+  end if;
+  begin
+    perform public.close_cash_reconciliation(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_id')::uuid
+    );
+    raise exception 'A regular member closed a bank reconciliation';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.cash_reconciliation_lines where reconciliation_id=:'bank_reconciliation_id';
+reset role;
