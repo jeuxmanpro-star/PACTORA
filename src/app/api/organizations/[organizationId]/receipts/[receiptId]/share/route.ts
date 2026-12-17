@@ -31,6 +31,15 @@ export async function POST(request: Request, { params }: {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError || !auth.user) return NextResponse.json({ error: "Authentification requise." }, { status: 401 });
 
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!appUrl) return NextResponse.json({ error: "URL publique de l’application non configurée." }, { status: 503 });
+  let baseUrl: URL;
+  try { baseUrl = new URL(appUrl); }
+  catch { return NextResponse.json({ error: "URL publique de l’application invalide." }, { status: 503 }); }
+  if (baseUrl.protocol !== "https:" && baseUrl.hostname !== "localhost") {
+    return NextResponse.json({ error: "L’URL publique doit utiliser HTTPS." }, { status: 503 });
+  }
+
   const token = createReceiptShareToken();
   const expiresAt = new Date(Date.now() + Number(expiryDays) * 24 * 60 * 60 * 1000).toISOString();
   const { data: linkId, error } = await supabase.rpc("create_payment_receipt_share_link", {
@@ -43,11 +52,7 @@ export async function POST(request: Request, { params }: {
     return NextResponse.json({ error: "Impossible de créer le lien de partage." }, { status: error?.code === "42501" ? 403 : 400 });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-  if (!appUrl) {
-    // The digest is persisted but the raw token is intentionally not recoverable.
-    // Do not return a token with an untrusted host or claim a usable URL was issued.
-    return NextResponse.json({ error: "URL publique de l’application non configurée. Révoquez ce lien et configurez NEXT_PUBLIC_APP_URL." }, { status: 503 });
+  return NextResponse.json({ error: "URL publique de l’application non configurée. Révoquez ce lien et configurez NEXT_PUBLIC_APP_URL." }, { status: 503 });
   }
   let baseUrl: URL;
   try { baseUrl = new URL(appUrl); }
