@@ -26,7 +26,7 @@ export const documentKindMeta: Record<DocumentKind, { label: string; purpose: st
   report: { label: "Rapport", purpose: "Présenter une analyse, des indicateurs, des graphiques et des recommandations.", defaultStyle: "report", pageSize: "A4", sections: ["cover", "executive-summary", "methodology", "kpis", "charts", "analysis", "recommendations", "appendix"] },
 };
 
-export const documentStyleIds = ["ledger", "proposal", "proforma", "credit", "thermal", "procurement", "logistics", "legal", "statement", "letter", "voucher", "report", "certificate", "minimal", "editorial", "bold"] as const;
+export const documentStyleIds = ["ledger", "proposal", "proforma", "credit", "thermal", "procurement", "logistics", "legal", "statement", "letter", "voucher", "report", "certificate", "minimal", "editorial", "bold", "modern", "classic", "executive", "artisan", "natural", "technical", "luxury", "monochrome"] as const;
 export type DocumentStyleId = typeof documentStyleIds[number];
 
 export const documentColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -107,6 +107,14 @@ const palettes: Record<DocumentStyleId, DocumentTemplate["palette"]> = {
   minimal: { primary: "#272A2F", accent: "#C9343A", text: "#272A2F", muted: "#747B82", surface: "#FFFFFF", border: "#E3E5E7" },
   editorial: { primary: "#3C3C37", accent: "#9B654D", text: "#2B2B27", muted: "#77746C", surface: "#F7F5F0", border: "#E0DDD5" },
   bold: { primary: "#20242A", accent: "#B34A3E", text: "#20242A", muted: "#6E747B", surface: "#F2F3F4", border: "#D1D5D8" },
+  modern: { primary: "#293B4A", accent: "#C9343A", text: "#252C32", muted: "#69747D", surface: "#F3F6F8", border: "#D8E0E5" },
+  classic: { primary: "#34312D", accent: "#A47B4B", text: "#292724", muted: "#777168", surface: "#FAF8F3", border: "#DED9CF" },
+  executive: { primary: "#263746", accent: "#A77B42", text: "#222B32", muted: "#69747C", surface: "#F2F5F7", border: "#D5DDE2" },
+  artisan: { primary: "#704A3D", accent: "#C27D4E", text: "#302723", muted: "#806F66", surface: "#FAF3ED", border: "#E7D6C9" },
+  natural: { primary: "#385B4A", accent: "#A88A53", text: "#27342D", muted: "#6E7A70", surface: "#F3F6EF", border: "#D9E0D2" },
+  technical: { primary: "#344B5C", accent: "#B57935", text: "#202B34", muted: "#667783", surface: "#EFF3F6", border: "#D0D9E0" },
+  luxury: { primary: "#292724", accent: "#B08B50", text: "#292724", muted: "#777168", surface: "#F8F5EE", border: "#DDD4C4" },
+  monochrome: { primary: "#25282C", accent: "#777F87", text: "#25282C", muted: "#747B82", surface: "#F4F5F6", border: "#D8DBDE" },
 };
 
 function block(id: string, kind: DocumentDesignBlock["kind"], title: string, order: number, content = ""): DocumentDesignBlock {
