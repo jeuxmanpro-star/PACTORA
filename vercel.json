@@ -7,10 +7,6 @@
     {
       "path": "/api/cron/link-preview-cleanup",
       "schedule": "31 2 * * *"
-    },
-    {
-      "path": "/api/cron/automation-worker",
-      "schedule": "*/5 * * * *"
     }
   ]
 }
