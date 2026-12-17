@@ -269,7 +269,7 @@ for (const [contract, label] of [
   ["export async function applyStampsToPdf", "server-side batch PDF renderer"],
   ["input.placements.length > 30", "bounded maximum placement batch"],
   ["sourceSha256 !== input.expectedSourceSha256", "source PDF checksum verification"],
-  ["rotate: degrees(stampRotation)", "server-side stamp rotation"],
+  ["rotate: degrees(-stampRotation)", "clockwise visual rotation mapped to PDF coordinates"],
   ["mapDisplayedPlacementToPdfRect", "rotation-aware page coordinate mapping"],
 ]) {
   if (!stampRendererSource.includes(contract)) errors.push(`Stamp renderer: missing ${label}.`);
