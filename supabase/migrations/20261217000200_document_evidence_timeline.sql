@@ -102,6 +102,7 @@ begin
       jsonb_build_object('audit_id', l.id, 'entity_type', l.entity_type, 'entity_id', l.entity_id, 'details', l.metadata)
     from public.audit_logs l
     where l.organization_id = target_organization_id
+      and l.action not in ('document.version_uploaded', 'stamp.applied_to_document', 'sales_document.file_linked')
       and (
         (l.entity_type = 'document' and l.entity_id = target_document_id)
         or (l.entity_type = 'document_stamp_application' and l.metadata ->> 'document_id' = target_document_id::text)
