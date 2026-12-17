@@ -2700,7 +2700,8 @@ select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-0000000
 
 select 1 / case when
   (select count(*) from public.organization_document_templates where organization_id = :'org_a' and document_type = 'invoice') = 2
-  and (select count(*) from public.organization_visualization_views where organization_id = :'org_a') = 2
+  and exists (select 1 from public.organization_visualization_views where id = :'saved_visual_view')
+  and exists (select 1 from public.organization_visualization_views where id = :'invoice_amount_view')
 then 1 else 0 end;
 
 do $test$
