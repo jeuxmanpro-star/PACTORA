@@ -3412,7 +3412,7 @@ select 1 / case when count(*)=1 and sum(amount_minor)=3000
 then 1 else 0 end
 from public.cash_account_movements
 where source_type='supplier_refund' and source_id=:'supplier_refund_claim_id';
-select 1 / case when balance_minor::numeric=current_setting('refund_account_before')::numeric+3000
+select 1 / case when balance_minor::numeric=current_setting('pactora.test.refund_account_before')::numeric+3000
 then 1 else 0 end
 from public.cash_account_balances where account_id=:'cash_account_main_id';
 
