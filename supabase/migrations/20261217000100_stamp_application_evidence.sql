@@ -69,6 +69,7 @@ create index document_stamp_applications_document_idx
   on public.document_stamp_applications (organization_id, document_id, created_at desc);
 
 alter table public.document_stamp_applications enable row level security;
+revoke all on public.document_stamp_applications from public, anon, authenticated;
 grant select on public.document_stamp_applications to authenticated;
 
 create policy document_stamp_applications_select_members
