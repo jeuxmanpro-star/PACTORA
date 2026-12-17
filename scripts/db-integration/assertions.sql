@@ -3375,6 +3375,9 @@ update public.organization_tasks
 set assignee_id='20000000-0000-4000-8000-000000000002'
 where id=:'automation_task_id' and organization_id=:'org_a';
 update public.organization_tasks
+set status='blocked'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
 set status='completed'
 where id=:'automation_task_id' and organization_id=:'org_a';
 update public.organization_tasks
@@ -3383,6 +3386,9 @@ where id=:'automation_task_id' and organization_id=:'org_a';
 update public.organization_tasks
 set description='Changed without lifecycle transition'
 where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set status='cancelled'
+where id=:'automation_task_id' and organization_id=:'org_a';
 
 select 1 / case when
   (select count(*) from public.automation_event_outbox
@@ -3390,7 +3396,13 @@ select 1 / case when
      and event_type='task.assigned')=2
   and (select count(*) from public.automation_event_outbox
    where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.status_changed')=1
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
      and event_type='task.completed')=1
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.cancelled')=1
   and (select count(*) from public.automation_event_outbox
    where organization_id=:'org_a' and subject_id=:'automation_task_id'
      and event_type='task.reopened')=1
