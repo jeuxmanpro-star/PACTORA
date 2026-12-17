@@ -85,9 +85,9 @@ type ImportedStatementRow = {
   direction: "in"|"out"; amount_minor: string; currency: string; source_line_key: string;
 };
 function parseCsvRows(source: string, currency: string): { rows: ImportedStatementRow[]; errors: string[]; delimiter: string } {
-  const text = source.replace(/^\\uFEFF/, "").replace(/\\r\\n?/g, "\\n");
-  const firstLine = text.split("\\n").find(line => line.trim()) ?? "";
-  const candidates = [",", ";", "\\t"];
+  const text = source.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const firstLine = text.split("\n").find(line => line.trim()) ?? "";
+  const candidates = [",", ";", "\t"];
   const delimiter = candidates.map(candidate => ({
     candidate,
     count: [...firstLine].filter(char => char === candidate).length,
@@ -99,13 +99,13 @@ function parseCsvRows(source: string, currency: string): { rows: ImportedStateme
     if (char === '"' && quoted && text[i+1] === '"') { cell += '"'; i++; }
     else if (char === '"') quoted = !quoted;
     else if (char === delimiter && !quoted) { row.push(cell.trim()); cell=""; }
-    else if (char === "\\n" && !quoted) { row.push(cell.trim()); if(row.some(value=>value!=="")) records.push(row); row=[]; cell=""; }
+    else if (char === "\n" && !quoted) { row.push(cell.trim()); if(row.some(value=>value!=="")) records.push(row); row=[]; cell=""; }
     else cell += char;
   }
   if (quoted) return { rows: [], errors: ["Le fichier contient un guillemet non fermé."], delimiter };
   if (cell.length || row.length) { row.push(cell.trim()); if(row.some(value=>value!=="")) records.push(row); }
   if (records.length < 2) return { rows: [], errors: ["Le CSV doit contenir un en-tête et au moins une ligne."], delimiter };
-  const normalize = (value:string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const normalize = (value:string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const headers=records[0].map(normalize);
   const find=(names:string[])=>headers.findIndex(header=>names.includes(header));
   const dateIndex=find(["date","transactiondate","datedevaleur","dateoperation"]);
@@ -119,16 +119,15 @@ function parseCsvRows(source: string, currency: string): { rows: ImportedStateme
   const rows:ImportedStatementRow[]=[];
   records.slice(1).forEach((values,index)=>{
     const line=index+2, dateRaw=values[dateIndex]??"", description=values[descriptionIndex]??"";
-    const dateMatch=dateRaw.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/) ?? dateRaw.match(/^(\\d{2})[\\/.](\\d{2})[\\/.](\\d{4})$/)?.slice(3,4).concat([]);
     let date="";
-    if(/^\\d{4}-\\d{2}-\\d{2}$/.test(dateRaw)) date=dateRaw;
-    else { const match=dateRaw.match(/^(\\d{2})[\\/.](\\d{2})[\\/.](\\d{4})$/); if(match) date=`${match[3]}-${match[2]}-${match[1]}`; }
+    if(/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) date=dateRaw;
+    else { const match=dateRaw.match(/^(\d{2})[\/.](\d{2})[\/.](\d{4})$/); if(match) date=`${match[3]}-${match[2]}-${match[1]}`; }
     const directionRaw=normalize(values[directionIndex]??"");
     const direction= ["in","credit","entree","entrant","recu","recu"].includes(directionRaw) ? "in" : ["out","debit","sortie","sortant","emis","paye"].includes(directionRaw) ? "out" : null;
-    const amount=minor((values[amountIndex]??"").replace(/\\s/g,""),currency);
+    const amount=minor((values[amountIndex]??"").replace(/\s/g,""),currency);
     const reference=(values[referenceIndex]??"").trim()||null;
     const rowErrors:string[]=[];
-    if(!date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) rowErrors.push("date invalide");
+    if(!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date+"T00:00:00Z")) || new Date(date+"T00:00:00Z").toISOString().slice(0,10)!==date) rowErrors.push("date invalide");
     if(!description.trim()||description.length>500) rowErrors.push("libellé manquant ou trop long");
     if(!direction) rowErrors.push("sens attendu : entrée ou sortie");
     if(!amount||amount==="0") rowErrors.push("montant invalide ou précision excessive");
@@ -162,7 +161,7 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
     if(!file) return;
     if(file.size>2_000_000){setErrors(["Fichier trop volumineux (maximum 2 Mo)."]);return;}
     const parsed=parseCsvRows(await file.text(),currency);
-    setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\\t"?"tabulation":parsed.delimiter);
+    setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\t"?"tabulation":parsed.delimiter);
   }
   const ready=rows.length>0&&errors.length===0;
   return <form action={action} className="cash-form">
