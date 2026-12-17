@@ -550,7 +550,7 @@ if (!supplierCreditFile) {
     ["create or replace function public.apply_supplier_credit_note", "supplier credit application RPC"],
     ["finance.supplier_credit_note_recorded", "credit note audit event"],
     ["finance.supplier_credit_applied", "credit allocation audit event"],
-    ["supplier credit note and approved supplier expense must share supplier and currency", "supplier and currency matching"],
+    ["credit note and approved supplier expense must share supplier and currency", "supplier and currency matching"],
     ["credit allocation exceeds the available supplier credit note balance", "credit note over-allocation guard"],
     ["credit allocation exceeds the outstanding supplier payable", "invoice outstanding balance guard"],
     ["cash and supplier credits to equal the expense total", "net payable status reconciliation"],
