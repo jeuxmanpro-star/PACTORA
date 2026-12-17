@@ -3432,6 +3432,12 @@ begin
     raise exception 'Supplier refund exceeded the approved claim amount';
   exception when check_violation then null;
   end;
+end;
+$test$;
+reset role;
+set role postgres;
+do $test$
+begin
   begin
     update public.supplier_refunds set note='tampered'
     where id=current_setting('pactora.test.supplier_refund_first_id')::uuid;
