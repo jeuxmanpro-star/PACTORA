@@ -516,6 +516,18 @@ begin
     raise exception 'Visualization name must contain between 2 and 80 characters' using errcode = '22023';
   end if;
 
+  -- Serialize default changes per tenant and source to avoid unique-index races.
+  if coalesce(make_default, false) then
+    perform pg_advisory_xact_lock(hashtextextended(target_organization_id::text || ':' || view_source, 0));
+    update public.organization_visualization_views
+    set is_default = false, updated_by = actor_id
+    where organization_id = target_organization_id
+      and data_source = view_source
+      and id is distinct from target_view_id
+      and is_default
+      and archived_at is null;
+  end if;
+
   if target_view_id is not null then
     perform 1 from public.organization_visualization_views
     where id = target_view_id and organization_id = target_organization_id
@@ -525,25 +537,22 @@ begin
       raise exception 'Visualization view not found or source cannot be changed' using errcode = 'P0002';
     end if;
     update public.organization_visualization_views
-    set name = view_name, config = view_config, is_default = false, updated_by = actor_id
+    set name = view_name,
+        config = view_config,
+        is_default = coalesce(make_default, false),
+        updated_by = actor_id
     where id = target_view_id and organization_id = target_organization_id
     returning id into saved_id;
   else
     insert into public.organization_visualization_views (
       organization_id, name, data_source, config, is_default, created_by, updated_by
-    ) values (target_organization_id, view_name, view_source, view_config, false, actor_id, actor_id)
+    ) values (
+      target_organization_id, view_name, view_source, view_config,
+      coalesce(make_default, false), actor_id, actor_id
+    )
     returning id into saved_id;
   end if;
 
-  if coalesce(make_default, false) then
-    update public.organization_visualization_views
-    set is_default = false, updated_by = actor_id
-    where organization_id = target_organization_id and data_source = view_source
-      and id <> saved_id and is_default and archived_at is null;
-    update public.organization_visualization_views
-    set is_default = true, updated_by = actor_id
-    where id = saved_id and organization_id = target_organization_id;
-  end if;
   return saved_id;
 end;
 $$;
