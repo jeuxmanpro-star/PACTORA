@@ -21,7 +21,13 @@ Une enveloppe référence une version documentaire précise, et non simplement l
 
 Les transitions sont enregistrées dans le journal de preuves et les événements d'audit de l'organisation. Les événements de signature ne sont pas modifiables ou supprimables.
 
-## Aperçu sécurisé et préalable obligatoire à la signature\n\nLe signataire doit maintenant consulter le PDF exact référencé par l’enveloppe avant de pouvoir signer. Le serveur valide le jeton, l’état du circuit, l’échéance, l’ordre séquentiel et la version figée. Seuls les PDF de moins de 50 Mio sont présentés. La lecture initiale fait passer le participant à `viewed` et inscrit un événement dans le registre immuable.\n\nLa résolution du chemin Storage est réservée au rôle `service_role` côté serveur ; le navigateur ne reçoit qu’une URL signée temporaire de 120 secondes. Aucun chemin Storage ni octet du document n’est renvoyé par les RPC anonymes. La RPC de signature refuse désormais un participant qui n’a pas l’état `viewed`. Si l’aperçu n’est pas disponible, la signature reste bloquée.\n\n## Certificat de preuve et archivage
+## Aperçu sécurisé et préalable obligatoire à la signature
+
+Le signataire doit maintenant consulter le PDF exact référencé par l’enveloppe avant de pouvoir signer. Le serveur valide le jeton, l’état du circuit, l’échéance, l’ordre séquentiel et la version figée. Seuls les PDF de moins de 50 Mio sont présentés. La lecture initiale fait passer le participant à `viewed` et inscrit un événement dans le registre immuable.
+
+La résolution du chemin Storage est réservée au rôle `service_role` côté serveur ; le navigateur ne reçoit qu’une URL signée temporaire de 120 secondes. Aucun chemin Storage ni octet du document n’est renvoyé par les RPC anonymes. La RPC de signature refuse désormais un participant qui n’a pas l’état `viewed`. Si l’aperçu n’est pas disponible, la signature reste bloquée.
+
+## Certificat de preuve et archivage
 
 Après la signature de tous les participants, un responsable actif peut générer un certificat PDF. Le serveur re-télécharge la version source, recalcule son SHA-256 et refuse la génération si l'empreinte ne correspond plus à celle enregistrée. Le certificat consigne l'identifiant du circuit, le document et sa version, les empreintes source, les signataires, les dates de consultation et de signature, les consentements et les événements conservés. Le certificat et son empreinte sont enregistrés dans `signature_artifacts`, avec une contrainte d'unicité par enveloppe et un journal append-only. Le téléchargement est réservé aux responsables et vérifie à nouveau le SHA-256 du certificat. Le PDF source n'est pas modifié : le certificat est une pièce probante séparée.
 
@@ -35,7 +41,10 @@ La méthode actuelle est une signature électronique simple fondée sur un nom s
 
 - accès interne réservé aux responsables actifs de l'organisation ;
 - jetons bruts non stockés en base ;
-- lecture publique limitée à un jeton valide ;\n- aperçu PDF préalable, limité à la version figée et à un lien temporaire ;\n- chemin Storage résolu uniquement par une RPC `service_role` côté serveur ;\n- signature impossible tant que l’événement `viewed` n’a pas été enregistré ;
+- lecture publique limitée à un jeton valide ;
+- aperçu PDF préalable, limité à la version figée et à un lien temporaire ;
+- chemin Storage résolu uniquement par une RPC `service_role` côté serveur ;
+- signature impossible tant que l’événement `viewed` n’a pas été enregistré ;
 - liaison stricte à l'organisation, au document et à la version source ;
 - expiration maximale de 90 jours ;
 - limites de 20 participants et contrôle de l'ordre séquentiel ;
