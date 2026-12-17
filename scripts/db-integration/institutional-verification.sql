@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 
-select id as org_a from public.organizations where slug = 'pactora-test-org' \\gset
-select id as org_b from public.organizations where slug = 'second-test-org' \\gset
+select id as org_a from public.organizations where slug = 'pactora-test-org' \gset
+select id as org_b from public.organizations where slug = 'second-test-org' \gset
 
 -- Institutional review is a separate trust boundary from self-declared identity.
 -- The owner of org A submits; only the service role can decide the review.
@@ -162,6 +162,10 @@ then 1 else 0 end
 from public.organization_verification_profiles
 where organization_id = :'org_a';
 
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
 select 1 / case when count(*) = 1
   and min(verification_status) = 'rejected'
   and min(provider_key) is null
@@ -171,6 +175,10 @@ from public.organization_verification_profiles
 where organization_id = :'org_b';
 
 -- Cross-tenant reads remain denied and event metadata contains no declared identity values.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.organization_verification_profiles
 where organization_id = :'org_b';
@@ -226,7 +234,7 @@ begin
     set metadata = '{"tampered":true}'::jsonb
     where organization_id = current_setting('pactora.test.org_a')::uuid;
     raise exception 'Institutional review history was unexpectedly mutable';
-  exception when insufficient_privilege or check_violation then null;
+  exception when insufficient_privilege or sqlstate '55000' then null;
   end;
   begin
     delete from public.organization_verification_events
