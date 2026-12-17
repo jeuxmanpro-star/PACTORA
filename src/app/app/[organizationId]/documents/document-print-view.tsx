@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { formatMinorAmount } from "@/lib/money";
 import type { DocumentKind, DocumentTemplate } from "@/lib/document-design";
 import styles from "./document-print-view.module.css";
+import { DocumentDesignBlockView } from "@/components/documents/document-design-block";
 
 type PrintOrganization = {
   name: string; legal_name: string | null; contact_email: string | null; contact_phone: string | null;
@@ -136,7 +137,7 @@ export function DocumentPrintView({
         {template.visibility.signature ? <section className={styles.signatureGrid}><div><span>Pour {organization.name}</span><small>Nom, qualité et signature</small></div><div><span>Pour {contact?.display_name ?? "Le destinataire"}</span><small>Nom, qualité et signature</small></div></section> : null}
       </>}
 
-      {template.blocks.filter((block) => block.enabled && block.content.trim()).sort((a, b) => a.order - b.order).map((block) => <section className={styles.customBlock} key={block.id}><strong>{block.title}</strong>{block.kind === "divider" ? <hr/> : block.kind === "table" ? <table><tbody>{parseTableBlock(block.content).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => rowIndex === 0 ? <th key={cellIndex}>{cell}</th> : <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table> : <p>{block.content}</p>}</section>)}
+      {template.blocks.filter((block) => block.enabled).sort((a, b) => a.order - b.order).map((block) => <DocumentDesignBlockView key={block.id} block={block}/>)}
       {template.visibility.stamp ? <div className={`${styles.stamp} ${template.layout.stampPosition === "top-right" ? styles.stampTopRight : template.layout.stampPosition === "bottom-left" ? styles.stampBottomLeft : styles.stampBottomRight}`}>VISA / CACHET</div> : null}
       {template.visibility.footer ? <footer className={styles.footer}><span>{template.labels.footerText || `${organization.name} · Document généré par PACTORA`}</span>{template.visibility.pageNumbers ? <span>Document {document.document_number}</span> : null}</footer> : null}
       {template.visibility.watermark ? <div className={styles.watermark}>COPIE</div> : null}
