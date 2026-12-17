@@ -3373,3 +3373,115 @@ begin
 end;
 $test$;
 
+-- Supplier credit refunds are real cash receipts and consume the same credit balance as allocations.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_cash_account(
+  :'org_a','Supplier refund bank','bank','XOF',0,current_date
+) as supplier_refund_bank_id \gset
+select public.record_supplier_credit_note(
+  :'org_a',
+  (select supplier_contact_id from public.purchase_orders where id=current_setting('pactora.test.purchase_order_id')::uuid),
+  'AV-REFUND-2026-001',current_date,'XOF',1000,'Refund and allocation coexistence test'
+) as supplier_refund_credit_id \gset
+select set_config('pactora.test.supplier_refund_credit_id', :'supplier_refund_credit_id', false);
+select public.record_supplier_credit_note_cash_refund(
+  :'org_a',:'supplier_refund_credit_id',:'supplier_refund_bank_id',400,
+  current_date,'bank_transfer','BANK-REFUND-001','Partial supplier refund'
+) as supplier_refund_one_id \gset
+select set_config('pactora.test.supplier_refund_one_id', :'supplier_refund_one_id', false);
+select 1 / case when count(*)=1 and min(direction)='in'
+  and min(movement_type)='supplier_refund' and min(amount_minor)=400
+then 1 else 0 end
+from public.cash_account_movements
+where movement_id=:'supplier_refund_one_id'
+  and source_type='supplier_credit_note_cash_refund';
+
+-- A credit note can be split between a cash refund and a later expense allocation.
+select public.create_expense_with_lines(
+  :'org_a',
+  (select supplier_contact_id from public.purchase_orders where id=current_setting('pactora.test.purchase_order_id')::uuid),
+  'supplies','Supplier cash refund allocation test',current_date,current_date+7,
+  'XOF',null,'[{"description":"Supplier credit use","quantity":1,"unit_price_minor":500,"tax_rate":0}]'::jsonb
+) as supplier_refund_expense_id \gset
+select public.approve_expense(:'org_a',:'supplier_refund_expense_id');
+select public.apply_supplier_credit_note(
+  :'org_a',:'supplier_refund_credit_id',:'supplier_refund_expense_id',500
+);
+do $test$
+begin
+  begin
+    perform public.record_supplier_credit_note_cash_refund(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_credit_id')::uuid,
+      current_setting('pactora.test.supplier_refund_bank_id')::uuid,
+      101,current_date,'bank_transfer','BANK-REFUND-OVER','Must exceed the remaining credit'
+    );
+    raise exception 'Supplier cash refund exceeded the residual after allocations';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select public.record_supplier_credit_note_cash_refund(
+  :'org_a',:'supplier_refund_credit_id',:'supplier_refund_bank_id',100,
+  current_date,'bank_transfer','BANK-REFUND-002','Final supplier refund'
+) as supplier_refund_two_id \gset
+select 1 / case when count(*)=2 and sum(amount_minor)=500
+then 1 else 0 end
+from public.supplier_credit_note_cash_refunds
+where credit_note_id=:'supplier_refund_credit_id';
+select 1 / case when count(*)=1 and min(balance_minor)=500 and min(movement_total_minor)=500
+then 1 else 0 end
+from public.cash_account_balances where account_id=:'supplier_refund_bank_id';
+select 1 / case when count(*)=1 and min(status)='paid'
+then 1 else 0 end from public.expenses where id=:'supplier_refund_expense_id';
+
+-- Members cannot record cash refunds, and outsiders cannot read the tenant ledger.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+do $test$
+begin
+  begin
+    perform public.record_supplier_credit_note_cash_refund(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_credit_id')::uuid,
+      current_setting('pactora.test.supplier_refund_bank_id')::uuid,
+      1,current_date,'cash',null,null
+    );
+    raise exception 'A regular member recorded a supplier cash refund';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_credit_note_cash_refunds
+where id=current_setting('pactora.test.supplier_refund_one_id')::uuid;
+
+-- Cash refund evidence is immutable even for the database owner.
+reset role;
+set role postgres;
+do $test$
+begin
+  begin
+    update public.supplier_credit_note_cash_refunds set amount_minor=1
+    where id=current_setting('pactora.test.supplier_refund_one_id')::uuid;
+    raise exception 'Supplier cash refund evidence was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.supplier_credit_note_cash_refunds
+    where id=current_setting('pactora.test.supplier_refund_one_id')::uuid;
+    raise exception 'Supplier cash refund evidence was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
