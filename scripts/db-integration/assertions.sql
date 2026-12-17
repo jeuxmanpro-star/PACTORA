@@ -946,8 +946,8 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
-select gen_random_uuid() as stamp_asset_id \\gset
-select gen_random_uuid() as stamp_output_version_id \\gset
+select gen_random_uuid() as stamp_asset_id \gset
+select gen_random_uuid() as stamp_output_version_id \gset
 insert into storage.objects (bucket_id, name)
 values ('pactora-private-stamps', :'org_a' || '/' || :'stamp_asset_id' || '/stamp.png');
 insert into public.stamp_assets (
@@ -1019,7 +1019,7 @@ from public.register_stamp_application(
     'stamp_sha256', repeat('b', 64),
     'page_number', 1, 'x', 0.1, 'y', 0.2, 'width', 0.2, 'height', 0.15, 'rotation', 0
   ))
-) \\gset
+) \gset
 select set_config('pactora.test.stamp_application_id', :'stamp_application_id', false);
 
 select 1 / case when count(*) = 1
