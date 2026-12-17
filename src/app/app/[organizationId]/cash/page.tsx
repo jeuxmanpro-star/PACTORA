@@ -125,7 +125,11 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
           {currencyTotals.size === 0 && <p>Aucun solde de compte à afficher.</p>}
         </section>
 
-        <section className="workspace-section">
+                <section className="workspace-section cash-reconciliation-entry">
+          <div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE DES SOLDES</p><h2>Rapprochement bancaire</h2><p>Associez les lignes de vos relevés aux mouvements réels et clôturez lorsque les soldes concordent.</p></div><a className="cash-submit" href={`/app/${organizationId}/cash/reconciliation`}>Ouvrir le rapprochement</a></div>
+        </section>
+
+<section className="workspace-section">
           <div className="workspace-section-heading"><div><p className="eyebrow">COMPTES FINANCIERS</p><h2>Comptes de l’organisation</h2></div><span>{accounts.length} compte(s)</span></div>
           {accounts.length ? <div className="cash-account-grid">{accounts.map(account => {
             const balance = balances.get(account.id);
