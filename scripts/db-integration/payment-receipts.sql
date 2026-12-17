@@ -44,7 +44,7 @@ select 1 / case when count(*) = 1
   and min(document_number) = (
     select document_number from public.sales_documents where id = :'receipt_test_invoice'
   )
-  and min(organization_name) = 'PACTORA Test Org'
+  and min(organization_name) = 'PACTORA Test Org Updated'
   and min(payer_name) = 'Receipt Snapshot Customer'
   and min(payer_email) = 'payer@example.test'
   then 1 else 0 end
