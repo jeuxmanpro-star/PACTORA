@@ -3237,6 +3237,18 @@ select 1 / case when count(*)=1
 then 1 else 0 end
 from public.supplier_credit_notes where id=:'supplier_credit_note_id';
 
+-- The supplier-credit register is tenant-isolated, including its source evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_credit_notes where id=current_setting('pactora.test.supplier_credit_note_id')::uuid;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
 -- Apply the credit note in two immutable allocations, then settle the residual in cash.
 select public.create_expense_with_lines(
   :'org_a',
@@ -3267,6 +3279,19 @@ $test$;
 select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',1500)
   as supplier_credit_allocation_two \gset
 select set_config('pactora.test.supplier_credit_allocation_two', :'supplier_credit_allocation_two', false);
+do $test$
+begin
+  begin
+    perform public.record_expense_payment(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_credit_expense_id')::uuid,
+      1501,current_date,'cash',null,null
+    );
+    raise exception 'Cash payment ignored the supplier credit-adjusted payable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
 select public.record_expense_payment(
   :'org_a',:'supplier_credit_expense_id',1500,current_date,'bank_transfer','CREDIT-RESIDUAL','Residual after supplier credit'
 );
@@ -3276,6 +3301,16 @@ select 1 / case when count(*)=2 and sum(amount_minor)=4500
 then 1 else 0 end from public.supplier_credit_note_allocations where credit_note_id=:'supplier_credit_note_id';
 select 1 / case when count(*)=1 and sum(amount_minor)=1500
 then 1 else 0 end from public.expense_payments where expense_id=:'supplier_credit_expense_id';
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_credit_note_allocations where id=current_setting('pactora.test.supplier_credit_allocation_one')::uuid;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
 select 1 / case when count(*)=2 and min(action)='finance.supplier_credit_applied'
 then 1 else 0 end from public.audit_logs
 where action='finance.supplier_credit_applied'
