@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import styles from "./share-controls.module.css";
 
 type ShareLink = {
   id: string;
@@ -55,8 +56,8 @@ export function ReceiptShareControls({
     } finally { setBusy(false); }
   }
 
-  return <section className="receipt-share-panel" aria-labelledby="receipt-share-title">
-    <div className="receipt-share-heading">
+  return <section className=styles.panel aria-labelledby="receipt-share-title">
+    <div className=styles.heading>
       <div><h2 id="receipt-share-title">Partager au client</h2><p>Créez un accès temporaire au reçu, révocable à tout moment.</p></div>
       <label>Validité
         <select value={expiryDays} onChange={(event) => setExpiryDays(Number(event.target.value))} disabled={busy}>
@@ -67,14 +68,14 @@ export function ReceiptShareControls({
     </div>
     <button type="button" onClick={createLink} disabled={busy}>{busy ? "Traitement…" : "Créer un lien sécurisé"}</button>
     {error && <p role="alert">{error}</p>}
-    {createdUrl && <div className="receipt-share-created">
+    {createdUrl && <div className=styles.created>
       <label htmlFor="receipt-share-url">Lien client (affiché une seule fois)</label>
       <input id="receipt-share-url" readOnly value={createdUrl} onFocus={(event) => event.currentTarget.select()} />
       <button type="button" onClick={() => void navigator.clipboard.writeText(createdUrl)}>Copier le lien</button>
     </div>}
-    {links.length > 0 && <div className="receipt-share-history">
+    {links.length > 0 && <div className=styles.history>
       <h3>Liens émis</h3>
-      {links.map((link) => <div className="receipt-share-row" key={link.id}>
+      {links.map((link) => <div className=styles.row key={link.id}>
         <span>{link.revoked_at ? "Révoqué" : new Date(link.expires_at) <= new Date() ? "Expiré" : "Actif"}
           <small>Expire le {new Date(link.expires_at).toLocaleString("fr-FR")} · {link.access_count} accès</small>
         </span>
