@@ -52,6 +52,12 @@ begin
     return new;
   end if;
 
+  if old.verification_status in ('verified','rejected')
+     and new.updated_at is distinct from old.updated_at then
+    raise exception 'Terminal institutional decisions cannot be reopened through profile saving'
+      using errcode = '55000';
+  end if;
+
   if old.verification_status not in ('draft','needs_information')
      and (
        new.legal_name is distinct from old.legal_name
