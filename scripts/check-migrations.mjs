@@ -376,3 +376,28 @@ for (const [contract, label] of [
 ]) {
   if (!evidenceTimelineComponent.includes(contract)) errors.push("Document evidence timeline UI: missing " + label + ".");
 }
+
+const signatureEnvelopeMigration = files.find((file) => file.startsWith("20261217000300_signature_envelopes_and_public_signing"));
+if (!signatureEnvelopeMigration) {
+  errors.push("Missing Pactora Sign envelope lifecycle migration (20261217000300).");
+} else {
+  const source = readFileSync(join(directory, signatureEnvelopeMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.signature_envelopes", "tenant-scoped signature envelopes"],
+    ["create table public.signature_participants", "one-time participant credentials"],
+    ["create table public.signature_events", "append-only signature event ledger"],
+    ["token_hash text not null unique", "unique token digest storage"],
+    ["foreign key(document_version_id,organization_id)", "same-tenant immutable source version binding"],
+    ["public.can_manage_org(target_organization_id)", "manager-only envelope lifecycle"],
+    ["create or replace function public.get_public_signature_request", "token-scoped public request lookup"],
+    ["create or replace function public.record_public_signature", "explicit public signature submission"],
+    ["for update", "concurrency-safe single-use signing"],
+    ["previous signers must complete first", "sequential signing enforcement"],
+    ["signature_method='typed_name_and_explicit_consent'", "explicit recorded signing method"],
+    ["create trigger signature_events_immutable", "immutable signature event ledger"],
+    ["grant execute on function public.get_public_signature_request(text) to anon,authenticated", "anonymous token-only request lookup"],
+    ["grant execute on function public.record_public_signature(text,text,text) to anon,authenticated", "anonymous token-only signing endpoint"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signatureEnvelopeMigration + ": missing signature security contract: " + label + ".");
+  }
+}
