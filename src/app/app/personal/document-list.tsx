@@ -18,7 +18,7 @@ type PersonalDocument = {
   updated_at: string;
 };
 type SavedFilters = { query?: string; category?: string; expiry?: ExpiryFilter; sort?: SortOrder };
-type SavedView = { id: string; name: string; document_mode: "active" | "archived"; filters: unknown };
+type SavedView = { id: string; name: string; document_mode: string; filters: unknown };
 type ExpiryFilter = "all" | "expiring" | "expired" | "no-date";
 type SortOrder = "recent" | "oldest" | "title";
 
