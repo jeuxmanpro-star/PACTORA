@@ -841,8 +841,10 @@ for (const contract of [
   'await supabase.auth.getUser()',
   '.eq("owner_user_id", auth.user.id)',
   '.in("status", ["active", "archived", "trashed"])',
-  'function csvCell(value: unknown)',
-  '/^[\\s\\u0000-\\u001f]*[=+@-]/',
+  'buildPersonalAnalyticsCsv',
+  'isPersonalAnalyticsExportTruncated',
+  "buildPersonalAnalyticsCsv",
+  "isPersonalAnalyticsExportTruncated",
   'Cache-Control": "private, no-store, max-age=0"',
   'X-Pactora-Export-Limit',
   'range(0, 5000)',
@@ -855,5 +857,19 @@ if (!personalAnalyticsPage.includes('href="/api/personal/analytics/export"')) {
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+}
+
+const personalAnalyticsCsvTests = readFileSync(join(process.cwd(), "src", "lib", "personal-analytics-csv.test.ts"), "utf8");
+for (const contract of [
+  "spreadsheet formula prefix",
+  "UTF-8 BOM, semicolon separators",
+  "strict export boundary",
+  "PERSONAL_ANALYTICS_EXPORT_LIMIT",
+]) {
+  if (!personalAnalyticsCsvTests.includes(contract)) errors.push("Personal analytics CSV tests: missing " + contract + ".");
+}
+if (errors.length) {
+  for (const error of errors) process.stderr.write("ERROR: " + error + "\\n");
   process.exitCode = 1;
 }
