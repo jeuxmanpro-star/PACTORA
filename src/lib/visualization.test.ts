@@ -46,6 +46,11 @@ describe("visualization catalog", () => {
     ]);
   });
 
+  it("defaults curve interpolation to a smooth path", () => {
+    const parsed = visualizationConfigSchema.parse({ title: "Évolution", kind: "line", goal: "trend" });
+    expect(parsed.lineInterpolation).toBe("smooth");
+  });
+
   it("builds complete histogram bins without losing observations", () => {
     const bins = buildHistogramBins([1, 2, 2, 3, 9, 10]);
     expect(bins.length).toBeGreaterThan(1);
