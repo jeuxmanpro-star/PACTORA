@@ -44,9 +44,6 @@ export function PdfStampPlacementEditor({
   const pngStamps = stamps.filter((stamp) => stamp.mimeType === "image/png");
   const selectedDocument = documents.find((document) => `${document.id}:${document.versionId}` === documentVersion);
   const selectedPlacement = placements.find((item) => item.id === selectedPlacementId) ?? null;
-  const selectedStamp = selectedPlacement
-    ? pngStamps.find((stamp) => stamp.id === selectedPlacement.stampId)
-    : pngStamps.find((stamp) => stamp.id === stampId);
 
   function pushHistory() {
     setUndoStack((current) => [...current.slice(-39), placements]);
