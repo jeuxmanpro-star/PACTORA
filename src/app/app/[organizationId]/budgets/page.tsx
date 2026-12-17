@@ -18,6 +18,7 @@ type BudgetPerformance = {
   committed_minor: number | string;
   paid_cash_minor: number | string;
   remaining_minor: number | string;
+  credited_minor: number | string;
 };
 
 const categoryLabels: Record<string, string> = {
@@ -48,7 +49,7 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
 
   const { data: performance, error: performanceError } = await supabase
     .from("expense_budget_performance")
-    .select("budget_id,budget_name,period_start,period_end,currency,budget_status,category,budgeted_minor,committed_minor,paid_cash_minor,remaining_minor")
+    .select("budget_id,budget_name,period_start,period_end,currency,budget_status,category,budgeted_minor,committed_minor,paid_cash_minor,remaining_minor,credited_minor")
     .eq("organization_id", organizationId)
     .order("period_start", { ascending: false }) as { data: BudgetPerformance[] | null; error: { message: string } | null };
 
@@ -77,15 +78,15 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
                 const first = rows[0];
                 return <article className="budget-card" key={id}>
                   <div className="budget-card-heading"><div><small>{first.period_start} — {first.period_end}</small><h3>{first.budget_name}</h3></div><span className={first.budget_status === "active" ? "budget-state is-active" : "budget-state"}>{first.budget_status === "active" ? "Actif" : "Brouillon"}</span></div>
-                  <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé</th><th>Payé</th><th>Disponible</th></tr></thead><tbody>
-                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
+                  <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé brut</th><th>Avoirs</th><th>Engagé net</th><th>Payé cash</th><th>Disponible net</th></tr></thead><tbody>
+                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.credited_minor, row.currency)}</td><td>{formatMinorAmount(BigInt(String(row.committed_minor))-BigInt(String(row.credited_minor)), row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
                   </tbody></table></div>
                 </article>;
               })}
             </div>
           ) : <div className="workspace-empty"><h3>Aucun budget enregistré.</h3><p>Créez une enveloppe par période et catégorie pour commencer à suivre les engagements et les sorties de trésorerie.</p></div>}
         </section>
-        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé » correspond au montant total des dépenses approuvées sur leur date d’émission. « Payé » correspond aux paiements sortants enregistrés sur leur date effective. Les deux indicateurs sont séparés et ne sont pas additionnés.</p>
+        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé brut » correspond au montant total des dépenses approuvées sur leur date d’émission. « Avoirs » correspond aux crédits fournisseurs affectés à ces dépenses. « Engagé net » est l'engagement brut diminué des avoirs. « Payé cash » correspond aux paiements sortants enregistrés sur leur date effective ; il reste distinct des crédits. Le disponible est calculé après l'engagement net.</p>
       </main>
     </WorkspaceShell>
   );
