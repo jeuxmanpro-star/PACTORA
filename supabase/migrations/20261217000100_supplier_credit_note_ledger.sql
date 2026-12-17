@@ -425,7 +425,7 @@ begin
       where id=claim_row.purchase_order_id and organization_id=target_organization_id;
     insert into public.supplier_credit_notes(
       organization_id,supplier_contact_id,source_claim_id,credit_note_reference,
-      issue_date,currency,amount_minor,note,recorded_by
+      received_on,currency,amount_minor,note,recorded_by
     ) values(
       target_organization_id,order_supplier_id,claim_row.id,trim(target_credit_note_reference),
       current_date,claim_row.currency,target_credit_amount_minor,clean_note,auth.uid()
