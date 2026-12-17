@@ -86,7 +86,7 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
             </div>
           ) : <div className="workspace-empty"><h3>Aucun budget enregistré.</h3><p>Créez une enveloppe par période et catégorie pour commencer à suivre les engagements et les sorties de trésorerie.</p></div>}
         </section>
-        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé brut » correspond au montant total des dépenses approuvées sur leur date d’émission. « Avoirs » correspond aux crédits fournisseurs affectés à ces dépenses. « Engagé net » est l'engagement brut diminué des avoirs. « Payé cash » correspond aux paiements sortants enregistrés sur leur date effective ; il reste distinct des crédits. Le disponible est calculé après l'engagement net.</p>
+        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé brut » correspond au montant total des dépenses approuvées sur leur date d’émission. « Avoirs » correspond aux crédits fournisseurs affectés à ces dépenses. « Engagé net » est l&apos;engagement brut diminué des avoirs. « Payé cash » correspond aux paiements sortants enregistrés sur leur date effective ; il reste distinct des crédits. Le disponible est calculé après l'engagement net.</p>
       </main>
     </WorkspaceShell>
   );
