@@ -8,7 +8,7 @@ import { ExpenseApprovalForm, ExpenseCreateForm, ExpensePaymentForm } from "../e
 
 export const dynamic = "force-dynamic";
 const labels: Record<string,string> = { rent:"Loyer",utilities:"Eau et électricité",payroll:"Personnel",transport:"Transport",supplies:"Fournitures",equipment:"Équipements",marketing:"Marketing",telecom:"Télécommunications",taxes:"Impôts et taxes",insurance:"Assurances",maintenance:"Maintenance",professional_services:"Services professionnels",other:"Autres" };
-const statusLabels: Record<string,string> = { draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Payée",void:"Annulée" };
+const statusLabels: Record<string,string> = { draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Soldée",void:"Annulée" };
 const methodLabels: Record<string,string> = { cash:"Espèces",bank_transfer:"Virement",mobile_money:"Mobile money",card:"Carte",cheque:"Chèque",other:"Autre" };
 
 export default async function ExpensesPage({params}:{params:Promise<{organizationId:string}>}) {
@@ -27,13 +27,14 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
     supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id",organizationId).eq("status","active").eq("currency",organization.currency_code).order("name"),
   ]);
   const expenseIds=(expenses??[]).map(expense=>expense.id);
-  const [{data:lines,error:linesError},{data:payments,error:paymentsError}]=expenseIds.length
+  const [{data:lines,error:linesError},{data:payments,error:paymentsError},{data:creditAllocations,error:creditAllocationsError}]=expenseIds.length
     ? await Promise.all([
       supabase.from("expense_lines").select("id,expense_id,position,description,quantity,unit_price_minor,tax_rate,line_subtotal_minor,line_tax_minor,line_total_minor").eq("organization_id",organizationId).in("expense_id",expenseIds).order("position"),
       supabase.from("expense_payments").select("id,expense_id,amount_minor,currency,payment_date,method,reference").eq("organization_id",organizationId).in("expense_id",expenseIds).order("payment_date",{ascending:false}),
+      supabase.from("supplier_credit_note_allocations").select("id,expense_id,amount_minor,currency").eq("organization_id",organizationId).in("expense_id",expenseIds),
     ])
-    : [{data:[],error:null},{data:[],error:null}];
-  const registerError=expensesError??suppliersError??linesError??paymentsError;
+    : [{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+  const registerError=expensesError??suppliersError??linesError??paymentsError??creditAllocationsError;
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=(todayParts.find(p=>p.type==="year")?.value??"")+"-"+(todayParts.find(p=>p.type==="month")?.value??"")+"-"+(todayParts.find(p=>p.type==="day")?.value??"");
   const supplierMap=new Map((suppliers??[]).map(s=>[s.id,s.display_name]));
@@ -41,7 +42,7 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
   for(const line of lines??[])linesByExpense.set(line.expense_id,[...(linesByExpense.get(line.expense_id)??[]),line]);
   const paymentsByExpense=new Map<string,NonNullable<typeof payments>>();
   for(const payment of payments??[])paymentsByExpense.set(payment.expense_id,[...(paymentsByExpense.get(payment.expense_id)??[]),payment]);
-  const summaries=summarizeExpenseRegisterByCurrency(expenses??[],payments??[]);
+  const summaries=summarizeExpenseRegisterByCurrency(expenses??[],payments??[],creditAllocations??[]);
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="expenses" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
     <main className="workspace-content expense-page">
@@ -50,7 +51,8 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
         {summaries.length ? summaries.map(summary=><article className="expense-currency-summary" key={summary.currency}>
           <div className="expense-currency-heading"><small>DEVISE</small><strong>{summary.currency}</strong></div>
           <div><small>DÉPENSES ENREGISTRÉES</small><strong>{formatMinorAmount(summary.recordedMinor,summary.currency)}</strong><span>Hors dépenses annulées</span></div>
-          <div><small>DÉCAISSEMENTS</small><strong>{formatMinorAmount(summary.paidCashMinor,summary.currency)}</strong><span>Sur les 100 dernières dépenses affichées</span></div>
+          <div><small>DÉCAISSEMENTS</small><strong>{formatMinorAmount(summary.paidCashMinor,summary.currency)}</strong><span>Sorties de trésorerie réelles</span></div>
+          <div><small>AVOIRS IMPUTÉS</small><strong>{formatMinorAmount(summary.creditedMinor,summary.currency)}</strong><span>Règlements sans mouvement de trésorerie</span></div>
           <div><small>ENGAGEMENT RESTANT</small><strong>{formatMinorAmount(summary.outstandingMinor,summary.currency)}</strong><span>Sur les dépenses approuvées</span></div>
         </article>) : <div className="expense-summary-empty">Aucun montant à synthétiser.</div>}
       </section>
@@ -60,10 +62,11 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
           const expenseLines=linesByExpense.get(expense.id)??[];
           const expensePayments=paymentsByExpense.get(expense.id)??[];
           const paidAmount=expensePayments.reduce((sum,p)=>sum+BigInt(String(p.amount_minor)),0n);
-          const balance=BigInt(String(expense.total_minor))-paidAmount;
+          const creditedAmount=(creditAllocations??[]).filter(a=>a.expense_id===expense.id).reduce((sum,a)=>sum+BigInt(String(a.amount_minor)),0n);
+          const balance=BigInt(String(expense.total_minor))-paidAmount-creditedAmount;
           return <article className="expense-card" key={expense.id}>
             <div className="expense-card-head"><div><small>{expense.expense_number} · {expense.issue_date}</small><h3><Link href={"/app/"+organizationId+"/expenses/"+expense.id}>{expense.description}</Link></h3><p>{labels[expense.category]??expense.category}{expense.supplier_contact_id?" · "+(supplierMap.get(expense.supplier_contact_id)??"Fournisseur"):" · Sans fournisseur"}</p></div><span className={"expense-status expense-status-"+expense.status}>{statusLabels[expense.status]??expense.status}</span></div>
-            <div className="expense-amounts"><div><small>TOTAL TTC</small><strong>{formatMinorAmount(expense.total_minor,expense.currency)}</strong></div><div><small>DÉJÀ RÉGLÉ</small><strong>{formatMinorAmount(paidAmount,expense.currency)}</strong></div><div><small>RESTE À RÉGLER</small><strong>{formatMinorAmount(balance,expense.currency)}</strong></div></div>
+            <div className="expense-amounts"><div><small>TOTAL TTC</small><strong>{formatMinorAmount(expense.total_minor,expense.currency)}</strong></div><div><small>DÉCAISSÉ</small><strong>{formatMinorAmount(paidAmount,expense.currency)}</strong></div><div><small>AVOIRS IMPUTÉS</small><strong>{formatMinorAmount(creditedAmount,expense.currency)}</strong></div><div><small>RESTE À RÉGLER</small><strong>{formatMinorAmount(balance,expense.currency)}</strong></div></div>
             <details className="expense-details"><summary>Aperçu des lignes et du journal ({expenseLines.length} ligne(s), {expensePayments.length} paiement(s))</summary>
               {expenseLines.length>0&&<div className="expense-table-wrap"><table className="expense-table"><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Taxe</th><th>Total</th></tr></thead><tbody>{expenseLines.map(line=><tr key={line.id}><td>{line.description}</td><td>{line.quantity}</td><td>{formatMinorAmount(line.unit_price_minor,expense.currency)}</td><td>{line.tax_rate}%</td><td>{formatMinorAmount(line.line_total_minor,expense.currency)}</td></tr>)}</tbody></table></div>}
               {expensePayments.length>0?<ul className="expense-payment-list">{expensePayments.map(p=><li key={p.id}><span>{p.payment_date} · {methodLabels[p.method]??p.method}{p.reference?" · "+p.reference:""}</span><strong>{formatMinorAmount(p.amount_minor,p.currency)}</strong></li>)}</ul>:<p className="expense-muted">Aucun décaissement enregistré.</p>}

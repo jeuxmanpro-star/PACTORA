@@ -3195,6 +3195,107 @@ select 1 / case when count(*)=1 and min(status)='resolved'
   and min(supplier_credit_amount_minor)=4500
 then 1 else 0 end
 from public.purchase_order_supplier_claims where id=:'supplier_claim_id';
+
+-- A received credit note is posted atomically from the resolved claim to the supplier-credit ledger.
+select id as supplier_credit_note_id from public.supplier_credit_notes
+where source_claim_id=:'supplier_claim_id'
+  and credit_note_reference='AV-FOURN-2026-0042'
+  and amount_minor=4500 and currency='XOF' \gset
+select set_config('pactora.test.supplier_credit_note_id', :'supplier_credit_note_id', false);
+select 1 / case when count(*)=1
+  and bool_and(supplier_contact_id=(select supplier_contact_id from public.purchase_orders
+    where id=current_setting('pactora.test.purchase_order_id')::uuid))
+then 1 else 0 end
+from public.supplier_credit_notes where id=:'supplier_credit_note_id';
+
+-- The supplier-credit register is tenant-isolated, including its source evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_credit_notes where id=current_setting('pactora.test.supplier_credit_note_id')::uuid;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+-- Apply the credit note in two immutable allocations, then settle the residual in cash.
+select public.create_expense_with_lines(
+  :'org_a',
+  (select supplier_contact_id from public.purchase_orders where id=current_setting('pactora.test.purchase_order_id')::uuid),
+  'supplies','Supplier credit allocation integration test',current_date,current_date+7,
+  'XOF',null,'[{"description":"Supplier invoice settlement","quantity":1,"unit_price_minor":6000,"tax_rate":0}]'::jsonb
+) as supplier_credit_expense_id \gset
+select set_config('pactora.test.supplier_credit_expense_id', :'supplier_credit_expense_id', false);
+select public.approve_expense(:'org_a',:'supplier_credit_expense_id');
+select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',3000)
+  as supplier_credit_allocation_one \gset
+select set_config('pactora.test.supplier_credit_allocation_one', :'supplier_credit_allocation_one', false);
+select 1 / case when count(*)=1 and min(status)='partially_paid'
+then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
+do $test$
+begin
+  begin
+    perform public.apply_supplier_credit_note(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_credit_note_id')::uuid,
+      current_setting('pactora.test.supplier_credit_expense_id')::uuid,2000
+    );
+    raise exception 'Supplier credit over-allocation was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',1500)
+  as supplier_credit_allocation_two \gset
+select set_config('pactora.test.supplier_credit_allocation_two', :'supplier_credit_allocation_two', false);
+do $test$
+begin
+  begin
+    perform public.record_expense_payment(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_credit_expense_id')::uuid,
+      1501,current_date,'cash',null,null
+    );
+    raise exception 'Cash payment ignored the supplier credit-adjusted payable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select public.record_expense_payment(
+  :'org_a',:'supplier_credit_expense_id',1500,current_date,'bank_transfer','CREDIT-RESIDUAL','Residual after supplier credit'
+);
+select 1 / case when count(*)=1 and min(status)='paid'
+then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
+select 1 / case when count(*)=1
+  and min(credited_minor)=4500
+  and min(remaining_minor)=min(budgeted_minor)-min(committed_minor)+min(credited_minor)
+then 1 else 0 end
+from public.expense_budget_performance
+where budget_id=(select id from public.expense_budgets where name='Operating budget revised')
+  and category='supplies';
+select 1 / case when count(*)=2 and sum(amount_minor)=4500
+then 1 else 0 end from public.supplier_credit_note_allocations where credit_note_id=:'supplier_credit_note_id';
+select 1 / case when count(*)=1 and sum(amount_minor)=1500
+then 1 else 0 end from public.expense_payments where expense_id=:'supplier_credit_expense_id';
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_credit_note_allocations
+where credit_note_id=(select id from public.supplier_credit_notes
+  where credit_note_reference='AV-FOURN-2026-0042' limit 1);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select 1 / case when count(*)=2 and min(action)='finance.supplier_credit_applied'
+then 1 else 0 end from public.audit_logs
+where action='finance.supplier_credit_applied'
+  and entity_id in (:'supplier_credit_allocation_one',:'supplier_credit_allocation_two');
+
 select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id','close',null,null,null,null);
 select 1 / case when count(*)=1 and min(status)='closed' and min(resolution_code)='supplier_credit_note_received'
 then 1 else 0 end
@@ -3235,3 +3336,40 @@ begin
 end;
 $test$;
 reset role;
+
+-- Supplier credit evidence and its applications are append-only.
+reset role;
+set role postgres;
+do $test$
+declare credit_id uuid;
+begin
+  select id into credit_id from public.supplier_credit_notes
+    where credit_note_reference='AV-FOURN-2026-0042' limit 1;
+  if credit_id is null then raise exception 'Supplier credit note fixture is missing'; end if;
+  begin
+    update public.supplier_credit_notes set note='tampered' where id=credit_id;
+    raise exception 'Supplier credit note was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.supplier_credit_notes where id=credit_id;
+    raise exception 'Supplier credit note was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    update public.supplier_credit_note_allocations set amount_minor=1
+    where id=(select id from public.supplier_credit_note_allocations
+      where credit_note_id=credit_id order by allocated_at,id limit 1);
+    raise exception 'Supplier credit allocation was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.supplier_credit_note_allocations
+    where id=(select id from public.supplier_credit_note_allocations
+      where credit_note_id=credit_id order by allocated_at desc,id desc limit 1);
+    raise exception 'Supplier credit allocation was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+

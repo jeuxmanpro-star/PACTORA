@@ -4,6 +4,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { ExpenseApprovalForm, ExpensePaymentForm } from "../../expense-forms";
+import { SupplierCreditAllocation } from "../../supplier-credit-allocation";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ const categoryLabels: Record<string,string> = {
   professional_services:"Services professionnels",other:"Autres",
 };
 const statusLabels: Record<string,string> = {
-  draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Payée",void:"Annulée",
+  draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Soldée",void:"Annulée",
 };
 const methodLabels: Record<string,string> = {
   cash:"Espèces",bank_transfer:"Virement bancaire",mobile_money:"Mobile money",
@@ -43,9 +44,31 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
   const {data:supplier}=expense.supplier_contact_id
     ? await supabase.from("business_contacts").select("display_name,email,phone").eq("id",expense.supplier_contact_id).eq("organization_id",organizationId).maybeSingle()
     : {data:null};
+  const {data:creditNotes,error:creditNotesError}=expense.supplier_contact_id
+    ? await supabase.from("supplier_credit_notes").select("id,credit_note_reference,received_on,amount_minor").eq("organization_id",organizationId).eq("supplier_contact_id",expense.supplier_contact_id).eq("currency",expense.currency).order("received_on",{ascending:false}).limit(100)
+    : {data:[],error:null};
+  const creditNoteIds=(creditNotes??[]).map(note=>note.id);
+  const {data:creditAllocations,error:creditAllocationsError}=creditNoteIds.length
+    ? await supabase.from("supplier_credit_note_allocations").select("id,credit_note_id,expense_id,amount_minor,allocated_at").eq("organization_id",organizationId).in("credit_note_id",creditNoteIds).order("allocated_at",{ascending:false})
+    : {data:[],error:null};
+  const {data:expenseCreditAllocations,error:expenseCreditAllocationsError}=await supabase
+    .from("supplier_credit_note_allocations").select("id,credit_note_id,amount_minor,allocated_at")
+    .eq("organization_id",organizationId).eq("expense_id",expenseId).order("allocated_at",{ascending:false});
+  const expenseCreditNoteIds=(expenseCreditAllocations??[]).map(a=>a.credit_note_id);
+  const {data:expenseCreditNotes,error:expenseCreditNotesError}=expenseCreditNoteIds.length
+    ? await supabase.from("supplier_credit_notes").select("id,credit_note_reference").eq("organization_id",organizationId).in("id",expenseCreditNoteIds)
+    : {data:[],error:null};
   const paid=(payments??[]).reduce((sum,p)=>sum+BigInt(String(p.amount_minor)),0n);
+  const appliedCredit=(expenseCreditAllocations??[]).reduce((sum,a)=>sum+BigInt(String(a.amount_minor)),0n);
   const total=BigInt(String(expense.total_minor));
-  const balance=total>paid?total-paid:0n;
+  const balance=total>paid+appliedCredit?total-paid-appliedCredit:0n;
+  const creditsAvailable=(creditNotes??[]).map(note=>{
+    const used=(creditAllocations??[]).filter(a=>a.credit_note_id===note.id).reduce((sum,a)=>sum+BigInt(String(a.amount_minor)),0n);
+    return {...note,available_minor:(BigInt(String(note.amount_minor))-used).toString()};
+  }).filter(note=>BigInt(note.available_minor)>0n);
+  const appliedCreditEntries=(expenseCreditAllocations??[]).map(a=>({
+    ...a,reference:expenseCreditNotes?.find(note=>note.id===a.credit_note_id)?.credit_note_reference??"Avoir fournisseur",
+  }));
   const canManage=["owner","admin","manager"].includes(membership.role);
   const paymentAccounts=(cashAccounts??[]).map(account=>({id:account.id,name:account.name}));
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
@@ -59,6 +82,7 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
         <div><small>STATUT</small><strong className={"expense-status expense-status-"+expense.status}>{statusLabels[expense.status]??expense.status}</strong></div>
         <div><small>MONTANT TOTAL</small><strong>{formatMinorAmount(total,expense.currency)}</strong></div>
         <div><small>DÉCAISSÉ</small><strong>{formatMinorAmount(paid,expense.currency)}</strong></div>
+        <div><small>AVOIRS AFFECTÉS</small><strong>{formatMinorAmount(appliedCredit,expense.currency)}</strong></div>
         <div><small>RESTE À RÉGLER</small><strong>{formatMinorAmount(balance,expense.currency)}</strong></div>
       </section>
       <section className="workspace-section">
@@ -80,8 +104,12 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
         <div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL APPEND-ONLY</p><h2>Décaissements</h2></div><span>{payments?.length??0} opération(s)</span></div>
         {payments?.length?<div className="expense-list">{payments.map(payment=><article className="expense-payment-entry" key={payment.id}><div><strong>{formatMinorAmount(payment.amount_minor,payment.currency)}</strong><span>{payment.payment_date} · {methodLabels[payment.method]??payment.method}</span>{payment.reference&&<small>Référence : {payment.reference}</small>}{payment.notes&&<small>{payment.notes}</small>}</div><span className="expense-status expense-status-paid">Enregistré</span></article>)}</div>:<div className="workspace-empty"><h3>Aucun paiement enregistré.</h3><p>Les décaissements seront consignés ici après approbation.</p></div>}
       </section>
+      {creditNotesError||creditAllocationsError||expenseCreditAllocationsError||expenseCreditNotesError?<section className="workspace-section"><p className="auth-error">Impossible de charger les avoirs fournisseurs. Le solde présenté ne peut pas être considéré comme complet.</p></section>:<>
+        {appliedCreditEntries.length>0&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL D&apos;IMPUTATION</p><h2>Avoirs fournisseurs affectés</h2></div><span>{appliedCreditEntries.length} affectation(s)</span></div><div className="expense-list">{appliedCreditEntries.map(item=><article className="expense-payment-entry" key={item.id}><div><strong>{formatMinorAmount(item.amount_minor,expense.currency)}</strong><span>{item.reference} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.allocated_at))}</span></div><span className="expense-status expense-status-paid">Affecté</span></article>)}</div></section>}
+        {canManage&&["approved","partially_paid"].includes(expense.status)&&creditsAvailable.length>0&&<SupplierCreditAllocation organizationId={organizationId} expenseId={expenseId} currency={expense.currency} credits={creditsAvailable} canManage={canManage}/>}
+      </>}
       {canManage&&expense.status==="draft"&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE</p><h2>Approbation</h2></div></div><p className="expense-muted">L&apos;approbation verrouille les conditions financières de cette dépense.</p><ExpenseApprovalForm organizationId={organizationId} expenseId={expenseId}/></section>}
-      {canManage&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2>Enregistrer un paiement</h2></div><span>Solde : {formatMinorAmount(balance,expense.currency)}</span></div>{cashAccountsError?<p className="auth-error">Impossible de charger les comptes de trésorerie. Aucun décaissement n’est proposé.</p>:<ExpensePaymentForm organizationId={organizationId} expenseId={expenseId} currency={expense.currency} today={today} accounts={paymentAccounts}/>}</section>}
+      {canManage&&!creditNotesError&&!creditAllocationsError&&!expenseCreditAllocationsError&&!expenseCreditNotesError&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2>Enregistrer un paiement</h2></div><span>Solde : {formatMinorAmount(balance,expense.currency)}</span></div>{cashAccountsError?<p className="auth-error">Impossible de charger les comptes de trésorerie. Aucun décaissement n’est proposé.</p>:<ExpensePaymentForm organizationId={organizationId} expenseId={expenseId} currency={expense.currency} today={today} accounts={paymentAccounts}/>}</section>}
       <p className="expense-footnote">Les conditions approuvées et les écritures de paiement sont protégées par les règles de la base de données. Une correction d&apos;un paiement existant ne se fait pas par modification ou suppression de cette écriture.</p>
     </main>
   </WorkspaceShell>;

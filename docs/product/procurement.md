@@ -85,8 +85,27 @@ Les réceptions non conformes, livraisons incomplètes, dommages, écarts de pri
 - Les liens de réponse fournisseur sont des capacités bearer à usage unique, stockées sous forme de hash, révocables, limités dans le temps et en nombre d'accès.
 - Le portail externe ne révèle que le dossier nécessaire à la réponse. La réponse du fournisseur est immuable et horodatée.
 - Les décisions internes (examen, demande de complément, résolution, clôture) sont séparées des déclarations du fournisseur et conservées dans un journal append-only.
-- Une résolution « avoir fournisseur reçu » exige une référence et un montant justificatifs. Ces données constituent une preuve documentaire : cette fonction ne comptabilise pas automatiquement l'avoir, ne crée pas de paiement et ne modifie pas le grand livre des dépenses.
+- Une résolution « avoir fournisseur reçu » exige une référence et un montant justificatifs, puis inscrit atomiquement la pièce dans le sous-ledger des crédits fournisseurs. Elle ne l'affecte pas automatiquement à une facture, ne crée aucun décaissement et ne modifie pas les écritures cash.
 - Les transitions sensibles sont réservées aux responsables et chaque changement important est audité sans recopier les commentaires privés dans les métadonnées d'audit.
 - Les preuves et réponses restent cloisonnées par organisation ; les tables de jetons ne sont jamais lisibles directement par les utilisateurs authentifiés.
 
 Le prochain raccord financier distinct devra convertir une pièce justificative validée en écriture contrôlée dans le sous-ledger fournisseurs, sans permettre à une simple réponse de portail de modifier une dette ou un paiement.
+
+
+## Grand livre des avoirs fournisseurs
+
+Les avoirs reçus ne sont plus de simples références documentaires : une résolution de réclamation « avoir fournisseur reçu » crée atomiquement une pièce dans le sous-ledger des crédits fournisseurs.
+
+- Le registre conserve le fournisseur, la référence, la date d'émission, la devise, le montant, l'auteur et, lorsqu'il existe, le dossier de réclamation source.
+- Une référence ne peut pas être enregistrée deux fois pour le même fournisseur et la même organisation ; un dossier de réclamation ne peut produire qu'un seul avoir.
+- Les notes de crédit et leurs affectations sont append-only. Aucun montant historique n'est écrasé.
+- Un responsable peut affecter un avoir à une dépense approuvée du même fournisseur et de la même devise, dans la limite du solde disponible de l'avoir et du solde dû de la facture.
+- Les affectations partielles sont possibles ; un même avoir peut solder plusieurs dépenses et une dépense peut être réglée par plusieurs avoirs.
+- Le statut financier de la dépense est recalculé sur la somme des décaissements réels et des avoirs affectés. Le solde restant est calculé comme total approuvé moins paiements cash moins crédits imputés.
+- Les paiements ultérieurs sont plafonnés au solde net restant, y compris au niveau du déclencheur SQL. Les allocations concurrentes verrouillent la note et la dépense pour empêcher les doubles imputations.
+- Les avoirs ne créent aucun mouvement de trésorerie. Les sorties cash restent dans le journal des paiements et les vues de trésorerie ne comptabilisent que les mouvements réels.
+- L'affectation est auditée séparément du décaissement ; la référence et la pièce source restent consultables sur la fiche dépense.
+
+Le cycle prend désormais en charge : réclamation → preuve d'avoir reçu → sous-ledger fournisseur → affectation à une facture → solde fournisseur net. Les remboursements effectivement reçus en espèces et les rapprochements bancaires des crédits restent des flux distincts à construire.
+
+- Les budgets affichent séparément l'engagement brut, les avoirs imputés, l'engagement net et les paiements cash ; la disponibilité budgétaire tient compte des crédits sans les assimiler à des décaissements.
