@@ -768,3 +768,37 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\\n`);
 }
+
+
+const personalOrganizationManagementMigration = files.find((file) => file.startsWith("20261217000300_personal_vault_organization_management"));
+if (!personalOrganizationManagementMigration) {
+  errors.push("Missing personal vault organization management migration (20261217000300).");
+} else {
+  const source = readFileSync(join(directory, personalOrganizationManagementMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  for (const [contract, label] of [
+    ["create or replace function public.bulk_organize_personal_documents", "atomic bulk folder/tag organization RPC"],
+    ["cardinality(p_document_ids) > 100", "bounded bulk organization batch"],
+    ["cardinality(p_tag_ids) > 20", "bounded tag selection"],
+    ["order by d.id", "stable row lock order"],
+    ["for update", "document row locks"],
+    ["nothing was changed", "all-or-nothing failure"],
+    ["grant execute on function public.bulk_organize_personal_documents(uuid[],uuid,uuid[]) to authenticated", "authenticated owner organization permission"],
+    ["revoke all on function public.bulk_organize_personal_documents(uuid[],uuid,uuid[]) from public, anon", "no public or anonymous organization access"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalOrganizationManagementMigration + ": missing organization management contract: " + label + ".");
+  }
+}
+const personalOrganizationManagementActions = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "actions.ts"), "utf8");
+for (const contract of [
+  "managePersonalOrganizationItemAction", "bulkOrganizePersonalDocumentsAction",
+  'rpc("bulk_organize_personal_documents"', '.eq("owner_user_id", auth.user.id)',
+]) {
+  if (!personalOrganizationManagementActions.includes(contract)) errors.push("Personal organization management actions: missing " + contract + ".");
+}
+const personalOrganizationManagementPanel = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "organization-panel.tsx"), "utf8");
+for (const contract of [
+  "managePersonalOrganizationItemAction", "bulkOrganizePersonalDocumentsAction",
+  "selectedIds.length >= 100", "Supprimer", "Appliquer à la sélection",
+]) {
+  if (!personalOrganizationManagementPanel.includes(contract)) errors.push("Personal organization management UI: missing " + contract + ".");
+}
