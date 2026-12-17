@@ -465,7 +465,9 @@ if (!signatureCertificateMigration) {
   const source = readFileSync(join(directory, signatureCertificateMigration), "utf8").toLowerCase();
   for (const [contract, label] of [
     ["create table public.signature_artifacts", "certificate artifact registry"],
+    ["foreign key(envelope_id,organization_id)", "tenant-scoped envelope ownership"],
     ["unique(envelope_id,artifact_type)", "idempotent certificate identity"],
+    ["signature_artifacts_path_shape", "tenant-scoped certificate storage path"],
     ["checksum_sha256 text not null", "certificate checksum"],
     ["source_checksum_sha256 text not null", "frozen source checksum"],
     ["public.can_manage_org(organization_id)", "manager-only artifact reads"],
