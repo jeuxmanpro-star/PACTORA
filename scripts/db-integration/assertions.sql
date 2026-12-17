@@ -3369,7 +3369,7 @@ insert into public.organization_tasks(
   '10000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000001',
   'high','Africa/Ouagadougou','manual'
-) returning id as automation_task_id \\gset
+) returning id as automation_task_id \gset
 
 update public.organization_tasks
 set assignee_id='20000000-0000-4000-8000-000000000002'
