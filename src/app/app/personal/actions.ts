@@ -642,3 +642,75 @@ export async function bulkUpdatePersonalDocumentLifecycleAction(
     ? uniqueIds.length + " document(s) archivé(s) atomiquement."
     : uniqueIds.length + " document(s) restauré(s) atomiquement." };
 }
+
+
+export type PersonalBulkOrganizationState = { error?: string; success?: string };
+
+const personalOrganizationItemSchema = z.object({
+  itemType: z.enum(["folder","tag"]),
+  intent: z.enum(["rename","delete"]),
+  id: z.string().uuid(),
+  name: z.string().trim().min(1).max(64).optional(),
+  color: personalOrganizationColorSchema.optional(),
+});
+
+export async function managePersonalOrganizationItemAction(formData: FormData): Promise<void> {
+  const parsed = personalOrganizationItemSchema.safeParse({
+    itemType: formData.get("itemType"),
+    intent: formData.get("intent"),
+    id: formData.get("id"),
+    name: formData.get("name") || undefined,
+    color: formData.get("color") || undefined,
+  });
+  if (!parsed.success) return;
+  if (parsed.data.intent === "rename" && (!parsed.data.name || !parsed.data.color)) return;
+  if (parsed.data.itemType === "tag" && parsed.data.name && parsed.data.name.length > 32) return;
+
+  let session;
+  try { session = await createSupabaseServerClient(); } catch { return; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return;
+  const table = parsed.data.itemType === "folder" ? "personal_document_folders" : "personal_document_tags";
+  const query = session.from(table);
+  if (parsed.data.intent === "delete") {
+    await query.delete().eq("id", parsed.data.id).eq("owner_user_id", auth.user.id);
+  } else {
+    await query.update({ name: parsed.data.name, color: parsed.data.color })
+      .eq("id", parsed.data.id).eq("owner_user_id", auth.user.id);
+  }
+  revalidatePath("/app/personal");
+  revalidatePath("/app/personal/organize");
+}
+
+export async function bulkOrganizePersonalDocumentsAction(
+  _previous: PersonalBulkOrganizationState,
+  formData: FormData,
+): Promise<PersonalBulkOrganizationState> {
+  const ids = z.array(z.string().uuid()).min(1).max(100).safeParse(formData.getAll("documentIds"));
+  const folder = z.union([z.literal(""), z.string().uuid()]).safeParse(formData.get("folderId"));
+  const tags = z.array(z.string().uuid()).max(20).safeParse(formData.getAll("tagIds"));
+  if (!ids.success || !folder.success || !tags.success) {
+    return { error: "Sélectionnez de 1 à 100 documents, un dossier valide et au plus 20 étiquettes." };
+  }
+  const uniqueIds = [...new Set(ids.data)];
+  const uniqueTags = [...new Set(tags.data)];
+  if (uniqueIds.length !== ids.data.length || uniqueTags.length !== tags.data.length) {
+    return { error: "La sélection contient des identifiants en double." };
+  }
+  let session;
+  try { session = await createSupabaseServerClient(); }
+  catch { return { error: "Le service documentaire est indisponible." }; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return { error: "Reconnectez-vous avant cette opération." };
+  const { data, error } = await session.rpc("bulk_organize_personal_documents", {
+    p_document_ids: uniqueIds,
+    p_folder_id: folder.data || null,
+    p_tag_ids: uniqueTags,
+  });
+  if (error || data !== uniqueIds.length) {
+    return { error: "Aucun classement n'a été modifié : un document, dossier ou une étiquette est indisponible." };
+  }
+  revalidatePath("/app/personal");
+  revalidatePath("/app/personal/organize");
+  return { success: uniqueIds.length + " document(s) reclassé(s) atomiquement." };
+}
