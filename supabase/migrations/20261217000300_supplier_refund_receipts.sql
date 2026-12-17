@@ -188,19 +188,28 @@ select a.organization_id,a.id account_id,p.id movement_id,p.payment_date movemen
   'receipt'::text movement_type,'in'::text direction,p.amount_minor::numeric amount_minor,p.currency,
   'sales_payment'::text source_type,p.sales_document_id source_id,
   'Encaissement '||d.document_number description,p.reference,p.created_at
-from public.sales_payments p join public.cash_accounts a on a.id=p.account_id
+from public.sales_payments p
+left join public.cash_movement_attributions ma
+  on ma.source_type='sales_payment' and ma.source_id=p.id
+join public.cash_accounts a on a.id=coalesce(p.account_id,ma.account_id)
 join public.sales_documents d on d.id=p.sales_document_id and d.organization_id=p.organization_id
 where public.can_manage_org(a.organization_id)
 union all
 select a.organization_id,a.id,r.id,r.refund_date,'refund'::text,'out'::text,r.amount_minor::numeric,
   r.currency,'sales_refund'::text,r.sales_document_id,'Remboursement '||d.document_number,r.reference,r.created_at
-from public.sales_refunds r join public.cash_accounts a on a.id=r.account_id
+from public.sales_refunds r
+left join public.cash_movement_attributions ma
+  on ma.source_type='sales_refund' and ma.source_id=r.id
+join public.cash_accounts a on a.id=coalesce(r.account_id,ma.account_id)
 join public.sales_documents d on d.id=r.sales_document_id and d.organization_id=r.organization_id
 where public.can_manage_org(a.organization_id)
 union all
 select a.organization_id,a.id,p.id,p.payment_date,'expense_payment'::text,'out'::text,p.amount_minor::numeric,
   p.currency,'expense_payment'::text,p.expense_id,'Décaissement '||e.expense_number,p.reference,p.created_at
-from public.expense_payments p join public.cash_accounts a on a.id=p.account_id
+from public.expense_payments p
+left join public.cash_movement_attributions ma
+  on ma.source_type='expense_payment' and ma.source_id=p.id
+join public.cash_accounts a on a.id=coalesce(p.account_id,ma.account_id)
 join public.expenses e on e.id=p.expense_id and e.organization_id=p.organization_id
 where public.can_manage_org(a.organization_id)
 union all
