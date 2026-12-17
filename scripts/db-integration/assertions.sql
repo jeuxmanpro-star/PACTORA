@@ -1009,16 +1009,16 @@ do $test$
 begin
   begin
     perform * from public.register_stamp_application(
-      :'org_a'::uuid,
-      :'document_id'::uuid,
-      :'version_id'::uuid,
-      :'stamp_output_version_id'::uuid,
-      :'org_a' || '/' || :'document_id' || '/' || :'stamp_output_version_id' || '/document-cachets-v2.pdf',
+      current_setting('pactora.stamp_org')::uuid,
+      current_setting('pactora.stamp_document')::uuid,
+      current_setting('pactora.stamp_source_version')::uuid,
+      current_setting('pactora.stamp_output_version')::uuid,
+      current_setting('pactora.stamp_storage_path'),
       'document-cachets-v2.pdf',
       2048,
       repeat('c', 64),
       jsonb_build_array(jsonb_build_object(
-        'stamp_id', :'stamp_asset_id',
+        'stamp_id', current_setting('pactora.test.stamp_asset_id'),
         'stamp_name', 'Integration seal',
         'stamp_sha256', repeat('d', 64),
         'page_number', 1, 'x', 0.1, 'y', 0.2, 'width', 0.2, 'height', 0.15, 'rotation', 0
