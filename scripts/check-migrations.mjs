@@ -305,7 +305,7 @@ if (!stampEvidenceFile) {
   const source = readFileSync(join(directory, stampEvidenceFile), "utf8").toLowerCase();
   for (const [contract, label] of [
     ["alter table public.stamp_assets", "stamp asset checksum metadata"],
-    ["stamp_assets_new_checksum_required", "checksum required for new stamp assets"],
+    ["create trigger stamp_assets_checksum_required", "checksum required for new stamp assets"],
     ["create table public.document_stamp_applications", "immutable document stamp application ledger"],
     ["document_stamp_applications_output_unique", "one application proof per output version"],
     ["create trigger document_stamp_applications_immutable", "append-only stamp application proof"],
