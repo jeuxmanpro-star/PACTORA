@@ -699,6 +699,35 @@ for (const [contract, label] of [
 }
 
 
+const institutionalVerificationPage = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "verification", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ['.from("organization_verification_events")', "tenant-scoped review event query"],
+  ['.select("id,event_type,status_before,status_after,created_at")', "minimal event projection without provider evidence fields"],
+  ['.order("created_at", { ascending: false })', "reverse chronological review timeline"],
+  [".limit(20)", "bounded review history query"],
+]) {
+  if (!institutionalVerificationPage.includes(contract)) {
+    errors.push("Institutional verification page: missing " + label + ".");
+  }
+}
+
+const institutionalVerificationForm = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "institutional-verification-form.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["const eventLabels:", "localized event labels"],
+  ["reviewEvents.map((event)", "rendered review event history"],
+  ['dateStyle: "medium", timeStyle: "short"', "localized event timestamps"],
+]) {
+  if (!institutionalVerificationForm.includes(contract)) {
+    errors.push("Institutional verification timeline: missing " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
