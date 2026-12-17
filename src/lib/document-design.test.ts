@@ -14,6 +14,8 @@ describe("document design system", () => {
     expect(getDefaultDocumentTemplate("receipt").layout.density).toBe("compact");
     expect(getDefaultDocumentTemplate("contract").layout.signatureLayout).toBe("stacked");
     expect(getDefaultDocumentTemplate("quote").layout.headerStyle).toBe("editorial");
+    expect(getDefaultDocumentTemplate("quote").layout.density).toBe("spacious");
+    expect(getDefaultDocumentTemplate("quote").typography.headingFont).toBe("Georgia");
     expect(documentKindMeta.contract.sections).toContain("clauses");
     expect(documentKindMeta.delivery_note.sections).toContain("ordered-delivered-items");
   });
