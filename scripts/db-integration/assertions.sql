@@ -1003,6 +1003,33 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select set_config('pactora.test.stamp_asset_id', :'stamp_asset_id', false);
+
+-- The RPC refuses a placement snapshot whose digest disagrees with the registered asset.
+do $test$
+begin
+  begin
+    perform * from public.register_stamp_application(
+      :'org_a'::uuid,
+      :'document_id'::uuid,
+      :'version_id'::uuid,
+      :'stamp_output_version_id'::uuid,
+      :'org_a' || '/' || :'document_id' || '/' || :'stamp_output_version_id' || '/document-cachets-v2.pdf',
+      'document-cachets-v2.pdf',
+      2048,
+      repeat('c', 64),
+      jsonb_build_array(jsonb_build_object(
+        'stamp_id', :'stamp_asset_id',
+        'stamp_name', 'Integration seal',
+        'stamp_sha256', repeat('d', 64),
+        'page_number', 1, 'x', 0.1, 'y', 0.2, 'width', 0.2, 'height', 0.15, 'rotation', 0
+      ))
+    );
+    raise exception 'A mismatched stamp checksum was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 select version_number as stamp_output_version_number, application_id as stamp_application_id
 from public.register_stamp_application(
   :'org_a',
