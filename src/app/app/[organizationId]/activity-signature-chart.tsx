@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { buildChartGeometry, type ChartKind } from "@/lib/chart-geometry";
 import styles from "./activity-signature-chart.module.css";
 
@@ -25,6 +25,7 @@ function formatCount(value: number) {
 }
 
 export function ActivitySignatureChart({ months, total }: { months: ActivityMonth[]; total: number }) {
+  const gradientId = useId().replaceAll(":", "");
   const [kind, setKind] = useState<ChartKind>("area");
   const [theme, setTheme] = useState<ChartTheme>("brand");
   const geometry = useMemo(
@@ -65,19 +66,19 @@ export function ActivitySignatureChart({ months, total }: { months: ActivityMont
             </div>
             <svg className={styles.svg} viewBox="0 0 640 190" role="img" aria-label={months.map((month) => `${month.label} : ${month.count} document(s)`).join(", ")}>
               <defs>
-                <linearGradient id="pactora-chart-area" x1="0" x2="0" y1="0" y2="1">
+                <linearGradient id={`${gradientId}-area`} x1="0" x2="0" y1="0" y2="1">
                   <stop offset="0%" stopColor="var(--chart-start)" stopOpacity=".24" />
                   <stop offset="100%" stopColor="var(--chart-end)" stopOpacity=".015" />
                 </linearGradient>
-                <linearGradient id="pactora-chart-line" x1="0" x2="1" y1="0" y2="0">
+                <linearGradient id={`${gradientId}-line`} x1="0" x2="1" y1="0" y2="0">
                   <stop offset="0%" stopColor="var(--chart-start)" />
                   <stop offset="100%" stopColor="var(--chart-end)" />
                 </linearGradient>
               </defs>
               {geometry.gridLines.map((y) => <line key={y} x1="42" x2="622" y1={y} y2={y} className={styles.grid} />)}
-              {kind === "area" && <path d={geometry.areaPath} fill="url(#pactora-chart-area)" />}
-              {kind === "bar" && geometry.bars.map((bar) => <rect key={bar.key} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="5" className={styles.bar} />)}
-              {(kind === "line" || kind === "area" || kind === "step") && <path d={geometry.linePath} fill="none" stroke="url(#pactora-chart-line)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
+              {kind === "area" && <path d={geometry.areaPath} fill={`url(#${gradientId}-area)`} />}
+              {kind === "bar" && geometry.bars.map((bar) => <rect key={bar.key} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="5" className={styles.bar} fill={`url(#${gradientId}-line)`} />)}
+              {(kind === "line" || kind === "area" || kind === "step") && <path d={geometry.linePath} fill="none" stroke={`url(#${gradientId}-line)`} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />}
               {geometry.points.map((point) => (
                 <g key={point.key}>
                   {kind !== "bar" && <circle cx={point.x} cy={point.y} r="8" className={styles.halo} />}
