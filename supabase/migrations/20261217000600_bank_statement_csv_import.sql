@@ -47,7 +47,7 @@ begin
       or coalesce(line_item->>'currency','') <> reconciliation_row.currency
       or length(coalesce(line_item->>'external_reference','')) > 160
       or length(coalesce(line_item->>'source_line_key','')) > 160
-      or coalesce(line_item->>'source_line_key','') !~ '\\S' then
+      or coalesce(line_item->>'source_line_key','') !~ '\S' then
       raise exception 'Invalid CSV statement row' using errcode='22023';
     end if;
     if (line_item->>'amount_minor')::numeric > 9223372036854775807
