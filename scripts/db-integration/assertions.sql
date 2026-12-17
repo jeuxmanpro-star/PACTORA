@@ -3474,3 +3474,30 @@ select 1 / case when count(*)=0 then 1 else 0 end
 from public.supplier_refunds where claim_id=current_setting('pactora.test.supplier_refund_claim_id')::uuid;
 reset role;
 
+-- A refund resolution without an approved positive amount is forbidden.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.open_purchase_order_supplier_claim(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,
+  'other','normal','refund','Refund amount missing',
+  'This claim intentionally has no approved amount and must not resolve as a refund.',
+  null,null,null,null,null,null
+) as supplier_refund_missing_amount_claim_id \gset
+do $test$
+begin
+  begin
+    perform public.review_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      :'supplier_refund_missing_amount_claim_id',
+      'resolve','A positive amount is required for any refund receipt.',
+      'refund_received',null,null
+    );
+    raise exception 'A supplier refund claim resolved without an approved amount';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+
