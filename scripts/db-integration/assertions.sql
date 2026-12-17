@@ -3399,6 +3399,8 @@ insert into public.personal_document_saved_views(owner_user_id,name,document_mod
 select '10000000-0000-4000-8000-000000000001',
        'Quota view ' || n::text, 'active', '{}'::jsonb
 from generate_series(1,19) as n;
+begin;
+set constraints personal_saved_view_limit_guard immediate;
 do $test$
 begin
   begin
@@ -3409,6 +3411,7 @@ begin
   end;
 end;
 $test$;
+commit;
 select 1 / case when count(*)=20 then 1 else 0 end
 from public.personal_document_saved_views
 where owner_user_id='10000000-0000-4000-8000-000000000001' and document_mode='active';
