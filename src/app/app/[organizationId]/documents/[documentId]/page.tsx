@@ -127,7 +127,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
         sourceLabel: sourceDocument
           ? `${document.document_type === "credit_note" ? "Avoir rattaché à la facture" : "Document issu de"} ${sourceDocument.document_number}`
           : null,
-      }} />}
+      }} />
       {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>{document.document_type === "credit_note" ? "Émettre cet avoir ?" : "Prêt à émettre ?"}</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
     </section>
     {document.status === "draft" && !canManageOperations && <p className="team-governance-note">Votre rôle permet de préparer des documents, mais leur émission est réservée aux gestionnaires et administrateurs.</p>}
