@@ -24,6 +24,8 @@ describe("buildChartGeometry", () => {
     expect(bars.bars).toHaveLength(3);
     expect(bars.bars[1].height).toBeGreaterThan(bars.bars[0].height);
     expect(bars.bars[0].y + bars.bars[0].height).toBe(bars.baseline);
+    expect(bars.bars[0].x).toBeGreaterThanOrEqual(42);
+    expect(bars.bars[2].x + bars.bars[2].width).toBeLessThanOrEqual(622);
   });
 
   it("handles empty and single-point series without NaN geometry", () => {
