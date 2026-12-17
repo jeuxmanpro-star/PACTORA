@@ -362,15 +362,53 @@ $$;
 revoke all on function public.record_expense_payment(uuid,uuid,bigint,date,text,text,text) from public,anon;
 grant execute on function public.record_expense_payment(uuid,uuid,bigint,date,text,text,text) to authenticated;
 
--- When a claim is resolved against a received credit note, post the evidence to the
--- supplier-credit ledger in the same transaction as the claim resolution.
+-- Claim resolution posts a supplier credit note through a database trigger, so the
+-- ledger entry is atomic even if another approved internal path updates the claim.
+create or replace function public.post_supplier_credit_note_from_claim()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $
+declare order_supplier_id uuid; credit_id uuid;
+begin
+  if old.status is distinct from 'resolved'
+    and new.status='resolved'
+    and new.resolution_code='supplier_credit_note_received' then
+    if new.supplier_credit_note_reference is null or new.supplier_credit_amount_minor is null
+      or new.supplier_credit_amount_minor<=0 then
+      raise exception 'Resolved supplier credit claim requires complete credit note evidence' using errcode='23514';
+    end if;
+    select supplier_contact_id into order_supplier_id from public.purchase_orders
+      where id=new.purchase_order_id and organization_id=new.organization_id;
+    if order_supplier_id is null then
+      raise exception 'Supplier credit claim has no valid purchase order supplier' using errcode='23514';
+    end if;
+    insert into public.supplier_credit_notes(
+      organization_id,supplier_contact_id,source_claim_id,credit_note_reference,
+      received_on,currency,amount_minor,note,recorded_by
+    ) values(
+      new.organization_id,order_supplier_id,new.id,trim(new.supplier_credit_note_reference),
+      current_date,new.currency,new.supplier_credit_amount_minor,new.resolution_note,coalesce(auth.uid(),new.resolved_by)
+    ) returning id into credit_id;
+    insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
+    values(new.organization_id,coalesce(auth.uid(),new.resolved_by),'finance.supplier_credit_note_recorded',
+      'supplier_credit_note',credit_id,jsonb_build_object(
+        'supplier_contact_id',order_supplier_id,'reference',trim(new.supplier_credit_note_reference),
+        'currency',new.currency,'amount_minor',new.supplier_credit_amount_minor,'source_claim_id',new.id));
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.post_supplier_credit_note_from_claim() from public,anon;
+drop trigger if exists purchase_order_supplier_claim_credit_note_posting on public.purchase_order_supplier_claims;
+create trigger purchase_order_supplier_claim_credit_note_posting
+after update of status,resolution_code on public.purchase_order_supplier_claims
+for each row execute function public.post_supplier_credit_note_from_claim();
+
 create or replace function public.review_purchase_order_supplier_claim(
   target_organization_id uuid,target_claim_id uuid,target_action text,target_note text default null,
   target_resolution_code text default null,target_credit_note_reference text default null,
   target_credit_amount_minor bigint default null
 ) returns uuid language plpgsql security definer set search_path=pg_catalog,public as $$
-declare claim_row public.purchase_order_supplier_claims%rowtype; event_id uuid;
-  clean_note text:=nullif(trim(target_note),''); next_status text; order_supplier_id uuid; credit_id uuid;
+declare claim_row public.purchase_order_supplier_claims%rowtype;
+  clean_note text:=nullif(trim(target_note),''); next_status text;
 begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
     raise exception 'Manager role required' using errcode='42501';
@@ -420,22 +458,6 @@ begin
     resolved_by=case when target_action='resolve' then auth.uid() else resolved_by end,
     resolved_at=case when target_action='resolve' then now() else resolved_at end
   where id=claim_row.id;
-  if target_action='resolve' and target_resolution_code='supplier_credit_note_received' then
-    select supplier_contact_id into order_supplier_id from public.purchase_orders
-      where id=claim_row.purchase_order_id and organization_id=target_organization_id;
-    insert into public.supplier_credit_notes(
-      organization_id,supplier_contact_id,source_claim_id,credit_note_reference,
-      received_on,currency,amount_minor,note,recorded_by
-    ) values(
-      target_organization_id,order_supplier_id,claim_row.id,trim(target_credit_note_reference),
-      current_date,claim_row.currency,target_credit_amount_minor,clean_note,auth.uid()
-    ) returning id into credit_id;
-    insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
-    values(target_organization_id,auth.uid(),'finance.supplier_credit_note_recorded',
-      'supplier_credit_note',credit_id,jsonb_build_object(
-        'supplier_contact_id',order_supplier_id,'reference',trim(target_credit_note_reference),
-        'currency',claim_row.currency,'amount_minor',target_credit_amount_minor,'source_claim_id',claim_row.id));
-  end if;
   insert into public.purchase_order_supplier_claim_events(
     organization_id,claim_id,event_type,from_status,to_status,actor_kind,actor_user_id,note,metadata
   ) values(target_organization_id,claim_row.id,
@@ -445,7 +467,7 @@ begin
     jsonb_build_object('resolution_code',target_resolution_code,
       'credit_note_reference_present',target_credit_note_reference is not null,
       'credit_amount_recorded',target_credit_amount_minor is not null,
-      'supplier_credit_note_created',credit_id is not null));
+      'supplier_credit_note_created',target_action='resolve' and target_resolution_code='supplier_credit_note_received'));
   insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
   values(target_organization_id,auth.uid(),'procurement.supplier_claim_reviewed',
     'purchase_order_supplier_claim',claim_row.id,jsonb_build_object('action',target_action,'status',next_status));
