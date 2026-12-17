@@ -2478,3 +2478,5 @@ begin
 end;
 $test$;
 reset role;
+
+\ir bank-reconciliation.sql
