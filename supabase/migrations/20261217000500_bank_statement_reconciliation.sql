@@ -2,7 +2,7 @@
 create table public.cash_reconciliations (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
-  account_id uuid not null references public.cash_accounts(id),
+  account_id uuid not null,
   period_start date not null,
   period_end date not null,
   statement_opening_balance_minor bigint not null,
@@ -23,7 +23,10 @@ create table public.cash_reconciliations (
     or
     (status = 'closed' and closed_by is not null and closed_at is not null and ledger_closing_balance_minor is not null and difference_minor = 0)
   ),
-  constraint cash_reconciliations_org_id_unique unique (organization_id, id)
+  constraint cash_reconciliations_org_id_unique unique (organization_id, id),
+  constraint cash_reconciliations_account_org_currency_fk
+    foreign key (account_id, organization_id, currency)
+    references public.cash_accounts(id, organization_id, currency)
 );
 create index cash_reconciliations_account_period_idx
   on public.cash_reconciliations(organization_id, account_id, period_end desc);
