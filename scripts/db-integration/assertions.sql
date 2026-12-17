@@ -3490,7 +3490,7 @@ begin
   begin
     perform public.review_purchase_order_supplier_claim(
       current_setting('pactora.test.org_a')::uuid,
-      :'supplier_refund_missing_amount_claim_id',
+      current_setting('pactora.test.supplier_refund_missing_amount_claim_id')::uuid,
       'resolve','A positive amount is required for any refund receipt.',
       'refund_received',null,null
     );
