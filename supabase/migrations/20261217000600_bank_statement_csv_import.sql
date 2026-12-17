@@ -18,7 +18,7 @@ begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
     raise exception 'Manager role required' using errcode='42501';
   end if;
-  if jsonb_typeof(target_lines) <> 'array' then
+  if target_lines is null or jsonb_typeof(target_lines) is distinct from 'array' then
     raise exception 'Import must be a JSON array' using errcode='22023';
   end if;
   line_count := jsonb_array_length(target_lines);
