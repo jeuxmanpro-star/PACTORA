@@ -939,6 +939,124 @@ select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-0000000
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
+
+
+-- Stamp application evidence: only managers may atomically register a stamped output version.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select gen_random_uuid() as stamp_asset_id \\gset
+select gen_random_uuid() as stamp_output_version_id \\gset
+insert into storage.objects (bucket_id, name)
+values ('pactora-private-stamps', :'org_a' || '/' || :'stamp_asset_id' || '/stamp.png');
+insert into public.stamp_assets (
+  id, organization_id, name, storage_path, mime_type, byte_size, checksum_sha256, created_by
+) values (
+  :'stamp_asset_id', :'org_a', 'Integration seal',
+  :'org_a' || '/' || :'stamp_asset_id' || '/stamp.png',
+  'image/png', 128, repeat('b', 64), auth.uid()
+);
+insert into storage.objects (bucket_id, name)
+values (
+  'pactora-private-documents',
+  :'org_a' || '/' || :'document_id' || '/' || :'stamp_output_version_id' || '/document-cachets-v2.pdf'
+);
+select set_config('pactora.stamp_org', :'org_a', false);
+select set_config('pactora.stamp_document', :'document_id', false);
+select set_config('pactora.stamp_source_version', :'version_id', false);
+select set_config('pactora.stamp_output_version', :'stamp_output_version_id', false);
+select set_config('pactora.stamp_storage_path', :'org_a' || '/' || :'document_id' || '/' || :'stamp_output_version_id' || '/document-cachets-v2.pdf', false);
+
+-- A regular member cannot register a stamp application, even with a valid object path.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+do $test$
+begin
+  begin
+    perform * from public.register_stamp_application(
+      current_setting('pactora.stamp_org')::uuid,
+      current_setting('pactora.stamp_document')::uuid,
+      current_setting('pactora.stamp_source_version')::uuid,
+      current_setting('pactora.stamp_output_version')::uuid,
+      current_setting('pactora.stamp_storage_path'),
+      'document-cachets-v2.pdf',
+      2048,
+      repeat('c', 64),
+      jsonb_build_array(jsonb_build_object(
+        'stamp_id', current_setting('pactora.test.stamp_asset_id', true),
+        'stamp_name', 'Integration seal',
+        'stamp_sha256', repeat('b', 64),
+        'page_number', 1, 'x', 0.1, 'y', 0.2, 'width', 0.2, 'height', 0.15, 'rotation', 0
+      ))
+    );
+    raise exception 'A regular member unexpectedly registered stamp evidence';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select set_config('pactora.test.stamp_asset_id', :'stamp_asset_id', false);
+select version_number as stamp_output_version_number, application_id as stamp_application_id
+from public.register_stamp_application(
+  :'org_a',
+  :'document_id',
+  :'version_id',
+  :'stamp_output_version_id',
+  :'org_a' || '/' || :'document_id' || '/' || :'stamp_output_version_id' || '/document-cachets-v2.pdf',
+  'document-cachets-v2.pdf',
+  2048,
+  repeat('c', 64),
+  jsonb_build_array(jsonb_build_object(
+    'stamp_id', :'stamp_asset_id',
+    'stamp_name', 'Integration seal',
+    'stamp_sha256', repeat('b', 64),
+    'page_number', 1, 'x', 0.1, 'y', 0.2, 'width', 0.2, 'height', 0.15, 'rotation', 0
+  ))
+) \\gset
+
+select 1 / case when count(*) = 1
+  and min(version_number) = 2
+  and min(checksum_sha256) = repeat('c', 64)
+  then 1 else 0 end
+from public.document_versions where id = :'stamp_output_version_id';
+select 1 / case when count(*) = 1
+  and min(source_version_id) = :'version_id'::uuid
+  and min(output_version_id) = :'stamp_output_version_id'::uuid
+  and min(placement_count) = 1
+  and min(source_checksum_sha256) = repeat('a', 64)
+  and min(output_checksum_sha256) = repeat('c', 64)
+  then 1 else 0 end
+from public.document_stamp_applications where id = :'stamp_application_id';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.audit_logs
+where organization_id = :'org_a'
+  and action = 'stamp.applied_to_document'
+  and entity_id = :'stamp_application_id'::uuid;
+
+-- Even a privileged SQL session cannot alter or remove application evidence.
+reset role;
+do $test$
+begin
+  begin
+    update public.document_stamp_applications
+    set placement_count = 2
+    where id = current_setting('pactora.test.stamp_application_id', true)::uuid;
+    raise exception 'Stamp application evidence was mutable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
 \echo 'Database integration assertions passed.'
 
 
