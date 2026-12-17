@@ -16,7 +16,7 @@ for (const file of files) {
     migrationVersions.set(version[1], file);
   }
   const source = readFileSync(join(directory, file), "utf8");
-  const openings = source.match(/\bas\s+\$\$/gi) ?? [];
+  const openings = source.match(/\b(?:as|do)\s+\$\$/gi) ?? [];
   const closings = source.match(/^\$\$;\s*$/gm) ?? [];
   if (openings.length !== closings.length) {
     errors.push(`${file}: ${openings.length} dollar-quoted function openings but ${closings.length} closings.`);
