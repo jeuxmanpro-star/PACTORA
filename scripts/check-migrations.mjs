@@ -470,6 +470,8 @@ if (!signatureCertificateMigration) {
     ["source_checksum_sha256 text not null", "frozen source checksum"],
     ["public.can_manage_org(organization_id)", "manager-only artifact reads"],
     ["create trigger signature_artifacts_immutable", "immutable certificate records"],
+    ["create trigger signature_artifact_certificate_event", "atomic certificate event projection"],
+    ["after insert on public.signature_artifacts", "artifact and evidence event transaction"],
     ["'certificate_generated'", "certificate event in signature ledger"],
   ]) {
     if (!source.includes(contract)) errors.push(signatureCertificateMigration + ": missing certificate security contract: " + label + ".");
