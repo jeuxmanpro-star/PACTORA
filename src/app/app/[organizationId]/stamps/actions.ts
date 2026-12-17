@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { applyStampsToPdf, StampPdfError } from "@/lib/stamp-pdf";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { verifyStampEvidenceSnapshot } from "@/lib/stamp-evidence-integrity";
 
 export type StampActionState = { error?: string; success?: string };
 
@@ -313,5 +314,100 @@ export async function applyStampToPdfAction(
     success: `${input.placements.length} cachet(s) appliqué(s). Une nouvelle version PDF v${registeredVersionNumber} a été créée avec sa preuve de placement immuable ; la source reste conservée.`,
     documentId: input.documentId,
     versionNumber: registeredVersionNumber,
+  };
+}
+
+
+export interface StampEvidenceVerificationActionResult {
+  error?: string;
+  status?: "verified" | "mismatch";
+  sourceIntegrity?: boolean;
+  outputIntegrity?: boolean;
+  versionLinkIntegrity?: boolean;
+  placementIntegrity?: boolean;
+  mismatchCodes?: string[];
+  checkedAt?: string;
+}
+
+export async function verifyStampApplicationAction(
+  organizationId: string,
+  documentId: string,
+  applicationId: string,
+): Promise<StampEvidenceVerificationActionResult> {
+  if (![organizationId, documentId, applicationId].every((value) => /^[0-9a-f-]{36}$/i.test(value))) {
+    return { error: "Référence de preuve invalide." };
+  }
+
+  const access = await authorize(organizationId);
+  if ("error" in access) return { error: access.error };
+
+  const { data: application, error: applicationError } = await access.supabase
+    .from("document_stamp_applications")
+    .select("id,organization_id,document_id,source_version_id,output_version_id,source_checksum_sha256,output_checksum_sha256,placement_count,placements")
+    .eq("id", applicationId)
+    .eq("organization_id", organizationId)
+    .eq("document_id", documentId)
+    .maybeSingle();
+  if (applicationError || !application) {
+    return { error: "Cette preuve est introuvable ou inaccessible dans cette organisation." };
+  }
+
+  const { data: versions, error: versionsError } = await access.supabase
+    .from("document_versions")
+    .select("id,document_id,organization_id,storage_path,mime_type,byte_size,checksum_sha256")
+    .eq("document_id", documentId)
+    .eq("organization_id", organizationId)
+    .in("id", [application.source_version_id, application.output_version_id]);
+  if (versionsError || !versions || versions.length !== 2) {
+    return { error: "Les versions liées à cette preuve ne sont plus toutes accessibles." };
+  }
+  const sourceVersion = versions.find((version) => version.id === application.source_version_id);
+  const outputVersion = versions.find((version) => version.id === application.output_version_id);
+  if (!sourceVersion || !outputVersion
+    || sourceVersion.mime_type !== "application/pdf"
+    || outputVersion.mime_type !== "application/pdf"
+    || sourceVersion.byte_size < 1 || outputVersion.byte_size < 1
+    || sourceVersion.byte_size > 50 * 1024 * 1024
+    || outputVersion.byte_size > 50 * 1024 * 1024) {
+    return { error: "Les versions PDF ne satisfont pas les conditions de vérification." };
+  }
+
+  const [sourceDownload, outputDownload] = await Promise.all([
+    access.supabase.storage.from("pactora-private-documents").download(sourceVersion.storage_path),
+    access.supabase.storage.from("pactora-private-documents").download(outputVersion.storage_path),
+  ]);
+  if (sourceDownload.error || !sourceDownload.data || outputDownload.error || !outputDownload.data) {
+    return { error: "Un fichier PDF privé est momentanément inaccessible. Aucune donnée n’a été modifiée." };
+  }
+
+  const sourceBytes = new Uint8Array(await sourceDownload.data.arrayBuffer());
+  const outputBytes = new Uint8Array(await outputDownload.data.arrayBuffer());
+  const result = verifyStampEvidenceSnapshot({
+    recordedSourceChecksum: application.source_checksum_sha256,
+    recordedOutputChecksum: application.output_checksum_sha256,
+    sourceVersionChecksum: sourceVersion.checksum_sha256 ?? "",
+    outputVersionChecksum: outputVersion.checksum_sha256 ?? "",
+    observedSourceChecksum: sha256(sourceBytes),
+    observedOutputChecksum: sha256(outputBytes),
+    placementCount: application.placement_count,
+    placements: application.placements,
+  });
+
+  const sizeMatches = sourceBytes.byteLength === sourceVersion.byte_size
+    && outputBytes.byteLength === outputVersion.byte_size;
+  if (!sizeMatches && !result.mismatchCodes.includes("version_size_mismatch")) {
+    result.mismatchCodes.push("version_size_mismatch");
+    result.versionLinkIntegrity = false;
+    result.status = "mismatch";
+  }
+
+  return {
+    status: result.status,
+    sourceIntegrity: result.sourceIntegrity,
+    outputIntegrity: result.outputIntegrity,
+    versionLinkIntegrity: result.versionLinkIntegrity,
+    placementIntegrity: result.placementIntegrity,
+    mismatchCodes: result.mismatchCodes,
+    checkedAt: new Date().toISOString(),
   };
 }
