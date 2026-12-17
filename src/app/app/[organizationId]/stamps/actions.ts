@@ -182,7 +182,8 @@ export async function applyStampToPdfAction(
     || stampRows.some((stamp) => stamp.mime_type !== "image/png")) {
     return { error: "Un ou plusieurs cachets sont indisponibles. Seuls les cachets PNG actifs de cette organisation sont acceptés." };
   }
-  const stampById = new Map(stampRows.map((stamp) => [stamp.id, stamp]));
+  const stampById = new Map<string, (typeof stampRows)[number]>();
+  stampRows.forEach((stamp) => stampById.set(stamp.id, stamp));
 
   const { data: latestVersion } = await access.supabase.from("document_versions")
     .select("id,version_number").eq("document_id", input.documentId)
