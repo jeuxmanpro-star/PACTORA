@@ -28,9 +28,6 @@ function cssPalette(template: DocumentTemplate): CSSProperties {
   } as CSSProperties;
 }
 function safeBlockId() { return `custom-${crypto.randomUUID()}`; }
-function parseTableBlock(content: string) {
-  return content.split(/\r?\n/).filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
-}
 
 export function DocumentDesignStudio({ organizationId, templates: initialTemplates, canManage }: { organizationId: string; templates: DocumentTemplate[]; canManage: boolean }) {
   const [templates, setTemplates] = useState(initialTemplates);
