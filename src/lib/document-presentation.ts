@@ -19,3 +19,18 @@ const documentTypeLabels: Record<string, string> = {
 export function getDocumentTypeLabel(type: string): string {
   return documentTypeLabels[type] ?? "Document commercial";
 }
+
+const documentStatusLabels: Record<string, string> = {
+  draft: "Brouillon",
+  sent: "Émis",
+  accepted: "Accepté",
+  rejected: "Refusé",
+  partially_paid: "Partiellement payé",
+  paid: "Payé",
+  overdue: "En retard",
+  void: "Annulé",
+};
+
+export function getDocumentStatusLabel(status: string): string {
+  return documentStatusLabels[status] ?? "Statut non défini";
+}
