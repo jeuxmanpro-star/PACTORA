@@ -756,7 +756,7 @@ for (const contract of [
 }
 for (const contract of [
   "savePersonalDocumentViewAction", "bulkUpdatePersonalDocumentLifecycleAction",
-  "Sélectionner les", "Enregistrer les filtres", "aria-live=\\"polite\\"",
+  "selectionLimit = 100", "Enregistrer les filtres", "aria-live=\\"polite\\"",
 ]) {
   if (!personalDocumentBrowser.includes(contract)) errors.push("Personal document browser: missing saved-view/bulk UI " + contract + ".");
 }
