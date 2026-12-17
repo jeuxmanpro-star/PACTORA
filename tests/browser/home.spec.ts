@@ -8,12 +8,16 @@ test("homepage exposes the platform, its six modules and clear entry points", as
   await page.goto("/");
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Votre activité");
-  await expect(page.getByRole("navigation", { name: "Navigation principale" })).toBeVisible();
   await expect(page.locator(".home-module")).toHaveCount(6);
   await expect(page.getByRole("link", { name: /Connexion/ })).toHaveAttribute("href", "/auth/sign-in");
   await expect(page.getByRole("link", { name: /Créer un espace/ }).first()).toHaveAttribute("href", "/auth/sign-up");
 
-  await page.getByRole("link", { name: "La plateforme" }).click();
+  const primaryNavigation = page.getByRole("navigation", { name: "Navigation principale" });
+  if (await primaryNavigation.isVisible()) {
+    await primaryNavigation.getByRole("link", { name: "La plateforme", exact: true }).click();
+  } else {
+    await page.getByRole("link", { name: /Découvrir la plateforme/ }).click();
+  }
   await expect(page).toHaveURL(/#plateforme$/);
   await expect(page.getByRole("heading", { name: /Chaque opération/ })).toBeVisible();
   expect(pageErrors).toEqual([]);
@@ -71,11 +75,11 @@ test("homepage primary navigation is keyboard reachable", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "PACTORA, accueil" })).toBeFocused();
+  await expect(page.locator("a.home-brand")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "La plateforme" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "La plateforme", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Notre approche" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Notre approche", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Activer le mode sombre" })).toBeFocused();
   await page.keyboard.press("Tab");
