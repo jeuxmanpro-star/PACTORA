@@ -309,6 +309,7 @@ if (!stampEvidenceFile) {
     ["pg_advisory_xact_lock", "race-safe organization stamp library quota"],
     ["at most 50 active stamp assets", "bounded active stamp library"],
     ["create table public.document_stamp_applications", "immutable document stamp application ledger"],
+    ["revoke all on public.document_stamp_applications", "no direct client writes to stamp evidence"],
     ["document_stamp_applications_output_unique", "one application proof per output version"],
     ["create trigger document_stamp_applications_immutable", "append-only stamp application proof"],
     ["create or replace function public.register_stamp_application", "atomic version and stamp evidence registration"],
