@@ -359,7 +359,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
             <button type="button" onClick={() => update("blocks", template.blocks.filter((_, i) => i !== index).map((item, order) => ({ ...item, order })))} disabled={!canManage} aria-label="Supprimer le bloc">×</button>
           </div>
           <input value={block.title} maxLength={100} onChange={(event) => updateBlock(index, { title: event.target.value })} disabled={!canManage} aria-label="Titre du bloc"/>
-          <textarea value={block.content} maxLength={5000} onChange={(event) => updateBlock(index, { content: event.target.value })} disabled={!canManage} rows={2} aria-label="Contenu du bloc" placeholder="Ajoutez vos instructions, clauses, notes ou texte personnalisé…"/>
+          <textarea value={block.content} maxLength={5000} onChange={(event) => updateBlock(index, { content: event.target.value })} disabled={!canManage} rows={2} aria-label="Contenu du bloc" placeholder={block.kind === "chart" ? '{"labels":["Janvier","Février","Mars"],"values":[12,18,15]}' : block.kind === "timeline" ? "Date | Étape | Détail" : block.kind === "image" ? "Légende de l’image à associer" : block.kind === "qr" ? "URL ou référence à encoder" : block.kind === "barcode" ? "Référence à encoder" : "Ajoutez vos instructions, clauses, notes ou texte personnalisé…"}/>
         </article>)}
       </div>
     </section>
