@@ -44,6 +44,7 @@ create table public.cash_reconciliation_lines (
   source_line_key text,
   matched_source_type text,
   matched_movement_id uuid,
+  matched_account_id uuid,
   matched_at timestamptz,
   matched_by uuid references auth.users(id),
   created_at timestamptz not null default now(),
@@ -51,9 +52,9 @@ create table public.cash_reconciliation_lines (
     foreign key (organization_id, reconciliation_id)
     references public.cash_reconciliations(organization_id, id),
   constraint cash_reconciliation_lines_match_shape check (
-    (matched_source_type is null and matched_movement_id is null and matched_at is null and matched_by is null)
+    (matched_source_type is null and matched_movement_id is null and matched_account_id is null and matched_at is null and matched_by is null)
     or
-    (matched_source_type is not null and matched_movement_id is not null and matched_at is not null and matched_by is not null)
+    (matched_source_type is not null and matched_movement_id is not null and matched_account_id is not null and matched_at is not null and matched_by is not null)
   ),
   constraint cash_reconciliation_lines_match_source_check
     check (matched_source_type is null or matched_source_type in (
@@ -61,7 +62,7 @@ create table public.cash_reconciliation_lines (
     ))
 );
 create unique index cash_reconciliation_lines_source_match_unique
-  on public.cash_reconciliation_lines(organization_id, matched_source_type, matched_movement_id)
+  on public.cash_reconciliation_lines(organization_id, matched_account_id, matched_source_type, matched_movement_id)
   where matched_source_type is not null;
 create unique index cash_reconciliation_lines_external_ref_unique
   on public.cash_reconciliation_lines(reconciliation_id, external_reference)
@@ -214,7 +215,7 @@ begin
   end if;
   update public.cash_reconciliation_lines set
     matched_source_type=target_source_type,matched_movement_id=target_movement_id,
-    matched_at=now(),matched_by=auth.uid()
+    matched_account_id=reconciliation_row.account_id,matched_at=now(),matched_by=auth.uid()
   where id=target_line_id;
   update public.cash_reconciliations set
     matched_count=(select count(*) from public.cash_reconciliation_lines where reconciliation_id=reconciliation_row.id and matched_source_type is not null),
