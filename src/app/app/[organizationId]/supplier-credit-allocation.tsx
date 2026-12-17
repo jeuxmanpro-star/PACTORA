@@ -32,7 +32,7 @@ export function SupplierCreditAllocation({organizationId,expenseId,currency,cred
     <div className="workspace-section-heading"><div><p className="eyebrow">AVOIRS FOURNISSEURS</p><h2>Affecter un avoir au solde</h2></div><span>{credits.length} avoir(s) disponible(s)</span></div>
     <p className="expense-muted">Une affectation réduit la dette fournisseur sans créer de sortie ou d'entrée de trésorerie. Les affectations sont irréversibles et journalisées.</p>
     <div className="expense-list">{credits.map(credit=><article className="expense-card" key={credit.id}>
-      <div className="expense-card-head"><div><small>AVOIR FOURNISSEUR · {credit.issue_date}</small><h3>{credit.credit_note_reference}</h3></div><strong>{formatMinorAmount(credit.available_minor,currency)}</strong></div>
+      <div className="expense-card-head"><div><small>AVOIR FOURNISSEUR · {credit.received_on}</small><h3>{credit.credit_note_reference}</h3></div><strong>{formatMinorAmount(BigInt(credit.available_minor),currency)}</strong></div>
       <AllocationForm organizationId={organizationId} expenseId={expenseId} currency={currency} credit={credit}/>
     </article>)}</div>
   </section>;
