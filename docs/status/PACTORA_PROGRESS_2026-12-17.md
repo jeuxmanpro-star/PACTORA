@@ -99,3 +99,11 @@ Les deux pourcentages sont des estimations de pilotage, pas des mesures de ligne
 ## Règle de livraison
 
 Aucune fusion vers `main`, aucune migration de base distante et aucun déploiement de production n'est autorisé par ce relevé. Les aperçus Vercel servent uniquement à inspecter l'interface et le comportement de la branche sélectionnée.
+
+
+## Addendum de validation — 17 décembre 2026, 03:59 UTC
+
+- **PR #123 :** le job Supabase Auth/RLS/Storage a finalement réussi ; le job Build & Quality reste en échec au typecheck. La PR n'est donc toujours pas validée.
+- **PR #124 :** les deux jobs CI ont échoué. Le contrôle statique échoue sur une erreur de syntaxe JavaScript dans `scripts/check-migrations.mjs` autour de la ligne 760 (`aria-live` mal échappé). Le test d'intégration PostgreSQL/Supabase échoue pendant l'application de `20261217000200_personal_saved_views_and_bulk_lifecycle.sql` : la fonction `enforce_personal_saved_view_limit()` ouvre son corps avec `as $` au lieu du délimiteur dollar attendu. Ces deux défauts doivent être corrigés avant de compter #124 comme validée.
+- **PR #125 :** le déploiement Vercel Preview est READY. Son contrôle statique CI échoue parce que cette branche de démonstration retire volontairement le cron de cinq minutes ; le contrat statique de production continue de l'exiger. Le job Auth/RLS/Storage était encore en cours au dernier contrôle. Cette PR est une branche d'aperçu, pas une candidate à la fusion/release.
+- **Vercel Preview :** le build Next.js s'est achevé avec succès. Avertissements non bloquants : ordre de l'import CSS Google Fonts et type `Contract` inutilisé dans la page contrat.
