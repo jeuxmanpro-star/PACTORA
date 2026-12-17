@@ -497,3 +497,51 @@ export async function updatePersonalDocumentMetadataAction(
   revalidatePath("/app/personal/reminders");
   return { success: "Informations mises à jour. L'historique conserve la trace de cette modification." };
 }
+
+const personalOrganizationNameSchema = z.string().trim().min(1).max(64);
+const personalOrganizationColorSchema = z.enum(["slate","red","orange","amber","green","teal","blue","indigo","violet","pink"]);
+
+export async function createPersonalFolderAction(formData: FormData): Promise<void> {
+  const name = personalOrganizationNameSchema.safeParse(formData.get("name"));
+  const color = personalOrganizationColorSchema.safeParse(formData.get("color"));
+  if (!name.success || !color.success) return;
+  const session = await createSupabaseServerClient();
+  const { data: auth } = await session.auth.getUser();
+  if (!auth.user) return;
+  await session.from("personal_document_folders").insert({
+    owner_user_id: auth.user.id, name: name.data, color: color.data,
+  });
+  revalidatePath("/app/personal/organize");
+}
+
+export async function createPersonalTagAction(formData: FormData): Promise<void> {
+  const name = personalOrganizationNameSchema.max(32).safeParse(formData.get("name"));
+  const color = personalOrganizationColorSchema.safeParse(formData.get("color"));
+  if (!name.success || !color.success) return;
+  const session = await createSupabaseServerClient();
+  const { data: auth } = await session.auth.getUser();
+  if (!auth.user) return;
+  await session.from("personal_document_tags").insert({
+    owner_user_id: auth.user.id, name: name.data, color: color.data,
+  });
+  revalidatePath("/app/personal/organize");
+}
+
+export async function organizePersonalDocumentAction(formData: FormData): Promise<void> {
+  const documentId = z.string().uuid().safeParse(formData.get("documentId"));
+  const folderValue = z.union([z.literal(""), z.string().uuid()]).safeParse(formData.get("folderId"));
+  const tagIds = z.array(z.string().uuid()).max(20).safeParse(formData.getAll("tagIds"));
+  if (!documentId.success || !folderValue.success || !tagIds.success) return;
+  const session = await createSupabaseServerClient();
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return;
+  const { error } = await session.rpc("organize_personal_document", {
+    p_document_id: documentId.data,
+    p_folder_id: folderValue.data || null,
+    p_tag_ids: [...new Set(tagIds.data)],
+  });
+  if (error) return;
+  revalidatePath("/app/personal");
+  revalidatePath("/app/personal/organize");
+  revalidatePath(`/app/personal/${documentId.data}`);
+}
