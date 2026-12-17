@@ -670,12 +670,19 @@ export async function managePersonalOrganizationItemAction(formData: FormData): 
   try { session = await createSupabaseServerClient(); } catch { return; }
   const { data: auth, error: authError } = await session.auth.getUser();
   if (authError || !auth.user) return;
-  const table = parsed.data.itemType === "folder" ? "personal_document_folders" : "personal_document_tags";
-  const query = session.from(table);
-  if (parsed.data.intent === "delete") {
-    await query.delete().eq("id", parsed.data.id).eq("owner_user_id", auth.user.id);
+  if (parsed.data.itemType === "folder") {
+    if (parsed.data.intent === "delete") {
+      await session.from("personal_document_folders").delete()
+        .eq("id", parsed.data.id).eq("owner_user_id", auth.user.id);
+    } else {
+      await session.from("personal_document_folders").update({ name: parsed.data.name, color: parsed.data.color })
+        .eq("id", parsed.data.id).eq("owner_user_id", auth.user.id);
+    }
+  } else if (parsed.data.intent === "delete") {
+    await session.from("personal_document_tags").delete()
+      .eq("id", parsed.data.id).eq("owner_user_id", auth.user.id);
   } else {
-    await query.update({ name: parsed.data.name, color: parsed.data.color })
+    await session.from("personal_document_tags").update({ name: parsed.data.name, color: parsed.data.color })
       .eq("id", parsed.data.id).eq("owner_user_id", auth.user.id);
   }
   revalidatePath("/app/personal");
