@@ -218,7 +218,7 @@ do $incident$
 declare
  org_id uuid:=(select id from public.organizations where slug='pactora-test-org');
  event_id uuid:='f4100000-0000-4000-8000-000000000001';
- incident_id uuid;
+ case_id uuid;
  repeated_id uuid;
  timeline_count integer;
  snapshot jsonb;
@@ -228,7 +228,7 @@ begin
  values('trust.test.security_incident','high',org_id,'incident_ci_test',event_id,
   '{"failure_code":"controlled_test","secret":"must_not_be_copied"}'::jsonb,now());
 
- incident_id:=public.create_platform_security_incident(
+ case_id:=public.create_platform_security_incident(
   'f4000000-0000-4000-8000-000000000001',event_id,
   'Test incident lifecycle','Controlled integration test for the supervisor incident workflow.'
  );
@@ -236,41 +236,41 @@ begin
   'f4000000-0000-4000-8000-000000000001',event_id,
   'Duplicate incident retry','This retry must return the original incident identifier.'
  );
- if incident_id<>repeated_id then raise exception 'Incident creation retry was not idempotent'; end if;
+ if case_id<>repeated_id then raise exception 'Incident creation retry was not idempotent'; end if;
  if (select count(*) from public.platform_security_incident_events where security_event_id=event_id)<>1 then
   raise exception 'A security event was linked to more than one incident';
  end if;
 
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','triaged','Supervisor reviewed the event and opened triage.');
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'assign','f4000000-0000-4000-8000-000000000002',null);
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'note',null,'Initial investigation confirms a controlled test scenario.');
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'link_evidence','f3000000-0000-4000-8000-000000000001',null);
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','investigating','Investigation started after triage review.');
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','contained','Containment completed and documented for the test.');
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','resolved','The controlled test incident has been resolved.');
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','investigating','Reopening to verify the documented state transition.');
- perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'recalculate_sla',null,null);
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'status','triaged','Supervisor reviewed the event and opened triage.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'assign','f4000000-0000-4000-8000-000000000002',null);
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'note',null,'Initial investigation confirms a controlled test scenario.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'link_evidence','f3000000-0000-4000-8000-000000000001',null);
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'status','investigating','Investigation started after triage review.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'status','contained','Containment completed and documented for the test.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'status','resolved','The controlled test incident has been resolved.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'status','investigating','Reopening to verify the documented state transition.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'recalculate_sla',null,null);
 
  begin
-  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','closed','Cannot close an unresolved case.');
+  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'status','closed','Cannot close an unresolved case.');
   raise exception 'Incident closed before resolution';
  exception when object_not_in_prerequisite_state then null;
  end;
  begin
-  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'assign','f4000000-0000-4000-8000-000000000099',null);
+  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'assign','f4000000-0000-4000-8000-000000000099',null);
   raise exception 'Incident accepted an inactive/unregistered owner';
  exception when insufficient_privilege then null;
  end;
  begin
-  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'link_evidence','f3000000-0000-4000-8000-000000000099',null);
+  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',case_id,'link_evidence','f3000000-0000-4000-8000-000000000099',null);
   raise exception 'Incident accepted an unknown evidence document';
  exception when insufficient_privilege then null;
  end;
 
- select count(*) into timeline_count from public.platform_security_incident_timeline where incident_id=incident_id;
+ select count(*) into timeline_count from public.platform_security_incident_timeline where platform_security_incident_timeline.incident_id=case_id;
  if timeline_count<9 then raise exception 'Incident timeline is missing lifecycle events'; end if;
  begin
-  update public.platform_security_incident_timeline set note='tampered' where incident_id=incident_id;
+  update public.platform_security_incident_timeline set note='tampered' where platform_security_incident_timeline.incident_id=case_id;
   raise exception 'Incident timeline allowed mutation';
  exception when object_not_in_prerequisite_state then null;
  end;

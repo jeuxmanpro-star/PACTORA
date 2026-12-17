@@ -14,14 +14,14 @@ async function supervisorContext(){
  if(!grant)throw new Error("Habilitation superviseur non accordée.");
  return{admin,actorId:auth.user.id};
 }
-function refresh(id?:string){revalidatePath("/admin/verification/incidents");revalidatePath("/admin/verification/security");if(id)revalidatePath("/admin/verification/incidents?id="+id);}
+function refresh(){revalidatePath("/admin/verification/incidents");revalidatePath("/admin/verification/security");}
 export async function createSecurityIncidentAction(formData:FormData){
  const parsed=createSchema.safeParse({eventId:formData.get("eventId"),title:formData.get("title"),summary:formData.get("summary")});
  if(!parsed.success)throw new Error("Titre, résumé ou événement source invalide.");
  const {admin,actorId}=await supervisorContext();
  const {data,error}=await admin.rpc("create_platform_security_incident",{target_supervisor_user_id:actorId,target_security_event_id:parsed.data.eventId,target_title:parsed.data.title,target_summary:parsed.data.summary});
  if(error||!data)throw new Error("Création du dossier refusée. L’événement est peut-être déjà rattaché.");
- refresh(data);redirect("/admin/verification/incidents?id="+data+"&created=1");
+ refresh();redirect("/admin/verification/incidents?id="+data+"&created=1");
 }
 export async function updateSecurityIncidentAction(formData:FormData){
  const parsed=updateSchema.safeParse({incidentId:formData.get("incidentId"),action:formData.get("action"),value:formData.get("value")??undefined,reason:formData.get("reason")??undefined});
@@ -29,5 +29,5 @@ export async function updateSecurityIncidentAction(formData:FormData){
  const {admin,actorId}=await supervisorContext();
  const {error}=await admin.rpc("update_platform_security_incident",{target_supervisor_user_id:actorId,target_incident_id:parsed.data.incidentId,target_action:parsed.data.action,target_value:parsed.data.value??null,target_reason:parsed.data.reason??null});
  if(error)throw new Error("Opération sur le dossier refusée. Vérifiez le statut, le responsable et le motif.");
- refresh(parsed.data.incidentId);redirect("/admin/verification/incidents?id="+parsed.data.incidentId+"&updated=1");
+ refresh();redirect("/admin/verification/incidents?id="+parsed.data.incidentId+"&updated=1");
 }
