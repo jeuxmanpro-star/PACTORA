@@ -852,3 +852,8 @@ for (const contract of [
 if (!personalAnalyticsPage.includes('href="/api/personal/analytics/export"')) {
   errors.push("Personal analytics page: missing CSV export entry point.");
 }
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+}
