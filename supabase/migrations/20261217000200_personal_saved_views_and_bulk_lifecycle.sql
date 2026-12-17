@@ -22,6 +22,32 @@ create unique index personal_document_saved_views_owner_name_idx
 create index personal_document_saved_views_owner_created_idx
   on public.personal_document_saved_views(owner_user_id, document_mode, created_at desc);
 
+create or replace function public.enforce_personal_saved_view_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_count integer;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.owner_user_id::text || ':' || new.document_mode, 0));
+  select count(*) into v_count
+  from public.personal_document_saved_views
+  where owner_user_id = new.owner_user_id
+    and document_mode = new.document_mode
+    and (tg_op <> 'UPDATE' or id <> new.id);
+  if v_count >= 20 then
+    raise exception 'At most 20 saved views are allowed per list' using errcode = '23514';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.enforce_personal_saved_view_limit() from public, anon, authenticated, service_role;
+create trigger personal_saved_view_limit_guard
+before insert or update of owner_user_id, document_mode on public.personal_document_saved_views
+for each row execute function public.enforce_personal_saved_view_limit();
+
 alter table public.personal_document_saved_views enable row level security;
 grant select, insert, update, delete on public.personal_document_saved_views to authenticated;
 create policy personal_document_saved_views_owner_all on public.personal_document_saved_views
@@ -47,7 +73,7 @@ begin
   if v_owner is null then
     raise exception 'Authentication required' using errcode = '42501';
   end if;
-  if p_intent not in ('archive','restore') then
+  if p_intent is null or p_intent not in ('archive','restore') then
     raise exception 'Unsupported lifecycle operation' using errcode = '22023';
   end if;
   if p_document_ids is null or cardinality(p_document_ids) = 0 or cardinality(p_document_ids) > 100 then
