@@ -21,8 +21,8 @@ export default async function PublicSignPage({ params }: { params: Promise<{ tok
     try {
       const supabase = await createSupabaseServerClient();
       const { data } = await supabase.rpc("get_public_signature_request", { provided_token: token });
-      const row = Array.isArray(data) ? data[0] : null;
-      if (row) request = row as typeof request;
+      const row: unknown = Array.isArray(data) ? data[0] : null;
+      if (row && typeof row === "object") request = row as NonNullable<typeof request>;
     } catch { request = null; }
   }
   return (
