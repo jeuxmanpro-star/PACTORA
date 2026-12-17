@@ -5,5 +5,5 @@ export function PrintDocumentButton() {
     document.body.classList.add("pactora-printing");
     window.addEventListener("afterprint", () => document.body.classList.remove("pactora-printing"), { once: true });
     window.print();
-  }>Imprimer / PDF ↗</button>;
+  }}>Imprimer / PDF ↗</button>;
 }
