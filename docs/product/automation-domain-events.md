@@ -91,7 +91,7 @@ The UI deliberately exposes no retry control for an execution without failed act
 
 ## Task lifecycle producers
 
-Organization task events are emitted transactionally by the task row trigger. Creating or reassigning a task emits `task.assigned`; status transitions emit `task.status_changed`, `task.completed`, `task.reopened` or `task.cancelled`. Each event uses the task UUID as its subject and carries only priority, due time, source type and/or previous/current status. Task titles, descriptions and member identifiers are intentionally excluded. No event is emitted for an update that changes neither assignee nor status.
+Organization task events are emitted transactionally by the task row trigger. Creating or reassigning a task emits `task.assigned`; status transitions emit `task.status_changed`, `task.completed`, `task.reopened` or `task.cancelled`. Each event uses the task UUID as its subject and carries only priority, due time, source type and/or previous/current status. Task titles, descriptions and member identifiers are intentionally excluded. No event is emitted for an update that changes neither assignee nor status. Tasks created by an automation execution are treated as outputs rather than new triggers, preventing recursive task-creation fan-out.
 
 
 ## Scheduled task deadlines
