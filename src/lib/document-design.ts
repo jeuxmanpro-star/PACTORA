@@ -142,6 +142,7 @@ function block(id: string, kind: DocumentDesignBlock["kind"], title: string, ord
 export function getDefaultDocumentTemplate(documentType: DocumentKind): DocumentTemplate {
   const meta = documentKindMeta[documentType];
   const styleId = meta.defaultStyle as DocumentStyleId;
+  const styleProfile = getDocumentStyleProfile(styleId);
   const base: DocumentTemplate = {
     name: `${meta.label} · ${styleId === "thermal" ? "Ticket" : "Signature Pactora"}`,
     documentType,
@@ -149,15 +150,12 @@ export function getDefaultDocumentTemplate(documentType: DocumentKind): Document
     isDefault: false,
     page: { size: meta.pageSize, orientation: "portrait", margin: meta.pageSize === "thermal" ? 8 : 18, background: "#FFFFFF" },
     layout: {
-      headerStyle: documentType === "quote" ? "editorial" : documentType === "receipt" ? "minimal" : "rule",
-      density: documentType === "receipt" ? "compact" : documentType === "contract" ? "spacious" : "balanced",
-      tableStyle: documentType === "receipt" ? "minimal" : documentType === "delivery_note" ? "boxed" : "classic",
-      totalsAlignment: documentType === "quote" ? "full" : "right",
+      ...styleProfile.layout,
       stampPosition: documentType === "certificate" ? "top-right" : "bottom-right",
       signatureLayout: documentType === "contract" ? "stacked" : "side-by-side",
     },
     palette: { ...palettes[styleId] },
-    typography: { headingFont: styleId === "legal" || styleId === "certificate" ? "Georgia" : "Manrope", bodyFont: "DM Sans", headingSize: 26, bodySize: 10, lineHeight: 1.45 },
+    typography: { ...styleProfile.typography },
     visibility: { logo: true, pageNumbers: meta.pageSize !== "thermal", footer: true, taxBreakdown: ["invoice", "credit_note", "proforma"].includes(documentType), paymentInstructions: ["invoice", "proforma", "receipt"].includes(documentType), signature: ["quote", "contract", "purchase_order", "delivery_note", "certificate"].includes(documentType), stamp: ["contract", "certificate", "receipt"].includes(documentType), watermark: false },
     labels: {},
     blocks: meta.sections.map((section, index) => block(section, section.includes("signature") ? "signature" : section.includes("items") || section === "transactions" ? "table" : section === "charts" ? "chart" : section === "stamp" ? "stamp" : section === "qr-code" ? "qr" : section === "clauses" ? "terms" : "text", section.replaceAll("-", " "), index)),
