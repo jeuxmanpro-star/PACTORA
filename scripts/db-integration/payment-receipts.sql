@@ -23,6 +23,8 @@ select public.create_sales_document_with_lines(
   'Receipt integration fixture',
   '[{"description":"Receipt test service","quantity":1,"unit_price_minor":20000,"tax_rate":0}]'::jsonb
 ) as receipt_test_invoice \gset
+select set_config('pactora.test.receipt_invoice', :'receipt_test_invoice', false);
+select set_config('pactora.test.org_a', :'receipt_test_org', false);
 
 update public.sales_documents
 set status = 'sent'
