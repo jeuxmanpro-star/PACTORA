@@ -802,3 +802,35 @@ for (const contract of [
 ]) {
   if (!personalOrganizationManagementPanel.includes(contract)) errors.push("Personal organization management UI: missing " + contract + ".");
 }
+
+
+const personalAnalyticsPage = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "analytics", "page.tsx"), "utf8");
+for (const contract of [
+  '.eq("owner_user_id", auth.user.id)',
+  '.in("status", ["active", "archived", "trashed"])',
+  'select("id,name")',
+  'select("document_id,tag_id")',
+  'PersonalVaultAnalyticsChart',
+  'documentRows.length > 5000',
+]) {
+  if (!personalAnalyticsPage.includes(contract)) errors.push("Personal vault analytics: missing " + contract + ".");
+}
+const personalAnalyticsChart = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "analytics-chart.tsx"), "utf8");
+for (const contract of [
+  'useState<"bar" | "line" | "donut">',
+  'aria-pressed={style === "bar"}',
+  'aria-pressed={style === "line"}',
+  'aria-pressed={style === "donut"}',
+  'keyof PersonalAnalyticsSeries',
+  'aria-label="Style du graphique"',
+]) {
+  if (!personalAnalyticsChart.includes(contract)) errors.push("Personal analytics chart: missing " + contract + ".");
+}
+if (!personalVaultPage.includes('href="/app/personal/analytics"')) {
+  errors.push("Personal vault navigation: missing analytics entry point.");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+}

@@ -36,7 +36,7 @@ export default async function PersonalVaultPage() {
       <p className="eyebrow">ESPACE PERSONNEL / COFFRE PRIVÉ</p>
       <h1>Vos documents, votre espace.</h1>
       <p>Un coffre indépendant de vos organisations. Vos fichiers personnels restent accessibles uniquement depuis votre compte.</p>
-      <div className="personal-vault-shortcuts"><Link className="quiet-button" href="/app/personal/reminders">Mes rappels d’expiration · {unreadReminderCount ?? 0} non lu(s) ↗</Link><Link className="quiet-button" href="/app/personal/trash">Corbeille ↗</Link><Link className="quiet-button" href="/app/personal/organize">Organiser mes documents ↗</Link></div>
+      <div className="personal-vault-shortcuts"><Link className="quiet-button" href="/app/personal/reminders">Mes rappels d’expiration · {unreadReminderCount ?? 0} non lu(s) ↗</Link><Link className="quiet-button" href="/app/personal/trash">Corbeille ↗</Link><Link className="quiet-button" href="/app/personal/organize">Organiser mes documents ↗</Link><Link className="quiet-button" href="/app/personal/analytics">Analyser mon coffre ↗</Link></div>
     </section>
     <section className="personal-vault-metrics">
       <article className="personal-vault-metric"><span>Documents actifs</span><strong>{documents?.length ?? 0}</strong><small>Versions conservées</small></article>

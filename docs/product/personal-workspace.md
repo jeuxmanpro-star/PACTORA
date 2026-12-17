@@ -111,3 +111,12 @@ La sélection groupée permet d'archiver ou de restaurer jusqu'à 100 documents 
 Les dossiers et étiquettes peuvent être renommés et recolorés sans toucher aux documents. La suppression d'un dossier détache ses documents (ils restent dans le coffre) ; la suppression d'une étiquette retire uniquement ses associations. Chaque mutation est filtrée par l'identifiant du compte authentifié et par l'identifiant de l'objet.
 
 Le classement groupé applique un dossier et un ensemble d'étiquettes à 1–100 documents en une seule transaction. La RPC verrouille les documents dans un ordre stable, vérifie leur propriétaire et leur état actif/archivé, valide le dossier et toutes les étiquettes avant la première mutation, puis remplace les associations. Toute sélection partiellement invalide est rejetée sans modification partielle. Les fichiers, empreintes, versions, échéances et historiques documentaires ne sont jamais modifiés par cette opération.
+
+
+## Centre analytique du coffre
+
+La page privée **Analyser mon coffre** présente les volumes actifs, archivés et en corbeille, les échéances proches ou dépassées, ainsi que les documents sans date. Les répartitions sont calculées à partir des documents du propriétaire authentifié et des tables privées de dossiers, d'étiquettes et d'associations. Les documents en corbeille sont comptés dans le cycle de vie, mais exclus des répartitions de classement afin de ne pas les présenter comme actifs dans l'organisation courante.
+
+Le graphique interactif propose six dimensions : cycle de vie, catégories, échéances, dossiers, étiquettes et ajouts mensuels. Chaque dimension peut être représentée en barres, en courbe ou en anneau. Les graphiques ne présentent aucun montant financier ni donnée reconstituée. Les échéances sont calculées uniquement à partir de `expires_on`; l'évolution mensuelle utilise `created_at`. Le chargement est protégé par la session et les filtres de propriétaire ; la page ne révèle aucune donnée d'un autre compte.
+
+La page charge au maximum les 5 000 documents les plus récents pour ses répartitions et signale explicitement cette limite si elle est atteinte. Les indicateurs restent descriptifs : ils ne modifient aucun document, rappel, fichier ou historique.
