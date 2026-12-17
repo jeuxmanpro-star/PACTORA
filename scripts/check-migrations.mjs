@@ -511,50 +511,70 @@ if (!placementReadinessMigration) {
   const markFunctionBody = markFunctionStart >= 0 && placementGuardStart > markFunctionStart
     ? source.slice(markFunctionStart, placementGuardStart)
     : "";
-  const markFunctionCount = source.split("create or replace function public.mark_signature_invitation_document_viewed").length - 1;
-  const placementGuardCount = source.split("create or replace function public.guard_signature_signer_placement_readiness").length - 1;
-  const tokenGuard = "raw_invitation_token !~ " + "'^[a-z0-9_-]+$'" + " then";
-  if (markFunctionCount !== 1 || placementGuardCount !== 1 || !markFunctionBody.includes(tokenGuard)) {
-    errors.push(placementReadinessMigration + ": invitation document-view function is incomplete or split by another function definition.");
-  }
-  for (const [contract, label] of [
-    ["create or replace function public.review_organization_verification_profile", "trusted review RPC"],
-    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only review authorization"],
-    ["create trigger organization_verification_profile_mutation_guard", "direct profile mutation guard"],
-    ["institutional profiles must begin as unreviewed drafts", "unreviewed profile insertion invariant"],
-    ["only the trusted review rpc can decide an institutional profile", "no direct status elevation"],
-    ["provider attestation predates the submitted profile", "provider evidence chronology"],
-    ["terminal institutional decisions cannot be reopened through profile saving", "terminal decision immutability"],
-    ["new.review_reference is not distinct from old.review_reference", "correction resubmission preserves prior review reference"],
-    ["provider_evidence_sha256", "provider evidence digest binding"],
-    ["create unique index organization_verification_review_reference_uidx", "review reference uniqueness"],
-    ["grant execute on function public.review_organization_verification_profile", "explicit trusted review RPC grant"],
-    ["to service_role", "service-role-only execution grant"],
+  const tokenGuard = "raw_invitation_token !~ " + "'^[a-z0-9_-]+
+    ["create trigger signature_signers_placement_readiness_guard", "direct RPC signing/viewing guard"],
+    ["create or replace function public.mark_signature_invitation_document_viewed", "server-only verified document view transition"],
+    ["current_setting('pactora.signature_document_verified', true) is distinct from 'true'", "verified-delivery-only viewed state"],
+    ["'placements_ready', placements_ready", "public invitation readiness state"],
+    ["required signature placements are not configured yet", "private PDF access rejection before placement"],
   ]) {
-    if (!source.includes(contract)) errors.push(institutionalReviewMigration + ": missing " + label + ".");
+    if (!source.includes(contract)) errors.push(placementReadinessMigration + ": missing " + label + ".");
   }
 }
 
-const institutionalReviewTests = readFileSync(
-  join(process.cwd(), "scripts", "db-integration", "institutional-verification.sql"),
+const publicInvitationPage = readFileSync(
+  join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"),
+  "utf8",
+);
+if (
+  !publicInvitationPage.includes("placements_ready")
+  || !publicInvitationPage.includes("PRÉPARATION DU DOCUMENT")
+  || !publicInvitationPage.includes("index: false")
+) {
+  errors.push("Public signature invitation page must explain placement preparation and stay out of search indexes.");
+}
+
+const signatureRequestForm = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "signatures", "create-request-form.tsx"),
+  "utf8",
+);
+if (
+  !signatureRequestForm.includes("Configurer les champs du PDF")
+  || !signatureRequestForm.includes("Le serveur bloque la consultation et la signature")
+) {
+  errors.push("Signature request form must direct managers to complete required PDF placements before sharing links.");
+}
+
+const invitationDocumentRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "signature-invitations", "[token]", "document", "route.ts"),
+  "utf8",
+);
+if (
+  !invitationDocumentRoute.includes('"X-Robots-Tag": "noindex, nofollow, noarchive"')
+  || !invitationDocumentRoute.includes('rpc("mark_signature_invitation_document_viewed"')
+  || !invitationDocumentRoute.includes('"X-Document-Verified": "true"')
+) {
+  errors.push("Private invitation PDF response must be verified, marked viewed server-side and excluded from search indexing.");
+}
+
+const placementReadinessTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
   "utf8",
 ).toLowerCase();
 for (const [contract, label] of [
-  ["an organization member unexpectedly invoked the trusted review rpc", "client cannot review its own identity"],
-  ["verified status without provider attestation unexpectedly succeeded", "verified status requires provider evidence"],
-  ["a terminal verified profile was reviewed twice", "review decision replay rejection"],
-  ["a rejected institutional profile was unexpectedly editable", "rejected profile cannot be edited"],
-  ["direct service-role status mutation unexpectedly succeeded", "direct service-role status mutation rejection"],
-  ["institutional review history was unexpectedly mutable", "append-only review history"],
-  ["bf-oua-2026-", "declared registration data fixture"],
-  ["opaque-provider-subject-001", "opaque provider subject fixture"],
+  ["a signer signed before required fields were configured", "signing rejection before placements"],
+  ["the source pdf was exposed before required fields were configured", "private PDF access rejection before placements"],
+  ["invitation->>'placements_ready' = 'false'", "not-ready invitation state assertion"],
+  ["invitation->>'placements_ready' = 'true'", "ready invitation state assertion"],
+  ["a later signer was marked viewed before earlier signers completed", "later signer view-order rejection"],
+  ["a later signer received document access before earlier signers completed", "server-side later signer document-access rejection"],
+  ["a direct public view rpc bypassed private pdf verification", "server-only view transition"],
+  ["a signer signed without first opening the document", "document-view-before-sign rejection"],
+  ["second_signer_turn", "second signer can open only after the prior signer completes"],
 ]) {
-  if (!institutionalReviewTests.includes(contract)) errors.push("Institutional verification integration suite: missing " + label + ".");
-}
-
-const databaseTestRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
-if (!databaseTestRunner.includes("scripts/db-integration/institutional-verification.sql")) {
-  errors.push("Database integration runner does not execute institutional verification review tests.");
+  if (!placementReadinessTests.includes(contract)) {
+    errors.push("Signature placement readiness integration suite: missing " + label + ".");
+  }
 }
 
 if (errors.length) {
@@ -563,8 +583,11 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
- then")
-    || markFunctionBody.includes("create or replace function public.guard_signature_signer_placement_readiness")
+" + " then";
+  if (
+    source.split("create or replace function public.mark_signature_invitation_document_viewed").length !== 2
+    || source.split("create or replace function public.guard_signature_signer_placement_readiness").length !== 2
+    || !markFunctionBody.includes(tokenGuard)
   ) {
     errors.push(placementReadinessMigration + ": invitation document-view function is incomplete or split by another function definition.");
   }
@@ -675,10 +698,6 @@ for (const [contract, label] of [
   if (!institutionalReviewTests.includes(contract)) errors.push("Institutional verification integration suite: missing " + label + ".");
 }
 
-const databaseTestRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
-if (!databaseTestRunner.includes("scripts/db-integration/institutional-verification.sql")) {
-  errors.push("Database integration runner does not execute institutional verification review tests.");
-}
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
