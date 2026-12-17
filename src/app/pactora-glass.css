@@ -3319,3 +3319,34 @@ html[data-theme="light"] .auth-liquid-v2-copy > p:not(.auth-liquid-v2-kicker),ht
   .auth-liquid-v2-card { background:#fff; }
   .auth-liquid-v2-orb,.auth-liquid-v2-emblem { display:none; }
 }
+
+/* Landing page atmosphere: depth, refraction and restrained glass surfaces. */
+.pactora-home {
+  position:relative; isolation:isolate;
+  background:
+    radial-gradient(ellipse at 78% 12%,rgba(164,145,255,.18),transparent 32%),
+    radial-gradient(ellipse at 12% 52%,rgba(129,177,255,.13),transparent 36%),
+    linear-gradient(145deg,#f7f7ff 0%,#f2f1fb 48%,#f8f7fc 100%);
+}
+.pactora-home::before,.pactora-home::after { content:""; position:absolute; z-index:-1; pointer-events:none; border-radius:50%; filter:blur(2px); }
+.pactora-home::before { width:620px; height:620px; top:110px; right:-280px; border:1px solid rgba(117,100,207,.13); box-shadow:inset 0 0 100px rgba(143,128,226,.07),0 0 90px rgba(143,128,226,.06); }
+.pactora-home::after { width:430px; height:430px; top:530px; left:-250px; border:1px solid rgba(92,143,219,.14); box-shadow:inset 0 0 90px rgba(115,157,224,.08); }
+.home-header { position:relative; border:1px solid rgba(255,255,255,.82); border-top:0; border-radius:0 0 22px 22px; padding:0 22px; background:rgba(255,255,255,.58); box-shadow:0 12px 40px rgba(48,49,100,.055),inset 0 1px rgba(255,255,255,.95); backdrop-filter:blur(24px) saturate(140%); -webkit-backdrop-filter:blur(24px) saturate(140%); }
+.home-hero { position:relative; }
+.home-hero::before { content:""; position:absolute; z-index:-1; inset:7% -5% 5% 35%; border:1px solid rgba(255,255,255,.8); border-radius:48% 52% 39% 61% / 51% 42% 58% 49%; background:linear-gradient(135deg,rgba(255,255,255,.56),rgba(220,218,255,.12) 45%,rgba(176,203,255,.18)); box-shadow:inset 0 1px rgba(255,255,255,.9),0 28px 90px rgba(70,74,145,.08); backdrop-filter:blur(18px); transform:rotate(-7deg); }
+.showcase { filter:drop-shadow(0 30px 45px rgba(47,50,105,.12)); }
+.showcase-window { border-color:rgba(255,255,255,.95); border-radius:25px; background:rgba(255,255,255,.74); box-shadow:0 34px 90px rgba(40,44,91,.15),0 4px 14px rgba(40,44,91,.06),inset 0 1px rgba(255,255,255,.95); backdrop-filter:blur(25px) saturate(145%); -webkit-backdrop-filter:blur(25px) saturate(145%); transform:perspective(1500px) rotateY(-3deg) rotateX(1deg); transform-origin:center; }
+.showcase-top { background:rgba(255,255,255,.55); }
+.showcase-sidebar { background:rgba(246,245,255,.78); }
+.showcase-content { background:rgba(249,249,255,.68); }
+.showcase-metrics > div,.showcase-chart,.showcase-tasks { border-color:rgba(106,105,161,.13); box-shadow:0 8px 24px rgba(45,48,95,.045),inset 0 1px rgba(255,255,255,.9); }
+.showcase-float { border-color:rgba(255,255,255,.9); background:rgba(255,255,255,.68); box-shadow:0 18px 48px rgba(42,48,100,.13),inset 0 1px rgba(255,255,255,.96); backdrop-filter:blur(24px) saturate(150%); -webkit-backdrop-filter:blur(24px) saturate(150%); }
+.home-module { border-color:rgba(255,255,255,.92); background:rgba(255,255,255,.65); box-shadow:0 10px 35px rgba(43,47,93,.045),inset 0 1px rgba(255,255,255,.95); backdrop-filter:blur(18px); }
+.home-module:hover { box-shadow:0 20px 48px rgba(43,47,93,.1),inset 0 1px rgba(255,255,255,.95); }
+.home-approach { border-color:rgba(255,255,255,.92); background:rgba(255,255,255,.58); box-shadow:0 20px 60px rgba(43,47,93,.06),inset 0 1px rgba(255,255,255,.95); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); }
+.home-primary,.home-header-cta { border-color:rgba(255,255,255,.25); border-radius:13px; background:linear-gradient(110deg,#334db5,#6145c8 58%,#8858d5); box-shadow:0 12px 28px rgba(81,67,181,.22),inset 0 1px rgba(255,255,255,.24); }
+.home-kicker { color:#6552c2; }
+.home-hero h1 span,.home-section-head h2 em,.home-approach h2 em { background:linear-gradient(100deg,#4e55c5,#8860d7 65%,#a16acb); background-clip:text; -webkit-background-clip:text; color:transparent; }
+@media(max-width:800px) { .showcase-window { transform:none; }.home-hero::before { inset:8% -10% 30% 5%; } }
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .home-header,.showcase-window,.showcase-float,.home-module,.home-approach { backdrop-filter:none; -webkit-backdrop-filter:none; background:#fff; } }
+@media(prefers-reduced-motion:reduce) { .pactora-home::before,.pactora-home::after { animation:none; } }
