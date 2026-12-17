@@ -34,12 +34,15 @@ export default async function PaymentReceiptPage({ params }: {
     .maybeSingle();
   if (error || !receipt) notFound();
 
-  const { data: shareLinks } = await supabase.from("payment_receipt_share_links")
-    .select("id,expires_at,revoked_at,access_count")
-    .eq("organization_id", organizationId)
-    .eq("receipt_id", receiptId)
-    .order("created_at", { ascending: false })
-    .limit(10);
+  const { data: canShare } = await supabase.rpc("can_manage_org", { target_org_id: organizationId });
+  const { data: shareLinks } = canShare
+    ? await supabase.from("payment_receipt_share_links")
+      .select("id,expires_at,revoked_at,access_count")
+      .eq("organization_id", organizationId)
+      .eq("receipt_id", receiptId)
+      .order("created_at", { ascending: false })
+      .limit(10)
+    : { data: null };
 
   return <main className={styles.receiptPage}>
     <div className={styles.receiptActions}>
@@ -93,6 +96,6 @@ export default async function PaymentReceiptPage({ params }: {
         <span>Émis le {new Date(receipt.issued_at).toLocaleDateString("fr-FR")}</span>
       </footer>
     </article>
-    <ReceiptShareControls organizationId={organizationId} receiptId={receiptId} initialLinks={shareLinks ?? []} />
+    {canShare && <ReceiptShareControls organizationId={organizationId} receiptId={receiptId} initialLinks={shareLinks ?? []} />}
   </main>;
 }
