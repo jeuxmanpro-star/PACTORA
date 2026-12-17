@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { ExpenseApprovalForm, ExpensePaymentForm } from "../../expense-forms";
 import { SupplierCreditAllocation } from "../../supplier-credit-allocation";
+import { SupplierCreditCashRefunds } from "../../supplier-credit-cash-refund";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,9 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
   const {data:creditAllocations,error:creditAllocationsError}=creditNoteIds.length
     ? await supabase.from("supplier_credit_note_allocations").select("id,credit_note_id,expense_id,amount_minor,allocated_at").eq("organization_id",organizationId).in("credit_note_id",creditNoteIds).order("allocated_at",{ascending:false})
     : {data:[],error:null};
+  const {data:creditRefunds,error:creditRefundsError}=creditNoteIds.length
+    ? await supabase.from("supplier_credit_note_cash_refunds").select("id,credit_note_id,account_id,amount_minor,currency,refund_date,method,reference,created_at").eq("organization_id",organizationId).in("credit_note_id",creditNoteIds).order("refund_date",{ascending:false}).order("created_at",{ascending:false})
+    : {data:[],error:null};
   const {data:expenseCreditAllocations,error:expenseCreditAllocationsError}=await supabase
     .from("supplier_credit_note_allocations").select("id,credit_note_id,amount_minor,allocated_at")
     .eq("organization_id",organizationId).eq("expense_id",expenseId).order("allocated_at",{ascending:false});
@@ -63,9 +67,13 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
   const total=BigInt(String(expense.total_minor));
   const balance=total>paid+appliedCredit?total-paid-appliedCredit:0n;
   const creditsAvailable=(creditNotes??[]).map(note=>{
-    const used=(creditAllocations??[]).filter(a=>a.credit_note_id===note.id).reduce((sum,a)=>sum+BigInt(String(a.amount_minor)),0n);
-    return {...note,available_minor:(BigInt(String(note.amount_minor))-used).toString()};
+    const allocated=(creditAllocations??[]).filter(a=>a.credit_note_id===note.id).reduce((sum,a)=>sum+BigInt(String(a.amount_minor)),0n);
+    const refunded=(creditRefunds??[]).filter(r=>r.credit_note_id===note.id).reduce((sum,r)=>sum+BigInt(String(r.amount_minor)),0n);
+    return {...note,available_minor:(BigInt(String(note.amount_minor))-allocated-refunded).toString()};
   }).filter(note=>BigInt(note.available_minor)>0n);
+  const refundHistoryEntries=(creditRefunds??[]).map(refund=>({
+    ...refund,credit_note_reference:creditNotes?.find(note=>note.id===refund.credit_note_id)?.credit_note_reference??"Avoir fournisseur",
+  }));
   const appliedCreditEntries=(expenseCreditAllocations??[]).map(a=>({
     ...a,reference:expenseCreditNotes?.find(note=>note.id===a.credit_note_id)?.credit_note_reference??"Avoir fournisseur",
   }));
@@ -104,8 +112,9 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
         <div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL APPEND-ONLY</p><h2>Décaissements</h2></div><span>{payments?.length??0} opération(s)</span></div>
         {payments?.length?<div className="expense-list">{payments.map(payment=><article className="expense-payment-entry" key={payment.id}><div><strong>{formatMinorAmount(payment.amount_minor,payment.currency)}</strong><span>{payment.payment_date} · {methodLabels[payment.method]??payment.method}</span>{payment.reference&&<small>Référence : {payment.reference}</small>}{payment.notes&&<small>{payment.notes}</small>}</div><span className="expense-status expense-status-paid">Enregistré</span></article>)}</div>:<div className="workspace-empty"><h3>Aucun paiement enregistré.</h3><p>Les décaissements seront consignés ici après approbation.</p></div>}
       </section>
-      {creditNotesError||creditAllocationsError||expenseCreditAllocationsError||expenseCreditNotesError?<section className="workspace-section"><p className="auth-error">Impossible de charger les avoirs fournisseurs. Le solde présenté ne peut pas être considéré comme complet.</p></section>:<>
+      {creditNotesError||creditAllocationsError||creditRefundsError||expenseCreditAllocationsError||expenseCreditNotesError?<section className="workspace-section"><p className="auth-error">Impossible de charger les avoirs fournisseurs. Le solde présenté ne peut pas être considéré comme complet.</p></section>:<>
         {appliedCreditEntries.length>0&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL D&apos;IMPUTATION</p><h2>Avoirs fournisseurs affectés</h2></div><span>{appliedCreditEntries.length} affectation(s)</span></div><div className="expense-list">{appliedCreditEntries.map(item=><article className="expense-payment-entry" key={item.id}><div><strong>{formatMinorAmount(item.amount_minor,expense.currency)}</strong><span>{item.reference} · {new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(item.allocated_at))}</span></div><span className="expense-status expense-status-paid">Affecté</span></article>)}</div></section>}
+        {(creditsAvailable.length>0||refundHistoryEntries.length>0)&&<SupplierCreditCashRefunds organizationId={organizationId} currency={expense.currency} today={today} credits={creditsAvailable} refunds={refundHistoryEntries} accounts={paymentAccounts} canManage={canManage}/>}
         {canManage&&["approved","partially_paid"].includes(expense.status)&&creditsAvailable.length>0&&<SupplierCreditAllocation organizationId={organizationId} expenseId={expenseId} currency={expense.currency} credits={creditsAvailable} canManage={canManage}/>}
       </>}
       {canManage&&expense.status==="draft"&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE</p><h2>Approbation</h2></div></div><p className="expense-muted">L&apos;approbation verrouille les conditions financières de cette dépense.</p><ExpenseApprovalForm organizationId={organizationId} expenseId={expenseId}/></section>}
