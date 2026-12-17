@@ -196,3 +196,117 @@ $test$;
 reset role;
 delete from public.platform_verification_supervisors where user_id='10000000-0000-4000-8000-000000000001';
 delete from public.platform_verification_reviewers where user_id='10000000-0000-4000-8000-000000000001';
+
+
+-- Security incident management: lifecycle, role gates, idempotency, immutable timeline and bounded detail.
+insert into auth.users(id,email) values
+ ('f4000000-0000-4000-8000-000000000001','incident-supervisor@example.test'),
+ ('f4000000-0000-4000-8000-000000000002','incident-supervisor-two@example.test')
+on conflict(id) do nothing;
+insert into public.platform_verification_reviewers(user_id,display_name,active) values
+ ('f4000000-0000-4000-8000-000000000001','Incident Supervisor One',true),
+ ('f4000000-0000-4000-8000-000000000002','Incident Supervisor Two',true)
+on conflict(user_id) do update set active=true;
+insert into public.platform_verification_supervisors(user_id,active) values
+ ('f4000000-0000-4000-8000-000000000001',true),
+ ('f4000000-0000-4000-8000-000000000002',true)
+on conflict(user_id) do update set active=true,revoked_at=null;
+
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $incident$
+declare
+ org_id uuid:=(select id from public.organizations where slug='pactora-test-org');
+ event_id uuid:='f4100000-0000-4000-8000-000000000001';
+ incident_id uuid;
+ repeated_id uuid;
+ timeline_count integer;
+ snapshot jsonb;
+ detail jsonb;
+begin
+ insert into public.platform_security_events(event_code,severity,organization_id,source_table,source_event_id,metadata,occurred_at)
+ values('trust.test.security_incident','high',org_id,'incident_ci_test',event_id,
+  '{"failure_code":"controlled_test","secret":"must_not_be_copied"}'::jsonb,now());
+
+ incident_id:=public.create_platform_security_incident(
+  'f4000000-0000-4000-8000-000000000001',event_id,
+  'Test incident lifecycle','Controlled integration test for the supervisor incident workflow.'
+ );
+ repeated_id:=public.create_platform_security_incident(
+  'f4000000-0000-4000-8000-000000000001',event_id,
+  'Duplicate incident retry','This retry must return the original incident identifier.'
+ );
+ if incident_id<>repeated_id then raise exception 'Incident creation retry was not idempotent'; end if;
+ if (select count(*) from public.platform_security_incident_events where security_event_id=event_id)<>1 then
+  raise exception 'A security event was linked to more than one incident';
+ end if;
+
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','triaged','Supervisor reviewed the event and opened triage.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'assign','f4000000-0000-4000-8000-000000000002',null);
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'note',null,'Initial investigation confirms a controlled test scenario.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'link_evidence','f3000000-0000-4000-8000-000000000001',null);
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','investigating','Investigation started after triage review.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','contained','Containment completed and documented for the test.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','resolved','The controlled test incident has been resolved.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','investigating','Reopening to verify the documented state transition.');
+ perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'recalculate_sla',null,null);
+
+ begin
+  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'status','closed','Cannot close an unresolved case.');
+  raise exception 'Incident closed before resolution';
+ exception when object_not_in_prerequisite_state then null;
+ end;
+ begin
+  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'assign','f4000000-0000-4000-8000-000000000099',null);
+  raise exception 'Incident accepted an inactive/unregistered owner';
+ exception when insufficient_privilege then null;
+ end;
+ begin
+  perform public.update_platform_security_incident('f4000000-0000-4000-8000-000000000001',incident_id,'link_evidence','f3000000-0000-4000-8000-000000000099',null);
+  raise exception 'Incident accepted an unknown evidence document';
+ exception when insufficient_privilege then null;
+ end;
+
+ select count(*) into timeline_count from public.platform_security_incident_timeline where incident_id=incident_id;
+ if timeline_count<9 then raise exception 'Incident timeline is missing lifecycle events'; end if;
+ begin
+  update public.platform_security_incident_timeline set note='tampered' where incident_id=incident_id;
+  raise exception 'Incident timeline allowed mutation';
+ exception when object_not_in_prerequisite_state then null;
+ end;
+
+ snapshot:=public.get_platform_security_incident_snapshot('f4000000-0000-4000-8000-000000000001',null,null,1,25);
+ if jsonb_typeof(snapshot)<>'object' or not(snapshot ?& array['generated_at','total','counts','incidents'])
+  or jsonb_array_length(snapshot->'incidents')>25 then
+  raise exception 'Incident snapshot shape or pagination bound is invalid';
+ end if;
+ detail:=public.get_platform_security_incident_detail('f4000000-0000-4000-8000-000000000001',incident_id);
+ if jsonb_array_length(detail->'timeline')>100 or jsonb_array_length(detail->'evidence')>25
+  or jsonb_array_length(detail->'security_events')<>1 then
+  raise exception 'Incident detail returned invalid or unbounded related data';
+ end if;
+ if (detail->'security_events'->0) ? 'metadata' or (detail->'security_events'->0) ? 'secret'
+  or (detail->'incident') ? 'storage_path' then
+  raise exception 'Incident detail exposed source metadata or storage references';
+ end if;
+end;
+$incident$;
+reset role;
+
+-- A forged service-role claim does not grant authenticated browser roles access.
+set role authenticated;
+select set_config('request.jwt.claim.role','service_role',false);
+do $incident$
+begin
+ begin
+  perform public.get_platform_security_incident_snapshot('f4000000-0000-4000-8000-000000000001',null,null,1,25);
+  raise exception 'Authenticated role unexpectedly read incident records';
+ exception when insufficient_privilege then null;
+ end;
+end;
+$incident$;
+reset role;
+
+delete from public.platform_verification_supervisors where user_id in ('f4000000-0000-4000-8000-000000000001','f4000000-0000-4000-8000-000000000002');
+delete from public.platform_verification_reviewers where user_id in ('f4000000-0000-4000-8000-000000000001','f4000000-0000-4000-8000-000000000002');
+delete from auth.users where id in ('f4000000-0000-4000-8000-000000000001','f4000000-0000-4000-8000-000000000002');
