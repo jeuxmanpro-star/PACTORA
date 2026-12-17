@@ -87,3 +87,8 @@ Only active owners, administrators, and managers can inspect the snapshot or req
 - Dead-letter recovery resets the event to `retry_wait`, clears the previous lease/error state, and resets the attempt counter. The normal dispatcher remains responsible for matching current published rules and creating idempotent execution plans.
 
 The UI deliberately exposes no retry control for an execution without failed actions, and the database RPCs independently enforce the allowed source states. Recovery is a manager action, not an automatic infinite retry loop.
+
+
+## Task lifecycle producers
+
+Organization task events are emitted transactionally by the task row trigger. Creating or reassigning a task emits `task.assigned`; status transitions emit `task.status_changed`, `task.completed`, `task.reopened` or `task.cancelled`. Each event uses the task UUID as its subject and carries only priority, due time, source type and/or previous/current status. Task titles, descriptions and member identifiers are intentionally excluded. No event is emitted for an update that changes neither assignee nor status.
