@@ -85,7 +85,7 @@ Les réceptions non conformes, livraisons incomplètes, dommages, écarts de pri
 - Les liens de réponse fournisseur sont des capacités bearer à usage unique, stockées sous forme de hash, révocables, limités dans le temps et en nombre d'accès.
 - Le portail externe ne révèle que le dossier nécessaire à la réponse. La réponse du fournisseur est immuable et horodatée.
 - Les décisions internes (examen, demande de complément, résolution, clôture) sont séparées des déclarations du fournisseur et conservées dans un journal append-only.
-- Une résolution « avoir fournisseur reçu » exige une référence et un montant justificatifs. Ces données constituent une preuve documentaire : cette fonction ne comptabilise pas automatiquement l'avoir, ne crée pas de paiement et ne modifie pas le grand livre des dépenses.
+- Une résolution « avoir fournisseur reçu » exige une référence et un montant justificatifs, puis inscrit atomiquement la pièce dans le sous-ledger des crédits fournisseurs. Elle ne l'affecte pas automatiquement à une facture, ne crée aucun décaissement et ne modifie pas les écritures cash.
 - Les transitions sensibles sont réservées aux responsables et chaque changement important est audité sans recopier les commentaires privés dans les métadonnées d'audit.
 - Les preuves et réponses restent cloisonnées par organisation ; les tables de jetons ne sont jamais lisibles directement par les utilisateurs authentifiés.
 
