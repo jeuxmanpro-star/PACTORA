@@ -545,3 +545,95 @@ export async function organizePersonalDocumentAction(formData: FormData): Promis
   revalidatePath("/app/personal/organize");
   revalidatePath(`/app/personal/${documentId.data}`);
 }
+
+
+export type PersonalSavedViewActionState = { error?: string; success?: string };
+const personalSavedViewSchema = z.object({
+  name: z.string().trim().min(1).max(48),
+  mode: z.enum(["active","archived"]),
+  query: z.string().max(120),
+  category: z.enum(["all","identity","education","employment","finance","health_admin","housing","legal","certificate","other"]),
+  expiry: z.enum(["all","expiring","expired","no-date"]),
+  sort: z.enum(["recent","oldest","title"]),
+});
+
+export async function savePersonalDocumentViewAction(
+  _previous: PersonalSavedViewActionState,
+  formData: FormData,
+): Promise<PersonalSavedViewActionState> {
+  const parsed = personalSavedViewSchema.safeParse({
+    name: formData.get("name"),
+    mode: formData.get("mode"),
+    query: formData.get("query") ?? "",
+    category: formData.get("category") ?? "all",
+    expiry: formData.get("expiry") ?? "all",
+    sort: formData.get("sort") ?? "recent",
+  });
+  if (!parsed.success) return { error: "Vérifiez le nom et les filtres de cette vue." };
+  let session;
+  try { session = await createSupabaseServerClient(); }
+  catch { return { error: "Le service des vues enregistrées est indisponible." }; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return { error: "Reconnectez-vous pour enregistrer cette vue." };
+  const { error } = await session.from("personal_document_saved_views").insert({
+    owner_user_id: auth.user.id,
+    name: parsed.data.name,
+    document_mode: parsed.data.mode,
+    filters: {
+      query: parsed.data.query,
+      category: parsed.data.category,
+      expiry: parsed.data.expiry,
+      sort: parsed.data.sort,
+    },
+  });
+  if (error) {
+    return { error: error.code === "23505"
+      ? "Une vue porte déjà ce nom dans cette liste."
+      : "La vue n'a pas pu être enregistrée." };
+  }
+  revalidatePath("/app/personal");
+  return { success: "Vue enregistrée. Vous pourrez la réappliquer en un clic." };
+}
+
+export async function deletePersonalDocumentViewAction(formData: FormData): Promise<void> {
+  const id = z.string().uuid().safeParse(formData.get("viewId"));
+  if (!id.success) return;
+  let session;
+  try { session = await createSupabaseServerClient(); } catch { return; }
+  const { data: auth } = await session.auth.getUser();
+  if (!auth.user) return;
+  await session.from("personal_document_saved_views").delete()
+    .eq("id", id.data).eq("owner_user_id", auth.user.id);
+  revalidatePath("/app/personal");
+}
+
+export type PersonalBulkLifecycleState = { error?: string; success?: string };
+export async function bulkUpdatePersonalDocumentLifecycleAction(
+  _previous: PersonalBulkLifecycleState,
+  formData: FormData,
+): Promise<PersonalBulkLifecycleState> {
+  const intent = z.enum(["archive","restore"]).safeParse(formData.get("intent"));
+  const ids = z.array(z.string().uuid()).min(1).max(100).safeParse(formData.getAll("documentIds"));
+  if (!intent.success || !ids.success) {
+    return { error: "Sélectionnez entre 1 et 100 documents valides." };
+  }
+  const uniqueIds = [...new Set(ids.data)];
+  if (uniqueIds.length !== ids.data.length) return { error: "La sélection contient des doublons." };
+  let session;
+  try { session = await createSupabaseServerClient(); }
+  catch { return { error: "Le service documentaire est indisponible." }; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return { error: "Reconnectez-vous avant cette opération." };
+  const { data, error } = await session.rpc("bulk_update_personal_document_lifecycle", {
+    p_document_ids: uniqueIds,
+    p_intent: intent.data,
+  });
+  if (error || data !== uniqueIds.length) {
+    return { error: "Aucun changement n'a été effectué : au moins un document est indisponible ou son état a changé." };
+  }
+  revalidatePath("/app/personal");
+  revalidatePath("/app/personal/trash");
+  return { success: intent.data === "archive"
+    ? uniqueIds.length + " document(s) archivé(s) atomiquement."
+    : uniqueIds.length + " document(s) restauré(s) atomiquement." };
+}
