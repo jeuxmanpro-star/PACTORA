@@ -3425,22 +3425,31 @@ select 1 / case when not exists (
 -- Scheduled task deadline events are idempotent and follow the current due_at.
 insert into public.organization_tasks(
   organization_id,title,creator_id,assignee_id,priority,timezone,due_at,source_type
-) values
-  (:'org_a','Task due soon',
-   '10000000-0000-4000-8000-000000000001',
-   '10000000-0000-4000-8000-000000000001',
-   'normal','Africa/Ouagadougou',now()+interval '3 days','manual'),
-  (:'org_a','Task overdue',
-   '10000000-0000-4000-8000-000000000001',
-   '10000000-0000-4000-8000-000000000001',
-   'urgent','Africa/Ouagadougou',now()-interval '1 day','manual')
-returning id, due_at \\gset
+) values (
+  :'org_a','Task due soon',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'normal','Africa/Ouagadougou',now()+interval '3 days','manual'
+) returning id as task_due_soon_id \\gset
+
+insert into public.organization_tasks(
+  organization_id,title,creator_id,assignee_id,priority,timezone,due_at,source_type
+) values (
+  :'org_a','Task overdue',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'urgent','Africa/Ouagadougou',now()-interval '1 day','manual'
+) returning id as task_overdue_id \\gset
 
 select public.process_automation_task_deadline_events(500);
 select public.process_automation_task_deadline_events(500);
 select 1 / case when
   (select count(*) from public.automation_event_outbox
-   where organization_id=:'org_a' and event_type in ('task.due_soon','task.overdue')) >= 2
+   where organization_id=:'org_a' and subject_id=:'task_due_soon_id'
+     and event_type='task.due_soon')=1
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'task_overdue_id'
+     and event_type='task.overdue')=1
   and (select count(*) from public.automation_task_deadline_event_markers
-   where organization_id=:'org_a') >= 2
+   where organization_id=:'org_a' and task_id in (:'task_due_soon_id',:'task_overdue_id'))=2
 then 1 else 0 end;
