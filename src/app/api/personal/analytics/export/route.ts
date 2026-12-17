@@ -17,12 +17,6 @@ const categoryNames: Record<string, string> = {
   other: "Autre",
 };
 
-function csvCell(value: unknown): string {
-  let text = value == null ? "" : String(value);
-  // Spreadsheet applications may execute cells beginning with formula operators.
-  if (/^[\s\u0000-\u001f]*[=+@-]/.test(text)) text = "'" + text;
-  return '"' + text.replace(/"/g, '""') + '"';
-}
 
 export async function GET() {
   let supabase;
@@ -87,7 +81,7 @@ export async function GET() {
       (tagsByDocument.get(document.id) ?? []).sort((a, b) => a.localeCompare(b, "fr")).join(" | "),
     ]),
   ];
-  const csv = "\uFEFF" + rows.map((row) => row.map(csvCell).join(";")).join("\r\n") + "\r\n";
+  const csv = buildPersonalAnalyticsCsv(rows);
   const date = new Date().toISOString().slice(0, 10);
   const truncated = isPersonalAnalyticsExportTruncated(documentRows.length);
 
