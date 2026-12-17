@@ -26,6 +26,12 @@ select public.create_sales_document_with_lines(
 select set_config('pactora.test.receipt_invoice', :'receipt_test_invoice', false);
 select set_config('pactora.test.org_a', :'receipt_test_org', false);
 
+select coalesce((
+  select last_issued from public.payment_receipt_sequences
+  where organization_id = :'receipt_test_org'
+    and receipt_year = extract(year from current_date)::integer
+), 0) as receipt_sequence_before \gset
+
 update public.sales_documents
 set status = 'sent'
 where id = :'receipt_test_invoice' and organization_id = :'receipt_test_org';
@@ -39,7 +45,7 @@ insert into public.sales_payments (
 
 -- A real payment creates one receipt with a complete, frozen snapshot.
 select 1 / case when count(*) = 1
-  and min(receipt_number) = 'REC-' || extract(year from current_date)::int || '-00001'
+  and min(receipt_number) = 'REC-' || extract(year from current_date)::int || '-' || lpad((:'receipt_sequence_before'::bigint + 1)::text, greatest(5, length((:'receipt_sequence_before'::bigint + 1)::text)), '0')
   and min(amount_minor) = 10000
   and min(currency) = 'XOF'
   and min(payment_reference) = 'PAY-RECEIPT-001'
@@ -79,7 +85,7 @@ insert into public.sales_payments (
 select 1 / case when count(*) = 2
   and count(distinct receipt_number) = 2
   and min(receipt_number) = 'REC-' || extract(year from current_date)::int || '-00001'
-  and max(receipt_number) = 'REC-' || extract(year from current_date)::int || '-00002'
+  and max(receipt_number) = 'REC-' || extract(year from current_date)::int || '-' || lpad((:'receipt_sequence_before'::bigint + 2)::text, greatest(5, length((:'receipt_sequence_before'::bigint + 2)::text)), '0')
   and sum(amount_minor) = 20000
   then 1 else 0 end
 from public.payment_receipts
