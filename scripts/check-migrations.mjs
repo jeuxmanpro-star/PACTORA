@@ -811,7 +811,7 @@ for (const contract of [
   'select("id,name")',
   'select("document_id,tag_id")',
   'PersonalVaultAnalyticsChart',
-  'documents.length === 5000',
+  'documentRows.length > 5000',
 ]) {
   if (!personalAnalyticsPage.includes(contract)) errors.push("Personal vault analytics: missing " + contract + ".");
 }
