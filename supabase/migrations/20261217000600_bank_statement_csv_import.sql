@@ -46,7 +46,8 @@ begin
       or coalesce(line_item->>'amount_minor','') !~ '^[1-9][0-9]{0,18}$'
       or coalesce(line_item->>'currency','') <> reconciliation_row.currency
       or length(coalesce(line_item->>'external_reference','')) > 160
-      or length(coalesce(line_item->>'source_line_key','')) > 160 then
+      or length(coalesce(line_item->>'source_line_key','')) > 160
+      or coalesce(line_item->>'source_line_key','') !~ '\\S' then
       raise exception 'Invalid CSV statement row' using errcode='22023';
     end if;
     if (line_item->>'amount_minor')::numeric > 9223372036854775807
@@ -63,6 +64,16 @@ begin
     group by lower(trim(x.external_reference)) having count(*) > 1
   ) then
     raise exception 'Duplicate external references in CSV file' using errcode='23505';
+  end if;
+  if exists (
+    select 1
+    from jsonb_to_recordset(target_lines) as x(external_reference text)
+    join public.cash_reconciliation_lines existing
+      on existing.reconciliation_id=target_reconciliation_id
+      and lower(existing.external_reference)=lower(trim(x.external_reference))
+    where nullif(trim(x.external_reference),'') is not null
+  ) then
+    raise exception 'External reference already imported in this reconciliation' using errcode='23505';
   end if;
   if exists (
     select 1 from jsonb_to_recordset(target_lines) as x(source_line_key text)
