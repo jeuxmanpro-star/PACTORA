@@ -52,7 +52,7 @@ export async function GET(_request: Request, { params }: {
     issuedAt: receipt.issued_at,
   });
   const filename = \`\${receipt.receipt_number.replace(/[^A-Za-z0-9_-]/g, "_")}.pdf\`;
-  return new Response(bytes, {
+  return new Response(Buffer.from(bytes), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
