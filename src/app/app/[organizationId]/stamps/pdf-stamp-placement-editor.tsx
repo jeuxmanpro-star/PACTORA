@@ -255,6 +255,7 @@ export function PdfStampPlacementEditor({
     if (!selectedPlacement) return;
     const next = placements.map((item) => item.id === selectedPlacement.id ? { ...item, ...patch } : item);
     commitPlacements(next);
+    if (typeof patch.pageNumber === "number") setPageNumber(patch.pageNumber);
   }
 
   function patchDimension(dimension: "width" | "height", value: number) {
