@@ -174,6 +174,22 @@ then 1 else 0 end
 from public.organization_verification_profiles
 where organization_id = :'org_b';
 
+select set_config('pactora.test.org_b', :'org_b', false);
+do $test$
+begin
+  begin
+    perform public.save_organization_verification_profile(
+      current_setting('pactora.test.org_b')::uuid,
+      'Second Test Org Ltd', 'company', 'BF', 'BF-OUA-2026-002',
+      null, 'Rue de la Paix, Ouagadougou', 'second-legal@example.test',
+      null, null
+    );
+    raise exception 'A rejected institutional profile was unexpectedly editable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+
 -- Cross-tenant reads remain denied and event metadata contains no declared identity values.
 reset role;
 set role authenticated;
