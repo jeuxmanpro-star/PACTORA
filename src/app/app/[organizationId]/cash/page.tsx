@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -95,6 +96,16 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
       .eq("organization_id", organizationId).order("movement_date", { ascending: false }).limit(100) as unknown as Promise<{data: UnattributedMovement[] | null; error: {message:string} | null}>,
   ]);
 
+  const receiptPaymentIds = [...new Set([
+    ...(movementRows ?? []).filter(row => row.source_type === "sales_payment").map(row => row.movement_id),
+    ...(unattributedRows ?? []).filter(row => row.source_type === "sales_payment").map(row => row.source_id),
+  ])];
+  const { data: receiptRows } = receiptPaymentIds.length
+    ? await supabase.from("payment_receipts").select("id,sales_payment_id,receipt_number")
+        .eq("organization_id", organizationId).in("sales_payment_id", receiptPaymentIds)
+    : { data: [] };
+  const receiptsByPayment = new Map((receiptRows ?? []).map(receipt => [receipt.sales_payment_id, receipt]));
+
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = `${todayParts.find(part => part.type === "year")?.value}-${todayParts.find(part => part.type === "month")?.value}-${todayParts.find(part => part.type === "day")?.value}`;
   const accounts = accountRows ?? [];
@@ -146,6 +157,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
               <div className="cash-unattributed-heading"><strong>{movement.description}</strong><span className={movement.direction === "in" ? "cash-movement-in" : "cash-movement-out"}>{movement.direction === "in" ? "Entrée" : "Sortie"}</span></div>
               <p>{movement.movement_date}{movement.reference ? " · " + movement.reference : ""} · {movement.source_type === "sales_payment" ? "Encaissement" : movement.source_type === "sales_refund" ? "Remboursement" : "Décaissement"}</p>
               <b>{formatMinorAmount(BigInt(String(movement.amount_minor)), movement.currency)}</b>
+              {movement.source_type === "sales_payment" && receiptsByPayment.get(movement.source_id) && <Link href={`/app/${organizationId}/receipts/${receiptsByPayment.get(movement.source_id)!.id}`}>Voir le reçu {receiptsByPayment.get(movement.source_id)!.receipt_number} ↗</Link>}
             </div>
             <AttributeCashMovementForm organizationId={organizationId} sourceType={movement.source_type} sourceId={movement.source_id} currency={movement.currency} accounts={activeAccounts}/>
           </article>)}</div> : <div className="workspace-empty"><p>Aucun mouvement historique en attente de rattachement. Les prochaines écritures peuvent être affectées directement lors de leur saisie.</p></div>}
@@ -156,7 +168,10 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
           {movementRows?.length ? <div className="cash-movement-list">{movementRows.map((movement, index) => <article className="cash-movement-row" key={movement.source_type + ":" + movement.movement_id + ":" + movement.account_id + ":" + index}>
             <span className={movement.direction === "in" ? "cash-movement-direction is-in" : "cash-movement-direction is-out"}>{movement.direction === "in" ? "+" : "−"}</span>
             <div className="cash-movement-description"><strong>{movement.description}</strong><span>{accountNames.get(movement.account_id) ?? "Compte"} · {movement.movement_date}{movement.reference ? " · " + movement.reference : ""}</span></div>
-            <b className={movement.direction === "in" ? "cash-movement-in" : "cash-movement-out"}>{movement.direction === "in" ? "+" : "−"}{formatMinorAmount(BigInt(String(movement.amount_minor)), movement.currency)}</b>
+            <div className="cash-movement-value">
+              <b className={movement.direction === "in" ? "cash-movement-in" : "cash-movement-out"}>{movement.direction === "in" ? "+" : "−"}{formatMinorAmount(BigInt(String(movement.amount_minor)), movement.currency)}</b>
+              {movement.source_type === "sales_payment" && receiptsByPayment.get(movement.movement_id) && <Link href={`/app/${organizationId}/receipts/${receiptsByPayment.get(movement.movement_id)!.id}`}>Reçu {receiptsByPayment.get(movement.movement_id)!.receipt_number} ↗</Link>}
+            </div>
           </article>)}</div> : <div className="workspace-empty"><p>Aucun mouvement affecté à un compte. Les encaissements et décaissements apparaîtront ici lorsqu’ils seront enregistrés avec un compte financier.</p></div>}
         </section>
 

@@ -1430,3 +1430,12 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   body:has(.document-studio-section) .document-detail-page > .document-studio-section > :not(.studio) { display: none !important; }
   body:has(.document-studio-section) .document-detail-page > .document-studio-section { display: block !important; padding: 0 !important; }
 }
+
+
+.payment-receipt-actions { display: grid; justify-items: end; gap: 6px; }
+.payment-receipt-actions a, .cash-movement-value a, .cash-unattributed-main a { color: var(--red); font-size: 10px; font-weight: 700; }
+.cash-movement-value { display: grid; justify-items: end; gap: 5px; }
+@media (max-width: 480px) {
+  .cash-movement-value { grid-column: 2; justify-items: start; }
+  .payment-receipt-actions { justify-items: start; }
+}
