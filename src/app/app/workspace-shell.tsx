@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "signatures" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications" | "billing";
+  active?: "overview" | "files" | "signatures" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "notifications" | "billing" | "verification";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -47,6 +47,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
       ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
       ...(canManageTeam ? [
+        { label: "Identité institutionnelle", href: `${base}/verification`, key: "verification", icon: "settings" as const },
         { label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "contacts" as const },
         { label: "Paramètres", href: `${base}/settings`, key: "settings", icon: "settings" as const },
       ] : []),
