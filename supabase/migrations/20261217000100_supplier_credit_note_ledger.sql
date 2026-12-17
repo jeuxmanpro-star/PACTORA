@@ -407,7 +407,7 @@ create or replace function public.review_purchase_order_supplier_claim(
   target_resolution_code text default null,target_credit_note_reference text default null,
   target_credit_amount_minor bigint default null
 ) returns uuid language plpgsql security definer set search_path=pg_catalog,public as $$
-declare claim_row public.purchase_order_supplier_claims%rowtype;
+declare claim_row public.purchase_order_supplier_claims%rowtype; order_supplier_id uuid; credit_id uuid;
   clean_note text:=nullif(trim(target_note),''); next_status text;
 begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
@@ -458,6 +458,24 @@ begin
     resolved_by=case when target_action='resolve' then auth.uid() else resolved_by end,
     resolved_at=case when target_action='resolve' then now() else resolved_at end
   where id=claim_row.id;
+  if target_action='resolve' and target_resolution_code='supplier_credit_note_received' then
+    select supplier_contact_id into order_supplier_id from public.purchase_orders
+      where id=claim_row.purchase_order_id and organization_id=target_organization_id;
+    insert into public.supplier_credit_notes(
+      organization_id,supplier_contact_id,source_claim_id,credit_note_reference,
+      received_on,currency,amount_minor,note,recorded_by
+    ) values(
+      target_organization_id,order_supplier_id,claim_row.id,trim(target_credit_note_reference),
+      current_date,claim_row.currency,target_credit_amount_minor,clean_note,auth.uid()
+    ) on conflict (source_claim_id) do nothing returning id into credit_id;
+    if credit_id is not null then
+      insert into public.audit_logs(organization_id,actor_user_id,action,entity_type,entity_id,metadata)
+      values(target_organization_id,auth.uid(),'finance.supplier_credit_note_recorded',
+        'supplier_credit_note',credit_id,jsonb_build_object(
+          'supplier_contact_id',order_supplier_id,'reference',trim(target_credit_note_reference),
+          'currency',claim_row.currency,'amount_minor',target_credit_amount_minor,'source_claim_id',claim_row.id));
+    end if;
+  end if;
   insert into public.purchase_order_supplier_claim_events(
     organization_id,claim_id,event_type,from_status,to_status,actor_kind,actor_user_id,note,metadata
   ) values(target_organization_id,claim_row.id,
