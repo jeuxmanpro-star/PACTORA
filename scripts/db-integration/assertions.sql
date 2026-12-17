@@ -941,9 +941,17 @@ from public.expenses where id = :'expense_id';
 
 -- Supplier credit evidence and its applications are append-only.
 reset role;
-select set_config('pactora.test.supplier_credit_note_id', :'supplier_credit_note_id', false);
-select set_config('pactora.test.supplier_credit_allocation_one', :'supplier_credit_allocation_one', false);
-select set_config('pactora.test.supplier_credit_allocation_two', :'supplier_credit_allocation_two', false);
+select set_config('pactora.test.supplier_credit_note_id',
+  (select id::text from public.supplier_credit_notes
+    where source_claim_id=current_setting('pactora.test.supplier_claim_id')),false);
+select set_config('pactora.test.supplier_credit_allocation_one',
+  (select a.id::text from public.supplier_credit_note_allocations a
+    where a.credit_note_id=current_setting('pactora.test.supplier_credit_note_id')::uuid
+    order by a.allocated_at,a.id limit 1),false);
+select set_config('pactora.test.supplier_credit_allocation_two',
+  (select a.id::text from public.supplier_credit_note_allocations a
+    where a.credit_note_id=current_setting('pactora.test.supplier_credit_note_id')::uuid
+    order by a.allocated_at desc,a.id desc limit 1),false);
 do $test$
 begin
   begin
