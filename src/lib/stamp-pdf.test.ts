@@ -151,7 +151,7 @@ describe("Pactora multi-placement stamp rendering", () => {
     await expect(applyStampsToPdf({
       sourcePdf: source, expectedSourceSha256: digest(source),
       placements: [{ stampPng: png, pageNumber: 2, x: 0.1, y: 0.1, width: 0.2, height: 0.2 }],
-    })).rejects.toMatchObject({ code: "invalid_geometry" });
+    })).rejects.toMatchObject({ code: "page_not_found" });
     await expect(applyStampsToPdf({
       sourcePdf: source, expectedSourceSha256: digest(source),
       placements: [{ stampPng: png, pageNumber: 1, x: 0.1, y: 0.1, width: 0.2, height: 0.2, rotation: 360 }],
