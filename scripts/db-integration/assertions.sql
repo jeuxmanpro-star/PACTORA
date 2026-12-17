@@ -2528,6 +2528,16 @@ select 1 / case when
   and (select revision from public.organization_visualization_views where id = :'saved_visual_view') = 1
 then 1 else 0 end;
 select public.save_organization_visualization_view(
+  :'org_a', :'saved_visual_view', 'Courbe mensuelle révisée', 'documents_monthly',
+  '{"title":"Documents mensuels révisés","kind":"line","goal":"trend","palette":"pactora","style":"clean"}'::jsonb,
+  true
+);
+
+select 1 / case when
+  (select is_default from public.organization_visualization_views where id = :'saved_visual_view') is true
+  and (select revision from public.organization_visualization_views where id = :'saved_visual_view') = 2
+then 1 else 0 end;
+select public.save_organization_visualization_view(
   :'org_a', null, 'Montants facturés par mois', 'invoice_amounts_monthly',
   '{"title":"Montants facturés","kind":"area","goal":"trend","palette":"pactora","style":"clean"}'::jsonb,
   false
