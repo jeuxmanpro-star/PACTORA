@@ -113,10 +113,10 @@ function sha256(bytes: Uint8Array): string {
  * Adds a PNG stamp to a PDF without mutating the source bytes.
  * Coordinates are normalized against the visually displayed page, from its top-left.
  */
-function validatePlacement(placement: StampPdfPlacement, pageCount: number) {
+function validatePlacement(placement: StampPdfPlacement) {
   const rotation = placement.rotation ?? 0;
   if (
-    !Number.isInteger(placement.pageNumber) || placement.pageNumber < 1 || placement.pageNumber > pageCount
+    !Number.isInteger(placement.pageNumber) || placement.pageNumber < 1
     || ![placement.x, placement.y, placement.width, placement.height, rotation].every(Number.isFinite)
     || placement.x < 0 || placement.y < 0 || placement.width <= 0 || placement.height <= 0
     || placement.width > 1 || placement.height > 1
@@ -149,7 +149,7 @@ export async function applyStampsToPdf(input: StampPdfBatchInput): Promise<Stamp
   const embedded = new Map<string, PDFImage>();
 
   for (const placement of input.placements) {
-    validatePlacement(placement, pages.length);
+    validatePlacement(placement);
     const page = pages[placement.pageNumber - 1];
     if (!page) throw new StampPdfError("La page choisie est introuvable.", "page_not_found");
 
