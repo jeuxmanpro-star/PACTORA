@@ -90,7 +90,7 @@ begin
     elsif old.verification_status in ('draft','needs_information')
        and new.verification_status = 'submitted'
        and new.reviewed_at is null
-       and new.review_reference is null
+       and new.review_reference is not distinct from old.review_reference
        and new.provider_key is null
        and new.provider_subject is null
        and new.provider_verified_at is null
