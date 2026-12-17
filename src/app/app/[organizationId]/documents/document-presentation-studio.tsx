@@ -33,7 +33,7 @@ export interface DocumentPresentationData {
   sourceLabel: string | null;
 }
 
-export function DocumentPresentationStudio({ document }: { document: DocumentPresentationData }) {
+function formatDocumentDate(value: string | null) {\n  if (!value) return "—";\n  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));\n}\n\nexport function DocumentPresentationStudio({ document }: { document: DocumentPresentationData }) {
   const [theme, setTheme] = useState<DocumentPresentationTheme>("classic");
 
   return (
@@ -68,10 +68,10 @@ export function DocumentPresentationStudio({ document }: { document: DocumentPre
         </header>
 
         <div className={styles.metaGrid}>
-          <div><span>DATE D’ÉMISSION</span><strong>{document.issueDate}</strong></div>
-          <div><span>ÉCHÉANCE</span><strong>{document.dueDate ?? "—"}</strong></div>
+          <div><span>DATE D’ÉMISSION</span><strong>{formatDocumentDate(document.issueDate)}</strong></div>
+          <div><span>ÉCHÉANCE</span><strong>{formatDocumentDate(document.dueDate)}</strong></div>
           <div className={styles.recipient}>
-            <span>DESTINATAIRE</span>
+            <span>CLIENT / FOURNISSEUR</span>
             <strong>{document.contactName ?? "Client non renseigné"}</strong>
             {document.contactEmail && <small>{document.contactEmail}</small>}
             {document.contactPhone && <small>{document.contactPhone}</small>}
