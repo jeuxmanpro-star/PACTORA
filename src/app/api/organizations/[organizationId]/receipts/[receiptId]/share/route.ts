@@ -30,8 +30,14 @@ export async function POST(request: Request, { params }: {
   let baseUrl: URL;
   try { baseUrl = new URL(appUrl); }
   catch { return NextResponse.json({ error: "URL publique de l’application invalide." }, { status: 503 }); }
-  if (baseUrl.protocol !== "https:" && baseUrl.hostname !== "localhost") {
+  if ((baseUrl.protocol !== "https:" && baseUrl.hostname !== "localhost") || baseUrl.username || baseUrl.password || baseUrl.pathname !== "/" || baseUrl.search || baseUrl.hash) {
     return NextResponse.json({ error: "L’URL publique doit utiliser HTTPS." }, { status: 503 });
+  }
+
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try { if (new URL(origin).origin !== baseUrl.origin) return NextResponse.json({ error: "Origine de requête refusée." }, { status: 403 }); }
+    catch { return NextResponse.json({ error: "Origine de requête invalide." }, { status: 403 }); }
   }
 
   let supabase;
