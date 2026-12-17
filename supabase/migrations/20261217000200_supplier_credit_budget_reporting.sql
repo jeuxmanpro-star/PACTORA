@@ -36,7 +36,6 @@ left join lateral (
   where e.organization_id = b.organization_id
     and e.currency = b.currency
     and e.category = l.category
-    and e.issue_date between b.period_start and b.period_end
     and p.payment_date between b.period_start and b.period_end
 ) paid on true
 left join lateral (
