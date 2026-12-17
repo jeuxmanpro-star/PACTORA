@@ -113,6 +113,25 @@ export function getChartDefinition(kind: ChartKind): ChartDefinition {
   return chartCatalog.find((item) => item.kind === kind) ?? chartCatalog[0];
 }
 
+export function buildHistogramBins(values: number[], maximumBins = 8): Array<{ start: number; end: number; count: number }> {
+  const clean = values.filter((value) => Number.isFinite(value));
+  if (!clean.length) return [];
+  const minimum = Math.min(...clean);
+  const maximum = Math.max(...clean);
+  const span = maximum - minimum;
+  const binCount = span === 0 ? 1 : Math.max(1, Math.min(12, Math.floor(maximumBins), Math.ceil(Math.sqrt(clean.length))));
+  const bins = Array.from({ length: binCount }, (_, index) => ({
+    start: minimum + (span * index) / binCount,
+    end: minimum + (span * (index + 1)) / binCount,
+    count: 0,
+  }));
+  for (const value of clean) {
+    const index = span === 0 ? 0 : Math.min(binCount - 1, Math.floor(((value - minimum) / span) * binCount));
+    bins[index].count += 1;
+  }
+  return bins;
+}
+
 export function formatChartValue(value: number, locale = "fr-FR", currency?: string): string {
   if (!Number.isFinite(value)) return "—";
   return new Intl.NumberFormat(locale, {
