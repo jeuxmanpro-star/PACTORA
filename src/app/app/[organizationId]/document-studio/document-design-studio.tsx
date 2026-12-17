@@ -2,8 +2,8 @@
 
 import { useState, useTransition, type ChangeEvent, type CSSProperties } from "react";
 import {
-  documentKinds, documentKindMeta, documentStyleIds, duplicateDocumentTemplate,
-  getDefaultDocumentTemplate, getDocumentStylePalette, validateDocumentTemplate,
+  documentKinds, documentKindMeta, documentStyleIds, documentStyleLabels, duplicateDocumentTemplate,
+  getDefaultDocumentTemplate, getDocumentStylePalette, getDocumentStyleProfile, validateDocumentTemplate,
   type DocumentDesignBlock, type DocumentKind, type DocumentStyleId, type DocumentTemplate,
 } from "@/lib/document-design";
 import { archiveDocumentTemplateAction, saveDocumentTemplateAction } from "../studio-actions";
@@ -71,7 +71,14 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
     update("blocks", next.map((item, order) => ({ ...item, order })));
   }
   function changeStyle(styleId: DocumentStyleId) {
-    setTemplate((current) => ({ ...current, styleId, palette: getDocumentStylePalette(styleId) }));
+    const profile = getDocumentStyleProfile(styleId);
+    setTemplate((current) => ({
+      ...current,
+      styleId,
+      palette: getDocumentStylePalette(styleId),
+      layout: { ...current.layout, ...profile.layout },
+      typography: profile.typography,
+    }));
   }
   function save() {
     const parsed = (() => { try { return validateDocumentTemplate(template); } catch { return null; } })();
@@ -164,7 +171,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
         </label>
         <label className={styles.field}>Identité visuelle prédéfinie
           <select value={template.styleId} onChange={(event) => changeStyle(event.target.value as DocumentStyleId)} disabled={!canManage}>
-            {documentStyleIds.map((style) => <option key={style} value={style}>{style.replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase())}</option>)}
+            {documentStyleIds.map((style) => <option key={style} value={style}>{documentStyleLabels[style]}</option>)}
           </select>
         </label>
         <div className={styles.fieldGrid}>
