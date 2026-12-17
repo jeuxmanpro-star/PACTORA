@@ -939,41 +939,6 @@ select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-0000000
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
--- Supplier credit evidence and its applications are append-only.
-reset role;
-do $test$
-declare credit_id uuid;
-begin
-  select id into credit_id from public.supplier_credit_notes
-    where credit_note_reference='AV-FOURN-2026-0042' limit 1;
-  if credit_id is null then raise exception 'Supplier credit note fixture is missing'; end if;
-  begin
-    update public.supplier_credit_notes set note='tampered' where id=credit_id;
-    raise exception 'Supplier credit note was mutable';
-  exception when sqlstate '55000' then null;
-  end;
-  begin
-    delete from public.supplier_credit_notes where id=credit_id;
-    raise exception 'Supplier credit note was deletable';
-  exception when sqlstate '55000' then null;
-  end;
-  begin
-    update public.supplier_credit_note_allocations set amount_minor=1
-    where id=(select id from public.supplier_credit_note_allocations
-      where credit_note_id=credit_id order by allocated_at,id limit 1);
-    raise exception 'Supplier credit allocation was mutable';
-  exception when sqlstate '55000' then null;
-  end;
-  begin
-    delete from public.supplier_credit_note_allocations
-    where id=(select id from public.supplier_credit_note_allocations
-      where credit_note_id=credit_id order by allocated_at desc,id desc limit 1);
-    raise exception 'Supplier credit allocation was deletable';
-  exception when sqlstate '55000' then null;
-  end;
-end;
-$test$;
-
 \echo 'Database integration assertions passed.'
 
 
@@ -3371,3 +3336,39 @@ begin
 end;
 $test$;
 reset role;
+
+-- Supplier credit evidence and its applications are append-only.
+reset role;
+do $test$
+declare credit_id uuid;
+begin
+  select id into credit_id from public.supplier_credit_notes
+    where credit_note_reference='AV-FOURN-2026-0042' limit 1;
+  if credit_id is null then raise exception 'Supplier credit note fixture is missing'; end if;
+  begin
+    update public.supplier_credit_notes set note='tampered' where id=credit_id;
+    raise exception 'Supplier credit note was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.supplier_credit_notes where id=credit_id;
+    raise exception 'Supplier credit note was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    update public.supplier_credit_note_allocations set amount_minor=1
+    where id=(select id from public.supplier_credit_note_allocations
+      where credit_note_id=credit_id order by allocated_at,id limit 1);
+    raise exception 'Supplier credit allocation was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.supplier_credit_note_allocations
+    where id=(select id from public.supplier_credit_note_allocations
+      where credit_note_id=credit_id order by allocated_at desc,id desc limit 1);
+    raise exception 'Supplier credit allocation was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+
