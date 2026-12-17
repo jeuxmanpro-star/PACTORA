@@ -22,9 +22,6 @@ type ContractPrintDetails = {
   title: string; contractType: string; status: string; startDate: string | null; endDate: string | null;
   valueMinor: string | null; obligations: Array<{ id: string; title: string; type: string; status: string; dueDate: string | null; amountMinor: string | null; currency: string | null }>;
 };
-function parseTableBlock(content: string) {
-  return content.split(/\r?\n/).filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
-}
 
 export function DocumentPrintView({
   organization, contact, document, lines, template, sourceDocument, payments = [], receiptPayment, remainingBalanceMinor, contractDetails,
