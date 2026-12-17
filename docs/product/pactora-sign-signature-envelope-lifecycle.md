@@ -21,9 +21,13 @@ Une enveloppe référence une version documentaire précise, et non simplement l
 
 Les transitions sont enregistrées dans le journal de preuves et les événements d'audit de l'organisation. Les événements de signature ne sont pas modifiables ou supprimables.
 
-## Aperçu sécurisé et préalable obligatoire à la signature\n\nLe signataire doit maintenant consulter le PDF exact référencé par l’enveloppe avant de pouvoir signer. Le serveur valide le jeton, l’état du circuit, l’échéance, l’ordre séquentiel et la version figée. Seuls les PDF de moins de 50 Mio sont présentés. La lecture initiale fait passer le participant à `viewed` et inscrit un événement dans le registre immuable.\n\nLa résolution du chemin Storage est réservée au rôle `service_role` côté serveur ; le navigateur ne reçoit qu’une URL signée temporaire de 120 secondes. Aucun chemin Storage ni octet du document n’est renvoyé par les RPC anonymes. La RPC de signature refuse désormais un participant qui n’a pas l’état `viewed`. Si l’aperçu n’est pas disponible, la signature reste bloquée.\n\n## Limites et exigences avant mise en production
+## Aperçu sécurisé et préalable obligatoire à la signature\n\nLe signataire doit maintenant consulter le PDF exact référencé par l’enveloppe avant de pouvoir signer. Le serveur valide le jeton, l’état du circuit, l’échéance, l’ordre séquentiel et la version figée. Seuls les PDF de moins de 50 Mio sont présentés. La lecture initiale fait passer le participant à `viewed` et inscrit un événement dans le registre immuable.\n\nLa résolution du chemin Storage est réservée au rôle `service_role` côté serveur ; le navigateur ne reçoit qu’une URL signée temporaire de 120 secondes. Aucun chemin Storage ni octet du document n’est renvoyé par les RPC anonymes. La RPC de signature refuse désormais un participant qui n’a pas l’état `viewed`. Si l’aperçu n’est pas disponible, la signature reste bloquée.\n\n## Certificat de preuve et archivage
 
-Cette livraison constitue le noyau transactionnel et le contrat de données de Pactora Sign. Elle ne comprend pas encore l'envoi d'e-mails, la page publique de signature, le rendu PDF final avec certificat de preuve, ni l'intégration des événements Sign dans la chronologie documentaire. Ces composants doivent être livrés avant d'annoncer un parcours utilisateur complet.
+Après la signature de tous les participants, un responsable actif peut générer un certificat PDF. Le serveur re-télécharge la version source, recalcule son SHA-256 et refuse la génération si l'empreinte ne correspond plus à celle enregistrée. Le certificat consigne l'identifiant du circuit, le document et sa version, les empreintes source, les signataires, les dates de consultation et de signature, les consentements et les événements conservés. Le certificat et son empreinte sont enregistrés dans `signature_artifacts`, avec une contrainte d'unicité par enveloppe et un journal append-only. Le téléchargement est réservé aux responsables et vérifie à nouveau le SHA-256 du certificat. Le PDF source n'est pas modifié : le certificat est une pièce probante séparée.
+
+## Limites et exigences avant mise en production
+
+Le parcours inclut désormais une page publique tokenisée, un aperçu préalable du PDF figé, la signature par nom déclaré et consentement, la chronologie documentaire, ainsi qu'un certificat PDF généré après complétion du circuit. Le certificat est conservé en stockage privé avec son SHA-256 et l'empreinte du PDF source. Son téléchargement recalcule et vérifie l'empreinte avant de retourner le fichier. L'envoi automatique des e-mails reste à réaliser.
 
 La méthode actuelle est une signature électronique simple fondée sur un nom saisi et un consentement explicite. Elle ne doit pas être présentée comme une signature électronique avancée ou qualifiée, ni comme une vérification d'identité. La conformité applicable dépendra des juridictions ciblées et nécessitera une analyse juridique et technique dédiée.
 
@@ -36,5 +40,7 @@ La méthode actuelle est une signature électronique simple fondée sur un nom s
 - expiration maximale de 90 jours ;
 - limites de 20 participants et contrôle de l'ordre séquentiel ;
 - verrouillage transactionnel à la signature ;
-- journal d'événements immuable ;
+- journal d'événements immuable, y compris la génération du certificat ;
+- certificat PDF séparé, lié à la version source et protégé par deux empreintes SHA-256 ;
+- téléchargement du certificat réservé aux responsables et vérifié à chaque accès ;
 - aucune URL Storage ni aucun octet de document renvoyé par les RPC publics.
