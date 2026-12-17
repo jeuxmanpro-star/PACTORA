@@ -337,3 +337,42 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
 }
+
+
+const evidenceTimelineMigration = files.find((file) => file.startsWith("20261217000200_document_evidence_timeline"));
+if (!evidenceTimelineMigration) {
+  errors.push("Missing unified document evidence timeline migration (20261217000200).");
+} else {
+  const source = readFileSync(join(directory, evidenceTimelineMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_document_evidence_timeline", "tenant-scoped evidence timeline RPC"],
+    ["security definer", "controlled privileged timeline projection"],
+    ["public.can_manage_org(target_organization_id)", "manager-only timeline access"],
+    ["target_limit > 200", "bounded timeline result size"],
+    ["public.document_versions", "document version events"],
+    ["public.document_stamp_applications", "immutable stamp application events"],
+    ["public.contract_evidence", "contract evidence links"],
+    ["public.sales_document_files", "commercial document file links"],
+    ["public.audit_logs", "audit event projection"],
+    ["revoke all on function public.get_document_evidence_timeline", "public execution revoked"],
+    ["grant execute on function public.get_document_evidence_timeline", "authenticated RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(evidenceTimelineMigration + ": missing timeline security contract: " + label + ".");
+  }
+}
+const evidenceTimelinePage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ["get_document_evidence_timeline", "server-side timeline retrieval"],
+  ['["owner", "admin", "manager"]', "manager-gated timeline visibility"],
+  ["Chronologie documentaire", "document evidence timeline section"],
+]) {
+  if (!evidenceTimelinePage.includes(contract)) errors.push("Document evidence timeline page: missing " + label + ".");
+}
+const evidenceTimelineComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "document-evidence-timeline.tsx"), "utf8");
+for (const [contract, label] of [
+  ["aria-label=\"Chronologie des preuves documentaires\"", "accessible timeline label"],
+  ["dateTime={event.occurred_at}", "machine-readable event timestamps"],
+  ["event.event_id", "stable event identity"],
+]) {
+  if (!evidenceTimelineComponent.includes(contract)) errors.push("Document evidence timeline UI: missing " + label + ".");
+}

@@ -45,3 +45,8 @@ Les nouveaux cachets enregistrent aussi une empreinte calculée côté serveur. 
 Depuis l'historique d'un document, un gestionnaire peut lancer un contrôle d'intégrité sans modifier le dossier. Le serveur télécharge les versions PDF source et produite depuis le stockage privé, recalcule leurs empreintes SHA-256, compare les octets aux empreintes enregistrées dans les versions et dans le registre d'apposition, puis contrôle la cohérence du relevé géométrique des placements.
 
 Le résultat distingue l'intégrité du PDF source, du PDF produit, la cohérence des références de versions et la validité structurelle des placements. Un écart est signalé comme anomalie ; une indisponibilité de stockage interrompt le contrôle sans modifier les fichiers. Le contrôle est exécuté à la demande et son résultat affiché n'est pas présenté comme une certification institutionnelle ni comme une signature électronique.
+
+
+## Registre chronologique des preuves
+
+La page d'un document expose aux responsables une chronologie unifiée et limitée des versions, appositions de cachets, pièces contractuelles, pièces liées aux documents commerciaux et événements d'audit. La chronologie est une projection en lecture seule des registres existants : elle ne copie ni ne réécrit les preuves sources. Les opérations déjà représentées par une ligne de registre (téléversement de version, apposition et liaison commerciale) ne sont pas dupliquées depuis le journal d'audit. Le RPC contrôle l'appartenance à l'organisation, exige un rôle de gestion et limite la réponse à 200 événements au maximum.
