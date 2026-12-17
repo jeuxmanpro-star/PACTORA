@@ -673,20 +673,11 @@ const personalVaultPage = readFileSync(
   "utf8",
 );
 for (const contract of [
-  '<PersonalDocumentList documents={documents} mode="active" />',
-  '<PersonalDocumentList documents={archived} mode="archived" />',
+  '<PersonalDocumentList documents={documents} mode="active" savedViews={savedViews ?? []} />',
+  '<PersonalDocumentList documents={archived} mode="archived" savedViews={savedViews ?? []} />',
 ]) {
   if (!personalVaultPage.includes(contract)) errors.push("Personal vault page: missing searchable list integration " + contract + ".");
 }
-
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\n`);
-}
-
-
 
 const personalOrganizationMigration = files.find((file) => file.startsWith("20261217000100_personal_document_folders_and_tags"));
 if (!personalOrganizationMigration) {
@@ -726,4 +717,50 @@ const personalOrganizationActions = readFileSync(
 );
 for (const contract of ["createPersonalFolderAction", "createPersonalTagAction", 'rpc("organize_personal_document"', "p_tag_ids: [...new Set(tagIds.data)]"]) {
   if (!personalOrganizationActions.includes(contract)) errors.push("Personal organization actions: missing " + contract + ".");
+}
+
+
+const savedViewsMigration = files.find((file) => file.startsWith("20261217000200_personal_saved_views_and_bulk_lifecycle"));
+if (!savedViewsMigration) {
+  errors.push("Missing saved personal document views and bulk lifecycle migration (20261217000200).");
+} else {
+  const source = readFileSync(join(directory, savedViewsMigration), "utf8").toLowerCase().replace(/\\s+/g, " ");
+  for (const [contract, label] of [
+    ["create table public.personal_document_saved_views", "owner-scoped saved views"],
+    ["jsonb_typeof(filters) = 'object'", "structured saved filter object"],
+    ["pg_column_size(filters) <= 4096", "bounded saved filter payload"],
+    ["filters - array['query','category','expiry','sort'] = '{}'::jsonb", "allowlisted saved filter keys"],
+    ["create or replace function public.bulk_update_personal_document_lifecycle", "atomic bulk lifecycle RPC"],
+    ["cardinality(p_document_ids) > 100", "bounded bulk operation size"],
+    ["for update", "row locks during bulk lifecycle transition"],
+    ["revoke all on function public.bulk_update_personal_document_lifecycle(uuid[],text) from public, anon", "bulk lifecycle RPC unavailable to public callers"],
+  ]) {
+    if (!source.includes(contract)) errors.push(savedViewsMigration + ": missing saved-view/bulk security contract: " + label + ".");
+  }
+}
+const personalVaultActions = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "actions.ts"), "utf8");
+for (const contract of [
+  "savePersonalDocumentViewAction", "deletePersonalDocumentViewAction",
+  "bulkUpdatePersonalDocumentLifecycleAction", 'rpc("bulk_update_personal_document_lifecycle"',
+  "uniqueIds.length !== ids.data.length",
+]) {
+  if (!personalVaultActions.includes(contract)) errors.push("Personal saved-view/bulk actions: missing " + contract + ".");
+}
+for (const contract of [
+  "personal_document_saved_views", "savedViews={savedViews ?? []}",
+]) {
+  if (!personalVaultPage.includes(contract)) errors.push("Personal vault page: missing saved-view integration " + contract + ".");
+}
+for (const contract of [
+  "savePersonalDocumentViewAction", "bulkUpdatePersonalDocumentLifecycleAction",
+  "Sélectionner les", "Enregistrer les filtres", "aria-live=\\"polite\\"",
+]) {
+  if (!personalDocumentBrowser.includes(contract)) errors.push("Personal document browser: missing saved-view/bulk UI " + contract + ".");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and personal document security contracts.\\n`);
 }
