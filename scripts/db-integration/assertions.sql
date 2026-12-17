@@ -3392,3 +3392,24 @@ select 1 / case when not has_function_privilege(
 -- Contract sentinels consumed by scripts/check-migrations.mjs.
 -- Saved views are owner-private and filter JSON is bounded to known keys.
 -- Bulk archive/restore locks all selected rows and refuses mixed-owner batches atomically.
+
+-- The database enforces the 20-view quota even for concurrent/direct owner inserts.
+reset role;
+insert into public.personal_document_saved_views(owner_user_id,name,document_mode,filters)
+select '10000000-0000-4000-8000-000000000001',
+       'Quota view ' || n::text, 'active', '{}'::jsonb
+from generate_series(1,19) as n;
+do $test$
+begin
+  begin
+    insert into public.personal_document_saved_views(owner_user_id,name,document_mode,filters)
+    values ('10000000-0000-4000-8000-000000000001','Quota overflow','active','{}'::jsonb);
+    raise exception 'Saved-view quota accepted a 21st active view';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select 1 / case when count(*)=20 then 1 else 0 end
+from public.personal_document_saved_views
+where owner_user_id='10000000-0000-4000-8000-000000000001' and document_mode='active';
+-- Saved-view quota is enforced under a transaction-scoped owner/list lock.
