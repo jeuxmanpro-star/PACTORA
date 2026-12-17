@@ -26,7 +26,7 @@ Le catalogue distingue les objectifs analytiques avant de proposer les formes :
 
 Le moteur SVG réutilisable prend en charge vingt familles : `line`, `area`, `stacked_area`, `column`, `stacked_column`, `bar`, `stacked_bar`, `pie`, `donut`, `scatter`, `bubble`, `radar`, `heatmap`, `funnel`, `waterfall`, `treemap`, `histogram`, `gauge`, `kpi` et `table`.
 
-Paramètres actuellement proposés : source, période (3, 6, 12 ou 24 mois), comparaison avec la période précédente ou la même période l'année précédente (quand la fenêtre disponible le permet), export CSV protégé contre les formules de tableur, type, style (clair, éditorial, doux, contrasté, technique), palette (PACTORA, minérale, forêt, terre, monochrome, contraste), grille, légende, valeurs et objectif de jauge. Les suggestions de formes dépendent de l'objectif analytique et ne sont pas un simple choix décoratif.
+Paramètres actuellement proposés : source, période (3, 6, 12 ou 24 mois), comparaison avec la période précédente ou la même période l'année précédente (quand la fenêtre disponible le permet), export CSV protégé contre les formules de tableur, type, style (clair, éditorial, doux, contrasté, technique), palette (PACTORA, minérale, forêt, terre, monochrome, contraste), grille, légende, valeurs et objectif de jauge. Les courbes proposent trois interpolations (lissée, segments droits, escalier), une droite de tendance linéaire facultative et une animation douce respectant `prefers-reduced-motion`. L'histogramme regroupe les observations en classes de fréquence au lieu de réutiliser un graphique à barres. Les suggestions de formes dépendent de l'objectif analytique et ne sont pas un simple choix décoratif.
 
 ### Sources de données actuellement raccordées
 
@@ -63,7 +63,7 @@ Le catalogue couvre seize familles avec des objectifs et des sections propres :
 | Courrier | Expéditeur, destinataire, objet, corps et annexes |
 | Rapport | Synthèse, méthodologie, KPI, graphiques et recommandations |
 
-Chaque famille possède un style de départ et une structure de sections. Le catalogue de styles propose seize directions visuelles ; les palettes restent sobres et utilisent la marque comme accent, sans imposer un fond violet ou cyan.
+Chaque famille possède un style de départ et une structure de sections. Le catalogue de styles propose vingt-quatre directions visuelles ; les palettes restent sobres et utilisent la marque comme accent, sans imposer un fond violet ou cyan.
 
 ## Personnalisation
 
@@ -78,7 +78,7 @@ Un modèle contient :
 - blocs réordonnables actuellement disponibles dans l'éditeur : titre, texte, tableau (lignes séparées, cellules avec `|`), signature/cachet, conditions, séparateur et chronologie ;
 - les types image, QR, code-barres et graphique sont réservés dans le schéma pour une future liaison sécurisée aux médias et aux vues ; ils ne sont pas encore des blocs d'upload ou de données actifs dans cette livraison.
 
-Les zones de signature et de cachet sont des emplacements de composition ; le rattachement aux actifs de signature/cachet déjà créés et l'insertion de médias réels restent à intégrer. Les blocs sont des données structurées et du texte borné. Le moteur n'exécute ni HTML arbitraire ni JavaScript importé. L'import JSON est limité à 64 Kio et validé par le schéma Zod avant affichage ou sauvegarde.
+Les zones de signature et de cachet sont des emplacements de composition ; le rattachement aux actifs de signature/cachet déjà créés et l'insertion de médias réels restent à intégrer. Les blocs sont des données structurées et du texte borné. Les titres, tableaux, signatures, cachets, conditions, chronologies et mini-graphiques ont un rendu spécialisé partagé entre l'aperçu et l'impression. Un mini-graphique accepte une configuration JSON bornée (`labels` et `values`). Les blocs image, QR et code-barres sont des emplacements de composition : le stockage média et les encodeurs scannables ne sont pas encore raccordés. Le moteur n'exécute ni HTML arbitraire ni JavaScript importé. L'import JSON est limité à 64 Kio et validé par le schéma Zod avant affichage ou sauvegarde.
 
 ## Persistance, gouvernance et intégrité
 
