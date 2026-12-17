@@ -9,7 +9,7 @@ type CreditNote = {
   credit_note_reference: string;
   issue_date: string;
   amount_minor: number | string;
-  available_minor: bigint;
+  available_minor: string;
 };
 
 function AllocationForm({organizationId,expenseId,currency,credit}:{organizationId:string;expenseId:string;currency:string;credit:CreditNote}) {
@@ -18,11 +18,11 @@ function AllocationForm({organizationId,expenseId,currency,credit}:{organization
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="expenseId" value={expenseId}/>
     <input type="hidden" name="creditNoteId" value={credit.id}/>
-    <div><strong>{credit.credit_note_reference}</strong><small>Émis le {credit.issue_date} · Disponible : {formatMinorAmount(credit.available_minor,currency)}</small></div>
-    <label>Montant à affecter ({currency}, unité mineure)<input name="amountMinor" type="number" min="1" max={credit.available_minor.toString()} step="1" required/></label>
+    <div><strong>{credit.credit_note_reference}</strong><small>Émis le {credit.issue_date} · Disponible : {formatMinorAmount(BigInt(credit.available_minor),currency)}</small></div>
+    <label>Montant à affecter ({currency}, unité mineure)<input name="amountMinor" type="number" min="1" max={credit.available_minor} step="1" required/></label>
     {state.error&&<p className="auth-error" role="alert">{state.error}</p>}
     {state.success&&<p className="auth-success" role="status">{state.success}</p>}
-    <button className="quiet-button" disabled={pending||credit.available_minor<=0n}>{pending?"Affectation…":"Affecter à cette dépense"}</button>
+    <button className="quiet-button" disabled={pending||BigInt(credit.available_minor)<=0n}>{pending?"Affectation…":"Affecter à cette dépense"}</button>
   </form>;
 }
 
