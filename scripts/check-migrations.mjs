@@ -506,91 +506,6 @@ if (!placementReadinessMigration) {
   errors.push("Missing database-enforced signature placement readiness migration.");
 } else {
   const source = readFileSync(join(directory, placementReadinessMigration), "utf8").toLowerCase();
-  const markFunctionStart = source.indexOf("create or replace function public.mark_signature_invitation_document_viewed");
-  const placementGuardStart = source.indexOf("create or replace function public.guard_signature_signer_placement_readiness");
-  const markFunctionBody = markFunctionStart >= 0 && placementGuardStart > markFunctionStart
-    ? source.slice(markFunctionStart, placementGuardStart)
-    : "";
-  const tokenGuard = "raw_invitation_token !~ " + "'^[a-z0-9_-]+
-    ["create trigger signature_signers_placement_readiness_guard", "direct RPC signing/viewing guard"],
-    ["create or replace function public.mark_signature_invitation_document_viewed", "server-only verified document view transition"],
-    ["current_setting('pactora.signature_document_verified', true) is distinct from 'true'", "verified-delivery-only viewed state"],
-    ["'placements_ready', placements_ready", "public invitation readiness state"],
-    ["required signature placements are not configured yet", "private PDF access rejection before placement"],
-  ]) {
-    if (!source.includes(contract)) errors.push(placementReadinessMigration + ": missing " + label + ".");
-  }
-}
-
-const publicInvitationPage = readFileSync(
-  join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"),
-  "utf8",
-);
-if (
-  !publicInvitationPage.includes("placements_ready")
-  || !publicInvitationPage.includes("PRÉPARATION DU DOCUMENT")
-  || !publicInvitationPage.includes("index: false")
-) {
-  errors.push("Public signature invitation page must explain placement preparation and stay out of search indexes.");
-}
-
-const signatureRequestForm = readFileSync(
-  join(process.cwd(), "src", "app", "app", "[organizationId]", "signatures", "create-request-form.tsx"),
-  "utf8",
-);
-if (
-  !signatureRequestForm.includes("Configurer les champs du PDF")
-  || !signatureRequestForm.includes("Le serveur bloque la consultation et la signature")
-) {
-  errors.push("Signature request form must direct managers to complete required PDF placements before sharing links.");
-}
-
-const invitationDocumentRoute = readFileSync(
-  join(process.cwd(), "src", "app", "api", "signature-invitations", "[token]", "document", "route.ts"),
-  "utf8",
-);
-if (
-  !invitationDocumentRoute.includes('"X-Robots-Tag": "noindex, nofollow, noarchive"')
-  || !invitationDocumentRoute.includes('rpc("mark_signature_invitation_document_viewed"')
-  || !invitationDocumentRoute.includes('"X-Document-Verified": "true"')
-) {
-  errors.push("Private invitation PDF response must be verified, marked viewed server-side and excluded from search indexing.");
-}
-
-const placementReadinessTests = readFileSync(
-  join(process.cwd(), "scripts", "db-integration", "signatures.sql"),
-  "utf8",
-).toLowerCase();
-for (const [contract, label] of [
-  ["a signer signed before required fields were configured", "signing rejection before placements"],
-  ["the source pdf was exposed before required fields were configured", "private PDF access rejection before placements"],
-  ["invitation->>'placements_ready' = 'false'", "not-ready invitation state assertion"],
-  ["invitation->>'placements_ready' = 'true'", "ready invitation state assertion"],
-  ["a later signer was marked viewed before earlier signers completed", "later signer view-order rejection"],
-  ["a later signer received document access before earlier signers completed", "server-side later signer document-access rejection"],
-  ["a direct public view rpc bypassed private pdf verification", "server-only view transition"],
-  ["a signer signed without first opening the document", "document-view-before-sign rejection"],
-  ["second_signer_turn", "second signer can open only after the prior signer completes"],
-]) {
-  if (!placementReadinessTests.includes(contract)) {
-    errors.push("Signature placement readiness integration suite: missing " + label + ".");
-  }
-}
-
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-" + " then";
-  if (
-    source.split("create or replace function public.mark_signature_invitation_document_viewed").length !== 2
-    || source.split("create or replace function public.guard_signature_signer_placement_readiness").length !== 2
-    || !markFunctionBody.includes(tokenGuard)
-  ) {
-    errors.push(placementReadinessMigration + ": invitation document-view function is incomplete or split by another function definition.");
-  }
   for (const [contract, label] of [
     ["create or replace function public.signature_request_has_required_placements", "all-signer required placement predicate"],
     ["create trigger signature_signers_placement_readiness_guard", "direct RPC signing/viewing guard"],
@@ -658,6 +573,27 @@ for (const [contract, label] of [
   }
 }
 
+
+const placementReadinessMigration = files.find((file) => file.startsWith("20261215001100_enforce_signature_placement_readiness"));
+if (!placementReadinessMigration) {
+  errors.push("Missing database-enforced signature placement readiness migration.");
+} else {
+  const source = readFileSync(join(directory, placementReadinessMigration), "utf8").toLowerCase();
+  const markFunctionStart = source.indexOf("create or replace function public.mark_signature_invitation_document_viewed");
+  const placementGuardStart = source.indexOf("create or replace function public.guard_signature_signer_placement_readiness");
+  const markFunctionBody = markFunctionStart >= 0 && placementGuardStart > markFunctionStart
+    ? source.slice(markFunctionStart, placementGuardStart)
+    : "";
+  const tokenGuard = "raw_invitation_token !~ " + "'^[a-z0-9_-]+$'";
+  if (
+    source.split("create or replace function public.mark_signature_invitation_document_viewed").length !== 2
+    || source.split("create or replace function public.guard_signature_signer_placement_readiness").length !== 2
+    || !markFunctionBody.includes(tokenGuard)
+  ) {
+    errors.push(placementReadinessMigration + ": invitation document-view function is incomplete or split by another function definition.");
+  }
+}
+
 const institutionalReviewMigration = files.find((file) => file.startsWith("20261215002100_institutional_verification_review_lifecycle"));
 if (!institutionalReviewMigration) {
   errors.push("Missing trusted institutional verification review lifecycle migration (20261215002100).");
@@ -698,7 +634,6 @@ for (const [contract, label] of [
   if (!institutionalReviewTests.includes(contract)) errors.push("Institutional verification integration suite: missing " + label + ".");
 }
 
-
 const institutionalVerificationPage = readFileSync(
   join(process.cwd(), "src", "app", "app", "[organizationId]", "verification", "page.tsx"),
   "utf8",
@@ -709,11 +644,8 @@ for (const [contract, label] of [
   ['.order("created_at", { ascending: false })', "reverse chronological review timeline"],
   [".limit(20)", "bounded review history query"],
 ]) {
-  if (!institutionalVerificationPage.includes(contract)) {
-    errors.push("Institutional verification page: missing " + label + ".");
-  }
+  if (!institutionalVerificationPage.includes(contract)) errors.push("Institutional verification page: missing " + label + ".");
 }
-
 const institutionalVerificationForm = readFileSync(
   join(process.cwd(), "src", "app", "app", "[organizationId]", "institutional-verification-form.tsx"),
   "utf8",
@@ -723,9 +655,7 @@ for (const [contract, label] of [
   ["reviewEvents.map((event)", "rendered review event history"],
   ['dateStyle: "medium", timeStyle: "short"', "localized event timestamps"],
 ]) {
-  if (!institutionalVerificationForm.includes(contract)) {
-    errors.push("Institutional verification timeline: missing " + label + ".");
-  }
+  if (!institutionalVerificationForm.includes(contract)) errors.push("Institutional verification timeline: missing " + label + ".");
 }
 
 if (errors.length) {
