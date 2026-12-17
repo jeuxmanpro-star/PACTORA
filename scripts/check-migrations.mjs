@@ -573,6 +573,48 @@ for (const [contract, label] of [
   }
 }
 
+const institutionalReviewMigration = files.find((file) => file.startsWith("20261215002100_institutional_verification_review_lifecycle"));
+if (!institutionalReviewMigration) {
+  errors.push("Missing trusted institutional verification review lifecycle migration (20261215002100).");
+} else {
+  const source = readFileSync(join(directory, institutionalReviewMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.review_organization_verification_profile", "trusted review RPC"],
+    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only review authorization"],
+    ["create trigger organization_verification_profile_mutation_guard", "direct profile mutation guard"],
+    ["institutional profiles must begin as unreviewed drafts", "unreviewed profile insertion invariant"],
+    ["only the trusted review rpc can decide an institutional profile", "no direct status elevation"],
+    ["provider attestation predates the submitted profile", "provider evidence chronology"],
+    ["provider_evidence_sha256", "provider evidence digest binding"],
+    ["create unique index organization_verification_review_reference_uidx", "review reference uniqueness"],
+    ["grant execute on function public.review_organization_verification_profile", "explicit trusted review RPC grant"],
+    ["to service_role", "service-role-only execution grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(institutionalReviewMigration + ": missing " + label + ".");
+  }
+}
+
+const institutionalReviewTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "institutional-verification.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["an organization member unexpectedly invoked the trusted review rpc", "client cannot review its own identity"],
+  ["verified status without provider attestation unexpectedly succeeded", "verified status requires provider evidence"],
+  ["a terminal verified profile was reviewed twice", "review decision replay rejection"],
+  ["direct service-role status mutation unexpectedly succeeded", "direct service-role status mutation rejection"],
+  ["institutional review history was unexpectedly mutable", "append-only review history"],
+  ["bf-oua-2026-", "declared registration data fixture"],
+  ["opaque-provider-subject-001", "opaque provider subject fixture"],
+]) {
+  if (!institutionalReviewTests.includes(contract)) errors.push("Institutional verification integration suite: missing " + label + ".");
+}
+
+const databaseTestRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
+if (!databaseTestRunner.includes("scripts/db-integration/institutional-verification.sql")) {
+  errors.push("Database integration runner does not execute institutional verification review tests.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
