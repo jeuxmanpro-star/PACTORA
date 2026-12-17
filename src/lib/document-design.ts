@@ -30,6 +30,20 @@ export const documentStyleIds = ["ledger", "proposal", "proforma", "credit", "th
 export type DocumentStyleId = typeof documentStyleIds[number];
 
 export const documentColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+export type DocumentMiniChart = { labels: string[]; values: number[] };
+
+export function parseDocumentMiniChart(content: string): DocumentMiniChart | null {
+  if (content.length > 5000) return null;
+  try {
+    const value = JSON.parse(content) as { labels?: unknown; values?: unknown };
+    if (!Array.isArray(value.labels) || !Array.isArray(value.values) || value.labels.length === 0 || value.labels.length > 12 || value.labels.length !== value.values.length) return null;
+    if (!value.labels.every((label) => typeof label === "string" && label.trim().length > 0 && label.trim().length <= 32)) return null;
+    if (!value.values.every((item) => typeof item === "number" && Number.isFinite(item) && item >= 0 && item <= 1_000_000_000_000)) return null;
+    return { labels: value.labels.map((label) => (label as string).trim()), values: value.values as number[] };
+  } catch {
+    return null;
+  }
+}
 const blockSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,47}$/),
   kind: z.enum(["heading", "text", "image", "divider", "table", "signature", "stamp", "qr", "barcode", "chart", "terms", "timeline"]),
@@ -37,6 +51,10 @@ const blockSchema = z.object({
   content: z.string().max(5000).default(""),
   enabled: z.boolean().default(true),
   order: z.number().int().min(0).max(100),
+}).superRefine((block, context) => {
+  if (block.kind === "chart" && block.content.trim() && !parseDocumentMiniChart(block.content)) {
+    context.addIssue({ code: "custom", message: "Mini-graphique invalide : fournissez 1 à 12 libellés et valeurs numériques positives.", path: ["content"] });
+  }
 });
 export type DocumentDesignBlock = z.infer<typeof blockSchema>;
 
