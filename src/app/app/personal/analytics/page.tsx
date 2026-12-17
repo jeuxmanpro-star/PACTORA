@@ -67,8 +67,8 @@ export default async function PersonalVaultAnalyticsPage() {
   const withoutDate = active.filter((doc) => !doc.expires_on).length;
   const folders = foldersResult.data ?? [];
   const tags = tagsResult.data ?? [];
-  const folderName = new Map(folders.map((folder) => [folder.id, folder.name]));
-  const tagName = new Map(tags.map((tag) => [tag.id, tag.name]));
+  const folderName = new Map<string, string>(folders.map((folder) => [folder.id, folder.name] as const));
+  const tagName = new Map<string, string>(tags.map((tag) => [tag.id, tag.name] as const));
   const assignments = assignmentsResult.data ?? [];
   const activeOrArchived = documents.filter((doc) => doc.status === "active" || doc.status === "archived");
   const categoryData = countBy(activeOrArchived.map((doc) => doc.category), categoryNames);
