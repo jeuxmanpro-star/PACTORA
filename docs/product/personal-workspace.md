@@ -129,3 +129,8 @@ Depuis la page analytique, le propriétaire authentifié peut télécharger un f
 La route vérifie la session avec `auth.getUser()` et applique explicitement le filtre `owner_user_id` à chaque table interrogée. Les réponses sont privées et non mises en cache. Les cellules CSV sont échappées et neutralisent les préfixes susceptibles d'être interprétés comme des formules par un tableur. Le fichier utilise UTF-8 avec BOM et des séparateurs point-virgule pour faciliter l'ouverture dans les tableurs francophones.
 
 L'export est plafonné aux 5 000 documents les plus récents, comme le centre analytique ; les en-têtes `X-Pactora-Export-Limit` et `X-Pactora-Export-Truncated` indiquent explicitement la limite. L'opération est en lecture seule et ne modifie aucun document ni fichier.
+
+
+### Fiabilité du format CSV
+
+La sérialisation CSV est isolée dans un utilitaire pur partagé par la route et les tests unitaires. Les tests couvrent l'échappement des guillemets, les valeurs nulles, les caractères Unicode, les préfixes de formules de tableur (y compris précédés d'espaces ou de contrôles), le BOM UTF-8, les séparateurs point-virgule, les fins de ligne CRLF et la limite exacte de 5 000 documents. Cette séparation évite de dépendre d'une route HTTP ou d'une session Supabase pour vérifier les règles de formatage.
