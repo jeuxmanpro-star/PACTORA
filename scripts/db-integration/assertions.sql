@@ -3458,13 +3458,23 @@ select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select public.process_automation_task_deadline_events(500);
 select public.process_automation_task_deadline_events(500);
 reset role;
+
+-- A changed due instant starts a new, independently deduplicated reminder window.
+update public.organization_tasks
+set due_at=now()+interval '4 days'
+where id=:'task_due_soon_id' and organization_id=:'org_a';
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select public.process_automation_task_deadline_events(500);
+reset role;
+
 select 1 / case when
   (select count(*) from public.automation_event_outbox
    where organization_id=:'org_a' and subject_id=:'task_due_soon_id'
-     and event_type='task.due_soon')=1
+     and event_type='task.due_soon')=2
   and (select count(*) from public.automation_event_outbox
    where organization_id=:'org_a' and subject_id=:'task_overdue_id'
      and event_type='task.overdue')=1
   and (select count(*) from public.automation_task_deadline_event_markers
-   where organization_id=:'org_a' and task_id in (:'task_due_soon_id',:'task_overdue_id'))=2
+   where organization_id=:'org_a' and task_id in (:'task_due_soon_id',:'task_overdue_id'))=3
 then 1 else 0 end;
