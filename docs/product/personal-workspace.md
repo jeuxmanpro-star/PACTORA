@@ -97,3 +97,10 @@ Le propriétaire peut créer des dossiers et des étiquettes privées, chacun av
 La page **Organiser mes documents** regroupe les dossiers, les étiquettes et les documents actifs ou archivés. Chaque document peut être rangé dans un dossier ou rester sans dossier, puis recevoir jusqu'à 20 étiquettes. L'enregistrement du classement est atomique dans une RPC SQL : la propriété du document, du dossier et de chaque étiquette est vérifiée avant tout changement. Une erreur laisse donc l'ancien classement intact.
 
 Les tables de dossiers, d'étiquettes et d'associations sont isolées par RLS. Les associations ne sont pas directement modifiables par le navigateur ; leur remplacement passe par la RPC `organize_personal_document`, qui exige une session propriétaire, refuse les documents en corbeille/suppression et vérifie les appartenances. Un trigger défensif interdit également toute association inter-comptes. Ces opérations ne changent ni le fichier, ni son empreinte, ni l'historique des versions.
+
+
+## Vues enregistrées et opérations groupées
+
+Le coffre permet d'enregistrer jusqu'à 20 vues par liste (documents actifs et archives séparément). Une vue conserve uniquement les filtres de recherche autorisés : texte, catégorie, échéance et ordre de tri. Le schéma SQL impose une structure JSON objet, une taille maximale de 4 Kio, une liste blanche de clés et des valeurs autorisées. Un verrou transactionnel par propriétaire et par liste rend le plafond de 20 vues robuste aux créations concurrentes. Chaque vue reste privée via RLS ; son application ne fait que rétablir des filtres locaux et ne modifie aucun document.
+
+La sélection groupée permet d'archiver ou de restaurer jusqu'à 100 documents d'un seul geste. Le serveur valide les UUID, élimine les doublons et appelle une RPC transactionnelle. Celle-ci verrouille les lignes dans un ordre stable, vérifie que chaque document appartient au compte et se trouve dans l'état attendu, puis effectue toutes les transitions ou aucune. Une sélection mixte, périmée ou inter-comptes est rejetée sans mutation partielle. Les triggers d'audit existants conservent une trace individuelle des transitions.

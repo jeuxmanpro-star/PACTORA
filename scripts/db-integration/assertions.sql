@@ -3301,3 +3301,118 @@ select 1 / case when not has_function_privilege(
 ) then 1 else 0 end;
 -- Contract sentinels consumed by scripts/check-migrations.mjs.
 -- Personal document folders and tags are isolated by owner and assigned atomically.
+
+
+-- Saved views are owner-private; bulk lifecycle changes are atomic and bounded.
+reset role;
+insert into public.personal_document_saved_views(owner_user_id,name,document_mode,filters)
+values ('10000000-0000-4000-8000-000000000001','Expirations urgentes','active',
+  '{"query":"diplôme","category":"education","expiry":"expiring","sort":"recent"}'::jsonb);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000001"}',false);
+set role authenticated;
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.personal_document_saved_views where name='Expirations urgentes';
+reset role;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"20000000-0000-4000-8000-000000000002"}',false);
+set role authenticated;
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.personal_document_saved_views where name='Expirations urgentes';
+reset role;
+
+insert into public.personal_documents(owner_user_id,title,category)
+values ('10000000-0000-4000-8000-000000000001','Bulk lifecycle one','other')
+returning id as bulk_document_one \gset
+select set_config('pactora.test.bulk_document_one', :'bulk_document_one', false);
+insert into public.personal_documents(owner_user_id,title,category)
+values ('10000000-0000-4000-8000-000000000001','Bulk lifecycle two','other')
+returning id as bulk_document_two \gset
+select set_config('pactora.test.bulk_document_two', :'bulk_document_two', false);
+insert into public.personal_documents(owner_user_id,title,category)
+values ('20000000-0000-4000-8000-000000000002','Foreign bulk fixture','other')
+returning id as foreign_bulk_document \gset
+select set_config('pactora.test.foreign_bulk_document', :'foreign_bulk_document', false);
+
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000001"}',false);
+set role authenticated;
+select public.bulk_update_personal_document_lifecycle(
+  array[
+    current_setting('pactora.test.bulk_document_one')::uuid,
+    current_setting('pactora.test.bulk_document_two')::uuid
+  ], 'archive'
+);
+select 1 / case when count(*)=2 and bool_and(status='archived') then 1 else 0 end
+from public.personal_documents
+where id = any(array[
+  current_setting('pactora.test.bulk_document_one')::uuid,
+  current_setting('pactora.test.bulk_document_two')::uuid
+]);
+select public.bulk_update_personal_document_lifecycle(
+  array[
+    current_setting('pactora.test.bulk_document_one')::uuid,
+    current_setting('pactora.test.bulk_document_two')::uuid
+  ], 'restore'
+);
+select 1 / case when count(*)=2 and bool_and(status='active') then 1 else 0 end
+from public.personal_documents
+where id = any(array[
+  current_setting('pactora.test.bulk_document_one')::uuid,
+  current_setting('pactora.test.bulk_document_two')::uuid
+]);
+do $test$
+begin
+  begin
+    perform public.bulk_update_personal_document_lifecycle(
+      array[
+        current_setting('pactora.test.bulk_document_one')::uuid,
+        current_setting('pactora.test.foreign_bulk_document')::uuid
+      ], 'archive'
+    );
+    raise exception 'Bulk lifecycle operation accepted a foreign-owned document';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.bulk_update_personal_document_lifecycle(
+      array_fill(gen_random_uuid(), array[101]), 'archive'
+    );
+    raise exception 'Bulk lifecycle operation accepted more than 100 documents';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$test$;
+reset role;
+select 1 / case when count(*)=1 and bool_and(status='active') then 1 else 0 end
+from public.personal_documents
+where id=current_setting('pactora.test.bulk_document_one')::uuid;
+select 1 / case when not has_function_privilege(
+  'anon','public.bulk_update_personal_document_lifecycle(uuid[],text)','EXECUTE'
+) then 1 else 0 end;
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Saved views are owner-private and filter JSON is bounded to known keys.
+-- Bulk archive/restore locks all selected rows and refuses mixed-owner batches atomically.
+
+-- The database enforces the 20-view quota even for concurrent/direct owner inserts.
+reset role;
+insert into public.personal_document_saved_views(owner_user_id,name,document_mode,filters)
+select '10000000-0000-4000-8000-000000000001',
+       'Quota view ' || n::text, 'active', '{}'::jsonb
+from generate_series(1,19) as n;
+begin;
+set constraints personal_saved_view_limit_guard immediate;
+do $test$
+begin
+  begin
+    insert into public.personal_document_saved_views(owner_user_id,name,document_mode,filters)
+    values ('10000000-0000-4000-8000-000000000001','Quota overflow','active','{}'::jsonb);
+    raise exception 'Saved-view quota accepted a 21st active view';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+commit;
+select 1 / case when count(*)=20 then 1 else 0 end
+from public.personal_document_saved_views
+where owner_user_id='10000000-0000-4000-8000-000000000001' and document_mode='active';
+-- Saved-view quota is enforced under a transaction-scoped owner/list lock.

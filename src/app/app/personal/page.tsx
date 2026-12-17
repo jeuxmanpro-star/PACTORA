@@ -11,7 +11,7 @@ export default async function PersonalVaultPage() {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/auth/sign-in");
 
-  const [{ data: documents, error }, { data: archived }, { count: unreadReminderCount }] = await Promise.all([
+  const [{ data: documents, error }, { data: archived }, { count: unreadReminderCount }, { data: savedViews }] = await Promise.all([
     supabase.from("personal_documents")
       .select("id,title,category,expires_on,updated_at")
       .eq("owner_user_id",auth.user.id).eq("status","active")
@@ -19,10 +19,13 @@ export default async function PersonalVaultPage() {
     supabase.from("personal_documents")
       .select("id,title,category,expires_on,updated_at")
       .eq("owner_user_id",auth.user.id).eq("status","archived")
-      .order("updated_at",{ascending:false}).limit(20),
+      .order("updated_at",{ascending:false}).limit(100),
     supabase.from("personal_document_reminders")
       .select("id", { count: "exact", head: true })
       .eq("owner_user_id", auth.user.id).is("read_at", null).is("superseded_at", null),
+    supabase.from("personal_document_saved_views")
+      .select("id,name,document_mode,filters").eq("owner_user_id", auth.user.id)
+      .order("created_at", { ascending: false }),
   ]);
   const today = new Date().toISOString().slice(0,10);
   const expiring = (documents ?? []).filter(d=>d.expires_on && d.expires_on >= today && d.expires_on <= new Date(Date.now()+30*86400000).toISOString().slice(0,10)).length;
@@ -46,8 +49,8 @@ export default async function PersonalVaultPage() {
     </section>
     <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">ARCHIVE PERSONNELLE</p><h2>Mes documents</h2></div><span>{documents?.length ?? 0} actif(s)</span></div>
-      {error ? <p className="auth-error" role="alert">Impossible de charger votre coffre. Vérifiez les migrations personnelles.</p> : documents?.length ? <PersonalDocumentList documents={documents} mode="active" /> : <div className="workspace-empty"><h3>Votre coffre personnel est vide.</h3><p>Ajoutez une pièce d’identité, un diplôme, un contrat ou une attestation pour commencer.</p></div>}
+      {error ? <p className="auth-error" role="alert">Impossible de charger votre coffre. Vérifiez les migrations personnelles.</p> : documents?.length ? <PersonalDocumentList documents={documents} mode="active" savedViews={savedViews ?? []} /> : <div className="workspace-empty"><h3>Votre coffre personnel est vide.</h3><p>Ajoutez une pièce d’identité, un diplôme, un contrat ou une attestation pour commencer.</p></div>}
     </section>
-    {archived?.length ? <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">ARCHIVES</p><h2>Documents archivés</h2></div><span>{archived.length}</span></div><PersonalDocumentList documents={archived} mode="archived" /></section> : null}
+    {archived?.length ? <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">ARCHIVES</p><h2>Documents archivés</h2></div><span>{archived.length}</span></div><PersonalDocumentList documents={archived} mode="archived" savedViews={savedViews ?? []} /></section> : null}
   </main></WorkspaceShell>;
 }
