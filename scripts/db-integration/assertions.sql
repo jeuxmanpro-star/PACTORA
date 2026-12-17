@@ -946,24 +946,24 @@ begin
   begin
     update public.supplier_credit_notes set note='tampered' where id=current_setting('pactora.test.supplier_credit_note_id')::uuid;
     raise exception 'Supplier credit note was mutable';
-  exception when check_violation or insufficient_privilege then null;
+  exception when sqlstate '55000' then null;
   end;
   begin
     delete from public.supplier_credit_notes where id=current_setting('pactora.test.supplier_credit_note_id')::uuid;
     raise exception 'Supplier credit note was deletable';
-  exception when check_violation or insufficient_privilege then null;
+  exception when sqlstate '55000' then null;
   end;
   begin
     update public.supplier_credit_note_allocations set amount_minor=1
     where id=current_setting('pactora.test.supplier_credit_allocation_one')::uuid;
     raise exception 'Supplier credit allocation was mutable';
-  exception when check_violation or insufficient_privilege then null;
+  exception when sqlstate '55000' then null;
   end;
   begin
     delete from public.supplier_credit_note_allocations
     where id=current_setting('pactora.test.supplier_credit_allocation_two')::uuid;
     raise exception 'Supplier credit allocation was deletable';
-  exception when check_violation or insufficient_privilege then null;
+  exception when sqlstate '55000' then null;
   end;
 end;
 $test$;
