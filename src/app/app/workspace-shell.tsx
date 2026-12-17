@@ -15,8 +15,11 @@ type WorkspaceShellProps = {
   canManageFinance?: boolean;
 };
 
-function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "billing" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" }) {
+function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "billing" | "contracts" | "team" | "contacts" | "activity" | "settings" | "budgets" | "expenses" | "cash" | "notifications" }) {
   if (name === "overview") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10 8.5-7 8.5 7v10.5a1 1 0 0 1-1 1h-5.2v-7h-4.6v7H4.5a1 1 0 0 1-1-1V10Z" /></svg>;
+  if (name === "billing") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h5M8 16h8M15.5 11.5l2 2 3-4" /></svg>;
+  if (name === "contracts") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z" /><path d="M14 3.5v4h4M9 12h6M9 15.5h4" /><path d="m14.5 18 1.7 1.7 3.3-3.5" /></svg>;
+  if (name === "team") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.1" /><circle cx="17.2" cy="9" r="2.4" /><path d="M2.8 20c.4-3.5 2.5-5.2 6.2-5.2s5.8 1.7 6.2 5.2M15.2 15c3.6-.5 5.6 1.2 6 4.6" /></svg>;
   if (name === "files") return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h9l5 5v12H5z" /><path d="M14 3.5v5h5M8.5 13h7M8.5 16.5h7" /></svg>;
   if (name === "contacts") return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M2.8 20c.5-3.6 2.7-5.4 6.2-5.4s5.7 1.8 6.2 5.4M16 5.3a3.2 3.2 0 0 1 0 6.2M17.2 14.7c2.3.7 3.6 2.4 4 5.3" /></svg>;
   if (name === "cash") return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="12" cy="12" r="3" /><path d="M7 9h.01M17 15h.01" /></svg>;
@@ -33,18 +36,18 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
     { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
     ...(organizationId ? [
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
-      { label: "Facturation & devis", href: `${base}/billing`, key: "billing", icon: "files" as const },
+      { label: "Facturation & devis", href: `${base}/billing`, key: "billing", icon: "billing" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
       ...(canManageFinance ? [
         { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
-        { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
+        { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "contracts" as const },
       ] : []),
       { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
       { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
       ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
       ...(canManageTeam ? [
-        { label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "contacts" as const },
+        { label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "team" as const },
         { label: "Paramètres", href: `${base}/settings`, key: "settings", icon: "settings" as const },
       ] : []),
     ] : []),
