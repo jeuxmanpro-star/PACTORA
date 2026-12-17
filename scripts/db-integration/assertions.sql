@@ -3358,3 +3358,45 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Organization task lifecycle events are transactional, tenant-scoped and data-minimized.
+reset role;
+insert into public.organization_tasks(
+  organization_id,title,creator_id,assignee_id,priority,timezone,source_type
+) values (
+  :'org_a','Automation producer task',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  'high','Africa/Ouagadougou','manual'
+) returning id as automation_task_id \\gset
+
+update public.organization_tasks
+set assignee_id='20000000-0000-4000-8000-000000000002'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set status='completed'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set status='open'
+where id=:'automation_task_id' and organization_id=:'org_a';
+update public.organization_tasks
+set description='Changed without lifecycle transition'
+where id=:'automation_task_id' and organization_id=:'org_a';
+
+select 1 / case when
+  (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.assigned')=2
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.completed')=1
+  and (select count(*) from public.automation_event_outbox
+   where organization_id=:'org_a' and subject_id=:'automation_task_id'
+     and event_type='task.reopened')=1
+  and not exists (
+    select 1 from public.automation_event_outbox
+    where subject_id=:'automation_task_id'
+      and (payload ? 'title' or payload ? 'description' or payload ? 'assignee_id')
+  )
+then 1 else 0 end;
