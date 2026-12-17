@@ -98,3 +98,42 @@ export async function closeReconciliationAction(_previous: ReconciliationActionS
   revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
   return { success: "Rapprochement clôturé. L’historique est conservé." };
 }
+
+
+export async function importReconciliationCsvAction(_previous: ReconciliationActionState, formData: FormData): Promise<ReconciliationActionState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(),
+    reconciliationId: z.string().uuid(),
+    rowsJson: z.string().min(2).max(2_000_000),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Fichier CSV invalide ou trop volumineux." };
+  let rows: unknown;
+  try { rows = JSON.parse(parsed.data.rowsJson); } catch { return { error: "Le contenu CSV n’a pas pu être interprété." }; }
+  const validated = z.array(z.object({
+    transaction_date: z.iso.date(),
+    description: z.string().trim().min(1).max(500),
+    external_reference: z.string().trim().max(160).nullable(),
+    direction: z.enum(["in", "out"]),
+    amount_minor: z.string().regex(/^[1-9][0-9]{0,18}$/),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    source_line_key: z.string().min(1).max(160),
+  })).min(1).max(2000).safeParse(rows);
+  if (!validated.success) return { error: "Certaines lignes du CSV sont invalides. Corrigez l’aperçu avant l’import." };
+  let supabase;
+  try { supabase = await context(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
+  if (!supabase) return { error: "Accès responsable requis." };
+  const { data, error } = await supabase.rpc("import_cash_reconciliation_lines", {
+    target_organization_id: parsed.data.organizationId,
+    target_reconciliation_id: parsed.data.reconciliationId,
+    target_lines: validated.data,
+  });
+  if (error) return {
+    error: error.code === "23505"
+      ? "Import refusé : une référence ou une ligne existe déjà dans ce relevé."
+      : error.code === "22023"
+        ? "Import refusé : une ligne contient une date, un montant ou une devise invalide."
+        : "Import annulé intégralement. Vérifiez que le relevé est ouvert et réessayez.",
+  };
+  revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
+  return { success: `${Number(data) || validated.data.length} ligne(s) importée(s). Aucun mouvement de trésorerie n’a été créé.` };
+}
