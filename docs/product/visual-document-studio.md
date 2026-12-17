@@ -63,7 +63,7 @@ Le catalogue couvre seize familles avec des objectifs et des sections propres :
 | Courrier | Expéditeur, destinataire, objet, corps et annexes |
 | Rapport | Synthèse, méthodologie, KPI, graphiques et recommandations |
 
-Chaque famille possède un style de départ et une structure de sections. Le catalogue de styles propose vingt-quatre directions visuelles ; les palettes restent sobres et utilisent la marque comme accent, sans imposer un fond violet ou cyan.
+Chaque famille possède un style de départ et une structure de sections. Le catalogue de styles propose vingt-quatre directions visuelles ; chaque preset applique une palette, un en-tête, une densité, un style de tableau, l'alignement des totaux, une paire typographique et une échelle de texte. Tous ces paramètres restent modifiables après sélection. Les palettes restent sobres et utilisent la marque comme accent, sans imposer un fond violet ou cyan.
 
 ## Personnalisation
 
