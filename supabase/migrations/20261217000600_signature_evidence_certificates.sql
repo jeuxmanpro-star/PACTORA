@@ -31,3 +31,22 @@ $$;
 revoke all on function public.reject_signature_artifact_mutation() from public;
 create trigger signature_artifacts_immutable before update or delete on public.signature_artifacts
 for each row execute function public.reject_signature_artifact_mutation();
+
+
+-- Artifact persistence and its timeline event commit atomically.
+create or replace function public.record_signature_certificate_event()
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
+begin
+  insert into public.signature_events(envelope_id,event_type,actor_user_id,metadata)
+  values(new.envelope_id,'certificate_generated',new.generated_by,jsonb_build_object(
+    'artifact_id',new.id,
+    'checksum_sha256',new.checksum_sha256,
+    'source_checksum_sha256',new.source_checksum_sha256
+  ));
+  return new;
+end;
+$$;
+revoke all on function public.record_signature_certificate_event() from public;
+create trigger signature_artifact_certificate_event
+after insert on public.signature_artifacts
+for each row execute function public.record_signature_certificate_event();
