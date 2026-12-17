@@ -35,7 +35,7 @@ export function PersonalOrganizationPanel({
           </select></label>
           <button className="primary-button" type="submit">Créer le dossier</button>
         </form>
-        <p>{folders.length} dossier(s) personnel(s). Un dossier supprimé ne supprime jamais les documents qu'il contient.</p>
+        <p>{folders.length} dossier(s) personnel(s). Un dossier supprimé ne supprime jamais les documents qu&apos;il contient.</p>
       </section>
       <section className="workspace-card">
         <p className="eyebrow">REPÈRES</p>
