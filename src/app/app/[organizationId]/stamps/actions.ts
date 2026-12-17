@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { applyStampToPdf, StampPdfError } from "@/lib/stamp-pdf";
+import { applyStampsToPdf, StampPdfError } from "@/lib/stamp-pdf";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type StampActionState = { error?: string; success?: string };
@@ -111,20 +111,25 @@ export interface ApplyStampToPdfState {
   versionNumber?: number;
 }
 
+const stampPlacementSchema = z.object({
+  stampId: z.string().uuid(),
+  pageNumber: z.number().int().min(1).max(1000),
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().positive().max(1),
+  height: z.number().positive().max(1),
+  rotation: z.number().int().min(0).max(359).default(0),
+}).superRefine((value, context) => {
+  if (value.x + value.width > 1 || value.y + value.height > 1) {
+    context.addIssue({ code: "custom", path: ["width"], message: "Chaque cachet doit rester entièrement dans sa page." });
+  }
+});
+
 const applyStampSchema = z.object({
   organizationId: z.string().uuid(),
   documentId: z.string().uuid(),
   documentVersionId: z.string().uuid(),
-  stampId: z.string().uuid(),
-  pageNumber: z.coerce.number().int().min(1).max(1000),
-  x: z.coerce.number().min(0).max(1),
-  y: z.coerce.number().min(0).max(1),
-  width: z.coerce.number().positive().max(1),
-  height: z.coerce.number().positive().max(1),
-}).superRefine((value, context) => {
-  if (value.x + value.width > 1 || value.y + value.height > 1) {
-    context.addIssue({ code: "custom", path: ["width"], message: "Le cachet doit rester entièrement dans la page." });
-  }
+  placements: z.array(stampPlacementSchema).min(1).max(30),
 });
 
 export async function applyStampToPdfAction(
@@ -132,16 +137,17 @@ export async function applyStampToPdfAction(
   formData: FormData,
 ): Promise<ApplyStampToPdfState> {
   const [documentId, documentVersionId] = String(formData.get("documentVersion") ?? "").split(":");
+  let rawPlacements: unknown;
+  try {
+    rawPlacements = JSON.parse(String(formData.get("placements") ?? "[]"));
+  } catch {
+    return { error: "La liste des cachets est invalide. Vérifiez les placements puis réessayez." };
+  }
   const parsed = applyStampSchema.safeParse({
     organizationId: formData.get("organizationId"),
     documentId,
     documentVersionId,
-    stampId: formData.get("stampId"),
-    pageNumber: formData.get("pageNumber"),
-    x: formData.get("x"),
-    y: formData.get("y"),
-    width: formData.get("width"),
-    height: formData.get("height"),
+    placements: rawPlacements,
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Paramètres de placement invalides." };
 
@@ -149,7 +155,7 @@ export async function applyStampToPdfAction(
   const access = await authorize(input.organizationId);
   if ("error" in access) return { error: access.error };
 
-  const [{ data: document }, { data: version }, { data: stamp }] = await Promise.all([
+  const [{ data: document }, { data: version }] = await Promise.all([
     access.supabase.from("documents")
       .select("id,title,status,archived_at")
       .eq("id", input.documentId).eq("organization_id", input.organizationId).maybeSingle(),
@@ -157,10 +163,6 @@ export async function applyStampToPdfAction(
       .select("id,version_number,storage_path,original_filename,mime_type,checksum_sha256")
       .eq("id", input.documentVersionId).eq("document_id", input.documentId)
       .eq("organization_id", input.organizationId).maybeSingle(),
-    access.supabase.from("stamp_assets")
-      .select("id,name,storage_path,mime_type")
-      .eq("id", input.stampId).eq("organization_id", input.organizationId)
-      .is("archived_at", null).maybeSingle(),
   ]);
 
   if (!document || document.status !== "active" || document.archived_at) {
@@ -170,43 +172,53 @@ export async function applyStampToPdfAction(
   if (!version || version.mime_type !== "application/pdf" || !expectedChecksum || !/^[a-f0-9]{64}$/.test(expectedChecksum)) {
     return { error: "La version choisie doit être un PDF privé avec une empreinte SHA-256 vérifiable." };
   }
-  if (!stamp || stamp.mime_type !== "image/png") {
-    return { error: "Choisissez un cachet PNG actif de la bibliothèque de cette organisation." };
+
+  const stampIds = [...new Set(input.placements.map((placement) => placement.stampId))];
+  const { data: stampRows, error: stampQueryError } = await access.supabase.from("stamp_assets")
+    .select("id,name,storage_path,mime_type")
+    .in("id", stampIds).eq("organization_id", input.organizationId)
+    .is("archived_at", null);
+  if (stampQueryError || !stampRows || stampRows.length !== stampIds.length
+    || stampRows.some((stamp) => stamp.mime_type !== "image/png")) {
+    return { error: "Un ou plusieurs cachets sont indisponibles. Seuls les cachets PNG actifs de cette organisation sont acceptés." };
   }
+  const stampById = new Map(stampRows.map((stamp) => [stamp.id, stamp]));
 
   const { data: latestVersion } = await access.supabase.from("document_versions")
     .select("id,version_number").eq("document_id", input.documentId)
     .eq("organization_id", input.organizationId)
     .order("version_number", { ascending: false }).limit(1).maybeSingle();
   if (!latestVersion || latestVersion.id !== version.id) {
-    return { error: "Cette version n’est plus la plus récente. Actualisez la page avant d’appliquer le cachet." };
+    return { error: "Cette version n’est plus la plus récente. Actualisez la page avant d’appliquer les cachets." };
   }
   const versionNumber = latestVersion.version_number + 1;
 
-  const [{ data: sourceBlob, error: sourceError }, { data: stampBlob, error: stampError }] = await Promise.all([
-    access.supabase.storage.from("pactora-private-documents").download(version.storage_path),
-    access.supabase.storage.from("pactora-private-stamps").download(stamp.storage_path),
-  ]);
+  const { data: sourceBlob, error: sourceError } = await access.supabase.storage
+    .from("pactora-private-documents").download(version.storage_path);
   if (sourceError || !sourceBlob) return { error: "Le PDF source n’est plus accessible dans le coffre privé." };
-  if (stampError || !stampBlob) return { error: "Le fichier du cachet n’est plus accessible dans la bibliothèque privée." };
-
   const sourcePdf = new Uint8Array(await sourceBlob.arrayBuffer());
-  const stampPng = new Uint8Array(await stampBlob.arrayBuffer());
-  if (sourcePdf.byteLength > 50 * 1024 * 1024 || stampPng.byteLength > 5 * 1024 * 1024) {
-    return { error: "Le PDF ou le cachet dépasse la limite de traitement autorisée." };
+  if (sourcePdf.byteLength > 50 * 1024 * 1024) return { error: "Le PDF source dépasse la limite de traitement autorisée." };
+
+  const stampBytesById = new Map<string, Uint8Array>();
+  for (const stampId of stampIds) {
+    const stamp = stampById.get(stampId);
+    if (!stamp) return { error: "Un cachet sélectionné n’est plus disponible." };
+    const { data, error } = await access.supabase.storage.from("pactora-private-stamps").download(stamp.storage_path);
+    if (error || !data) return { error: `Le cachet « ${stamp.name} » n’est plus accessible dans la bibliothèque privée.` };
+    const bytes = new Uint8Array(await data.arrayBuffer());
+    if (bytes.byteLength > 5 * 1024 * 1024) return { error: "Un cachet dépasse la limite de traitement autorisée." };
+    stampBytesById.set(stampId, bytes);
   }
 
-  let rendered: Awaited<ReturnType<typeof applyStampToPdf>>;
+  let rendered: Awaited<ReturnType<typeof applyStampsToPdf>>;
   try {
-    rendered = await applyStampToPdf({
+    rendered = await applyStampsToPdf({
       sourcePdf,
       expectedSourceSha256: expectedChecksum,
-      stampPng,
-      pageNumber: input.pageNumber,
-      x: input.x,
-      y: input.y,
-      width: input.width,
-      height: input.height,
+      placements: input.placements.map((placement) => ({
+        ...placement,
+        stampPng: stampBytesById.get(placement.stampId)!,
+      })),
     });
   } catch (error) {
     if (error instanceof StampPdfError) return { error: error.message };
@@ -218,9 +230,9 @@ export async function applyStampToPdfAction(
   }
 
   const newVersionId = randomUUID();
-  const safeBase = version.original_filename.replace(/\.pdf$/i, "")
+  const safeBase = version.original_filename.replace(/\\.pdf$/i, "")
     .replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 180) || "document";
-  const filename = `${safeBase}-cachet-v${versionNumber}.pdf`;
+  const filename = `${safeBase}-cachets-v${versionNumber}.pdf`;
   const storagePath = `${input.organizationId}/${input.documentId}/${newVersionId}/${filename}`;
 
   const { error: uploadError } = await access.supabase.storage.from("pactora-private-documents")
@@ -248,7 +260,7 @@ export async function applyStampToPdfAction(
   revalidatePath(`/app/${input.organizationId}/stamps`);
   revalidatePath(`/app/${input.organizationId}/files/${input.documentId}`);
   return {
-    success: `Cachet appliqué. Une nouvelle version PDF v${versionNumber} a été créée ; la source reste conservée.`,
+    success: `${input.placements.length} cachet(s) appliqué(s). Une nouvelle version PDF v${versionNumber} a été créée ; la source reste conservée.`,
     documentId: input.documentId,
     versionNumber,
   };
