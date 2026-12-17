@@ -944,24 +944,24 @@ reset role;
 do $test$
 begin
   begin
-    update public.supplier_credit_notes set note='tampered' where id=:'supplier_credit_note_id';
+    update public.supplier_credit_notes set note='tampered' where id=current_setting('pactora.test.supplier_credit_note_id')::uuid;
     raise exception 'Supplier credit note was mutable';
   exception when check_violation or insufficient_privilege then null;
   end;
   begin
-    delete from public.supplier_credit_notes where id=:'supplier_credit_note_id';
+    delete from public.supplier_credit_notes where id=current_setting('pactora.test.supplier_credit_note_id')::uuid;
     raise exception 'Supplier credit note was deletable';
   exception when check_violation or insufficient_privilege then null;
   end;
   begin
     update public.supplier_credit_note_allocations set amount_minor=1
-    where id=:'supplier_credit_allocation_one';
+    where id=current_setting('pactora.test.supplier_credit_allocation_one')::uuid;
     raise exception 'Supplier credit allocation was mutable';
   exception when check_violation or insufficient_privilege then null;
   end;
   begin
     delete from public.supplier_credit_note_allocations
-    where id=:'supplier_credit_allocation_two';
+    where id=current_setting('pactora.test.supplier_credit_allocation_two')::uuid;
     raise exception 'Supplier credit allocation was deletable';
   exception when check_violation or insufficient_privilege then null;
   end;
@@ -3231,8 +3231,8 @@ where source_claim_id=:'supplier_claim_id'
   and credit_note_reference='AV-FOURN-2026-0042'
   and amount_minor=4500 and currency='XOF' \gset
 select 1 / case when count(*)=1
-  and min(supplier_contact_id)=(select supplier_contact_id from public.purchase_orders
-    where id=current_setting('pactora.test.purchase_order_id')::uuid)
+  and bool_and(supplier_contact_id=(select supplier_contact_id from public.purchase_orders
+    where id=current_setting('pactora.test.purchase_order_id')::uuid))
 then 1 else 0 end
 from public.supplier_credit_notes where id=:'supplier_credit_note_id';
 
@@ -3253,8 +3253,8 @@ begin
   begin
     perform public.apply_supplier_credit_note(
       current_setting('pactora.test.org_a')::uuid,
-      :'supplier_credit_note_id'::uuid,
-      :'supplier_credit_expense_id'::uuid,2000
+      current_setting('pactora.test.supplier_credit_note_id')::uuid,
+      current_setting('pactora.test.supplier_credit_expense_id')::uuid,2000
     );
     raise exception 'Supplier credit over-allocation was accepted';
   exception when check_violation then null;
