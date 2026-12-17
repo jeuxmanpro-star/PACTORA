@@ -64,4 +64,43 @@ select 1 / case when
    from public.payment_receipt_share_links where id = :'share_test_link')
 then 1 else 0 end;
 
+
+-- Explicit privilege boundaries: public can resolve, but cannot read tables or mutate links.
+select 1 / case when
+  not has_table_privilege('anon', 'public.payment_receipt_share_links', 'select')
+  and not has_table_privilege('authenticated', 'public.payment_receipt_share_links', 'insert')
+  and not has_table_privilege('authenticated', 'public.payment_receipt_share_links', 'update')
+  and not has_table_privilege('authenticated', 'public.payment_receipt_share_links', 'delete')
+  and not has_function_privilege('anon', 'public.create_payment_receipt_share_link(uuid,uuid,text,timestamptz)', 'execute')
+  and has_function_privilege('anon', 'public.resolve_payment_receipt_share(text)', 'execute')
+then 1 else 0 end;
+
+-- Expired links are rejected even when their token digest is otherwise valid.
+set role authenticated;
+select public.create_payment_receipt_share_link(
+  :'share_test_org',
+  :'share_test_receipt',
+  repeat('c', 64),
+  now() + interval '1 second'
+) as expired_share_test_link \gset
+select pg_sleep(1.1);
+set role anon;
+select 1 / case when count(*) = 0
+  then 1 else 0 end
+from public.resolve_payment_receipt_share(repeat('c', 64));
+
+reset role;
+do $
+begin
+  begin
+    update public.payment_receipt_share_events
+    set event_type = 'viewed'
+    where share_link_id = :'share_test_link';
+    raise exception 'Share event mutation unexpectedly succeeded';
+  exception when check_violation then
+    null;
+  end;
+end;
+$;
+
 \echo "Receipt share-link lifecycle assertions passed."
