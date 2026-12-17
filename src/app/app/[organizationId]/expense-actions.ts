@@ -134,3 +134,39 @@ export async function recordExpensePaymentAction(_previous: ExpenseActionState, 
   revalidatePath("/app/" + parsed.data.organizationId + "/cash");
   return { success: "Décaissement enregistré et affecté au compte sélectionné." };
 }
+
+
+const supplierCreditAllocationSchema = z.object({
+  organizationId: z.string().uuid(),
+  expenseId: z.string().uuid(),
+  creditNoteId: z.string().uuid(),
+  amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+});
+
+export async function applySupplierCreditNoteAction(_previous: ExpenseActionState, formData: FormData): Promise<ExpenseActionState> {
+  const parsed = supplierCreditAllocationSchema.safeParse({
+    organizationId: formData.get("organizationId"),
+    expenseId: formData.get("expenseId"),
+    creditNoteId: formData.get("creditNoteId"),
+    amountMinor: Number(formData.get("amountMinor")),
+  });
+  if (!parsed.success) return { error: "Montant ou référence d'avoir invalide." };
+  let context;
+  try { context = await getAuthenticatedClient(); } catch { return { error: "Service indisponible." }; }
+  if (!context) return { error: "Session expirée. Reconnectez-vous." };
+  const { error } = await context.supabase.rpc("apply_supplier_credit_note", {
+    target_organization_id: parsed.data.organizationId,
+    target_credit_note_id: parsed.data.creditNoteId,
+    target_expense_id: parsed.data.expenseId,
+    target_amount_minor: parsed.data.amountMinor,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Seuls les responsables peuvent affecter un avoir fournisseur." };
+    if (error.code === "23514") return { error: "Affectation refusée : vérifiez le fournisseur, la devise et les soldes disponibles." };
+    return { error: "L'avoir n'a pas pu être affecté à cette dépense." };
+  }
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + parsed.data.expenseId);
+  revalidatePath("/app/" + parsed.data.organizationId + "/procurement");
+  return { success: "Avoir fournisseur affecté au solde de la dépense. Aucun mouvement de trésorerie n'a été créé." };
+}
