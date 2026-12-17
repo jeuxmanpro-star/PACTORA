@@ -834,3 +834,26 @@ if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
   process.exitCode = 1;
 }
+
+
+const personalAnalyticsExportRoute = readFileSync(join(process.cwd(), "src", "app", "api", "personal", "analytics", "export", "route.ts"), "utf8");
+for (const contract of [
+  'await supabase.auth.getUser()',
+  '.eq("owner_user_id", auth.user.id)',
+  '.in("status", ["active", "archived", "trashed"])',
+  'function csvCell(value: unknown)',
+  '/^[\\s\\u0000-\\u001f]*[=+@-]/',
+  'Cache-Control": "private, no-store, max-age=0"',
+  'X-Pactora-Export-Limit',
+  'range(0, 5000)',
+]) {
+  if (!personalAnalyticsExportRoute.includes(contract)) errors.push("Personal analytics CSV export: missing " + contract + ".");
+}
+if (!personalAnalyticsPage.includes('href="/api/personal/analytics/export"')) {
+  errors.push("Personal analytics page: missing CSV export entry point.");
+}
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\\n`);
+  process.exitCode = 1;
+}

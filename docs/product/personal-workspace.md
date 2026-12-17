@@ -120,3 +120,12 @@ La page privée **Analyser mon coffre** présente les volumes actifs, archivés 
 Le graphique interactif propose six dimensions : cycle de vie, catégories, échéances, dossiers, étiquettes et ajouts mensuels. Chaque dimension peut être représentée en barres, en courbe ou en anneau. Les graphiques ne présentent aucun montant financier ni donnée reconstituée. Les échéances sont calculées uniquement à partir de `expires_on`; l'évolution mensuelle utilise `created_at`. Le chargement est protégé par la session et les filtres de propriétaire ; la page ne révèle aucune donnée d'un autre compte.
 
 La page charge au maximum les 5 000 documents les plus récents pour ses répartitions et signale explicitement cette limite si elle est atteinte. Les indicateurs restent descriptifs : ils ne modifient aucun document, rappel, fichier ou historique.
+
+
+## Export des données analytiques du coffre
+
+Depuis la page analytique, le propriétaire authentifié peut télécharger un fichier CSV compatible avec les tableurs. L'export contient les métadonnées de chaque document actif, archivé ou en corbeille : identifiant, titre, catégorie, statut, échéance, date de création, dossier et étiquettes. Il ne contient aucun binaire, lien signé, secret, note descriptive ou donnée d'un autre espace.
+
+La route vérifie la session avec `auth.getUser()` et applique explicitement le filtre `owner_user_id` à chaque table interrogée. Les réponses sont privées et non mises en cache. Les cellules CSV sont échappées et neutralisent les préfixes susceptibles d'être interprétés comme des formules par un tableur. Le fichier utilise UTF-8 avec BOM et des séparateurs point-virgule pour faciliter l'ouverture dans les tableurs francophones.
+
+L'export est plafonné aux 5 000 documents les plus récents, comme le centre analytique ; les en-têtes `X-Pactora-Export-Limit` et `X-Pactora-Export-Truncated` indiquent explicitement la limite. L'opération est en lecture seule et ne modifie aucun document ni fichier.
