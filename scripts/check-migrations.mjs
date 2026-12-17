@@ -238,6 +238,49 @@ if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cl
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
+
+const receiptSharingFile = files.find((file) => file.startsWith("20261217000200_secure_payment_receipt_sharing"));
+if (!receiptSharingFile) {
+  errors.push("Missing secure payment receipt sharing migration (20261217000200).");
+} else {
+  const source = readFileSync(join(directory, receiptSharingFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.payment_receipt_share_links", "revocable receipt share-link ledger"],
+    ["token_hash text not null unique", "unique SHA-256 token digest storage"],
+    ["token_hash ~ '^[a-f0-9]{64}
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
+}
+", "strict token digest format"],
+    ["expires_at <= created_at + interval '30 days'", "maximum share-link lifetime"],
+    ["create table public.payment_receipt_share_events", "share access event ledger"],
+    ["create trigger payment_receipt_share_events_immutable", "append-only share event enforcement"],
+    ["create or replace function public.create_payment_receipt_share_link", "manager-scoped link creation RPC"],
+    ["create or replace function public.revoke_payment_receipt_share_link", "immediate link revocation RPC"],
+    ["create or replace function public.resolve_payment_receipt_share(", "limited public metadata resolver"],
+    ["create or replace function public.resolve_payment_receipt_share_pdf(", "separate public PDF resolver"],
+    ["set search_path = pg_catalog, public", "pinned SECURITY DEFINER search path"],
+    ["grant execute on function public.resolve_payment_receipt_share(text) to anon", "anonymous metadata resolver grant"],
+    ["grant execute on function public.resolve_payment_receipt_share_pdf(text) to anon", "anonymous PDF resolver grant"],
+    ["revoke all on public.payment_receipt_share_links from public, anon, authenticated", "no direct client share-link writes"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${receiptSharingFile}: missing receipt sharing security contract: ${label}.`);
+  }
+}
+
+const receiptShareRoute = join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "receipts", "[receiptId]", "share", "route.ts");
+const receiptShareRouteSource = readFileSync(receiptShareRoute, "utf8");
+for (const [contract, label] of [
+  ["createReceiptShareToken()", "cryptographically random bearer token generation"],
+  ["hashReceiptShareToken(token)", "digest-only database persistence"],
+  ["process.env.NEXT_PUBLIC_APP_URL", "configured canonical public application URL"],
+  ["expiryDays > 30", "bounded share expiry"],
+]) {
+  if (!receiptShareRouteSource.includes(contract)) errors.push(`Receipt share creation route: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
