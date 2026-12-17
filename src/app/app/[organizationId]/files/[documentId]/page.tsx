@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { StampEvidenceVerifier } from "./stamp-evidence-verifier";
 
 export default async function PrivateDocumentPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -52,6 +53,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
                 </li>)}
               </ul>
               <p>Enregistré par le compte {application.created_by.slice(0, 8)} · preuve immuable.</p>
+              <StampEvidenceVerifier organizationId={organizationId} documentId={documentId} applicationId={application.id} />
             </div>
           </article>;
         })}
