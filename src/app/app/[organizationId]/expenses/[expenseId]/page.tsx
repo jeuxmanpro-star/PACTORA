@@ -15,7 +15,7 @@ const categoryLabels: Record<string,string> = {
   professional_services:"Services professionnels",other:"Autres",
 };
 const statusLabels: Record<string,string> = {
-  draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Payée",void:"Annulée",
+  draft:"Brouillon",approved:"Approuvée",partially_paid:"Partiellement payée",paid:"Soldée",void:"Annulée",
 };
 const methodLabels: Record<string,string> = {
   cash:"Espèces",bank_transfer:"Virement bancaire",mobile_money:"Mobile money",
