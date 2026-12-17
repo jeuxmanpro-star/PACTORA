@@ -33,7 +33,12 @@ export interface DocumentPresentationData {
   sourceLabel: string | null;
 }
 
-function formatDocumentDate(value: string | null) {\n  if (!value) return "—";\n  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));\n}\n\nexport function DocumentPresentationStudio({ document }: { document: DocumentPresentationData }) {
+function formatDocumentDate(value: string | null) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
+}
+
+export function DocumentPresentationStudio({ document }: { document: DocumentPresentationData }) {
   const [theme, setTheme] = useState<DocumentPresentationTheme>("classic");
 
   return (
