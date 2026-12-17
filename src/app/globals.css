@@ -1419,3 +1419,5 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 @keyframes workspace-loading-travel { 0% { transform:translateX(-110%); } 100% { transform:translateX(300%); } }
 @media (prefers-reduced-motion:reduce) { .workspace-loading-progress span { width:100%; transform:none; } }
 @media(max-width:520px) { .workspace-loading { padding:14px; } .workspace-loading-panel { border-radius:14px; } }
+
+.auth-demo-link{display:flex;justify-content:center;align-items:center;min-height:44px;margin-top:13px;padding:0 12px;border:1px solid #e8c9c7;border-radius:5px;color:#a92730;font-size:12px;font-weight:700;transition:background .2s}.auth-demo-link:hover{background:#fff3f2}
