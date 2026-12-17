@@ -3441,8 +3441,11 @@ insert into public.organization_tasks(
   'urgent','Africa/Ouagadougou',now()-interval '1 day','manual'
 ) returning id as task_overdue_id \\gset
 
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
 select public.process_automation_task_deadline_events(500);
 select public.process_automation_task_deadline_events(500);
+reset role;
 select 1 / case when
   (select count(*) from public.automation_event_outbox
    where organization_id=:'org_a' and subject_id=:'task_due_soon_id'
