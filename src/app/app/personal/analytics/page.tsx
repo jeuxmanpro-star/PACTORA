@@ -70,10 +70,11 @@ export default async function PersonalVaultAnalyticsPage() {
   const assignments = assignmentsResult.data ?? [];
   const activeOrArchived = documents.filter((doc) => doc.status === "active" || doc.status === "archived");
   const categoryData = countBy(activeOrArchived.map((doc) => doc.category), categoryNames);
-  const folderData = countBy(activeOrArchived.map((doc) => doc.folder_id ? (folderName.get(doc.folder_id) ?? "Dossier indisponible") : "Sans dossier");
+  const folderData = countBy(activeOrArchived.map((doc) => doc.folder_id ? (folderName.get(doc.folder_id) ?? "Dossier indisponible") : "Sans dossier"));
+  const reportableDocumentIds = new Set(activeOrArchived.map((doc) => doc.id));
   const tagCounts = new Map<string, number>();
   for (const assignment of assignments) {
-    if (activeOrArchived.some((doc) => doc.id === assignment.document_id)) {
+    if (reportableDocumentIds.has(assignment.document_id)) {
       const name = tagName.get(assignment.tag_id);
       if (name) tagCounts.set(name, (tagCounts.get(name) ?? 0) + 1);
     }
