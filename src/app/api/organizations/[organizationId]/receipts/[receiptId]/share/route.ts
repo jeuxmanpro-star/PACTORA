@@ -21,7 +21,7 @@ export async function POST(request: Request, { params }: {
   const expiryDays = typeof body === "object" && body !== null && "expiryDays" in body
     ? (body as { expiryDays?: unknown }).expiryDays
     : 7;
-  if (!Number.isInteger(expiryDays) || Number(expiryDays) < 1 || Number(expiryDays) > 30) {
+  if (typeof expiryDays !== "number" || !Number.isInteger(expiryDays) || expiryDays < 1 || expiryDays > 30) {
     return NextResponse.json({ error: "La durée doit être comprise entre 1 et 30 jours." }, { status: 400 });
   }
 
