@@ -306,6 +306,8 @@ if (!stampEvidenceFile) {
   for (const [contract, label] of [
     ["alter table public.stamp_assets", "stamp asset checksum metadata"],
     ["create trigger stamp_assets_checksum_required", "checksum required for new stamp assets"],
+    ["pg_advisory_xact_lock", "race-safe organization stamp library quota"],
+    ["at most 50 active stamp assets", "bounded active stamp library"],
     ["create table public.document_stamp_applications", "immutable document stamp application ledger"],
     ["document_stamp_applications_output_unique", "one application proof per output version"],
     ["create trigger document_stamp_applications_immutable", "append-only stamp application proof"],
