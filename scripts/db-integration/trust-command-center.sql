@@ -134,7 +134,7 @@ revoke update on public.platform_security_events from service_role;
 -- Database triggers mirror trusted provider decisions and institutional review decisions.
 do $test$
 declare provider_row_id uuid; document_id uuid:='f3000000-0000-4000-8000-000000000001'; review_event_id uuid;
- org_id uuid:=current_setting('pactora.test.org_id')::uuid;
+ org_id uuid:=(select id from public.organizations where slug='pactora-test-org');
 begin
  insert into public.organization_verification_provider_events(
   organization_id,provider_key,provider_event_id,provider_subject,profile_submitted_at,
@@ -219,7 +219,7 @@ set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 do $incident$
 declare
- org_id uuid:=(select id from public.organizations where slug='pactora-test-org');
+ org_id uuid:=current_setting('pactora.test.org_id')::uuid;
  event_id uuid:='f4100000-0000-4000-8000-000000000001';
  case_id uuid;
  repeated_id uuid;
