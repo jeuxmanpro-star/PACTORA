@@ -636,3 +636,31 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
 }
+
+
+const bankReconciliationFile = files.find((file) => file.startsWith("20261217000500_bank_statement_reconciliation"));
+if (!bankReconciliationFile) {
+  errors.push("Missing bank statement reconciliation migration (20261217000500).");
+} else {
+  const source = readFileSync(join(directory, bankReconciliationFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.cash_reconciliations", "organization-scoped reconciliation sessions"],
+    ["create table public.cash_reconciliation_lines", "statement evidence lines"],
+    ["alter table public.cash_reconciliations enable row level security", "session RLS"],
+    ["alter table public.cash_reconciliation_lines enable row level security", "line RLS"],
+    ["create or replace function public.create_cash_reconciliation", "atomic session creation"],
+    ["create or replace function public.add_cash_reconciliation_line", "validated statement line registration"],
+    ["create or replace function public.match_cash_reconciliation_line", "exact movement matching"],
+    ["create or replace function public.close_cash_reconciliation", "controlled close operation"],
+    ["public.cash_account_movements", "matching against source-of-truth cash movements"],
+    ["public.cash_account_available_balance", "ledger balance comparison"],
+    ["treasury.reconciliation_opened", "reconciliation opening audit"],
+    ["treasury.reconciliation_line_matched", "line match audit"],
+    ["treasury.reconciliation_closed", "reconciliation close audit"],
+    ["statement and ledger balances differ", "difference blocks closing"],
+    ["all statement lines must be matched", "unmatched lines block closing"],
+    ["cash_reconciliation_lines_source_match_unique", "one-to-one movement matching"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${bankReconciliationFile}: missing bank reconciliation contract: ${label}.`);
+  }
+}
