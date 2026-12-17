@@ -586,6 +586,7 @@ if (!institutionalReviewMigration) {
     ["only the trusted review rpc can decide an institutional profile", "no direct status elevation"],
     ["provider attestation predates the submitted profile", "provider evidence chronology"],
     ["terminal institutional decisions cannot be reopened through profile saving", "terminal decision immutability"],
+    ["new.review_reference is not distinct from old.review_reference", "correction resubmission preserves prior review reference"],
     ["provider_evidence_sha256", "provider evidence digest binding"],
     ["create unique index organization_verification_review_reference_uidx", "review reference uniqueness"],
     ["grant execute on function public.review_organization_verification_profile", "explicit trusted review RPC grant"],
