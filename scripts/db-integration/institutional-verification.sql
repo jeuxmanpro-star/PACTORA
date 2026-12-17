@@ -240,7 +240,7 @@ begin
     delete from public.organization_verification_events
     where organization_id = current_setting('pactora.test.org_a')::uuid;
     raise exception 'Institutional review history was unexpectedly deletable';
-  exception when insufficient_privilege or check_violation then null;
+  exception when insufficient_privilege or sqlstate '55000' then null;
   end;
 end;
 $test$;
