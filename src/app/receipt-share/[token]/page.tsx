@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import styles from "./page.module.css";
+import { formatMinorAmount } from "@/lib/money";
 
 type Receipt = {
   receipt_number: string;
   issue_date: string;
-  amount_minor: number;
+  amount_minor: number | string;
   currency: string;
   document_number: string;
   organization_name: string;
@@ -51,7 +52,7 @@ export default function PublicReceiptSharePage() {
         <div><dt>Client</dt><dd>{receipt.payer_name}</dd></div>
         <div><dt>Facture</dt><dd>{receipt.document_number}</dd></div>
         <div><dt>Date du paiement</dt><dd>{receipt.issue_date}</dd></div>
-        <div><dt>Montant encaissé</dt><dd>{new Intl.NumberFormat("fr-FR", { style: "currency", currency: receipt.currency }).format(Number(receipt.amount_minor) / (10 ** new Intl.NumberFormat("fr-FR", { style: "currency", currency: receipt.currency }).resolvedOptions().maximumFractionDigits))}</dd></div>
+        <div><dt>Montant encaissé</dt><dd>{formatMinorAmount(receipt.amount_minor, receipt.currency)}</dd></div>
       </dl>
       <a className={styles.download} href={`/api/public/receipt-shares/${encodeURIComponent(token)}/pdf`}>Télécharger le reçu PDF</a>
       <p className={styles.expiry}>Lien valable jusqu’au {new Date(receipt.expires_at).toLocaleString("fr-FR")}.</p>
