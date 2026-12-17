@@ -121,7 +121,7 @@ export async function generateSignatureEvidenceCertificateAction(
   pdf.setProducer("PACTORA Sign");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const page = pdf.addPage([595.28, 841.89]);
+  let page = pdf.addPage([595.28, 841.89]);
   const margin = 48, width = 499;
   let y = 790;
   const line = (value: string, options: { bold?: boolean; size?: number } = {}) => {
