@@ -3230,6 +3230,7 @@ select id as supplier_credit_note_id from public.supplier_credit_notes
 where source_claim_id=:'supplier_claim_id'
   and credit_note_reference='AV-FOURN-2026-0042'
   and amount_minor=4500 and currency='XOF' \gset
+select set_config('pactora.test.supplier_credit_note_id', :'supplier_credit_note_id', false);
 select 1 / case when count(*)=1
   and bool_and(supplier_contact_id=(select supplier_contact_id from public.purchase_orders
     where id=current_setting('pactora.test.purchase_order_id')::uuid))
@@ -3243,9 +3244,11 @@ select public.create_expense_with_lines(
   'supplies','Supplier credit allocation integration test',current_date,current_date+7,
   'XOF',null,'[{"description":"Supplier invoice settlement","quantity":1,"unit_price_minor":6000,"tax_rate":0}]'::jsonb
 ) as supplier_credit_expense_id \gset
+select set_config('pactora.test.supplier_credit_expense_id', :'supplier_credit_expense_id', false);
 select public.approve_expense(:'org_a',:'supplier_credit_expense_id');
 select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',3000)
   as supplier_credit_allocation_one \gset
+select set_config('pactora.test.supplier_credit_allocation_one', :'supplier_credit_allocation_one', false);
 select 1 / case when count(*)=1 and min(status)='partially_paid'
 then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
 do $test$
@@ -3263,6 +3266,7 @@ end;
 $test$;
 select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',1500)
   as supplier_credit_allocation_two \gset
+select set_config('pactora.test.supplier_credit_allocation_two', :'supplier_credit_allocation_two', false);
 select public.record_expense_payment(
   :'org_a',:'supplier_credit_expense_id',1500,current_date,'bank_transfer','CREDIT-RESIDUAL','Residual after supplier credit'
 );
@@ -3272,7 +3276,7 @@ select 1 / case when count(*)=2 and sum(amount_minor)=4500
 then 1 else 0 end from public.supplier_credit_note_allocations where credit_note_id=:'supplier_credit_note_id';
 select 1 / case when count(*)=1 and sum(amount_minor)=1500
 then 1 else 0 end from public.expense_payments where expense_id=:'supplier_credit_expense_id';
-select 1 / case when count(*)=1 and min(action)='finance.supplier_credit_applied'
+select 1 / case when count(*)=2 and min(action)='finance.supplier_credit_applied'
 then 1 else 0 end from public.audit_logs
 where action='finance.supplier_credit_applied'
   and entity_id in (:'supplier_credit_allocation_one',:'supplier_credit_allocation_two');
