@@ -614,6 +614,7 @@ if (!supplierRefundFile) {
     ["finance.supplier_refund_received", "supplier refund audit event"],
     ["create or replace view public.cash_account_balances", "supplier refund treasury balance integration"],
     ["create or replace view public.cash_account_movements", "supplier refund treasury activity integration"],
+    ["left join public.cash_movement_attributions ma", "historical cash attribution preservation"],
     ["public.cash_account_available_balance", "supplier refund availability integration"],
     ["refund receipts exceed the approved claim amount", "partial refund total cap"],
   ]) {
