@@ -83,3 +83,9 @@ Un cron quotidien sécurisé traite au maximum 10 documents expirés par exécut
 ## Recherche et organisation du coffre
 
 La liste des documents actifs et celle des archives proposent une recherche locale par titre ou catégorie, un filtre par catégorie et un tri par date de mise à jour ou par nom. La liste active ajoute des filtres d'échéance : tous les documents, échéance dans les 30 jours, documents expirés ou sans date renseignée. Les filtres sont combinables, le nombre de résultats est annoncé et une action permet de réinitialiser la recherche. Ces contrôles ne modifient aucune donnée et n'élargissent jamais le périmètre RLS : les listes sont chargées côté serveur pour le seul propriétaire authentifié.
+
+## Modification des informations documentaires
+
+Le propriétaire peut modifier le titre, la catégorie, la note et la date d'expiration d'un document actif ou archivé. Cette opération ne touche jamais aux fichiers binaires, aux identifiants de version, aux numéros de version ni aux empreintes SHA-256. Le trigger d'audit enregistre la modification dans le journal privé ; les rappels d'expiration devenus obsolètes sont remplacés par le processeur existant.
+
+Les privilèges SQL sont limités aux colonnes de métadonnées et aux champs de cycle de vie déjà nécessaires à l'archivage/restauration. Les colonnes d'identité, de propriétaire, de corbeille et de purge restent non modifiables par les clients authentifiés. Les mises à jour sont filtrées par propriétaire et limitées aux états actif/archivé.

@@ -454,3 +454,46 @@ export async function restorePersonalDocumentFromTrashAction(
   revalidatePath(`/app/personal/${parsed.data}`);
   return { success: restoredStatus === "archived" ? "Document restauré dans les archives." : "Document restauré dans votre coffre actif." };
 }
+
+export type PersonalDocumentMetadataState = { error?: string; success?: string };
+
+export async function updatePersonalDocumentMetadataAction(
+  documentId: string,
+  _previous: PersonalDocumentMetadataState,
+  formData: FormData,
+): Promise<PersonalDocumentMetadataState> {
+  const parsedId = z.string().uuid().safeParse(documentId);
+  const title = personalDocumentTitleSchema.safeParse(formData.get("title"));
+  const category = personalDocumentCategorySchema.safeParse(formData.get("category"));
+  const description = personalDocumentDescriptionSchema.safeParse(
+    String(formData.get("description") ?? "").trim() || undefined,
+  );
+  const expiresOn = personalDocumentExpirySchema.safeParse(String(formData.get("expiresOn") ?? ""));
+  if (!parsedId.success || !title.success || !category.success || !description.success || !expiresOn.success) {
+    return { error: "Vérifiez le titre, la catégorie, la note et la date d'expiration." };
+  }
+  let session;
+  try { session = await createSupabaseServerClient(); }
+  catch { return { error: "Le coffre personnel est indisponible." }; }
+  const { data: auth, error: authError } = await session.auth.getUser();
+  if (authError || !auth.user) return { error: "Reconnectez-vous pour modifier ce document." };
+  const { data: current, error: readError } = await session.from("personal_documents")
+    .select("id,status,title,category,description,expires_on")
+    .eq("id", parsedId.data)
+    .eq("owner_user_id", auth.user.id)
+    .maybeSingle();
+  if (readError || !current || !["active", "archived"].includes(current.status)) {
+    return { error: "Document introuvable ou indisponible. Aucun changement effectué." };
+  }
+  const update = { title: title.data, category: category.data, description: description.data || null, expires_on: expiresOn.data || null };
+  const unchanged = current.title === update.title && current.category === update.category &&
+    (current.description ?? null) === update.description && (current.expires_on ?? null) === update.expires_on;
+  if (unchanged) return { success: "Aucune modification : les informations sont déjà à jour." };
+  const { error: updateError } = await session.from("personal_documents").update(update)
+    .eq("id", parsedId.data).eq("owner_user_id", auth.user.id).in("status", ["active", "archived"]);
+  if (updateError) return { error: "La mise à jour a échoué. Vos versions et fichiers n'ont pas été modifiés." };
+  revalidatePath("/app/personal");
+  revalidatePath(`/app/personal/${parsedId.data}`);
+  revalidatePath("/app/personal/reminders");
+  return { success: "Informations mises à jour. L'historique conserve la trace de cette modification." };
+}

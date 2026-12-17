@@ -3215,3 +3215,35 @@ select 1 / case when not has_function_privilege(
 -- Expired personal documents can be purged through the existing idempotent storage cleanup.
 -- Personal trash revokes shares immediately and preserves private files during recovery.
 reset role;
+
+-- Authenticated owners may edit descriptive metadata but not identity or retention fields.
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000001"}',false);
+set role authenticated;
+insert into public.personal_documents(owner_user_id,title,category)
+values (auth.uid(),'Metadata permission fixture','other')
+returning id as metadata_document_id \gset
+select set_config('pactora.test.metadata_document_id', :'metadata_document_id', false);
+update public.personal_documents
+set title='Metadata permission fixture updated',category='education',description='Updated safely',expires_on=current_date+30
+where id=:'metadata_document_id'::uuid;
+do $test$
+begin
+  begin
+    update public.personal_documents set owner_user_id='10000000-0000-4000-8000-000000000002'
+    where id=current_setting('pactora.test.metadata_document_id')::uuid;
+    raise exception 'Authenticated owner changed document ownership';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.personal_documents set purge_after=now()+interval '90 days'
+    where id=current_setting('pactora.test.metadata_document_id')::uuid;
+    raise exception 'Authenticated owner changed retention metadata';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+select 1 / case when count(*)=1 and bool_and(event_type='document.updated') then 1 else 0 end
+from public.personal_document_events where document_id=:'metadata_document_id'::uuid and event_type='document.updated';
