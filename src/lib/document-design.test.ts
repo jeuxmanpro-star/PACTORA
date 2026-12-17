@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   documentKinds, documentKindMeta, documentStyleIds, duplicateDocumentTemplate,
-  getDefaultDocumentTemplate, getDocumentStyleProfile, isTemplateCompatible, parseDocumentMiniChart, validateDocumentTemplate,
+  getDefaultDocumentTemplate, getDocumentStylePalette, getDocumentStyleProfile, isTemplateCompatible, parseDocumentMiniChart, validateDocumentTemplate,
 } from "./document-design";
 
 describe("document design system", () => {
