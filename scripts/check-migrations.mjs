@@ -401,3 +401,35 @@ if (!signatureEnvelopeMigration) {
     if (!source.includes(contract)) errors.push(signatureEnvelopeMigration + ": missing signature security contract: " + label + ".");
   }
 }
+
+
+const signaturePreviewMigration = files.find((file) => file.startsWith("20261217000400_signature_preview_gate"));
+if (!signaturePreviewMigration) {
+  errors.push("Missing token-scoped signer preview gate migration (20261217000400).");
+} else {
+  const source = readFileSync(join(directory, signaturePreviewMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_public_signature_preview", "token-scoped frozen-document preview authorization"],
+    ["security definer", "privileged preview lookup"],
+    ["for update", "serialized first-view transition"],
+    ["participant.status='pending'", "first-view-only state transition"],
+    ["signature_events(envelope_id,participant_id,event_type,metadata)", "immutable preview event"],
+    ["version.mime_type<>'application/pdf'", "PDF-only signer preview"],
+    ["revoke all on function public.get_public_signature_preview(text) from public,anon,authenticated", "no public preview path disclosure"],
+    ["grant execute on function public.get_public_signature_preview(text) to service_role", "trusted server-only preview lookup"],
+    ["participant.status<>'viewed'", "signature blocked until preview is recorded"],
+    ["grant execute on function public.record_public_signature(text,text,text) to anon,authenticated", "token-scoped public signing remains available"],
+  ]) {
+    if (!source.includes(contract)) errors.push(signaturePreviewMigration + ": missing preview security contract: " + label + ".");
+  }
+}
+const publicSignPage = readFileSync(join(process.cwd(), "src", "app", "sign", "[token]", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ["createSupabaseAdminClient()", "server-only privileged storage access"],
+  ['rpc("get_public_signature_preview"', "token-scoped preview authorization"],
+  ['.from("pactora-private-documents").createSignedUrl', "short-lived private PDF URL"],
+  ["canSign={request.can_sign && Boolean(previewUrl)}", "signing disabled without successful preview"],
+  ['referrerPolicy="no-referrer"', "no-referrer preview embedding"],
+]) {
+  if (!publicSignPage.includes(contract)) errors.push("Public signature page: missing " + label + ".");
+}
