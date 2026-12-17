@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import {
-  addReconciliationLineAction, closeReconciliationAction, matchReconciliationLineAction,
+  addReconciliationLineAction, closeReconciliationAction, importReconciliationCsvAction, matchReconciliationLineAction,
   openReconciliationAction, type ReconciliationActionState,
 } from "./cash-reconciliation-actions";
 
@@ -76,6 +76,107 @@ export function AddStatementLineForm({organizationId,reconciliationId,currency,t
     </div>
     <Feedback state={state}/>
     <button className="quiet-button" type="submit" disabled={pending||!minor(amount,currency)||minor(amount,currency)==="0"}>{pending?"Ajout…":"Ajouter la ligne du relevé"}</button>
+  </form>;
+}
+
+
+type ImportedStatementRow = {
+  transaction_date: string; description: string; external_reference: string|null;
+  direction: "in"|"out"; amount_minor: string; currency: string; source_line_key: string;
+};
+function parseCsvRows(source: string, currency: string): { rows: ImportedStatementRow[]; errors: string[]; delimiter: string } {
+  const text = source.replace(/^\\uFEFF/, "").replace(/\\r\\n?/g, "\\n");
+  const firstLine = text.split("\\n").find(line => line.trim()) ?? "";
+  const candidates = [",", ";", "\\t"];
+  const delimiter = candidates.map(candidate => ({
+    candidate,
+    count: [...firstLine].filter(char => char === candidate).length,
+  })).sort((a,b) => b.count-a.count)[0]?.candidate ?? ",";
+  const records: string[][] = [];
+  let row: string[] = [], cell = "", quoted = false;
+  for (let i=0; i<text.length; i++) {
+    const char=text[i];
+    if (char === '"' && quoted && text[i+1] === '"') { cell += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === delimiter && !quoted) { row.push(cell.trim()); cell=""; }
+    else if (char === "\\n" && !quoted) { row.push(cell.trim()); if(row.some(value=>value!=="")) records.push(row); row=[]; cell=""; }
+    else cell += char;
+  }
+  if (quoted) return { rows: [], errors: ["Le fichier contient un guillemet non fermé."], delimiter };
+  if (cell.length || row.length) { row.push(cell.trim()); if(row.some(value=>value!=="")) records.push(row); }
+  if (records.length < 2) return { rows: [], errors: ["Le CSV doit contenir un en-tête et au moins une ligne."], delimiter };
+  const normalize = (value:string) => value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const headers=records[0].map(normalize);
+  const find=(names:string[])=>headers.findIndex(header=>names.includes(header));
+  const dateIndex=find(["date","transactiondate","datedevaleur","dateoperation"]);
+  const descriptionIndex=find(["description","libelle","label","details","motif"]);
+  const amountIndex=find(["amount","montant","value"]);
+  const directionIndex=find(["direction","sens","type"]);
+  const referenceIndex=find(["reference","ref","externalreference","referenceexterne","id"]);
+  const errors:string[]=[];
+  if(dateIndex<0||descriptionIndex<0||amountIndex<0||directionIndex<0)
+    return { rows: [], errors: ["Colonnes requises : date, libellé, montant et sens (entrée/sortie)."], delimiter };
+  const rows:ImportedStatementRow[]=[];
+  records.slice(1).forEach((values,index)=>{
+    const line=index+2, dateRaw=values[dateIndex]??"", description=values[descriptionIndex]??"";
+    const dateMatch=dateRaw.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/) ?? dateRaw.match(/^(\\d{2})[\\/.](\\d{2})[\\/.](\\d{4})$/)?.slice(3,4).concat([]);
+    let date="";
+    if(/^\\d{4}-\\d{2}-\\d{2}$/.test(dateRaw)) date=dateRaw;
+    else { const match=dateRaw.match(/^(\\d{2})[\\/.](\\d{2})[\\/.](\\d{4})$/); if(match) date=`${match[3]}-${match[2]}-${match[1]}`; }
+    const directionRaw=normalize(values[directionIndex]??"");
+    const direction= ["in","credit","entree","entrant","recu","recu"].includes(directionRaw) ? "in" : ["out","debit","sortie","sortant","emis","paye"].includes(directionRaw) ? "out" : null;
+    const amount=minor((values[amountIndex]??"").replace(/\\s/g,""),currency);
+    const reference=(values[referenceIndex]??"").trim()||null;
+    const rowErrors:string[]=[];
+    if(!date || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) rowErrors.push("date invalide");
+    if(!description.trim()||description.length>500) rowErrors.push("libellé manquant ou trop long");
+    if(!direction) rowErrors.push("sens attendu : entrée ou sortie");
+    if(!amount||amount==="0") rowErrors.push("montant invalide ou précision excessive");
+    if(reference && reference.length>160) rowErrors.push("référence trop longue");
+    if(rowErrors.length) errors.push(`Ligne ${line} : ${rowErrors.join(", ")}.`);
+    else rows.push({
+      transaction_date:date,description:description.trim(),external_reference:reference,
+      direction:direction as "in"|"out",amount_minor:amount,currency,
+      source_line_key:`csv-row-${line}-${date}-${direction}-${amount}`,
+    });
+  });
+  const seen=new Set<string>();
+  rows.forEach(item=>{
+    if(item.external_reference){
+      const key=item.external_reference.toLowerCase();
+      if(seen.has(key)) errors.push(`Référence répétée dans le fichier : ${item.external_reference}.`);
+      seen.add(key);
+    }
+  });
+  return { rows, errors, delimiter };
+}
+
+export function ImportStatementCsvForm({organizationId,reconciliationId,currency}:{organizationId:string;reconciliationId:string;currency:string}) {
+  const [state,action,pending]=useActionState(importReconciliationCsvAction,{});
+  const [rows,setRows]=useState<ImportedStatementRow[]>([]);
+  const [errors,setErrors]=useState<string[]>([]);
+  const [filename,setFilename]=useState("");
+  const [delimiter,setDelimiter]=useState("");
+  async function readFile(file?:File) {
+    setRows([]); setErrors([]); setFilename(file?.name??""); setDelimiter("");
+    if(!file) return;
+    if(file.size>2_000_000){setErrors(["Fichier trop volumineux (maximum 2 Mo)."]);return;}
+    const parsed=parseCsvRows(await file.text(),currency);
+    setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\\t"?"tabulation":parsed.delimiter);
+  }
+  const ready=rows.length>0&&errors.length===0;
+  return <form action={action} className="cash-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="reconciliationId" value={reconciliationId}/>
+    <input type="hidden" name="rowsJson" value={JSON.stringify(rows)}/>
+    <label>Importer un relevé CSV<input type="file" accept=".csv,text/csv" onChange={event=>void readFile(event.target.files?.[0])}/></label>
+    <p className="cash-form-note">Formats détectés automatiquement : virgule, point-virgule ou tabulation. En-têtes requis : date, libellé, montant, sens. Date acceptée : AAAA-MM-JJ ou JJ/MM/AAAA. Maximum 2 Mo et 2 000 lignes.</p>
+    {filename&&<p className="cash-form-note">{filename}{delimiter?` · séparateur : ${delimiter}`:""}</p>}
+    {rows.length>0&&<div className="cash-total-strip"><article><small>LIGNES PRÊTES</small><strong>{rows.length}</strong></article><article><small>DEVISE</small><strong>{currency}</strong></article><article><small>ERREURS</small><strong>{errors.length}</strong></article></div>}
+    {errors.length>0&&<div className="auth-error" role="alert"><strong>Import bloqué — corrigez le fichier :</strong><ul>{errors.slice(0,8).map((error,index)=><li key={index}>{error}</li>)}</ul>{errors.length>8&&<p>{errors.length-8} autre(s) erreur(s).</p>}</div>}
+    {rows.length>0&&<div className="cash-reconciliation-lines"><h4>Aperçu des premières lignes</h4>{rows.slice(0,6).map((item,index)=><p key={item.source_line_key}>{item.transaction_date} · {item.description} · {item.direction==="in"?"Entrée":"Sortie"} · {item.amount_minor} unités mineures {currency}</p>)}</div>}
+    <Feedback state={state}/>
+    <button className="quiet-button" type="submit" disabled={pending||!ready}>{pending?"Import atomique…":`Importer ${rows.length} ligne(s)`}</button>
   </form>;
 }
 
