@@ -117,11 +117,13 @@ export function PersonalOrganizationPanel({
               {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
             </select>
           </label>
-          <fieldset><legend>Étiquettes à appliquer (remplacent les étiquettes actuelles)</legend>
+          <fieldset><legend>Étiquettes (facultatif)</legend>
+            <label className="personal-organization-tag"><input type="checkbox" name="replaceTags" value="true" /> Remplacer les étiquettes actuelles</label>
             {tags.length ? tags.map(tag => <label key={tag.id} className="personal-organization-tag">
               <input type="checkbox" name="tagIds" value={tag.id} />
               <span>{tag.name}</span>
             </label>) : <span>Aucune étiquette créée.</span>}
+            <small>Sans cette option, les étiquettes déjà présentes sont conservées.</small>
           </fieldset>
           <button className="primary-button" type="submit" disabled={isBulkPending || selectedIds.length === 0}>
             {isBulkPending ? "Classement en cours…" : "Appliquer à la sélection"}
