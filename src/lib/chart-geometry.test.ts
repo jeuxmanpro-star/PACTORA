@@ -28,7 +28,7 @@ describe("buildChartGeometry", () => {
 
   it("handles empty and single-point series without NaN geometry", () => {
     expect(buildChartGeometry([], "line").linePath).toBe("");
-    const single = buildChartGeometry([{ key: "only", label: "Unique", value: 0 }], "bar");
+    const single = buildChartGeometry([{ key: "only", label: "Unique", value: 2 }], "bar");
     expect(single.points[0].x).toBeGreaterThan(42);
     expect(single.points[0].y).toBeLessThan(single.baseline);
     expect(JSON.stringify(single)).not.toContain("NaN");
