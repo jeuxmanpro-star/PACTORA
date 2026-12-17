@@ -45,7 +45,7 @@ export function StampEvidenceVerifier({
             <li>Liaison des versions : {result.versionLinkIntegrity ? "conforme" : "non conforme"}</li>
             <li>Placements : {result.placementIntegrity ? "conformes" : "non conformes"}</li>
           </ul>
-          <small>Contrôle effectué le {new Date(result.checkedAt).toLocaleString("fr-FR")} · contrôle à la demande, non assimilable à une certification institutionnelle.</small>
+          {result.checkedAt && <small>Contrôle effectué le {new Date(result.checkedAt).toLocaleString("fr-FR")} · contrôle à la demande, non assimilable à une certification institutionnelle.</small>}
         </div>
       )}
     </div>
