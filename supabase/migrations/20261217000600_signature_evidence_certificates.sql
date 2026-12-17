@@ -13,7 +13,8 @@ create table public.signature_artifacts (
   generated_by uuid not null references auth.users(id) on delete restrict,
   constraint signature_artifacts_envelope_fk foreign key(envelope_id,organization_id)
     references public.signature_envelopes(id,organization_id) on delete restrict,
-  constraint signature_artifacts_path_shape check(storage_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/evidence-certificate-[0-9a-f-]{36}\.pdf
+  constraint signature_artifacts_path_shape check(storage_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/evidence-certificate-[0-9a-f-]{36}\\.pdf
+  unique(id,organization_id)
 );
 create index signature_artifacts_org_recent on public.signature_artifacts(organization_id,generated_at desc);
 alter table public.signature_artifacts enable row level security;
