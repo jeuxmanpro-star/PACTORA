@@ -346,7 +346,7 @@ insert into public.sales_payments (
 select 1 / case when count(*) = 1 and min(status) = 'paid' then 1 else 0 end
 from public.sales_documents where id = :'invoice_id';
 
--- Each confirmed partial payment has its own unique, consecutively numbered receipt.
+-- Both partial and final confirmed payments receive distinct, traceable receipts.
 select 1 / case when count(*) = 2
   and count(distinct receipt_number) = 2
   and sum(amount_minor) = 30000
@@ -2447,9 +2447,9 @@ where sales_payment_id = (
 select id as receipt_replay_payment_id
 from public.sales_payments
 where sales_document_id = :'invoice_id' and amount_minor = 10000
-order by created_at limit 1 \\gset
+order by created_at limit 1 \gset
 
--- A retried payment request with the same source identity cannot issue another receipt.
+-- A retry with the same source payment identity cannot issue a second receipt.
 insert into public.sales_payments (
   id, organization_id, sales_document_id, amount_minor, currency, method, recorded_by
 ) values (
@@ -2461,7 +2461,7 @@ insert into public.sales_payments (
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.payment_receipts where sales_payment_id = :'receipt_replay_payment_id';
 
--- Later contact edits must not rewrite the payer snapshot on an issued receipt.
+-- Contact changes after payment cannot rewrite the immutable payer snapshot.
 update public.business_contacts
 set display_name = 'Renamed Customer After Payment'
 where id = :'commercial_contact_id';
@@ -4578,6 +4578,11 @@ $test$;
 reset role;
 
 
+-- A failed overpayment cannot create a receipt.
+select 1 / case when count(*) = 2 then 1 else 0 end
+from public.payment_receipts
+where sales_document_id = :'invoice_id';
+
 -- Receipt records are immutable even for the database owner.
 reset role;
 do $test$
@@ -4598,7 +4603,7 @@ begin
 end;
 $test$;
 
--- Authenticated users outside the tenant cannot read or forge receipts.
+-- An authenticated user outside the tenant cannot read or forge receipts.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
 select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
