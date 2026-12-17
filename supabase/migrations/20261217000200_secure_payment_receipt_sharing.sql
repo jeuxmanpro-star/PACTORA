@@ -15,6 +15,7 @@ create table public.payment_receipt_share_links (
   revoked_at timestamptz,
   access_count integer not null default 0 check (access_count between 0 and 1000),
   last_accessed_at timestamptz,
+  constraint payment_receipt_share_link_org_unique unique (id, organization_id),
   constraint payment_receipt_share_expiry check (
     expires_at > created_at and expires_at <= created_at + interval '30 days'
   ),
@@ -40,8 +41,11 @@ using (public.can_manage_org(organization_id));
 
 create table public.payment_receipt_share_events (
   id bigint generated always as identity primary key,
-  share_link_id uuid not null references public.payment_receipt_share_links(id) on delete restrict,
+  share_link_id uuid not null,
   organization_id uuid not null references public.organizations(id) on delete restrict,
+  constraint payment_receipt_share_event_link_org_fk
+    foreign key (share_link_id, organization_id)
+    references public.payment_receipt_share_links(id, organization_id) on delete restrict,
   event_type text not null check (event_type in ('created', 'revoked', 'viewed', 'downloaded')),
   actor_user_id uuid references auth.users(id) on delete set null,
   occurred_at timestamptz not null default now()
