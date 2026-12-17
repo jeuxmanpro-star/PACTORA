@@ -68,16 +68,17 @@ export async function addReconciliationLineAction(_previous: ReconciliationActio
 export async function matchReconciliationLineAction(_previous: ReconciliationActionState, formData: FormData): Promise<ReconciliationActionState> {
   const parsed = z.object({
     organizationId: z.string().uuid(), lineId: z.string().uuid(),
-    sourceType: z.enum(["sales_payment", "sales_refund", "expense_payment", "cash_transfer", "supplier_credit_note_cash_refund"]),
-    movementId: z.string().uuid(),
+    movementKey: z.string().min(3).max(220),
   }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: "Sélectionnez un mouvement existant valide." };
   let supabase;
   try { supabase = await context(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
   if (!supabase) return { error: "Accès responsable requis." };
+  const [sourceType, movementId] = parsed.data.movementKey.split("|");
+  if (!["sales_payment", "sales_refund", "expense_payment", "cash_transfer", "supplier_credit_note_cash_refund"].includes(sourceType) || !z.string().uuid().safeParse(movementId).success) return { error: "Mouvement sélectionné invalide." };
   const { error } = await supabase.rpc("match_cash_reconciliation_line", {
     target_organization_id: parsed.data.organizationId, target_line_id: parsed.data.lineId,
-    target_source_type: parsed.data.sourceType, target_movement_id: parsed.data.movementId,
+    target_source_type: sourceType, target_movement_id: movementId,
   });
   if (error) return { error: error.code === "23505" ? "Ce mouvement ou cette ligne est déjà rapproché." : "Correspondance refusée : vérifiez date, compte, devise, sens et montant." };
   revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
