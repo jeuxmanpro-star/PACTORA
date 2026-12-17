@@ -109,3 +109,14 @@ Les avoirs reçus ne sont plus de simples références documentaires : une réso
 Le cycle prend désormais en charge : réclamation → preuve d'avoir reçu → sous-ledger fournisseur → affectation à une facture → solde fournisseur net. Les remboursements effectivement reçus en espèces et les rapprochements bancaires des crédits restent des flux distincts à construire.
 
 - Les budgets affichent séparément l'engagement brut, les avoirs imputés, l'engagement net et les paiements cash ; la disponibilité budgétaire tient compte des crédits sans les assimiler à des décaissements.
+
+## Remboursements réels des avoirs fournisseurs
+
+Un avoir fournisseur non encore consommé peut être affecté à une dépense approuvée ou remboursé réellement par le fournisseur. Ces deux usages consomment le même disponible et ne peuvent pas se cumuler au-delà du montant d'origine.
+
+- Le remboursement exige un compte de trésorerie actif de même devise et conserve date, mode, référence, note et auteur.
+- La base sérialise les affectations et remboursements sur la ligne d'avoir pour empêcher qu'ils dépensent simultanément le même solde.
+- Un remboursement est une entrée de trésorerie, pas un décaissement négatif et pas une nouvelle affectation de dette.
+- Les remboursements sont immuables, cloisonnés par organisation, auditables et visibles depuis la fiche de dépense et le journal de trésorerie.
+- Les remboursements reçus alimentent les soldes des comptes et la liquidité disponible ; ils ne réécrivent pas les dépenses déjà soldées.
+
