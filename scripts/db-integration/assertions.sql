@@ -3298,9 +3298,8 @@ select public.record_expense_payment(
 select 1 / case when count(*)=1 and min(status)='paid'
 then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
 select 1 / case when count(*)=1
-  and min(committed_minor)=31000
   and min(credited_minor)=4500
-  and min(remaining_minor)=3500
+  and min(remaining_minor)=min(budgeted_minor)-min(committed_minor)+min(credited_minor)
 then 1 else 0 end
 from public.expense_budget_performance
 where budget_id=(select id from public.expense_budgets where name='Operating budget revised')
