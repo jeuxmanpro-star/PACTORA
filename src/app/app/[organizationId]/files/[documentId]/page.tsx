@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { StampEvidenceVerifier } from "./stamp-evidence-verifier";
 
 export default async function PrivateDocumentPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -10,10 +11,14 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/auth/sign-in");
 
-  const [{ data: document, error }, { data: versions }, { data: organization }] = await Promise.all([
+  const [{ data: document, error }, { data: versions }, { data: organization }, { data: stampApplications }] = await Promise.all([
     supabase.from("documents").select("id, title, document_type, description, created_at").eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
     supabase.from("document_versions").select("id, version_number, original_filename, mime_type, byte_size, checksum_sha256, created_at").eq("document_id", documentId).eq("organization_id", organizationId).order("version_number", { ascending: false }),
     supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
+    supabase.from("document_stamp_applications")
+      .select("id, source_version_id, output_version_id, source_checksum_sha256, output_checksum_sha256, placement_count, placements, created_by, created_at")
+      .eq("document_id", documentId).eq("organization_id", organizationId)
+      .order("created_at", { ascending: false }),
   ]);
   if (error || !document) notFound();
 
@@ -22,6 +27,37 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
     <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / COFFRE PRIVÉ</p><h1>{document.title}</h1><p>{document.document_type.replaceAll("_", " ")} · {versions?.length ?? 0} version(s)</p></section>
     <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">VERSIONS IMMUTABLES</p><h2>Historique du fichier</h2></div><Link className="quiet-button" href={`/app/${organizationId}/files`}>Tous les documents</Link></div>
       {versions && versions.length ? <div className="file-list">{versions.map((version) => <div className="file-card" key={version.id}><span className="file-icon">V{version.version_number}</span><div><h3>{version.original_filename}</h3><p>{version.mime_type} · {(version.byte_size / 1024).toFixed(0)} Ko · {new Date(version.created_at).toLocaleString("fr-FR")}</p>{version.checksum_sha256 && <p className="file-checksum">SHA-256 · <code>{version.checksum_sha256}</code></p>}</div><Link className="file-open" href={`/app/${organizationId}/files/${documentId}/versions/${version.id}`}>Télécharger ↗</Link></div>)}</div> : <div className="workspace-empty"><p>Aucune version enregistrée.</p></div>}
+    </section>
+    <section className="workspace-section">
+      <div className="workspace-section-heading">
+        <div><p className="eyebrow">TRAÇABILITÉ DOCUMENTAIRE</p><h2>Preuves d’apposition des cachets</h2></div>
+        <span className="quiet-button">{stampApplications?.length ?? 0} opération(s)</span>
+      </div>
+      {stampApplications?.length ? <div className="file-list">
+        {stampApplications.map((application) => {
+          const placements = (Array.isArray(application.placements) ? application.placements : []) as Array<{
+            stamp_id: string; stamp_name: string; stamp_sha256: string;
+            page_number: number; x: number; y: number; width: number; height: number; rotation: number;
+          }>;
+          return <article className="file-card" key={application.id}>
+            <span className="file-icon">PDF</span>
+            <div>
+              <h3>{application.placement_count} cachet(s) · {new Date(application.created_at).toLocaleString("fr-FR")}</h3>
+              <p>Version source : <Link href={`/app/${organizationId}/files/${documentId}/versions/${application.source_version_id}`}>{application.source_version_id.slice(0, 8)}</Link> · Version produite : <Link href={`/app/${organizationId}/files/${documentId}/versions/${application.output_version_id}`}>{application.output_version_id.slice(0, 8)}</Link></p>
+              <p className="file-checksum">SHA-256 source · <code>{application.source_checksum_sha256}</code></p>
+              <p className="file-checksum">SHA-256 résultat · <code>{application.output_checksum_sha256}</code></p>
+              <ul className="stamp-evidence-placements">
+                {placements.map((placement, index) => <li key={placement.stamp_id + "-" + index}>
+                  <strong>{placement.stamp_name}</strong> · page {placement.page_number} · X {Math.round(placement.x * 100)} % · Y {Math.round(placement.y * 100)} % · {Math.round(placement.width * 100)} × {Math.round(placement.height * 100)} % · rotation {placement.rotation}°
+                  <small>Empreinte du cachet : {placement.stamp_sha256}</small>
+                </li>)}
+              </ul>
+              <p>Enregistré par le compte {application.created_by.slice(0, 8)} · preuve immuable.</p>
+              <StampEvidenceVerifier organizationId={organizationId} documentId={documentId} applicationId={application.id} />
+            </div>
+          </article>;
+        })}
+      </div> : <div className="workspace-empty"><p>Aucune apposition enregistrée pour ce document.</p></div>}
     </section>
   </main>;
 }
