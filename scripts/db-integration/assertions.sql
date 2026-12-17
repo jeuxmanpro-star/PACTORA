@@ -3496,6 +3496,7 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select public.create_cash_reconciliation(
   :'org_a', :'supplier_refund_bank_id', current_date, current_date, 0, 500, 'XOF'
 ) as bank_reconciliation_id \gset
+select set_config('pactora.test.bank_reconciliation_id', :'bank_reconciliation_id', false);
 select public.add_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_id', current_date, 'Supplier refund 1', 'BANK-REFUND-001',
   'in', 400, 'XOF', 'statement-line-001'
@@ -3504,6 +3505,7 @@ select public.add_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_id', current_date, 'Supplier refund 2', 'BANK-REFUND-002',
   'in', 100, 'XOF', 'statement-line-002'
 ) as bank_reconciliation_line_two_id \gset
+select set_config('pactora.test.bank_reconciliation_line_two_id', :'bank_reconciliation_line_two_id', false);
 select public.match_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_line_one_id', 'supplier_credit_note_cash_refund', :'supplier_refund_one_id'
 );
