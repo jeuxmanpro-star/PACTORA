@@ -44,8 +44,9 @@ begin
 end;
 $;
 revoke all on function public.enforce_personal_saved_view_limit() from public, anon, authenticated, service_role;
-create trigger personal_saved_view_limit_guard
-before insert or update of owner_user_id, document_mode on public.personal_document_saved_views
+create constraint trigger personal_saved_view_limit_guard
+after insert or update of owner_user_id, document_mode on public.personal_document_saved_views
+deferrable initially deferred
 for each row execute function public.enforce_personal_saved_view_limit();
 
 alter table public.personal_document_saved_views enable row level security;
