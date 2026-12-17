@@ -362,7 +362,7 @@ if (!evidenceTimelineMigration) {
 }
 const evidenceTimelinePage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "page.tsx"), "utf8");
 for (const [contract, label] of [
-  ['rpc("get_document_evidence_timeline"', "server-side timeline retrieval"),
+  ["get_document_evidence_timeline", "server-side timeline retrieval"],
   ['["owner", "admin", "manager"]', "manager-gated timeline visibility"],
   ["Chronologie documentaire", "document evidence timeline section"],
 ]) {
