@@ -3442,7 +3442,7 @@ insert into public.organization_tasks(
   '10000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000001',
   'normal','Africa/Ouagadougou',now()+interval '3 days','manual'
-) returning id as task_due_soon_id \\gset
+) returning id as task_due_soon_id \gset
 
 insert into public.organization_tasks(
   organization_id,title,creator_id,assignee_id,priority,timezone,due_at,source_type
@@ -3451,7 +3451,7 @@ insert into public.organization_tasks(
   '10000000-0000-4000-8000-000000000001',
   '10000000-0000-4000-8000-000000000001',
   'urgent','Africa/Ouagadougou',now()-interval '1 day','manual'
-) returning id as task_overdue_id \\gset
+) returning id as task_overdue_id \gset
 
 set role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',false);
