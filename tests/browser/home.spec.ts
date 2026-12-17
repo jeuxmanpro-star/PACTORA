@@ -9,8 +9,9 @@ test("homepage exposes the platform, its six modules and clear entry points", as
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Votre activité");
   await expect(page.locator(".home-module")).toHaveCount(6);
-  await expect(page.getByRole("link", { name: /Connexion/ })).toHaveAttribute("href", "/auth/sign-in");
-  await expect(page.getByRole("link", { name: /Créer un espace/ }).first()).toHaveAttribute("href", "/auth/sign-up");
+  await expect(page.getByRole("link", { name: "Connexion", exact: true })).toHaveAttribute("href", "/auth/sign-in");
+  await expect(page.locator(".home-actions").getByRole("link", { name: "Créer mon espace", exact: true }))
+    .toHaveAttribute("href", "/auth/sign-up");
 
   const primaryNavigation = page.getByRole("navigation", { name: "Navigation principale" });
   if (await primaryNavigation.isVisible()) {
@@ -72,10 +73,26 @@ for (const mode of ["light", "dark"] as const) {
 }
 
 test("homepage primary navigation is keyboard reachable", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  const isMobile = test.info().project.name === "mobile";
+  await page.setViewportSize(isMobile
+    ? { width: 390, height: 844 }
+    : { width: 1440, height: 900 });
   await page.goto("/");
+
   await page.keyboard.press("Tab");
-  await expect(page.locator("a.home-brand")).toBeFocused();
+  await expect(page.locator("header.home-header a.home-brand")).toBeFocused();
+
+  if (isMobile) {
+    // The desktop navigation and header CTA are intentionally hidden on narrow screens.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Activer le mode sombre" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("header.home-header").getByRole("link", { name: "Connexion", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator(".home-actions").getByRole("link", { name: "Créer mon espace", exact: true })).toBeFocused();
+    return;
+  }
+
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "La plateforme", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
@@ -83,7 +100,7 @@ test("homepage primary navigation is keyboard reachable", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Activer le mode sombre" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Connexion" })).toBeFocused();
+  await expect(page.locator("header.home-header").getByRole("link", { name: "Connexion", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: /Créer un espace/ }).last()).toBeFocused();
+  await expect(page.locator("header.home-header").getByRole("link", { name: "Créer un espace", exact: true })).toBeFocused();
 });
