@@ -15,7 +15,7 @@ export function PublicSignatureForm({ token, signerName, canSign }: { token: str
       <label htmlFor="signature-name">Nom complet</label>
       <input id="signature-name" name="name" defaultValue={signerName} autoComplete="name" maxLength={160} required />
       <label htmlFor="signature-consent">Consentement explicite</label>
-      <textarea id="signature-consent" name="consent" rows={4} minLength={20} maxLength={1000} required defaultValue="Je confirme avoir pris connaissance du document présenté et consens à signer électroniquement cette demande." />
+      <textarea id="signature-consent" name="consent" rows={4} minLength={20} maxLength={1000} required placeholder="Écrivez votre consentement après avoir pris connaissance du document." />
       <p className="auth-copy">La validation enregistre votre nom déclaré, votre consentement et l’heure de signature. Cette méthode ne constitue pas une vérification d’identité.</p>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       <button type="submit" className="primary-button" disabled={pending}>{pending ? "Enregistrement…" : "Signer électroniquement"}</button>
