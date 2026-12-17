@@ -532,6 +532,52 @@ for (const contract of [
   if (!supplierClaimAssertions.includes(contract)) errors.push(`Supplier claim integration tests: missing ${contract}.`);
 }
 
+
+const supplierCreditFile = files.find((file) => file.startsWith("20261217000100_supplier_credit_note_ledger"));
+if (!supplierCreditFile) {
+  errors.push("Missing supplier credit note ledger and payable allocation migration (20261217000100).");
+} else {
+  const source = readFileSync(join(directory, supplierCreditFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_credit_notes", "append-only supplier credit note register"],
+    ["create table public.supplier_credit_note_allocations", "append-only supplier credit allocation ledger"],
+    ["constraint supplier_credit_note_source_claim_unique unique(source_claim_id)", "one credit note per resolved claim"],
+    ["public.can_manage_org(target_organization_id)", "manager-only credit note and allocation RPCs"],
+    ["public.is_org_member(organization_id)", "tenant-scoped credit note visibility"],
+    ["create trigger supplier_credit_notes_immutable", "immutable credit note evidence"],
+    ["create trigger supplier_credit_allocations_immutable", "immutable credit allocations"],
+    ["create or replace function public.record_supplier_credit_note", "supplier credit note recording RPC"],
+    ["create or replace function public.apply_supplier_credit_note", "supplier credit application RPC"],
+    ["finance.supplier_credit_note_recorded", "credit note audit event"],
+    ["finance.supplier_credit_applied", "credit allocation audit event"],
+    ["supplier credit note and approved supplier expense must share supplier and currency", "supplier and currency matching"],
+    ["credit allocation exceeds the available supplier credit note balance", "credit note over-allocation guard"],
+    ["credit allocation exceeds the outstanding supplier payable", "invoice outstanding balance guard"],
+    ["cash and supplier credits to equal the expense total", "net payable status reconciliation"],
+    ["expense_payments_supplier_credit_balance_guard", "cash payment over-settlement trigger"],
+    ["supplier_credit_note_created", "claim resolution posts a supplier credit note"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierCreditFile}: missing supplier credit contract: ${label}.`);
+  }
+}
+const supplierCreditActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expense-actions.ts"), "utf8");
+const supplierCreditComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-credit-allocation.tsx"), "utf8");
+const supplierCreditDetail = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expenses", "[expenseId]", "page.tsx"), "utf8");
+const supplierCreditRegister = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expenses", "page.tsx"), "utf8");
+const supplierCreditAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [source, contract, label] of [
+  [supplierCreditActions, 'rpc("apply_supplier_credit_note"', "server-side supplier credit allocation RPC"],
+  [supplierCreditComponent, "applySupplierCreditNoteAction", "supplier credit allocation interface"],
+  [supplierCreditDetail, "SupplierCreditAllocation", "supplier credit allocation on expense details"],
+  [supplierCreditRegister, "supplier_credit_note_allocations", "net payable register query"],
+  [supplierCreditAssertions, "Supplier credit over-allocation was accepted", "credit over-allocation rejection test"],
+  [supplierCreditAssertions, "Supplier credit note was mutable", "credit note immutability test"],
+  [supplierCreditAssertions, "Supplier credit allocation was deletable", "allocation immutability test"],
+  [supplierCreditAssertions, "finance.supplier_credit_applied", "credit allocation audit assertion"],
+]) {
+  if (!source.includes(contract)) errors.push(`Supplier credit ledger: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
