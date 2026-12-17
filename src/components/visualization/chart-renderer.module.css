@@ -31,3 +31,18 @@
 .dataTable tbody th { color:var(--chart-text); font-weight:600; }
 .dataTable td { color:var(--chart-text); font-variant-numeric:tabular-nums; }
 @media(max-width:650px) { .pieLayout { grid-template-columns:1fr; } .pieLayout .svg { max-width:360px; margin:auto; } .pieLegend { grid-template-columns:1fr; } .svg { min-height:190px; } }
+
+.svg[data-style="editorial"] { filter:drop-shadow(0 3px 8px rgba(32,36,42,.06)); }
+.svg[data-style="editorial"] .gridLine { stroke-dasharray:1 0; opacity:.48; }
+.svg[data-style="soft"] { filter:drop-shadow(0 8px 18px rgba(42,55,48,.08)); }
+.svg[data-style="soft"] .gridLine { stroke-dasharray:2 7; opacity:.55; }
+.svg[data-style="bold"] .gridLine { stroke-width:1.5; opacity:.9; }
+.svg[data-style="bold"] .barValue { font-size:12px; font-weight:800; }
+.svg[data-style="technical"] .gridLine { stroke-dasharray:2 3; opacity:.9; }
+.svg[data-animate="true"] path,.svg[data-animate="true"] rect,.svg[data-animate="true"] circle {
+  animation:chart-enter .55s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes chart-enter { from { opacity:.25; } to { opacity:1; } }
+@media (prefers-reduced-motion:reduce) {
+  .svg[data-animate="true"] path,.svg[data-animate="true"] rect,.svg[data-animate="true"] circle { animation:none; }
+}
