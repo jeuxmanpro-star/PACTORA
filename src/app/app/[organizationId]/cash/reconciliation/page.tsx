@@ -3,7 +3,7 @@ import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { AddStatementLineForm, CloseReconciliationForm, MatchStatementLineForm, OpenReconciliationForm } from "../cash-reconciliation-forms";
+import { AddStatementLineForm, CloseReconciliationForm, MatchStatementLineForm, OpenReconciliationForm } from "../../cash-reconciliation-forms";
 
 export const dynamic = "force-dynamic";
 
