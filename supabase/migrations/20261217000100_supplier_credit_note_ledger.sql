@@ -365,7 +365,7 @@ grant execute on function public.record_expense_payment(uuid,uuid,bigint,date,te
 -- Claim resolution posts a supplier credit note through a database trigger, so the
 -- ledger entry is atomic even if another approved internal path updates the claim.
 create or replace function public.post_supplier_credit_note_from_claim()
-returns trigger language plpgsql security definer set search_path=pg_catalog,public as $
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
 declare order_supplier_id uuid; credit_id uuid;
 begin
   if old.status is distinct from 'resolved'
