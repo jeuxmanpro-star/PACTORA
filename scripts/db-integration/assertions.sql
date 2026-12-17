@@ -3247,3 +3247,57 @@ $test$;
 reset role;
 select 1 / case when count(*)=1 and bool_and(event_type='document.updated') then 1 else 0 end
 from public.personal_document_events where document_id=:'metadata_document_id'::uuid and event_type='document.updated';
+
+
+-- Personal folder/tag organization is owner-scoped and atomic.
+reset role;
+insert into public.personal_document_folders(owner_user_id,name)
+values
+ ('10000000-0000-4000-8000-000000000001','Owner one folder'),
+ ('20000000-0000-4000-8000-000000000002','Owner two folder');
+insert into public.personal_document_tags(owner_user_id,name)
+values ('10000000-0000-4000-8000-000000000001','Important');
+insert into public.personal_documents(owner_user_id,title,category)
+values ('10000000-0000-4000-8000-000000000001','Organization fixture','other')
+returning id as organization_document_id \gset
+select set_config('pactora.test.organization_document_id', :'organization_document_id', false);
+select set_config('pactora.test.owner_one_folder_id',
+  (select id::text from public.personal_document_folders where name='Owner one folder'), false);
+select set_config('pactora.test.owner_two_folder_id',
+  (select id::text from public.personal_document_folders where name='Owner two folder'), false);
+select set_config('pactora.test.owner_one_tag_id',
+  (select id::text from public.personal_document_tags where name='Important'), false);
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000001"}',false);
+set role authenticated;
+select public.organize_personal_document(
+ current_setting('pactora.test.organization_document_id')::uuid,
+ current_setting('pactora.test.owner_one_folder_id')::uuid,
+ array[current_setting('pactora.test.owner_one_tag_id')::uuid]
+);
+do $test$
+begin
+  begin
+    perform public.organize_personal_document(
+      current_setting('pactora.test.organization_document_id')::uuid,
+      current_setting('pactora.test.owner_two_folder_id')::uuid,
+      array[current_setting('pactora.test.owner_one_tag_id')::uuid]
+    );
+    raise exception 'Cross-owner folder assignment was accepted';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+select 1 / case when count(*)=1 and bool_and(folder_id=current_setting('pactora.test.owner_one_folder_id')::uuid)
+  then 1 else 0 end
+from public.personal_documents where id=current_setting('pactora.test.organization_document_id')::uuid;
+select 1 / case when count(*)=1 then 1 else 0 end
+from public.personal_document_tag_assignments
+where document_id=current_setting('pactora.test.organization_document_id')::uuid
+  and tag_id=current_setting('pactora.test.owner_one_tag_id')::uuid;
+select 1 / case when not has_function_privilege(
+ 'anon','public.organize_personal_document(uuid,uuid,uuid[])','EXECUTE'
+) then 1 else 0 end;
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Personal document folders and tags are isolated by owner and assigned atomically.
