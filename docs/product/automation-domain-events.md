@@ -92,3 +92,8 @@ The UI deliberately exposes no retry control for an execution without failed act
 ## Task lifecycle producers
 
 Organization task events are emitted transactionally by the task row trigger. Creating or reassigning a task emits `task.assigned`; status transitions emit `task.status_changed`, `task.completed`, `task.reopened` or `task.cancelled`. Each event uses the task UUID as its subject and carries only priority, due time, source type and/or previous/current status. Task titles, descriptions and member identifiers are intentionally excluded. No event is emitted for an update that changes neither assignee nor status.
+
+
+## Scheduled task deadlines
+
+The five-minute automation worker calls `process_automation_task_deadline_events` before dispatching the outbox. Active tasks due within seven days emit `task.due_soon`; tasks past their due instant emit `task.overdue`. A service-only marker keyed by organization, task, event type and exact due instant prevents duplicates across worker retries. Changing a task's due instant creates a new reminder window. Completed and cancelled tasks are excluded. The worker returns only an aggregate count of created deadline events.
