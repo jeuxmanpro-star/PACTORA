@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatMinorAmount } from "./money";
 import { encodeWinAnsiHex, generatePaymentReceiptPdf } from "./payment-receipt-pdf";
 
 const receipt = {
@@ -33,7 +34,7 @@ describe("payment receipt PDF", () => {
     expect(pdf).toContain("%%EOF");
     expect(pdf).toContain(encodeWinAnsiHex("REC-2026-00001"));
     expect(pdf).toContain(encodeWinAnsiHex("Établissements Ouédraogo"));
-    expect(pdf).toContain(encodeWinAnsiHex("125 000 XOF"));
+    expect(pdf).toContain(encodeWinAnsiHex(formatMinorAmount(125000n, "XOF")));
   });
 
   it("keeps text injection inside PDF hex strings", () => {
