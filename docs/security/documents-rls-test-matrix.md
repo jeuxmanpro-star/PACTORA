@@ -59,3 +59,13 @@ Run these checks against an isolated Supabase/PostgreSQL environment with the St
 - SHA-256 is recomputed from the stored bytes and compared with both the immutable evidence snapshot and the corresponding version records.
 - Placement count, identifiers, digest format, page bounds, normalized geometry and rotation are validated before a positive result is returned.
 - Missing private objects stop the check without changing document state; mismatches are reported as anomalies, never silently repaired.
+
+
+## Unified document evidence timeline
+
+- Timeline reads require an authenticated owner, admin or manager through `can_manage_org`.
+- The RPC verifies that the document belongs to the requested organization before projecting events.
+- Results are bounded to 1–200 rows and are read-only projections of document versions, immutable stamp applications, contract evidence, sales-document file links and audit events.
+- Directly represented version, stamp and commercial-link events are excluded from the generic audit projection to prevent duplicate timeline entries.
+- No private storage path, signed URL, or file bytes are returned by the timeline RPC.
+- Non-manager organization members do not receive the timeline UI and cannot invoke the RPC.
