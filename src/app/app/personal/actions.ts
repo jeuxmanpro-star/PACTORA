@@ -696,6 +696,7 @@ export async function bulkOrganizePersonalDocumentsAction(
   const ids = z.array(z.string().uuid()).min(1).max(100).safeParse(formData.getAll("documentIds"));
   const folder = z.union([z.literal(""), z.string().uuid()]).safeParse(formData.get("folderId"));
   const tags = z.array(z.string().uuid()).max(20).safeParse(formData.getAll("tagIds"));
+  const replaceTags = formData.get("replaceTags") === "true";
   if (!ids.success || !folder.success || !tags.success) {
     return { error: "Sélectionnez de 1 à 100 documents, un dossier valide et au plus 20 étiquettes." };
   }
@@ -713,6 +714,7 @@ export async function bulkOrganizePersonalDocumentsAction(
     p_document_ids: uniqueIds,
     p_folder_id: folder.data || null,
     p_tag_ids: uniqueTags,
+    p_replace_tags: replaceTags,
   });
   if (error || data !== uniqueIds.length) {
     return { error: "Aucun classement n'a été modifié : un document, dossier ou une étiquette est indisponible." };
