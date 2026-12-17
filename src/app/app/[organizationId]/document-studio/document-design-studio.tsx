@@ -8,6 +8,7 @@ import {
 } from "@/lib/document-design";
 import { archiveDocumentTemplateAction, saveDocumentTemplateAction } from "../studio-actions";
 import styles from "./document-design-studio.module.css";
+import { DocumentDesignBlockView } from "@/components/documents/document-design-block";
 
 function cssPalette(template: DocumentTemplate): CSSProperties {
   return {
@@ -57,7 +58,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
     const order = template.blocks.length;
     const block: DocumentDesignBlock = {
       id: safeBlockId(), kind, title: kind === "heading" ? "Nouvelle section" : "Bloc personnalisé",
-      content: kind === "signature" ? "Nom et qualité du signataire" : kind === "table" ? "Colonne 1 | Colonne 2\nValeur 1 | Valeur 2" : "",
+      content: kind === "signature" ? "Nom et qualité du signataire" : kind === "table" ? "Colonne 1 | Colonne 2\nValeur 1 | Valeur 2" : kind === "chart" ? JSON.stringify({ labels: ["Janvier", "Février", "Mars"], values: [12, 18, 15] }) : kind === "timeline" ? "2026-01-01 | Première étape | Description" : "",
       enabled: true, order,
     };
     update("blocks", [...template.blocks, block]);
@@ -317,7 +318,7 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
               {template.visibility.paymentInstructions ? <div className={styles.paymentBox}>MODALITÉS DE PAIEMENT · Mobile Money / Banque / Espèces</div> : null}
               {template.visibility.signature ? <div className={styles.signatureRow}><span>Signature émetteur</span><span>Signature client</span></div> : null}
             </div>}
-            {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <section key={block.id}><strong>{block.title}</strong>{block.kind === "divider" ? <hr/> : block.kind === "table" && block.content.trim() ? <table><tbody>{parseTableBlock(block.content).map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => rowIndex === 0 ? <th key={cellIndex}>{cell}</th> : <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table> : block.content ? <p>{block.content}</p> : null}</section>)}</div> : null}
+            {enabledBlocks.length ? <div className={styles.customBlocks}><small>ÉLÉMENTS PERSONNALISÉS</small>{enabledBlocks.map((block) => <DocumentDesignBlockView key={block.id} block={block}/>)}</div> : null}
             {template.visibility.stamp ? <div className={styles.stampPreview}>CACHET / VISA</div> : null}
             {template.visibility.footer ? <footer className={styles.paperFooter}><span>{template.labels.footerText || "Document de démonstration · Données fictives"}</span>{template.visibility.pageNumbers ? <span>Page 1 / 1</span> : null}</footer> : null}
             {template.visibility.watermark ? <span className={styles.watermark}>APERÇU</span> : null}
@@ -339,6 +340,10 @@ export function DocumentDesignStudio({ organizationId, templates: initialTemplat
          <button type="button" onClick={() => addBlock("terms")} disabled={!canManage}>＋ Conditions</button>
         <button type="button" onClick={() => addBlock("divider")} disabled={!canManage}>＋ Séparateur</button>
         <button type="button" onClick={() => addBlock("timeline")} disabled={!canManage}>＋ Chronologie</button>
+        <button type="button" onClick={() => addBlock("chart")} disabled={!canManage}>＋ Mini-graphique</button>
+        <button type="button" onClick={() => addBlock("image")} disabled={!canManage}>＋ Image</button>
+        <button type="button" onClick={() => addBlock("qr")} disabled={!canManage}>＋ QR</button>
+        <button type="button" onClick={() => addBlock("barcode")} disabled={!canManage}>＋ Code-barres</button>
       </div>
       <div className={styles.blockList}>
         {template.blocks.map((block, index) => <article className={styles.blockCard} key={block.id}>
