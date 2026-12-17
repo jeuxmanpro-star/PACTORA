@@ -71,7 +71,7 @@ export function buildChartGeometry(
   const barWidth = Math.min(54, slotWidth * 0.58);
   const bars = points.map((point) => ({
     ...point,
-    x: point.x - barWidth / 2,
+    x: left + index * slotWidth + (slotWidth - barWidth) / 2,
     y: point.y,
     width: barWidth,
     height: Math.max(0, baseline - point.y),
