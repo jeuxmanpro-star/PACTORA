@@ -3,7 +3,7 @@ import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { AddStatementLineForm, CloseReconciliationForm, MatchStatementLineForm, OpenReconciliationForm } from "../../cash-reconciliation-forms";
+import { AddStatementLineForm, CloseReconciliationForm, ImportStatementCsvForm, MatchStatementLineForm, OpenReconciliationForm } from "../../cash-reconciliation-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +61,7 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
         <article><small>LIGNES RAPPROCHÉES</small><strong>{session.matched_count}</strong><span>{session.unmatched_count} restante(s)</span></article>
         {session.status==="closed"&&<article><small>ÉCART FINAL</small><strong>{formatMinorAmount(BigInt(String(session.difference_minor??0)),session.currency)}</strong></article>}
        </div>
-       {session.status==="open"&&<div className="workspace-create"><h4>Ajouter une ligne de relevé</h4><AddStatementLineForm organizationId={organizationId} reconciliationId={session.id} currency={session.currency} today={today}/></div>}
+       {session.status==="open"&&<div className="workspace-create"><h4>Ajouter une ligne de relevé</h4><AddStatementLineForm organizationId={organizationId} reconciliationId={session.id} currency={session.currency} today={today}/><details className="cash-reconciliation-import"><summary>Importer un fichier CSV</summary><ImportStatementCsvForm organizationId={organizationId} reconciliationId={session.id} currency={session.currency}/></details></div>}
        <div className="cash-reconciliation-lines">
         <h4>Lignes du relevé ({sessionLines.length})</h4>
         {!sessionLines.length?<p className="workspace-empty">Aucune ligne saisie.</p>:sessionLines.map(line=><article className="cash-unattributed-row" key={line.id}>
