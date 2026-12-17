@@ -84,7 +84,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       };
     });
 
-  return <main className="workspace-shell">
+  return <main className="workspace-shell document-detail-page">
     <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><div className="workspace-header-actions"><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></div></header>
     <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · date {document.issue_date}</p></section>
     <section className="workspace-section">
