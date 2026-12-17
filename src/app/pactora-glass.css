@@ -3350,3 +3350,25 @@ html[data-theme="light"] .auth-liquid-v2-copy > p:not(.auth-liquid-v2-kicker),ht
 @media(max-width:800px) { .showcase-window { transform:none; }.home-hero::before { inset:8% -10% 30% 5%; } }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more) { .home-header,.showcase-window,.showcase-float,.home-module,.home-approach { backdrop-filter:none; -webkit-backdrop-filter:none; background:#fff; } }
 @media(prefers-reduced-motion:reduce) { .pactora-home::before,.pactora-home::after { animation:none; } }
+
+/* Centered auth composition: one canvas, one floating form surface. */
+.auth-liquid-v2-stage-centered {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  gap:22px; min-height:calc(100svh - 160px); padding:34px 0 58px;
+}
+.auth-liquid-v2-intro { position:relative; z-index:1; width:min(100%,650px); text-align:center; }
+.auth-liquid-v2-intro .auth-liquid-v2-kicker { justify-content:center; margin-bottom:12px; }
+.auth-liquid-v2-intro > p:last-child { max-width:530px; margin:0 auto; color:rgba(239,241,255,.78); font-size:14px; line-height:1.7; }
+.auth-liquid-v2-card { z-index:1; justify-self:auto; align-self:center; width:min(100%,510px); }
+.auth-liquid-v2-backdrop-mark { position:absolute; z-index:0; top:50%; left:50%; width:min(76vw,760px); aspect-ratio:1; display:grid; place-items:center; transform:translate(-50%,-51%) rotate(-13deg); opacity:.34; pointer-events:none; }
+.auth-liquid-v2-backdrop-mark > svg { width:55%; height:auto; filter:drop-shadow(0 25px 55px rgba(153,143,255,.35)); }
+.auth-liquid-v2-backdrop-glow { position:absolute; inset:15%; border-radius:50%; background:radial-gradient(circle,rgba(142,127,255,.48),rgba(77,135,240,.16) 48%,transparent 72%); filter:blur(45px); }
+html[data-theme="light"] .auth-liquid-v2-intro > p:last-child { color:#414b70; }
+@media(max-width:760px) {
+  .auth-liquid-v2-stage-centered { gap:18px; padding:30px 0 42px; }
+  .auth-liquid-v2-intro > p:last-child { font-size:12px; }
+  .auth-liquid-v2-backdrop-mark { width:100vw; opacity:.2; }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .auth-liquid-v2-backdrop-mark { display:none; }
+}
