@@ -5,10 +5,7 @@ import { ThemeSwitch } from "../app/theme-switch";
 
 type AuthFrameProps = { children: ReactNode; title: string; description: string; eyebrow: string };
 
-/**
- * PACTORA's immersive authentication canvas.
- * Presentation only: authentication actions remain in auth-forms/actions.
- */
+/** One continuous PACTORA liquid-glass canvas; auth behavior stays in auth-forms/actions. */
 export function AuthFrame({ children, title, description, eyebrow }: AuthFrameProps) {
   return (
     <main className="auth-v2 auth-liquid-v2">
@@ -33,22 +30,14 @@ export function AuthFrame({ children, title, description, eyebrow }: AuthFramePr
         </div>
       </header>
 
-      <section className="auth-liquid-v2-stage" aria-labelledby="auth-title">
-        <div className="auth-liquid-v2-copy">
+      <section className="auth-liquid-v2-stage auth-liquid-v2-stage-centered" aria-labelledby="auth-title">
+        <div className="auth-liquid-v2-backdrop-mark" aria-hidden="true">
+          <span className="auth-liquid-v2-backdrop-glow" />
+          <PactoraMark size={360} />
+        </div>
+        <div className="auth-liquid-v2-intro">
           <p className="auth-liquid-v2-kicker"><span /> UN ESPACE. TOUTES VOS OPÉRATIONS.</p>
-          <h2>Votre activité,<br /><em>en parfaite harmonie.</em></h2>
-          <p>Documents, facturation, trésorerie et signatures réunis dans un espace de travail clair, fluide et maîtrisé.</p>
-          <div className="auth-liquid-v2-proof">
-            <span><i>✓</i> Une vision centralisée</span>
-            <span><i>✓</i> Des échanges maîtrisés</span>
-            <span><i>✓</i> Un espace conçu pour avancer</span>
-          </div>
-          <div className="auth-liquid-v2-emblem" aria-hidden="true">
-            <div className="auth-liquid-v2-emblem-glow" />
-            <div className="auth-liquid-v2-emblem-disc"><PactoraMark size={190} /></div>
-            <span className="auth-liquid-v2-emblem-orbit auth-liquid-v2-emblem-orbit-a" />
-            <span className="auth-liquid-v2-emblem-orbit auth-liquid-v2-emblem-orbit-b" />
-          </div>
+          <p>Documents, facturation, relations et signatures, réunis dans un seul espace.</p>
         </div>
 
         <section className="auth-liquid-v2-card" aria-labelledby="auth-title">
