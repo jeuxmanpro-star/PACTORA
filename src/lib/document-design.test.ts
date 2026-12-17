@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   documentKinds, documentKindMeta, documentStyleIds, duplicateDocumentTemplate,
-  getDefaultDocumentTemplate, getDocumentStyleProfile, isTemplateCompatible, validateDocumentTemplate,
+  getDefaultDocumentTemplate, getDocumentStyleProfile, isTemplateCompatible, parseDocumentMiniChart, validateDocumentTemplate,
 } from "./document-design";
 
 describe("document design system", () => {
@@ -36,6 +36,13 @@ describe("document design system", () => {
       expect(template.blocks.length).toBeGreaterThan(0);
       expect(validateDocumentTemplate(template)).toEqual(template);
     }
+  });
+
+  it("validates bounded mini-chart payloads for document composition", () => {
+    expect(parseDocumentMiniChart(JSON.stringify({ labels: ["A", "B"], values: [4, 9] }))).toEqual({ labels: ["A", "B"], values: [4, 9] });
+    expect(parseDocumentMiniChart(JSON.stringify({ labels: ["A"], values: [Number.NaN] }))).toBeNull();
+    expect(parseDocumentMiniChart(JSON.stringify({ labels: [""], values: [1] }))).toBeNull();
+    expect(parseDocumentMiniChart(JSON.stringify({ labels: Array(13).fill("A"), values: Array(13).fill(1) }))).toBeNull();
   });
 
   it("prevents using a quote template for an invoice", () => {
