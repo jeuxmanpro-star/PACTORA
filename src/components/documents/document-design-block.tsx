@@ -1,24 +1,10 @@
-import type { DocumentDesignBlock } from "@/lib/document-design";
+import { parseDocumentMiniChart, type DocumentDesignBlock } from "@/lib/document-design";
 import styles from "./document-design-block.module.css";
-
-type MiniChart = { labels: string[]; values: number[] };
 
 function parseRows(content: string) {
   return content.split(/\r?\n/).filter((line) => line.trim()).slice(0, 30).map((line) => line.split("|").slice(0, 8).map((cell) => cell.trim()));
 }
 
-function parseMiniChart(content: string): MiniChart | null {
-  try {
-    const value = JSON.parse(content) as { labels?: unknown; values?: unknown };
-    if (!Array.isArray(value.labels) || !Array.isArray(value.values) || value.labels.length === 0 || value.labels.length > 12 || value.labels.length !== value.values.length) return null;
-    const labels = value.labels.filter((label): label is string => typeof label === "string").map((label) => label.trim().slice(0, 32));
-    const values = value.values.filter((item): item is number => typeof item === "number" && Number.isFinite(item) && item >= 0 && item <= 1_000_000_000_000);
-    if (labels.length !== value.labels.length || values.length !== value.values.length) return null;
-    return { labels, values };
-  } catch {
-    return null;
-  }
-}
 
 export function DocumentDesignBlockView({ block }: { block: DocumentDesignBlock }) {
   if (!block.enabled) return null;
@@ -34,7 +20,7 @@ export function DocumentDesignBlockView({ block }: { block: DocumentDesignBlock 
   if (block.kind === "terms") return <section className={styles.block}>{title ? <h3>{title}</h3> : null}<div className={styles.terms}>{block.content.split(/\r?\n/).filter(Boolean).slice(0, 20).map((line, index) => <p key={index}><span>{index + 1}.</span>{line}</p>)}</div></section>;
   if (block.kind === "timeline") return <section className={styles.block}>{title ? <h3>{title}</h3> : null}<ol className={styles.timeline}>{block.content.split(/\r?\n/).filter(Boolean).slice(0, 20).map((line, index) => { const [date, event, detail] = line.split("|").map((part) => part.trim()); return <li key={index}><time>{date || "Étape"}</time><strong>{event || line}</strong>{detail ? <span>{detail}</span> : null}</li>; })}</ol></section>;
   if (block.kind === "chart") {
-    const chart = parseMiniChart(block.content);
+    const chart = parseDocumentMiniChart(block.content);
     if (!chart) return <section className={styles.block}><h3>{title || "Graphique intégré"}</h3><p className={styles.muted}>Configuration invalide. Format attendu : JSON avec labels et valeurs numériques.</p></section>;
     const max = Math.max(1, ...chart.values);
     return <section className={styles.block}>{title ? <h3>{title}</h3> : null}<div className={styles.miniChart}>{chart.labels.map((label, index) => <div className={styles.miniBar} key={label}><span>{label}</span><div><i style={{ width: `${(chart.values[index] / max) * 100}%` }}/></div><strong>{chart.values[index].toLocaleString("fr-FR")}</strong></div>)}</div></section>;
