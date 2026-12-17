@@ -221,7 +221,7 @@ do $incident$
 declare
  org_id uuid:=current_setting('pactora.test.org_id')::uuid;
  event_id uuid:='f4100000-0000-4000-8000-000000000001';
- security_event_id uuid;
+ source_security_event_id uuid;
  case_id uuid;
  repeated_id uuid;
  timeline_count integer;
@@ -231,18 +231,18 @@ begin
  insert into public.platform_security_events(event_code,severity,organization_id,source_table,source_event_id,metadata,occurred_at)
  values('trust.test.security_incident','high',org_id,'incident_ci_test',event_id,
   '{"failure_code":"controlled_test","secret":"must_not_be_copied"}'::jsonb,now())
- returning id into security_event_id;
+ returning id into source_security_event_id;
 
  case_id:=public.create_platform_security_incident(
-  'f4000000-0000-4000-8000-000000000001',security_event_id,
+  'f4000000-0000-4000-8000-000000000001',source_security_event_id,
   'Test incident lifecycle','Controlled integration test for the supervisor incident workflow.'
  );
  repeated_id:=public.create_platform_security_incident(
-  'f4000000-0000-4000-8000-000000000001',security_event_id,
+  'f4000000-0000-4000-8000-000000000001',source_security_event_id,
   'Duplicate incident retry','This retry must return the original incident identifier.'
  );
  if case_id<>repeated_id then raise exception 'Incident creation retry was not idempotent'; end if;
- if (select count(*) from public.platform_security_incident_events where public.platform_security_incident_events.security_event_id=security_event_id)<>1 then
+ if (select count(*) from public.platform_security_incident_events where public.platform_security_incident_events.source_security_event_id=source_security_event_id)<>1 then
   raise exception 'A security event was linked to more than one incident';
  end if;
 
