@@ -36,7 +36,7 @@ begin
   from public.personal_document_saved_views
   where owner_user_id = new.owner_user_id
     and document_mode = new.document_mode
-    and (tg_op <> 'UPDATE' or id <> new.id);
+    and id <> new.id;
   if v_count >= 20 then
     raise exception 'At most 20 saved views are allowed per list' using errcode = '23514';
   end if;
