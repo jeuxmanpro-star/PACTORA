@@ -161,6 +161,52 @@ export function isTemplateCompatible(template: DocumentTemplate, documentType: D
   return template.documentType === documentType;
 }
 
+export const documentStyleLabels: Record<DocumentStyleId, string> = {
+  ledger: "Registre professionnel", proposal: "Proposition commerciale", proforma: "Pro forma", credit: "Avoir structuré",
+  thermal: "Ticket thermique", procurement: "Approvisionnement", logistics: "Logistique", legal: "Juridique",
+  statement: "Relevé financier", letter: "Correspondance", voucher: "Justificatif", report: "Rapport analytique",
+  certificate: "Certificat officiel", minimal: "Minimal", editorial: "Éditorial", bold: "Contraste fort",
+  modern: "Moderne", classic: "Classique", executive: "Direction", artisan: "Artisanal",
+  natural: "Naturel", technical: "Technique", luxury: "Prestige", monochrome: "Monochrome",
+};
+
+type DocumentStyleProfile = {
+  layout: Pick<DocumentTemplate["layout"], "headerStyle" | "density" | "tableStyle" | "totalsAlignment">;
+  typography: DocumentTemplate["typography"];
+};
+
+const documentStyleProfiles: Record<DocumentStyleId, DocumentStyleProfile> = {
+  ledger: { layout: { headerStyle: "rule", density: "balanced", tableStyle: "classic", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "DM Sans", headingSize: 26, bodySize: 10, lineHeight: 1.45 } },
+  proposal: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "minimal", totalsAlignment: "full" }, typography: { headingFont: "Georgia", bodyFont: "DM Sans", headingSize: 32, bodySize: 11, lineHeight: 1.6 } },
+  proforma: { layout: { headerStyle: "band", density: "balanced", tableStyle: "classic", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "Arial", headingSize: 25, bodySize: 10, lineHeight: 1.45 } },
+  credit: { layout: { headerStyle: "rule", density: "compact", tableStyle: "boxed", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "Arial", headingSize: 24, bodySize: 9, lineHeight: 1.35 } },
+  thermal: { layout: { headerStyle: "minimal", density: "compact", tableStyle: "minimal", totalsAlignment: "full" }, typography: { headingFont: "Arial", bodyFont: "Arial", headingSize: 20, bodySize: 9, lineHeight: 1.25 } },
+  procurement: { layout: { headerStyle: "band", density: "balanced", tableStyle: "boxed", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "DM Sans", headingSize: 25, bodySize: 10, lineHeight: 1.4 } },
+  logistics: { layout: { headerStyle: "rule", density: "compact", tableStyle: "boxed", totalsAlignment: "left" }, typography: { headingFont: "Manrope", bodyFont: "Arial", headingSize: 23, bodySize: 9, lineHeight: 1.35 } },
+  legal: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "minimal", totalsAlignment: "right" }, typography: { headingFont: "Georgia", bodyFont: "Times New Roman", headingSize: 30, bodySize: 11, lineHeight: 1.8 } },
+  statement: { layout: { headerStyle: "minimal", density: "compact", tableStyle: "striped", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "Arial", headingSize: 23, bodySize: 9, lineHeight: 1.35 } },
+  letter: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "minimal", totalsAlignment: "right" }, typography: { headingFont: "Georgia", bodyFont: "Georgia", headingSize: 27, bodySize: 11, lineHeight: 1.7 } },
+  voucher: { layout: { headerStyle: "band", density: "balanced", tableStyle: "boxed", totalsAlignment: "full" }, typography: { headingFont: "Manrope", bodyFont: "DM Sans", headingSize: 24, bodySize: 10, lineHeight: 1.45 } },
+  report: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "striped", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "DM Sans", headingSize: 32, bodySize: 10, lineHeight: 1.6 } },
+  certificate: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "minimal", totalsAlignment: "full" }, typography: { headingFont: "Georgia", bodyFont: "Georgia", headingSize: 36, bodySize: 12, lineHeight: 1.7 } },
+  minimal: { layout: { headerStyle: "minimal", density: "balanced", tableStyle: "minimal", totalsAlignment: "right" }, typography: { headingFont: "DM Sans", bodyFont: "DM Sans", headingSize: 22, bodySize: 10, lineHeight: 1.4 } },
+  editorial: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "minimal", totalsAlignment: "left" }, typography: { headingFont: "Georgia", bodyFont: "DM Sans", headingSize: 34, bodySize: 11, lineHeight: 1.65 } },
+  bold: { layout: { headerStyle: "band", density: "compact", tableStyle: "boxed", totalsAlignment: "full" }, typography: { headingFont: "Manrope", bodyFont: "Manrope", headingSize: 30, bodySize: 10, lineHeight: 1.35 } },
+  modern: { layout: { headerStyle: "minimal", density: "balanced", tableStyle: "striped", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "DM Sans", headingSize: 28, bodySize: 10, lineHeight: 1.5 } },
+  classic: { layout: { headerStyle: "rule", density: "balanced", tableStyle: "classic", totalsAlignment: "right" }, typography: { headingFont: "Georgia", bodyFont: "Times New Roman", headingSize: 27, bodySize: 10, lineHeight: 1.55 } },
+  executive: { layout: { headerStyle: "band", density: "spacious", tableStyle: "minimal", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "DM Sans", headingSize: 32, bodySize: 10, lineHeight: 1.55 } },
+  artisan: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "boxed", totalsAlignment: "left" }, typography: { headingFont: "Georgia", bodyFont: "Georgia", headingSize: 29, bodySize: 11, lineHeight: 1.65 } },
+  natural: { layout: { headerStyle: "rule", density: "spacious", tableStyle: "striped", totalsAlignment: "left" }, typography: { headingFont: "Manrope", bodyFont: "DM Sans", headingSize: 27, bodySize: 10, lineHeight: 1.6 } },
+  technical: { layout: { headerStyle: "band", density: "compact", tableStyle: "boxed", totalsAlignment: "right" }, typography: { headingFont: "Arial", bodyFont: "Arial", headingSize: 23, bodySize: 9, lineHeight: 1.35 } },
+  luxury: { layout: { headerStyle: "editorial", density: "spacious", tableStyle: "minimal", totalsAlignment: "full" }, typography: { headingFont: "Georgia", bodyFont: "Georgia", headingSize: 34, bodySize: 11, lineHeight: 1.7 } },
+  monochrome: { layout: { headerStyle: "minimal", density: "compact", tableStyle: "striped", totalsAlignment: "right" }, typography: { headingFont: "Manrope", bodyFont: "Arial", headingSize: 24, bodySize: 9, lineHeight: 1.35 } },
+};
+
+export function getDocumentStyleProfile(styleId: DocumentStyleId): DocumentStyleProfile {
+  const profile = documentStyleProfiles[styleId];
+  return { layout: { ...profile.layout }, typography: { ...profile.typography } };
+}
+
 export function getDocumentStylePalette(styleId: DocumentStyleId): DocumentTemplate["palette"] {
   return { ...palettes[styleId] };
 }
