@@ -27,6 +27,7 @@ export default function SignUpPage() {
           {state.message && <p className="auth-success" role="status">{state.message}</p>}
           <button type="submit" disabled={pending}>{pending ? "Création…" : "Créer mon compte"}</button>
         </form>
+        <Link className="auth-demo-link" href="/demo">Explorer Pactora sans créer de compte ↗</Link>
         <p className="auth-switch">Vous avez déjà un compte ? <Link href="/auth/sign-in">Se connecter</Link></p>
         <Link className="auth-back" href="/">← Retour à l&apos;accueil</Link>
       </section>
