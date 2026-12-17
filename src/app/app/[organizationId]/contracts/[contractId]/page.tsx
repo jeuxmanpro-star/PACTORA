@@ -3,6 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { documentTemplateSchema, getDefaultDocumentTemplate } from "@/lib/document-design";
+import { DocumentPrintView } from "../../documents/document-print-view";
+import { PrintDocumentButton } from "../../documents/print-button";
 import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates";
 import { ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../../contract-forms";
 import { LinkPreviewCard } from "../link-preview-card";
@@ -10,7 +13,7 @@ import { LinkPreviewCard } from "../link-preview-card";
 export const dynamic = "force-dynamic";
 const PAGE_SIZE = 25;
 type Search = { obligationsPage?: string; evidencePage?: string; approvalsPage?: string; eventsPage?: string };
-type Contract = { id:string; contract_number:string; title:string; counterparty_name:string; contract_type:string; status:string; currency:string; value_minor:number|string|null; start_date:string|null; end_date:string|null; notes:string|null; owner_user_id:string|null; created_at:string; updated_at:string };
+type Contract = { id:string; contract_number:string; title:string; counterparty_name:string; contract_type:string; status:string; currency:string; value_minor:number|string|null; start_date:string|null; end_date:string|null; notes:string|null; owner_user_id:string|null; created_at:string; updated_at:string; document_template_id:string|null; document_template_revision:number|null; document_template_snapshot:unknown|null };
 type Obligation = { id:string; contract_id:string; title:string; description:string|null; obligation_type:string; status:string; due_date:string|null; amount_minor:number|string|null; currency:string|null; responsible_user_id:string|null };
 type Evidence = { id:string; contract_id:string; obligation_id:string|null; evidence_type:string; label:string; reference:string; document_id:string|null; created_at:string };
 type Approval = { id:string; contract_id:string; requested_by:string; status:string; request_note:string|null; decision_note:string|null; decided_by:string|null; decided_at:string|null; created_at:string };
@@ -32,22 +35,35 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
  const {data:membership}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
  if(membership?.status!=="active"||!["owner","admin","manager"].includes(membership.role))notFound();
  const [{data:organization,error:orgError},{data:contract,error:contractError}]=await Promise.all([
-  supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
-  supabase.from("contracts").select("id,contract_number,title,counterparty_name,contract_type,status,currency,value_minor,start_date,end_date,notes,owner_user_id,created_at,updated_at").eq("organization_id",organizationId).eq("id",contractId).maybeSingle()
+  supabase.from("organizations").select("id,name,legal_name,contact_email,contact_phone,address_line1,address_line2,city,region,postal_code,country_code,currency_code,timezone").eq("id",organizationId).maybeSingle(),
+  supabase.from("contracts").select("id,contract_number,title,counterparty_name,contract_type,status,currency,value_minor,start_date,end_date,notes,owner_user_id,created_at,updated_at,document_template_id,document_template_revision,document_template_snapshot").eq("organization_id",organizationId).eq("id",contractId).maybeSingle()
  ]);
  if(orgError||!organization||contractError||!contract)notFound();
  const op=parsePage(search.obligationsPage),ep=parsePage(search.evidencePage),ap=parsePage(search.approvalsPage),hp=parsePage(search.eventsPage);
  const from=(p:number)=>(p-1)*PAGE_SIZE,to=(p:number)=>from(p)+PAGE_SIZE-1;
- const [obligationsQ,obligationOptionsQ,evidenceQ,approvalsQ,pendingApprovalQ,eventsQ,documentsQ]=await Promise.all([
+ const [obligationsQ,obligationOptionsQ,evidenceQ,approvalsQ,pendingApprovalQ,eventsQ,documentsQ,printObligationsQ]=await Promise.all([
   supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false}).order("id",{ascending:false}).range(from(op),to(op)),
   supabase.from("contract_obligations").select("id,title",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("due_date",{ascending:true,nullsFirst:false}).order("id",{ascending:false}).range(0,499),
   supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(from(ep),to(ep)),
   supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(from(ap),to(ap)),
   supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).eq("contract_id",contractId).eq("status","pending").maybeSingle(),
   supabase.from("contract_events").select("id,event_type,actor_user_id,details,created_at,obligation_id",{count:"exact"}).eq("organization_id",organizationId).eq("contract_id",contractId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(from(hp),to(hp)),
-  supabase.from("documents").select("id,title").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("updated_at",{ascending:false}).limit(100)
+  supabase.from("documents").select("id,title").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("updated_at",{ascending:false}).limit(100),
+  supabase.from("contract_obligations").select("id,title,obligation_type,status,due_date,amount_minor,currency").eq("organization_id",organizationId).eq("contract_id",contractId).order("due_date",{ascending:true,nullsFirst:false}).limit(500)
  ]);
  const obligations=(obligationsQ.data??[]) as Obligation[],obligationOptions=obligationOptionsQ.data??[],evidence=(evidenceQ.data??[]) as Evidence[],approvals=(approvalsQ.data??[]) as Approval[],events=(eventsQ.data??[]) as Event[];
+ const printObligations=(printObligationsQ.data??[]) as Array<{id:string;title:string;obligation_type:string;status:string;due_date:string|null;amount_minor:number|string|null;currency:string|null}>;
+ const {data:defaultContractTemplate}=contract.status==="draft"
+   ? await supabase.from("organization_document_templates").select("id,config,is_default").eq("organization_id",organizationId).eq("document_type","contract").eq("is_default",true).is("archived_at",null).maybeSingle()
+   : {data:null};
+ const contractSnapshot=contract.document_template_snapshot
+   ? documentTemplateSchema.safeParse({...contract.document_template_snapshot,id:contract.document_template_id??undefined,isDefault:false})
+   : null;
+ const contractTemplate=contractSnapshot?.success
+   ? contractSnapshot.data
+   : defaultContractTemplate
+     ? documentTemplateSchema.safeParse({...defaultContractTemplate.config,id:defaultContractTemplate.id,isDefault:defaultContractTemplate.is_default}).data??getDefaultDocumentTemplate("contract")
+     : getDefaultDocumentTemplate("contract");
  const documents=documentsQ.data??[];
  const versionIds=documents.length?await supabase.from("document_versions").select("document_id").eq("organization_id",organizationId).in("document_id",documents.map(d=>d.id)).limit(500):null;
  const versioned=new Set((versionIds?.data??[]).map(v=>v.document_id));
@@ -60,7 +76,7 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={canApprove} canManageTeam={canApprove} canManageFinance>
   <main className="workspace-content contract-page contract-detail-page">
    <Link className="contract-back-link" href={"/app/"+organizationId+"/contracts"}>← Retour au registre</Link>
-   <section className="workspace-intro"><p className="eyebrow">DOSSIER CONTRACTUEL / {contract.contract_number}</p><h1>{contract.title}</h1><p>{contract.counterparty_name} · {contract.contract_type}</p></section>
+   <section className="workspace-intro"><p className="eyebrow">DOSSIER CONTRACTUEL / {contract.contract_number}</p><h1>{contract.title}</h1><p>{contract.counterparty_name} · {contract.contract_type}</p><div className="workspace-header-actions"><PrintDocumentButton/></div></section>
    <section className="contract-detail-overview"><div><span>Statut</span><strong>{statusLabels[contract.status]??contract.status}</strong></div><div><span>Valeur contractuelle</span><strong>{contract.value_minor===null?"Non définie":formatMinorAmount(Number(contract.value_minor),contract.currency)}</strong></div><div><span>Date de début</span><strong>{contract.start_date??"Non définie"}</strong></div><div><span>Date de fin</span><strong>{contract.end_date??"Non définie"}</strong></div><div><span>Créé le</span><strong>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeZone:organization.timezone}).format(new Date(contract.created_at))}</strong></div><div><span>Dernière modification</span><strong>{new Intl.DateTimeFormat("fr-FR",{dateStyle:"medium",timeStyle:"short",timeZone:organization.timezone}).format(new Date(contract.updated_at))}</strong></div></section>
    {contract.notes?<section className="workspace-section contract-detail-notes"><h2>Notes internes</h2><p>{contract.notes}</p></section>:null}
    <section className="workspace-section contract-detail-section"><div className="workspace-section-heading"><div><p className="eyebrow">GOUVERNANCE</p><h2>Cycle de vie et approbation</h2></div><span>{statusLabels[contract.status]??contract.status}</span></div>
@@ -86,6 +102,14 @@ export default async function ContractDetailPage({params,searchParams}:{params:P
    </section>
    {errors.length?<p className="auth-error">Une ou plusieurs sections du dossier n’ont pas pu être chargées. Actualisez la page avant de prendre une décision.</p>:null}
    <p className="contract-disclaimer">Ce dossier conserve la trace opérationnelle du contrat. Il ne remplace ni la signature des parties, ni une validation juridique, ni une signature électronique qualifiée.</p>
+   <DocumentPrintView
+    organization={organization}
+    contact={{display_name:contract.counterparty_name,email:null,phone:null,tax_identifier:null,address:null}}
+    document={{id:contract.id,document_number:contract.contract_number,document_type:"contract",status:contract.status,issue_date:contract.start_date??contract.created_at.slice(0,10),due_date:contract.end_date,currency:contract.currency,subtotal_minor:String(contract.value_minor??0),tax_minor:"0",total_minor:String(contract.value_minor??0),notes:null}}
+    lines={[]}
+    template={contractTemplate}
+    contractDetails={{title:contract.title,contractType:contract.contract_type,status:statusLabels[contract.status]??contract.status,startDate:contract.start_date,endDate:contract.end_date,valueMinor:contract.value_minor===null?null:String(contract.value_minor),obligations:printObligations.map(item=>({id:item.id,title:item.title,type:item.obligation_type,status:obligationStatus[item.status]??item.status,dueDate:item.due_date,amountMinor:item.amount_minor===null?null:String(item.amount_minor),currency:item.currency}))}}
+   />
   </main>
  </WorkspaceShell>;
 }
