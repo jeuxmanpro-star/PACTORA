@@ -1020,6 +1020,7 @@ from public.register_stamp_application(
     'page_number', 1, 'x', 0.1, 'y', 0.2, 'width', 0.2, 'height', 0.15, 'rotation', 0
   ))
 ) \\gset
+select set_config('pactora.test.stamp_application_id', :'stamp_application_id', false);
 
 select 1 / case when count(*) = 1
   and min(version_number) = 2
@@ -1027,8 +1028,8 @@ select 1 / case when count(*) = 1
   then 1 else 0 end
 from public.document_versions where id = :'stamp_output_version_id';
 select 1 / case when count(*) = 1
-  and min(source_version_id) = :'version_id'::uuid
-  and min(output_version_id) = :'stamp_output_version_id'::uuid
+  and bool_and(source_version_id = :'version_id'::uuid)
+  and bool_and(output_version_id = :'stamp_output_version_id'::uuid)
   and min(placement_count) = 1
   and min(source_checksum_sha256) = repeat('a', 64)
   and min(output_checksum_sha256) = repeat('c', 64)
