@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSignatureEnvelopeForm } from "./create-signature-envelope-form";
+import { GenerateSignatureCertificateForm } from "./generate-signature-certificate-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pactora Sign | PACTORA", robots: { index: false, follow: false } };
