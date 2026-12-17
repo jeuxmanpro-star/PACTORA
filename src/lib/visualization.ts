@@ -63,6 +63,7 @@ export const visualizationConfigSchema = z.object({
   goal: z.enum(chartGoals),
   palette: z.enum(chartPaletteIds).default("pactora"),
   style: z.enum(["clean", "editorial", "soft", "bold", "technical"]).default("clean"),
+  lineInterpolation: z.enum(["straight", "smooth", "step"]).default("smooth"),
   showLegend: z.boolean().default(true),
   showGrid: z.boolean().default(true),
   showLabels: z.boolean().default(true),
