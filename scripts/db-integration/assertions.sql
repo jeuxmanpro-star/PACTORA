@@ -941,6 +941,9 @@ from public.expenses where id = :'expense_id';
 
 -- Supplier credit evidence and its applications are append-only.
 reset role;
+select set_config('pactora.test.supplier_credit_note_id', :'supplier_credit_note_id', false);
+select set_config('pactora.test.supplier_credit_allocation_one', :'supplier_credit_allocation_one', false);
+select set_config('pactora.test.supplier_credit_allocation_two', :'supplier_credit_allocation_two', false);
 do $test$
 begin
   begin
