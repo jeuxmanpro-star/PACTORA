@@ -6,12 +6,16 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
 
--- The historical bank account and its attributed 600 XOF receipt were prepared earlier
--- in assertions.sql. A statement row must match that exact account, amount and period.
+-- The historical bank account and its attributed 600 XOF receipt were prepared earlier.
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.org_b', :'org_b', false);
+select set_config('pactora.test.cash_account', :'cash_account_historical_id', false);
+
 select public.create_bank_reconciliation_session(
   :'org_a', :'cash_account_historical_id', current_date, current_date,
   0, 600, 'bank-statement.csv', repeat('a', 64)
 ) as reconciliation_session_id \gset
+select set_config('pactora.test.reconciliation_session', :'reconciliation_session_id', false);
 
 select public.import_bank_statement_lines(
   :'org_a',
@@ -48,8 +52,6 @@ end;
 $test$;
 
 -- A reconciliation cannot be finalized until every statement line is matched.
-select set_config('pactora.test.org_a', :'org_a', false);
-select set_config('pactora.test.reconciliation_session', :'reconciliation_session_id', false);
 do $test$
 begin
   begin
@@ -75,8 +77,8 @@ from public.bank_statement_matches where session_id = :'reconciliation_session_i
 
 select public.finalize_bank_reconciliation(:'org_a', :'reconciliation_session_id');
 select 1 / case when count(*) = 1
-  and min(status) = 'finalized'
-  and min(finalized_by) = '10000000-0000-4000-8000-000000000001'::uuid
+  and bool_and(status = 'finalized')
+  and bool_and(finalized_by = '10000000-0000-4000-8000-000000000001'::uuid)
   then 1 else 0 end
 from public.bank_reconciliation_sessions where id = :'reconciliation_session_id';
 
@@ -101,7 +103,7 @@ begin
   begin
     perform public.create_bank_reconciliation_session(
       current_setting('pactora.test.org_a')::uuid,
-      :'cash_account_historical_id',
+      current_setting('pactora.test.cash_account')::uuid,
       current_date, current_date, 0, 600,
       'bank-statement-copy.csv', repeat('a', 64)
     );
@@ -125,7 +127,7 @@ begin
   begin
     perform public.create_bank_reconciliation_session(
       current_setting('pactora.test.org_a')::uuid,
-      :'cash_account_historical_id',
+      current_setting('pactora.test.cash_account')::uuid,
       current_date, current_date, 0, 0,
       'member-probe.csv', repeat('c', 64)
     );
@@ -144,7 +146,8 @@ do $test$
 begin
   begin
     perform public.create_bank_reconciliation_session(
-      :'org_b', :'cash_account_historical_id',
+      current_setting('pactora.test.org_b')::uuid,
+      current_setting('pactora.test.cash_account')::uuid,
       current_date, current_date, 0, 0,
       'cross-tenant-probe.csv', repeat('d', 64)
     );
@@ -159,12 +162,13 @@ do $test$
 begin
   begin
     update public.bank_statement_lines set description = 'tampered'
-    where session_id = :'reconciliation_session_id';
+    where session_id = current_setting('pactora.test.reconciliation_session')::uuid;
     raise exception 'Imported bank statement evidence unexpectedly changed';
   exception when insufficient_privilege or check_violation then null;
   end;
   begin
-    delete from public.bank_statement_lines where session_id = :'reconciliation_session_id';
+    delete from public.bank_statement_lines
+    where session_id = current_setting('pactora.test.reconciliation_session')::uuid;
     raise exception 'Imported bank statement evidence unexpectedly deleted';
   exception when insufficient_privilege or check_violation then null;
   end;
@@ -178,8 +182,8 @@ select public.create_bank_reconciliation_session(
 ) as voided_session_id \gset
 select public.void_bank_reconciliation(:'org_a', :'voided_session_id', 'Correction du relevé source');
 select 1 / case when count(*) = 1
-  and min(status) = 'voided'
-  and min(void_reason) = 'Correction du relevé source'
+  and bool_and(status = 'voided')
+  and bool_and(void_reason = 'Correction du relevé source')
   then 1 else 0 end
 from public.bank_reconciliation_sessions where id = :'voided_session_id';
 
