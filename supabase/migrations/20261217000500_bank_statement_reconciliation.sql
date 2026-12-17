@@ -236,7 +236,7 @@ create or replace function public.close_cash_reconciliation(
 ) returns numeric
 language plpgsql security definer set search_path=pg_catalog,public as $$
 declare reconciliation_row public.cash_reconciliations%rowtype;
-  remaining_lines bigint; statement_calculated numeric; ledger_balance numeric; difference numeric;
+  remaining_lines bigint; unmatched_ledger_movements bigint; statement_calculated numeric; ledger_balance numeric; difference numeric;
 begin
   if auth.uid() is null or not public.can_manage_org(target_organization_id) then
     raise exception 'Manager role required' using errcode='42501';
@@ -248,6 +248,22 @@ begin
   select count(*) into remaining_lines from public.cash_reconciliation_lines
     where reconciliation_id=target_reconciliation_id and matched_source_type is null;
   if remaining_lines>0 then raise exception 'All statement lines must be matched before closing' using errcode='23514'; end if;
+  select count(*) into unmatched_ledger_movements
+  from public.cash_account_movements m
+  where m.organization_id=target_organization_id
+    and m.account_id=reconciliation_row.account_id
+    and m.movement_date between reconciliation_row.period_start and reconciliation_row.period_end
+    and not exists (
+      select 1 from public.cash_reconciliation_lines l
+      where l.organization_id=target_organization_id
+        and l.reconciliation_id=target_reconciliation_id
+        and l.matched_account_id=m.account_id
+        and l.matched_source_type=m.source_type
+        and l.matched_movement_id=m.movement_id
+    );
+  if unmatched_ledger_movements>0 then
+    raise exception 'All ledger movements in the statement period must be matched' using errcode='23514';
+  end if;
   select reconciliation_row.statement_opening_balance_minor::numeric + coalesce(sum(
     case when direction='in' then amount_minor::numeric else -amount_minor::numeric end
   ),0) into statement_calculated
