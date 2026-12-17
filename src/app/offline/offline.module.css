@@ -37,4 +37,6 @@
 .retry { border-color: #c9343a; background: #c9343a; color: #fff; }
 .home { background: #fff; color: #17191d; }
 .note { margin: 24px 0 0; color: #92969d; font-size: 11px; line-height: 1.6; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .shell, .shell *, .shell *::before, .shell *::after { scroll-behavior: auto !important; }
+}
