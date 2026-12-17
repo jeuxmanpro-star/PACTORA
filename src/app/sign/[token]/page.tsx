@@ -5,6 +5,11 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { PublicSignatureForm } from "./public-signature-form";
 
 export const dynamic = "force-dynamic";
+type PublicSignatureRequest = {
+  envelope_id: string; title: string; message: string | null; document_title: string;
+  signer_name: string; signer_email: string; status: string; expires_at: string; can_sign: boolean;
+};
+
 export const metadata = {
   title: "Signature électronique | PACTORA",
   robots: { index: false, follow: false },
@@ -16,16 +21,13 @@ export default async function PublicSignPage({ params }: { params: Promise<{ tok
   const validToken = /^[A-Za-z0-9_-]{43}$/.test(token);
   let previewUrl: string | null = null;
   let previewError: string | null = null;
-  let request: {
-    envelope_id: string; title: string; message: string | null; document_title: string;
-    signer_name: string; signer_email: string; status: string; expires_at: string; can_sign: boolean;
-  } | null = null;
+  let request: PublicSignatureRequest | null = null;
   if (validToken) {
     try {
       const supabase = await createSupabaseServerClient();
       const { data } = await supabase.rpc("get_public_signature_request", { provided_token: token });
       const row: unknown = Array.isArray(data) ? data[0] : null;
-      if (row && typeof row === "object") request = row as NonNullable<typeof request>;
+      if (row && typeof row === "object") request = row as PublicSignatureRequest;
       if (request?.can_sign) {
         const admin = createSupabaseAdminClient();
         const { data: previewData, error: previewLookupError } = await admin.rpc("get_public_signature_preview", { provided_token: token });
