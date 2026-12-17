@@ -86,7 +86,7 @@ insert into public.sales_payments (
 
 select 1 / case when count(*) = 2
   and count(distinct receipt_number) = 2
-  and min(receipt_number) = 'REC-' || extract(year from current_date)::int || '-00001'
+  and min(receipt_number) = 'REC-' || extract(year from current_date)::int || '-' || lpad((:'receipt_sequence_before'::bigint + 1)::text, greatest(5, length((:'receipt_sequence_before'::bigint + 1)::text)), '0')
   and max(receipt_number) = 'REC-' || extract(year from current_date)::int || '-' || lpad((:'receipt_sequence_before'::bigint + 2)::text, greatest(5, length((:'receipt_sequence_before'::bigint + 2)::text)), '0')
   and sum(amount_minor) = 20000
   then 1 else 0 end
