@@ -3452,6 +3452,22 @@ select public.bulk_organize_personal_documents(
  array[current_setting('pactora.test.bulk_organization_tag_one')::uuid],
  true
 );
+-- A bulk folder-only change preserves existing tags unless replacement is explicit.
+select public.bulk_organize_personal_documents(
+ array[
+  current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+  current_setting('pactora.test.bulk_organization_doc_two')::uuid
+ ],
+ current_setting('pactora.test.bulk_organization_folder_one')::uuid,
+ '{}'::uuid[],
+ false
+);
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.personal_document_tag_assignments
+where document_id=any(array[
+ current_setting('pactora.test.bulk_organization_doc_one')::uuid,
+ current_setting('pactora.test.bulk_organization_doc_two')::uuid
+]) and tag_id=current_setting('pactora.test.bulk_organization_tag_one')::uuid;
 select 1 / case when count(*)=2 and bool_and(folder_id=current_setting('pactora.test.bulk_organization_folder_one')::uuid)
  then 1 else 0 end
 from public.personal_documents
