@@ -1530,3 +1530,30 @@ html[data-theme="dark"] .personal-organization-tools .workspace-card,html[data-t
 .personal-action-success{margin:0;color:var(--workspace-success,var(--workspace-ink));font-size:11px}
 html[data-theme="dark"] .personal-saved-views,html[data-theme="dark"] .personal-bulk-toolbar{background:var(--workspace-panel)}
 @media(max-width:560px){.personal-save-view-form{display:grid;grid-template-columns:1fr}.personal-save-view-form button{width:100%}.personal-bulk-toolbar{align-items:flex-start}.personal-bulk-toolbar>span{margin-right:0}.personal-bulk-toolbar>button{width:100%}}
+
+
+/* Personal vault folder/tag maintenance and atomic bulk classification */
+.personal-organization-manage{display:grid;grid-template-columns:minmax(0,1fr) 86px auto auto;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--workspace-line)}
+.personal-organization-manage input,.personal-organization-manage select,.personal-organization-bulk select{min-width:0;min-height:34px;padding:6px 8px;border:1px solid var(--workspace-line);border-radius:8px;background:var(--workspace-bg,var(--workspace-panel));color:var(--workspace-ink);font:inherit;font-size:10px}
+.personal-organization-manage .quiet-button,.personal-organization-delete{min-height:32px;padding:6px 8px;border:1px solid var(--workspace-line);border-radius:8px;background:transparent;color:var(--workspace-ink);font:inherit;font-size:10px;cursor:pointer}
+.personal-organization-delete{color:var(--workspace-danger,#b94a48)}
+.personal-organization-bulk{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;align-items:end;gap:12px;margin:12px 0;padding:14px;border:1px solid var(--workspace-line);border-radius:12px;background:var(--workspace-panel)}
+.personal-organization-bulk-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;grid-column:1/-1}
+.personal-organization-bulk-heading strong{color:var(--workspace-ink);font-size:12px}
+.personal-organization-bulk>label{display:grid;gap:6px;color:var(--workspace-muted);font-size:10px;font-weight:700}
+.personal-organization-bulk fieldset{display:flex;flex-wrap:wrap;gap:7px;min-width:0;margin:0;padding:0;border:0}
+.personal-organization-bulk legend{width:100%;margin-bottom:4px;color:var(--workspace-muted);font-size:10px;font-weight:700}
+.personal-organization-bulk>button{min-height:36px;white-space:nowrap}
+.personal-organization-select{display:flex;align-items:center;gap:6px;color:var(--workspace-muted);font-size:10px}
+.personal-organization-select input{width:16px;height:16px;accent-color:var(--workspace-ink)}
+.personal-organization-single{display:grid;grid-template-columns:minmax(120px,.7fr) minmax(160px,1fr) auto;align-items:center;gap:10px;grid-column:2/-1}
+.personal-organization-single>label{display:grid;gap:5px;color:var(--workspace-muted);font-size:10px;font-weight:700}
+.personal-organization-single select{width:100%;min-height:34px;padding:6px 8px;border:1px solid var(--workspace-line);border-radius:8px;background:var(--workspace-bg,var(--workspace-panel));color:var(--workspace-ink);font:inherit;font-size:10px}
+.personal-organization-row{grid-template-columns:120px minmax(150px,1fr)}
+.personal-organization-row .personal-organization-document{grid-column:2}
+.personal-organization-single fieldset{display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0;padding:0;border:0}
+.personal-organization-single legend{width:100%;margin-bottom:3px;color:var(--workspace-muted);font-size:10px;font-weight:700}
+.personal-organization-single .quiet-button{justify-self:start}
+html[data-theme="dark"] .personal-organization-bulk{background:var(--workspace-panel)}
+@media(max-width:900px){.personal-organization-bulk{grid-template-columns:1fr 1fr}.personal-organization-bulk>button{grid-column:1/-1}.personal-organization-single{grid-template-columns:1fr 1fr;grid-column:1/-1}.personal-organization-single .quiet-button{grid-column:1/-1}}
+@media(max-width:640px){.personal-organization-manage{grid-template-columns:minmax(0,1fr) 76px}.personal-organization-manage button{width:100%}.personal-organization-bulk{grid-template-columns:1fr}.personal-organization-bulk-heading{grid-column:auto}.personal-organization-bulk>button{grid-column:auto;width:100%}.personal-organization-single{grid-template-columns:1fr}.personal-organization-row{grid-template-columns:1fr}.personal-organization-row .personal-organization-document{grid-column:auto}.personal-organization-single{grid-column:auto}.personal-organization-select{grid-column:auto}}
