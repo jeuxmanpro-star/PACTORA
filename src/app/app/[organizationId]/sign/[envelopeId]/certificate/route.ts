@@ -31,7 +31,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const bytes = new Uint8Array(await file.arrayBuffer());
   const actualHash = createHash("sha256").update(bytes).digest("hex");
   if (actualHash !== artifact.checksum_sha256) return NextResponse.json({ error: "Certificate integrity check failed" }, { status: 409 });
-  return new NextResponse(bytes, {
+  return new NextResponse(Buffer.from(bytes), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
