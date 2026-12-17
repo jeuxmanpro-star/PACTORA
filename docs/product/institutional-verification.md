@@ -10,6 +10,7 @@ This module collects an organization's self-declared legal identity and provides
 - Legal name, entity type, registration country, registration number, optional tax identifier, registered address, official contact details and HTTPS website.
 - Database-enforced profile validation and append-only event history.
 - Submitted profiles are locked. A needs_information decision returns the profile to an editable correction state; the organization must submit it again before another review.
+- The organization settings page displays a localized, tenant-scoped timeline of the latest 20 lifecycle events without exposing provider subjects, evidence digests or raw identity documents.
 - submitted, verified and rejected profiles cannot be edited directly. A separate amendment workflow is required for terminal decisions.
 - Client roles cannot set review status, reviewer timestamps, review references, provider identifiers or evidence digests.
 - A database mutation guard also blocks direct service-role table writes; status decisions must pass through the dedicated SECURITY DEFINER review RPC.
