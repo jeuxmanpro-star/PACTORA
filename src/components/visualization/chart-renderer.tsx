@@ -92,7 +92,7 @@ export function ChartRenderer({
   }
 
   if (kind === "scatter" || kind === "bubble") {
-    const scatterPoints = points.length ? points : labels.map((label, index) => ({ label, value: series[0]?.values[index] ?? 0, x: index, y: series[0]?.values[index] ?? 0, size: 1 }));
+    const scatterPoints: VisualizationPoint[] = points.length ? points : labels.map((label, index) => ({ label, value: series[0]?.values[index] ?? 0, x: index, y: series[0]?.values[index] ?? 0, size: 1 }));
     const xMax = Math.max(1, ...scatterPoints.map((point) => point.x ?? 0));
     const yMax = Math.max(1, ...scatterPoints.map((point) => point.y ?? point.value));
     return <>{svg(<>{showGrid ? [0, 1, 2, 3].map((line) => <line key={line} x1="60" x2="730" y1={45 + line * 65} y2={45 + line * 65} className={styles.gridLine}/>) : null}{scatterPoints.map((point, index) => <g key={point.label}><circle cx={70 + ((point.x ?? index) / xMax) * 640} cy={245 - ((point.y ?? point.value) / yMax) * 205} r={kind === "bubble" ? Math.max(5, Math.min(25, (point.size ?? point.value / maximum) * 22)) : 6} fill={point.color ?? paletteColors[index % paletteColors.length]} fillOpacity=".76"/><title>{point.label}: {number(point.value, locale, currency)}</title></g>)}</>)}{legend}</>;
