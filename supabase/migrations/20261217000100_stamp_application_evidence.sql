@@ -133,7 +133,8 @@ begin
      or target_output_version_id = target_source_version_id
      or target_filename is null
      or char_length(target_filename) not between 1 and 255
-     or target_filename !~ '^[A-Za-z0-9._-]+('/' in target_filename) > 0 or position(chr(92) in target_filename) > 0
+     or position('/' in target_filename) > 0
+     or position(chr(92) in target_filename) > 0
      or target_byte_size is null or target_byte_size < 1 or target_byte_size > 52428800
      or target_output_checksum_sha256 is null
      or target_output_checksum_sha256 !~ '^[a-f0-9]{64}$'
