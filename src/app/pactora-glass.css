@@ -3636,3 +3636,95 @@ html[data-theme="dark"] .vault-document-card:hover { border-color:rgba(165,145,2
   .vault-metrics article,.vault-library-panel,.notification-panel,.audit-overview,.audit-timeline-section,.vault-document-card,.notification-page-item,.audit-event { backdrop-filter:none; -webkit-backdrop-filter:none; background:Canvas; }
 }
 @media(prefers-reduced-motion:reduce) { .vault-document-card { transition:none; }.vault-document-card:hover { transform:none; } }
+
+/* Documents, contacts and activity — tactile, calm, legible glass surfaces. */
+.documents-page,.files-page,.notifications-page,.activity-page,.contacts-page {
+  position:relative; isolation:isolate;
+}
+.documents-page :is(.document-card,.document-row,.document-preview,.document-toolbar),
+.files-page :is(.file-card,.file-row,.file-preview,.file-toolbar),
+.contacts-page :is(.contact-card,.contact-row,.contact-toolbar),
+.notifications-page :is(.notification-card,.notification-row,.notification-toolbar),
+.activity-page :is(.activity-card,.activity-row,.activity-toolbar) {
+  border:1px solid rgba(255,255,255,.86);
+  border-radius:16px;
+  background:rgba(255,255,255,.72);
+  box-shadow:0 12px 32px rgba(43,47,94,.052),inset 0 1px rgba(255,255,255,.94);
+  backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.documents-page :is(.document-card,.document-row):hover,
+.files-page :is(.file-card,.file-row):hover,
+.contacts-page :is(.contact-card,.contact-row):hover {
+  border-color:rgba(126,105,218,.27);
+  box-shadow:0 17px 38px rgba(43,47,94,.085),inset 0 1px rgba(255,255,255,.94);
+  transform:translateY(-1px);
+}
+.documents-page :is(.document-icon,.document-type),
+.files-page :is(.file-icon,.file-type) {
+  border:1px solid rgba(126,105,218,.16);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(239,235,255,.95),rgba(232,242,255,.82));
+  color:#6250bd;
+}
+.documents-page :is(.document-toolbar,.document-filters),
+.files-page :is(.file-toolbar,.file-filters),
+.contacts-page :is(.contact-toolbar,.contact-filters) {
+  border:1px solid rgba(255,255,255,.82);
+  border-radius:14px;
+  background:rgba(255,255,255,.58);
+  box-shadow:inset 0 1px rgba(255,255,255,.9);
+}
+.notifications-page :is(.notification-unread,.is-unread) {
+  background:linear-gradient(100deg,rgba(128,105,222,.09),rgba(255,255,255,.58));
+  border-left:3px solid #8068d8;
+}
+.activity-page :is(.activity-timeline,.activity-feed) { position:relative; }
+.activity-page :is(.activity-dot,.activity-marker) {
+  box-shadow:0 0 0 5px rgba(126,105,218,.1),0 0 18px rgba(126,105,218,.18);
+}
+.documents-page :is(input,select),.files-page :is(input,select),
+.contacts-page :is(input,select),.notifications-page :is(input,select) {
+  border-radius:11px;
+}
+.documents-page :is(button,a):focus-visible,.files-page :is(button,a):focus-visible,
+.contacts-page :is(button,a):focus-visible,.notifications-page :is(button,a):focus-visible,
+.activity-page :is(button,a):focus-visible { outline:3px solid rgba(123,99,218,.72); outline-offset:3px; }
+html[data-theme="dark"] .documents-page :is(.document-card,.document-row,.document-preview,.document-toolbar),
+html[data-theme="dark"] .files-page :is(.file-card,.file-row,.file-preview,.file-toolbar),
+html[data-theme="dark"] .contacts-page :is(.contact-card,.contact-row,.contact-toolbar),
+html[data-theme="dark"] .notifications-page :is(.notification-card,.notification-row,.notification-toolbar),
+html[data-theme="dark"] .activity-page :is(.activity-card,.activity-row,.activity-toolbar) {
+  border-color:rgba(255,255,255,.1); background:rgba(29,32,49,.78);
+  box-shadow:0 12px 32px rgba(0,0,0,.15),inset 0 1px rgba(255,255,255,.045);
+}
+html[data-theme="dark"] .documents-page :is(.document-icon,.document-type),
+html[data-theme="dark"] .files-page :is(.file-icon,.file-type) {
+  border-color:rgba(177,157,255,.16);
+  background:linear-gradient(145deg,rgba(126,103,218,.24),rgba(64,104,167,.18));
+  color:#d2c6ff;
+}
+html[data-theme="dark"] .notifications-page :is(.notification-unread,.is-unread) {
+  background:linear-gradient(100deg,rgba(128,105,222,.16),rgba(29,32,49,.68));
+  border-left-color:#a894f3;
+}
+@media(max-width:760px) {
+  .documents-page :is(.document-card,.document-row),.files-page :is(.file-card,.file-row),
+  .contacts-page :is(.contact-card,.contact-row) { border-radius:13px; }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .documents-page :is(.document-card,.document-row,.document-preview,.document-toolbar),
+  .files-page :is(.file-card,.file-row,.file-preview,.file-toolbar),
+  .contacts-page :is(.contact-card,.contact-row,.contact-toolbar),
+  .notifications-page :is(.notification-card,.notification-row,.notification-toolbar),
+  .activity-page :is(.activity-card,.activity-row,.activity-toolbar) {
+    backdrop-filter:none; -webkit-backdrop-filter:none; background:Canvas;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .documents-page :is(.document-card,.document-row),.files-page :is(.file-card,.file-row),
+  .contacts-page :is(.contact-card,.contact-row) { transition:none; }
+  .documents-page :is(.document-card,.document-row):hover,.files-page :is(.file-card,.file-row):hover,
+  .contacts-page :is(.contact-card,.contact-row):hover { transform:none; }
+}
