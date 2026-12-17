@@ -1,3 +1,4 @@
+/* Existing PACTORA visual system */
 /* PACTORA glass language: glass on navigation, solid material for working data. */
 .pactora-home {
   --home-bg: #f8f9fc; --home-surface: #fff; --home-ink: #141827; --home-muted: #5e6574;
@@ -3188,4 +3189,133 @@ html[data-theme="dark"] .workspace-shell:has(.document-detail-summary) .document
  .workspace-shell:has(.document-detail-summary)>.workspace-intro h1,.workspace-shell:has(.document-detail-summary)>.workspace-intro .eyebrow,.workspace-shell:has(.document-detail-summary)>.workspace-intro>p:last-child {color:#111}
  .workspace-shell:has(.document-detail-summary)>.workspace-section {break-inside:avoid;box-shadow:none}
  .workspace-shell:has(.document-detail-summary) .workspace-create {display:none}
+}
+
+/* PACTORA Liquid Atmosphere V2 — immersive single-canvas authentication. */
+.auth-liquid-v2 {
+  --auth-v2-ink:#f8f8ff;
+  --auth-v2-muted:rgba(239,241,255,.72);
+  --auth-v2-line:rgba(255,255,255,.2);
+  position:relative; isolation:isolate; overflow:hidden; min-height:100svh;
+  padding:0 clamp(22px,5.5vw,88px);
+  color:var(--auth-v2-ink);
+  background:
+    radial-gradient(ellipse at 16% 12%,rgba(121,106,255,.42),transparent 34%),
+    radial-gradient(ellipse at 88% 82%,rgba(43,119,220,.3),transparent 38%),
+    linear-gradient(132deg,#080d20 0%,#111b3c 43%,#17143b 72%,#0a1630 100%);
+}
+html[data-theme="dark"] .auth-liquid-v2 { background:radial-gradient(ellipse at 16% 12%,rgba(121,106,255,.42),transparent 34%),radial-gradient(ellipse at 88% 82%,rgba(43,119,220,.3),transparent 38%),linear-gradient(132deg,#080d20 0%,#111b3c 43%,#17143b 72%,#0a1630 100%); }
+html[data-theme="light"] .auth-liquid-v2 { background:radial-gradient(ellipse at 15% 10%,rgba(166,151,255,.5),transparent 35%),radial-gradient(ellipse at 88% 80%,rgba(117,176,255,.35),transparent 38%),linear-gradient(135deg,#e9e9fb 0%,#d9ddf4 42%,#e9e3f8 72%,#dce8f8 100%); }
+.auth-liquid-v2-scene { position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none; }
+.auth-liquid-v2-aurora { position:absolute; width:65vw; height:65vw; min-width:560px; min-height:560px; border-radius:50%; filter:blur(70px); opacity:.44; animation:auth-aurora-drift 19s ease-in-out infinite alternate; }
+.auth-liquid-v2-aurora-a { top:-38%; left:-18%; background:radial-gradient(circle,rgba(126,104,255,.75),rgba(70,105,219,.2) 45%,transparent 70%); }
+.auth-liquid-v2-aurora-b { right:-25%; bottom:-52%; background:radial-gradient(circle,rgba(59,151,255,.58),rgba(163,103,255,.18) 48%,transparent 72%); animation-delay:-8s; }
+.auth-liquid-v2-wave { position:absolute; width:125vw; height:58vw; min-height:420px; left:-12%; border:1px solid rgba(255,255,255,.15); border-radius:48% 52% 42% 58% / 52% 44% 56% 48%; transform:rotate(-17deg); box-shadow:inset 0 0 80px rgba(255,255,255,.045),0 0 70px rgba(135,133,255,.08); }
+.auth-liquid-v2-wave-a { top:8%; animation:auth-wave-float 23s ease-in-out infinite alternate; }
+.auth-liquid-v2-wave-b { top:24%; left:-30%; transform:rotate(18deg); border-color:rgba(164,190,255,.13); animation:auth-wave-float 28s ease-in-out -7s infinite alternate-reverse; }
+.auth-liquid-v2-orb { position:absolute; display:block; border:1px solid rgba(255,255,255,.48); border-radius:50%; background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.75),rgba(180,188,255,.18) 35%,rgba(101,112,213,.08) 65%,rgba(255,255,255,.24)); box-shadow:inset -12px -16px 30px rgba(46,52,130,.2),0 18px 50px rgba(4,8,35,.2); backdrop-filter:blur(5px); }
+.auth-liquid-v2-orb-a { width:105px; height:105px; top:22%; right:12%; animation:auth-orb-float 10s ease-in-out infinite; }
+.auth-liquid-v2-orb-b { width:42px; height:42px; bottom:16%; left:8%; animation:auth-orb-float 8s ease-in-out -3s infinite; }
+.auth-liquid-v2-grid { position:absolute; inset:0; opacity:.12; background-image:linear-gradient(rgba(255,255,255,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.13) 1px,transparent 1px); background-size:74px 74px; mask-image:linear-gradient(transparent,black 18%,black 78%,transparent); }
+.auth-liquid-v2-header,.auth-liquid-v2-footer { position:relative; z-index:2; width:min(100%,1500px); margin:auto; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.auth-liquid-v2-header { min-height:94px; }
+.auth-liquid-v2-brand { display:inline-flex; align-items:center; gap:12px; color:var(--auth-v2-ink); font:800 17px/1 Manrope,sans-serif; letter-spacing:.1em; }
+.auth-liquid-v2-brand > span:last-child { display:grid; gap:6px; }
+.auth-liquid-v2-brand small { font:700 6px/1 Manrope,sans-serif; letter-spacing:.16em; opacity:.65; }
+.auth-liquid-v2-brand-mark { display:grid; place-items:center; width:48px; height:48px; border:1px solid rgba(255,255,255,.34); border-radius:16px; background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.07)); box-shadow:inset 0 1px rgba(255,255,255,.5),0 10px 30px rgba(0,0,0,.14); backdrop-filter:blur(18px); }
+.auth-liquid-v2-header-actions { display:flex; align-items:center; gap:20px; }
+.auth-liquid-v2-secure { display:flex; align-items:center; gap:9px; color:var(--auth-v2-muted); font-size:9px; font-weight:800; letter-spacing:.13em; }
+.auth-liquid-v2-secure i,.auth-liquid-v2-card-status i { width:7px; height:7px; border-radius:50%; background:#70e6bb; box-shadow:0 0 0 5px rgba(112,230,187,.12),0 0 18px rgba(112,230,187,.6); }
+.auth-liquid-v2 .workspace-theme-switch { color:var(--auth-v2-ink); border-color:rgba(255,255,255,.26); background:rgba(255,255,255,.1); backdrop-filter:blur(18px); }
+.auth-liquid-v2-stage { position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(390px,.78fr); align-items:center; gap:clamp(36px,7vw,120px); width:min(100%,1320px); min-height:calc(100svh - 170px); margin:0 auto; padding:35px 0 65px; }
+.auth-liquid-v2-copy { position:relative; min-width:0; padding:30px 0 60px; }
+.auth-liquid-v2-kicker { display:flex; align-items:center; gap:10px; margin:0 0 23px; color:#c6bcff; font-size:10px; font-weight:800; letter-spacing:.16em; }
+.auth-liquid-v2-kicker > span { width:24px; height:2px; background:currentColor; }
+.auth-liquid-v2-copy h2 { position:relative; z-index:1; max-width:650px; margin:0 0 22px; color:#fff; font:700 clamp(42px,5.3vw,76px)/1.04 Manrope,sans-serif; letter-spacing:-.065em; }
+.auth-liquid-v2-copy h2 em { color:#c8c0ff; font-style:normal; }
+.auth-liquid-v2-copy > p:not(.auth-liquid-v2-kicker) { max-width:480px; margin:0; color:rgba(239,241,255,.76); font-size:15px; line-height:1.85; }
+.auth-liquid-v2-proof { display:grid; gap:13px; margin-top:34px; color:rgba(245,246,255,.86); font-size:12px; font-weight:600; }
+.auth-liquid-v2-proof span { display:flex; align-items:center; gap:10px; }
+.auth-liquid-v2-proof i { display:grid; width:20px; height:20px; place-items:center; border:1px solid rgba(255,255,255,.3); border-radius:50%; color:#c9c0ff; font-size:10px; font-style:normal; }
+.auth-liquid-v2-emblem { position:absolute; z-index:-1; width:min(39vw,470px); aspect-ratio:1; right:-4%; top:48%; transform:translateY(-50%); display:grid; place-items:center; pointer-events:none; }
+.auth-liquid-v2-emblem-glow { position:absolute; inset:15%; border-radius:50%; background:radial-gradient(circle,rgba(149,136,255,.42),rgba(79,116,232,.15) 45%,transparent 72%); filter:blur(22px); }
+.auth-liquid-v2-emblem-disc { position:relative; display:grid; place-items:center; width:66%; aspect-ratio:1; border:1px solid rgba(255,255,255,.3); border-radius:34%; background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.035)); box-shadow:inset 0 2px 2px rgba(255,255,255,.48),inset -20px -25px 55px rgba(47,59,151,.2),0 35px 90px rgba(0,0,0,.24); backdrop-filter:blur(18px); transform:rotate(-12deg); }
+.auth-liquid-v2-emblem-disc svg { width:64%; height:auto; filter:drop-shadow(0 12px 20px rgba(0,0,0,.22)); transform:rotate(12deg); }
+.auth-liquid-v2-emblem-orbit { position:absolute; inset:5% -5%; border:1px solid rgba(211,211,255,.2); border-radius:50%; transform:rotate(-25deg); }
+.auth-liquid-v2-emblem-orbit-b { inset:16% -15%; transform:rotate(35deg); border-color:rgba(132,190,255,.18); }
+.auth-liquid-v2-card { position:relative; overflow:hidden; width:100%; max-width:510px; justify-self:end; border:1px solid rgba(255,255,255,.52); border-radius:30px; color:#1b2032; background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(248,249,255,.72)); box-shadow:0 38px 110px rgba(3,8,34,.32),inset 0 1px rgba(255,255,255,.95); backdrop-filter:blur(34px) saturate(145%); -webkit-backdrop-filter:blur(34px) saturate(145%); }
+.auth-liquid-v2-card::before { content:""; position:absolute; inset:0 0 auto; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent); }
+.auth-liquid-v2-card-top { display:flex; align-items:center; gap:11px; min-height:76px; padding:0 34px; border-bottom:1px solid rgba(53,63,105,.1); color:#69718a; font-size:9px; font-weight:800; letter-spacing:.14em; }
+.auth-liquid-v2-card-mark { display:grid; width:38px; height:38px; place-items:center; border:1px solid rgba(104,83,208,.15); border-radius:13px; background:linear-gradient(145deg,#fff,#eeebff); }
+.auth-liquid-v2-card-status { display:flex; align-items:center; gap:8px; margin-left:auto; color:#737b8e; font-size:8px; letter-spacing:.1em; }
+.auth-liquid-v2-card-status i { width:6px; height:6px; box-shadow:none; }
+.auth-liquid-v2-card-content { width:min(100% - 68px,410px); margin:auto; padding:42px 0 35px; }
+.auth-liquid-v2-card .auth-v2-kicker { color:#6550c8; }
+.auth-liquid-v2-card h1 { max-width:none; margin:0 0 12px; color:#171b2b; font:750 clamp(35px,4vw,47px)/1.08 Manrope,sans-serif; letter-spacing:-.06em; }
+.auth-liquid-v2-card .auth-v2-description { margin:0 0 28px; color:#687086; font-size:13px; line-height:1.75; }
+.auth-liquid-v2-card .auth-v2-form { gap:17px; }
+.auth-liquid-v2-card .auth-v2-field label { color:#30364a; font-size:11px; }
+.auth-liquid-v2-card .auth-v2-field input { height:52px; border-color:rgba(76,84,117,.18); border-radius:13px; background:rgba(255,255,255,.76); box-shadow:inset 0 1px 2px rgba(22,29,57,.035); }
+.auth-liquid-v2-card .auth-v2-field input:focus { border-color:#8775e2; outline:3px solid rgba(126,105,221,.14); }
+.auth-liquid-v2-card .auth-v2-password button { color:#6652c6; }
+.auth-liquid-v2-card .auth-v2-submit { min-height:54px; margin-top:3px; border:1px solid rgba(255,255,255,.38); border-radius:13px; background:linear-gradient(105deg,#344fbd 0%,#6246ce 55%,#8a5bdb 100%); box-shadow:0 13px 27px rgba(79,70,180,.23),inset 0 1px rgba(255,255,255,.28); }
+.auth-liquid-v2-card .auth-v2-submit:hover:not(:disabled) { box-shadow:0 17px 32px rgba(79,70,180,.3),inset 0 1px rgba(255,255,255,.3); }
+.auth-liquid-v2-card .auth-v2-switch { color:#737b8d; text-align:left; }
+.auth-liquid-v2-card .auth-v2-switch a,.auth-liquid-v2-card .auth-v2-success a { color:#5c49c1; }
+.auth-liquid-v2-privacy { display:flex; align-items:center; gap:9px; margin-top:26px; color:#7b8293; font-size:10px; }
+.auth-liquid-v2-privacy span { color:#6b58ca; font-size:17px; }
+.auth-liquid-v2-card .auth-v2-back { margin-top:20px; color:#747d90; font-size:11px; }
+.auth-liquid-v2-card-bottom { display:flex; justify-content:space-between; gap:12px; padding:15px 34px; border-top:1px solid rgba(53,63,105,.1); color:#8990a0; font-size:8px; font-weight:800; letter-spacing:.13em; }
+.auth-liquid-v2-footer { min-height:66px; color:rgba(235,239,255,.6); font-size:9px; font-weight:700; letter-spacing:.13em; }
+.auth-liquid-v2-footer span:last-child { display:flex; align-items:center; gap:11px; }
+.auth-liquid-v2-footer i { width:3px; height:3px; border-radius:50%; background:currentColor; }
+html[data-theme="light"] .auth-liquid-v2-brand,html[data-theme="light"] .auth-liquid-v2-secure,html[data-theme="light"] .auth-liquid-v2-footer { color:#333c65; }
+html[data-theme="light"] .auth-liquid-v2-copy h2 { color:#182044; }
+html[data-theme="light"] .auth-liquid-v2-copy h2 em { color:#6353bd; }
+html[data-theme="light"] .auth-liquid-v2-copy > p:not(.auth-liquid-v2-kicker),html[data-theme="light"] .auth-liquid-v2-proof { color:#424d73; }
+@keyframes auth-aurora-drift { from { transform:translate3d(-2%,0,0) scale(1); } to { transform:translate3d(8%,7%,0) scale(1.12); } }
+@keyframes auth-wave-float { from { border-radius:48% 52% 42% 58% / 52% 44% 56% 48%; transform:rotate(-17deg) translate3d(-1%,0,0); } to { border-radius:56% 44% 55% 45% / 44% 58% 42% 56%; transform:rotate(-11deg) translate3d(2%,3%,0); } }
+@keyframes auth-orb-float { 0%,100% { translate:0 0; } 50% { translate:0 -18px; } }
+@media(max-width:980px) {
+  .auth-liquid-v2-stage { grid-template-columns:minmax(0,1fr) minmax(350px,.9fr); gap:25px; }
+  .auth-liquid-v2-copy h2 { font-size:clamp(38px,5vw,58px); }
+  .auth-liquid-v2-emblem { right:-18%; opacity:.75; }
+}
+@media(max-width:760px) {
+  .auth-liquid-v2 { padding:0 20px; }
+  .auth-liquid-v2-header { min-height:76px; }
+  .auth-liquid-v2-stage { grid-template-columns:1fr; gap:8px; min-height:0; padding:28px 0 44px; }
+  .auth-liquid-v2-copy { padding:10px 0 18px; }
+  .auth-liquid-v2-copy h2 { max-width:540px; font-size:clamp(35px,8vw,54px); }
+  .auth-liquid-v2-copy > p:not(.auth-liquid-v2-kicker) { max-width:560px; font-size:13px; }
+  .auth-liquid-v2-proof { grid-template-columns:repeat(3,1fr); gap:8px; margin-top:20px; font-size:9px; }
+  .auth-liquid-v2-proof span { align-items:flex-start; }
+  .auth-liquid-v2-proof i { flex:none; }
+  .auth-liquid-v2-emblem { width:240px; right:-30px; top:35%; opacity:.35; }
+  .auth-liquid-v2-card { max-width:600px; justify-self:center; }
+  .auth-liquid-v2-footer { min-height:55px; }
+}
+@media(max-width:480px) {
+  .auth-liquid-v2 { padding:0 14px; }
+  .auth-liquid-v2-brand { font-size:14px; }
+  .auth-liquid-v2-brand-mark { width:40px; height:40px; }
+  .auth-liquid-v2-secure { display:none; }
+  .auth-liquid-v2-copy h2 { font-size:36px; }
+  .auth-liquid-v2-proof { grid-template-columns:1fr; gap:8px; }
+  .auth-liquid-v2-proof span { align-items:center; }
+  .auth-liquid-v2-emblem { width:180px; top:38%; }
+  .auth-liquid-v2-card { border-radius:22px; }
+  .auth-liquid-v2-card-top { min-height:64px; padding:0 20px; }
+  .auth-liquid-v2-card-content { width:calc(100% - 40px); padding:30px 0; }
+  .auth-liquid-v2-card h1 { font-size:36px; }
+  .auth-liquid-v2-card-bottom { padding:13px 20px; font-size:7px; }
+  .auth-liquid-v2-footer span:last-child { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .auth-liquid-v2-aurora,.auth-liquid-v2-wave,.auth-liquid-v2-orb { animation:none !important; }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .auth-liquid-v2-card,.auth-liquid-v2-brand-mark,.auth-liquid-v2-emblem-disc { backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .auth-liquid-v2-card { background:#fff; }
+  .auth-liquid-v2-orb,.auth-liquid-v2-emblem { display:none; }
 }
