@@ -43,8 +43,8 @@ export function OpenReconciliationForm({organizationId,accounts,today}:{organiza
   return <form action={action} className="cash-form">
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="currency" value={account?.currency??""}/>
-    <input type="hidden" name="openingBalanceMinor" value={account?minor(opening,account.currency):""}/>
-    <input type="hidden" name="closingBalanceMinor" value={account?minor(closing,account.currency):""}/>
+    <input type="hidden" name="openingBalanceMinor" value={account?signedMinor(opening,account.currency):""}/>
+    <input type="hidden" name="closingBalanceMinor" value={account?signedMinor(closing,account.currency):""}/>
     <div className="cash-form-grid">
       <label>Compte bancaire / caisse<select name="accountId" value={accountId} onChange={e=>{setAccountId(e.target.value);setOpening("0");setClosing("0");}} required>{active.map(a=><option key={a.id} value={a.id}>{a.name} · {a.currency}</option>)}</select></label>
       <label>Début de période<input type="date" name="periodStart" max={today} required/></label>
