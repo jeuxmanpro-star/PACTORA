@@ -7,14 +7,11 @@ import styles from "./stamp-studio.module.css";
 
 type PdfChoice = { id: string; title: string; versionId: string; versionNumber: number; filename: string };
 type StampChoice = { id: string; name: string; url: string; mimeType: string };
-type Placement = { x: number; y: number; width: number; height: number };
-type Gesture = { mode: "move" | "resize"; pointerId: number; startX: number; startY: number; initial: Placement };
+type Placement = { id: string; stampId: string; pageNumber: number; x: number; y: number; width: number; height: number; rotation: number };
+type Gesture = { mode: "move" | "resize"; placementId: string; pointerId: number; startX: number; startY: number; initial: Placement };
 
-const initialPlacement: Placement = { x: 0.72, y: 0.74, width: 0.2, height: 0.14 };
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
+const initialBox = { x: 0.72, y: 0.74, width: 0.2, height: 0.14 };
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export function PdfStampPlacementEditor({
   organizationId,
@@ -30,7 +27,11 @@ export function PdfStampPlacementEditor({
   const [previewUrl, setPreviewUrl] = useState("");
   const [pageNumber, setPageNumber] = useState(1);
   const [pageCount, setPageCount] = useState(0);
-  const [placement, setPlacement] = useState<Placement>(initialPlacement);
+  const [placements, setPlacements] = useState<Placement[]>([]);
+  const [selectedPlacementId, setSelectedPlacementId] = useState("");
+  const [undoStack, setUndoStack] = useState<Placement[][]>([]);
+  const [redoStack, setRedoStack] = useState<Placement[][]>([]);
+  const [keepProportions, setKeepProportions] = useState(true);
   const [pageWidth, setPageWidth] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -41,8 +42,40 @@ export function PdfStampPlacementEditor({
   const gestureRef = useRef<Gesture | null>(null);
 
   const pngStamps = stamps.filter((stamp) => stamp.mimeType === "image/png");
-  const selectedStamp = pngStamps.find((stamp) => stamp.id === stampId);
   const selectedDocument = documents.find((document) => `${document.id}:${document.versionId}` === documentVersion);
+  const selectedPlacement = placements.find((item) => item.id === selectedPlacementId) ?? null;
+  const selectedStamp = selectedPlacement
+    ? pngStamps.find((stamp) => stamp.id === selectedPlacement.stampId)
+    : pngStamps.find((stamp) => stamp.id === stampId);
+
+  function pushHistory() {
+    setUndoStack((current) => [...current.slice(-39), placements]);
+    setRedoStack([]);
+  }
+
+  function commitPlacements(next: Placement[]) {
+    pushHistory();
+    setPlacements(next);
+  }
+
+  function undo() {
+    if (!undoStack.length) return;
+    const previous = undoStack[undoStack.length - 1];
+    setRedoStack((current) => [...current, placements]);
+    setPlacements(previous);
+    setUndoStack((current) => current.slice(0, -1));
+    if (!previous.some((item) => item.id === selectedPlacementId)) {
+      setSelectedPlacementId(previous[0]?.id ?? "");
+    }
+  }
+
+  function redo() {
+    if (!redoStack.length) return;
+    const next = redoStack[redoStack.length - 1];
+    setUndoStack((current) => [...current, placements]);
+    setPlacements(next);
+    setRedoStack((current) => current.slice(0, -1));
+  }
 
   useEffect(() => {
     if (!documentVersion) {
@@ -50,6 +83,10 @@ export function PdfStampPlacementEditor({
       setPageCount(0);
       setPageNumber(1);
       setError("");
+      setPlacements([]);
+      setSelectedPlacementId("");
+      setUndoStack([]);
+      setRedoStack([]);
       return;
     }
     const document = documents.find((item) => `${item.id}:${item.versionId}` === documentVersion);
@@ -59,7 +96,10 @@ export function PdfStampPlacementEditor({
     setError("");
     setPreviewUrl("");
     setPageNumber(1);
-    setPlacement(initialPlacement);
+    setPlacements([]);
+    setSelectedPlacementId("");
+    setUndoStack([]);
+    setRedoStack([]);
     void createPdfPreviewUrlAction(organizationId, document.id, document.versionId).then((result) => {
       if (cancelled) return;
       if (result.error || !result.url) {
@@ -141,43 +181,48 @@ export function PdfStampPlacementEditor({
     const bounds = page.getBoundingClientRect();
     const dx = (event.clientX - gesture.startX) / bounds.width;
     const dy = (event.clientY - gesture.startY) / bounds.height;
-    if (gesture.mode === "move") {
-      setPlacement({
-        ...gesture.initial,
-        x: clamp(gesture.initial.x + dx, 0, 1 - gesture.initial.width),
-        y: clamp(gesture.initial.y + dy, 0, 1 - gesture.initial.height),
-      });
-    } else {
-      const nextWidth = clamp(gesture.initial.width + dx, 0.06, 1 - gesture.initial.x);
+    setPlacements((current) => current.map((item) => {
+      if (item.id !== gesture.placementId) return item;
+      if (gesture.mode === "move") {
+        return {
+          ...gesture.initial,
+          x: clamp(gesture.initial.x + dx, 0, 1 - gesture.initial.width),
+          y: clamp(gesture.initial.y + dy, 0, 1 - gesture.initial.height),
+        };
+      }
+      const nextWidth = clamp(gesture.initial.width + dx, 0.04, 1 - gesture.initial.x);
       const aspect = gesture.initial.height / gesture.initial.width;
-      const nextHeight = clamp(nextWidth * aspect, 0.06, 1 - gesture.initial.y);
-      setPlacement({ ...gesture.initial, width: nextWidth, height: nextHeight });
-    }
+      const nextHeight = clamp(nextWidth * aspect, 0.04, 1 - gesture.initial.y);
+      return { ...gesture.initial, width: nextWidth, height: nextHeight };
+    }));
   }, []);
 
-  function startGesture(event: PointerEvent<HTMLElement>, mode: Gesture["mode"]) {
-    if (!selectedStamp) return;
+  function startGesture(event: PointerEvent<HTMLElement>, mode: Gesture["mode"], placement: Placement) {
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
+    pushHistory();
     gestureRef.current = {
       mode,
+      placementId: placement.id,
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       initial: placement,
     };
+    setSelectedPlacementId(placement.id);
   }
 
-  function moveWithKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+  function moveWithKeyboard(event: KeyboardEvent<HTMLDivElement>, placement: Placement) {
     const step = event.shiftKey ? 0.05 : 0.01;
     if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
       event.preventDefault();
-      setPlacement((current) => ({
-        ...current,
-        x: clamp(current.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0), 0, 1 - current.width),
-        y: clamp(current.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0), 0, 1 - current.height),
-      }));
+      const next = placements.map((item) => item.id === placement.id ? {
+        ...item,
+        x: clamp(item.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0), 0, 1 - item.width),
+        y: clamp(item.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0), 0, 1 - item.height),
+      } : item);
+      commitPlacements(next);
     }
   }
 
@@ -185,17 +230,59 @@ export function PdfStampPlacementEditor({
     if (gestureRef.current?.pointerId === event.pointerId) gestureRef.current = null;
   }
 
+  function addPlacement() {
+    if (!stampId) return;
+    const item: Placement = {
+      id: crypto.randomUUID(), stampId, pageNumber, ...initialBox, rotation: 0,
+    };
+    commitPlacements([...placements, item]);
+    setSelectedPlacementId(item.id);
+  }
+
+  function removePlacement(id: string) {
+    commitPlacements(placements.filter((item) => item.id !== id));
+    if (selectedPlacementId === id) setSelectedPlacementId(placements.find((item) => item.id !== id)?.id ?? "");
+  }
+
+  function duplicatePlacement(item: Placement) {
+    const copy: Placement = {
+      ...item, id: crypto.randomUUID(),
+      x: clamp(item.x + 0.025, 0, 1 - item.width),
+      y: clamp(item.y + 0.025, 0, 1 - item.height),
+    };
+    commitPlacements([...placements, copy]);
+    setSelectedPlacementId(copy.id);
+  }
+
+  function patchPlacement(patch: Partial<Placement>) {
+    if (!selectedPlacement) return;
+    const next = placements.map((item) => item.id === selectedPlacement.id ? { ...item, ...patch } : item);
+    commitPlacements(next);
+  }
+
+  function patchDimension(dimension: "width" | "height", value: number) {
+    if (!selectedPlacement) return;
+    const nextValue = clamp(value / 100, 0.04, 1);
+    let patch: Partial<Placement> = { [dimension]: nextValue };
+    if (keepProportions) {
+      const ratio = selectedPlacement.width / selectedPlacement.height;
+      patch = dimension === "width"
+        ? { width: nextValue, height: clamp(nextValue / ratio, 0.04, 1) }
+        : { height: nextValue, width: clamp(nextValue * ratio, 0.04, 1) };
+    }
+    const width = patch.width ?? selectedPlacement.width;
+    const height = patch.height ?? selectedPlacement.height;
+    patch.x = Math.min(selectedPlacement.x, 1 - width);
+    patch.y = Math.min(selectedPlacement.y, 1 - height);
+    patchPlacement(patch);
+  }
+
   const documentValue = selectedDocument ? `${selectedDocument.id}:${selectedDocument.versionId}` : "";
 
   return (
     <div className={styles.pdfEditor}>
       <input type="hidden" name="documentVersion" value={documentValue} />
-      <input type="hidden" name="stampId" value={stampId} />
-      <input type="hidden" name="pageNumber" value={pageNumber} />
-      <input type="hidden" name="x" value={placement.x.toFixed(5)} />
-      <input type="hidden" name="y" value={placement.y.toFixed(5)} />
-      <input type="hidden" name="width" value={placement.width.toFixed(5)} />
-      <input type="hidden" name="height" value={placement.height.toFixed(5)} />
+      <input type="hidden" name="placements" value={JSON.stringify(placements)} />
 
       <div className={styles.pdfEditorControls}>
         <label className={styles.field}>Document PDF
@@ -204,19 +291,20 @@ export function PdfStampPlacementEditor({
             {documents.map((document) => <option key={document.id} value={`${document.id}:${document.versionId}`}>{document.title} · v{document.versionNumber} · {document.filename}</option>)}
           </select>
         </label>
-        <label className={styles.field}>Cachet à apposer
-          <select required value={stampId} onChange={(event) => setStampId(event.target.value)}>
+        <label className={styles.field}>Cachet à ajouter
+          <select value={stampId} onChange={(event) => setStampId(event.target.value)}>
             <option value="">Choisir un cachet PNG…</option>
             {pngStamps.map((stamp) => <option key={stamp.id} value={stamp.id}>{stamp.name}</option>)}
           </select>
         </label>
+        <button type="button" className={styles.secondaryButton} onClick={addPlacement} disabled={!stampId || !pageCount || placements.length >= 30}>Ajouter ce cachet à la page</button>
       </div>
       {!pngStamps.length ? <p className={styles.pdfHint}>Aucun cachet PNG disponible. Créez un cachet dans l’atelier puis enregistrez-le dans la bibliothèque pour l’utiliser sur un PDF.</p> : null}
 
       <div className={styles.pdfToolbar}>
         <div>
           <strong>{selectedDocument?.title ?? "Aucun document sélectionné"}</strong>
-          <span>{pageCount ? `Page ${pageNumber} sur ${pageCount}` : "Aperçu PDF sécurisé"}</span>
+          <span>{pageCount ? `Page ${pageNumber} sur ${pageCount} · ${placements.length}/30 cachets` : "Aperçu PDF sécurisé"}</span>
         </div>
         <div className={styles.pdfPageControls}>
           <button type="button" disabled={!pageCount || pageNumber <= 1 || loading} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>Précédente</button>
@@ -236,26 +324,25 @@ export function PdfStampPlacementEditor({
             onPointerCancel={endGesture}
           >
             <canvas ref={canvasRef} aria-label={`Page PDF ${pageNumber}`} />
-            {selectedStamp ? (
-              <div
-                className={styles.stampOverlay}
-                style={{ left: `${placement.x * 100}%`, top: `${placement.y * 100}%`, width: `${placement.width * 100}%`, height: `${placement.height * 100}%` }}
-                onPointerDown={(event) => startGesture(event, "move")}
+            {placements.filter((item) => item.pageNumber === pageNumber).map((item) => {
+              const stamp = pngStamps.find((candidate) => candidate.id === item.stampId);
+              if (!stamp) return null;
+              return <div
+                key={item.id}
+                className={`${styles.stampOverlay} ${selectedPlacementId === item.id ? styles.placementSelected : ""}`}
+                style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${item.width * 100}%`, height: `${item.height * 100}%`, transform: `rotate(${item.rotation}deg)` }}
+                onPointerDown={(event) => startGesture(event, "move", item)}
                 role="group"
                 tabIndex={0}
-                onKeyDown={moveWithKeyboard}
-                aria-label="Cachet déplaçable. Utilisez les flèches pour déplacer le cachet, Maj plus flèche pour un déplacement plus grand."
+                onFocus={() => setSelectedPlacementId(item.id)}
+                onKeyDown={(event) => moveWithKeyboard(event, item)}
+                aria-label={`Cachet ${stamp.name}, page ${item.pageNumber}. Utilisez les flèches pour déplacer, Maj plus flèche pour un déplacement plus grand.`}
               >
-                <img src={selectedStamp.url} alt={selectedStamp.name} draggable={false} />
-                <span className={styles.dragHint}>Déplacer</span>
-                <button
-                  type="button"
-                  className={styles.resizeHandle}
-                  aria-label="Redimensionner le cachet"
-                  onPointerDown={(event) => startGesture(event, "resize")}
-                />
-              </div>
-            ) : null}
+                <img src={stamp.url} alt={stamp.name} draggable={false} />
+                <span className={styles.dragHint}>{stamp.name}</span>
+                <button type="button" className={styles.resizeHandle} aria-label={`Redimensionner ${stamp.name}`} onPointerDown={(event) => startGesture(event, "resize", item)} />
+              </div>;
+            })}
           </div>
         ) : (
           <div className={styles.pdfEmpty}>
@@ -266,13 +353,54 @@ export function PdfStampPlacementEditor({
         )}
         {loading ? <div className={styles.pdfLoading} role="status">Chargement de l’aperçu…</div> : null}
       </div>
-      <p className={styles.pdfHint}>Faites glisser le cachet pour le positionner. Utilisez sa poignée en bas à droite pour le redimensionner. Les valeurs sont calculées automatiquement depuis le coin supérieur gauche de la page affichée.</p>
-      <div className={styles.placementReadout}>
-        <span>Position X : {(placement.x * 100).toFixed(1)} %</span>
-        <span>Position Y : {(placement.y * 100).toFixed(1)} %</span>
-        <span>Largeur : {(placement.width * 100).toFixed(1)} %</span>
-        <span>Hauteur : {(placement.height * 100).toFixed(1)} %</span>
-      </div>
+
+      <section className={styles.placementTools} aria-label="Gestion des placements de cachets">
+        <div className={styles.placementActions}>
+          <strong>Placements du document</strong>
+          <div>
+            <button type="button" className={styles.secondaryButton} onClick={undo} disabled={!undoStack.length}>Annuler</button>
+            <button type="button" className={styles.secondaryButton} onClick={redo} disabled={!redoStack.length}>Rétablir</button>
+          </div>
+        </div>
+        {placements.length ? <div className={styles.placementList}>
+          {placements.map((item, index) => {
+            const stamp = pngStamps.find((candidate) => candidate.id === item.stampId);
+            return <div key={item.id} className={`${styles.placementRow} ${selectedPlacementId === item.id ? styles.placementRowSelected : ""}`}>
+              <button type="button" onClick={() => { setSelectedPlacementId(item.id); setPageNumber(item.pageNumber); }} aria-pressed={selectedPlacementId === item.id}>
+                <strong>{index + 1}. {stamp?.name ?? "Cachet"}</strong><span>Page {item.pageNumber} · Rotation {item.rotation}°</span>
+              </button>
+              <button type="button" className={styles.secondaryButton} onClick={() => duplicatePlacement(item)}>Dupliquer</button>
+              <button type="button" className={styles.secondaryButton} onClick={() => removePlacement(item.id)}>Retirer</button>
+            </div>;
+          })}
+        </div> : <p className={styles.pdfHint}>Aucun cachet placé. Sélectionnez un cachet puis ajoutez-le à la page affichée. Vous pouvez placer jusqu’à 30 cachets dans ce traitement.</p>}
+
+        {selectedPlacement ? <div className={styles.placementNumeric}>
+          <label>Page
+            <input type="number" min="1" max={pageCount || 1000} value={selectedPlacement.pageNumber} onChange={(event) => patchPlacement({ pageNumber: clamp(Number(event.target.value) || 1, 1, pageCount || 1000) })}/>
+          </label>
+          <label>X (%)
+            <input type="number" min="0" max="100" step="0.1" value={(selectedPlacement.x * 100).toFixed(1)} onChange={(event) => patchPlacement({ x: clamp((Number(event.target.value) || 0) / 100, 0, 1 - selectedPlacement.width) })}/>
+          </label>
+          <label>Y (%)
+            <input type="number" min="0" max="100" step="0.1" value={(selectedPlacement.y * 100).toFixed(1)} onChange={(event) => patchPlacement({ y: clamp((Number(event.target.value) || 0) / 100, 0, 1 - selectedPlacement.height) })}/>
+          </label>
+          <label>Largeur (%)
+            <input type="number" min="4" max="100" step="0.1" value={(selectedPlacement.width * 100).toFixed(1)} onChange={(event) => patchDimension("width", Number(event.target.value) || 4)}/>
+          </label>
+          <label>Hauteur (%)
+            <input type="number" min="4" max="100" step="0.1" value={(selectedPlacement.height * 100).toFixed(1)} onChange={(event) => patchDimension("height", Number(event.target.value) || 4)}/>
+          </label>
+          <label>Rotation (°)
+            <input type="number" min="0" max="359" step="1" value={selectedPlacement.rotation} onChange={(event) => patchPlacement({ rotation: clamp(Math.round(Number(event.target.value) || 0), 0, 359) })}/>
+          </label>
+          <label className={styles.proportionToggle}>
+            <input type="checkbox" checked={keepProportions} onChange={(event) => setKeepProportions(event.target.checked)}/>
+            Conserver les proportions
+          </label>
+        </div> : null}
+      </section>
+      <p className={styles.pdfHint}>Les coordonnées sont normalisées depuis le coin supérieur gauche de chaque page affichée. Chaque cachet conserve sa page, sa taille et sa rotation. Le traitement final relit et vérifie le PDF source avant de produire une nouvelle version.</p>
     </div>
   );
 }
