@@ -674,7 +674,7 @@ for (const [source, contract, label] of [
   [bankReconciliationActions, 'rpc("match_cash_reconciliation_line"', "movement matching server action"],
   [bankReconciliationActions, 'rpc("close_cash_reconciliation"', "controlled close server action"],
   [bankReconciliationForms, 'name="movementKey"', "exact source movement selector"],
-  [bankReconciliationPage, '.select("movement_id,account_id,movement_date,direction,amount_minor,currency,description,source_type")', "complete source movement metadata for exact matching"],
+  [bankReconciliationPage, 'rpc("suggest_cash_reconciliation_matches"', "ranked source movement suggestions"],
   [supplierCreditAssertions, "One ledger movement was matched to two statement lines", "one-to-one movement matching integration test"],
   [supplierCreditAssertions, "An overlapping closed reconciliation period was accepted", "closed period overlap integration test"],
   [supplierCreditAssertions, "A regular member closed a bank reconciliation", "manager-only close integration test"],
