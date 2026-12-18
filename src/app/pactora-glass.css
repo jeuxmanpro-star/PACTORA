@@ -4085,3 +4085,132 @@ html[data-theme="dark"] .cash-page .cash-unattributed-row,html[data-theme="dark"
 @media(prefers-reduced-motion:reduce) {
   .billing-page *, .cash-page * { scroll-behavior:auto!important; animation-duration:.01ms!important; transition-duration:.01ms!important; }
 }
+
+
+/* Shared form system — consistent controls across operational workspaces. */
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) {
+  color:var(--workspace-ink);
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) > label,
+.workspace-content :is(.sales-form-grid,.budget-form-grid,.expense-form-grid,.cash-form-grid,.contract-form-grid) > label,
+.workspace-content .expense-payment-form > label {
+  display:grid;
+  min-width:0;
+  gap:7px;
+  color:var(--workspace-muted);
+  font-size:10px;
+  font-weight:700;
+  line-height:1.45;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  width:100%;
+  min-width:0;
+  min-height:43px;
+  padding:10px 12px;
+  border:1px solid var(--workspace-line);
+  border-radius:10px;
+  background:var(--workspace-input);
+  color:var(--workspace-ink);
+  font:500 12px/1.45 "DM Sans",Arial,sans-serif;
+  transition:border-color .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) textarea {
+  min-height:88px;
+  resize:vertical;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(input,select,textarea)::placeholder {
+  color:var(--workspace-muted);
+  opacity:.72;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(input,select,textarea):focus-visible {
+  border-color:var(--workspace-accent);
+  outline:0;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--workspace-accent) 16%,transparent);
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(input,select,textarea):disabled {
+  cursor:not-allowed;
+  opacity:.62;
+}
+.workspace-content :is(.budget-submit,.expense-submit,.cash-submit,.contract-submit,.sales-form .pactora-action-button) {
+  min-height:45px;
+  padding:0 17px;
+  border:1px solid var(--workspace-accent);
+  border-radius:11px;
+  background:var(--workspace-accent);
+  color:#fff;
+  font:750 11px/1 "DM Sans",Arial,sans-serif;
+  box-shadow:0 7px 18px color-mix(in srgb,var(--workspace-accent) 17%,transparent);
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+.workspace-content :is(.budget-submit,.expense-submit,.cash-submit,.contract-submit,.sales-form .pactora-action-button):hover:not(:disabled) {
+  transform:translateY(-1px);
+  box-shadow:0 10px 22px color-mix(in srgb,var(--workspace-accent) 23%,transparent);
+  filter:brightness(1.04);
+}
+.workspace-content :is(.budget-submit,.expense-submit,.cash-submit,.contract-submit,.sales-form .pactora-action-button):disabled {
+  cursor:wait;
+  opacity:.58;
+  box-shadow:none;
+  transform:none;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) .quiet-button,
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) .add-line-button {
+  min-height:36px;
+  padding:0 11px;
+  border:1px solid var(--workspace-line);
+  border-radius:9px;
+  background:var(--workspace-panel);
+  color:var(--workspace-ink);
+  font:700 10px/1.2 "DM Sans",Arial,sans-serif;
+  transition:border-color .16s ease,background .16s ease,color .16s ease;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(.quiet-button,.add-line-button):hover:not(:disabled) {
+  border-color:color-mix(in srgb,var(--workspace-accent) 38%,var(--workspace-line));
+  background:var(--workspace-accent-soft);
+  color:var(--workspace-accent);
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(.quiet-button,.add-line-button):disabled {
+  cursor:not-allowed;
+  opacity:.48;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(.remove-line-button,.budget-remove,.expense-remove) {
+  min-width:34px;
+  min-height:34px;
+  border:1px solid var(--workspace-line);
+  border-radius:9px;
+  background:var(--workspace-panel);
+  color:var(--workspace-muted);
+  font-size:17px;
+  line-height:1;
+  transition:border-color .16s ease,background .16s ease,color .16s ease;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(.remove-line-button,.budget-remove,.expense-remove):hover:not(:disabled) {
+  border-color:#d99a9a;
+  background:#fff3f2;
+  color:#a64242;
+}
+.workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(button,a):focus-visible {
+  outline:3px solid color-mix(in srgb,var(--workspace-accent) 30%,transparent);
+  outline-offset:3px;
+}
+html[data-theme="dark"] .workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(.quiet-button,.add-line-button,.remove-line-button,.budget-remove,.expense-remove) {
+  border-color:var(--workspace-line);
+  background:var(--workspace-panel);
+  color:var(--workspace-ink);
+}
+html[data-theme="dark"] .workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(.remove-line-button,.budget-remove,.expense-remove):hover:not(:disabled) {
+  border-color:#815454;
+  background:#39282b;
+  color:#ffc0bc;
+}
+@media(max-width:680px) {
+  .workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(.budget-submit,.expense-submit,.cash-submit,.contract-submit,.pactora-action-button) {
+    width:100%;
+    justify-content:center;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workspace-content :is(.sales-form,.budget-form,.expense-form,.cash-form,.contract-form,.contract-evidence-form,.expense-payment-form) :is(input,select,textarea,button) {
+    transition:none;
+  }
+}
