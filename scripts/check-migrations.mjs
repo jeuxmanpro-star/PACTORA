@@ -663,6 +663,8 @@ if (!bankReconciliationFile) {
 const bankReconciliationPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash", "reconciliation", "page.tsx"), "utf8");
 const bankReconciliationActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-actions.ts"), "utf8");
 const bankReconciliationForms = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-forms.tsx"), "utf8");
+const bankCsvParser = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-csv.ts"), "utf8");
+const bankCsvParserTests = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-csv.test.ts"), "utf8");
 for (const [source, contract, label] of [
   [bankReconciliationPage, 'from "../../cash-reconciliation-forms"', "reconciliation page form import"],
   [bankReconciliationPage, "cash_reconciliations", "session list"],
@@ -701,9 +703,11 @@ if (!bankCsvImportFile) {
 
 for (const [source, contract, label] of [
   [bankReconciliationActions, 'rpc("import_cash_reconciliation_lines"', "atomic CSV import server action"],
-  [bankReconciliationForms, "function parseCsvRows", "CSV parser and preview"],
-  [bankReconciliationForms, "Le fichier contient un guillemet non fermé", "quoted CSV validation"],
+  [bankCsvParser, "export function parseBankStatementCsv", "isolated CSV parser"],
+  [bankCsvParser, "Le fichier contient un guillemet non fermé", "quoted CSV validation"],
   [bankReconciliationForms, "ImportStatementCsvForm", "CSV import form"],
+  [bankReconciliationForms, "parseBankStatementCsv", "CSV parser integrated into preview form"],
+  [bankCsvParserTests, 'describe("bank statement CSV parser"', "CSV parser edge-case unit tests"],
   [bankReconciliationPage, "ImportStatementCsvForm", "CSV import mounted on open sessions"],
   [supplierCreditAssertions, "CSV statement import created a cash ledger movement", "CSV import does not create cash movements integration assertion"],
   [supplierCreditAssertions, "CSV import partially inserted invalid rows", "CSV import atomicity integration assertion"],
