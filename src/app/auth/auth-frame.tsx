@@ -9,14 +9,6 @@ type AuthFrameProps = { children: ReactNode; title: string; description: string;
 export function AuthFrame({ children, title, description, eyebrow }: AuthFrameProps) {
   return (
     <main className="auth-v2 auth-liquid-v2">
-      <svg className="auth-liquid-v2-filter-defs" aria-hidden="true" focusable="false">
-        <defs>
-          <filter id="pactora-liquid-lens" x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="1" seed="7" result="lens-map" />
-            <feDisplacementMap in="SourceGraphic" in2="lens-map" scale="12" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </defs>
-      </svg>
       <div className="auth-liquid-v2-scene" aria-hidden="true">
         <span className="auth-liquid-v2-aurora auth-liquid-v2-aurora-a" />
         <span className="auth-liquid-v2-aurora auth-liquid-v2-aurora-b" />
