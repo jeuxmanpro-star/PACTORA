@@ -9,7 +9,6 @@ import {
 } from "./cash-reconciliation-actions";
 
 type Account = { id: string; name: string; currency: string; status: string };
-type Movement = { movement_id: string; source_type: string; movement_date: string; direction: "in"|"out"; amount_minor: number|string; currency: string; description: string; account_id: string };
 function minor(value: string, currency: string): string {
   const digits = currencyFractionDigits(currency);
   const normalized = value.trim().replace(",", ".");
