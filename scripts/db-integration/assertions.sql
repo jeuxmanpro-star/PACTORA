@@ -3532,6 +3532,22 @@ begin
   end;
 end;
 $test$;
+-- Suggestions rank exact candidates, exclude already matched movements, and never auto-match.
+select 1 / case when exists (
+  select 1 from public.suggest_cash_reconciliation_matches(:'org_a') suggestion
+  where suggestion.line_id=:'bank_reconciliation_line_two_id'
+    and suggestion.movement_id=:'supplier_refund_two_id'
+    and suggestion.confidence_score=100 and suggestion.matchable=true
+) then 1 else 0 end;
+select 1 / case when not exists (
+  select 1 from public.suggest_cash_reconciliation_matches(:'org_a') suggestion
+  where suggestion.line_id=:'bank_reconciliation_line_two_id'
+    and suggestion.movement_id=:'supplier_refund_one_id'
+) then 1 else 0 end;
+select 1 / case when (
+  select matched_source_type is null from public.cash_reconciliation_lines
+  where id=:'bank_reconciliation_line_two_id'
+) then 1 else 0 end;
 select public.match_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_line_two_id', 'supplier_credit_note_cash_refund', :'supplier_refund_two_id'
 );
