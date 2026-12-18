@@ -35,7 +35,7 @@ begin
       m.movement_date,
       m.direction,
       m.amount_minor::bigint as amount_minor,
-      m.currency,
+      m.currency::text as currency,
       m.description,
       (
         case when m.movement_date=l.transaction_date then 35
