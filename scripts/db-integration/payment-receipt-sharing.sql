@@ -90,7 +90,7 @@ select 1 / case when count(*) = 0
 from public.resolve_payment_receipt_share(repeat('c', 64));
 
 reset role;
-do $
+do $share_test$
 declare
   target_link_id uuid;
 begin
@@ -105,6 +105,6 @@ begin
     null;
   end;
 end;
-$;
+$share_test$;
 
 \echo "Receipt share-link lifecycle assertions passed."
