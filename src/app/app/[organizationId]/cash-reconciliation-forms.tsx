@@ -117,7 +117,7 @@ type ReconciliationSuggestion = {
 export function MatchStatementLineForm({organizationId,lineId,suggestions}:{organizationId:string;lineId:string;suggestions:ReconciliationSuggestion[]}) {
   const [state,action,pending]=useActionState(matchReconciliationLineAction,{});
   const exact=suggestions.filter(candidate=>candidate.matchable);
-  return <div className="cash-reconcile-form">
+  return <div className="cash-reconciliation-match">
     <div className="cash-reconciliation-suggestions">
       <h5>Suggestions de correspondance</h5>
       {!suggestions.length?<p className="cash-form-note">Aucun mouvement candidat trouvé à proximité de cette date et de ce montant.</p>:suggestions.map(candidate=><article className="cash-reconciliation-suggestion" key={candidate.source_type+":"+candidate.movement_id}>
