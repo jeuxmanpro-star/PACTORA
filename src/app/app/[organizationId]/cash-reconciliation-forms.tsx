@@ -90,7 +90,7 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
     setRows([]); setErrors([]); setFilename(file?.name??""); setDelimiter("");
     if(!file) return;
     if(file.size>2_000_000){setErrors(["Fichier trop volumineux (maximum 2 Mo)."]);return;}
-    const parsed=parseCsvRows(await file.text(),currency);
+    const parsed=parseBankStatementCsv(await file.text(),currency);
     setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\t"?"tabulation":parsed.delimiter);
   }
   const ready=rows.length>0&&errors.length===0;
