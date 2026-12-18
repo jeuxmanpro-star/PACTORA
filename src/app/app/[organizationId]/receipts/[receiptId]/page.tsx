@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { ReceiptPrintButton } from "./print-button";
+import { ReceiptShareControls } from "./share-controls";
 import styles from "./receipt.module.css";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,16 @@ export default async function PaymentReceiptPage({ params }: {
     .eq("organization_id", organizationId)
     .maybeSingle();
   if (error || !receipt) notFound();
+
+  const { data: canShare } = await supabase.rpc("can_manage_org", { target_org_id: organizationId });
+  const { data: shareLinks } = canShare
+    ? await supabase.from("payment_receipt_share_links")
+      .select("id,expires_at,revoked_at,access_count")
+      .eq("organization_id", organizationId)
+      .eq("receipt_id", receiptId)
+      .order("created_at", { ascending: false })
+      .limit(10)
+    : { data: null };
 
   return <main className={styles.receiptPage}>
     <div className={styles.receiptActions}>
@@ -85,5 +96,6 @@ export default async function PaymentReceiptPage({ params }: {
         <span>Émis le {new Date(receipt.issued_at).toLocaleDateString("fr-FR")}</span>
       </footer>
     </article>
+    {canShare && <ReceiptShareControls organizationId={organizationId} receiptId={receiptId} initialLinks={shareLinks ?? []} />}
   </main>;
 }

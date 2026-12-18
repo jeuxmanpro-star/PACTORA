@@ -35,6 +35,10 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
       return { title: "Document commercial créé", description: "Un devis, une facture ou un autre document commercial a été préparé.", category: "commercial", tone: "positive" };
     case "sales_document.status_changed":
       return { title: "Statut commercial modifié", description: "Le cycle de vie d’un document commercial a évolué.", category: "commercial", tone: "neutral" };
+    case "payment_receipt.share_created":
+      return { title: "Lien client créé", description: "Un accès temporaire à un reçu a été généré.", category: "commercial", tone: "positive" };
+    case "payment_receipt.share_revoked":
+      return { title: "Lien client révoqué", description: "Un accès partagé à un reçu a été désactivé.", category: "commercial", tone: "warning" };
     case "payment.recorded":
       return { title: "Paiement enregistré", description: "Un encaissement a été ajouté au journal des paiements.", category: "commercial", tone: "positive" };
     case "expense.created":
