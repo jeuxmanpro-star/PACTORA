@@ -110,18 +110,38 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
   </form>;
 }
 
-export function MatchStatementLineForm({organizationId,lineId,movements}:{organizationId:string;lineId:string;movements:Movement[]}) {
+type ReconciliationSuggestion = {
+  movement_id:string;source_type:string;movement_date:string;direction:"in"|"out";
+  amount_minor:number|string;currency:string;description:string;confidence_score:number;
+  matchable:boolean;reasons:string[];
+};
+export function MatchStatementLineForm({organizationId,lineId,suggestions}:{organizationId:string;lineId:string;suggestions:ReconciliationSuggestion[]}) {
   const [state,action,pending]=useActionState(matchReconciliationLineAction,{});
-  return <form action={action} className="cash-reconcile-form">
-    <input type="hidden" name="organizationId" value={organizationId}/>
-    <input type="hidden" name="lineId" value={lineId}/>
-    <label>Mouvement Pactora correspondant<select name="movementKey" defaultValue="" required>
-      <option value="" disabled>Choisir un mouvement existant</option>
-      {movements.map(m=><option key={m.source_type+":"+m.movement_id} value={m.source_type+"|"+m.movement_id}>{m.movement_date} · {m.direction==="in"?"Entrée":"Sortie"} · {m.description} · {m.amount_minor} {m.currency} · {m.source_type}</option>)}
-    </select></label>
-    <Feedback state={state}/>
-    <button className="quiet-button" type="submit" disabled={pending||!movements.length}>{pending?"Rapprochement…":"Rapprocher"}</button>
-  </form>;
+  const exact=suggestions.filter(candidate=>candidate.matchable);
+  return <div className="cash-reconcile-form">
+    <div className="cash-reconciliation-suggestions">
+      <h5>Suggestions de correspondance</h5>
+      {!suggestions.length?<p className="cash-form-note">Aucun mouvement candidat trouvé à proximité de cette date et de ce montant.</p>:suggestions.map(candidate=><article className="cash-reconciliation-suggestion" key={candidate.source_type+":"+candidate.movement_id}>
+        <div className="cash-unattributed-heading">
+          <strong>{candidate.description}</strong>
+          <span className={candidate.matchable?"cash-state cash-state-active":"cash-state"}>{candidate.confidence_score}% · {candidate.matchable?"Exact":"À vérifier"}</span>
+        </div>
+        <p>{candidate.movement_date} · {candidate.direction==="in"?"Entrée":"Sortie"} · {candidate.amount_minor} {candidate.currency}</p>
+        <small>{candidate.reasons.join(" · ")}</small>
+        {!candidate.matchable&&<p className="cash-form-note">Cette proposition ne peut pas être validée : le rapprochement exige une date, un montant, un sens et une devise strictement identiques.</p>}
+      </article>)}
+    </div>
+    {exact.length>0?<form action={action} className="cash-reconcile-form">
+      <input type="hidden" name="organizationId" value={organizationId}/>
+      <input type="hidden" name="lineId" value={lineId}/>
+      <label>Confirmer manuellement un mouvement exact<select name="movementKey" defaultValue="" required>
+        <option value="" disabled>Choisir une correspondance exacte</option>
+        {exact.map(candidate=><option key={candidate.source_type+":"+candidate.movement_id} value={candidate.source_type+"|"+candidate.movement_id}>{candidate.movement_date} · {candidate.direction==="in"?"Entrée":"Sortie"} · {candidate.description} · {candidate.amount_minor} {candidate.currency}</option>)}
+      </select></label>
+      <Feedback state={state}/>
+      <button className="quiet-button" type="submit" disabled={pending}>{pending?"Rapprochement…":"Confirmer le rapprochement"}</button>
+    </form>:<p className="cash-form-note">Aucune suggestion ne satisfait les critères stricts. Aucun rapprochement automatique n’a été effectué.</p>}
+  </div>;
 }
 
 export function CloseReconciliationForm({organizationId,reconciliationId}:{organizationId:string;reconciliationId:string}) {
