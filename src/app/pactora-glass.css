@@ -4558,6 +4558,29 @@ html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-field input:focus-visible 
   .auth-liquid-v2-card :is(a,button,input,select,textarea,[tabindex]):focus-visible {
     outline:3px solid Highlight;
   }
+  .auth-liquid-v2-card .auth-v2-field input {
+    color:FieldText;
+    background:Field;
+    border:1px solid FieldText;
+  }
+  .auth-liquid-v2-card .auth-v2-submit {
+    color:ButtonText;
+    background:ButtonFace;
+    border:1px solid ButtonText;
+    box-shadow:none;
+    forced-color-adjust:auto;
+  }
+  .auth-liquid-v2-card .auth-v2-password button {
+    color:ButtonText;
+    border:1px solid ButtonText;
+  }
+  .auth-liquid-v2-card .auth-v2-error,
+  .auth-liquid-v2-card .auth-v2-notice,
+  .auth-liquid-v2-card .auth-v2-success {
+    color:CanvasText;
+    background:Canvas;
+    border:1px solid CanvasText;
+  }
 }
 
 
