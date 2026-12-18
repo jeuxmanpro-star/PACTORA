@@ -4524,3 +4524,38 @@ html[data-theme="dark"] .auth-liquid-v2-card::before {
   -webkit-backdrop-filter:blur(42px) saturate(155%);
   backdrop-filter:blur(42px) saturate(155%);
 }
+
+
+/* Authentication accessibility pass — visible keyboard focus and opaque dark fallback. */
+.auth-liquid-v2-card :is(a,button,input,select,textarea,[tabindex]):focus-visible {
+  outline:3px solid #7657dc;
+  outline-offset:3px;
+}
+.auth-liquid-v2-card .auth-v2-field input:hover:not(:disabled):not(:focus-visible) {
+  border-color:rgba(101,76,195,.42);
+}
+.auth-liquid-v2-card .auth-v2-field input:focus-visible {
+  border-color:#7657dc;
+  box-shadow:0 0 0 3px rgba(118,87,220,.16),inset 0 1px 2px rgba(39,46,78,.035);
+}
+html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-field input:focus-visible {
+  border-color:#c0adff;
+  box-shadow:0 0 0 3px rgba(192,173,255,.2);
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  html[data-theme="dark"] .auth-liquid-v2-card {
+    color:#f5f4ff;
+    border-color:#737b9b;
+    background:#20243a;
+  }
+  html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-field input {
+    color:#f5f4ff;
+    border-color:#737b9b;
+    background:#171b2d;
+  }
+}
+@media(forced-colors:active) {
+  .auth-liquid-v2-card :is(a,button,input,select,textarea,[tabindex]):focus-visible {
+    outline:3px solid Highlight;
+  }
+}
