@@ -4395,3 +4395,123 @@ html[data-theme="dark"] .auth-liquid-v2-brand,html[data-theme="dark"] .auth-liqu
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .auth-liquid-v2-card { background:rgba(250,249,255,.96); }
 }
+
+
+/* Liquid-glass optics pass — layered Fresnel-like rim, curved caustics and soft specular sweep. */
+.auth-liquid-v2-scene {
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 74% 34%,rgba(255,255,255,.36),transparent 32%),
+    radial-gradient(ellipse at 18% 72%,rgba(133,121,224,.12),transparent 38%);
+}
+.auth-liquid-v2-wave-a {
+  width:112vw;
+  height:66vw;
+  top:4%;
+  left:2%;
+  border-width:1.5px;
+  border-color:rgba(255,255,255,.72);
+  border-radius:58% 42% 61% 39% / 44% 58% 42% 56%;
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.82),
+    inset 0 -28px 65px rgba(111,125,190,.07),
+    0 2px 2px rgba(255,255,255,.38),
+    0 24px 80px rgba(80,88,143,.07);
+}
+.auth-liquid-v2-wave-b {
+  width:120vw;
+  height:58vw;
+  top:36%;
+  left:-35%;
+  border-width:2px;
+  border-color:rgba(255,255,255,.54);
+  border-radius:42% 58% 39% 61% / 58% 42% 58% 42%;
+  box-shadow:
+    inset 0 2px 3px rgba(255,255,255,.72),
+    inset 0 -24px 55px rgba(95,113,185,.07),
+    0 18px 65px rgba(78,87,143,.06);
+}
+.auth-liquid-v2-wave::after {
+  content:"";
+  position:absolute;
+  inset:3% 2%;
+  border:1px solid rgba(255,255,255,.38);
+  border-radius:inherit;
+  filter:blur(1px);
+  pointer-events:none;
+}
+.auth-liquid-v2-orb {
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.98),rgba(255,255,255,.4) 17%,transparent 38%),
+    radial-gradient(ellipse at 70% 82%,rgba(94,112,193,.17),transparent 54%),
+    linear-gradient(145deg,rgba(255,255,255,.54),rgba(207,211,241,.14) 55%,rgba(255,255,255,.48));
+  box-shadow:
+    inset 2px 2px 4px rgba(255,255,255,.94),
+    inset -16px -20px 34px rgba(70,81,150,.14),
+    0 22px 54px rgba(66,73,125,.12);
+}
+.auth-liquid-v2-orb::after {
+  content:"";
+  position:absolute;
+  top:-35%;
+  left:18%;
+  width:38%;
+  height:150%;
+  transform:rotate(28deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);
+  filter:blur(5px);
+}
+.auth-liquid-v2-card {
+  isolation:isolate;
+}
+.auth-liquid-v2-card::before {
+  z-index:1;
+  inset:1px;
+  height:auto;
+  border-radius:inherit;
+  pointer-events:none;
+  background:
+    linear-gradient(125deg,rgba(255,255,255,.78),transparent 24% 66%,rgba(255,255,255,.28)),
+    radial-gradient(ellipse at 8% 0%,rgba(255,255,255,.46),transparent 48%);
+  opacity:.72;
+}
+.auth-liquid-v2-card::after {
+  z-index:1;
+  right:8%;
+  width:42%;
+  background:
+    linear-gradient(90deg,transparent,rgba(255,255,255,.16) 24%,rgba(255,255,255,.64) 48%,rgba(255,255,255,.12) 70%,transparent);
+  filter:blur(9px);
+  opacity:.56;
+}
+.auth-liquid-v2-card-top,.auth-liquid-v2-card-content,.auth-liquid-v2-card-bottom {
+  z-index:2;
+}
+.auth-liquid-v2-backdrop-mark > svg {
+  filter:
+    drop-shadow(0 2px 1px rgba(255,255,255,.7))
+    drop-shadow(0 16px 24px rgba(69,61,151,.2));
+}
+html[data-theme="dark"] .auth-liquid-v2-wave-a,
+html[data-theme="dark"] .auth-liquid-v2-wave-b {
+  border-color:rgba(213,218,255,.2);
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.13),0 20px 70px rgba(0,0,0,.1);
+}
+html[data-theme="dark"] .auth-liquid-v2-orb {
+  border-color:rgba(225,229,255,.24);
+  background:
+    radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.5),rgba(255,255,255,.12) 17%,transparent 38%),
+    radial-gradient(ellipse at 70% 82%,rgba(77,103,190,.2),transparent 54%),
+    linear-gradient(145deg,rgba(255,255,255,.16),rgba(65,73,121,.12) 55%,rgba(255,255,255,.08));
+}
+html[data-theme="dark"] .auth-liquid-v2-card::before {
+  background:linear-gradient(125deg,rgba(255,255,255,.2),transparent 24% 66%,rgba(255,255,255,.08));
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .auth-liquid-v2-wave,.auth-liquid-v2-orb { box-shadow:none; }
+  .auth-liquid-v2-card::before,.auth-liquid-v2-card::after { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .auth-liquid-v2-wave-a,.auth-liquid-v2-wave-b { animation:none!important; }
+}
