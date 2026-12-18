@@ -151,7 +151,7 @@ export function parseBankStatementCsv(source: string, currency: string): BankSta
     if (rowErrors.length) errors.push(`Ligne ${line} : ${rowErrors.join(", ")}.`);
     else rows.push({
       transaction_date: date, description: description.trim(), external_reference: reference,
-      direction, amount_minor: amount, currency,
+      direction: direction as "in" | "out", amount_minor: amount, currency,
       source_line_key: `csv-row-${line}-${date}-${direction}-${amount}`,
     });
   });
