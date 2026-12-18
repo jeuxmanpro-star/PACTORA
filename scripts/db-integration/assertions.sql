@@ -3506,6 +3506,16 @@ select public.add_cash_reconciliation_line(
   'in', 100, 'XOF', 'statement-line-002'
 ) as bank_reconciliation_line_two_id \gset
 select set_config('pactora.test.bank_reconciliation_line_two_id', :'bank_reconciliation_line_two_id', false);
+-- Suggestions are ranked and explainable, but never mutate either side of the ledger.
+select 1 / case when exists (
+  select 1 from public.suggest_cash_reconciliation_matches(:'org_a')
+  where line_id=:'bank_reconciliation_line_one_id'
+    and movement_id=:'supplier_refund_one_id'
+    and source_type='supplier_credit_note_cash_refund'
+    and confidence_score=100 and matchable=true
+    and reasons @> array['Date identique','Montant identique','Sens identique','Devise identique']::text[]
+) then 1 else 0 end;
+
 select public.match_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_line_one_id', 'supplier_credit_note_cash_refund', :'supplier_refund_one_id'
 );
