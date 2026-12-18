@@ -3917,3 +3917,96 @@ html[data-theme="dark"] .budget-table td,html[data-theme="dark"] .expense-table 
   .expense-page .workspace-create,.budget-card,.expense-card,.expense-currency-summary { backdrop-filter:none!important; -webkit-backdrop-filter:none!important; background:Canvas!important; box-shadow:none!important; }
 }
 @media(prefers-reduced-motion:reduce) { .budget-card,.expense-card { transition:none!important; }.budget-card:hover,.expense-card:hover { transform:none; } }
+
+
+/* V2 detail refinement — exact classes used by contract and expense detail routes. */
+.contract-detail-page,.expense-detail-page { display:grid; gap:16px; }
+.contract-detail-page > .contract-detail-hero,.expense-detail-page > .workspace-intro {
+  position:relative; overflow:hidden; padding:clamp(22px,3.5vw,34px);
+  border:1px solid rgba(255,255,255,.82); border-radius:22px;
+  background:radial-gradient(ellipse at 88% 10%,rgba(145,125,231,.2),transparent 38%),linear-gradient(125deg,rgba(255,255,255,.9),rgba(244,244,255,.68));
+  box-shadow:0 18px 48px rgba(43,47,98,.055),inset 0 1px rgba(255,255,255,.95);
+}
+.contract-detail-hero h1,.expense-detail-page > .workspace-intro h1 { max-width:850px; margin:9px 0; color:var(--workspace-ink,#30352f); font-size:clamp(25px,4vw,42px); letter-spacing:-.055em; line-height:1.08; overflow-wrap:anywhere; }
+.contract-detail-hero > p:last-child,.expense-detail-page > .workspace-intro > p:last-child { color:var(--workspace-muted,#777b73); font-size:12px; line-height:1.7; }
+.contract-detail-overview,.expense-detail-overview { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.contract-detail-overview > div,.expense-detail-overview > div {
+  position:relative; display:grid; align-content:start; gap:9px; min-width:0; padding:16px;
+  overflow:hidden; border:1px solid rgba(255,255,255,.84); border-radius:16px;
+  background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(247,246,255,.62));
+  box-shadow:0 10px 28px rgba(43,47,98,.045),inset 0 1px rgba(255,255,255,.92);
+}
+.contract-detail-overview > div > span,.expense-detail-overview small,.expense-detail-grid small,.expense-detail-notes small { color:var(--workspace-muted,#85877f); font-size:8px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.contract-detail-overview strong,.expense-detail-overview strong { color:var(--workspace-ink,#30352f); font-size:clamp(13px,1.5vw,18px); font-weight:750; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.contract-detail-page > .workspace-section,.expense-detail-page > .workspace-section {
+  min-width:0; padding:clamp(15px,2.5vw,23px); border:1px solid rgba(255,255,255,.82); border-radius:18px;
+  background:rgba(255,255,255,.68); box-shadow:0 14px 38px rgba(43,47,98,.05),inset 0 1px rgba(255,255,255,.9);
+  backdrop-filter:blur(18px) saturate(140%); -webkit-backdrop-filter:blur(18px) saturate(140%);
+}
+.contract-detail-notes > p { color:var(--workspace-muted,#777b73); font-size:11px; line-height:1.8; white-space:pre-wrap; }
+.contract-approval-panel { display:grid; gap:12px; margin-top:15px; padding:16px; border:1px solid rgba(130,111,211,.2); border-radius:14px; background:rgba(133,116,206,.065); }
+.contract-subheading { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--workspace-ink,#30352f); font-size:11px; }
+.contract-subheading > span { color:var(--workspace-muted,#85877f); font-size:9px; }
+.contract-history-row { display:flex; justify-content:space-between; gap:16px; margin-top:9px; padding:15px; border:1px solid rgba(128,117,171,.13); border-radius:13px; background:rgba(255,255,255,.42); }
+.contract-history-row > div:first-child { min-width:0; flex:1; }
+.contract-history-row > div:first-child > strong { color:var(--workspace-ink,#30352f); font-size:11px; }
+.contract-history-row p,.contract-history-row small { display:block; margin:6px 0 0; color:var(--workspace-muted,#777b73); font-size:9px; line-height:1.65; overflow-wrap:anywhere; }
+.contract-history-row pre { max-width:100%; overflow:auto; padding:12px; border-radius:10px; background:rgba(100,94,140,.07); color:var(--workspace-muted,#777b73); font-size:9px; }
+.contract-history-row a { color:#7564c3; font-size:10px; font-weight:700; }
+.contract-history-row-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:9px; }
+.contract-history-row-actions > strong { color:var(--workspace-ink,#30352f); font-size:11px; white-space:nowrap; }
+.contract-history-pager { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--workspace-line); color:var(--workspace-muted); font-size:9px; }
+.contract-history-pager > div { display:flex; gap:7px; }
+.contract-history-pager a,.contract-history-pager [aria-disabled="true"] { padding:7px 10px; border:1px solid rgba(128,117,171,.17); border-radius:9px; color:#7564c3; }
+.contract-history-pager [aria-disabled="true"] { opacity:.45; }
+.expense-detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.expense-detail-grid > div { display:grid; align-content:start; gap:6px; min-width:0; padding:13px; border:1px solid rgba(128,117,171,.12); border-radius:12px; background:rgba(255,255,255,.38); }
+.expense-detail-grid strong { color:var(--workspace-ink,#30352f); font-size:11px; overflow-wrap:anywhere; }
+.expense-detail-grid span { color:var(--workspace-muted,#777b73); font-size:9px; overflow-wrap:anywhere; }
+.expense-detail-notes { margin-top:13px; padding:14px; border-left:2px solid rgba(130,111,211,.42); background:rgba(130,111,211,.05); }
+.expense-detail-notes p { margin:7px 0 0; color:var(--workspace-muted,#777b73); font-size:10px; line-height:1.7; white-space:pre-wrap; }
+.expense-tax-summary { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:9px 18px; margin-top:14px; padding:13px 15px; border:1px solid rgba(128,117,171,.13); border-radius:12px; background:rgba(130,111,211,.045); }
+.expense-tax-summary span { display:grid; gap:4px; color:var(--workspace-muted,#777b73); font-size:9px; }
+.expense-tax-summary strong { color:var(--workspace-ink,#30352f); font-size:12px; font-variant-numeric:tabular-nums; }
+.expense-payment-entry { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:14px; border:1px solid rgba(128,117,171,.13); border-radius:13px; background:rgba(255,255,255,.42); }
+.expense-payment-entry > div { display:grid; gap:5px; min-width:0; }
+.expense-payment-entry > div > strong { color:var(--workspace-ink,#30352f); font-size:14px; font-variant-numeric:tabular-nums; }
+.expense-payment-entry > div > span,.expense-payment-entry small { color:var(--workspace-muted,#777b73); font-size:9px; overflow-wrap:anywhere; }
+.contract-detail-page :is(a,button),.expense-detail-page :is(a,button) { transition:color .16s ease,border-color .16s ease,background .16s ease; }
+.contract-detail-page :is(a,button):focus-visible,.expense-detail-page :is(a,button):focus-visible { outline:3px solid rgba(123,99,218,.72); outline-offset:3px; }
+html[data-theme="dark"] .contract-detail-page > .contract-detail-hero,html[data-theme="dark"] .expense-detail-page > .workspace-intro {
+  border-color:rgba(255,255,255,.1); background:radial-gradient(ellipse at 88% 10%,rgba(129,106,220,.2),transparent 38%),linear-gradient(125deg,rgba(31,34,52,.95),rgba(24,27,43,.86));
+}
+html[data-theme="dark"] .contract-detail-overview > div,html[data-theme="dark"] .expense-detail-overview > div,
+html[data-theme="dark"] .contract-detail-page > .workspace-section,html[data-theme="dark"] .expense-detail-page > .workspace-section,
+html[data-theme="dark"] .contract-history-row,html[data-theme="dark"] .expense-detail-grid > div,html[data-theme="dark"] .expense-payment-entry {
+  border-color:rgba(255,255,255,.1); background:rgba(29,32,49,.78); box-shadow:0 12px 30px rgba(0,0,0,.15),inset 0 1px rgba(255,255,255,.035);
+}
+html[data-theme="dark"] .contract-detail-hero h1,html[data-theme="dark"] .expense-detail-page > .workspace-intro h1,
+html[data-theme="dark"] .contract-detail-overview strong,html[data-theme="dark"] .expense-detail-overview strong,
+html[data-theme="dark"] .contract-history-row > div:first-child > strong,html[data-theme="dark"] .expense-detail-grid strong,
+html[data-theme="dark"] .expense-tax-summary strong,html[data-theme="dark"] .expense-payment-entry > div > strong { color:#f0efff; }
+html[data-theme="dark"] .expense-tax-summary,html[data-theme="dark"] .expense-detail-notes,html[data-theme="dark"] .contract-approval-panel { border-color:rgba(255,255,255,.1); background:rgba(130,111,211,.09); }
+@media(max-width:760px) {
+  .contract-detail-overview,.expense-detail-overview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .contract-history-row { flex-direction:column; }
+  .contract-history-row-actions { justify-content:flex-start; }
+}
+@media(max-width:560px) {
+  .contract-detail-overview,.expense-detail-overview,.expense-detail-grid { grid-template-columns:1fr; }
+  .contract-history-pager { align-items:flex-start; flex-direction:column; }
+  .contract-history-pager > div { width:100%; justify-content:space-between; }
+  .expense-tax-summary { justify-content:stretch; }
+  .expense-tax-summary span { flex:1 1 40%; }
+  .expense-payment-entry { align-items:flex-start; flex-direction:column; }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .contract-detail-page > .contract-detail-hero,.expense-detail-page > .workspace-intro,
+  .contract-detail-overview > div,.expense-detail-overview > div,.contract-detail-page > .workspace-section,
+  .expense-detail-page > .workspace-section,.contract-history-row,.expense-detail-grid > div,.expense-payment-entry {
+    backdrop-filter:none!important; -webkit-backdrop-filter:none!important; background:Canvas!important; box-shadow:none!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .contract-detail-page :is(a,button),.expense-detail-page :is(a,button) { transition:none!important; }
+}
