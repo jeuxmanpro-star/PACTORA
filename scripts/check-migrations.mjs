@@ -274,6 +274,16 @@ for (const [contract, label] of [
 ]) {
   if (!receiptShareRouteSource.includes(contract)) errors.push(`Receipt share creation route: missing ${label}.`);
 }
+
+const publicSharePage = readFileSync(join(process.cwd(), "src", "app", "receipt-share", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ["window.location.hash", "fragment-only bearer token input"],
+  ["window.history.replaceState", "removal of bearer token from browser address bar"],
+  ['method: "POST"', "POST-only token resolution"],
+  ["/api/public/receipt-shares/download", "separate POST-only PDF download endpoint"],
+]) {
+  if (!publicSharePage.includes(contract)) errors.push(`Public receipt share page: missing ${label}.`);
+}
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
