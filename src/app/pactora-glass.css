@@ -4517,15 +4517,10 @@ html[data-theme="dark"] .auth-liquid-v2-card::before {
 }
 
 
-/* Progressive live-backdrop lens: Chromium supports SVG filters in backdrop-filter;
-   other engines keep the standard frosted-glass declaration above. */
-.auth-liquid-v2-filter-defs {
-  position:absolute;
-  width:0;
-  height:0;
-  overflow:hidden;
-  pointer-events:none;
-}
+/* Stable cross-browser glass fallback.
+   SVG displacement on a live backdrop is not interoperable; keep the native
+   blur active until a dedicated, isolated scene-lens implementation is tested. */
 .auth-liquid-v2-card {
-  backdrop-filter:url("#pactora-liquid-lens") blur(42px) saturate(155%);
+  -webkit-backdrop-filter:blur(42px) saturate(155%);
+  backdrop-filter:blur(42px) saturate(155%);
 }
