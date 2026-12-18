@@ -4674,10 +4674,6 @@ html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-field input:focus-visible 
   min-width:0;
   transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
 }
-.auth-liquid-v2-card .auth-v2-field input:focus-visible {
-  outline:3px solid rgba(118,87,220,.16);
-  outline-offset:1px;
-}
 .auth-liquid-v2-card .auth-v2-password button {
   min-height:38px;
   padding:0 10px;
