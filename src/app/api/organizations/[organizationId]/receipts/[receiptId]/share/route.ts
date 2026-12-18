@@ -60,7 +60,7 @@ export async function POST(request: Request, { params }: {
 
   return NextResponse.json({
     id: linkId,
-    url: new URL(`/receipt-share/${token}`, baseUrl).toString(),
+    url: (() => { const shareUrl = new URL("/receipt-share", baseUrl); shareUrl.hash = token; return shareUrl.toString(); })(),
     expiresAt,
   }, { headers: { "Cache-Control": "no-store" } });
 }
