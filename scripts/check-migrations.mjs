@@ -711,6 +711,31 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`Bank reconciliation CSV import: missing ${label}.`);
 }
 
+
+const bankSuggestionsFile = files.find((file) => file.startsWith("20261217000700_bank_reconciliation_suggestions"));
+if (!bankSuggestionsFile) {
+  errors.push("Missing ranked bank reconciliation suggestions migration (20261217000700).");
+} else {
+  const source = readFileSync(join(directory, bankSuggestionsFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.suggest_cash_reconciliation_matches", "ranked suggestion RPC"],
+    ["confidence_score integer", "explainable confidence score"],
+    ["row_number() over(partition by candidate_rows.line_id", "per-line candidate ranking"],
+    ["not exists (", "exclude movements already matched"],
+    ["grant execute on function public.suggest_cash_reconciliation_matches", "authenticated RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${bankSuggestionsFile}: missing suggestion contract: ${label}.`);
+  }
+}
+for (const [source, contract, label] of [
+  [bankReconciliationPage, 'rpc("suggest_cash_reconciliation_matches"', "suggestion RPC loaded by reconciliation page"],
+  [bankReconciliationForms, "confidence_score", "confidence displayed to finance manager"],
+  [bankReconciliationForms, "Aucune suggestion ne satisfait les critères stricts", "no automatic matching when candidates are uncertain"],
+  [supplierCreditAssertions, "Suggestions rank exact candidates", "suggestion ranking integration assertion"],
+]) {
+  if (!source.includes(contract)) errors.push(`Bank reconciliation suggestions: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
