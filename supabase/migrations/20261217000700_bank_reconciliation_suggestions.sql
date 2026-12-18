@@ -34,7 +34,7 @@ begin
       m.source_type,
       m.movement_date,
       m.direction,
-      m.amount_minor,
+      m.amount_minor::bigint as amount_minor,
       m.currency,
       m.description,
       (
