@@ -3676,6 +3676,13 @@ begin
     raise exception 'A regular member closed a bank reconciliation';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform * from public.suggest_cash_reconciliation_matches(
+      current_setting('pactora.test.org_a')::uuid
+    );
+    raise exception 'A regular member read privileged bank reconciliation suggestions';
+  exception when insufficient_privilege then null;
+  end;
 end;
 $test$;
 reset role;
