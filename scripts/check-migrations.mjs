@@ -711,10 +711,10 @@ for (const [source, contract, label] of [
   [bankReconciliationPage, "ImportStatementCsvForm", "CSV import mounted on open sessions"],
   [supplierCreditAssertions, "CSV statement import created a cash ledger movement", "CSV import does not create cash movements integration assertion"],
   [supplierCreditAssertions, "CSV import partially inserted invalid rows", "CSV import atomicity integration assertion"],
-  [bankReconciliationActions, 'rpc("suggest_cash_reconciliation_matches"', "ranked suggestion retrieval server query"],
+  [bankReconciliationPage, 'rpc("suggest_cash_reconciliation_matches"', "ranked suggestion retrieval query"],
   [bankReconciliationForms, "Suggestions de correspondance", "explainable suggestion presentation"],
   [bankReconciliationForms, "Confirmer manuellement un mouvement exact", "manual confirmation required for exact suggestions"],
-  [supplierCreditAssertions, "confidence_score=100 and matchable=true", "exact suggestion ranking integration assertion"],
+  [supplierCreditAssertions, "suggestion.confidence_score=100 and suggestion.matchable=true", "exact suggestion ranking integration assertion"],
 
 ]) {
   if (!source.includes(contract)) errors.push(`Bank reconciliation CSV import: missing ${label}.`);
