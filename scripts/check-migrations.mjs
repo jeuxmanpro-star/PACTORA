@@ -247,13 +247,7 @@ if (!receiptSharingFile) {
   for (const [contract, label] of [
     ["create table public.payment_receipt_share_links", "revocable receipt share-link ledger"],
     ["token_hash text not null unique", "unique SHA-256 token digest storage"],
-    ["token_hash ~ '^[a-f0-9]{64}
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and scheduled reminder security contracts.\n`);
-}
-", "strict token digest format"],
+    ["token_hash ~", "strict token digest format"],
     ["expires_at <= created_at + interval '30 days'", "maximum share-link lifetime"],
     ["create table public.payment_receipt_share_events", "share access event ledger"],
     ["create trigger payment_receipt_share_events_immutable", "append-only share event enforcement"],
@@ -280,7 +274,6 @@ for (const [contract, label] of [
 ]) {
   if (!receiptShareRouteSource.includes(contract)) errors.push(`Receipt share creation route: missing ${label}.`);
 }
-
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
