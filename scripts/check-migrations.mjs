@@ -730,7 +730,7 @@ if (!bankSuggestionsFile) {
     ["create or replace function public.suggest_cash_reconciliation_matches", "ranked suggestion RPC"],
     ["confidence_score integer", "explainable confidence score"],
     ["row_number() over(partition by candidate_rows.line_id", "per-line candidate ranking"],
-    ["not exists (", "exclude movements already matched"],
+    ["used.matched_movement_id=m.movement_id", "exclude movements already matched"],
     ["grant execute on function public.suggest_cash_reconciliation_matches", "authenticated RPC grant"],
   ]) {
     if (!source.includes(contract)) errors.push(`${bankSuggestionsFile}: missing suggestion contract: ${label}.`);
