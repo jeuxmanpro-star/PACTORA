@@ -630,6 +630,122 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`Supplier cash refunds: missing ${label}.`);
 }
 
+const bankReconciliationFile = files.find((file) => file.startsWith("20261217000500_bank_statement_reconciliation"));
+if (!bankReconciliationFile) {
+  errors.push("Missing bank statement reconciliation migration (20261217000500).");
+} else {
+  const source = readFileSync(join(directory, bankReconciliationFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.cash_reconciliations", "organization-scoped reconciliation sessions"],
+    ["create table public.cash_reconciliation_lines", "statement evidence lines"],
+    ["alter table public.cash_reconciliations enable row level security", "session RLS"],
+    ["alter table public.cash_reconciliation_lines enable row level security", "line RLS"],
+    ["create or replace function public.create_cash_reconciliation", "atomic session creation"],
+    ["create or replace function public.add_cash_reconciliation_line", "validated statement line registration"],
+    ["create or replace function public.match_cash_reconciliation_line", "exact movement matching"],
+    ["create or replace function public.close_cash_reconciliation", "controlled close operation"],
+    ["public.cash_account_movements", "matching against source-of-truth cash movements"],
+    ["public.cash_account_available_balance", "ledger balance comparison"],
+    ["treasury.reconciliation_opened", "reconciliation opening audit"],
+    ["treasury.reconciliation_line_matched", "line match audit"],
+    ["treasury.reconciliation_closed", "reconciliation close audit"],
+    ["statement and ledger balances differ", "difference blocks closing"],
+    ["all statement lines must be matched", "unmatched lines block closing"],
+    ["cash_reconciliation_lines_source_match_unique", "one-to-one movement matching"],
+    ["matched_account_id", "account-scoped matching for both sides of internal transfers"],
+    ["all ledger movements in the statement period must be matched", "complete ledger matching before close"],
+    ["cash_reconciliations_account_org_currency_fk", "account organization and currency integrity"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${bankReconciliationFile}: missing bank reconciliation contract: ${label}.`);
+  }
+}
+
+const bankReconciliationPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash", "reconciliation", "page.tsx"), "utf8");
+const bankReconciliationActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-actions.ts"), "utf8");
+const bankReconciliationForms = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-forms.tsx"), "utf8");
+const bankCsvParser = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-csv.ts"), "utf8");
+const bankCsvParserTests = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-csv.test.ts"), "utf8");
+for (const [source, contract, label] of [
+  [bankReconciliationPage, 'from "../../cash-reconciliation-forms"', "reconciliation page form import"],
+  [bankReconciliationPage, "cash_reconciliations", "session list"],
+  [bankReconciliationPage, "cash_reconciliation_lines", "statement line list"],
+  [bankReconciliationActions, 'rpc("create_cash_reconciliation"', "session creation server action"],
+  [bankReconciliationActions, 'rpc("add_cash_reconciliation_line"', "statement line server action"],
+  [bankReconciliationActions, 'rpc("match_cash_reconciliation_line"', "movement matching server action"],
+  [bankReconciliationActions, 'rpc("close_cash_reconciliation"', "controlled close server action"],
+  [bankReconciliationForms, 'name="movementKey"', "exact source movement selector"],
+  [bankReconciliationPage, 'rpc("suggest_cash_reconciliation_matches"', "ranked source movement suggestions"],
+  [supplierCreditAssertions, "One ledger movement was matched to two statement lines", "one-to-one movement matching integration test"],
+  [supplierCreditAssertions, "An overlapping closed reconciliation period was accepted", "closed period overlap integration test"],
+  [supplierCreditAssertions, "A regular member closed a bank reconciliation", "manager-only close integration test"],
+  [supplierCreditAssertions, "A statement line was added after reconciliation closure", "closed session immutability integration test"],
+]) {
+  if (!source.includes(contract)) errors.push(`Bank reconciliation: missing ${label}.`);
+}
+
+
+const bankCsvImportFile = files.find((file) => file.startsWith("20261217000600_bank_statement_csv_import"));
+if (!bankCsvImportFile) {
+  errors.push("Missing atomic bank statement CSV import migration (20261217000600).");
+} else {
+  const source = readFileSync(join(directory, bankCsvImportFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create unique index cash_reconciliation_lines_source_line_key_unique", "CSV row idempotency key"],
+    ["create or replace function public.import_cash_reconciliation_lines", "atomic CSV import RPC"],
+    ["line_count > 2000", "CSV batch size ceiling"],
+    ["for line_item in select value from jsonb_array_elements(target_lines)", "complete row validation before insert"],
+    ["treasury.reconciliation_csv_imported", "CSV import audit event"],
+    ["revoke all on function public.import_cash_reconciliation_lines", "restricted CSV RPC execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${bankCsvImportFile}: missing CSV import contract: ${label}.`);
+  }
+}
+
+for (const [source, contract, label] of [
+  [bankReconciliationActions, 'rpc("import_cash_reconciliation_lines"', "atomic CSV import server action"],
+  [bankCsvParser, "export function parseBankStatementCsv", "isolated CSV parser"],
+  [bankCsvParser, "Le fichier contient un guillemet non fermé", "quoted CSV validation"],
+  [bankReconciliationForms, "ImportStatementCsvForm", "CSV import form"],
+  [bankReconciliationForms, "parseBankStatementCsv", "CSV parser integrated into preview form"],
+  [bankCsvParserTests, 'describe("bank statement CSV parser"', "CSV parser edge-case unit tests"],
+  [bankReconciliationPage, "ImportStatementCsvForm", "CSV import mounted on open sessions"],
+  [supplierCreditAssertions, "CSV statement import created a cash ledger movement", "CSV import does not create cash movements integration assertion"],
+  [supplierCreditAssertions, "CSV import partially inserted invalid rows", "CSV import atomicity integration assertion"],
+  [bankReconciliationPage, 'rpc("suggest_cash_reconciliation_matches"', "ranked suggestion retrieval query"],
+  [bankReconciliationForms, "Suggestions de correspondance", "explainable suggestion presentation"],
+  [bankReconciliationForms, "Confirmer manuellement un mouvement exact", "manual confirmation required for exact suggestions"],
+  [supplierCreditAssertions, "suggestion.confidence_score=100 and suggestion.matchable=true", "exact suggestion ranking integration assertion"],
+
+]) {
+  if (!source.includes(contract)) errors.push(`Bank reconciliation CSV import: missing ${label}.`);
+}
+
+
+const bankSuggestionsFile = files.find((file) => file.startsWith("20261217000700_bank_reconciliation_suggestions"));
+if (!bankSuggestionsFile) {
+  errors.push("Missing ranked bank reconciliation suggestions migration (20261217000700).");
+} else {
+  const source = readFileSync(join(directory, bankSuggestionsFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.suggest_cash_reconciliation_matches", "ranked suggestion RPC"],
+    ["confidence_score integer", "explainable confidence score"],
+    ["row_number() over(partition by candidate_rows.line_id", "per-line candidate ranking"],
+    ["used.matched_movement_id=m.movement_id", "exclude movements already matched"],
+    ["grant execute on function public.suggest_cash_reconciliation_matches", "authenticated RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${bankSuggestionsFile}: missing suggestion contract: ${label}.`);
+  }
+}
+for (const [source, contract, label] of [
+  [bankReconciliationPage, 'rpc("suggest_cash_reconciliation_matches"', "suggestion RPC loaded by reconciliation page"],
+  [bankReconciliationForms, "confidence_score", "confidence displayed to finance manager"],
+  [bankReconciliationForms, "Aucune suggestion ne satisfait les critères stricts", "no automatic matching when candidates are uncertain"],
+  [supplierCreditAssertions, "Suggestions rank exact candidates", "suggestion ranking integration assertion"],
+  [supplierCreditAssertions, "A regular member read privileged bank reconciliation suggestions", "manager-only suggestion access integration assertion"],
+]) {
+  if (!source.includes(contract)) errors.push(`Bank reconciliation suggestions: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
