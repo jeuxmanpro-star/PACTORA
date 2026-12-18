@@ -3510,11 +3510,20 @@ select public.match_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_line_one_id', 'supplier_credit_note_cash_refund', :'supplier_refund_one_id'
 );
 do $test$
+declare duplicate_line_id uuid;
 begin
   begin
+    -- Use a second statement line with the exact same amount so matching
+    -- reaches the one-to-one movement constraint instead of failing amount validation.
+    duplicate_line_id := public.add_cash_reconciliation_line(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_id')::uuid,
+      current_date, 'Duplicate movement attempt', 'BANK-REFUND-DUPLICATE',
+      'in', 400, 'XOF', 'statement-line-duplicate'
+    );
     perform public.match_cash_reconciliation_line(
       current_setting('pactora.test.org_a')::uuid,
-      current_setting('pactora.test.bank_reconciliation_line_two_id')::uuid,
+      duplicate_line_id,
       'supplier_credit_note_cash_refund',
       current_setting('pactora.test.supplier_refund_one_id')::uuid
     );
