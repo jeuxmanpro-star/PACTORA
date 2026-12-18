@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { currencyFractionDigits } from "@/lib/money";
+import { parseBankStatementCsv, type ImportedStatementRow } from "@/lib/bank-statement-csv";
 import {
   addReconciliationLineAction, closeReconciliationAction, importReconciliationCsvAction, matchReconciliationLineAction,
   openReconciliationAction, type ReconciliationActionState,
@@ -79,8 +80,6 @@ export function AddStatementLineForm({organizationId,reconciliationId,currency,t
   </form>;
 }
 
-
-import { parseBankStatementCsv, type ImportedStatementRow } from "@/lib/bank-statement-csv";
 
 export function ImportStatementCsvForm({organizationId,reconciliationId,currency}:{organizationId:string;reconciliationId:string;currency:string}) {
   const [state,action,pending]=useActionState(importReconciliationCsvAction,{});
