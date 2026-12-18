@@ -741,6 +741,7 @@ for (const [source, contract, label] of [
   [bankReconciliationForms, "confidence_score", "confidence displayed to finance manager"],
   [bankReconciliationForms, "Aucune suggestion ne satisfait les critères stricts", "no automatic matching when candidates are uncertain"],
   [supplierCreditAssertions, "Suggestions rank exact candidates", "suggestion ranking integration assertion"],
+  [supplierCreditAssertions, "A regular member read privileged bank reconciliation suggestions", "manager-only suggestion access integration assertion"],
 ]) {
   if (!source.includes(contract)) errors.push(`Bank reconciliation suggestions: missing ${label}.`);
 }
