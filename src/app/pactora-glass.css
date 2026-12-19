@@ -4601,6 +4601,17 @@ html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-field input:focus-visible 
     align-items:center;
     line-height:1.5;
   }
+  .auth-liquid-v2-card-bottom span,
+  .auth-liquid-v2-footer span {
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .auth-liquid-v2-brand {
+    min-width:0;
+  }
+  .auth-liquid-v2-brand > span:last-child {
+    min-width:0;
+  }
 }
 @media(max-width:560px) {
   .auth-liquid-v2-header {
