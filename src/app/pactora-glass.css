@@ -4341,10 +4341,10 @@ html[data-theme="dark"] .workspace-content :is(.sales-form,.budget-form,.expense
   background:radial-gradient(circle,rgba(137,117,238,.24),rgba(86,148,232,.13) 48%,transparent 73%);
   filter:blur(34px);
 }
-.auth-liquid-v2-card-bottom { padding:15px clamp(22px,4vw,54px); border-color:rgba(54,65,106,.1); color:#737d96; }
-.auth-liquid-v2-privacy { color:#65708a; }
-.auth-liquid-v2-card .auth-v2-back { color:#65708a; }
-.auth-liquid-v2-footer { color:#69738d; }
+.auth-liquid-v2-card-bottom { padding:15px clamp(22px,4vw,54px); border-color:rgba(54,65,106,.1); color:#59647c; }
+.auth-liquid-v2-privacy { color:#515e79; }
+.auth-liquid-v2-card .auth-v2-back { color:#515e79; }
+.auth-liquid-v2-footer { color:#53607c; }
 html[data-theme="dark"] .auth-liquid-v2 {
   color:#f7f7ff;
   background:
