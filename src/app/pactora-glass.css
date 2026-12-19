@@ -4798,6 +4798,7 @@ html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-success a {
 }
 @media(max-width:480px) {
   .auth-liquid-v2-card .auth-v2-form { gap:16px; }
+  .auth-liquid-v2-card .auth-v2-password button { min-height:44px; padding-inline:12px; }
   .auth-liquid-v2-card .auth-v2-submit { min-height:54px; }
   .auth-liquid-v2-card .auth-v2-switch { margin-top:21px; }
 }
