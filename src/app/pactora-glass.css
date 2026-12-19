@@ -4767,9 +4767,21 @@ html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-field input:focus-visible 
   border-color:rgba(112,91,190,.2);
 }
 .auth-liquid-v2-card .auth-v2-success {
+  display:grid;
+  gap:8px;
   color:#205b42;
   background:rgba(235,249,241,.94);
   border-color:#b8dfc7;
+}
+.auth-liquid-v2-card .auth-v2-success p {
+  margin:0;
+}
+.auth-liquid-v2-card .auth-v2-success a {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  width:fit-content;
+  max-width:100%;
 }
 html[data-theme="dark"] .auth-liquid-v2-card .auth-v2-password button {
   color:#d0c2ff;
