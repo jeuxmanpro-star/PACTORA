@@ -26,7 +26,7 @@ export function CashForecast({items,startingBalance,currency,today}:{items:Item[
    ["Période","Entrées prévues","Sorties prévues","Solde projeté"],
    ...buckets.map(b=>[b.start.toISOString().slice(0,10),Math.round(b.inflow),Math.round(b.outflow),Math.round(b.balance)])
   ];
-  const csv="\\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(";")).join("\\r\\n");
+  const csv=String.fromCharCode(0xfeff)+rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(";")).join(String.fromCharCode(13,10));
   const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
   const url=URL.createObjectURL(blob);
   const anchor=document.createElement("a");
