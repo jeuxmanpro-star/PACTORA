@@ -78,9 +78,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
     return NextResponse.json({ error: "La nouvelle version n’a pas pu être ajoutée à l’historique du document." }, { status: 500, headers });
   }
 
-  const { error: trackingError } = await supabase.from("organization_marketplace_pact_installs")
-    .update({ installed_version: release.version, installed_checksum_sha256: release.checksum_sha256, updated_at: new Date().toISOString() })
-    .eq("id", installId).eq("organization_id", organizationId).eq("installed_by", user.id);
+  const { error: trackingError } = await supabase.rpc("advance_marketplace_pact_install", {
+    p_install_id: installId, p_version: release.version,
+    p_checksum_sha256: release.checksum_sha256, p_document_version_id: versionId,
+  });
   if (trackingError) {
     return NextResponse.json({ success: true, version: release.version, warning: "Le fichier a été ajouté comme nouvelle version, mais le suivi de mise à jour doit être actualisé." }, { headers });
   }
