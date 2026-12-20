@@ -106,20 +106,31 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       setError("Choisissez une image PNG, JPEG ou WebP de 10 Mio maximum."); return;
     }
     try {
+      let sourceFile = file;
+      if (file.type === "image/webp") {
+        const bitmap = await createImageBitmap(file);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width; canvas.height = bitmap.height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Conversion d’image indisponible.");
+        context.drawImage(bitmap, 0, 0); bitmap.close();
+        const pngBlob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Conversion WebP impossible.")), "image/png"));
+        sourceFile = new File([pngBlob], file.name.replace(/\\.webp$/i, ".png"), { type: "image/png" });
+      }
       const encoded = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onerror = () => reject(new Error("Lecture de l’image impossible."));
         reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-        reader.readAsDataURL(file);
+        reader.readAsDataURL(sourceFile);
       });
       if (!encoded) throw new Error("Image vide.");
       const id = crypto.randomUUID();
-      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const extension = sourceFile.type === "image/png" ? "png" : "jpg";
       const assetPath = `assets/${id}.${extension}`;
       const rawBytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
       const digest = await crypto.subtle.digest("SHA-256", rawBytes);
       const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-      const assetMetadata = { path: assetPath, mediaType: file.type as "image/png" | "image/jpeg" | "image/webp", sizeBytes: rawBytes.byteLength, sha256 };
+      const assetMetadata = { path: assetPath, mediaType: sourceFile.type as "image/png" | "image/jpeg", sizeBytes: rawBytes.byteLength, sha256 };
       remember();
       setData((previous) => previous ? ({ ...previous, assets: { ...previous.assets, [assetPath]: encoded }, manifest: { ...previous.manifest, assets: [...previous.manifest.assets, assetMetadata], document: {
         ...previous.manifest.document,
