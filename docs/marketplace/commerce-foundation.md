@@ -36,3 +36,47 @@ XOF/XAF use whole FCFA amounts. EUR/USD use minor units (cents). Commission poli
 - This workstream must reuse the existing schema and database functions.
 - Paid checkout and creator payouts are not live until a provider adapter and verified webhook are implemented and tested.
 - Do not apply the abandoned duplicate schema proposal to Dev or Production.
+
+
+## Implemented application layer
+
+The Marketplace now has native records for:
+- immutable versioned commercial offers (free or paid);
+- order snapshots bound to the exact offer version and commission policy;
+- idempotent CinetPay payment attempts with merchant transaction IDs;
+- organization-scoped purchase entitlements;
+- an append-only creator receivable ledger;
+- provider event deduplication and server-only settlement RPCs.
+
+The checkout route creates an order and payment attempt, then initializes CinetPay server-to-server. The browser receives only the provider's validated HTTPS checkout URL. A return URL is informational only: access is granted only by the webhook handler after a fresh server-to-server status lookup confirms transaction ID, amount, currency and success. The webhook body itself is never trusted as proof of payment.
+
+The provider integration uses the current CinetPay API Direct flow:
+- OAuth token: POST /v1/oauth/login
+- Payment initialization: POST /v1/payment
+- Canonical verification: GET /v1/payment/{merchant_transaction_id}
+- Sandbox host: https://api.cinetpay.net
+- Production host: https://api.cinetpay.co
+
+Official references:
+- https://cinetpay.com/products/api-direct
+- https://github.com/cinetpay/cinetpay-seamless
+- https://github.com/cinetpay/cinetpay-js
+
+### Server configuration
+
+Configure these only in the server environment (never NEXT_PUBLIC variables):
+- `CINETPAY_API_KEY_BF`
+- `CINETPAY_API_PASSWORD_BF`
+- `APP_URL` (canonical HTTPS origin of Pactora)
+
+A `sk_test_` key selects the CinetPay sandbox host; live credentials select production. `CINETPAY_BASE_URL`, if explicitly set, is restricted to the two official API hosts. The country defaults to BF and can be set with `CINETPAY_COUNTRY`.
+
+The platform commission is intentionally not preconfigured. A platform administrator must approve and set it through the protected `set_marketplace_commerce_policy` RPC before orders can be created. This prevents silently choosing a business rate.
+
+### Current limitations and activation gates
+
+- CinetPay checkout is currently enabled in code for XOF and XAF only; EUR/USD offers can be published but cannot yet be paid through this first rail.
+- The merchant account, KYC, sandbox credentials, payment channel activation and actual callback delivery must be verified by the Pactora operator.
+- No real payment has been executed in this development session.
+- Creator sale credits are recorded after verified payment. Automated transfers, payout requests, refunds, chargebacks and tax documents remain separate follow-up work.
+- Never grant access from the browser return, a client callback, or a raw webhook status.
