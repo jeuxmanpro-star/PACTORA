@@ -30,6 +30,10 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [showGuides, setShowGuides] = useState(true);
   const [stampPresetId, setStampPresetId] = useState(stampTemplatePresets[0].id);
   const [addingStamp, setAddingStamp] = useState(false);
+  const [signatureOpen, setSignatureOpen] = useState(false);
+  const [signatureHasInk, setSignatureHasInk] = useState(false);
+  const signatureCanvas = useRef<HTMLCanvasElement>(null);
+  const signatureDrawing = useRef(false);
   const drag = useRef<DragState | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const undoStack = useRef<string[]>([]);
@@ -106,7 +110,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   function addRectangle() {
     addElement({ id: crypto.randomUUID(), kind: "shape", shape: "rectangle", width: 180, height: 90, fill: "#e8eef8", stroke: "#385987", strokeWidth: 2 });
   }
-  async function addImage(file?: File, elementKind: "image" | "stamp" = "image") {
+  async function addImage(file?: File, elementKind: "image" | "stamp" = "image", elementLabel?: string) {
     if (!file) return;
     const allowed = ["image/png", "image/jpeg", "image/webp"];
     if (!allowed.includes(file.type) || file.size > 10 * 1024 * 1024) {
@@ -141,11 +145,54 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       remember();
       setData((previous) => previous ? ({ ...previous, assets: { ...previous.assets, [assetPath]: encoded }, manifest: { ...previous.manifest, assets: [...previous.manifest.assets, assetMetadata], document: {
         ...previous.manifest.document,
-        elements: [...previous.manifest.document.elements, { id, pageId: activePageId ?? previous.manifest.document.pages[0]?.id, kind: elementKind, assetPath, x: 48, y: 48, width: elementKind === "stamp" ? 180 : 220, height: elementKind === "stamp" ? 120 : 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
+        elements: [...previous.manifest.document.elements, { id, pageId: activePageId ?? previous.manifest.document.pages[0]?.id, kind: elementKind, ...(elementLabel ? { label: elementLabel } : {}), assetPath, x: 48, y: 48, width: elementKind === "stamp" ? 180 : 220, height: elementKind === "stamp" ? 120 : 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
       } } }) : previous);
-      setSelectedId(id); setSelectedIds([id]); setNotice(elementKind === "stamp" ? "Cachet ajouté au document .pact. Vous pouvez le déplacer et le redimensionner." : "Image insérée. Enregistrez pour conserver la modification.");
+      setSelectedId(id); setSelectedIds([id]); setNotice(elementLabel ? `${elementLabel} insérée dans le document .pact.` : elementKind === "stamp" ? "Cachet ajouté au document .pact. Vous pouvez le déplacer et le redimensionner." : "Image insérée. Enregistrez pour conserver la modification.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Insertion impossible."); }
     if (fileInput.current) fileInput.current.value = "";
+  }
+  function signaturePoint(event: ReactPointerEvent<HTMLCanvasElement>) {
+    const canvas = signatureCanvas.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * (canvas.width / rect.width), y: (event.clientY - rect.top) * (canvas.height / rect.height) };
+  }
+  function startSignatureStroke(event: ReactPointerEvent<HTMLCanvasElement>) {
+    const canvas = signatureCanvas.current;
+    const point = signaturePoint(event);
+    const context = canvas?.getContext("2d");
+    if (!canvas || !point || !context) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    signatureDrawing.current = true;
+    context.beginPath(); context.moveTo(point.x, point.y);
+    context.lineWidth = 5; context.lineCap = "round"; context.lineJoin = "round"; context.strokeStyle = "#172033";
+    context.lineTo(point.x + 0.1, point.y + 0.1); context.stroke();
+    setSignatureHasInk(true);
+  }
+  function continueSignatureStroke(event: ReactPointerEvent<HTMLCanvasElement>) {
+    if (!signatureDrawing.current) return;
+    const point = signaturePoint(event);
+    const context = signatureCanvas.current?.getContext("2d");
+    if (!point || !context) return;
+    event.preventDefault(); context.lineTo(point.x, point.y); context.stroke();
+  }
+  function finishSignatureStroke(event: ReactPointerEvent<HTMLCanvasElement>) {
+    signatureDrawing.current = false;
+    if (signatureCanvas.current?.hasPointerCapture(event.pointerId)) signatureCanvas.current.releasePointerCapture(event.pointerId);
+  }
+  function clearSignature() {
+    const canvas = signatureCanvas.current;
+    canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    setSignatureHasInk(false);
+  }
+  async function insertSignature() {
+    const canvas = signatureCanvas.current;
+    if (!canvas || !signatureHasInk) return;
+    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!png) { setError("La création de l’image de signature a échoué."); return; }
+    await addImage(new File([png], "signature-manuscrite.png", { type: "image/png" }), "image", "Signature manuscrite");
+    setSignatureOpen(false); setSignatureHasInk(false);
   }
   async function addStampPreset() {
     const preset = stampTemplatePresets.find((item) => item.id === stampPresetId);
@@ -381,6 +428,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         <button type="button" className="quiet-button" onClick={() => fileInput.current?.click()}>+ Image</button>
         <label className="quiet-button" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Cachet <select aria-label="Modèle de cachet" value={stampPresetId} onChange={(event) => setStampPresetId(event.target.value)} style={{ maxWidth: 145 }}>{stampTemplatePresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
         <button type="button" className="quiet-button" onClick={() => void addStampPreset()} disabled={addingStamp}>{addingStamp ? "Création…" : "+ Ajouter le cachet"}</button>
+        <button type="button" className="quiet-button" onClick={() => { clearSignature(); setSignatureOpen(true); }}>Tracer une signature</button>
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => void addImage(event.target.files?.[0])} />
         <button type="button" className="quiet-button" onClick={() => void exportNative()} disabled={saving || exporting}>{exporting ? "Préparation .PACT…" : "Exporter .PACT ↗"}</button>
         <a className="quiet-button" href={`/api/organizations/${organizationId}/documents/pact/${documentId}/pdf`} download>Exporter PDF</a>
@@ -388,6 +436,16 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       </div>
     </div>
     {error ? <p className="auth-error" role="alert">{error}</p> : null}{notice ? <p className="success-text" role="status">{notice}</p> : null}
+    {signatureOpen ? <div role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setSignatureOpen(false); }} style={{ position: "fixed", inset: 0, zIndex: 20000, display: "grid", placeItems: "center", padding: 20, background: "rgba(12, 18, 30, .62)", backdropFilter: "blur(8px)" }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="pact-signature-title" style={{ width: "min(100%, 680px)", padding: 22, borderRadius: 18, background: "var(--surface, #fff)", color: "var(--foreground, #172033)", boxShadow: "0 24px 80px rgba(0,0,0,.28)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 12 }}><div><p className="eyebrow">STUDIO .PACT</p><h3 id="pact-signature-title" style={{ margin: "4px 0" }}>Signature manuscrite</h3><p className="muted" style={{ margin: 0, fontSize: 12 }}>Dessinez dans la zone. La signature sera ajoutée comme image modifiable au document.</p></div><button type="button" className="quiet-button" onClick={() => setSignatureOpen(false)}>Fermer</button></div>
+        <div style={{ marginTop: 18, border: "1px solid var(--border, #dce2eb)", borderRadius: 12, overflow: "hidden", backgroundColor: "#fff", backgroundImage: "linear-gradient(45deg,#f0f2f5 25%,transparent 25%),linear-gradient(-45deg,#f0f2f5 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#f0f2f5 75%),linear-gradient(-45deg,transparent 75%,#f0f2f5 75%)", backgroundSize: "20px 20px", backgroundPosition: "0 0,0 10px,10px -10px,-10px 0" }}>
+          <canvas ref={signatureCanvas} width={1000} height={320} aria-label="Zone de dessin de la signature" onPointerDown={startSignatureStroke} onPointerMove={continueSignatureStroke} onPointerUp={finishSignatureStroke} onPointerCancel={finishSignatureStroke} style={{ display: "block", width: "100%", height: "auto", touchAction: "none", cursor: "crosshair" }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginTop: 14 }}><button type="button" className="quiet-button" onClick={clearSignature}>Effacer et recommencer</button><div style={{ display: "flex", gap: 8 }}><button type="button" className="quiet-button" onClick={() => setSignatureOpen(false)}>Annuler</button><button type="button" className="primary-button" onClick={() => void insertSignature()} disabled={!signatureHasInk}>Insérer la signature</button></div></div>
+        <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>Cette fonction insère une image de signature. Elle ne constitue pas une signature électronique certifiée ni une preuve d’identité.</p>
+      </section>
+    </div> : null}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 18, alignItems: "start" }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
@@ -409,7 +467,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
                   if (element.kind === "text") return <textarea {...common} onPointerDown={(event) => { if (event.shiftKey) { event.preventDefault(); toggleMultiSelection(element); } else if (event.altKey) startDrag(event, element, scale, "move"); else { setSelectedId(element.id); setSelectedIds([element.id]); } }} aria-label="Texte du document" value={String(element.text ?? "")} onChange={(event) => updateElement(element.id, { text: event.target.value })} style={{ ...style, resize: "none", border: 0, background: "transparent", color: String(element.color ?? "#172033"), fontFamily: String(element.fontFamily ?? "Arial"), fontSize: Number(element.fontSize ?? 14)*scale, textAlign: (element.textAlign as "left"|"center"|"right") ?? "left", padding: 3 }} />;
                   if (element.kind === "image" || element.kind === "stamp") {
                     const src = assetUrl(data.manifest, data.assets, String(element.assetPath));
-                    return src ? <img {...common} alt={element.kind === "stamp" ? "Cachet" : "Image du document"} draggable={false} src={src} style={{ ...style, objectFit: "contain" }} /> : null;
+                    return src ? <img {...common} alt={String(element.label ?? (element.kind === "stamp" ? "Cachet" : "Image du document"))} draggable={false} src={src} style={{ ...style, objectFit: "contain" }} /> : null;
                   }
                   if (element.kind === "shape") return <div {...common} style={{ ...style, border: `${Number(element.strokeWidth ?? 1)}px solid ${String(element.stroke ?? "#385987")}`, background: String(element.fill ?? "transparent"), borderRadius: element.shape === "ellipse" ? "50%" : 0 }} />;
                   if (element.kind === "table" && Array.isArray(element.rows)) return <div {...common} style={{ ...style, overflow: "hidden", fontSize: 10*scale, background: "#fff" }}>{(element.rows as unknown[][]).map((row, index) => <div key={index} style={{ display: "flex", borderBottom: "1px solid #ccd4df" }}>{row.map((cell, cellIndex) => <span key={cellIndex} style={{ flex: 1, padding: 3 }}>{String(cell ?? "")}</span>)}</div>)}</div>;
@@ -424,7 +482,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       <aside style={{ border: "1px solid var(--border, #dce2eb)", borderRadius: 12, padding: 14, position: "sticky", top: 12 }}>
         <h3 style={{ marginTop: 0 }}>Propriétés</h3>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 12 }}><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("back")}>Tout derrière</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("backward")}>Reculer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("forward")}>Avancer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("front")}>Tout devant</button></div>
-        <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Calques · {elements?.filter((item) => item.pageId === selected?.pageId).length ?? elements?.length ?? 0}</strong><div style={{ display: "grid", gap: 4, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>{(elements ?? []).filter((item) => !selected || item.pageId === selected.pageId).slice().sort((a,b) => Number(b.zIndex)-Number(a.zIndex)).map((item) => <button key={item.id} type="button" className={selectedId === item.id ? "primary-button" : "quiet-button"} onClick={() => setSelectedId(item.id)} style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" }}>{item.kind} · {item.id.slice(0,8)}</button>)}</div></div>
+        <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Calques · {elements?.filter((item) => item.pageId === selected?.pageId).length ?? elements?.length ?? 0}</strong><div style={{ display: "grid", gap: 4, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>{(elements ?? []).filter((item) => !selected || item.pageId === selected.pageId).slice().sort((a,b) => Number(b.zIndex)-Number(a.zIndex)).map((item) => <button key={item.id} type="button" className={selectedId === item.id ? "primary-button" : "quiet-button"} onClick={() => setSelectedId(item.id)} style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" }}>{String(item.label ?? item.kind)} · {item.id.slice(0,8)}</button>)}</div></div>
         <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Aligner sur la page</strong><div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>{([["left","Gauche"],["center","Centre H"],["right","Droite"],["top","Haut"],["middle","Centre V"],["bottom","Bas"]] as const).map(([mode,label]) => <button key={mode} className="quiet-button" type="button" disabled={!selected} onClick={() => alignSelected(mode)}>{label}</button>)}</div></div>
         {(() => {
           const activePage = data.manifest.document.pages.find((page) => page.id === activePageId);
