@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import styles from "./page.module.css";
 
 type PortalLine = { id: string; description: string; quantity: number | string };
@@ -79,9 +80,9 @@ export default function SupplierRfqPortalPage() {
   }
 
   return <main className={styles.page}>
-    <header className={styles.header}><a href="/" className={styles.brand}><span className={styles.mark}>P</span> PACTORA</a><span>Espace fournisseur sécurisé</span></header>
+    <header className={styles.header}><Link href="/" className={styles.brand}><span className={styles.mark}>P</span> PACTORA</Link><span>Espace fournisseur sécurisé</span></header>
     {loading ? <section className={styles.panel}><p>Vérification de votre invitation…</p></section> :
-      error && !invitation ? <section className={styles.panel}><p className={styles.eyebrow}>ACCÈS FOURNISSEUR</p><h1>Invitation indisponible</h1><p role="alert">{error}</p><a href="/" className={styles.secondary}>Retour à PACTORA</a></section> :
+      error && !invitation ? <section className={styles.panel}><p className={styles.eyebrow}>ACCÈS FOURNISSEUR</p><h1>Invitation indisponible</h1><p role="alert">{error}</p><Link href="/" className={styles.secondary}>Retour à PACTORA</Link></section> :
       submitted ? <section className={styles.panel}><p className={styles.eyebrow}>OFFRE TRANSMISE</p><h1>Merci, votre offre a été envoyée.</h1><p>Votre réponse a été enregistrée auprès de {invitation?.organization_name}. Ce lien ne peut plus être utilisé.</p></section> :
       invitation && <section className={styles.panel}>
         <p className={styles.eyebrow}>{invitation.rfq_number} · CONSULTATION FOURNISSEUR</p>
