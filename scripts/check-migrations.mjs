@@ -988,6 +988,13 @@ else {
   ]) if(!source.includes(contract)) errors.push(bankPeriodGuardFile+": missing "+label+".");
 }
 
+const bankSuggestionOutputFile = files.find((file) => file.startsWith("20261220190002_bank_reconciliation_suggestion_output_qualification"));
+if (!bankSuggestionOutputFile) errors.push("Missing qualified bank reconciliation suggestion output migration (20261220190002).");
+else {
+ const source=readFileSync(join(directory,bankSuggestionOutputFile),"utf8").toLowerCase();
+ for(const contract of ["select ranked.reconciliation_id","ranked.remaining_amount_minor","order by ranked.line_id,ranked.rn"]) if(!source.includes(contract)) errors.push(bankSuggestionOutputFile+": missing qualified return column "+contract+".");
+}
+
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
