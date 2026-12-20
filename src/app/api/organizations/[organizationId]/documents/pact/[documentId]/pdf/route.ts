@@ -74,11 +74,11 @@ export async function GET(_request: Request, { params }: Context) {
         const borderColor = color(element.stroke, "#172033");
         const borderWidth = Math.max(0, Math.min(20, Number(element.strokeWidth ?? 1)));
         if (element.shape === "ellipse") {
-          page.drawEllipse({ x: x + width / 2, y: topY(page, y, height) + height / 2, xScale: width / 2, yScale: height / 2, color: shapeColor, borderColor, borderWidth, rotate: { type: "degrees", angle: rotation } });
+          page.drawEllipse({ x: x + width / 2, y: topY(page, y, height) + height / 2, xScale: width / 2, yScale: height / 2, color: shapeColor, borderColor, borderWidth, rotate: degrees(rotation) });
         } else if (element.shape === "line") {
           page.drawLine({ start: { x, y: topY(page, y) }, end: { x: x + width, y: topY(page, y + height) }, thickness: Math.max(0.5, borderWidth), color: borderColor });
         } else {
-          page.drawRectangle({ x, y: topY(page, y, height), width, height, color: shapeColor, borderColor, borderWidth, rotate: { type: "degrees", angle: rotation } });
+          page.drawRectangle({ x, y: topY(page, y, height), width, height, color: shapeColor, borderColor, borderWidth, rotate: degrees(rotation) });
         }
       } else if (element.kind === "image" || element.kind === "stamp") {
         const path = String(element.assetPath ?? "");
@@ -88,7 +88,7 @@ export async function GET(_request: Request, { params }: Context) {
         if (meta.mediaType === "image/webp") throw new Error("Une image WebP importée ne peut pas être intégrée au PDF. Convertissez-la en PNG depuis le Studio.");
         const image = meta.mediaType === "image/png" ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
         const fitted = image.scale(Math.min(width / image.width, height / image.height));
-        page.drawImage(image, { x: x + (width - fitted.width) / 2, y: topY(page, y, height) + (height - fitted.height) / 2, width: fitted.width, height: fitted.height, rotate: { type: "degrees", angle: rotation } });
+        page.drawImage(image, { x: x + (width - fitted.width) / 2, y: topY(page, y, height) + (height - fitted.height) / 2, width: fitted.width, height: fitted.height, rotate: degrees(rotation) });
       } else if (element.kind === "table" && Array.isArray(element.rows)) {
         const rows = element.rows as unknown[][];
         const rowHeight = height / Math.max(1, rows.length);
