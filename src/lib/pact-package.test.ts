@@ -41,7 +41,7 @@ describe("PACTORA .pact package engine", () => {
   });
 
   it("rejects unsupported format versions", () => {
-    expect(() => exportPactPackage({ ...manifest, formatVersion: 2 } as PactManifest, new Map())).toThrow(/Version de format/);
+    expect(() => exportPactPackage({ ...manifest, formatVersion: 2 } as unknown as PactManifest, new Map())).toThrow(/Version de format/);
   });
 
   it("rejects duplicate element identifiers", () => {
