@@ -20,7 +20,7 @@ for (const file of files) {
   if (dollarQuoteDelimiters.length % 2 !== 0) {
     errors.push(`${file}: unbalanced dollar-quote delimiters (${dollarQuoteDelimiters.length} occurrences).`);
   }
-  if (/\\bas\\s+\\$(?:\\s|$)/m.test(source) || /^\\$;$/m.test(source)) {
+  if (/\bas\s+\$(?:\s|$)/m.test(source) || /^\$;$/m.test(source)) {
     errors.push(`${file}: malformed single-dollar function delimiter detected.`);
   }
 
