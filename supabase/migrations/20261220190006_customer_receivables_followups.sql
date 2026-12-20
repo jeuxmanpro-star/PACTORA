@@ -22,7 +22,7 @@ create table public.receivable_followups (
 );
 create index receivable_followups_open_idx on public.receivable_followups(organization_id,sales_document_id,created_at desc) where resolved_at is null;
 alter table public.receivable_followups enable row level security;
-grant select,insert,update on public.receivable_followups to authenticated;
+grant select,insert on public.receivable_followups to authenticated;\ngrant update (resolved_at) on public.receivable_followups to authenticated;
 create policy receivable_followups_select_managers on public.receivable_followups
 for select to authenticated using (public.can_manage_org(organization_id));
 create policy receivable_followups_insert_managers on public.receivable_followups
