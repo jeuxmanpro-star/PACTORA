@@ -58,7 +58,7 @@ begin
  limit 1;
  if not found
    or v_latest.checksum_sha256 <> p_expected_checksum_sha256 then
-   raise exception 'Local document changes detected; update cancelled';
+   raise exception 'Local document changes detected. Update cancelled';
  end if;
 
  if p_next_checksum_sha256 !~ '^[a-f0-9]{64}$'
