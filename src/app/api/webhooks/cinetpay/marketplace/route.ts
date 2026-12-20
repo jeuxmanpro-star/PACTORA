@@ -45,7 +45,7 @@ export async function POST(request:Request){
  if(attempt.provider_transaction_ref!==notificationTransactionId)return NextResponse.json({error:"Provider transaction reference mismatch."},{status:409});
  try{
   // A valid notify_token authenticates the notification; the provider API remains the source of truth.
-  const canonical=await verifyCinetPayPayment(notificationTransactionId);
+  const canonical=await verifyCinetPayPayment(merchantId);
   const returnedMerchant=String(canonical.merchant_transaction_id??"");
   const returnedTransaction=String(canonical.transaction_id??"");
   if(returnedMerchant!==merchantId||returnedTransaction!==notificationTransactionId){
