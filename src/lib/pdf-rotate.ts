@@ -11,7 +11,7 @@ export class PdfRotateError extends Error {
 }
 
 export function normalizePdfRotation(value: number): number {
-  if (!Number.isInteger(value) || value % 90 !== 0 || Math.abs(value) > 360) {
+  if (!Number.isSafeInteger(value) || value % 90 !== 0) {
     throw new PdfRotateError("La rotation doit être un multiple de 90 degrés.");
   }
   return ((value % 360) + 360) % 360;
