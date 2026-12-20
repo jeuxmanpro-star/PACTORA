@@ -1,3 +1,5 @@
+import { PactoraLoader } from "@/components/motion";
+
 export default function WorkspaceLoading() {
   return (
     <main className="workspace-shell workspace-loading" aria-busy="true" aria-live="polite">
@@ -14,6 +16,7 @@ export default function WorkspaceLoading() {
         </div>
         <div className="workspace-loading-progress"><span /></div>
         <p>Préparation de votre espace de travail…</p>
+        <PactoraLoader label="Préparation de votre espace de travail" size="md" />
         <div className="workspace-loading-lines" aria-hidden="true"><i /><i /><i /></div>
       </section>
     </main>
