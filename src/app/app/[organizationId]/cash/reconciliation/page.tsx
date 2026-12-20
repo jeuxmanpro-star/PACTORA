@@ -27,7 +27,7 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
  const {data:organization}=await supabase.from("organizations").select("id,name,timezone")
   .eq("id",organizationId).maybeSingle();
  if(!organization) notFound();
- const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:suggestions,error:suggestionError}]=await Promise.all([
+ const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:suggestions,error:suggestionError},{data:documents,error:documentError},{data:evidence,error:evidenceError},{data:discrepancies,error:discrepancyError}]=await Promise.all([
   supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id",organizationId).order("name") as unknown as Promise<{data:Account[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliations").select("id,account_id,period_start,period_end,statement_opening_balance_minor,statement_closing_balance_minor,currency,status,matched_count,unmatched_count,ledger_closing_balance_minor,difference_minor,created_at,closed_at").eq("organization_id",organizationId).order("period_end",{ascending:false}).limit(50) as unknown as Promise<{data:Session[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_lines").select("id,reconciliation_id,transaction_date,description,external_reference,direction,amount_minor,currency,matched_source_type,matched_movement_id").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(500) as unknown as Promise<{data:Line[]|null;error:{message:string}|null}>,
