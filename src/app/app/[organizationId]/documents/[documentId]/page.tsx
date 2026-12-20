@@ -105,7 +105,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
         <div><span className="eyebrow">REMBOURSÉ</span><strong>{formatMinorAmount(refunded, document.currency)}</strong></div>
         <div><span className="eyebrow">REMBOURSABLE</span><strong>{formatMinorAmount(cashRefundable, document.currency)}</strong></div>
       </div>}
-      <div className="document-export-actions"><Link className="quiet-button" href={`/app/${organizationId}/documents/${documentId}/pact`} prefetch={false}>Exporter au format .pact ↓</Link></div>
+      <div className="document-export-actions"><Link className="quiet-button" href={`/api/organizations/${organizationId}/documents/${documentId}/pdf`} prefetch={false}>Télécharger le PDF ↓</Link><Link className="quiet-button" href={`/app/${organizationId}/documents/${documentId}/pact`} prefetch={false}>Exporter au format .pact ↓</Link></div>
       <DocumentPresentationStudio document={{
         organizationName: organization?.name ?? "PACTORA",
         documentType: document.document_type,
