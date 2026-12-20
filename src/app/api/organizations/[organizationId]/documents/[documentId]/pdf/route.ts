@@ -57,7 +57,11 @@ export async function GET(_request: Request, { params }: {
 
   try {
     const bytes = await generateSalesDocumentPdf({
-      organizationName: organization?.name ?? "PACTORA",\n      organizationLegalName: organization?.legal_name ?? null,\n      organizationEmail: organization?.contact_email ?? null,\n      organizationPhone: organization?.contact_phone ?? null,\n      organizationAddress: organization ? [organization.address_line1, organization.address_line2, organization.postal_code, organization.city, organization.region, organization.country_code].filter(Boolean).join(", ") || null : null,
+      organizationName: organization?.name ?? "PACTORA",
+      organizationLegalName: organization?.legal_name ?? null,
+      organizationEmail: organization?.contact_email ?? null,
+      organizationPhone: organization?.contact_phone ?? null,
+      organizationAddress: organization ? [organization.address_line1, organization.address_line2, organization.postal_code, organization.city, organization.region, organization.country_code].filter(Boolean).join(", ") || null : null,
       documentNumber: document.document_number,
       documentLabel: getDocumentTypeLabel(document.document_type),
       statusLabel: getDocumentStatusLabel(document.status),
