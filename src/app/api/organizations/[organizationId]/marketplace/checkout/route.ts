@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { assertCinetPayConfigured, initializeCinetPayPayment } from "@/lib/marketplace/cinetpay";
@@ -32,12 +32,14 @@ export async function POST(request:Request,{params}:{params:Promise<{organizatio
   return NextResponse.json({error:message},{status:503});
  }
  const key=safeIdempotencyKey(request.headers.get("Idempotency-Key"));
+ const providerMerchantId="mp_"+createHash("sha256").update(`${organizationId}:${body.packageId}:${key}`).digest("hex").slice(0,27);
  const {data:order,error:orderError}=await supabase.rpc("create_marketplace_pact_order",{
   p_package_id:body.packageId,p_buyer_organization_id:organizationId,p_idempotency_key:key,
  }).single();
  if(orderError||!order)return NextResponse.json({error:orderError?.message.includes("commission policy")?"Le barème de commission du marketplace n’est pas encore configuré.":"Impossible de créer la commande. Vérifiez que la ressource est payante et disponible."},{status:orderError?.message.includes("commission policy")?503:409});
- if(!["XOF","XAF"].includes(order.currency))return NextResponse.json({error:"Cette devise est enregistrée, mais le premier connecteur de paiement ne prend actuellement en charge que XOF et XAF."},{status:422});
- const attemptKey=`mp_${key}`;
+ if(order.currency!=="XOF")return NextResponse.json({error:"Le connecteur CinetPay configuré pour le Burkina Faso accepte actuellement les paiements en FCFA XOF."},{status:422});
+ if(Number(order.gross_amount_minor)<100||Number(order.gross_amount_minor)>2_500_000)return NextResponse.json({error:"Le montant doit être compris entre 100 et 2 500 000 FCFA pour ce canal de paiement."},{status:422});
+ const attemptKey=providerMerchantId;
  const {data:attempt,error:attemptError}=await supabase.rpc("register_marketplace_pact_payment_attempt",{
   p_order_id:order.id,p_provider_code:"cinetpay",p_idempotency_key:attemptKey,
  }).single();
