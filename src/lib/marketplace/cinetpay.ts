@@ -15,6 +15,8 @@ function readConfig(): CinetPayConfig {
  return {apiKey,apiPassword,baseUrl,country};
 }
 
+export function assertCinetPayConfigured():void { readConfig(); }
+
 async function parseJson(response:Response):Promise<JsonObject>{
  const raw=await response.text();
  let data:unknown;
