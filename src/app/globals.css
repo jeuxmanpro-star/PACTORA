@@ -1679,3 +1679,19 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
   .workflow-create-form .primary-button { width: 100%; }
   .workflow-editor-page .workspace-intro .workspace-section-heading { display: grid; }
 }
+
+/* Bank reconciliation split allocations */
+.cash-reconciliation-allocation { display:grid; gap:12px; min-width:0; width:100%; padding:12px; border:1px solid var(--line); border-radius:11px; background:color-mix(in srgb,var(--panel,white) 96%,var(--accent,#6848D8) 4%); }
+.cash-allocation-list { display:grid; gap:8px; }
+.cash-allocation-list > strong { font-size:10px; font-weight:800; }
+.cash-allocation-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:9px; padding:8px 0; border-top:1px solid var(--line); font-size:10px; }
+.cash-allocation-row > span { min-width:0; overflow-wrap:anywhere; color:var(--muted); text-transform:capitalize; }
+.cash-allocation-row > strong { font-variant-numeric:tabular-nums; }
+.cash-allocation-form { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(130px,.8fr); align-items:end; gap:10px; padding-top:10px; border-top:1px solid var(--line); }
+.cash-allocation-form label { display:grid; gap:6px; color:var(--muted); font-size:10px; font-weight:700; }
+.cash-allocation-form input,.cash-allocation-form select { width:100%; min-width:0; min-height:38px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel,white); color:var(--ink); font:inherit; font-size:11px; }
+.cash-allocation-form > p,.cash-allocation-form > button { grid-column:1/-1; }
+.cash-allocation-remove { display:flex; align-items:center; gap:5px; }
+.cash-allocation-remove .quiet-button { min-height:28px; padding:4px 8px; font-size:9px; }
+.cash-allocation-remove [role=alert],.cash-allocation-remove [role=status] { display:none; }
+@media(max-width:560px) { .cash-allocation-form { grid-template-columns:minmax(0,1fr); } .cash-allocation-row { grid-template-columns:minmax(0,1fr) auto; } .cash-allocation-remove { grid-column:1/-1; justify-content:flex-end; } }
