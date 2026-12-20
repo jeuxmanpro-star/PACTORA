@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -35,6 +35,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       { label: "Analyses", href: `${base}/analytics`, key: "analytics", icon: "activity" as const },
     ...(organizationId ? [
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
+      { label: "Marketplace", href: `${base}/marketplace`, key: "marketplace", icon: "files" as const },
       { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
       { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
