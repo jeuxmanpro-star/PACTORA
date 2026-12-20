@@ -1,7 +1,7 @@
-# PACTO document package (.pact) — format v1
+# PACTORA document package (.pact) — format v1
 
-Status: proposed implementation contract for the first interoperable PACTO package.
-MIME type: `application/vnd.pactora.pact+zip`
+Status: implemented format contract for the first interoperable PACTORA package.
+MIME type: `application/vnd.pactora.document`
 File extension: `.pact`
 
 ## 1. Purpose
