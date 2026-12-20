@@ -3,6 +3,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { AnalyticsStudio } from "./analytics-studio";
+import "./analytics.css";
 
 export const dynamic = "force-dynamic";
 
