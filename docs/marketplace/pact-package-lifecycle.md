@@ -37,3 +37,22 @@ A creator account can maintain one public marketplace profile with a stable slug
 The marketplace links each listing to its creator profile when one exists. The storefront lists only that creator's currently published packages and aggregates their installation count. Profile reads are available to authenticated marketplace members; writes are restricted by row-level security to the profile owner. The workspace API additionally requires an active organization manager.
 
 Creator profiles do not expose email addresses, authentication metadata or private organization data. A creator can update the display name and biography without changing the stable storefront URL.
+
+
+## Community trust and moderation
+
+Marketplace members can report a published package with a reason and optional context. The server validates the active organization membership; database policies independently ensure that the reporter is authenticated, is not the package publisher, and reports a currently published resource. An open report is unique per reporter and target, preventing repeated active reports from flooding the queue.
+
+Platform moderation is separate from organization management. The `marketplace_moderators` table is intentionally not writable by authenticated clients; only a trusted service-role administrator can provision moderator accounts. The `is_marketplace_moderator()` security-definer helper gates the moderation queue and its audit history. Do not assign moderation privileges through organization roles or user-editable profile metadata.
+
+Moderators can take a report into review, hide a package from the public catalog, hide a reported review, restore an eligible hidden target, or close a report. Decisions run through `moderate_marketplace_pact_report` in one database transaction and append a `marketplace_pact_moderation_events` audit record. Hiding a package changes its catalog status to `unlisted`; it does not delete the package object, release history, or vault copies already installed by users.
+
+Before opening the moderation workspace in a new environment, provision at least one trusted moderator through a privileged administrative process:
+
+```sql
+insert into public.marketplace_moderators (user_id, granted_by)
+values ('<auth.users UUID>', '<granting-admin UUID>')
+on conflict (user_id) do nothing;
+```
+
+The moderation table is not exposed for self-service role assignment. Moderator provisioning and revocation must be audited operationally.
