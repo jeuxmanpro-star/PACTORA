@@ -16,7 +16,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ orga
   const websiteUrl = String(payload.websiteUrl ?? "").trim();
   if (displayName.length < 2 || (websiteUrl && (!/^https:\/\//i.test(websiteUrl) || websiteUrl.length > 300))) return NextResponse.json({ error: "Nom public ou adresse web invalide. HTTPS est obligatoire." }, { status: 400 });
   const { data: existing } = await supabase.from("marketplace_creator_profiles").select("slug").eq("user_id", user.id).maybeSingle();
-  const base = displayName.normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "createur";
+  const base = displayName.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "createur";
   const slug = existing?.slug ?? `${base}-${user.id.replace(/-/g, "").slice(0, 6)}`;
   const { data, error } = await supabase.from("marketplace_creator_profiles").upsert({ user_id: user.id, slug, display_name: displayName, bio, website_url: websiteUrl || null }, { onConflict: "user_id" }).select("slug,display_name,bio,website_url").single();
   if (error || !data) return NextResponse.json({ error: "Enregistrement du profil créateur impossible." }, { status: 500 });
