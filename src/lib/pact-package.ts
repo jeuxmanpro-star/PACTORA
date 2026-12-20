@@ -115,7 +115,7 @@ function validateManifest(value: unknown): asserts value is PactManifest {
   if (typeof doc.kind !== "string" || !kinds.includes(doc.kind)) fail("Type de document invalide.");
   if (typeof doc.locale !== "string" || doc.locale.length < 2 || doc.locale.length > 35) fail("Langue du document invalide.");
   if (!Array.isArray(doc.pages) || doc.pages.length < 1 || doc.pages.length > PACT_LIMITS.pages) fail("Nombre de pages invalide.");
-  const pages = doc.pages as Array<Record<string, unknown>>;
+  const pages = doc.pages as Array<{ id: string; widthPt: number; heightPt: number; orientation: string; [key: string]: unknown }>;
   const pageIds = new Set<string>();
   for (const page of pages) {
     if (!isRecord(page) || typeof page.id !== "string" || pageIds.has(page.id)) fail("Page invalide ou identifiant dupliqué.");
