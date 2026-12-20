@@ -3,7 +3,7 @@
 -- The two receipt-share resolvers remain callable by anon because they are
 -- intentionally used by the public, bearer-token-protected receipt flow.
 
-DO $$
+DO $grant_hardening$
 DECLARE
   v_function regprocedure;
 BEGIN
@@ -37,7 +37,7 @@ BEGIN
     );
   END LOOP;
 END;
-$$;
+$grant_hardening$;
 
 -- Internal SECURITY DEFINER helpers; not client-facing RPC endpoints.
 REVOKE EXECUTE ON FUNCTION public.refresh_expense_totals(uuid)
@@ -53,7 +53,7 @@ GRANT EXECUTE ON FUNCTION public.resolve_payment_receipt_share_pdf(text) TO anon
 
 -- Fail closed if anonymous SECURITY DEFINER execution remains outside the
 -- two deliberately public receipt resolvers.
-DO $$
+DO $grant_validation$
 DECLARE
   v_count integer;
 BEGIN
@@ -107,4 +107,4 @@ BEGIN
     RAISE EXCEPTION 'Internal financial helper functions remain client-executable';
   END IF;
 END;
-$$;
+$grant_validation$;
