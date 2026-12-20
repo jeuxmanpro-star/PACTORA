@@ -119,7 +119,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     remember();
     const page = data.manifest.document.pages.find((item) => item.id === activePageId) ?? data.manifest.document.pages[0];
     if (!page) return;
-    const complete = { pageId: page.id, x: 42, y: 42, width: 220, height: 60, rotation: 0, zIndex: data.manifest.document.elements.length + 1, ...element };
+    const complete: ElementData = { kind: "shape", pageId: page.id, x: 42, y: 42, width: 220, height: 60, rotation: 0, zIndex: data.manifest.document.elements.length + 1, ...element } as ElementData;
     setData({ ...data, manifest: { ...data.manifest, document: { ...data.manifest.document, elements: [...data.manifest.document.elements, complete] } } });
     setSelectedId(element.id); setNotice("Élément ajouté. Enregistrez pour créer une nouvelle version.");
   }
