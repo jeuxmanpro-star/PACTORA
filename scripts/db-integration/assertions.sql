@@ -2080,6 +2080,16 @@ begin
 end;
 $test$;
 
+-- Restore the fixture after proving that archived documents reject new evidence.
+-- Later stamp-output tests reuse this document and require an active target.
+update public.documents
+set status = 'active', archived_at = null
+where id = :'document_id' and organization_id = :'org_a';
+select 1 / case when count(*) = 1 and min(status) = 'active'
+  then 1 else 0 end
+from public.documents
+where id = :'document_id' and organization_id = :'org_a';
+
 do $test$
 begin
   begin
