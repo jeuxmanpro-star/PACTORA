@@ -48,6 +48,7 @@ with check (
     where r.id = review_id and r.package_id = package_id and r.status = 'published' and r.reviewer_user_id <> auth.uid()
   ))
 );
+drop trigger if exists marketplace_pact_reports_set_updated_at on public.marketplace_pact_reports;
 create trigger marketplace_pact_reports_set_updated_at before update on public.marketplace_pact_reports
 for each row execute function public.set_updated_at();
 
