@@ -28,6 +28,8 @@ async function parseJson(response:Response):Promise<JsonObject>{
  return data as JsonObject;
 }
 
+function responseData(data:JsonObject):JsonObject { return data.data&&typeof data.data==="object"&&!Array.isArray(data.data)?data.data as JsonObject:data; }
+
 async function accessToken(config:CinetPayConfig):Promise<string>{
  const response=await fetch(`${config.baseUrl}/v1/oauth/login`,{
   method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
@@ -35,7 +37,8 @@ async function accessToken(config:CinetPayConfig):Promise<string>{
   cache:"no-store",signal:AbortSignal.timeout(12000),
  });
  const data=await parseJson(response);
- const token=typeof data.access_token==="string"?data.access_token:"";
+ const details=responseData(data);
+ const token=typeof details.access_token==="string"?details.access_token:"";
  if(!token)throw new Error("CINETPAY_AUTH_FAILED");
  return token;
 }
