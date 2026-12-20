@@ -70,33 +70,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   );
   if (uploadError) return NextResponse.json({ error: "Stockage sécurisé du paquet impossible." }, { status: 500 });
 
-  const { data: listing, error: insertError } = await supabase.from("marketplace_pact_packages").insert({
-    id: packageId,
-    publisher_organization_id: organizationId,
-    publisher_user_id: user.id,
-    creator_name: creatorName,
-    title,
-    description,
-    category,
-    version,
-    license,
-    storage_path: storagePath,
-    checksum_sha256: checksum,
-    byte_size: bytes.byteLength,
-    status: "published",
-  }).select("id,title,version,license,category,download_count,published_at").single();
-
-  if (insertError || !listing) {
-    await supabase.storage.from(BUCKET).remove([storagePath]);
-    return NextResponse.json({ error: "Le paquet a été stocké mais sa fiche n’a pas pu être publiée." }, { status: 500 });
-  }
-
-  const { error: historyError } = await supabase.from("marketplace_pact_package_versions").insert({
-    package_id: packageId, version, storage_path: storagePath, checksum_sha256: checksum,
-    byte_size: bytes.byteLength, release_notes: "Version initiale", published_by: user.id,
+  const { data: listing, error: publishError } = await supabase.rpc("publish_marketplace_pact_package", {
+    p_package_id: packageId,
+    p_organization_id: organizationId,
+    p_publisher_user_id: user.id,
+    p_creator_name: creatorName,
+    p_title: title,
+    p_description: description,
+    p_category: category,
+    p_version: version,
+    p_license: license,
+    p_storage_path: storagePath,
+    p_checksum_sha256: checksum,
+    p_byte_size: bytes.byteLength,
   });
-  if (historyError) {
-    return NextResponse.json({ error: "La fiche a été publiée, mais l’historique initial n’a pas pu être créé. Contactez le support avant de republier ce paquet." }, { status: 500 });
+
+  if (publishError || !listing) {
+    await supabase.storage.from(BUCKET).remove([storagePath]);
+    return NextResponse.json({ error: "La publication atomique du paquet et de son historique a échoué." }, { status: 500 });
   }
 
   return NextResponse.json({
