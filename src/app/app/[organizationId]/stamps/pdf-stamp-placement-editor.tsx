@@ -33,6 +33,7 @@ export function PdfStampPlacementEditor({
   const [redoStack, setRedoStack] = useState<Placement[][]>([]);
   const [keepProportions, setKeepProportions] = useState(true);
   const [pageWidth, setPageWidth] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -132,7 +133,7 @@ export function PdfStampPlacementEditor({
         if (safePage !== pageNumber) setPageNumber(safePage);
         const page = await pdf.getPage(safePage);
         const baseViewport = page.getViewport({ scale: 1 });
-        const availableWidth = Math.max(280, Math.min(containerWidth, 900));
+        const availableWidth = Math.max(280, Math.min(containerWidth, 900)) * zoom;
         const scale = availableWidth / baseViewport.width;
         const viewport = page.getViewport({ scale });
         const canvas = canvasRef.current;
@@ -158,7 +159,7 @@ export function PdfStampPlacementEditor({
       renderTask?.cancel();
       void loadingTask?.destroy();
     };
-  }, [previewUrl, pageNumber, containerWidth]);
+  }, [previewUrl, pageNumber, containerWidth, zoom]);
 
   useEffect(() => {
     const element = frameRef.current;
@@ -188,8 +189,9 @@ export function PdfStampPlacementEditor({
         };
       }
       const nextWidth = clamp(gesture.initial.width + dx, 0.04, 1 - gesture.initial.x);
-      const aspect = gesture.initial.height / gesture.initial.width;
-      const nextHeight = clamp(nextWidth * aspect, 0.04, 1 - gesture.initial.y);
+      const nextHeight = keepProportions
+        ? clamp(nextWidth * (gesture.initial.height / gesture.initial.width), 0.04, 1 - gesture.initial.y)
+        : clamp(gesture.initial.height + dy, 0.04, 1 - gesture.initial.y);
       return { ...gesture.initial, width: nextWidth, height: nextHeight };
     }));
   }, []);
@@ -307,6 +309,9 @@ export function PdfStampPlacementEditor({
         <div className={styles.pdfPageControls}>
           <button type="button" disabled={!pageCount || pageNumber <= 1 || loading} onClick={() => setPageNumber((value) => Math.max(1, value - 1))}>Précédente</button>
           <button type="button" disabled={!pageCount || pageNumber >= pageCount || loading} onClick={() => setPageNumber((value) => Math.min(pageCount, value + 1))}>Suivante</button>
+          <button type="button" disabled={!pageCount || zoom <= 0.5} onClick={() => setZoom((value) => Math.max(0.5, Number((value - 0.1).toFixed(2))))} aria-label="Réduire le zoom">−</button>
+          <button type="button" disabled={!pageCount || zoom >= 2.5} onClick={() => setZoom((value) => Math.min(2.5, Number((value + 0.1).toFixed(2))))} aria-label="Augmenter le zoom">+</button>
+          <button type="button" disabled={!pageCount || zoom === 1} onClick={() => setZoom(1)}>{Math.round(zoom * 100)} %</button>
         </div>
       </div>
 
