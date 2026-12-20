@@ -20,7 +20,7 @@ export default async function CommunicationsPage({params}:{params:Promise<{organ
  return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="communications" canManageFinance canManageTeam={["owner","admin"].includes(m?.role??"")}>
  <main className="workspace-content communications-page">
  <section className="workspace-intro"><p className="eyebrow">RELATION CLIENT / MESSAGERIE</p><h1>Centre de communication.</h1><p>Préparez vos échanges, envoyez vos e-mails professionnels et conservez chaque interaction dans l'historique de votre organisation.</p></section>
- <section className="communications-status"><div><span className="communications-dot ${ready?"is-ready":"is-off"}"/><div><strong>Passerelle e-mail · Resend</strong><small>{ready?"Configuration détectée dans l'environnement":"Configuration API à renseigner pour activer l'envoi"}</small></div></div><span className="communications-channel">WhatsApp · À connecter</span></section>
+ <section className="communications-status"><div><span className={`communications-dot ${ready ? "is-ready" : "is-off"}`}/><div><strong>Passerelle e-mail · Resend</strong><small>{ready?"Configuration détectée dans l'environnement":"Configuration API à renseigner pour activer l'envoi"}</small></div></div><span className="communications-channel">WhatsApp · À connecter</span></section>
  <div className="communications-layout">
  <section className="communications-compose"><p className="eyebrow">NOUVEAU MESSAGE</p><h2>Envoyer un e-mail</h2><form action={sendCustomerEmail}>
  <input type="hidden" name="organizationId" value={organizationId}/>
