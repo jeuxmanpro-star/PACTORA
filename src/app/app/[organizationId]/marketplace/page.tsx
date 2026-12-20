@@ -17,7 +17,7 @@ export default async function MarketplacePage({params,searchParams}:{params:Prom
  const {data:isMarketplaceModerator}=await supabase.rpc("is_marketplace_moderator");
  const {data:creatorBalanceRows}=await supabase.rpc("get_marketplace_creator_balance",{p_currency:"XOF"});
  const creatorBalance=creatorBalanceRows?.[0]??{currency:"XOF",available_minor:0,ledger_entries:0};
- const {data:packages}=await supabase.from("marketplace_pact_packages").select("id,title,description,creator_name,publisher_user_id,publisher_organization_id,category,version,license,download_count,published_at,pricing_model,price_amount_minor,price_currency").eq("status","published").order("published_at",{ascending:false}).limit(60);
+ const {data:packages}=await supabase.from("marketplace_pact_packages").select("id,title,description,creator_name,publisher_user_id,publisher_organization_id,category,version,license,download_count,published_at").eq("status","published").order("published_at",{ascending:false}).limit(60);
  const ids=(packages??[]).map(x=>x.id);
  const publisherIds=[...new Set((packages??[]).map(x=>x.publisher_user_id))];
  const [{data:creatorProfiles},{data:myCreatorProfile}]=await Promise.all([
