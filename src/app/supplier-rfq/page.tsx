@@ -5,7 +5,7 @@ import Link from "next/link";
 import styles from "./page.module.css";
 import { SupplierRfqPortalCollaboration } from "./supplier-rfq-portal-collaboration";
 
-type PortalLine = { id: string; description: string; quantity: number | string };
+type PortalLine = { id: string; description: string; quantity: number | string; unit_of_measure?: string | null };
 type Invitation = {
   rfq_number: string; title: string; description: string | null; currency: string;
   response_deadline: string | null; organization_name: string; supplier_name: string;
@@ -101,7 +101,7 @@ export default function SupplierRfqPortalPage() {
           <h2 className={styles.linesTitle}>Articles et prestations demandés</h2>
           <div className={styles.lines}>
             {invitation.lines.map((line) => <article key={line.id} className={styles.line}>
-              <div><strong>{line.description}</strong><small>Quantité demandée : {Number(line.quantity).toLocaleString("fr-FR")}</small></div>
+              <div><strong>{line.description}</strong><small>Quantité demandée : {Number(line.quantity).toLocaleString("fr-FR")}{line.unit_of_measure?" "+line.unit_of_measure:""}</small></div>
               <label>Prix unitaire (unité monétaire mineure)<input type="number" min="0" step="1" required value={prices[line.id]?.price ?? ""} onChange={(e) => setPrices((old) => ({ ...old, [line.id]: { ...old[line.id], price: e.target.value } }))}/></label>
               <label>Taxe (%)<input type="number" min="0" max="100" step="0.001" value={prices[line.id]?.tax ?? "0"} onChange={(e) => setPrices((old) => ({ ...old, [line.id]: { ...old[line.id], tax: e.target.value } }))}/></label>
             </article>)}

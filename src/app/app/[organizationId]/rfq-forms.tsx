@@ -6,7 +6,7 @@ import {SupplierRfqInvitationControls} from "./supplier-rfq-invitation-controls"
 import {SupplierRfqCollaboration} from "./supplier-rfq-collaboration";
 type Supplier={id:string;display_name:string};
 type CatalogItem={id:string;item_code:string;name:string;unit_of_measure:string;is_active:boolean};
-type RfqLine={id:string;description:string;quantity:number|string;position:number};
+type RfqLine={id:string;description:string;quantity:number|string;position:number;unit_of_measure?:string|null};
 type Quote={id:string;supplier_contact_id:string;quote_reference:string|null;total_minor:number|string;subtotal_minor:number|string;tax_minor:number|string;delivery_days:number|null;valid_until:string|null;status:string;submitted_at:string};
 type Rfq={id:string;rfq_number:string;title:string;description:string|null;currency:string;status:string;response_deadline:string|null;lines:RfqLine[];suppliers:{supplier_contact_id:string;response_status:string}[];quotes:Quote[];purchase_order_id:string|null};
 export function SupplierRfqCreateForm({organizationId,currency,today,suppliers,catalogItems}:{organizationId:string;currency:string;today:string;suppliers:Supplier[];catalogItems:CatalogItem[]}){
