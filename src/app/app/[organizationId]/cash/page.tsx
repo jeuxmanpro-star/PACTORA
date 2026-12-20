@@ -134,7 +134,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
         <section className="workspace-section cash-reconciliation-entry">
         <div className="workspace-section-heading">
           <div><p className="eyebrow">CONTRÔLE BANCAIRE</p><h2>Rapprocher un relevé</h2></div>
-          <Link className="cash-reconciliation-link" href={`/app/${organizationId}/cash/reconciliation`}>Ouvrir le rapprochement ↗</Link>
+          <div className="cash-actions"><Link className="cash-reconciliation-link" href={`/app/${organizationId}/cash/reconciliation`}>Ouvrir le rapprochement ↗</Link><Link className="cash-reconciliation-link" href={`/app/${organizationId}/cash/forecast`}>Prévisions de trésorerie ↗</Link></div>
         </div>
         <p>Importez un relevé CSV, associez les opérations aux mouvements du grand livre et clôturez une période après vérification des écarts.</p>
       </section>
