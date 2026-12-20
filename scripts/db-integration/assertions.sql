@@ -2914,7 +2914,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
 select public.create_cash_account(
-  :'org_a', 'Reconciliation test bank', 'bank', 'XOF', 0, current_date
+  :'org_a', 'Reconciliation test bank', 'bank', 'XOF', 0, current_date - 30
 ) as reconciliation_bank_account_id \gset
 select public.create_sales_document_with_lines(
   :'org_a', :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
