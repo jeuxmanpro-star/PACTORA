@@ -107,6 +107,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       </div>}
       <DocumentPresentationStudio document={{
         organizationName: organization?.name ?? "PACTORA",
+        documentType: document.document_type,
         documentNumber: document.document_number,
         documentLabel: getDocumentTypeLabel(document.document_type),
         statusLabel: getDocumentStatusLabel(document.status),
