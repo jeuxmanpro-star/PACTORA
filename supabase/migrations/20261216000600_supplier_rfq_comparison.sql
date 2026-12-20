@@ -236,7 +236,7 @@ begin
 end;
 $$;
 create trigger supplier_rfq_quotes_guard_update before update on public.supplier_rfq_quotes for each row execute function public.guard_supplier_rfq_immutable();
-create trigger supplier_rfq_quote_lines_immutable before update or delete on public.supplier_rfq_quote_lines for each row execute function public.guard_goods_receipt_immutable();
+-- Quote-line immutability trigger is installed by 20261220000700 after its dedicated guard function.
 
 alter table public.supplier_rfqs enable row level security;
 alter table public.supplier_rfq_suppliers enable row level security;
