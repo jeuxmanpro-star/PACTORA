@@ -1651,3 +1651,31 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
     transition-duration: .01ms !important;
   }
 }
+
+
+/* PACTORA visual workflow automation */
+.pactora-workflow-canvas {
+  width: 100%;
+  height: min(78vh, 860px);
+  min-height: 620px;
+  overflow: hidden;
+  border: 1px solid var(--line, #dce3ed);
+  border-radius: 16px;
+  background: var(--surface, #fff);
+}
+.workflow-editor-section { padding: 12px; }
+.workflow-create-form { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 10px; }
+.workflow-create-form label { grid-column: 1 / -1; color: var(--muted); font-size: 11px; font-weight: 750; }
+.workflow-create-form input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel,white); color: var(--ink); font: inherit; font-size: 13px; }
+.workflow-create-form .auth-error { grid-column: 1 / -1; }
+.workflow-editor-page .workspace-intro { display: grid; gap: 8px; }
+.workflow-editor-page .workspace-intro h1 { overflow-wrap: anywhere; }
+.workflow-editor-page .workspace-intro .workspace-section-heading { align-items: center; }
+.workflow-editor-page .workspace-intro .workspace-section-heading p:not(.eyebrow) { margin-top: 7px; color: var(--muted); }
+.workflow-editor-page .workspace-intro .quiet-button { flex: 0 0 auto; }
+@media(max-width:640px) {
+  .pactora-workflow-canvas { min-height: 560px; height: 72vh; }
+  .workflow-create-form { grid-template-columns: minmax(0,1fr); }
+  .workflow-create-form .primary-button { width: 100%; }
+  .workflow-editor-page .workspace-intro .workspace-section-heading { display: grid; }
+}
