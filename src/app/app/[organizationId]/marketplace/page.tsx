@@ -17,10 +17,10 @@ export default async function MarketplacePage({params,searchParams}:{params:Prom
  const {data:packages}=await supabase.from("marketplace_pact_packages").select("id,title,description,creator_name,publisher_user_id,category,version,license,download_count,published_at").eq("status","published").order("published_at",{ascending:false}).limit(60);
  const ids=(packages??[]).map(x=>x.id);
  const publisherIds=[...new Set((packages??[]).map(x=>x.publisher_user_id))];
- const [{data:creatorProfiles},{data:myCreatorProfile}]=publisherIds.length?await Promise.all([
-  supabase.from("marketplace_creator_profiles").select("user_id,slug,display_name,bio,website_url").in("user_id",publisherIds),
+ const [{data:creatorProfiles},{data:myCreatorProfile}]=await Promise.all([
+  publisherIds.length?supabase.from("marketplace_creator_profiles").select("user_id,slug,display_name,bio,website_url").in("user_id",publisherIds):Promise.resolve({data:[]}),
   supabase.from("marketplace_creator_profiles").select("slug,display_name,bio,website_url").eq("user_id",auth.user.id).maybeSingle()
- ]):[{data:[]},{data:null}];
+ ]);
  const creatorByUser=new Map((creatorProfiles??[]).map(x=>[x.user_id,x]));
  const [{data:reviews},{data:favorites},{data:versions},{data:installs}]=ids.length?await Promise.all([supabase.from("marketplace_pact_reviews").select("package_id,rating,title,body,created_at").in("package_id",ids).eq("status","published").order("created_at",{ascending:false}),supabase.from("marketplace_pact_favorites").select("package_id").eq("user_id",auth.user.id).in("package_id",ids),supabase.from("marketplace_pact_package_versions").select("package_id,version,release_notes,created_at").in("package_id",ids).order("created_at",{ascending:false}),supabase.from("organization_marketplace_pact_installs").select("id,package_id,installed_version,updated_at").eq("organization_id",organizationId).in("package_id",ids).order("updated_at",{ascending:false})]):[{data:[]},{data:[]},{data:[]},{data:[]}];
  const stats=new Map<string,{count:number;sum:number;recent:Array<{rating:number;title:string;body:string}>}>();
