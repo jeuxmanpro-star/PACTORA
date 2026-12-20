@@ -27,7 +27,8 @@ export async function GET(_request: Request, { params }: Context) {
   if (!document) return NextResponse.json({ error: "Document introuvable." }, { status: 404 });
   const { data: version } = await supabase.from("document_versions")
     .select("id,version_number,storage_path,mime_type").eq("document_id", documentId)
-    .eq("organization_id", organizationId).order("version_number", { ascending: false }).limit(1).maybeSingle();
+    .eq("organization_id", organizationId).eq("mime_type", "application/vnd.pactora.document")
+    .order("version_number", { ascending: false }).limit(1).maybeSingle();
   if (!version || version.mime_type !== "application/vnd.pactora.document") {
     return NextResponse.json({ error: "Aucun fichier natif .pact n’est disponible." }, { status: 415 });
   }
