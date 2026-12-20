@@ -8,9 +8,11 @@
 .field{display:grid;gap:8px;font-size:12px;font-weight:700;color:var(--text,#182033)}
 .field input:not([type=file]){width:100%;min-height:44px;border:1px solid var(--line,#dfe3e9);border-radius:12px;padding:0 12px;background:var(--surface-soft,#fafafa);color:var(--text,#182033);font:inherit;font-weight:500;outline:none}
 .field input:focus-visible{border-color:#4722d9;box-shadow:0 0 0 3px rgba(71,34,217,.12)}
+.field select{width:100%;min-height:44px;border:1px solid var(--line,#dfe3e9);border-radius:12px;padding:0 12px;background:var(--surface-soft,#fafafa);color:var(--text,#182033);font:inherit;font-weight:500}
+.field input[type=range]{width:100%;accent-color:#4722d9;min-height:24px;padding:0;background:transparent}
 .field input[type=file]{font-size:12px;max-width:100%}
 .field small{font-size:10px;color:var(--muted,#777);font-weight:500}
-.segmented{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:13px;background:var(--surface-soft,#f3f4f6)}
+.segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border-radius:13px;background:var(--surface-soft,#f3f4f6)}
 .segmented button{border:0;border-radius:10px;min-height:38px;background:transparent;color:var(--muted,#666);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .segmented button.selected{background:var(--surface,#fff);color:var(--text,#182033);box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .swatches{display:flex;gap:12px;align-items:center}
