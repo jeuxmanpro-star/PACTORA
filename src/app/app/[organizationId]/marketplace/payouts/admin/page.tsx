@@ -16,7 +16,7 @@ export default async function MarketplacePayoutAdminPage({params}:{params:Promis
  if(error)notFound();
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="marketplace" canManageFinance={["owner","admin","manager"].includes(membership.role)}>
   <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA / MARKETPLACE</p><h1>Reversements créateurs</h1><p>Examen et rapprochement des demandes de reversement du Marketplace.</p><Link href={"/app/"+organizationId+"/marketplace"} className="quiet-button mt-4 inline-flex">Retour au Marketplace</Link></section>
-  <MarketplacePayoutAdminStudio organizationId={organizationId} initialRequests={(requests??[]).map((item:any)=>({...item,amount_minor:Number(item.amount_minor)}))}/>
+  <MarketplacePayoutAdminStudio organizationId={organizationId} initialRequests={(requests??[]).map(item=>({...item,amount_minor:Number(item.amount_minor)}))}/>
   </main>
  </WorkspaceShell>;
 }
