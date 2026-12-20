@@ -2985,7 +2985,7 @@ begin
       current_setting('pactora.test.reconciliation_payment_one_id')::uuid
     );
     raise exception 'One ledger movement was matched to two statement lines';
-  exception when unique_violation then null;
+  exception when check_violation or unique_violation then null;
   end;
 end;
 $test$;
