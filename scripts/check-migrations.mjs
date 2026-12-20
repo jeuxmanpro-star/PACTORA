@@ -488,6 +488,145 @@ for (const [contract, label] of [
   if (!publicSharePage.includes(contract)) errors.push(`Public receipt share page: missing ${label}.`);
 }
 
+const stampAssetsFile = files.find((file) => file.startsWith("20261215001200_stamp_asset_library"));
+if (!stampAssetsFile) {
+  errors.push("Missing private Stamp Studio asset library migration (20261215001200).");
+} else {
+  const source = readFileSync(join(directory, stampAssetsFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.stamp_assets", "organization-scoped stamp asset registry"],
+    ["alter table public.stamp_assets enable row level security", "stamp metadata RLS"],
+    ["grant update (archived_at)", "archive-only update privilege"],
+    ["archived_at is null", "one-way archive transition"],
+    ["create policy pactora_stamp_objects_insert_managers", "manager-only private storage upload"],
+    ["create or replace function public.can_delete_unregistered_stamp_object(target_path text)", "RLS-bypassing registered-object existence check for cleanup"],
+    ["create policy pactora_stamp_objects_delete_unregistered_managers", "orphan-only stamp object cleanup"],
+    ["create policy pactora_document_objects_delete_unregistered_stamp_outputs", "orphan-only PDF output cleanup"],
+    ["name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
+}
+", "strict tenant-scoped storage object path"],
+    ["values ('pactora-private-stamps','pactora-private-stamps',false", "private stamp storage bucket"],
+    ["create or replace function public.audit_stamp_asset_change()", "stamp audit trigger function"],
+    ["insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)", "canonical audit event schema"],
+    ["as $", "valid dollar-quoted audit function body"],
+    ["$;", "valid dollar-quoted audit function terminator"],
+  ]) {
+    if (!source.includes(contract)) errors.push(stampAssetsFile + ": missing stamp security contract: " + label + ".");
+  }
+}
+
+const stampRendererFile = join(process.cwd(), "src", "lib", "stamp-pdf.ts");
+const stampRendererSource = readFileSync(stampRendererFile, "utf8");
+for (const [contract, label] of [
+  ["export async function applyStampsToPdf", "server-side batch PDF renderer"],
+  ["input.placements.length > 30", "bounded maximum placement batch"],
+  ["sourceSha256 !== input.expectedSourceSha256", "source PDF checksum verification"],
+  ["rotate: degrees(-stampRotation)", "clockwise visual rotation mapped to PDF coordinates"],
+  ["mapDisplayedPlacementToPdfRect", "rotation-aware page coordinate mapping"],
+]) {
+  if (!stampRendererSource.includes(contract)) errors.push(`Stamp renderer: missing ${label}.`);
+}
+const stampActionFile = join(process.cwd(), "src", "app", "app", "[organizationId]", "stamps", "actions.ts");
+const stampActionSource = readFileSync(stampActionFile, "utf8");
+for (const [contract, label] of [
+  ["z.array(stampPlacementSchema).min(1).max(30)", "server-validated bounded placement list"],
+  ['.in("id", stampIds).eq("organization_id", input.organizationId)', "tenant-scoped multi-stamp lookup"],
+  ['.is("archived_at", null)', "archived stamp exclusion"],
+  ["stampBytesById", "server-side private stamp byte loading"],
+]) {
+  if (!stampActionSource.includes(contract)) errors.push(`Stamp action: missing ${label}.`);
+}
+const stampEditorFile = join(process.cwd(), "src", "app", "app", "[organizationId]", "stamps", "pdf-stamp-placement-editor.tsx");
+const stampEditorSource = readFileSync(stampEditorFile, "utf8");
+for (const [contract, label] of [
+  ['name="placements"', "complete placement payload"],
+  ["function undo()", "undo history"],
+  ["function redo()", "redo history"],
+  ["function duplicatePlacement", "placement duplication"],
+  ['Rotation (°)', "numeric rotation control"],
+  ["Conserver les proportions", "aspect ratio lock"],
+]) {
+  if (!stampEditorSource.includes(contract)) errors.push(`Stamp editor: missing ${label}.`);
+}
+
+
+const stampEvidenceFile = files.find((file) => file.startsWith("20261220000400_stamp_application_evidence"));
+if (!stampEvidenceFile) {
+  errors.push("Missing immutable Stamp Studio application evidence migration (20261217000100).");
+} else {
+  const source = readFileSync(join(directory, stampEvidenceFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["alter table public.stamp_assets", "stamp asset checksum metadata"],
+    ["create trigger stamp_assets_checksum_required", "checksum required for new stamp assets"],
+    ["pg_advisory_xact_lock", "race-safe organization stamp library quota"],
+    ["at most 50 active stamp assets", "bounded active stamp library"],
+    ["create table public.document_stamp_applications", "immutable document stamp application ledger"],
+    ["revoke all on public.document_stamp_applications", "no direct client writes to stamp evidence"],
+    ["document_stamp_applications_output_unique", "one application proof per output version"],
+    ["create trigger document_stamp_applications_immutable", "append-only stamp application proof"],
+    ["create or replace function public.register_stamp_application", "atomic version and stamp evidence registration"],
+    ["for update", "document-level serialization for concurrent stamping"],
+    ["for share", "source version and stamp asset locking"],
+    ["stamp.applied_to_document", "stamp application audit event"],
+    ["revoke all on function public.register_stamp_application", "public execution revoked for stamp registration"],
+  ]) {
+    if (!source.includes(contract)) errors.push(stampEvidenceFile + ": missing stamp evidence contract: " + label + ".");
+  }
+}
+const stampActionEvidenceSource = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "stamps", "actions.ts"), "utf8");
+for (const [contract, label] of [
+  ["function validImageSignature", "server-side image magic-byte validation"],
+  ["checksum_sha256: checksumSha256", "persisted stamp asset checksum"],
+  ['rpc("register_stamp_application"', "atomic evidence registration RPC"],
+  ["stampChecksumById", "server-side stamp digest verification"],
+]) {
+  if (!stampActionEvidenceSource.includes(contract)) errors.push("Stamp application action: missing " + label + ".");
+}
+
+
+const evidenceTimelineMigration = files.find((file) => file.startsWith("20261220000500_document_evidence_timeline"));
+if (!evidenceTimelineMigration) {
+  errors.push("Missing unified document evidence timeline migration (20261217000200).");
+} else {
+  const source = readFileSync(join(directory, evidenceTimelineMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_document_evidence_timeline", "tenant-scoped evidence timeline RPC"],
+    ["security definer", "controlled privileged timeline projection"],
+    ["public.can_manage_org(target_organization_id)", "manager-only timeline access"],
+    ["target_limit > 200", "bounded timeline result size"],
+    ["public.document_versions", "document version events"],
+    ["public.document_stamp_applications", "immutable stamp application events"],
+    ["public.contract_evidence", "contract evidence links"],
+    ["public.sales_document_files", "commercial document file links"],
+    ["public.audit_logs", "audit event projection"],
+    ["revoke all on function public.get_document_evidence_timeline", "public execution revoked"],
+    ["grant execute on function public.get_document_evidence_timeline", "authenticated RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(evidenceTimelineMigration + ": missing timeline security contract: " + label + ".");
+  }
+}
+const evidenceTimelinePage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ["get_document_evidence_timeline", "server-side timeline retrieval"],
+  ['["owner", "admin", "manager"]', "manager-gated timeline visibility"],
+  ["Chronologie documentaire", "document evidence timeline section"],
+]) {
+  if (!evidenceTimelinePage.includes(contract)) errors.push("Document evidence timeline page: missing " + label + ".");
+}
+const evidenceTimelineComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "files", "[documentId]", "document-evidence-timeline.tsx"), "utf8");
+for (const [contract, label] of [
+  ["aria-label=\"Chronologie des preuves documentaires\"", "accessible timeline label"],
+  ["dateTime={event.occurred_at}", "machine-readable event timestamps"],
+  ["event.event_id", "stable event identity"],
+]) {
+  if (!evidenceTimelineComponent.includes(contract)) errors.push("Document evidence timeline UI: missing " + label + ".");
+}
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
