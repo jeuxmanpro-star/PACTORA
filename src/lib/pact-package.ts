@@ -306,14 +306,28 @@ export function importPactPackage(input: Uint8Array): PactPackage {
   }
   validateManifest(parsed);
   const assets = new Map<string, Uint8Array>();
+  const referencedPaths = new Set(
+    parsed.document.elements
+      .filter((element) => element.kind === "image" || element.kind === "stamp")
+      .map((element) => String(element.assetPath)),
+  );
+  const warnings: string[] = [];
   for (const asset of parsed.assets) {
     const bytes = files.get(asset.path);
     if (!bytes) fail("Ressource déclarée absente de l’archive.");
     if (bytes.length !== asset.sizeBytes || sha256(bytes) !== asset.sha256) fail("Empreinte ou taille de ressource incorrecte.");
     if (!verifyMedia(bytes, asset.mediaType)) fail("Le contenu d’une ressource ne correspond pas à son type déclaré.");
+    if (!referencedPaths.has(asset.path)) {
+      warnings.push("Ressource non référencée ignorée : " + asset.path);
+      continue;
+    }
     assets.set(asset.path, bytes);
   }
-  const warnings = entries.filter((entry) => entry.name !== "manifest.json" && !assets.has(entry.name)).map((entry) => "Ressource non référencée ignorée : " + entry.name);
+  for (const entry of entries) {
+    if (entry.name !== "manifest.json" && !parsed.assets.some((asset) => asset.path === entry.name)) {
+      warnings.push("Ressource non déclarée ignorée : " + entry.name);
+    }
+  }
   return { manifest: parsed, assets, warnings };
 }
 
@@ -321,6 +335,12 @@ function put16(out: Uint8Array, offset: number, value: number) { new DataView(ou
 function put32(out: Uint8Array, offset: number, value: number) { new DataView(out.buffer).setUint32(offset, value >>> 0, true); }
 
 export function exportPactPackage(manifestInput: PactManifest, assetsInput: Map<string, Uint8Array>): Uint8Array {
+  // Validate caller-supplied paths before rebuilding the canonical asset list.
+  // Otherwise an unsafe stale manifest path could be silently discarded.
+  for (const asset of manifestInput.assets) {
+    if (!isRecord(asset) || typeof asset.path !== "string") fail("Ressource invalide.");
+    safePath(asset.path);
+  }
   const assets: PactAsset[] = [];
   let totalAssetBytes = 0;
   for (const [path, bytes] of assetsInput) {
