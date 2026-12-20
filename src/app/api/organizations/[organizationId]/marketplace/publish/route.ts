@@ -39,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   const currency = clean(form.get("currency"), 3).toUpperCase() || "XOF";
   const rawPrice = clean(form.get("priceAmount"), 24) || "0";
   const priceAmount = Number(rawPrice);
-  let amountMinor: number | null = null;
+  let amountMinor = 0;
   if (!["free", "paid"].includes(pricingModel) || !["XOF", "XAF", "EUR", "USD"].includes(currency)
     || !Number.isFinite(priceAmount) || priceAmount < 0
     || (pricingModel === "free" && priceAmount !== 0)
@@ -48,7 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     || ((currency === "EUR" || currency === "USD") && Math.abs(priceAmount * 100 - Math.round(priceAmount * 100)) > 0.000001)) {
     return NextResponse.json({ error: "Vérifiez le mode de vente, la devise et le prix (FCFA sans décimales, EUR/USD avec deux décimales maximum)." }, { status: 400 });
   }
-  try { amountMinor = pricingModel === "paid" ? toMinorUnits(priceAmount, currency) : null; }
+  try { amountMinor = pricingModel === "paid" ? toMinorUnits(priceAmount, currency) : 0; }
   catch { return NextResponse.json({ error: "Prix invalide." }, { status: 400 }); }
 
   if (!(file instanceof File) || file.size < 22 || file.size > PACT_LIMITS.compressedBytes || !file.name.toLowerCase().endsWith(".pact")) {
@@ -75,16 +75,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   );
   if (uploadError) return NextResponse.json({ error: "Stockage sécurisé du paquet impossible." }, { status: 500 });
 
-  const { data: listing, error: publishError } = await supabase.rpc("publish_marketplace_pact_package_with_pricing", {
+  const { data: listing, error: publishError } = await supabase.rpc("publish_marketplace_pact_package_with_offer", {
     p_package_id: packageId, p_organization_id: organizationId, p_publisher_user_id: user.id,
     p_creator_name: creatorName, p_title: title, p_description: description, p_category: category,
     p_version: version, p_license: license, p_storage_path: storagePath,
     p_checksum_sha256: checksum, p_byte_size: bytes.byteLength,
-    p_pricing_model: pricingModel, p_price_amount_minor: amountMinor, p_price_currency: pricingModel === "paid" ? currency : null,
+    p_sale_mode: pricingModel, p_currency: currency, p_amount_minor: amountMinor,
   });
   if (publishError || !listing) {
     await supabase.storage.from(BUCKET).remove([storagePath]);
-    return NextResponse.json({ error: "La publication atomique du paquet et de son prix a échoué." }, { status: 500 });
+    return NextResponse.json({ error: "La publication atomique du paquet et de son offre initiale a échoué." }, { status: 500 });
   }
   return NextResponse.json({
     success: true, listing,
