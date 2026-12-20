@@ -62,9 +62,14 @@ describe("PACTORA .pact package engine", () => {
     expect(() => exportPactPackage(invalid, new Map())).toThrow(/Chemin d’archive/);
   });
 
-  it("round-trips an image asset and verifies its declared integrity", () => {
+  it("round-trips a referenced image asset and verifies its declared integrity", () => {
     const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-    const bytes = exportPactPackage(manifest, new Map([["assets/logo.png", png]]));
+    const imageManifest = structuredClone(manifest);
+    imageManifest.document.elements.push({
+      id: "image-1", pageId: "page-1", kind: "image", x: 24, y: 96,
+      width: 64, height: 64, rotation: 0, zIndex: 2, assetPath: "assets/logo.png",
+    });
+    const bytes = exportPactPackage(imageManifest, new Map([["assets/logo.png", png]]));
     const imported = importPactPackage(bytes);
     expect(imported.assets.get("assets/logo.png")).toEqual(png);
     expect(imported.manifest.assets[0].sizeBytes).toBe(png.length);
