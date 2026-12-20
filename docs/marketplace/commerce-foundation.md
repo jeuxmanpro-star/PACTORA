@@ -1,38 +1,25 @@
 # Marketplace commerce foundation
 
-## Product boundary
+The marketplace is provider-neutral. A listing price, a payment attempt, a verified settlement, an entitlement and a creator payout are distinct records.
 
-A listing price, a payment attempt, an entitlement, and a creator payout are separate records. Installing a paid .pact must never be authorized by a browser redirect or a client-provided success flag. Only a verified provider notification or server-side provider status lookup can settle an order and grant an entitlement.
+## Current implementation
 
-## Settlement arithmetic
+- Native settlement arithmetic: `src/lib/marketplace/commerce.ts` uses integer minor units and BigInt intermediates.
+- Pricing and currency metadata on .pact listings: free by default; FCFA currencies use zero decimal places.
+- Orders snapshot the package version, buyer, creator, gross amount, commission policy, processor fee payer and calculated split.
+- Payment attempts and provider webhook event IDs are idempotency-protected.
+- Entitlements are separate from payment success redirects.
+- Ledger transactions and entries use a deferred double-entry balance constraint.
+- Paid .pact installation is rejected unless a server-granted entitlement exists.
 
-src/lib/marketplace/commerce.ts is the provider-neutral arithmetic kernel. It uses integer minor units and BigInt intermediates; commission is supplied by policy rather than hard-coded. It separately reports buyer charge, creator receivable and platform net after processor fees. The processor fee payer is explicit (platform, creator or buyer). XOF/XAF are zero-decimal currencies; EUR/USD use cents.
+## Security boundary
 
-This module does not choose a commission rate, payment fee policy, tax treatment, refund policy or payout schedule. Those require an approved commercial policy and provider contract.
+The browser cannot mark an order paid or grant an entitlement. A future CinetPay or PayDunya adapter must verify the webhook signature and confirm status server-to-server before changing an order, granting an entitlement or posting ledger entries. Provider credentials stay server-side. Refunds and reversals must be compensating ledger transactions, not edits to historic entries.
 
-## Provider assessment (official documentation checked 20 December 2026)
+## Not enabled yet
 
-### CinetPay — leading first integration candidate
+No payment provider is connected, no live collection or creator payout is active, and the current public catalog remains free. The schema is a foundation, not a claim that real money is moving.
 
-- Official API Direct describes one API account for collections and transfers, including Burkina Faso, with Orange Money, Moov Money, Wave and bank cards; it documents signed webhooks and sandbox/production environments.
-- API Direct: https://cinetpay.com/products/api-direct
-- Collection overview: https://cinetpay.com/products/payments
+## Operational gate
 
-### PayDunya — relevant alternative / secondary rail
-
-- Official SoftPay documentation lists Burkina Faso Orange Money and Moov Burkina Faso methods.
-- Official API PUSH documentation describes withdrawals/disbursements to customer wallets.
-- Documentation: https://developers.paydunya.com/doc/FR/softpay and https://developers.paydunya.com/doc/FR/api_deboursement
-
-## Integration gates before real money
-
-1. Verify a merchant account and contract for the legal entity operating Pactora.
-2. Obtain sandbox credentials and confirm exact country account, supported rails, fees, limits, chargebacks and payout destinations.
-3. Implement provider adapters server-side; never expose secrets to the browser.
-4. Persist immutable payment attempts and idempotency keys before checkout.
-5. Verify webhook signatures, then query provider status server-to-server before marking paid.
-6. Maintain a double-entry settlement ledger; refunds and reversals are compensating entries, never destructive edits.
-7. Hold creator proceeds until provider settlement and the applicable dispute window; record payout requests and provider references.
-8. Enable paid .pact installation only after an entitlement is granted from a verified paid order.
-
-No provider is connected and no live money movement is enabled by this foundation.
+Apply the additive migration `20261220201000_marketplace_commerce_foundation.sql` to Pactora Dev before deploying code that reads the new columns or entitlement table. Do not apply it to production until the payment policy, provider contract and rollout are approved.
