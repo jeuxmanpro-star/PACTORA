@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -37,6 +37,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
       { label: "Marketplace", href: `${base}/marketplace`, key: "marketplace", icon: "files" as const },
       { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
+      { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
       { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
