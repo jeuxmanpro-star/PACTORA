@@ -41,8 +41,9 @@ describe("PACT manifest diagnostics", () => {
 
   it("reports image references missing from the asset manifest", () => {
     const invalid = structuredClone(valid);
-    invalid.document.elements[0].kind = "image";
-    invalid.document.elements[0].assetPath = "assets/missing.png";
+    const element = invalid.document.elements[0] as unknown as Record<string, unknown>;
+    element.kind = "image";
+    element.assetPath = "assets/missing.png";
     const report = inspectPactManifest(invalid);
     expect(report.issues.some((issue) => issue.code === "ASSET_REFERENCE_UNDECLARED")).toBe(true);
   });
