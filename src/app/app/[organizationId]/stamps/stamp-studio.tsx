@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import styles from "./stamp-studio.module.css";
 import { PdfStampPlacementEditor } from "./pdf-stamp-placement-editor";
 import { applyStampToPdfAction, archiveStampAssetAction, saveStampAssetAction, type ApplyStampToPdfState } from "./actions";
-import { uploadDocumentAction, type UploadDocumentState } from "@/app/app/[organizationId]/files/actions";
+import { uploadDocumentAction, type UploadDocumentState } from "@/app/app/[organizationId]/files/actions";\nimport { stampTemplatePresets } from "@/lib/document-template-catalog";
 
 type Shape = "circle" | "rectangle" | "oval";
 type StampFont = "Arial, sans-serif" | "Georgia, serif" | "Courier New, monospace" | "Trebuchet MS, sans-serif";
@@ -29,7 +29,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
   const [uploadState, uploadAction, uploadPending] = useActionState<UploadDocumentState, FormData>(uploadDocumentAction, {});
   const svgRef = useRef<SVGSVGElement>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
-  const [shape, setShape] = useState<Shape>("circle");
+  const [shape, setShape] = useState<Shape>("circle");\n  const [presetId, setPresetId] = useState<string>(stampTemplatePresets[0].id);
   const [fontFamily, setFontFamily] = useState<StampFont>("Arial, sans-serif");
   const [borderWeight, setBorderWeight] = useState(18);
   const [inkOpacity, setInkOpacity] = useState(1);
@@ -201,6 +201,22 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
         <label className={styles.field}>Mention complémentaire
           <input value={reference} maxLength={36} onChange={(event) => setReference(event.target.value)} />
         </label>
+        <div className={styles.field}>
+          <label htmlFor="stamp-template-preset">Bibliothèque de modèles · {stampTemplatePresets.length} modèles</label>
+          <select id="stamp-template-preset" value={presetId} onChange={(event) => setPresetId(event.target.value)}>
+            {stampTemplatePresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+          </select>
+          <button type="button" onClick={() => {
+            const preset = stampTemplatePresets.find((item) => item.id === presetId);
+            if (!preset) return;
+            setShape(preset.shape);
+            setColor(preset.color);
+            setTopLine(preset.topLine);
+            setCenterText(preset.centerText);
+            setBottomLine(preset.bottomLine);
+            setMessage(`Modèle « ${preset.name} » appliqué. Vous pouvez maintenant le personnaliser.`);
+          }}>Appliquer le modèle sélectionné</button>
+        </div>
         <div className={styles.field}>
           <span>Modèles rapides</span>
           <div className={styles.segmented}>
