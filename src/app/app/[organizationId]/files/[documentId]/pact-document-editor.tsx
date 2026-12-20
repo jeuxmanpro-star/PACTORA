@@ -114,7 +114,11 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       const id = crypto.randomUUID();
       const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
       const assetPath = `assets/${id}.${extension}`;
-      setData((previous) => previous ? ({ ...previous, assets: { ...previous.assets, [assetPath]: encoded }, manifest: { ...previous.manifest, document: {
+      const rawBytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+      const digest = await crypto.subtle.digest("SHA-256", rawBytes);
+      const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const assetMetadata = { path: assetPath, mediaType: file.type as "image/png" | "image/jpeg" | "image/webp", sizeBytes: rawBytes.byteLength, sha256 };
+      setData((previous) => previous ? ({ ...previous, assets: { ...previous.assets, [assetPath]: encoded }, manifest: { ...previous.manifest, assets: [...previous.manifest.assets, assetMetadata], document: {
         ...previous.manifest.document,
         elements: [...previous.manifest.document.elements, { id, pageId: previous.manifest.document.pages[0]?.id, kind: "image", assetPath, x: 48, y: 48, width: 220, height: 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
       } } }) : previous);
@@ -153,7 +157,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     const usedPaths = new Set(remaining.filter((element) => element.kind === "image" || element.kind === "stamp").map((element) => String(element.assetPath)));
     const assets = { ...data.assets };
     if (removedPath && !usedPaths.has(removedPath)) delete assets[removedPath];
-    setData({ ...data, assets, manifest: { ...data.manifest, document: { ...data.manifest.document, elements: remaining } } });
+    setData({ ...data, assets, manifest: { ...data.manifest, assets: data.manifest.assets.filter((asset) => asset.path !== removedPath || usedPaths.has(removedPath)), document: { ...data.manifest.document, elements: remaining } } });
     setSelectedId(null); setNotice("Élément supprimé. Enregistrez pour conserver la modification.");
   }
   function startDrag(event: ReactPointerEvent<HTMLElement>, element: ElementData, scale: number, mode: "move" | "resize") {
