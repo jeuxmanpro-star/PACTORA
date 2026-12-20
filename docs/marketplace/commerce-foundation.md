@@ -1,25 +1,38 @@
 # Marketplace commerce foundation
 
-The marketplace is provider-neutral. A listing price, a payment attempt, a verified settlement, an entitlement and a creator payout are distinct records.
+PACTORA Dev already contains the provider-neutral commerce schema. Do not create a second order, entitlement or ledger model.
 
-## Current implementation
+## Existing Dev model
 
-- Native settlement arithmetic: `src/lib/marketplace/commerce.ts` uses integer minor units and BigInt intermediates.
-- Pricing and currency metadata on .pact listings: free by default; FCFA currencies use zero decimal places.
-- Orders snapshot the package version, buyer, creator, gross amount, commission policy, processor fee payer and calculated split.
-- Payment attempts and provider webhook event IDs are idempotency-protected.
-- Entitlements are separate from payment success redirects.
-- Ledger transactions and entries use a deferred double-entry balance constraint.
-- Paid .pact installation is rejected unless a server-granted entitlement exists.
+- `marketplace_pact_offers`: versioned free/paid offers with XOF, XAF, EUR and USD pricing.
+- `marketplace_commerce_policy`: configurable platform commission in basis points.
+- `marketplace_pact_orders`: buyer, creator, package version, gross amount, commission snapshot, creator receivable, idempotency key and expiry.
+- `marketplace_pact_payment_attempts`: provider-specific attempt state and checkout URL.
+- `marketplace_provider_events`: deduplicated provider event identifiers and payload hashes.
+- `marketplace_pact_entitlements`: rights granted after confirmed payment.
+- `marketplace_creator_ledger_entries`: creator sale, refund, payout and adjustment movements.
 
-## Security boundary
+## Existing database functions
 
-The browser cannot mark an order paid or grant an entitlement. A future CinetPay or PayDunya adapter must verify the webhook signature and confirm status server-to-server before changing an order, granting an entitlement or posting ledger entries. Provider credentials stay server-side. Refunds and reversals must be compensating ledger transactions, not edits to historic entries.
+- `publish_marketplace_pact_package_with_offer(...)`
+- `set_marketplace_pact_offer(...)`
+- `create_marketplace_pact_order(...)`
+- `register_marketplace_pact_payment_attempt(...)`
+- `confirm_marketplace_pact_payment(...)`
 
-## Not enabled yet
+The confirmation function grants the entitlement and credits the creator ledger only after the trusted provider-confirmation path is invoked.
 
-No payment provider is connected, no live collection or creator payout is active, and the current public catalog remains free. The schema is a foundation, not a claim that real money is moving.
+## Payment boundary
 
-## Operational gate
+The schema and settlement functions exist in Pactora Dev, but no CinetPay or PayDunya adapter/webhook is currently present in the application repository. A browser redirect or client-side success flag must never call the confirmation function. The provider adapter must verify the webhook signature and confirm the transaction server-to-server before settlement.
 
-Apply the additive migration `20261220201000_marketplace_commerce_foundation.sql` to Pactora Dev before deploying code that reads the new columns or entitlement table. Do not apply it to production until the payment policy, provider contract and rollout are approved.
+## Currency and pricing
+
+XOF/XAF use whole FCFA amounts. EUR/USD use minor units (cents). Commission policy must be deliberately configured; do not hard-code a platform rate. The checkout flow must preserve the offer version and price snapshot on each order.
+
+## Operational status
+
+- Existing commerce schema verified in Supabase project `pactora-dev`.
+- This workstream must reuse the existing schema and database functions.
+- Paid checkout and creator payouts are not live until a provider adapter and verified webhook are implemented and tested.
+- Do not apply the abandoned duplicate schema proposal to Dev or Production.
