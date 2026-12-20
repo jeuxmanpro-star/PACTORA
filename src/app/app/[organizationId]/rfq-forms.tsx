@@ -6,7 +6,7 @@ import {SupplierRfqInvitationControls} from "./supplier-rfq-invitation-controls"
 import {SupplierRfqCollaboration} from "./supplier-rfq-collaboration";
 type Supplier={id:string;display_name:string};
 type CatalogItem={id:string;item_code:string;name:string;unit_of_measure:string;is_active:boolean};
-type RfqLine={id:string;description:string;quantity:number|string;position:number;unit_of_measure?:string|null};
+type RfqLine={id:string;description:string;quantity:number|string;position:number;procurement_item_id?:string|null;unit_of_measure?:string|null};
 type Quote={id:string;supplier_contact_id:string;quote_reference:string|null;total_minor:number|string;subtotal_minor:number|string;tax_minor:number|string;delivery_days:number|null;valid_until:string|null;status:string;submitted_at:string};
 type Rfq={id:string;rfq_number:string;title:string;description:string|null;currency:string;status:string;response_deadline:string|null;lines:RfqLine[];suppliers:{supplier_contact_id:string;response_status:string}[];quotes:Quote[];purchase_order_id:string|null};
 export function SupplierRfqCreateForm({organizationId,currency,today,suppliers,catalogItems}:{organizationId:string;currency:string;today:string;suppliers:Supplier[];catalogItems:CatalogItem[]}){
@@ -39,7 +39,7 @@ export function SupplierRfqRegister({organizationId,rfqs,supplierNames,today,can
  return <div className="rfq-register">{rfqs.length===0?<div className="workspace-empty"><h3>Aucune consultation fournisseur.</h3><p>Consultez plusieurs fournisseurs avant de créer un bon de commande.</p></div>:rfqs.map(rfq=>{
  const ranked=[...rfq.quotes].sort((a,b)=>Number(a.total_minor)-Number(b.total_minor));
  return <article className="rfq-card" key={rfq.id}><header><div><small>{rfq.rfq_number} · échéance {rfq.response_deadline??"non définie"}</small><h3>{rfq.title}</h3><p>{rfq.suppliers.length} fournisseurs consultés · {rfq.lines.length} ligne(s)</p></div><span className={"procurement-status "+(rfq.status==="awarded"?"procurement-status-complete":rfq.status==="open"?"procurement-status-issued":"procurement-status-draft")}>{rfq.status==="draft"?"Brouillon":rfq.status==="open"?"Consultation ouverte":rfq.status==="awarded"?"Offre retenue":rfq.status==="closed"?"Clôturée":"Annulée"}</span></header>
- <div className="rfq-lines">{rfq.lines.map(l=><div key={l.id}><span>{l.description}</span><strong>{Number(l.quantity).toLocaleString("fr-FR")}</strong></div>)}</div>
+ <div className="rfq-lines">{rfq.lines.map(l=><div key={l.id}><span>{l.description}{l.unit_of_measure?" · "+l.unit_of_measure:""}{l.procurement_item_id?" · Catalogue":""}</span><strong>{Number(l.quantity).toLocaleString("fr-FR")}</strong></div>)}</div>
  {rfq.status==="draft"&&canManage&&<IssueRfq organizationId={organizationId} rfqId={rfq.id}/>}
  {rfq.status==="open"&&<><div className="rfq-supplier-responses">{rfq.suppliers.map(s=><div key={s.supplier_contact_id}><strong>{supplierNames[s.supplier_contact_id]??"Fournisseur"}</strong><span>{s.response_status==="quoted"?"Offre reçue":"En attente"}</span>{canManage&&<QuoteEntry organizationId={organizationId} rfq={rfq} supplier={s.supplier_contact_id} supplierName={supplierNames[s.supplier_contact_id]??"Fournisseur"} existing={rfq.quotes.find(q=>q.supplier_contact_id===s.supplier_contact_id)??null}/>}
  {canManage&&<SupplierRfqInvitationControls organizationId={organizationId} rfqId={rfq.id} supplierContactId={s.supplier_contact_id} supplierName={supplierNames[s.supplier_contact_id]??"Fournisseur"}/>}
