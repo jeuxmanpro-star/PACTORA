@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { PurchaseOrderCreateForm, PurchaseOrderWorkflow } from "../procurement-forms";
 import { SupplierRfqCreateForm, SupplierRfqRegister } from "../rfq-forms";
+import { SupplierProfileForm } from "../supplier-profile-form";
 
 export const dynamic = "force-dynamic";
 const statusLabels: Record<string,string> = {
@@ -55,6 +56,8 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   for(const receipt of receipts??[])receiptsByOrder.set(receipt.purchase_order_id,[...(receiptsByOrder.get(receipt.purchase_order_id)??[]),receipt]);
   const receiptLinesByReceipt=new Map<string,NonNullable<typeof receiptLines>>();
   for(const line of receiptLines??[])receiptLinesByReceipt.set(line.receipt_id,[...(receiptLinesByReceipt.get(line.receipt_id)??[]),line]);
+  const {data:supplierProfiles}=await supabase.from("supplier_profiles").select("supplier_contact_id,category,status,delivery_zones").eq("organization_id",organizationId);
+  const profileMap=new Map((supplierProfiles??[]).map(profile=>[profile.supplier_contact_id,profile]));
   const supplierScorecards=(suppliers??[]).map(supplier=>{
     const supplierOrders=(orders??[]).filter(order=>order.supplier_contact_id===supplier.id&&["issued","partially_received","received"].includes(order.status));
     const supplierRfqs=(rfqSuppliers??[]).filter(item=>item.supplier_contact_id===supplier.id);
@@ -68,7 +71,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
     const responsiveness=supplierRfqs.length?Math.round(responded/supplierRfqs.length*100):null;
     const components=[delivery,punctuality,responsiveness].filter((v):v is number=>v!==null);
     const score=components.length?Math.round(components.reduce((a,b)=>a+b,0)/components.length):null;
-    return {id:supplier.id,name:supplier.display_name,orders:supplierOrders.length,rfqs:supplierRfqs.length,delivery,punctuality,responsiveness,score};
+    return {id:supplier.id,name:supplier.display_name,orders:supplierOrders.length,rfqs:supplierRfqs.length,delivery,punctuality,responsiveness,score,profile:profileMap.get(supplier.id)??null};
   }).sort((a,b)=>(b.score??-1)-(a.score??-1)||a.name.localeCompare(b.name,"fr"));
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=[ "year","month","day" ].map(type=>todayParts.find(p=>p.type===type)?.value??"").join("-");
@@ -90,6 +93,8 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
         {supplierScorecards.length?<div className="procurement-order-list">{supplierScorecards.map(supplier=><article className="procurement-order-card" key={supplier.id}>
           <header><div><h3>{supplier.name}</h3><p>{supplier.orders} commande(s) émise(s) · {supplier.rfqs} consultation(s) reçue(s)</p></div><span className={"procurement-status "+(supplier.score===null?"procurement-status-draft":supplier.score>=80?"procurement-status-complete":supplier.score>=60?"procurement-status-pending":"procurement-status-cancelled")}>{supplier.score===null?"Non évalué":supplier.score+" / 100"}</span></header>
           <div className="procurement-order-total"><strong>{supplier.delivery===null?"—":supplier.delivery+" %"}<small> Réception des quantités</small></strong><strong>{supplier.punctuality===null?"—":supplier.punctuality+" %"}<small> Respect des délais</small></strong><strong>{supplier.responsiveness===null?"—":supplier.responsiveness+" %"}<small> Réponse aux consultations</small></strong></div>
+          {canManage&&<SupplierProfileForm organizationId={organizationId} supplierContactId={supplier.id} profile={supplier.profile}/ >}
+          <p className="procurement-policy-note">Dossier : {supplier.profile?.category||"Catégorie à renseigner"} · {supplier.profile?.status==="approved"?"Approuvé":supplier.profile?.status==="on_hold"?"En suspension":"En attente"} · {supplier.profile?.delivery_zones?.length??0} zone(s) de livraison</p>
         </article>)}</div>:<div className="workspace-empty"><h3>Aucun fournisseur enregistré.</h3><p>Ajoutez des fournisseurs au CRM pour commencer à construire votre panel.</p></div>}
       </section>
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES ACHATS</p><h2>Commandes et réceptions</h2></div><span>{orders?.length??0} commande(s)</span></div>
