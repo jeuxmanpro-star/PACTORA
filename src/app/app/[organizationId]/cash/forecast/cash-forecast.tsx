@@ -21,8 +21,19 @@ export function CashForecast({items,startingBalance,currency,today}:{items:Item[
  const low=Math.min(Number(BigInt(startingBalance)),...buckets.map(b=>b.balance));
  const high=Math.max(Number(BigInt(startingBalance)),...buckets.map(b=>b.balance));
  const balancePoints=buckets.map((b,i)=>{const x=buckets.length===1?50:i/(buckets.length-1)*100;const y=92-((b.balance-low)/Math.max(1,high-low))*78;return x+","+y;}).join(" ");
- const exportCsv=()=>{const rows=[["Période","Entrées prévues","Sorties prévues","Solde projeté"],...buckets.map(b=>[b.start.toISOString().slice(0,10),Math.round(b.inflow),Math.round(b.outflow),Math.round(b.balance)])];const blob=new Blob(["\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(";")).join("\r
-")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="pactora-prevision-tresorerie.csv";a.click();URL.revokeObjectURL(url);};
+ const exportCsv=()=>{
+  const rows=[
+   ["Période","Entrées prévues","Sorties prévues","Solde projeté"],
+   ...buckets.map(b=>[b.start.toISOString().slice(0,10),Math.round(b.inflow),Math.round(b.outflow),Math.round(b.balance)])
+  ];
+  const csv="\\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(";")).join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const anchor=document.createElement("a");
+  anchor.href=url; anchor.download="pactora-prevision-tresorerie.csv";
+  document.body.appendChild(anchor); anchor.click(); anchor.remove();
+  URL.revokeObjectURL(url);
+ };
  const dateLabel=(d:Date)=>d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"});
  return <div className="forecast-workspace">
   <section className="forecast-controls">
