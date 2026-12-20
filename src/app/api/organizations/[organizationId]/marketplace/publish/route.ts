@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { importPactPackage, PACT_LIMITS, PactFormatError } from "@/lib/pact-package";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { toMinorUnits } from "@/lib/marketplace/commerce";
 
 export const runtime = "nodejs";
 const BUCKET = "pactora-marketplace-pacts";
@@ -42,6 +43,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   const category = clean(form.get("category"), 40);
   const version = clean(form.get("version"), 40) || "1.0.0";
   const license = clean(form.get("license"), 30);
+  const saleMode = clean(form.get("saleMode"), 10) || "free";
+  const currency = clean(form.get("currency"), 3) || "XOF";
+  const rawAmount = clean(form.get("amount"), 24) || "0";
+  let amountMinor = 0;
+  try { amountMinor = saleMode === "free" ? 0 : toMinorUnits(Number(rawAmount), currency); }
+  catch { return NextResponse.json({ error: "Prix ou devise invalide." }, { status: 400 }); }
+  if (!["free","paid"].includes(saleMode) || !["XOF","XAF","EUR","USD"].includes(currency) || (saleMode === "paid" && amountMinor <= 0)) {
+    return NextResponse.json({ error: "Choisissez un prix valide et une devise prise en charge." }, { status: 400 });
+  }
 
   if (!(file instanceof File) || file.size < 22 || file.size > PACT_LIMITS.compressedBytes || !file.name.toLowerCase().endsWith(".pact")) {
     return NextResponse.json({ error: "Choisissez un fichier .pact valide de 50 Mio maximum." }, { status: 400 });
@@ -70,7 +80,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   );
   if (uploadError) return NextResponse.json({ error: "Stockage sécurisé du paquet impossible." }, { status: 500 });
 
-  const { data: listing, error: publishError } = await supabase.rpc("publish_marketplace_pact_package", {
+  const { data: listing, error: publishError } = await supabase.rpc("publish_marketplace_pact_package_with_offer", {
     p_package_id: packageId,
     p_organization_id: organizationId,
     p_publisher_user_id: user.id,
@@ -94,6 +104,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     success: true,
     listing,
     manifest: { documentTitle: manifest.document.title, pages: manifest.document.pages.length, elements: manifest.document.elements.length },
-    message: "Votre paquet .pact est publié dans le marketplace.",
+    message: saleMode === "free" ? "Votre paquet .pact gratuit est publié dans le marketplace." : "Votre paquet .pact est publié avec son prix. Le paiement sera activé après raccordement du prestataire.",
   }, { headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
 }
