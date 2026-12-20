@@ -40,7 +40,7 @@ export function PdfOrganizeTool({ organizationId }: { organizationId: string }) 
         canvas.height = Math.max(1, Math.floor(viewport.height));
         const context = canvas.getContext("2d");
         if (!context) throw new Error("Aperçu PDF indisponible.");
-        await page.render({ canvasContext: context, viewport, canvas }).promise;
+        await page.render({ canvasContext: context, viewport }).promise;
         rendered.push({ pageNumber: number, preview: canvas.toDataURL("image/jpeg", 0.72) });
         canvas.width = 0; canvas.height = 0;
         page.cleanup();
