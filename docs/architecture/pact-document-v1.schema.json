@@ -262,6 +262,10 @@
                     "maxLength": 10000
                   }
                 }
+              },
+              "locked": {
+                "type": "boolean",
+                "description": "Prevents accidental movement or resizing in compatible editors."
               }
             },
             "allOf": [
