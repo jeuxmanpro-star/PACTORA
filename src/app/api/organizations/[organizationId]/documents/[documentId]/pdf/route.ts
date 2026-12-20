@@ -38,7 +38,7 @@ export async function GET(_request: Request, { params }: {
     supabase.from("sales_document_lines")
       .select("description,quantity,unit_price_minor,tax_rate,line_total_minor")
       .eq("sales_document_id", documentId).order("position"),
-    supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
+    supabase.from("organizations").select("name,legal_name,contact_email,contact_phone,address_line1,address_line2,city,region,postal_code,country_code").eq("id", organizationId).maybeSingle(),
     document.contact_id
       ? supabase.from("business_contacts").select("display_name,email,phone,address").eq("id", document.contact_id).eq("organization_id", organizationId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -57,7 +57,7 @@ export async function GET(_request: Request, { params }: {
 
   try {
     const bytes = await generateSalesDocumentPdf({
-      organizationName: organization?.name ?? "PACTORA",
+      organizationName: organization?.name ?? "PACTORA",\n      organizationLegalName: organization?.legal_name ?? null,\n      organizationEmail: organization?.contact_email ?? null,\n      organizationPhone: organization?.contact_phone ?? null,\n      organizationAddress: organization ? [organization.address_line1, organization.address_line2, organization.postal_code, organization.city, organization.region, organization.country_code].filter(Boolean).join(", ") || null : null,
       documentNumber: document.document_number,
       documentLabel: getDocumentTypeLabel(document.document_type),
       statusLabel: getDocumentStatusLabel(document.status),
