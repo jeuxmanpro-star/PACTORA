@@ -26,7 +26,7 @@ export async function GET(_request: Request, { params }: Context) {
     .eq("id", documentId).eq("organization_id", organizationId).is("archived_at", null).maybeSingle();
   if (!document) return NextResponse.json({ error: "Document introuvable." }, { status: 404 });
   const { data: version } = await supabase.from("document_versions")
-    .select("id,version_number,storage_path,mime_type").eq("document_id", documentId)
+    .select("id,version_number,storage_path,mime_type,checksum_sha256").eq("document_id", documentId)
     .eq("organization_id", organizationId).eq("mime_type", "application/vnd.pactora.document")
     .order("version_number", { ascending: false }).limit(1).maybeSingle();
   if (!version || version.mime_type !== "application/vnd.pactora.document") {
@@ -41,6 +41,7 @@ export async function GET(_request: Request, { params }: Context) {
     return NextResponse.json({
       document: { id: document.id, title: document.title },
       version: version.version_number,
+      checksum: version.checksum_sha256,
       manifest: parsed.manifest,
       assets,
     }, { headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
@@ -57,7 +58,7 @@ export async function PUT(request: Request, { params }: Context) {
   if (role === "viewer") return NextResponse.json({ error: "Votre rôle autorise la consultation, pas la modification." }, { status: 403 });
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > 140 * 1024 * 1024) return NextResponse.json({ error: "Contenu trop volumineux." }, { status: 413 });
-  const { data: document } = await supabase.from("documents").select("id,title,status,created_by")
+  const { data: document } = await supabase.from("documents").select("id,status")
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (!document || document.status !== "active") return NextResponse.json({ error: "Document introuvable ou archivé." }, { status: 404 });
   const { data: latestExistingVersion } = await supabase.from("document_versions")
@@ -70,9 +71,10 @@ export async function PUT(request: Request, { params }: Context) {
   if (latestExistingVersion?.mime_type !== "application/vnd.pactora.document") {
     return NextResponse.json({ error: "Seuls les documents natifs .pact peuvent être modifiés dans le Studio." }, { status: 415 });
   }
-  let body: { manifest?: PactManifest; assets?: Record<string, string> };
+  let body: { manifest?: PactManifest; assets?: Record<string, string>; expectedVersion?: number; expectedChecksum?: string };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  if (!body.manifest || !body.assets || typeof body.assets !== "object" || Array.isArray(body.assets)) {
+  if (!body.manifest || !body.assets || typeof body.assets !== "object" || Array.isArray(body.assets)
+    || !Number.isInteger(body.expectedVersion) || typeof body.expectedChecksum !== "string" || !/^[a-f0-9]{64}$/.test(body.expectedChecksum)) {
     return NextResponse.json({ error: "Contenu .pact incomplet." }, { status: 400 });
   }
   try {
@@ -84,11 +86,7 @@ export async function PUT(request: Request, { params }: Context) {
       assets.set(path, new Uint8Array(Buffer.from(encoded, "base64")));
     }
     const packed = exportPactPackage(body.manifest, assets);
-    const { data: latest } = await supabase.from("document_versions").select("version_number")
-      .eq("document_id", documentId).eq("organization_id", organizationId)
-      .order("version_number", { ascending: false }).limit(1).maybeSingle();
     const versionId = randomUUID();
-    const versionNumber = (latest?.version_number ?? 0) + 1;
     const storagePath = `${organizationId}/${documentId}/${versionId}/document.pact`;
     const checksum = createHash("sha256").update(packed).digest("hex");
     const { error: uploadError } = await supabase.storage.from(BUCKET)
@@ -96,18 +94,30 @@ export async function PUT(request: Request, { params }: Context) {
         contentType: "application/vnd.pactora.document", upsert: false,
       });
     if (uploadError) return NextResponse.json({ error: "Impossible de stocker cette nouvelle version." }, { status: 500 });
-    const { error: insertError } = await supabase.from("document_versions").insert({
-      id: versionId, document_id: documentId, organization_id: organizationId,
-      version_number: versionNumber, storage_path: storagePath, original_filename: `${document.title}.pact`,
-      mime_type: "application/vnd.pactora.document", byte_size: packed.byteLength,
-      checksum_sha256: checksum, created_by: user.id,
+
+    const { data: registered, error: registerError } = await supabase.rpc("register_pact_document_version_atomic", {
+      p_document_id: documentId,
+      p_organization_id: organizationId,
+      p_version_id: versionId,
+      p_storage_path: storagePath,
+      p_original_filename: `${body.manifest.document.title.slice(0, 200)}.pact`,
+      p_byte_size: packed.byteLength,
+      p_checksum_sha256: checksum,
+      p_expected_version: body.expectedVersion,
+      p_expected_checksum_sha256: body.expectedChecksum,
+      p_new_title: body.manifest.document.title.slice(0, 200),
     });
-    if (insertError) return NextResponse.json({ error: "La version a été téléversée mais son indexation a échoué." }, { status: 500 });
-    if (document.created_by === user.id || ["owner", "admin", "manager"].includes(role)) {
-      await supabase.from("documents").update({ title: body.manifest.document.title.slice(0, 200) })
-        .eq("id", documentId).eq("organization_id", organizationId);
+    if (registerError || !registered?.[0]) {
+      await supabase.storage.from(BUCKET).remove([storagePath]);
+      const conflict = registerError?.code === "40001" || registerError?.message?.includes("changed since it was opened");
+      return NextResponse.json({
+        error: conflict
+          ? "Ce document a été modifié depuis son ouverture. Rechargez la dernière version avant de réessayer."
+          : "La nouvelle version n’a pas pu être enregistrée.",
+      }, { status: conflict ? 409 : 500 });
     }
-    return NextResponse.json({ success: true, version: versionNumber, checksum }, {
+    const committedVersion = registered[0].version_number;
+    return NextResponse.json({ success: true, version: committedVersion, checksum }, {
       headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
     });
   } catch (error) {

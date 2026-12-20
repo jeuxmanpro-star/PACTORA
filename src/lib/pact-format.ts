@@ -8,3 +8,6 @@ export function createEmptyPactManifest(title:string,kind:string,locale="fr-BF")
  const now=new Date().toISOString();
  return {format:"pactora.document",formatVersion:1,createdAt:now,producer:{name:"PACTORA",version:"1.0.0"},document:{id:crypto.randomUUID(),title:title.trim().slice(0,240),kind,locale,pages:[{id:crypto.randomUUID(),widthPt:595.28,heightPt:841.89,orientation:"portrait",background:"#FFFFFF"}],elements:[]},assets:[]};
 }
+
+export {inspectPactManifest} from "@/lib/pact-validation";
+export type {PactValidationIssue,PactValidationReport} from "@/lib/pact-validation";
