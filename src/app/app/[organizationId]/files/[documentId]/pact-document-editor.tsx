@@ -206,7 +206,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   }
   function startDrag(event: ReactPointerEvent<HTMLElement>, element: ElementData, scale: number, mode: "move" | "resize") {
     if (event.button !== 0 || element.locked === true) return;
-    event.preventDefault(); event.stopPropagation(); setSelectedId(element.id);
+    event.preventDefault(); event.stopPropagation(); setSelectedId(element.id); setActivePageId(element.pageId);
     remember();
     drag.current = { id: element.id, mode, pointerX: event.clientX, pointerY: event.clientY, x: element.x, y: element.y, width: element.width, height: element.height, scale };
     event.currentTarget.setPointerCapture(event.pointerId);
