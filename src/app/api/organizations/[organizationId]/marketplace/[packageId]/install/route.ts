@@ -93,7 +93,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
     return NextResponse.json({ error: "L’enregistrement atomique de l’installation a échoué ; le dossier incomplet a été archivé." }, { status: 500 });
   }
 
-  return NextResponse.json({ success: true, installId: install.id, documentId: document.id, title, installedVersion: listing.version, message: "Ressource .pact installée et suivie dans le coffre privé." }, {
+  return NextResponse.json({ success: true, installId: (install as { id: string }).id, documentId: document.id, title, installedVersion: listing.version, message: "Ressource .pact installée et suivie dans le coffre privé." }, {
     headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
   });
 }
