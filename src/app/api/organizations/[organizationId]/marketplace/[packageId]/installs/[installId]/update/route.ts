@@ -23,7 +23,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
   }
 
   const { data: install } = await supabase.from("organization_marketplace_pact_installs")
-    .select("id,document_id,installed_version,installed_by")
+    .select("id,document_id,installed_version,installed_checksum_sha256,installed_by")
     .eq("id", installId).eq("organization_id", organizationId).eq("package_id", packageId).maybeSingle();
   if (!install) return NextResponse.json({ error: "Installation introuvable." }, { status: 404, headers });
   const { data: document } = await supabase.from("documents").select("status,archived_at")
@@ -54,10 +54,16 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
     return NextResponse.json({ error: error instanceof PactFormatError ? error.message : "Le paquet .pact est invalide." }, { status: 422, headers });
   }
 
-  const { data: latest } = await supabase.from("document_versions").select("version_number")
+  const { data: latest } = await supabase.from("document_versions").select("id,version_number,checksum_sha256")
     .eq("document_id", install.document_id).eq("organization_id", organizationId)
     .order("version_number", { ascending: false }).limit(1).maybeSingle();
-  const nextNumber = (latest?.version_number ?? 0) + 1;
+  if (!latest || latest.checksum_sha256 !== install.installed_checksum_sha256) {
+    return NextResponse.json({
+      error: "Des modifications locales ont été détectées dans ce document. Pour protéger ton travail, la mise à jour automatique est suspendue. Conserve tes modifications puis installe la nouvelle ressource dans un document séparé ou fusionne-la manuellement.",
+      localChangesDetected: true,
+    }, { status: 409, headers });
+  }
+  const nextNumber = latest.version_number + 1;
   const versionId = randomUUID();
   const storagePath = `${organizationId}/${install.document_id}/${versionId}/document.pact`;
   const { error: uploadError } = await supabase.storage.from(DOCUMENT_BUCKET).upload(
