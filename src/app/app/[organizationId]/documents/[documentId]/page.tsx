@@ -12,7 +12,8 @@ import {
   RecordRefundForm,
   RejectQuoteForm,
 } from "../document-actions";
-import { PrintDocumentButton } from "../print-button";
+import { DocumentPresentationStudio } from "../document-presentation-studio";
+import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
 
 export default async function SalesDocumentDetailPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
   const { organizationId, documentId } = await params;
@@ -22,7 +23,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
   if (!auth.user) redirect("/auth/sign-in");
 
   const { data: document, error } = await supabase.from("sales_documents")
-    .select("id, organization_id, document_number, document_type, status, source_document_id, credited_invoice_id, issue_date, due_date, currency, subtotal_minor, tax_minor, total_minor, notes")
+    .select("id, organization_id, contact_id, document_number, document_type, status, source_document_id, credited_invoice_id, issue_date, due_date, currency, subtotal_minor, tax_minor, total_minor, notes")
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (error || !document) notFound();
 
@@ -33,6 +34,9 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
     supabase.from("organization_memberships").select("role, status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
     supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id", organizationId).eq("currency", document.currency).eq("status", "active").order("name"),
   ]);
+  const { data: contact } = document.contact_id
+    ? await supabase.from("business_contacts").select("display_name, email, phone, address").eq("id", document.contact_id).eq("organization_id", organizationId).maybeSingle()
+    : { data: null };
   const canManageOperations = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
   const paymentAccounts = (cashAccounts ?? []).map(account => ({ id: account.id, name: account.name }));
   const canCreateDocuments = membership?.status === "active" && ["owner", "admin", "manager", "member"].includes(membership.role);
@@ -80,10 +84,10 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       };
     });
 
-  return <main className="workspace-shell">
-    <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><div className="workspace-header-actions"><PrintDocumentButton /><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></div></header>
+  return <main className="workspace-shell document-detail-page">
+    <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><div className="workspace-header-actions"><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></div></header>
     <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · date {document.issue_date}</p></section>
-    <section className="workspace-section">
+    <section className="workspace-section document-studio-section">
       <div className="document-detail-summary">
         <div><span className="eyebrow">STATUT</span><strong className={`document-status status-${document.status}`}>{document.status}</strong></div>
         <div><span className="eyebrow">TOTAL</span><strong>{formatMinorAmount(total, document.currency)}</strong></div>
@@ -96,11 +100,34 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
         <div><span className="eyebrow">REMBOURSÉ</span><strong>{formatMinorAmount(refunded, document.currency)}</strong></div>
         <div><span className="eyebrow">REMBOURSABLE</span><strong>{formatMinorAmount(cashRefundable, document.currency)}</strong></div>
       </div>}
-      <h2 className="detail-section-title">Lignes du document</h2>
-      <div className="detail-lines">{(lines ?? []).map((line) => <div className="detail-line" key={line.id}><div><strong>{line.description}</strong><span>{line.quantity} × {formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency)} · taxe {line.tax_rate}%</span></div><strong>{formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency)}</strong></div>)}</div>
-      <div className="document-totals"><p><span>Sous-total</span><strong>{formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}</strong></p><p><span>Taxes</span><strong>{formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}</strong></p><p className="grand-total"><span>Total</span><strong>{formatMinorAmount(total, document.currency)}</strong></p></div>
-      {sourceDocument && <p className="document-notes">{document.document_type === "credit_note" ? "Avoir rattaché à la facture " : "Document issu de "} <Link href={`/app/${organizationId}/documents/${sourceDocument.id}`}>{sourceDocument.document_number}</Link>.</p>}
-      {document.notes && <p className="document-notes">{document.notes}</p>}
+      <DocumentPresentationStudio document={{
+        organizationName: organization?.name ?? "PACTORA",
+        documentNumber: document.document_number,
+        documentLabel: getDocumentTypeLabel(document.document_type),
+        statusLabel: getDocumentStatusLabel(document.status),
+        issueDate: document.issue_date,
+        dueDate: document.due_date,
+        currency: document.currency,
+        contactName: contact?.display_name ?? null,
+        contactEmail: contact?.email ?? null,
+        contactPhone: contact?.phone ?? null,
+        contactAddress: contact?.address ?? null,
+        lines: (lines ?? []).map((line) => ({
+          id: line.id,
+          description: line.description,
+          quantity: String(line.quantity),
+          unitPrice: formatMinorAmount(BigInt(String(line.unit_price_minor)), document.currency),
+          taxRate: `${line.tax_rate}%`,
+          total: formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency),
+        })),
+        subtotal: formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency),
+        tax: formatMinorAmount(BigInt(String(document.tax_minor)), document.currency),
+        total: formatMinorAmount(total, document.currency),
+        notes: document.notes,
+        sourceLabel: sourceDocument
+          ? `${document.document_type === "credit_note" ? "Avoir rattaché à la facture" : "Document issu de"} ${sourceDocument.document_number}`
+          : null,
+      }} />
       {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>{document.document_type === "credit_note" ? "Émettre cet avoir ?" : "Prêt à émettre ?"}</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
     </section>
     {document.status === "draft" && !canManageOperations && <p className="team-governance-note">Votre rôle permet de préparer des documents, mais leur émission est réservée aux gestionnaires et administrateurs.</p>}

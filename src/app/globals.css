@@ -1418,3 +1418,14 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 @keyframes workspace-loading-travel { 0% { transform:translateX(-110%); } 100% { transform:translateX(300%); } }
 @media (prefers-reduced-motion:reduce) { .workspace-loading-progress span { width:100%; transform:none; } }
 @media(max-width:520px) { .workspace-loading { padding:14px; } .workspace-loading-panel { border-radius:14px; } }
+
+
+@media print {
+  body:has(.document-studio-section) { background: #fff !important; }
+  body:has(.document-studio-section) .document-detail-page { max-width: none !important; padding: 0 !important; }
+  body:has(.document-studio-section) .document-detail-page > .workspace-topbar,
+  body:has(.document-studio-section) .document-detail-page > .workspace-intro,
+  body:has(.document-studio-section) .document-detail-page > .workspace-section:not(.document-studio-section) { display: none !important; }
+  body:has(.document-studio-section) .document-detail-page > .document-studio-section > :not(.studio) { display: none !important; }
+  body:has(.document-studio-section) .document-detail-page > .document-studio-section { display: block !important; padding: 0 !important; }
+}
