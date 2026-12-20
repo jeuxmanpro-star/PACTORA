@@ -53,8 +53,9 @@ export function MarketplaceStudio({
   async function publish(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
+    const formElement = event.currentTarget;
     setBusy(true); setError(""); setNotice("");
-    const form = new FormData(event.currentTarget);
+    const form = new FormData(formElement);
     try {
       const response = await fetch(`/api/organizations/${organizationId}/marketplace/publish`, {
         method: "POST", body: form, credentials: "same-origin",
@@ -62,7 +63,7 @@ export function MarketplaceStudio({
       const result = await response.json() as { error?: string; message?: string; listing?: { title: string } };
       if (!response.ok) throw new Error(result.error ?? "Publication impossible.");
       setNotice(result.message ?? "Ressource publiée.");
-      event.currentTarget.reset();
+      formElement.reset();
       if (fileRef.current) fileRef.current.value = "";
       router.refresh();
     } catch (cause) {
