@@ -29,3 +29,11 @@ The install-tracking row is advanced only through the `advance_marketplace_pact_
 ## Current scope
 
 This lifecycle tracks one installed vault document per install record. It does not yet perform semantic three-way merges of document elements, synchronize edits back to the marketplace, or support automatic updates of paid entitlements. Those require a future explicit merge model and commerce/entitlement layer.
+
+## Creator storefronts
+
+A creator account can maintain one public marketplace profile with a stable slug, display name, short biography and optional HTTPS website. The profile is keyed to the authenticated account, not to an organization, so the same creator identity can be shown across packages published by different organizations.
+
+The marketplace links each listing to its creator profile when one exists. The storefront lists only that creator's currently published packages and aggregates their installation count. Profile reads are available to authenticated marketplace members; writes are restricted by row-level security to the profile owner. The workspace API additionally requires an active organization manager.
+
+Creator profiles do not expose email addresses, authentication metadata or private organization data. A creator can update the display name and biography without changing the stable storefront URL.
