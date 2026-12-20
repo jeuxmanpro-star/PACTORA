@@ -18,6 +18,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
   const max = Math.max(1, ...visible.flatMap(m => [m.revenue, m.expenses]));
   const totalRevenue = visible.reduce((s, m) => s + m.revenue, 0);
   const totalExpenses = visible.reduce((s, m) => s + m.expenses, 0);
+  const linePoints = (key: "revenue" | "expenses") => visible.map((m, i) => `${visible.length === 1 ? 50 : i / (visible.length - 1) * 100},${100 - (m[key] / max * 92)}`).join(" ");
   const exportCsv = () => {
     const rows = [["Période", "Ventes documentées", "Charges enregistrées", "Nombre de documents", "Nombre de dépenses"],
       ...visible.map(m => [m.key, m.revenue, m.expenses, m.documents, m.expenseCount])];
