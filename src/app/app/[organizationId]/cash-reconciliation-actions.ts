@@ -176,3 +176,24 @@ export async function resolveReconciliationDiscrepancyAction(_previous: Reconcil
   revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
   return { success: parsed.data.status === "resolved" ? "Résolution documentée." : "Écart classé sans écriture financière." };
 }
+
+
+export async function attachReconciliationDocumentAction(_previous: ReconciliationActionState, formData: FormData): Promise<ReconciliationActionState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(), reconciliationId: z.string().uuid(),
+    lineId: z.string().uuid().optional(), documentVersionId: z.string().uuid(),
+    label: z.string().trim().min(2).max(180),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Sélectionnez un document privé et indiquez son rôle dans le rapprochement." };
+  let supabase;
+  try { supabase = await context(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
+  if (!supabase) return { error: "Accès responsable requis." };
+  const { error } = await supabase.rpc("attach_cash_reconciliation_document", {
+    target_organization_id: parsed.data.organizationId, target_reconciliation_id: parsed.data.reconciliationId,
+    target_line_id: parsed.data.lineId || null, target_document_version_id: parsed.data.documentVersionId,
+    target_label: parsed.data.label,
+  });
+  if (error) return { error: error.code === "23505" ? "Ce document est déjà associé à cette partie du rapprochement." : "Document refusé : vérifiez qu’il est actif et appartient à cette organisation." };
+  revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
+  return { success: "Justificatif privé associé au rapprochement." };
+}
