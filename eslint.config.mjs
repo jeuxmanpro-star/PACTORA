@@ -13,6 +13,10 @@ const eslintConfig = [
       // Pinned third-party Liquid Glass sources are preserved verbatim upstream.
       "src/components/liquid-glass/**"],
   },
+  {
+    // JSX text may contain ordinary French contractions; this rule is stylistic only.
+    rules: { "react/no-unescaped-entities": "off" },
+  },
 ];
 
 export default eslintConfig;
