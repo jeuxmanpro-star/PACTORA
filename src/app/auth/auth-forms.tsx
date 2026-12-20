@@ -26,6 +26,7 @@ export function SignInForm({ notice }: { notice?: string }) {
       <button className="auth-v2-submit" type="submit" disabled={pending}>{pending ? "Connexion en cours…" : "Se connecter"}<span aria-hidden="true">↗</span></button>
     </form>
     <p className="auth-v2-switch">Pas encore de compte ? <Link href="/auth/sign-up">Créer un compte</Link></p>
+    <p className="auth-v2-switch" style={{ marginTop: 8 }}>Mot de passe oublié ? <Link href="/auth/forgot-password">Réinitialiser le mot de passe</Link></p>
   </>;
 }
 
