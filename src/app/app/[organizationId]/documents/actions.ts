@@ -164,7 +164,7 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
   revalidatePath(`/app/${parsed.data.organizationId}/cash`);
-  return { success: "Paiement enregistré et affecté au compte sélectionné." };
+  return { success: "Paiement enregistré. Un reçu numéroté est maintenant disponible dans le journal des paiements." };
 }
 
 
