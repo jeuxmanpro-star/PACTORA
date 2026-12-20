@@ -352,6 +352,31 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, elements: previous.manifest.document.elements.map((item) => ids.has(item.id) ? { ...item, x: Math.max(0, item.x + dx), y: Math.max(0, item.y + dy) } : item) } } }) : previous);
     setNotice("Sélection alignée sur la page. Enregistrez pour conserver les changements.");
   }
+  function distributeSelected(axis: "horizontal" | "vertical") {
+    if (!data || selectedIds.length < 3) return;
+    const targets = data.manifest.document.elements.filter((item) => selectedIds.includes(item.id) && item.pageId === activePageId && item.locked !== true);
+    if (targets.length < 3) return;
+    const ordered = [...targets].sort((a, b) => axis === "horizontal" ? a.x - b.x : a.y - b.y);
+    const start = axis === "horizontal" ? ordered[0].x : ordered[0].y;
+    const last = ordered[ordered.length - 1];
+    const end = axis === "horizontal" ? last.x + last.width : last.y + last.height;
+    const occupied = ordered.reduce((sum, item) => sum + (axis === "horizontal" ? item.width : item.height), 0);
+    const gap = (end - start - occupied) / (ordered.length - 1);
+    if (!Number.isFinite(gap) || gap < 0) { setNotice("Impossible de répartir : les éléments se chevauchent trop."); return; }
+    remember();
+    let cursor = start;
+    const positions = new Map<string, number>();
+    for (const item of ordered) {
+      positions.set(item.id, snapToGrid ? Math.round(cursor / 10) * 10 : cursor);
+      cursor += (axis === "horizontal" ? item.width : item.height) + gap;
+    }
+    setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, elements: previous.manifest.document.elements.map((item) => {
+      const coordinate = positions.get(item.id);
+      if (coordinate === undefined) return item;
+      return axis === "horizontal" ? { ...item, x: coordinate } : { ...item, y: coordinate };
+    }) } } }) : previous);
+    setNotice(axis === "horizontal" ? "Espacement horizontal réparti." : "Espacement vertical réparti.");
+  }
   function deleteSelected() {
     if (!data || selectedIds.length === 0) return;
     remember();
@@ -503,6 +528,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 12 }}><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("back")}>Tout derrière</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("backward")}>Reculer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("forward")}>Avancer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("front")}>Tout devant</button></div>
         <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Calques · {elements?.filter((item) => item.pageId === selected?.pageId).length ?? elements?.length ?? 0}</strong><div style={{ display: "grid", gap: 4, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>{(elements ?? []).filter((item) => !selected || item.pageId === selected.pageId).slice().sort((a,b) => Number(b.zIndex)-Number(a.zIndex)).map((item) => <button key={item.id} type="button" className={selectedId === item.id ? "primary-button" : "quiet-button"} onClick={() => setSelectedId(item.id)} style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" }}>{String(item.label ?? item.kind)} · {item.id.slice(0,8)}</button>)}</div></div>
         <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Aligner sur la page</strong><div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>{([["left","Gauche"],["center","Centre H"],["right","Droite"],["top","Haut"],["middle","Centre V"],["bottom","Bas"]] as const).map(([mode,label]) => <button key={mode} className="quiet-button" type="button" disabled={!selected} onClick={() => alignSelected(mode)}>{label}</button>)}</div></div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, margin: "-4px 0 12px" }}><button className="quiet-button" type="button" disabled={selectedIds.length < 3} onClick={() => distributeSelected("horizontal")}>Répartir horizontalement</button><button className="quiet-button" type="button" disabled={selectedIds.length < 3} onClick={() => distributeSelected("vertical")}>Répartir verticalement</button></div>
         {(() => {
           const activePage = data.manifest.document.pages.find((page) => page.id === activePageId);
           if (!activePage) return null;
