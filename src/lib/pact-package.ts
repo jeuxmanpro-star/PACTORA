@@ -115,16 +115,18 @@ function validateManifest(value: unknown): asserts value is PactManifest {
   if (typeof doc.kind !== "string" || !kinds.includes(doc.kind)) fail("Type de document invalide.");
   if (typeof doc.locale !== "string" || doc.locale.length < 2 || doc.locale.length > 35) fail("Langue du document invalide.");
   if (!Array.isArray(doc.pages) || doc.pages.length < 1 || doc.pages.length > PACT_LIMITS.pages) fail("Nombre de pages invalide.");
+  const pages = doc.pages as Array<Record<string, unknown>>;
   const pageIds = new Set<string>();
-  for (const page of doc.pages) {
+  for (const page of pages) {
     if (!isRecord(page) || typeof page.id !== "string" || pageIds.has(page.id)) fail("Page invalide ou identifiant dupliqué.");
     pageIds.add(page.id);
     if (![page.widthPt, page.heightPt].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 14400)) fail("Dimensions de page invalides.");
     if (page.orientation !== "portrait" && page.orientation !== "landscape") fail("Orientation de page invalide.");
   }
   if (!Array.isArray(doc.elements) || doc.elements.length > PACT_LIMITS.elements) fail("Nombre d’éléments invalide.");
+  const elements = doc.elements as Array<Record<string, unknown>>;
   const elementIds = new Set<string>();
-  for (const element of doc.elements) {
+  for (const element of elements) {
     if (!isRecord(element) || typeof element.id !== "string" || elementIds.has(element.id)) fail("Élément invalide ou identifiant dupliqué.");
     elementIds.add(element.id);
     if (typeof element.pageId !== "string" || !pageIds.has(element.pageId)) fail("Référence de page inconnue.");
@@ -149,7 +151,7 @@ function validateManifest(value: unknown): asserts value is PactManifest {
     if (!Number.isInteger(asset.sizeBytes) || (asset.sizeBytes as number) < 1 || (asset.sizeBytes as number) > PACT_LIMITS.assetBytes) fail("Taille de ressource invalide.");
     if (typeof asset.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(asset.sha256)) fail("Empreinte de ressource invalide.");
   }
-  for (const element of doc.elements) {
+  for (const element of elements) {
     if ((element.kind === "image" || element.kind === "stamp") && !assetPaths.has(String(element.assetPath))) fail("Une ressource référencée est absente.");
   }
 }
