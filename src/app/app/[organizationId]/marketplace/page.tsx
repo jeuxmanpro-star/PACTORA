@@ -4,6 +4,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { documentTemplates, stampTemplatePresets } from "@/lib/document-template-catalog";
 import type { DocumentTemplateCategory } from "@/lib/document-template-catalog";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MarketplaceStudio } from "./marketplace-studio";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,11 @@ export default async function MarketplacePage({
       .eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
   ]);
   if (!organization || membership?.status !== "active") notFound();
+
+  const { data: communityPackages } = await supabase.from("marketplace_pact_packages")
+    .select("id,title,description,creator_name,category,version,license,download_count,published_at")
+    .eq("status", "published").order("published_at", { ascending: false }).limit(60);
+
 
   const type: MarketplaceKind = categories.some((item) => item.id === filters.type)
     ? filters.type as MarketplaceKind : "all";
@@ -126,11 +132,14 @@ export default async function MarketplacePage({
         </div>
       </section> : null}
 
-      <section className="workspace-section">
-        <p className="eyebrow">ÉVOLUTION DU MARKETPLACE</p>
-        <h2 className="text-xl font-semibold">Un catalogue qui pourra s’ouvrir aux créateurs</h2>
-        <p className="mt-2 max-w-3xl text-sm opacity-75">Cette première version expose les ressources officielles déjà intégrées à Pactora. La publication communautaire, les fiches vendeurs, la modération, les licences, les évaluations et les paiements seront activés comme un vrai système de marketplace — pas comme de simples liens vers des fichiers non vérifiés.</p>
-      </section>
+      {showPact ? <MarketplaceStudio
+        organizationId={organizationId}
+        canPublish={canManageFinance}
+        listings={(communityPackages ?? []).map((item) => ({
+          ...item,
+          download_count: Number(item.download_count ?? 0),
+        }))}
+      /> : null}
     </main>
   </WorkspaceShell>;
 }
