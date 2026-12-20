@@ -109,8 +109,9 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   for (const line of data.lines) {
     const descriptionRows = wrapText(line.description, regular, 8, 220);
     const rowHeight = Math.max(22, descriptionRows.length * 11 + 8);
+    const pageCountBeforeRow = pdf.getPageCount();
     ensure(rowHeight + 4);
-    if (y < 680 && y - rowHeight < 62) tableHeader();
+    if (pdf.getPageCount() !== pageCountBeforeRow) tableHeader();
     descriptionRows.forEach((row, index) => page.drawText(row, { x: columns.description, y: y - index * 11, size: 8, font: regular, color: ink, maxWidth: 220 }));
     page.drawText(printable(line.quantity), { x: columns.quantity, y, size: 7, font: regular, color: ink, maxWidth: 48 });
     page.drawText(printable(formatMinorAmount(BigInt(line.unitPriceMinor), data.currency)), { x: columns.unit, y, size: 7, font: regular, color: ink, maxWidth: 70 });
