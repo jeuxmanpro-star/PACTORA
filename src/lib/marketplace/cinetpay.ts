@@ -47,10 +47,15 @@ function safeCheckoutUrl(value:unknown):string{
  return url.toString();
 }
 
+function requiredToken(value:unknown,errorCode:string):string{
+ if(typeof value!=="string"||value.length<8||value.length>255)throw new Error(errorCode);
+ return value;
+}
+
 export async function initializeCinetPayPayment(input:{
  merchantTransactionId:string;amountMinor:number;currency:"XOF"|"XAF";
  designation:string;email?:string;firstName?:string;lastName?:string;successUrl:string;failedUrl:string;notifyUrl:string;
-}):Promise<{paymentToken:string;paymentUrl:string}>{
+}):Promise<{paymentToken:string;notifyToken:string;transactionId:string;paymentUrl:string}>{
  const config=readConfig();
  if(config.country!=="BF"||input.currency!=="XOF")throw new Error("CINETPAY_BURKINA_XOF_ONLY");
  if(!/^[A-Za-z0-9._:-]{1,30}$/.test(input.merchantTransactionId))throw new Error("CINETPAY_MERCHANT_REFERENCE_INVALID");
@@ -76,16 +81,19 @@ export async function initializeCinetPayPayment(input:{
   body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(18000),
  });
  const data=await parseJson(response);
- const paymentToken=typeof data.payment_token==="string"?data.payment_token:typeof data.paymentToken==="string"?data.paymentToken:"";
- const paymentUrl=safeCheckoutUrl(data.payment_url??data.paymentUrl);
- if(!paymentToken)throw new Error("CINETPAY_PAYMENT_TOKEN_MISSING");
- return {paymentToken,paymentUrl};
+ const paymentToken=requiredToken(data.payment_token,"CINETPAY_PAYMENT_TOKEN_MISSING");
+ const notifyToken=requiredToken(data.notify_token,"CINETPAY_NOTIFY_TOKEN_MISSING");
+ const transactionId=requiredToken(data.transaction_id,"CINETPAY_TRANSACTION_ID_MISSING");
+ const returnedMerchant=typeof data.merchant_transaction_id==="string"?data.merchant_transaction_id:"";
+ if(returnedMerchant!==input.merchantTransactionId)throw new Error("CINETPAY_MERCHANT_REFERENCE_MISMATCH");
+ const paymentUrl=safeCheckoutUrl(data.payment_url);
+ return {paymentToken,notifyToken,transactionId,paymentUrl};
 }
 
-export async function verifyCinetPayPayment(merchantTransactionId:string):Promise<JsonObject>{
+export async function verifyCinetPayPayment(identifier:string):Promise<JsonObject>{
  const config=readConfig();
  const token=await accessToken(config);
- const response=await fetch(`${config.baseUrl}/v1/payment/${encodeURIComponent(merchantTransactionId)}`,{
+ const response=await fetch(`${config.baseUrl}/v1/payment/${encodeURIComponent(identifier)}`,{
   method:"GET",headers:{"Accept":"application/json","Authorization":`Bearer ${token}`},
   cache:"no-store",signal:AbortSignal.timeout(12000),
  });
