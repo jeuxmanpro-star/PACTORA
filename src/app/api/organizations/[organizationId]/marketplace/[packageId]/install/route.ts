@@ -26,6 +26,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
     .select("id,title,version,storage_path,checksum_sha256,byte_size,status,pricing_model,price_minor,currency")
     .eq("id", packageId).eq("status", "published").maybeSingle();
   if (!listing) return NextResponse.json({ error: "Cette ressource n’est plus disponible." }, { status: 404 });
+  if (listing.pricing_model === "paid") {
+    const { data: entitlement } = await supabase.from("marketplace_pact_entitlements")
+      .select("id").eq("package_id", packageId).eq("buyer_organization_id", organizationId)
+      .eq("status", "active").limit(1).maybeSingle();
+    if (!entitlement) return NextResponse.json({ error: "Cette ressource est payante. Un droit d’achat actif est nécessaire avant l’installation." }, { status: 402 });
+  }
   const { data: activeOffer } = await supabase.from("marketplace_pact_offers").select("sale_mode")
     .eq("package_id", packageId).eq("status", "active").maybeSingle();
   if (activeOffer?.sale_mode === "paid") return NextResponse.json(
