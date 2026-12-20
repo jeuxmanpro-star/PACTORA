@@ -77,6 +77,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const elements = data?.manifest.document.elements as ElementData[] | undefined;
   const selected = elements?.find((element) => element.id === selectedId) ?? null;
   function updateElement(id: string, patch: Record<string, unknown>) {
+    if (!drag.current) remember();
     setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: {
       ...previous.manifest.document,
       elements: previous.manifest.document.elements.map((element) => element.id === id ? { ...element, ...patch } : element),
@@ -85,6 +86,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   }
   function addElement(element: Record<string, unknown> & { id: string }) {
     if (!data) return;
+    remember();
     const page = data.manifest.document.pages[0];
     if (!page) return;
     const complete = { pageId: page.id, x: 42, y: 42, width: 220, height: 60, rotation: 0, zIndex: data.manifest.document.elements.length + 1, ...element };
@@ -118,6 +120,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       const digest = await crypto.subtle.digest("SHA-256", rawBytes);
       const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
       const assetMetadata = { path: assetPath, mediaType: file.type as "image/png" | "image/jpeg" | "image/webp", sizeBytes: rawBytes.byteLength, sha256 };
+      remember();
       setData((previous) => previous ? ({ ...previous, assets: { ...previous.assets, [assetPath]: encoded }, manifest: { ...previous.manifest, assets: [...previous.manifest.assets, assetMetadata], document: {
         ...previous.manifest.document,
         elements: [...previous.manifest.document.elements, { id, pageId: previous.manifest.document.pages[0]?.id, kind: "image", assetPath, x: 48, y: 48, width: 220, height: 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
@@ -137,6 +140,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     const index = ordered.findIndex((item) => item.id === selected.id);
     const target = direction === "front" ? ordered.length - 1 : direction === "back" ? 0 : clamp(index + (direction === "forward" ? 1 : -1), 0, ordered.length - 1);
     if (index < 0 || target === index) return;
+    remember();
     const [moving] = ordered.splice(index, 1);
     ordered.splice(target, 0, moving);
     const ranks = new Map(ordered.map((item, rank) => [item.id, rank + 1]));
@@ -152,7 +156,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   }
   function deleteSelected() {
     if (!data || !selected) return;
-    remember();\n    const removedPath = typeof selected.assetPath === "string" ? selected.assetPath : null;
+    remember();\n    remember();
+    const removedPath = typeof selected.assetPath === "string" ? selected.assetPath : null;
     const remaining = data.manifest.document.elements.filter((element) => element.id !== selected.id);
     const usedPaths = new Set(remaining.filter((element) => element.kind === "image" || element.kind === "stamp").map((element) => String(element.assetPath)));
     const assets = { ...data.assets };
@@ -163,6 +168,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   function startDrag(event: ReactPointerEvent<HTMLElement>, element: ElementData, scale: number, mode: "move" | "resize") {
     if (event.button !== 0) return;
     event.preventDefault(); event.stopPropagation(); setSelectedId(element.id);
+    remember();
     drag.current = { id: element.id, mode, pointerX: event.clientX, pointerY: event.clientY, x: element.x, y: element.y, width: element.width, height: element.height, scale };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
