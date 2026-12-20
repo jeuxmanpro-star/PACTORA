@@ -141,7 +141,7 @@ export function PactImportPreview({ organizationId }: { organizationId: string }
 
           <p className="muted">
             L’import conserve le fichier .pact original et ses ressources dans le coffre privé.
-            Il ne convertit pas encore les éléments du paquet en document éditable dans le Studio.
+            Vous pourrez ensuite ouvrir le document dans le Studio natif pour modifier ses éléments.
           </p>
 
           {savedDocumentId ? (
