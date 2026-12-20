@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { PactManifest } from "@/lib/pact-package";
 
 type Payload = { document: { id: string; title: string }; version: number; manifest: PactManifest; assets: Record<string, string> };
@@ -149,7 +149,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       </div>
     </div>
     {error ? <p className="auth-error" role="alert">{error}</p> : null}{notice ? <p className="success-text" role="status">{notice}</p> : null}
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(220px,280px)", gap: 18, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 18, alignItems: "start" }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
           <span className="muted">Zoom</span><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v - .1, .5, 1.5))}>−</button><strong>{Math.round(zoom * 100)} %</strong><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v + .1, .5, 1.5))}>+</button><button className="quiet-button" type="button" onClick={() => setZoom(1)}>Réinitialiser</button>
@@ -164,8 +164,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
                 style={{ position: "relative", width: page.widthPt * scale, height: page.heightPt * scale, maxWidth: "100%", background: page.background ?? "#fff", boxShadow: "0 8px 30px #18263b18", overflow: "hidden", touchAction: "none" }}>
                 {pageElements.map((element) => {
                   const style: CSSProperties = { position: "absolute", left: element.x*scale, top: element.y*scale, width: element.width*scale, height: element.height*scale, transform: `rotate(${Number(element.rotation ?? 0)}deg)`, zIndex: Number(element.zIndex), boxSizing: "border-box", cursor: "move", outline: selectedId === element.id ? "2px solid #4269e1" : "1px dashed #aab6c8", outlineOffset: 1 };
-                  const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startDrag(event, element, scale, "move"), onClick: (event: React.MouseEvent) => { event.stopPropagation(); setSelectedId(element.id); } };
-                  if (element.kind === "text") return <textarea {...common} aria-label="Texte du document" value={String(element.text ?? "")} onChange={(event) => updateElement(element.id, { text: event.target.value })} style={{ ...style, resize: "none", border: 0, background: "transparent", color: String(element.color ?? "#172033"), fontFamily: String(element.fontFamily ?? "Arial"), fontSize: Number(element.fontSize ?? 14)*scale, textAlign: (element.textAlign as "left"|"center"|"right") ?? "left", padding: 3 }} />;
+                  const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startDrag(event, element, scale, "move"), onClick: (event: ReactMouseEvent) => { event.stopPropagation(); setSelectedId(element.id); } };
+                  if (element.kind === "text") return <textarea {...common} onPointerDown={(event) => { if (event.altKey) startDrag(event, element, scale, "move"); else setSelectedId(element.id); }} aria-label="Texte du document" value={String(element.text ?? "")} onChange={(event) => updateElement(element.id, { text: event.target.value })} style={{ ...style, resize: "none", border: 0, background: "transparent", color: String(element.color ?? "#172033"), fontFamily: String(element.fontFamily ?? "Arial"), fontSize: Number(element.fontSize ?? 14)*scale, textAlign: (element.textAlign as "left"|"center"|"right") ?? "left", padding: 3 }} />;
                   if (element.kind === "image" || element.kind === "stamp") {
                     const src = assetUrl(data.manifest, data.assets, String(element.assetPath));
                     return src ? <img {...common} alt={element.kind === "stamp" ? "Cachet" : "Image du document"} draggable={false} src={src} style={{ ...style, objectFit: "contain" }} /> : null;
