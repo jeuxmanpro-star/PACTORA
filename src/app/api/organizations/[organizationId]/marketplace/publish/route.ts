@@ -1,9 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { toMinorUnits } from "@/lib/marketplace/commerce";
 import { NextResponse } from "next/server";
 import { importPactPackage, PACT_LIMITS, PactFormatError } from "@/lib/pact-package";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { toMinorUnits } from "@/lib/marketplace/commerce";
 
 export const runtime = "nodejs";
 const BUCKET = "pactora-marketplace-pacts";
@@ -44,20 +42,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   const category = clean(form.get("category"), 40);
   const version = clean(form.get("version"), 40) || "1.0.0";
   const license = clean(form.get("license"), 30);
-  const saleMode = clean(form.get("saleMode"), 10) || "free";
-  const currency = clean(form.get("currency"), 3) || "XOF";
-  const rawPrice = clean(form.get("priceAmount"), 24) || "0";
-  const priceAmount = Number(rawPrice);
-  let amountMinor = 0;
-  const saleMode = clean(form.get("saleMode"), 10) || "free";
-  const currency = clean(form.get("currency"), 3) || "XOF";
-  const rawAmount = clean(form.get("amount"), 24) || "0";
-  let amountMinor = 0;
-  try { amountMinor = saleMode === "free" ? 0 : toMinorUnits(Number(rawAmount), currency); }
-  catch { return NextResponse.json({ error: "Prix ou devise invalide." }, { status: 400 }); }
-  if (!["free","paid"].includes(saleMode) || !["XOF","XAF","EUR","USD"].includes(currency) || (saleMode === "paid" && amountMinor <= 0)) {
-    return NextResponse.json({ error: "Choisissez un prix valide et une devise prise en charge." }, { status: 400 });
-  }
 
   if (!(file instanceof File) || file.size < 22 || file.size > PACT_LIMITS.compressedBytes || !file.name.toLowerCase().endsWith(".pact")) {
     return NextResponse.json({ error: "Choisissez un fichier .pact valide de 50 Mio maximum." }, { status: 400 });
@@ -67,17 +51,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     || !/^[0-9]+\.[0-9]+\.[0-9]+([+-][a-zA-Z0-9.-]+)?$/.test(version)) {
     return NextResponse.json({ error: "Complétez les informations et vérifiez la version, la catégorie et la licence." }, { status: 400 });
   }
-
-  if (!["free", "paid"].includes(saleMode) || !["XOF", "XAF", "EUR", "USD"].includes(currency)
-    || !Number.isFinite(priceAmount) || priceAmount < 0
-    || (saleMode === "free" && priceAmount !== 0)
-    || (saleMode === "paid" && priceAmount <= 0)
-    || ((currency === "XOF" || currency === "XAF") && !Number.isInteger(priceAmount))
-    || ((currency === "EUR" || currency === "USD") && Math.abs(priceAmount * 100 - Math.round(priceAmount * 100)) > 0.000001)) {
-    return NextResponse.json({ error: "Vérifiez le mode de vente, la devise et le prix (FCFA sans décimales, EUR/USD avec deux décimales maximum)." }, { status: 400 });
-  }
-  try { amountMinor = saleMode === "free" ? 0 : toMinorUnits(priceAmount, currency); }
-  catch { return NextResponse.json({ error: "Prix invalide." }, { status: 400 }); }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   let manifest;
@@ -110,9 +83,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     p_storage_path: storagePath,
     p_checksum_sha256: checksum,
     p_byte_size: bytes.byteLength,
-    p_sale_mode: saleMode,
-    p_currency: currency,
-    p_amount_minor: amountMinor,
+    p_sale_mode: "free",
+    p_currency: "XOF",
+    p_amount_minor: 0,
   });
 
   if (publishError || !listing) {
@@ -124,6 +97,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     success: true,
     listing,
     manifest: { documentTitle: manifest.document.title, pages: manifest.document.pages.length, elements: manifest.document.elements.length },
-    message: saleMode === "free" ? "Votre paquet .pact gratuit est publié dans le marketplace." : "Votre paquet .pact est publié avec son prix. Le paiement sera activé après raccordement du prestataire.",
+    message: "Votre paquet .pact est publié gratuitement. Vous pourrez ensuite créer une nouvelle offre tarifaire depuis sa fiche.",
   }, { headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
 }
