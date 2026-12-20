@@ -8,11 +8,11 @@ import { SupplierRfqCreateForm, SupplierRfqRegister } from "../rfq-forms";
 
 export const dynamic = "force-dynamic";
 const statusLabels: Record<string,string> = {
-  draft:"Brouillon", pending_approval:"En attente d’approbation", approved:"Approuvé",
+  draft:"Brouillon", pending_approval:"En attente d’approbation", approved:"Approuvé", rejected:"Rejeté",
   issued:"Émis", partially_received:"Partiellement réceptionné", received:"Réceptionné", cancelled:"Annulé",
 };
 const statusTone: Record<string,string> = {
-  draft:"draft", pending_approval:"pending", approved:"approved", issued:"issued",
+  draft:"draft", pending_approval:"pending", approved:"approved", rejected:"rejected", issued:"issued",
   partially_received:"partial", received:"complete", cancelled:"cancelled",
 };
 
