@@ -143,6 +143,37 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Insertion impossible."); }
     if (fileInput.current) fileInput.current.value = "";
   }
+  function updateActivePage(patch: Record<string, unknown>) {
+    if (!data || !activePageId) return;
+    remember();
+    setData((previous) => previous ? ({
+      ...previous,
+      manifest: {
+        ...previous.manifest,
+        document: {
+          ...previous.manifest.document,
+          pages: previous.manifest.document.pages.map((page) => page.id === activePageId ? { ...page, ...patch } : page),
+        },
+      },
+    }) : previous);
+    setNotice("Paramètres de page modifiés. Enregistrez pour créer une version.");
+  }
+
+  function setPageFormat(format: "A4" | "A5" | "Letter" | "Legal") {
+    const dimensions = { A4: [595, 842], A5: [420, 595], Letter: [612, 792], Legal: [612, 1008] } as const;
+    const page = data?.manifest.document.pages.find((item) => item.id === activePageId);
+    if (!page) return;
+    const [portraitWidth, portraitHeight] = dimensions[format];
+    const landscape = page.orientation === "landscape";
+    updateActivePage({ widthPt: landscape ? portraitHeight : portraitWidth, heightPt: landscape ? portraitWidth : portraitHeight });
+  }
+
+  function setPageOrientation(orientation: "portrait" | "landscape") {
+    const page = data?.manifest.document.pages.find((item) => item.id === activePageId);
+    if (!page || page.orientation === orientation) return;
+    updateActivePage({ orientation, widthPt: page.heightPt, heightPt: page.widthPt });
+  }
+
   function addPage() {
     if (!data || data.manifest.document.pages.length >= 100) return;
     remember();
@@ -333,6 +364,31 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 12 }}><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("back")}>Tout derrière</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("backward")}>Reculer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("forward")}>Avancer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("front")}>Tout devant</button></div>
         <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Calques · {elements?.filter((item) => item.pageId === selected?.pageId).length ?? elements?.length ?? 0}</strong><div style={{ display: "grid", gap: 4, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>{(elements ?? []).filter((item) => !selected || item.pageId === selected.pageId).slice().sort((a,b) => Number(b.zIndex)-Number(a.zIndex)).map((item) => <button key={item.id} type="button" className={selectedId === item.id ? "primary-button" : "quiet-button"} onClick={() => setSelectedId(item.id)} style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" }}>{item.kind} · {item.id.slice(0,8)}</button>)}</div></div>
         <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Aligner sur la page</strong><div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>{([["left","Gauche"],["center","Centre H"],["right","Droite"],["top","Haut"],["middle","Centre V"],["bottom","Bas"]] as const).map(([mode,label]) => <button key={mode} className="quiet-button" type="button" disabled={!selected} onClick={() => alignSelected(mode)}>{label}</button>)}</div></div>
+        {(() => {
+          const activePage = data.manifest.document.pages.find((page) => page.id === activePageId);
+          if (!activePage) return null;
+          const dimensions = [activePage.widthPt, activePage.heightPt];
+          const isA4 = dimensions.some((value) => Math.abs(value - 595) < 3) && dimensions.some((value) => Math.abs(value - 842) < 3);
+          const isA5 = dimensions.some((value) => Math.abs(value - 420) < 3) && dimensions.some((value) => Math.abs(value - 595) < 3);
+          const isLetter = dimensions.some((value) => Math.abs(value - 612) < 3) && dimensions.some((value) => Math.abs(value - 792) < 3);
+          const isLegal = dimensions.some((value) => Math.abs(value - 612) < 3) && dimensions.some((value) => Math.abs(value - 1008) < 3);
+          const format = isA4 ? "A4" : isA5 ? "A5" : isLetter ? "Letter" : isLegal ? "Legal" : "Custom";
+          return <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}>
+            <strong style={{ fontSize: 13 }}>Mise en page</strong>
+            <label style={{ display: "grid", gap: 4, marginTop: 8, fontSize: 12 }}>Format papier
+              <select value={format} onChange={(event) => { if (event.target.value !== "Custom") setPageFormat(event.target.value as "A4" | "A5" | "Letter" | "Legal"); }}>
+                <option value="A4">A4</option><option value="A5">A5</option><option value="Letter">Letter</option><option value="Legal">Legal</option><option value="Custom" disabled>Personnalisé</option>
+              </select>
+            </label>
+            <label style={{ display: "grid", gap: 4, marginTop: 8, fontSize: 12 }}>Orientation
+              <select value={activePage.orientation} onChange={(event) => setPageOrientation(event.target.value as "portrait" | "landscape")}><option value="portrait">Portrait</option><option value="landscape">Paysage</option></select>
+            </label>
+            <label style={{ display: "grid", gap: 4, marginTop: 8, fontSize: 12 }}>Arrière-plan
+              <input type="color" value={String(activePage.background ?? "#ffffff")} onChange={(event) => updateActivePage({ background: event.target.value })} />
+            </label>
+            <p className="muted" style={{ fontSize: 11 }}>{Math.round(activePage.widthPt)} × {Math.round(activePage.heightPt)} points</p>
+          </div>;
+        })()}
         {selected ? <>
           <p className="muted" style={{ fontSize: 12 }}>{selected.kind.toUpperCase()} · {selected.id.slice(0, 8)}{selected.locked === true ? " · VERROUILLÉ" : ""}</p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
