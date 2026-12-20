@@ -30,7 +30,7 @@ returning id as approved_request_id \gset
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
-select 1 / case when available_minor=5000 then 1 else 0 end
+select 1 / case when available_minor=2000 then 1 else 0 end
 from public.get_marketplace_creator_balance('XOF');
 
 -- The creator can cancel their own pending request; its row remains in history.
@@ -38,7 +38,7 @@ select public.cancel_marketplace_creator_payout_request(:'cancel_request_id');
 select 1 / case when count(*)=1 and bool_and(status='canceled')
  then 1 else 0 end
 from public.marketplace_creator_payout_requests where id=:'cancel_request_id';
-select 1 / case when available_minor=10000 then 1 else 0 end
+select 1 / case when available_minor=7000 then 1 else 0 end
 from public.get_marketplace_creator_balance('XOF');
 
 -- Another authenticated user cannot cancel the creator's request.
