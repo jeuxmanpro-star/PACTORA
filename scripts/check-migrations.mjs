@@ -911,6 +911,9 @@ if (supplierRfqBaseFile) {
   if (source.includes("supplier_rfqs_purchase_order_fk")) {
     errors.push(supplierRfqBaseFile + ": purchase-order FK must be deferred until the purchase-order migration has run.");
   }
+  if (source.includes("create trigger supplier_rfq_quote_lines_immutable")) {
+    errors.push(supplierRfqBaseFile + ": quote-line immutability trigger must be installed after its dedicated guard function.");
+  }
 }
 const supplierRfqPurchaseOrderLinkFile = files.find((file) => file.startsWith("20261220001000_supplier_rfq_purchase_order_link"));
 if (!supplierRfqPurchaseOrderLinkFile) {
