@@ -11,10 +11,10 @@ async function authorized(organizationId: string) {
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: NextResponse.json({ error: "Authentification requise." }, { status: 401 }) };
-  const { data: membership } = await supabase.from("organization_memberships").select("status")
+  const { data: membership } = await supabase.from("organization_memberships").select("role,status")
     .eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle();
   if (membership?.status !== "active") return { error: NextResponse.json({ error: "Accès refusé." }, { status: 403 }) };
-  return { supabase, user: auth.user };
+  return { supabase, user: auth.user, role: membership.role };
 }
 
 export async function GET(_request: Request, { params }: Context) {
@@ -52,12 +52,23 @@ export async function PUT(request: Request, { params }: Context) {
   const { organizationId, documentId } = await params;
   const access = await authorized(organizationId);
   if ("error" in access) return access.error;
-  const { supabase, user } = access;
+  const { supabase, user, role } = access;
+  if (role === "viewer") return NextResponse.json({ error: "Votre rôle autorise la consultation, pas la modification." }, { status: 403 });
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > 140 * 1024 * 1024) return NextResponse.json({ error: "Contenu trop volumineux." }, { status: 413 });
-  const { data: document } = await supabase.from("documents").select("id,title,status")
+  const { data: document } = await supabase.from("documents").select("id,title,status,created_by")
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (!document || document.status !== "active") return NextResponse.json({ error: "Document introuvable ou archivé." }, { status: 404 });
+  const { data: latestExistingVersion } = await supabase.from("document_versions")
+    .select("mime_type,version_number")
+    .eq("document_id", documentId)
+    .eq("organization_id", organizationId)
+    .order("version_number", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (latestExistingVersion?.mime_type !== "application/vnd.pactora.document") {
+    return NextResponse.json({ error: "Seuls les documents natifs .pact peuvent être modifiés dans le Studio." }, { status: 415 });
+  }
   let body: { manifest?: PactManifest; assets?: Record<string, string> };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
   if (!body.manifest || !body.assets || typeof body.assets !== "object" || Array.isArray(body.assets)) {
@@ -91,7 +102,10 @@ export async function PUT(request: Request, { params }: Context) {
       checksum_sha256: checksum, created_by: user.id,
     });
     if (insertError) return NextResponse.json({ error: "La version a été téléversée mais son indexation a échoué." }, { status: 500 });
-    await supabase.from("documents").update({ title: body.manifest.document.title.slice(0, 200) }).eq("id", documentId);
+    if (document.created_by === user.id || ["owner", "admin", "manager"].includes(role)) {
+      await supabase.from("documents").update({ title: body.manifest.document.title.slice(0, 200) })
+        .eq("id", documentId).eq("organization_id", organizationId);
+    }
     return NextResponse.json({ success: true, version: versionNumber, checksum }, {
       headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
     });
