@@ -59,3 +59,35 @@ This register separates code that is already integrated from candidates that sti
 - Browser OCR and the PDF tools hub have been committed to main; the latest GitHub Actions run is pending/in progress at the time of this snapshot.
 - The graphic editor and Word editor projects above are research candidates, not yet integrated.
 - No overall PACTORA completion percentage is asserted here: the product scope spans multiple large modules and requires a verified feature-by-feature audit.
+
+
+## New repository audit — December 2026
+
+### Integrated: React image editor
+
+- [Ascentspark React Image Editor](https://github.com/ascentspark/react-image-editor) — package `@ascentsparksoftware/react-image-editor@1.3.0`, MIT, React 19 peer dependency, Fabric.js 7 engine. Its public component supports crop, rotate, filters, drawing, text, shapes, redaction, layers, grouping, alignment, guides, undo/redo, and PNG/JPEG/WebP/SVG/PDF/JSON export. It also exposes a headless `EditorEngine` API.
+- PACTORA now has an organization-scoped **Atelier image** at `/app/[organizationId]/image-studio`. It loads the editor client-side, accepts browser-local image files up to 25 MiB, returns the edited Blob to PACTORA's UI, and lets the user download the result. It does not send the source image to PACTORA's server. The optional AI background-removal model is not installed or enabled; the upstream project requires a separate opt-in dependency for that capability.
+- Compatibility rationale: React 19 is already used by PACTORA. The editor is dynamically imported to keep its Fabric.js bundle out of the initial server-rendered bundle. Its global stylesheet is loaded from the root layout. Upstream MIT copyright is recorded in `docs/third-party-notices.md`.
+- Upstream package metadata and API were inspected before integration: `packages/react-image-editor/package.json`, `src/index.ts`, and `src/ui/ImageEditor.tsx`. This is a direct component integration, not a rewrite of its engine.
+
+### High-value candidates for the next integrations
+
+- [openworld studio](https://github.com/jairemanuels/openworld-studio) — MIT, TypeScript + Konva, no framework lock-in. Its model/operations/history modules cover pages, layers, serialization, selection, snapping, multi-select, and undo/redo. The current editor includes templates, text/shapes/images, page management and PNG/PDF export. Strong candidate for selectively adapting its pure core modules to PACTORA's native `.pact` model; do not replace PACTORA's persistence or tenant authorization with its browser storage.
+- [Folio](https://github.com/doktorigi/folio) — MIT, PDF.js + pdf-lib. Beyond page operations, its README describes existing-text editing, OCR, annotations, comments, undo/redo, signatures, and a redaction flow that removes covered content by rasterizing the affected page. Candidate for a carefully isolated PDF text-editing/redaction module; verify implementation details and PDF fidelity before integration.
+- [CasualOffice Docs](https://github.com/CasualOffice/docs) — a substantial Word-like paginated DOCX editor with real-time collaboration. Important license boundary: the repository's editor subtree `docx-editor/` retains its upstream MIT license, while the surrounding repository is Apache-2.0 and its repository-level GitHub license metadata is not conclusive. Reuse only the editor subtree after checking its own LICENSE, package graph, and attribution. Collaboration additionally requires its Yjs/Hocuspocus server and a PACTORA tenant-aware persistence adapter.
+- [Diwan](https://github.com/vul-os/diwan) — MIT OR Apache-2.0, complete documents/spreadsheets/slides/whiteboards suite with collaboration. It is a separate Go 1.25 server and React 18 application using peer-to-peer CRDT collaboration. It is not a drop-in React 19 component; consider only as a separately deployed service after a tenancy, identity, storage, and security integration design.
+- [FormKitCN](https://github.com/Johuniq/formkitcn) — MIT visual form builder with 22 field types, conditional logic, multi-step forms, Zod validation, undo/redo and code/JSON export. It targets a newer Next.js/shadcn stack than PACTORA; inspect the builder's component boundaries before porting.
+- [Canvix Design Studio](https://github.com/thejagrit-ai/canvix-design-studio) — feature-rich Konva/Next.js design platform with 63 fonts, curved text, animations, collaboration, version history, AI/MCP integrations and SVG/PNG/PDF/video export. The repository API did not return a recognized SPDX license and the tree audit did not surface a root LICENSE file; **do not copy or ship its code until its actual license is located and verified**.
+
+### Integration delivered in this pass
+
+- Added the MIT React image editor dependency and global stylesheet.
+- Added the organization-scoped image-studio route, authenticated through the existing organization membership check.
+- Added an Atelier image navigation entry.
+- Added upstream attribution to the third-party notices.
+- The editor's optional AI model, cloud features, and upstream demo services are not connected to PACTORA.
+
+### Verification status
+
+- GitHub Actions runs for the latest image-studio commits were queued at the time of this update. A queued or cancelled run is not a passing build. Do not report this integration as CI-verified until a run on the latest main SHA completes successfully.
+- A product-wide completion percentage remains unverified. A growing set of integrated modules does not establish that the full Word/Photoshop/Illustrator/PDF/automation/dashboard scope is complete; use a feature-by-feature acceptance audit before assigning a percentage.
