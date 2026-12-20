@@ -44,12 +44,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ org
   const { data: membership } = await supabase.from("organization_memberships").select("status")
     .eq("organization_id", organizationId).eq("user_id", user.id).maybeSingle();
   if (membership?.status !== "active") return NextResponse.json({ error: "Accès refusé." }, { status: 403 });
-  const { data: allowed } = await supabase.rpc("is_marketplace_moderator");
-  if (!allowed) return NextResponse.json({ error: "Accès réservé à la modération de la plateforme." }, { status: 403 });
-  const { data, error } = await supabase.from("marketplace_pact_reports")
-    .select("id,package_id,review_id,reporter_user_id,reason,details,status,resolution_note,reviewed_by,reviewed_at,created_at,marketplace_pact_packages(title,status),marketplace_pact_reviews(title,body,status)")
-    .in("status", ["open", "in_review"]).order("created_at", { ascending: true }).limit(100);
-  if (error) return NextResponse.json({ error: "Chargement de la file de modération impossible." }, { status: 500 });
+  const { data, error } = await supabase.rpc("list_marketplace_pact_reports", { p_limit: 100 });
+  if (error) return NextResponse.json({ error: error.code === "42501" ? "Accès réservé à la modération de la plateforme." : "Chargement de la file de modération impossible." }, { status: error.code === "42501" ? 403 : 500 });
   return NextResponse.json({ reports: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
