@@ -56,6 +56,18 @@ describe("PACTORA .pact package engine", () => {
     expect(() => exportPactPackage(invalid, new Map())).toThrow(/Référence de page inconnue/);
   });
 
+  it("rejects elements extending beyond their page bounds", () => {
+    const invalid = structuredClone(manifest);
+    invalid.document.elements[0].x = 500;
+    expect(() => exportPactPackage(invalid, new Map())).toThrow(/dépasse les limites de sa page/);
+  });
+
+  it("rejects page dimensions that contradict the declared orientation", () => {
+    const invalid = structuredClone(manifest);
+    invalid.document.pages[0].orientation = "landscape";
+    expect(() => exportPactPackage(invalid, new Map())).toThrow(/orientation paysage/);
+  });
+
   it("rejects asset paths that could escape the package", () => {
     const invalid = structuredClone(manifest);
     invalid.assets = [{ path: "assets/../outside.png", mediaType: "image/png", sizeBytes: 8, sha256: "0".repeat(64) }];

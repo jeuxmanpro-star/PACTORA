@@ -117,12 +117,28 @@ A package-level digest provides integrity checking, not authorship, trusted time
 
 ## 9. Compatibility and recovery
 
-- PDF is the stable presentation/export format.
-- JSON schema validation is versioned with the format.
+The native compatibility inspector lives in `src/lib/pact-compatibility.ts`. It classifies manifests as supported, requiring migration, newer than the installed reader, or invalid before the import pipeline interprets document content.
+
+- The current reader supports format version 1.
+- A newer version is rejected with an update-required message; it is never opened using older assumptions.
+- An older version is eligible for migration only after an explicit, reviewed migration function is implemented for that source version.
+- The current implementation does not invent a v0 schema or claim to migrate formats that have never been released.
+- Compatibility inspection is read-only. Migration must produce a separate normalized manifest and must not mutate the original package bytes.
+- PDF remains the stable presentation/export format.
 - Future incompatible changes require a new major `formatVersion`.
 - Readers may support older versions through explicit migrations, but must never silently reinterpret an unknown version.
 - If a package contains unsupported optional metadata, preserve it when safe or report that it will be discarded.
 - A plain PDF export must remain available so users are not locked into PACTORA.
+
+### Enregistrement versionné et concurrence
+
+L’enregistrement d’un document natif utilise `register_pact_document_version_atomic`. Le Studio transmet le numéro et le SHA-256 de la version qu’il a chargée. La transaction verrouille le document, compare ces deux valeurs à la dernière version enregistrée, puis insère la nouvelle version. Deux éditeurs qui sauvegardent simultanément ne peuvent donc pas écraser silencieusement le travail de l’autre : le second reçoit un conflit et doit recharger le document. Si l’indexation échoue après le téléversement, l’API tente de supprimer l’objet non enregistré.
+
+La transaction SQL est fournie dans `20261220203000_atomic_pact_document_version_save.sql`. Elle doit être appliquée à la base avant que ce parcours de sauvegarde soit opérationnel en environnement déployé.
+
+### Manifest diagnostics
+
+`src/lib/pact-validation.ts` exposes `inspectPactManifest`, a read-only diagnostic pass that can return multiple issues in one report. Each issue has a stable code, a JSON-style path, a French explanation and a severity. This is intended for import previews and support tooling; the package engine remains authoritative for ZIP structure, cryptographic hashes and byte-level media verification. The diagnostic pass does not repair or mutate a manifest.
 
 ## 10. Acceptance checklist for implementation
 
