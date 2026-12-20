@@ -130,6 +130,12 @@ The native compatibility inspector lives in `src/lib/pact-compatibility.ts`. It 
 - If a package contains unsupported optional metadata, preserve it when safe or report that it will be discarded.
 - A plain PDF export must remain available so users are not locked into PACTORA.
 
+### Enregistrement versionné et concurrence
+
+L’enregistrement d’un document natif utilise `register_pact_document_version_atomic`. Le Studio transmet le numéro et le SHA-256 de la version qu’il a chargée. La transaction verrouille le document, compare ces deux valeurs à la dernière version enregistrée, puis insère la nouvelle version. Deux éditeurs qui sauvegardent simultanément ne peuvent donc pas écraser silencieusement le travail de l’autre : le second reçoit un conflit et doit recharger le document. Si l’indexation échoue après le téléversement, l’API tente de supprimer l’objet non enregistré.
+
+La transaction SQL est fournie dans `20261220203000_atomic_pact_document_version_save.sql`. Elle doit être appliquée à la base avant que ce parcours de sauvegarde soit opérationnel en environnement déployé.
+
 ### Manifest diagnostics
 
 `src/lib/pact-validation.ts` exposes `inspectPactManifest`, a read-only diagnostic pass that can return multiple issues in one report. Each issue has a stable code, a JSON-style path, a French explanation and a severity. This is intended for import previews and support tooling; the package engine remains authoritative for ZIP structure, cryptographic hashes and byte-level media verification. The diagnostic pass does not repair or mutate a manifest.
