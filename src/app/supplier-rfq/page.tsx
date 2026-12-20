@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
+import { SupplierRfqPortalCollaboration } from "./supplier-rfq-portal-collaboration";
 
 type PortalLine = { id: string; description: string; quantity: number | string };
 type Invitation = {
   rfq_number: string; title: string; description: string | null; currency: string;
   response_deadline: string | null; organization_name: string; supplier_name: string;
-  expires_at: string; lines: PortalLine[];
+  expires_at: string; has_submitted_quote: boolean; lines: PortalLine[];
 };
 
 export default function SupplierRfqPortalPage() {
@@ -59,7 +60,7 @@ export default function SupplierRfqPortalPage() {
     if (!ready || !token) return;
     setSending(true); setError("");
     try {
-      const response = await fetch("/api/public/supplier-rfq/submit", {
+      const response = await fetch(invitation?.has_submitted_quote ? "/api/public/supplier-rfq/quote-revision" : "/api/public/supplier-rfq/submit", {
         method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store",
         body: JSON.stringify({
           token, reference: reference.trim() || null,
@@ -91,7 +92,7 @@ export default function SupplierRfqPortalPage() {
         <div className={styles.meta}><div><small>Fournisseur</small><strong>{invitation.supplier_name}</strong></div><div><small>Échéance</small><strong>{invitation.response_deadline ?? "Non précisée"}</strong></div><div><small>Devise</small><strong>{invitation.currency}</strong></div></div>
         {invitation.description && <p className={styles.description}>{invitation.description}</p>}
         <form onSubmit={submit}>
-          <h2>Votre proposition</h2>
+          <h2>{invitation.has_submitted_quote ? "Réviser votre proposition" : "Votre proposition"}</h2>
           <div className={styles.grid}>
             <label>Référence de votre devis<input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={100} placeholder="DEV-2026-001"/></label>
             <label>Délai de livraison (jours)<input type="number" min="0" max="3650" value={deliveryDays} onChange={(e) => setDeliveryDays(e.target.value)}/></label>
@@ -111,6 +112,7 @@ export default function SupplierRfqPortalPage() {
           <p className={styles.disclaimer}>L’envoi est définitif pour cette invitation. Vérifiez vos prix et conditions avant confirmation.</p>
         </form>
       </section>}
+    {invitation && !error && <SupplierRfqPortalCollaboration token={token} />}
     <footer>PACTORA · Les informations de cette consultation sont confidentielles.</footer>
   </main>;
 }

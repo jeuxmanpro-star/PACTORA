@@ -3,6 +3,7 @@ import {useMemo,useState,useActionState} from "react";
 import {formatMinorAmount} from "@/lib/money";
 import {createSupplierRfqAction,issueSupplierRfqAction,recordSupplierQuoteAction,awardSupplierQuoteAction} from "./rfq-actions";
 import {SupplierRfqInvitationControls} from "./supplier-rfq-invitation-controls";
+import {SupplierRfqCollaboration} from "./supplier-rfq-collaboration";
 type Supplier={id:string;display_name:string};
 type RfqLine={id:string;description:string;quantity:number|string;position:number};
 type Quote={id:string;supplier_contact_id:string;quote_reference:string|null;total_minor:number|string;subtotal_minor:number|string;tax_minor:number|string;delivery_days:number|null;valid_until:string|null;status:string;submitted_at:string};
@@ -40,7 +41,8 @@ export function SupplierRfqRegister({organizationId,rfqs,supplierNames,today,can
  <div className="rfq-lines">{rfq.lines.map(l=><div key={l.id}><span>{l.description}</span><strong>{Number(l.quantity).toLocaleString("fr-FR")}</strong></div>)}</div>
  {rfq.status==="draft"&&canManage&&<IssueRfq organizationId={organizationId} rfqId={rfq.id}/>}
  {rfq.status==="open"&&<><div className="rfq-supplier-responses">{rfq.suppliers.map(s=><div key={s.supplier_contact_id}><strong>{supplierNames[s.supplier_contact_id]??"Fournisseur"}</strong><span>{s.response_status==="quoted"?"Offre reçue":"En attente"}</span>{canManage&&<QuoteEntry organizationId={organizationId} rfq={rfq} supplier={s.supplier_contact_id} supplierName={supplierNames[s.supplier_contact_id]??"Fournisseur"} existing={rfq.quotes.find(q=>q.supplier_contact_id===s.supplier_contact_id)??null}/>}
- {canManage&&s.response_status!=="quoted"&&<SupplierRfqInvitationControls organizationId={organizationId} rfqId={rfq.id} supplierContactId={s.supplier_contact_id} supplierName={supplierNames[s.supplier_contact_id]??"Fournisseur"}/>}</div>)}</div>
+ {canManage&&<SupplierRfqInvitationControls organizationId={organizationId} rfqId={rfq.id} supplierContactId={s.supplier_contact_id} supplierName={supplierNames[s.supplier_contact_id]??"Fournisseur"}/>}
+ {canManage&&<SupplierRfqCollaboration organizationId={organizationId} rfqId={rfq.id} supplierContactId={s.supplier_contact_id}/>}</div>)}</div>
  {ranked.length>0&&<div className="rfq-comparison"><h4>Comparaison des offres · du moins cher au plus cher</h4>{ranked.map((q,i)=><div className="rfq-quote-row" key={q.id}><span><strong>{i+1}. {supplierNames[q.supplier_contact_id]??"Fournisseur"}</strong><small>{q.quote_reference??"Sans référence"} · {q.delivery_days??"—"} jour(s) · validité {q.valid_until??"—"}</small></span><strong>{formatMinorAmount(BigInt(String(q.total_minor)),rfq.currency)}</strong>{canManage&&<Award organizationId={organizationId} rfq={rfq} quote={q} today={today}/>}</div>)}</div>}</>}
  {rfq.status==="awarded"&&<p className="auth-success">Commande brouillon créée. Le circuit normal de soumission et d&apos;approbation reste obligatoire.</p>}
  </article>;
