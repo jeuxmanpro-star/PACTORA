@@ -3099,3 +3099,62 @@ select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-00000000
 select 1 / case when count(*)=0 then 1 else 0 end
 from public.cash_reconciliation_lines where reconciliation_id=:'bank_reconciliation_id';
 reset role;
+
+
+
+
+-- Bank reconciliation evidence is linked to an existing private document version, never copied to a public bucket.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_cash_reconciliation(
+  :'org_a', :'supplier_refund_bank_id', current_date + 1, current_date + 1, 500, 500, 'XOF'
+) as evidence_reconciliation_id \gset
+select public.attach_cash_reconciliation_document(
+  :'org_a', :'evidence_reconciliation_id', null, :'version_id', 'Relevé bancaire signé'
+) as reconciliation_evidence_id \gset
+select 1 / case when exists (
+  select 1 from public.cash_reconciliation_evidence e
+  join public.document_versions v on v.id=e.document_version_id and v.organization_id=e.organization_id
+  where e.id=:'reconciliation_evidence_id'
+    and e.reconciliation_id=:'evidence_reconciliation_id'
+    and e.label='Relevé bancaire signé'
+) then 1 else 0 end;
+
+-- A discrepancy is a documented investigation only; resolving it never creates a cash movement.
+select public.open_cash_reconciliation_discrepancy(
+  :'org_a', :'evidence_reconciliation_id', null, 'bank_fee',
+  'Frais bancaires à vérifier', 'Le relevé mentionne des frais sans mouvement correspondant dans le journal.'
+) as reconciliation_discrepancy_id \gset
+select public.resolve_cash_reconciliation_discrepancy(
+  :'org_a', :'reconciliation_discrepancy_id', 'resolved',
+  'Vérification terminée ; l’écriture correspondante doit être enregistrée dans le journal de trésorerie avant tout rapprochement.'
+);
+select 1 / case when exists (
+  select 1 from public.cash_reconciliation_discrepancies
+  where id=:'reconciliation_discrepancy_id' and status='resolved'
+    and resolved_by=auth.uid() and char_length(resolution_note)>=3
+) then 1 else 0 end;
+select 1 / case when not exists (
+  select 1 from public.cash_account_movements
+  where organization_id=:'org_a' and account_id=:'supplier_refund_bank_id'
+    and movement_date=current_date + 1
+) then 1 else 0 end;
+
+-- Evidence and discrepancy tables are read-only to the browser; writes go through validated RPCs.
+do $test$
+begin
+  begin
+    insert into public.cash_reconciliation_discrepancies(
+      organization_id,reconciliation_id,category,title,details,created_by
+    ) values (
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_id')::uuid,
+      'other','Direct write denied','This insert must be rejected',auth.uid()
+    );
+    raise exception 'A direct browser discrepancy insert was accepted';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
