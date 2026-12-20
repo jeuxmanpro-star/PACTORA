@@ -53,24 +53,6 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
 
   const versionId = randomUUID();
   const storagePath = `${organizationId}/${document.id}/${versionId}/document.pact`;
-  const { error: versionError } = await supabase.from("document_versions").insert({
-    id: versionId,
-    document_id: document.id,
-    organization_id: organizationId,
-    version_number: 1,
-    storage_path: storagePath,
-    original_filename: `${listing.title}.pact`.slice(0, 255),
-    mime_type: PACT_FORMAT_MIME,
-    byte_size: bytes.byteLength,
-    checksum_sha256: listing.checksum_sha256,
-    created_by: user.id,
-  });
-  if (versionError) {
-    await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() })
-      .eq("id", document.id).eq("organization_id", organizationId);
-    return NextResponse.json({ error: "Enregistrement de la version native impossible." }, { status: 500 });
-  }
-
   const { error: uploadError } = await supabase.storage.from(DOCUMENT_BUCKET).upload(
     storagePath, new Blob([bytes.buffer as ArrayBuffer], { type: PACT_FORMAT_MIME }),
     { contentType: PACT_FORMAT_MIME, upsert: false },
@@ -81,22 +63,25 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
     return NextResponse.json({ error: "Copie dans le coffre privé impossible ; le dossier incomplet a été archivé." }, { status: 500 });
   }
 
-  const { data: install, error: trackingError } = await supabase.from("organization_marketplace_pact_installs").insert({
-    organization_id: organizationId,
-    package_id: packageId,
-    document_id: document.id,
-    installed_version: listing.version,
-    installed_checksum_sha256: listing.checksum_sha256,
-    installed_by: user.id,
-  }).select("id").single();
+  const { data: install, error: trackingError } = await supabase.rpc("register_marketplace_pact_install", {
+    p_organization_id: organizationId,
+    p_package_id: packageId,
+    p_document_id: document.id,
+    p_document_version_id: versionId,
+    p_storage_path: storagePath,
+    p_original_filename: `${listing.title}.pact`.slice(0, 255),
+    p_byte_size: bytes.byteLength,
+    p_checksum_sha256: listing.checksum_sha256,
+    p_installed_version: listing.version,
+  }).single();
+
   if (trackingError || !install) {
     await supabase.storage.from(DOCUMENT_BUCKET).remove([storagePath]);
     await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() })
       .eq("id", document.id).eq("organization_id", organizationId);
-    return NextResponse.json({ error: "Le suivi de cette installation n’a pas pu être créé ; le document incomplet a été archivé." }, { status: 500 });
+    return NextResponse.json({ error: "L’enregistrement atomique de l’installation a échoué ; le dossier incomplet a été archivé." }, { status: 500 });
   }
 
-  await supabase.rpc("increment_marketplace_pact_download", { p_package_id: packageId });
   return NextResponse.json({ success: true, installId: install.id, documentId: document.id, title, installedVersion: listing.version, message: "Ressource .pact installée et suivie dans le coffre privé." }, {
     headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
   });
