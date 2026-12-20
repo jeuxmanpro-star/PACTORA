@@ -943,6 +943,27 @@ if (!stampOutputStorageFile) {
   }
 }
 
+
+const supplierPortalFile = files.find((file) => file.startsWith("20261220001200_supplier_rfq_external_portal"));
+if (!supplierPortalFile) {
+  errors.push("Missing secure supplier RFQ external portal migration (20261220001200).");
+} else {
+  const source = readFileSync(join(directory, supplierPortalFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_rfq_invitation_links", "hashed invitation-link register"],
+    ["alter table public.supplier_rfq_invitation_links enable row level security", "invitation-link RLS"],
+    ["create or replace function public.create_supplier_rfq_invitation", "manager-only invitation issuance RPC"],
+    ["create or replace function public.resolve_supplier_rfq_invitation", "token-scoped public invitation resolver"],
+    ["create or replace function public.submit_supplier_rfq_quote_by_invitation", "atomic public quote submission RPC"],
+    ["revoke all on function public.resolve_supplier_rfq_invitation(text) from public,authenticated", "resolver grants restricted to anonymous token access"],
+    ["grant execute on function public.resolve_supplier_rfq_invitation(text) to anon", "public resolver grant"],
+    ["revoke all on function public.submit_supplier_rfq_quote_by_invitation(text,text,integer,date,text,jsonb) from public,authenticated", "quote submission grants restricted to bearer-token access"],
+    ["grant execute on function public.submit_supplier_rfq_quote_by_invitation(text,text,integer,date,text,jsonb) to anon", "public quote submission grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(supplierPortalFile + ": missing " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
