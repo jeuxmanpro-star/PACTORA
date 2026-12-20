@@ -202,6 +202,15 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
           <input value={reference} maxLength={36} onChange={(event) => setReference(event.target.value)} />
         </label>
         <div className={styles.field}>
+          <span>Modèles rapides</span>
+          <div className={styles.segmented}>
+            <button type="button" onClick={() => { setShape("rectangle"); setTopLine("APPROUVÉ"); setBottomLine("BON POUR ACCORD"); setReference("VALIDÉ"); setColor("green"); setCenterText("✓"); }}>Approuvé</button>
+            <button type="button" onClick={() => { setShape("rectangle"); setTopLine("PAYÉ"); setBottomLine("RÈGLEMENT REÇU"); setReference("ACQUITTÉ"); setColor("navy"); setCenterText("✓"); }}>Payé</button>
+            <button type="button" onClick={() => { setShape("circle"); setTopLine("COPIE"); setBottomLine("CONFORME"); setReference("ORIGINAL"); setColor("navy"); setCenterText("C"); }}>Copie</button>
+            <button type="button" onClick={() => { setShape("oval"); setTopLine("CONFIDENTIEL"); setBottomLine("USAGE RESTREINT"); setReference("PRIVÉ"); setColor("red"); setCenterText("!"); }}>Confidentiel</button>
+          </div>
+        </div>
+        <div className={styles.field}>
           <span>Forme du cachet</span>
           <div className={styles.segmented}>
             <button type="button" aria-pressed={circle} className={circle ? styles.selected : ""} onClick={() => setShape("circle")}>Cercle</button>
