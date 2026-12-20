@@ -3,13 +3,13 @@ import {useRouter} from "next/navigation";
 import {useRef,useState} from "react";
 export type MarketplacePactListing={
  id:string;title:string;description:string;creator_name:string;category:string;version:string;license:string;download_count:number;
- rating_average:number;review_count:number;is_favorited:boolean;recent_reviews:Array<{rating:number;title:string;body:string}>;
+ rating_average:number;review_count:number;is_favorited:boolean;recent_reviews:Array<{rating:number;title:string;body:string}>;versions:Array<{version:string;release_notes:string;created_at:string}>;
 };
 const categoryLabels:Record<string,string>={document_template:"Modèle documentaire",stamp_pack:"Pack de tampons",signature_pack:"Pack de signatures",brand_kit:"Identité visuelle",business_pack:"Pack entreprise",education_pack:"Pack éducation",other:"Autre ressource"};
 const licenseLabels:Record<string,string>={"CC0-1.0":"CC0 · domaine public","CC-BY-4.0":"CC BY 4.0 · attribution","CC-BY-SA-4.0":"CC BY-SA 4.0",MIT:"MIT","Apache-2.0":"Apache 2.0",proprietary:"Propriétaire"};
 export function MarketplaceStudio({organizationId,canPublish,listings}:{organizationId:string;canPublish:boolean;listings:MarketplacePactListing[]}){
  const router=useRouter(),fileRef=useRef<HTMLInputElement>(null);
- const [busy,setBusy]=useState(false),[installing,setInstalling]=useState<string|null>(null),[engaging,setEngaging]=useState<string|null>(null);
+ const [busy,setBusy]=useState(false),[installing,setInstalling]=useState<string|null>(null),[engaging,setEngaging]=useState<string|null>(null),[updating,setUpdating]=useState<string|null>(null);
  const [error,setError]=useState(""),[notice,setNotice]=useState(""),[favoriteState,setFavoriteState]=useState<Record<string,boolean>>({}),[reviewOpen,setReviewOpen]=useState<string|null>(null);
  async function publish(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy)return;const form=event.currentTarget;setBusy(true);setError("");setNotice("");
@@ -20,6 +20,11 @@ export function MarketplaceStudio({organizationId,canPublish,listings}:{organiza
   if(installing)return;setInstalling(id);setError("");
   try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/${id}/install`,{method:"POST",credentials:"same-origin"});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Installation impossible.");setNotice(result.message??"Ressource installée.");router.refresh();}
   catch(cause){setError(cause instanceof Error?cause.message:"Installation impossible.");}finally{setInstalling(null);}
+ }
+ async function publishVersion(id:string,event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();if(updating)return;const form=event.currentTarget;setUpdating(id);setError("");setNotice("");
+  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/${id}/versions`,{method:"POST",body:new FormData(form),credentials:"same-origin"});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Mise à jour impossible.");setNotice(result.message??"Nouvelle version publiée.");form.reset();router.refresh();}
+  catch(cause){setError(cause instanceof Error?cause.message:"Mise à jour impossible.");}finally{setUpdating(null);}
  }
  async function engage(id:string,payload:Record<string,unknown>){
   if(engaging)return;setEngaging(id);setError("");
@@ -45,6 +50,8 @@ export function MarketplaceStudio({organizationId,canPublish,listings}:{organiza
  <h3 className="text-lg font-semibold">{item.title}</h3><p className="text-sm opacity-75">{item.description}</p>
  <div className="flex flex-wrap items-center gap-2 text-sm"><strong>{item.rating_average? `★ ${item.rating_average}/5`:"Pas encore noté"}</strong><span className="opacity-65">({item.review_count} avis)</span><span className="opacity-65">· {item.download_count} installation(s)</span></div>
  <div className="space-y-1 border-t pt-3 text-xs opacity-70"><p>Créé par {item.creator_name}</p><p>{licenseLabels[item.license]??item.license}</p></div>
+ {item.versions.length>1?<details className="rounded-xl border p-3 text-sm"><summary className="cursor-pointer font-medium">Historique des versions ({item.versions.length})</summary><div className="mt-2 space-y-2">{item.versions.map((v,index)=><div key={v.version} className="border-t pt-2"><p className="font-semibold">v{v.version}{index===0?" · actuelle":""}</p>{v.release_notes?<p className="text-xs opacity-75">{v.release_notes}</p>:null}<p className="text-[11px] opacity-60">{new Date(v.created_at).toLocaleDateString("fr-FR")}</p></div>)}</div></details>:null}
+ {canPublish?<details className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Publier une mise à jour</summary><form className="mt-3 space-y-2" onSubmit={event=>void publishVersion(item.id,event)}><label className="block text-xs">Nouvelle version<input name="version" required placeholder="1.1.0" className="mt-1 w-full rounded-lg border p-2"/></label><label className="block text-xs">Notes de version<textarea name="releaseNotes" maxLength={2000} rows={2} className="mt-1 w-full rounded-lg border p-2" placeholder="Nouveautés et corrections…"/></label><label className="block text-xs">Nouveau fichier .pact<input name="file" type="file" accept=".pact,application/vnd.pactora.document" required className="mt-1 block w-full text-xs"/></label><button type="submit" className="quiet-button" disabled={updating!==null}>{updating===item.id?"Publication…":"Publier la mise à jour"}</button></form></details>:null}
  {item.recent_reviews.length?<div className="rounded-xl border p-3 text-sm"><b>Avis récents</b>{item.recent_reviews.map((review,index)=><div key={index} className="mt-2"><p className="font-medium">{"★".repeat(review.rating)} · {review.title}</p><p className="text-xs opacity-75">{review.body}</p></div>)}</div>:null}
  <div className="mt-auto flex flex-wrap gap-2"><button type="button" className="quiet-button" disabled={engaging!==null} onClick={()=>engage(item.id,{action:"favorite"})}>{favorite?"♥ Enregistré":"♡ Ajouter aux favoris"}</button>
  <button type="button" className="quiet-button" disabled={installing!==null} onClick={()=>install(item.id)}>{installing===item.id?"Installation…":"Installer ↗"}</button>
