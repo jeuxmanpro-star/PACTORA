@@ -1,6 +1,6 @@
 "use client";
 
-import { type PaletteItemOrGroup, WorkflowBuilder } from "@workflowbuilder/sdk";
+import { NodeType, type PaletteItemOrGroup, WorkflowBuilder } from "@workflowbuilder/sdk";
 import "@workflowbuilder/sdk/style.css";
 
 const nodeTypes: PaletteItemOrGroup[] = [
@@ -12,7 +12,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Déclencheur",
       description: "Démarre un scénario à partir d’un événement PACTORA.",
       icon: "Database",
-      templateType: "start-node",
+      templateType: NodeType.StartNode,
       isStartNode: true,
       accent: "green",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, event: { type: "string", label: "Événement", options: [
@@ -27,7 +27,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Planification",
       description: "Démarre à une date ou selon une fréquence.",
       icon: "Gear",
-      templateType: "start-node",
+      templateType: NodeType.StartNode,
       isStartNode: true,
       accent: "blue",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, schedule: { type: "string", label: "Fréquence", options: [
@@ -39,7 +39,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Webhook entrant",
       description: "Déclenche un scénario à la réception d’un événement externe.",
       icon: "Globe",
-      templateType: "start-node",
+      templateType: NodeType.StartNode,
       isStartNode: true,
       accent: "green",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, slug: { type: "string", label: "Identifiant du webhook" }, method: { type: "string", label: "Méthode HTTP", options: [{ label: "POST", value: "POST" }] } }, required: ["slug", "method"] },
@@ -49,7 +49,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Lancement manuel",
       description: "Permet à un membre autorisé de lancer le scénario.",
       icon: "Play",
-      templateType: "start-node",
+      templateType: NodeType.StartNode,
       isStartNode: true,
       accent: "blue",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, confirmation: { type: "string", label: "Confirmation", options: [{ label: "Aucune", value: "none" }, { label: "Confirmer avant lancement", value: "required" }] } }, required: ["confirmation"] },
@@ -64,7 +64,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Créer un document",
       description: "Préparer un devis, une facture ou un reçu.",
       icon: "Database",
-      templateType: "node",
+      templateType: NodeType.Node,
       accent: "violet",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, documentType: { type: "string", label: "Type de document", options: [
         { label: "Devis", value: "quote" }, { label: "Facture", value: "invoice" }, { label: "Reçu", value: "receipt" },
@@ -75,7 +75,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Envoyer une notification",
       description: "Préparer une notification pour les membres de l’organisation.",
       icon: "StatusActive",
-      templateType: "node",
+      templateType: NodeType.Node,
       accent: "orange",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, message: { type: "string", label: "Message" } }, required: ["message"] },
       defaultPropertiesData: { label: "Notifier l’équipe", description: "", message: "Une action nécessite votre attention." },
@@ -84,7 +84,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Préparer une tâche",
       description: "Définir une tâche à créer dans l’espace de travail.",
       icon: "ClipboardList",
-      templateType: "node",
+      templateType: NodeType.Node,
       accent: "violet",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, title: { type: "string", label: "Titre de la tâche" }, priority: { type: "string", label: "Priorité", options: [{ label: "Basse", value: "low" }, { label: "Normale", value: "normal" }, { label: "Haute", value: "high" }] }, dueInDays: { type: "number", label: "Échéance (jours)", minimum: 0, maximum: 365 } }, required: ["title", "priority"] },
       defaultPropertiesData: { label: "Préparer une tâche", description: "", title: "Vérifier le dossier", priority: "normal", dueInDays: 3 },
@@ -93,7 +93,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Attendre un délai",
       description: "Insérer une attente avant la prochaine étape.",
       icon: "Clock",
-      templateType: "node",
+      templateType: NodeType.Node,
       accent: "orange",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, duration: { type: "number", label: "Durée", minimum: 1, maximum: 365 }, unit: { type: "string", label: "Unité", options: [{ label: "Minutes", value: "minutes" }, { label: "Heures", value: "hours" }, { label: "Jours", value: "days" }] } }, required: ["duration", "unit"] },
       defaultPropertiesData: { label: "Attendre", description: "", duration: 1, unit: "hours" },
@@ -107,7 +107,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       label: "Condition",
       description: "Séparer le scénario selon une règle métier.",
       icon: "StatusDraft",
-      templateType: "decision-node",
+      templateType: NodeType.DecisionNode,
       accent: "blue",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, field: { type: "string", label: "Champ à vérifier" }, operator: { type: "string", label: "Opérateur", options: [
         { label: "Égal à", value: "equals" }, { label: "Supérieur à", value: "gt" }, { label: "Contient", value: "contains" },
