@@ -42,6 +42,7 @@ select 1 / case when available_minor=10000 then 1 else 0 end
 from public.get_marketplace_creator_balance('XOF');
 
 -- Another authenticated user cannot cancel the creator's request.
+select set_config('pactora.test.protected_request', :'protected_request_id', false);
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
 select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
 do $test$
@@ -63,7 +64,8 @@ begin
  begin
   perform public.cancel_marketplace_creator_payout_request(current_setting('pactora.test.approved_request')::uuid);
   raise exception 'An approved payout request was unexpectedly canceled';
- exception when raise_exception then null;
+ exception when raise_exception then
+  if sqlerrm<>'Only pending payout requests can be canceled' then raise; end if;
  end;
 end;
 $test$;
