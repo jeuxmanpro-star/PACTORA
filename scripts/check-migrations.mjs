@@ -928,6 +928,21 @@ if (!supplierRfqPurchaseOrderLinkFile) {
   }
 }
 
+
+const stampOutputStorageFile = files.find((file) => file.startsWith("20261220001100_stamp_output_storage_insert_policy"));
+if (!stampOutputStorageFile) {
+  errors.push("Missing secure stamp output storage policy migration (20261220001100).");
+} else {
+  const source = readFileSync(join(directory, stampOutputStorageFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.can_upload_stamp_output", "manager-only stamp output upload helper"],
+    ["pactora_document_stamp_outputs_insert_managers", "dedicated private PDF output upload policy"],
+    ["revoke all on function public.can_upload_stamp_output(uuid,uuid) from public, anon", "anonymous execution revoked for storage helper"],
+  ]) {
+    if (!source.includes(contract)) errors.push(stampOutputStorageFile + ": missing " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
