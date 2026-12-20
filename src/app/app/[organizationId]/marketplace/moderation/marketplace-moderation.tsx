@@ -2,10 +2,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Report = {
- id: string; package_id: string; review_id: string | null; reason: string; details: string;
- status: string; created_at: string; resolution_note: string;
- marketplace_pact_packages: { title: string; status: string } | null;
- marketplace_pact_reviews: { title: string; body: string; status: string } | null;
+ report_id: string; package_id: string; review_id: string | null; package_title: string | null;
+ creator_name: string | null; review_title: string | null; review_body: string | null;
+ reason: string; details: string; status: string; created_at: string; reporter_user_id: string;
 };
 const reasonLabels: Record<string,string> = {
  copyright:"Droits d’auteur", malware_or_security:"Sécurité / logiciel malveillant", misleading:"Présentation trompeuse",
@@ -26,8 +25,8 @@ export function MarketplaceModeration({ organizationId }: { organizationId: stri
  },[organizationId]);
  useEffect(()=>{void load();},[load]);
  async function decide(report:Report,action:string){
-  if(busy)return;setBusy(report.id);setError("");setNotice("");
-  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/reports`,{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({reportId:report.id,action,note:notes[report.id]??""})});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Décision impossible.");setNotice(result.message??"Décision enregistrée.");await load();}
+  if(busy)return;setBusy(report.report_id);setError("");setNotice("");
+  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/reports`,{method:"PATCH",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({reportId:report.report_id,action,note:notes[report.report_id]??""})});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Décision impossible.");setNotice(result.message??"Décision enregistrée.");await load();}
   catch(cause){setError(cause instanceof Error?cause.message:"Décision impossible.");}
   finally{setBusy(null);}
  }
@@ -36,12 +35,12 @@ export function MarketplaceModeration({ organizationId }: { organizationId: stri
   <p className="text-sm opacity-70">Les décisions sont exécutées côté serveur et consignées dans un journal d’audit. Masquer une ressource la retire du catalogue sans supprimer son fichier ni son historique.</p>
   {notice?<p className="pact-format-success" role="status">{notice}</p>:null}{error?<p className="pact-format-error" role="alert">{error}</p>:null}
   {loading?<p className="text-sm opacity-70">Chargement des signalements…</p>:reports.length===0?<div className="workspace-empty"><h3>Aucun signalement en attente.</h3><p>La file de modération est à jour.</p></div>:
-   <div className="space-y-3">{reports.map(report=><article key={report.id} className="file-card space-y-3">
+   <div className="space-y-3">{reports.map(report=><article key={report.report_id} className="file-card space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs font-semibold uppercase tracking-wide opacity-65">{reasonLabels[report.reason]??report.reason}</span><span className="text-xs opacity-60">{new Date(report.created_at).toLocaleString("fr-FR")}</span></div>
-    <h3 className="text-lg font-semibold">{report.marketplace_pact_packages?.title??"Ressource indisponible"}</h3>
-    {report.marketplace_pact_reviews?<div className="rounded-xl border p-3 text-sm"><p className="font-semibold">Avis signalé : {report.marketplace_pact_reviews.title}</p><p className="mt-1 opacity-75">{report.marketplace_pact_reviews.body}</p></div>:null}
+    <h3 className="text-lg font-semibold">{report.package_title??"Ressource indisponible"}</h3><p className="text-xs opacity-65">Créateur : {report.creator_name??"—"}</p>
+    {report.review_id?<div className="rounded-xl border p-3 text-sm"><p className="font-semibold">Avis signalé : {report.review_title??"Avis masqué ou indisponible"}</p><p className="mt-1 opacity-75">{report.review_body??"Le contenu de cet avis n’est plus disponible."}</p></div>:null}
     <p className="whitespace-pre-wrap text-sm opacity-80">{report.details||"Aucune précision fournie."}</p>
-    <label className="block text-xs">Note de modération<textarea value={notes[report.id]??""} onChange={event=>setNotes(current=>({...current,[report.id]:event.target.value}))} maxLength={1600} rows={2} className="mt-1 w-full rounded-xl border p-3" placeholder="Motif de la décision, contexte et suivi…"/></label>
+    <label className="block text-xs">Note de modération<textarea value={notes[report.report_id]??""} onChange={event=>setNotes(current=>({...current,[report.id]:event.target.value}))} maxLength={1600} rows={2} className="mt-1 w-full rounded-xl border p-3" placeholder="Motif de la décision, contexte et suivi…"/></label>
     <div className="flex flex-wrap gap-2">
      <button type="button" className="quiet-button" disabled={busy!==null} onClick={()=>void decide(report,"marked_in_review")}>Prendre en charge</button>
      {report.review_id?<button type="button" className="quiet-button" disabled={busy!==null} onClick={()=>void decide(report,"hide_review")}>Masquer l’avis</button>:<button type="button" className="quiet-button" disabled={busy!==null} onClick={()=>void decide(report,"hide_package")}>Masquer la ressource</button>}
