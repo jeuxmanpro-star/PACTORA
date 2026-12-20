@@ -35,7 +35,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       { label: "Analyses", href: `${base}/analytics`, key: "analytics", icon: "activity" as const },
     ...(organizationId ? [
       { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
-      { label: "Atelier PDF", href: `${base}/pdf-tools/rotate`, key: "pdf", icon: "files" as const },
+      { label: "Atelier PDF", href: `${base}/pdf-tools/organize`, key: "pdf", icon: "files" as const },
       { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
       { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
       { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
