@@ -9,7 +9,7 @@ create table public.cash_reconciliation_evidence (
   reconciliation_id uuid not null,
   line_id uuid,
   document_version_id uuid not null,
-  label text not null check (char_length(trim(label)) between 2 and 180),
+  label text not null,
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
   constraint cash_reconciliation_evidence_session_fk
