@@ -39,3 +39,8 @@ ClawPDF copyright (c) 2026 Sprintsite LLC. The MIT license permits use, copying,
 ## Marketifyall Design Editor
 
 The Marketifyall Design Editor repository (https://github.com/Aadilhassan/Marketifyall-design-Editor) is licensed under MIT. It is currently evaluated as a design-editor reference; its source code has not been copied into PACTORA. Any future reuse must preserve its copyright and permission notice and account for its React 17 / Fabric.js 4 dependency stack.
+
+
+## docx (dolanmiu)
+
+PACTORA uses the `docx` npm package (version range `^9.18.0`) to generate editable Office Open XML documents from native PACT content. The package is distributed under the MIT License. Upstream: https://github.com/dolanmiu/docx. The upstream copyright and permission notice are retained with the dependency distribution.
