@@ -964,13 +964,6 @@ if (!supplierPortalFile) {
   }
 }
 
-if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-
 
 const bankAllocationFile = files.find((file) => file.startsWith("20261220190000_bank_reconciliation_allocations"));
 if (!bankAllocationFile) errors.push("Missing bank reconciliation allocation migration (20261220190000).");
@@ -982,3 +975,11 @@ const allocationActions=readFileSync(join(process.cwd(),"src","app","app","[orga
 const allocationForms=readFileSync(join(process.cwd(),"src","app","app","[organizationId]","cash-reconciliation-allocation-forms.tsx"),"utf8");
 const allocationPage=readFileSync(join(process.cwd(),"src","app","app","[organizationId]","cash","reconciliation","page.tsx"),"utf8");
 for(const [source,contract,label] of [[allocationActions,'rpc("allocate_cash_reconciliation_movement"',"allocation action"],[allocationActions,'rpc("remove_cash_reconciliation_allocation"',"allocation reversal"],[allocationForms,"remaining_amount_minor","remaining amount UI"],[allocationForms,"RemoveAllocation","reversible allocations"],[allocationPage,"cash_reconciliation_line_allocations","allocation data"],[allocationPage,"AllocateStatementLineForm","allocation UI"]]) if(!source.includes(contract)) errors.push("Bank reconciliation allocations: missing "+label+".");
+
+
+if (errors.length) {
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
+}
