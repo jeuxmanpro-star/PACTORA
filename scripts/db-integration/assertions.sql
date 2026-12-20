@@ -2942,6 +2942,7 @@ select public.create_cash_reconciliation(
   :'org_a',  :'reconciliation_bank_account_id', current_date, current_date, 0, 500, 'XOF'
 ) as bank_reconciliation_id \gset
 select set_config('pactora.test.bank_reconciliation_id', :'bank_reconciliation_id', false);
+select set_config('pactora.test.reconciliation_bank_account_id', :'reconciliation_bank_account_id', false);
 select set_config('pactora.test.reconciliation_payment_one_id', :'reconciliation_payment_one_id', false);
 select public.add_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_id', current_date, 'Customer payment 1', 'BANK-PAYMENT-001',
