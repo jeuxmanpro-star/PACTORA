@@ -29,3 +29,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## ClawPDF
+
+PACTORA's browser-based PDF OCR workflow is informed by the OCR workflow in [ClawPDF](https://github.com/shanto12/clawpdf), which is distributed under the MIT License. PACTORA independently implements its own multi-page OCR interface and processing flow using Tesseract.js and PDF.js.
+
+ClawPDF copyright (c) 2026 Sprintsite LLC. The MIT license permits use, copying, modification, distribution, sublicensing, and sale, provided the copyright and permission notice are included. The full license is available at https://github.com/shanto12/clawpdf/blob/main/LICENSE.
+
+## Marketifyall Design Editor
+
+The Marketifyall Design Editor repository (https://github.com/Aadilhassan/Marketifyall-design-Editor) is licensed under MIT. It is currently evaluated as a design-editor reference; its source code has not been copied into PACTORA. Any future reuse must preserve its copyright and permission notice and account for its React 17 / Fabric.js 4 dependency stack.
