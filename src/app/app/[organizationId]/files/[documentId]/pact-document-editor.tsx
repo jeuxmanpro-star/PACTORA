@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { PactManifest } from "@/lib/pact-package";
 
 type Payload = { document: { id: string; title: string }; version: number; manifest: PactManifest; assets: Record<string, string> };
@@ -50,7 +50,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     setData(JSON.parse(next) as Payload);
     setNotice("Modification rétablie.");
   }
-  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+  function handleEditorKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     const target = event.target as HTMLElement;
     const editingText = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
     const modifier = event.ctrlKey || event.metaKey;
@@ -202,6 +202,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         <button type="button" className="quiet-button" onClick={addRectangle}>+ Forme</button>
         <button type="button" className="quiet-button" onClick={() => fileInput.current?.click()}>+ Image</button>
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => void addImage(event.target.files?.[0])} />
+        <a className="quiet-button" href={`/api/organizations/${organizationId}/documents/pact/${documentId}/pdf`} download>Exporter PDF</a>
         <button type="button" className="primary-button" onClick={save} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer une version"}</button>
       </div>
     </div>
