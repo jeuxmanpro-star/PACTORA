@@ -97,7 +97,8 @@ export async function GET(_request: Request, { params }: Context) {
       }
     }
     const bytes = await pdf.save({ useObjectStreams: true });
-    return new Response(bytes as BodyInit, {
+    const pdfBlob = new Blob([bytes.buffer as ArrayBuffer], { type: "application/pdf" });
+    return new Response(pdfBlob, {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": `attachment; filename="${safeFilename(document.title)}.pdf"`,
