@@ -3,7 +3,7 @@ import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { AddStatementLineForm, CloseReconciliationForm, ImportStatementCsvForm, MatchStatementLineForm, OpenReconciliationForm } from "../../cash-reconciliation-forms";
+import { AddStatementLineForm, AttachReconciliationDocumentForm, CloseReconciliationForm, ImportStatementCsvForm, MatchStatementLineForm, OpenReconciliationDiscrepancyForm, OpenReconciliationForm, ResolveReconciliationDiscrepancyForm } from "../../cash-reconciliation-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +11,9 @@ type Account={id:string;name:string;currency:string;status:string};
 type Session={id:string;account_id:string;period_start:string;period_end:string;statement_opening_balance_minor:number|string;statement_closing_balance_minor:number|string;currency:string;status:"open"|"closed";matched_count:number;unmatched_count:number;ledger_closing_balance_minor:number|string|null;difference_minor:number|string|null;created_at:string;closed_at:string|null};
 type Line={id:string;reconciliation_id:string;transaction_date:string;description:string;external_reference:string|null;direction:"in"|"out";amount_minor:number|string;currency:string;matched_source_type:string|null;matched_movement_id:string|null};
 type Suggestion={reconciliation_id:string;line_id:string;movement_id:string;source_type:string;movement_date:string;direction:"in"|"out";amount_minor:number|string;currency:string;description:string;confidence_score:number;matchable:boolean;reasons:string[]};
+type DocumentOption={id:string;original_filename:string;title:string};
+type Evidence={id:string;reconciliation_id:string;line_id:string|null;document_version_id:string;label:string;created_at:string;document_versions:{original_filename:string;mime_type:string}|null};
+type Discrepancy={id:string;reconciliation_id:string;line_id:string|null;category:string;title:string;details:string;status:"open"|"resolved"|"dismissed";resolution_note:string|null;created_at:string};
 
 export default async function CashReconciliationPage({params}:{params:Promise<{organizationId:string}>}) {
  const {organizationId}=await params;
@@ -29,12 +32,17 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
   supabase.from("cash_reconciliations").select("id,account_id,period_start,period_end,statement_opening_balance_minor,statement_closing_balance_minor,currency,status,matched_count,unmatched_count,ledger_closing_balance_minor,difference_minor,created_at,closed_at").eq("organization_id",organizationId).order("period_end",{ascending:false}).limit(50) as unknown as Promise<{data:Session[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_lines").select("id,reconciliation_id,transaction_date,description,external_reference,direction,amount_minor,currency,matched_source_type,matched_movement_id").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(500) as unknown as Promise<{data:Line[]|null;error:{message:string}|null}>,
   supabase.rpc("suggest_cash_reconciliation_matches",{target_organization_id:organizationId}) as unknown as Promise<{data:Suggestion[]|null;error:{message:string}|null}>,
+  supabase.from("document_versions").select("id,original_filename,documents!inner(title,status)").eq("organization_id",organizationId).eq("documents.status","active").order("created_at",{ascending:false}).limit(100) as unknown as Promise<{data:{id:string;original_filename:string;documents:{title:string;status:string}}[]|null;error:{message:string}|null}>,
+  supabase.from("cash_reconciliation_evidence").select("id,reconciliation_id,line_id,document_version_id,label,created_at,document_versions(original_filename,mime_type)").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:Evidence[]|null;error:{message:string}|null}>,
+  supabase.from("cash_reconciliation_discrepancies").select("id,reconciliation_id,line_id,category,title,details,status,resolution_note,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:Discrepancy[]|null;error:{message:string}|null}>,
  ]);
- const error=accountError||sessionError||lineError||suggestionError;
+ const error=accountError||sessionError||lineError||suggestionError||documentError||evidenceError||discrepancyError;
  const accountNames=new Map((accounts??[]).map(a=>[a.id,a.name]));
  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone??"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const today=`${todayParts.find(p=>p.type==="year")?.value}-${todayParts.find(p=>p.type==="month")?.value}-${todayParts.find(p=>p.type==="day")?.value}`;
  const sessionsList=sessions??[], linesList=lines??[], suggestionsList=suggestions??[];
+ const documentOptions=(documents??[]).map(item=>({id:item.id,original_filename:item.original_filename,title:item.documents.title}));
+ const evidenceList=evidence??[], discrepancyList=discrepancies??[];
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canManageFinance>
   <main className="workspace-content cash-page">
    <section className="workspace-intro">
@@ -71,7 +79,21 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
          {session.status==="open"&&!line.matched_source_type&&<MatchStatementLineForm organizationId={organizationId} lineId={line.id} suggestions={suggestionsList.filter(candidate=>candidate.line_id===line.id)}/>}
         </article>)}
        </div>
-       {session.status==="open"&&<div className="workspace-create"><p className="cash-form-note">La clôture exige que toutes les lignes du relevé soient rapprochées, que les soldes du relevé se recalculent correctement et que le solde final corresponde au grand livre.</p><CloseReconciliationForm organizationId={organizationId} reconciliationId={session.id}/></div>}
+       <section className="workspace-create cash-reconciliation-evidence">
+        <h4>Justificatifs et pièces de preuve</h4>
+        {evidenceList.filter(item=>item.reconciliation_id===session.id).map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"} · {item.document_versions?.mime_type??"fichier"}</p>)}
+        {!evidenceList.some(item=>item.reconciliation_id===session.id)&&<p className="cash-form-note">Aucun justificatif associé à cette session.</p>}
+        {session.status==="open"&&<AttachReconciliationDocumentForm organizationId={organizationId} reconciliationId={session.id} documents={documentOptions}/>}
+       </section>
+       <section className="workspace-create cash-reconciliation-discrepancies">
+        <h4>Dossiers d’écarts et d’investigation ({discrepancyList.filter(item=>item.reconciliation_id===session.id).length})</h4>
+        {discrepancyList.filter(item=>item.reconciliation_id===session.id).map(item=><article className="cash-unattributed-row" key={item.id}>
+          <div className="cash-unattributed-main"><div className="cash-unattributed-heading"><strong>{item.title}</strong><span className={item.status==="resolved"?"cash-state cash-state-active":"cash-state"}>{item.status==="open"?"Ouvert":item.status==="resolved"?"Résolu":"Classé"}</span></div><p>{item.category} · {item.details}</p></div>
+          {session.status==="open"&&<ResolveReconciliationDiscrepancyForm organizationId={organizationId} discrepancy={item}/>}
+        </article>)}
+        {session.status==="open"&&<OpenReconciliationDiscrepancyForm organizationId={organizationId} reconciliationId={session.id}/>}
+       </section>
+       {session.status==="open"&&<div className="workspace-create"><p className="cash-form-note">La clôture exige que toutes les lignes du relevé soient rapprochées, que les soldes du relevé se recalculent correctement et que le solde final corresponde au grand livre. Résoudre un dossier d’écart ne crée ni ne modifie une écriture financière.</p><CloseReconciliationForm organizationId={organizationId} reconciliationId={session.id}/></div>}
        {session.status==="closed"&&<p className="cash-form-note">Clôturé le {session.created_at.slice(0,10)}. Cette session est conservée dans l’historique. {session.closed_at?new Date(session.closed_at).toLocaleString("fr-FR",{timeZone:organization.timezone??"UTC"}):""}</p>}
       </article>;
      })}
