@@ -976,6 +976,18 @@ const allocationForms=readFileSync(join(process.cwd(),"src","app","app","[organi
 const allocationPage=readFileSync(join(process.cwd(),"src","app","app","[organizationId]","cash","reconciliation","page.tsx"),"utf8");
 for(const [source,contract,label] of [[allocationActions,'rpc("allocate_cash_reconciliation_movement"',"allocation action"],[allocationActions,'rpc("remove_cash_reconciliation_allocation"',"allocation reversal"],[allocationForms,"remaining_amount_minor","remaining amount UI"],[allocationForms,"RemoveAllocation","reversible allocations"],[allocationPage,"cash_reconciliation_line_allocations","allocation data"],[allocationPage,"AllocateStatementLineForm","allocation UI"]]) if(!source.includes(contract)) errors.push("Bank reconciliation allocations: missing "+label+".");
 
+const bankPeriodGuardFile = files.find((file) => file.startsWith("20261220190001_bank_reconciliation_period_guard"));
+if (!bankPeriodGuardFile) errors.push("Missing bank reconciliation period overlap guard (20261220190001).");
+else {
+  const source=readFileSync(join(directory,bankPeriodGuardFile),"utf8").toLowerCase();
+  for(const [contract,label] of [
+    ["guard_cash_reconciliation_period_overlap","period overlap guard trigger function"],
+    ["daterange(existing.period_start,existing.period_end,'[]')","closed and open period overlap detection"],
+    ["cash_reconciliation_period_overlap_guard","period overlap trigger"],
+    ["revoke all on function public.guard_cash_reconciliation_period_overlap() from public,anon,authenticated","trigger function execution revoked"],
+  ]) if(!source.includes(contract)) errors.push(bankPeriodGuardFile+": missing "+label+".");
+}
+
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
