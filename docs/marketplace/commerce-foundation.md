@@ -75,7 +75,7 @@ The platform commission is intentionally not preconfigured. A platform administr
 
 ### Current limitations and activation gates
 
-- CinetPay checkout is currently enabled in code for XOF and XAF only; EUR/USD offers can be published but cannot yet be paid through this first rail.
+- CinetPay checkout is currently enabled in code for Burkina Faso XOF only; XAF/EUR/USD offers can be published but cannot yet be paid through this first rail.
 - The merchant account, KYC, sandbox credentials, payment channel activation and actual callback delivery must be verified by the Pactora operator.
 - No real payment has been executed in this development session.
 - Creator sale credits are recorded after verified payment. Automated transfers, payout requests, refunds, chargebacks and tax documents remain separate follow-up work.
