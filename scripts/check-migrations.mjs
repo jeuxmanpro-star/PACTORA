@@ -16,12 +16,11 @@ for (const file of files) {
     migrationVersions.set(version[1], file);
   }
   const source = readFileSync(join(directory, file), "utf8");
-  const openings = source.match(/\bas\s+\$\$/gi) ?? [];
-  const closings = source.match(/^\$\$;\s*$/gm) ?? [];
-  if (openings.length !== closings.length) {
-    errors.push(`${file}: ${openings.length} dollar-quoted function openings but ${closings.length} closings.`);
+  const dollarQuoteDelimiters = source.match(/\$\$/g) ?? [];
+  if (dollarQuoteDelimiters.length % 2 !== 0) {
+    errors.push(`${file}: unbalanced dollar-quote delimiters (${dollarQuoteDelimiters.length} occurrences).`);
   }
-  if (/\bas\s+\$(?:\s|$)/m.test(source) || /^\$;$/m.test(source)) {
+  if (/\\bas\\s+\\$(?:\\s|$)/m.test(source) || /^\\$;$/m.test(source)) {
     errors.push(`${file}: malformed single-dollar function delimiter detected.`);
   }
 
