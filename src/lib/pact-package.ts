@@ -137,6 +137,9 @@ function validateManifest(value: unknown): asserts value is PactManifest {
     const widthPt = widthValue as number;
     const heightPt = heightValue as number;
     if (page.orientation !== "portrait" && page.orientation !== "landscape") fail("Orientation de page invalide.");
+    if (page.orientation === "portrait" && widthPt > heightPt) fail("Dimensions incompatibles avec l’orientation portrait.");
+    if (page.orientation === "landscape" && heightPt > widthPt) fail("Dimensions incompatibles avec l’orientation paysage.");
+    if (page.background !== undefined && (typeof page.background !== "string" || !/^#[0-9a-f]{6}$/i.test(page.background))) fail("Couleur de fond de page invalide.");
   }
   if (!Array.isArray(doc.elements) || doc.elements.length > PACT_LIMITS.elements) fail("Nombre d’éléments invalide.");
   const elements = doc.elements as Array<Record<string, unknown>>;
