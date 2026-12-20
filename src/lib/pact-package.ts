@@ -257,7 +257,7 @@ export function exportPactPackage(manifestInput: PactManifest, assetsInput: Map<
   for (const [path, bytes] of assetsInput) {
     safePath(path);
     if (!path.startsWith("assets/") || bytes.length < 1 || bytes.length > PACT_LIMITS.assetBytes) fail("Ressource d’export invalide.");
-    const mediaType = bytes[0] === 0x89 && bytes[1] === 0x50 ? "image/png" : bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : decoder.decode(bytes.subarray(8, 12)) === "WEBP" ? "image/webp" : null;
+    const mediaType = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 ? "image/png" : bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes.length >= 12 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50 ? "image/webp" : null;
     if (!mediaType || !verifyMedia(bytes, mediaType)) fail("Format d’image non pris en charge pour l’export.");
     assets.push({ path, mediaType, sizeBytes: bytes.length, sha256: sha256(bytes) });
   }
