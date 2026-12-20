@@ -19,6 +19,10 @@ export interface PresentationLine {
 
 export interface DocumentPresentationData {
   organizationName: string;
+  organizationLegalName: string | null;
+  organizationEmail: string | null;
+  organizationPhone: string | null;
+  organizationAddress: string | null;
   documentType: string;
   documentNumber: string;
   documentLabel: string;
@@ -120,7 +124,7 @@ export function DocumentPresentationStudio({ document, organizationId }: { docum
         <header className={styles.paperHeader}>
           <div className={styles.brandBlock}>
             <span className={styles.brandMark}>P</span>
-            <div><strong>{document.organizationName}</strong><span>DOCUMENT COMMERCIAL</span></div>
+            <div><strong>{document.organizationLegalName || document.organizationName}</strong><span>DOCUMENT COMMERCIAL</span>{document.organizationAddress && <small>{document.organizationAddress}</small>}{document.organizationEmail && <small>{document.organizationEmail}</small>}{document.organizationPhone && <small>{document.organizationPhone}</small>}</div>
           </div>
           <div className={styles.documentHeading}>
             <span>{document.documentLabel}</span>
