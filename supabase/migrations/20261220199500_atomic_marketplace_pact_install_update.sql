@@ -1,3 +1,6 @@
+do $migration$
+begin
+  execute $ddl$
 create or replace function public.advance_marketplace_pact_install_atomic(
  p_install_id uuid,
  p_expected_version text,
@@ -86,4 +89,6 @@ begin
  where id = p_install_id;
 end;
 $$;
-
+  $ddl$;
+end;
+$migration$;
