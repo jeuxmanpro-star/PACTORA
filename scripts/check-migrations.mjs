@@ -904,6 +904,14 @@ for (const [prefix, contracts] of securityGrantFiles) {
 }
 
 
+
+const supplierRfqBaseFile = files.find((file) => file.startsWith("20261216000600_supplier_rfq_comparison"));
+if (supplierRfqBaseFile) {
+  const source = readFileSync(join(directory, supplierRfqBaseFile), "utf8").toLowerCase();
+  if (source.includes("supplier_rfqs_purchase_order_fk")) {
+    errors.push(supplierRfqBaseFile + ": purchase-order FK must be deferred until the purchase-order migration has run.");
+  }
+}
 const supplierRfqPurchaseOrderLinkFile = files.find((file) => file.startsWith("20261220001000_supplier_rfq_purchase_order_link"));
 if (!supplierRfqPurchaseOrderLinkFile) {
   errors.push("Missing deferred supplier RFQ purchase-order link migration (20261220001000).");
