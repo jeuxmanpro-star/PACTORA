@@ -42,7 +42,7 @@ export function MarketplaceStudio({organizationId,canPublish,listings,creatorPro
    const response=await fetch(`/api/organizations/${organizationId}/marketplace/checkout`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:JSON.stringify({packageId:id})});
    const result=await response.json() as {error?:string;paymentUrl?:string};
    if(!response.ok||!result.paymentUrl)throw Error(result.error??"Initialisation du paiement impossible.");
-   const url=new URL(result.paymentUrl);if(url.protocol!=="https:"||!(url.hostname==="cinetpay.co"||url.hostname.endsWith(".cinetpay.co")||url.hostname==="cinetpay.net"||url.hostname.endsWith(".cinetpay.net")))throw Error("Adresse de paiement non reconnue.");
+   const url=new URL(result.paymentUrl);if(url.protocol!=="https:"||!(url.hostname==="cinetpay.co"||url.hostname.endsWith(".cinetpay.co")||url.hostname==="cinetpay.net"||url.hostname.endsWith(".cinetpay.net")||url.hostname==="cinetpay.com"||url.hostname.endsWith(".cinetpay.com")))throw Error("Adresse de paiement non reconnue.");
    window.location.assign(url.toString());
   }catch(cause){setError(cause instanceof Error?cause.message:"Paiement impossible.");setPurchasing(null);}
  }
