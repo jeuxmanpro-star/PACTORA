@@ -41,7 +41,9 @@ export async function GET(_request: Request, { params }: Context) {
   try {
     const parsed = importPactPackage(new Uint8Array(await blob.arrayBuffer()));
     const bytes = await exportPactPackageToDocx(parsed);
-    return new Response(new Blob([new Uint8Array(bytes)]), {
+    const output = new Uint8Array(bytes.byteLength);
+    output.set(bytes);
+    return new Response(new Blob([output.buffer as ArrayBuffer]), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "Content-Disposition": `attachment; filename="${safeFilename(document.title)}.docx"`,
