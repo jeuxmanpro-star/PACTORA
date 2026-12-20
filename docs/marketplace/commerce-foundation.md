@@ -59,7 +59,7 @@ The provider integration uses the current CinetPay API Direct flow:
 
 Official references:
 - https://cinetpay.com/products/api-direct
-- https://github.com/cinetpay/cinetpay-seamless
+- https://github.com/cinetpay/cinetpay-js
 - https://github.com/cinetpay/cinetpay-js
 
 ### Server configuration
