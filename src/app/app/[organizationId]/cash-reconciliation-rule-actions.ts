@@ -37,7 +37,7 @@ export async function saveReconciliationRuleAction(_previous: ReconciliationRule
     enabled: z.enum(["true","false"]).optional(),
     name: z.string().trim().min(2).max(120),
     description: z.string().trim().max(500).optional(),
-    accountId: z.string().optional(),
+    accountId: z.string().uuid().or(z.literal("")).optional(),
     direction: z.enum(["any","in","out"]),
     matchField: z.enum(["description","reference","either"]),
     operator: z.enum(["contains","starts_with","ends_with","exact"]),
@@ -96,4 +96,26 @@ export async function toggleReconciliationRuleAction(_previous: ReconciliationRu
   if (error) return { error: "Impossible de modifier cette règle." };
   revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
   return { success: parsed.data.enabled === "true" ? "Règle réactivée." : "Règle désactivée. L’historique reste conservé." };
+}
+
+
+export async function applyReconciliationRulePresetAction(_previous: ReconciliationRuleActionState, formData: FormData): Promise<ReconciliationRuleActionState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(),
+    presetKey: z.string().regex(/^[a-z0-9-]{3,80}$/),
+    accountId: z.string().optional(),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Modèle ou organisation invalide." };
+  let supabase;
+  try { supabase = await managerContext(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
+  if (!supabase) return { error: "Accès responsable requis." };
+  const { data, error } = await supabase.rpc("apply_cash_reconciliation_rule_preset", {
+    target_organization_id: parsed.data.organizationId,
+    target_preset_key: parsed.data.presetKey,
+    target_account_id: parsed.data.accountId || null,
+  });
+  if (error) return { error: error.code === "23505" ? "Ce modèle existe déjà dans cette organisation." : "Impossible d’ajouter ce modèle. Vérifiez le compte sélectionné." };
+  revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
+  const count = Number(data ?? 0);
+  return { success: count > 0 ? "Modèle ajouté aux règles actives. Les correspondances sont proposées sans comptabilisation automatique." : "Ce modèle est déjà présent dans cette organisation ; aucune copie supplémentaire n’a été créée." };
 }

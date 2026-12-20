@@ -2,7 +2,7 @@
 
 import { useState, useActionState } from "react";
 import { formatMinorAmount, currencyFractionDigits } from "@/lib/money";
-import { saveReconciliationRuleAction, toggleReconciliationRuleAction, type ReconciliationRuleActionState } from "./cash-reconciliation-rule-actions";
+import { saveReconciliationRuleAction, toggleReconciliationRuleAction, applyReconciliationRulePresetAction, type ReconciliationRuleActionState } from "./cash-reconciliation-rule-actions";
 
 type AccountOption = { id: string; name: string; currency: string; status: string };
 export type ReconciliationRule = {
@@ -10,6 +10,12 @@ export type ReconciliationRule = {
   match_field: "description"|"reference"|"either"; match_operator: "contains"|"starts_with"|"ends_with"|"exact";
   match_value: string; min_amount_minor: number|string|null; max_amount_minor: number|string|null;
   currency: string|null; suggested_category: string; priority: number; enabled: boolean;
+};
+export type CashReconciliationRulePreset = {
+  preset_key: string; provider_code: string; provider_name: string; region: string; display_name: string;
+  description: string; match_field: "description"|"reference"|"either";
+  match_operator: "contains"|"starts_with"|"ends_with"|"exact"; match_value: string;
+  direction: "any"|"in"|"out"; suggested_category: string; currency: string|null; priority: number; sort_order: number;
 };
 export type ReconciliationRuleMatch = {
   reconciliation_id: string; line_id: string; rule_id: string; rule_name: string; suggested_category: string;
@@ -48,10 +54,26 @@ function toMajor(minor: number|string|null, currency: string|null) {
   return digits ? `${whole}.${fraction}` : whole.toString();
 }
 
+function ApplyRulePresetForm({ organizationId, preset, accounts }: { organizationId: string; preset: CashReconciliationRulePreset; accounts: AccountOption[] }) {
+  const [state, action, pending] = useActionState(applyReconciliationRulePresetAction, {});
+  return <article className="cash-rule-preset">
+    <div className="cash-unattributed-heading"><strong>{preset.display_name}</strong><span className="cash-state">{preset.provider_name}</span></div>
+    <p>{preset.description}</p>
+    <p className="cash-form-note">Critère : {preset.match_field === "either" ? "libellé ou référence" : preset.match_field === "description" ? "libellé" : "référence"} · {preset.match_operator.replaceAll("_"," ")} « {preset.match_value} » · {preset.direction === "any" ? "Entrées et sorties" : preset.direction === "in" ? "Entrées" : "Sorties"} · {categories[preset.suggested_category] ?? preset.suggested_category}</p>
+    <form action={action} className="cash-rule-preset-form">
+      <input type="hidden" name="organizationId" value={organizationId}/>
+      <input type="hidden" name="presetKey" value={preset.preset_key}/>
+      <label>Compte ciblé<select name="accountId" defaultValue=""><option value="">Tous les comptes</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}</select></label>
+      <button className="quiet-button" type="submit" disabled={pending}>{pending ? "Ajout…" : "Ajouter ce modèle"}</button>
+      <Feedback state={state}/>
+    </form>
+  </article>;
+}
+
 export function CashReconciliationRulesPanel({
-  organizationId, accounts, rules, matches
+  organizationId, accounts, rules, matches, presets
 }: {
-  organizationId: string; accounts: AccountOption[]; rules: ReconciliationRule[]; matches: ReconciliationRuleMatch[];
+  organizationId: string; accounts: AccountOption[]; rules: ReconciliationRule[]; matches: ReconciliationRuleMatch[]; presets: CashReconciliationRulePreset[];
 }) {
   const [editingRule, setEditingRule] = useState<ReconciliationRule|null>(null);
   const [state, action, pending] = useActionState(saveReconciliationRuleAction, {});
@@ -63,6 +85,13 @@ export function CashReconciliationRulesPanel({
       <span>{activeRules} active(s) · {matches.length} correspondance(s) suggérée(s)</span>
     </div>
     <p className="cash-form-note">Définissez une fois les habitudes de vos banques. Pactora repère ensuite les lignes compatibles, explique chaque correspondance et propose une classification. Aucune règle ne rapproche, ne paie ou ne comptabilise automatiquement une opération.</p>
+    <details className="cash-rule-preset-library">
+      <summary>Bibliothèque de modèles bancaires et Mobile Money <span>{presets.length} modèles prêts à adapter</span></summary>
+      <p className="cash-form-note">Ces modèles sont des points de départ basés sur des libellés courants et des exemples de formats publiés. Ils ne sont pas certifiés par les opérateurs. Vérifiez chaque libellé réel avant de les conserver ; leur activation ne crée jamais d’écriture financière.</p>
+      <div className="cash-rule-preset-grid">
+        {presets.map(preset=><ApplyRulePresetForm key={preset.preset_key} organizationId={organizationId} preset={preset} accounts={accounts}/>)}
+      </div>
+    </details>
     <div className="workspace-create">
       <h3>{editingRule ? "Modifier la règle" : "Créer une règle"}</h3>
       <form key={editingRule?.id ?? "new"} action={action} className="cash-form">

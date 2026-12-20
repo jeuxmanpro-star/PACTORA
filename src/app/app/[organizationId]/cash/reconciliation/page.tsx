@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { AddStatementLineForm, AttachReconciliationDocumentForm, CloseReconciliationForm, ImportStatementCsvForm, OpenReconciliationDiscrepancyForm, OpenReconciliationForm, ResolveReconciliationDiscrepancyForm } from "../../cash-reconciliation-forms";
 import { AllocateStatementLineForm, RecordBankFeeForm } from "../../cash-reconciliation-allocation-forms";
-import { CashReconciliationRulesPanel, type ReconciliationRule, type ReconciliationRuleMatch } from "../../cash-reconciliation-rule-forms";
+import { CashReconciliationRulesPanel, type ReconciliationRule, type ReconciliationRuleMatch, type CashReconciliationRulePreset } from "../../cash-reconciliation-rule-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
  const {data:organization}=await supabase.from("organizations").select("id,name,timezone")
   .eq("id",organizationId).maybeSingle();
  if(!organization) notFound();
- const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:suggestions,error:suggestionError},{data:documents,error:documentError},{data:evidence,error:evidenceError},{data:discrepancies,error:discrepancyError},{data:allocations,error:allocationError},{data:bankFees,error:bankFeeError},{data:rules,error:rulesError},{data:ruleMatches,error:ruleMatchesError}]=await Promise.all([
+ const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:suggestions,error:suggestionError},{data:documents,error:documentError},{data:evidence,error:evidenceError},{data:discrepancies,error:discrepancyError},{data:allocations,error:allocationError},{data:bankFees,error:bankFeeError},{data:rules,error:rulesError},{data:ruleMatches,error:ruleMatchesError},{data:presets,error:presetsError}]=await Promise.all([
   supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id",organizationId).order("name") as unknown as Promise<{data:Account[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliations").select("id,account_id,period_start,period_end,statement_opening_balance_minor,statement_closing_balance_minor,currency,status,matched_count,unmatched_count,ledger_closing_balance_minor,difference_minor,created_at,closed_at").eq("organization_id",organizationId).order("period_end",{ascending:false}).limit(50) as unknown as Promise<{data:Session[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_lines").select("id,reconciliation_id,transaction_date,description,external_reference,direction,amount_minor,currency,matched_source_type,matched_movement_id").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(500) as unknown as Promise<{data:Line[]|null;error:{message:string}|null}>,
@@ -43,8 +43,9 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
   supabase.from("cash_reconciliation_bank_fees").select("id,line_id,expense_id,payment_id,amount_minor,currency,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:BankFee[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_rules").select("id,account_id,name,description,direction,match_field,match_operator,match_value,min_amount_minor,max_amount_minor,currency,suggested_category,priority,enabled").eq("organization_id",organizationId).order("priority",{ascending:true}).order("name") as unknown as Promise<{data:ReconciliationRule[]|null;error:{message:string}|null}>,
   supabase.rpc("suggest_cash_reconciliation_rules",{target_organization_id:organizationId}) as unknown as Promise<{data:ReconciliationRuleMatch[]|null;error:{message:string}|null}>,
+  supabase.from("cash_reconciliation_rule_presets").select("preset_key,provider_code,provider_name,region,display_name,description,match_field,match_operator,match_value,direction,suggested_category,currency,priority,sort_order").order("sort_order",{ascending:true}) as unknown as Promise<{data:CashReconciliationRulePreset[]|null;error:{message:string}|null}>,
  ]);
- const error=accountError||sessionError||lineError||suggestionError||documentError||evidenceError||discrepancyError||allocationError||bankFeeError||rulesError||ruleMatchesError;
+ const error=accountError||sessionError||lineError||suggestionError||documentError||evidenceError||discrepancyError||allocationError||bankFeeError||rulesError||ruleMatchesError||presetsError;
  const accountNames=new Map((accounts??[]).map(a=>[a.id,a.name]));
  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone??"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const today=`${todayParts.find(p=>p.type==="year")?.value}-${todayParts.find(p=>p.type==="month")?.value}-${todayParts.find(p=>p.type==="day")?.value}`;
@@ -64,7 +65,7 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
      <div className="workspace-section-heading"><div><p className="eyebrow">NOUVEAU RELEVÉ</p><h2>Ouvrir une période</h2></div><span>{sessionsList.length} session(s)</span></div>
      <div className="workspace-create"><OpenReconciliationForm organizationId={organizationId} accounts={accounts??[]} today={today}/></div>
     </section>
-    <CashReconciliationRulesPanel organizationId={organizationId} accounts={accounts??[]} rules={rules??[]} matches={ruleMatches??[]}/>
+    <CashReconciliationRulesPanel organizationId={organizationId} accounts={accounts??[]} rules={rules??[]} matches={ruleMatches??[]} presets={presets??[]}/>
     <section className="workspace-section">
      <div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE DES COMPTES</p><h2>Sessions de rapprochement</h2></div><span>{sessionsList.filter(s=>s.status==="open").length} ouverte(s)</span></div>
      {!sessionsList.length?<div className="workspace-empty"><p>Aucun relevé enregistré. Ouvrez une période pour commencer.</p></div>:sessionsList.map(session=>{

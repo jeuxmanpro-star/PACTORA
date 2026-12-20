@@ -87,12 +87,13 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
   const [errors,setErrors]=useState<string[]>([]);
   const [filename,setFilename]=useState("");
   const [delimiter,setDelimiter]=useState("");
+  const [parsedProfile,setParsedProfile]=useState("");
   async function readFile(file?:File) {
-    setRows([]); setErrors([]); setFilename(file?.name??""); setDelimiter("");
+    setRows([]); setErrors([]); setFilename(file?.name??""); setDelimiter(""); setParsedProfile("");
     if(!file) return;
     if(file.size>2_000_000){setErrors(["Fichier trop volumineux (maximum 2 Mo)."]);return;}
     const parsed=parseBankStatementCsv(await file.text(),currency);
-    setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\t"?"tabulation":parsed.delimiter);
+    setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\t"?"tabulation":parsed.delimiter); setParsedProfile(parsed.detectedProfile);
   }
   const ready=rows.length>0&&errors.length===0;
   return <form action={action} className="cash-form">
@@ -100,8 +101,8 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
     <input type="hidden" name="reconciliationId" value={reconciliationId}/>
     <input type="hidden" name="rowsJson" value={JSON.stringify(rows)}/>
     <label>Importer un relevé CSV<input type="file" accept=".csv,text/csv" onChange={event=>void readFile(event.target.files?.[0])}/></label>
-    <p className="cash-form-note">Formats détectés automatiquement : virgule, point-virgule ou tabulation. En-têtes requis : date, libellé, montant, sens. Date acceptée : AAAA-MM-JJ ou JJ/MM/AAAA. Maximum 2 Mo et 2 000 lignes.</p>
-    {filename&&<p className="cash-form-note">{filename}{delimiter?` · séparateur : ${delimiter}`:""}</p>}
+    <p className="cash-form-note">Profils de colonnes reconnus : Wave / FCFA, MTN MoMo, Mobile Money réception/envoi, débit/crédit et CSV bancaire générique. Le lecteur détecte aussi les en-têtes décalés dans les 10 premières lignes, les dates ISO avec heure, les montants signés et les formats de milliers usuels. La devise utilisée reste celle du compte sélectionné ; elle n’est jamais devinée.</p>
+    {filename&&<p className="cash-form-note">{filename}{delimiter?` · séparateur : ${delimiter}`:""}{parsedProfile?` · profil : ${parsedProfile}`:""}</p>}
     {rows.length>0&&<div className="cash-total-strip"><article><small>LIGNES PRÊTES</small><strong>{rows.length}</strong></article><article><small>DEVISE</small><strong>{currency}</strong></article><article><small>ERREURS</small><strong>{errors.length}</strong></article></div>}
     {errors.length>0&&<div className="auth-error" role="alert"><strong>Import bloqué — corrigez le fichier :</strong><ul>{errors.slice(0,8).map((error,index)=><li key={index}>{error}</li>)}</ul>{errors.length>8&&<p>{errors.length-8} autre(s) erreur(s).</p>}</div>}
     {rows.length>0&&<div className="cash-reconciliation-lines"><h4>Aperçu des premières lignes</h4>{rows.slice(0,6).map((item,index)=><p key={item.source_line_key}>{item.transaction_date} · {item.description} · {item.direction==="in"?"Entrée":"Sortie"} · {item.amount_minor} unités mineures {currency}</p>)}</div>}
