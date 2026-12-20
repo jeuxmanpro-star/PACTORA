@@ -56,7 +56,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   for(const receipt of receipts??[])receiptsByOrder.set(receipt.purchase_order_id,[...(receiptsByOrder.get(receipt.purchase_order_id)??[]),receipt]);
   const receiptLinesByReceipt=new Map<string,NonNullable<typeof receiptLines>>();
   for(const line of receiptLines??[])receiptLinesByReceipt.set(line.receipt_id,[...(receiptLinesByReceipt.get(line.receipt_id)??[]),line]);
-  const {data:supplierProfiles}=await supabase.from("supplier_profiles").select("supplier_contact_id,category,status,delivery_zones").eq("organization_id",organizationId);
+  const {data:supplierProfiles}=await supabase.from("supplier_profiles").select("supplier_contact_id,category,website,contact_person,payment_terms,preferred_currency,delivery_zones,certifications,internal_notes,status").eq("organization_id",organizationId);
   const profileMap=new Map((supplierProfiles??[]).map(profile=>[profile.supplier_contact_id,profile]));
   const supplierScorecards=(suppliers??[]).map(supplier=>{
     const supplierOrders=(orders??[]).filter(order=>order.supplier_contact_id===supplier.id&&["issued","partially_received","received"].includes(order.status));
