@@ -17,7 +17,7 @@ export function CashForecast({items,startingBalance,currency,today}:{items:Item[
  },[items,startingBalance,today,horizon,view,inFactor,outFactor,delay]);
  const min=buckets.reduce((m,b)=>Math.min(m,b.balance),Number(BigInt(startingBalance)));
  const final=buckets.at(-1)?.balance??Number(BigInt(startingBalance));
- const max=Math.max(1,...buckets.flatMap(b=>[b.inflow,b.outflow]));
+ const max=Math.max(1,...buckets.flatMap(b=>[b.inflow,b.outflow]));\n const low=Math.min(Number(BigInt(startingBalance)),...buckets.map(b=>b.balance));\n const high=Math.max(Number(BigInt(startingBalance)),...buckets.map(b=>b.balance));\n const balancePoints=buckets.map((b,i)=>{const x=buckets.length===1?50:i/(buckets.length-1)*100;const y=92-((b.balance-low)/Math.max(1,high-low))*78;return x+","+y;}).join(" ");
  const exportCsv=()=>{const rows=[["Période","Entrées prévues","Sorties prévues","Solde projeté"],...buckets.map(b=>[b.start.toISOString().slice(0,10),Math.round(b.inflow),Math.round(b.outflow),Math.round(b.balance)])];const blob=new Blob(["\uFEFF"+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="pactora-prevision-tresorerie.csv";a.click();URL.revokeObjectURL(url);};
  const dateLabel=(d:Date)=>d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"});
  return <div className="forecast-workspace">
@@ -27,7 +27,7 @@ export function CashForecast({items,startingBalance,currency,today}:{items:Item[
    <button className="forecast-export" onClick={exportCsv}>Exporter CSV ↓</button>
   </section>
   <section className="forecast-chart-card"><div className="forecast-heading"><div><p className="eyebrow">TRAJECTOIRE DE LIQUIDITÉ</p><h2>Solde projeté</h2></div><strong>{formatMinorAmount(BigInt(Math.round(final)),currency)}</strong></div>
-   <div className="forecast-chart"><div className="forecast-zero"/>{buckets.map(b=><div className="forecast-period" key={b.key}><div className="forecast-columns"><i className="forecast-in" style={{height:Math.max(2,b.inflow/max*100)+"%"}}/><i className="forecast-out" style={{height:Math.max(2,b.outflow/max*100)+"%"}}/></div><span>{view==="weekly"?dateLabel(b.start):b.start.toLocaleDateString("fr-FR",{month:"short"})}</span><small>{formatMinorAmount(BigInt(Math.round(b.balance)),currency)}</small></div>)}</div>
+   <div className="forecast-chart">{buckets.map(b=><div className="forecast-period" key={b.key}><div className="forecast-columns"><i className="forecast-in" style={{height:Math.max(2,b.inflow/max*100)+"%"}}/><i className="forecast-out" style={{height:Math.max(2,b.outflow/max*100)+"%"}}/></div><span>{view==="weekly"?dateLabel(b.start):b.start.toLocaleDateString("fr-FR",{month:"short"})}</span><small>{formatMinorAmount(BigInt(Math.round(b.balance)),currency)}</small></div>)}</div>
    <div className="forecast-legend"><span><i className="forecast-in"/>Entrées</span><span><i className="forecast-out"/>Sorties</span><span><i className="forecast-balance"/>Solde cumulé</span></div>
   </section>
   <section className="forecast-scenario"><div><p className="eyebrow">SIMULATION « ET SI… »</p><h2>Testez vos hypothèses</h2><p>Ces réglages modifient uniquement la projection affichée. Rien n’est enregistré dans vos comptes.</p></div>
