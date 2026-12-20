@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import type { PactManifest } from "@/lib/pact-package";
 import { stampTemplatePresets } from "@/lib/document-template-catalog";
 
-type Payload = { document: { id: string; title: string }; version: number; manifest: PactManifest; assets: Record<string, string> };
+type Payload = { document: { id: string; title: string }; version: number; manifest: Omit<PactManifest, "document"> & { document: Omit<PactManifest["document"], "elements"> & { elements: ElementData[] } }; assets: Record<string, string> };
 type ElementData = Record<string, unknown> & { id: string; pageId: string; kind: string; x: number; y: number; width: number; height: number };
 type DragState = { ids: string[]; mode: "move" | "resize"; pointerX: number; pointerY: number; scale: number; items: Array<{ id: string; x: number; y: number; width: number; height: number }> };
 
@@ -29,7 +29,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [zoom, setZoom] = useState(1);
   const [showGuides, setShowGuides] = useState(true);
   const [snapToGrid, setSnapToGrid] = useState(true);
-  const [stampPresetId, setStampPresetId] = useState(stampTemplatePresets[0].id);
+  const [stampPresetId, setStampPresetId] = useState<string>(stampTemplatePresets[0].id);
   const [addingStamp, setAddingStamp] = useState(false);
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [signatureHasInk, setSignatureHasInk] = useState(false);
