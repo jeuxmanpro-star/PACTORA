@@ -57,6 +57,14 @@ export async function GET(
   if (linesError) return NextResponse.json({ error: "Impossible de lire les lignes du document." }, { status: 500 });
 
   const currency = document.currency;
+  const lineRows = lines ?? [];
+  const pageCount = Math.max(1, Math.ceil(lineRows.length / 12));
+  const pages = Array.from({ length: pageCount }, (_, index) => ({
+    id: "page-" + (index + 1),
+    widthPt: 595.28,
+    heightPt: 841.89,
+    orientation: "portrait" as const,
+  }));
   const elements = [
     textElement("organization", organization?.name ?? "PACTORA", 36, 40, 520, 34, 1),
     textElement("document-number", document.document_number, 36, 88, 520, 30, 2),
@@ -66,18 +74,26 @@ export async function GET(
     ...(contact?.email ? [textElement("recipient-email", contact.email, 36, 216, 520, 18, 6)] : []),
     ...(contact?.phone ? [textElement("recipient-phone", contact.phone, 36, 238, 520, 18, 7)] : []),
     ...(contact?.address ? [textElement("recipient-address", contact.address, 36, 260, 520, 32, 8)] : []),
-    ...((lines ?? []).slice(0, 100).map((line, index) => textElement(
-      "line-" + line.id,
-      String(line.description) + " | Qté " + String(line.quantity) + " | PU " +
-        formatMinorAmount(BigInt(String(line.unit_price_minor)), currency) + " | Taxe " +
-        String(line.tax_rate) + "% | Total " +
-        formatMinorAmount(BigInt(String(line.line_total_minor)), currency),
-      36, 320 + index * 34, 520, 28, 20 + index,
-    ))),
+    ...lineRows.map((line, index) => ({
+      ...textElement(
+        "line-" + line.id,
+        String(line.description) + " | Qté " + String(line.quantity) + " | PU " +
+          formatMinorAmount(BigInt(String(line.unit_price_minor)), currency) + " | Taxe " +
+          String(line.tax_rate) + "% | Total " +
+          formatMinorAmount(BigInt(String(line.line_total_minor)), currency),
+        36, 320 + (index % 12) * 34, 520, 28, 20 + index,
+      ),
+      pageId: "page-" + (Math.floor(index / 12) + 1),
+    })),
     textElement("subtotal", "Sous-total : " + formatMinorAmount(BigInt(String(document.subtotal_minor)), currency), 36, 760, 520, 20, 200),
     textElement("tax", "Taxes : " + formatMinorAmount(BigInt(String(document.tax_minor)), currency), 36, 786, 520, 20, 201),
     textElement("total", "TOTAL : " + formatMinorAmount(BigInt(String(document.total_minor)), currency), 36, 812, 520, 20, 202),
   ];
+  const totals = elements.splice(elements.length - 3, 3).map((element) => ({
+    ...element,
+    pageId: "page-" + pageCount,
+  }));
+  elements.push(...totals);
 
   const manifest: PactManifest = {
     format: "pactora.document",
@@ -90,7 +106,7 @@ export async function GET(
       kind: kindMap[document.document_type] ?? "custom",
       locale: "fr-FR",
       currency,
-      pages: [{ id: "page-1", widthPt: 595.28, heightPt: 841.89, orientation: "portrait" }],
+      pages,
       elements,
       metadata: {
         organizationName: organization?.name ?? "PACTORA",
