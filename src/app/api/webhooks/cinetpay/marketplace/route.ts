@@ -68,7 +68,7 @@ export async function POST(request:Request){
    if(settlementError)return NextResponse.json({error:"Settlement could not be recorded; provider will be asked to retry."},{status:503});
    return NextResponse.json({received:true,settled:true},{status:200});
   }
-  if(["FAILED","REFUSED","EXPIRED","CANCELED","CANCELLED","INSUFFICIENT_BALANCE"].includes(status)||["2010","2005"].includes(String(canonical.code??""))){
+  if(["FAILED","REFUSED","CANCELED","CANCELLED","INSUFFICIENT_BALANCE"].includes(status)||["2010","2005"].includes(String(canonical.code??""))){
    const {error:failureError}=await admin.rpc("mark_marketplace_pact_payment_failed",{
     p_attempt_id:attempt.id,p_provider_event_id:eventId,p_event_type:"payment.failed",p_payload_sha256:payloadHash,
    });
