@@ -1,0 +1,65 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { initializeCinetPayPayment } from "@/lib/marketplace/cinetpay";
+export const runtime="nodejs";
+
+function appOrigin():string{
+ const raw=process.env.APP_URL??process.env.NEXT_PUBLIC_APP_URL;
+ if(!raw)throw new Error("APP_URL_NOT_CONFIGURED");
+ const url=new URL(raw);
+ if(url.protocol!=="https:"&&url.hostname!=="localhost")throw new Error("APP_URL_MUST_USE_HTTPS");
+ return url.origin;
+}
+function safeIdempotencyKey(value:string|null):string{
+ if(value&&value.length>=8&&value.length<=128&&/^[A-Za-z0-9._:-]+$/.test(value))return value;
+ return randomUUID().replaceAll("-","");
+}
+
+export async function POST(request:Request,{params}:{params:Promise<{organizationId:string}>}){
+ const {organizationId}=await params;
+ if(!/^[0-9a-f-]{36}$/i.test(organizationId))return NextResponse.json({error:"Organisation invalide."},{status:400});
+ const supabase=await createSupabaseServerClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user)return NextResponse.json({error:"Authentification requise."},{status:401});
+ const {data:membership}=await supabase.from("organization_memberships").select("status,role")
+  .eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
+ if(membership?.status!=="active"||!["owner","admin","manager","member"].includes(membership.role))return NextResponse.json({error:"Accès à cette organisation refusé."},{status:403});
+ let body:{packageId?:string};try{body=await request.json();}catch{return NextResponse.json({error:"Requête invalide."},{status:400});}
+ if(!body.packageId||!/^[0-9a-f-]{36}$/i.test(body.packageId))return NextResponse.json({error:"Ressource .pact invalide."},{status:400});
+ const key=safeIdempotencyKey(request.headers.get("Idempotency-Key"));
+ const {data:order,error:orderError}=await supabase.rpc("create_marketplace_pact_order",{
+  p_package_id:body.packageId,p_buyer_organization_id:organizationId,p_idempotency_key:key,
+ }).single();
+ if(orderError||!order)return NextResponse.json({error:orderError?.message.includes("commission policy")?"Le barème de commission du marketplace n’est pas encore configuré.":"Impossible de créer la commande. Vérifiez que la ressource est payante et disponible."},{status:orderError?.message.includes("commission policy")?503:409});
+ if(!["XOF","XAF"].includes(order.currency))return NextResponse.json({error:"Cette devise est enregistrée, mais le premier connecteur de paiement ne prend actuellement en charge que XOF et XAF."},{status:422});
+ const attemptKey=`mp_${key}`;
+ const {data:attempt,error:attemptError}=await supabase.rpc("register_marketplace_pact_payment_attempt",{
+  p_order_id:order.id,p_provider_code:"cinetpay",p_idempotency_key:attemptKey,
+ }).single();
+ if(attemptError||!attempt)return NextResponse.json({error:"Impossible de préparer la tentative de paiement."},{status:409});
+ if(attempt.checkout_url)return NextResponse.json({success:true,orderId:order.id,paymentUrl:attempt.checkout_url,amountMinor:order.gross_amount_minor,currency:order.currency},{headers:{"Cache-Control":"no-store"}});
+ try{
+  const origin=appOrigin();
+  const name=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name.trim().split(/\s+/):[];
+  const payment=await initializeCinetPayPayment({
+   merchantTransactionId:attempt.merchant_transaction_id??attemptKey,
+   amountMinor:Number(order.gross_amount_minor),
+   currency:order.currency,
+   designation:`Pactora Marketplace · commande ${String(order.id).slice(0,8)}`,
+   email:user.email??undefined,
+   firstName:name[0],
+   lastName:name.slice(1).join(" ")||undefined,
+   successUrl:`${origin}/app/${organizationId}/marketplace?payment=return&order=${order.id}`,
+   failedUrl:`${origin}/app/${organizationId}/marketplace?payment=failed&order=${order.id}`,
+   notifyUrl:`${origin}/api/webhooks/cinetpay/marketplace`,
+  });
+  const {error:saveError}=await supabase.rpc("set_marketplace_pact_checkout_url",{p_attempt_id:attempt.id,p_checkout_url:payment.paymentUrl});
+  if(saveError)return NextResponse.json({error:"Le paiement a été initialisé, mais son lien sécurisé n’a pas pu être enregistré. Réessayez avec la même clé de commande."},{status:503});
+  return NextResponse.json({success:true,orderId:order.id,paymentUrl:payment.paymentUrl,amountMinor:order.gross_amount_minor,currency:order.currency},{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+ }catch(error){
+  const message=error instanceof Error?error.message:"CINETPAY_INITIALIZATION_FAILED";
+  const safeMessage=message==="CINETPAY_CREDENTIALS_MISSING"?"Les identifiants CinetPay du serveur ne sont pas configurés.":message==="APP_URL_NOT_CONFIGURED"?"L’adresse publique de Pactora n’est pas configurée.":"Le prestataire n’a pas pu initialiser le paiement. La commande reste en attente ; aucun accès payant n’a été accordé.";
+  return NextResponse.json({error:safeMessage},{status:503,headers:{"Cache-Control":"no-store"}});
+ }
+}
