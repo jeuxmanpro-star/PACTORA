@@ -375,7 +375,7 @@ if (!databaseRunner.includes("scripts/db-integration/platform-entitlements.sql")
   errors.push("Database integration runner does not execute the platform entitlements suite.");
 }
 
-const procurementFile = files.find((file) => file.startsWith("20261220000100_procurement_purchase_orders"));
+const procurementFile = files.find((file) => file.startsWith("20261220000102_procurement_purchase_orders"));
 if (!procurementFile) {
   errors.push("Missing purchase order and goods receipt migration (20261216000500).");
 } else {
