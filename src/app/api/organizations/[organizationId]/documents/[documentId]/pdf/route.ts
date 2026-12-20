@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateSalesDocumentPdf } from "@/lib/sales-document-pdf";
-import { formatMinorAmount } from "@/lib/money";
 import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
 
 export const runtime = "nodejs";
