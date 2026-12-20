@@ -44,3 +44,8 @@ The Marketifyall Design Editor repository (https://github.com/Aadilhassan/Market
 ## docx (dolanmiu)
 
 PACTORA uses the `docx` npm package (version range `^9.18.0`) to generate editable Office Open XML documents from native PACT content. The package is distributed under the MIT License. Upstream: https://github.com/dolanmiu/docx. The upstream copyright and permission notice are retained with the dependency distribution.
+
+
+## @ascentsparksoftware/react-image-editor
+
+PACTORA intègre le composant React `@ascentsparksoftware/react-image-editor` (version `^1.3.0`) pour son atelier de retouche d’images. Projet amont : https://github.com/ascentspark/react-image-editor. Licence MIT, copyright (c) 2026 Ascentspark Software Private Limited. Le composant est construit sur Fabric.js (MIT). Le fichier LICENSE complet est distribué avec le paquet npm et doit être conservé dans toute redistribution de ses copies ou portions substantielles.
