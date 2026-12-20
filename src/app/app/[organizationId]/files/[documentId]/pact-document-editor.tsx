@@ -205,8 +205,22 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     if (!selected || !data) return;
     const page = data.manifest.document.pages.find((item) => item.id === selected.pageId);
     if (!page) return;
-    const patch = mode === "left" ? { x: 0 } : mode === "center" ? { x: Math.max(0, (page.widthPt - selected.width) / 2) } : mode === "right" ? { x: Math.max(0, page.widthPt - selected.width) } : mode === "top" ? { y: 0 } : mode === "middle" ? { y: Math.max(0, (page.heightPt - selected.height) / 2) } : { y: Math.max(0, page.heightPt - selected.height) };
-    updateElement(selected.id, patch);
+    const targets = data.manifest.document.elements.filter((item) => selectedIds.includes(item.id) && item.pageId === selected.pageId);
+    if (targets.length <= 1) {
+      const patch = mode === "left" ? { x: 0 } : mode === "center" ? { x: Math.max(0, (page.widthPt - selected.width) / 2) } : mode === "right" ? { x: Math.max(0, page.widthPt - selected.width) } : mode === "top" ? { y: 0 } : mode === "middle" ? { y: Math.max(0, (page.heightPt - selected.height) / 2) } : { y: Math.max(0, page.heightPt - selected.height) };
+      updateElement(selected.id, patch);
+      return;
+    }
+    const minX = Math.min(...targets.map((item) => item.x));
+    const minY = Math.min(...targets.map((item) => item.y));
+    const maxX = Math.max(...targets.map((item) => item.x + item.width));
+    const maxY = Math.max(...targets.map((item) => item.y + item.height));
+    const dx = mode === "left" ? -minX : mode === "center" ? (page.widthPt - (maxX - minX)) / 2 - minX : mode === "right" ? page.widthPt - maxX : 0;
+    const dy = mode === "top" ? -minY : mode === "middle" ? (page.heightPt - (maxY - minY)) / 2 - minY : mode === "bottom" ? page.heightPt - maxY : 0;
+    remember();
+    const ids = new Set(targets.map((item) => item.id));
+    setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, elements: previous.manifest.document.elements.map((item) => ids.has(item.id) ? { ...item, x: Math.max(0, item.x + dx), y: Math.max(0, item.y + dy) } : item) } } }) : previous);
+    setNotice("Sélection alignée sur la page. Enregistrez pour conserver les changements.");
   }
   function deleteSelected() {
     if (!data || selectedIds.length === 0) return;
@@ -291,13 +305,13 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
             const scale = Math.min(760 / page.widthPt, 1.25) * zoom;
             const pageElements = (elements ?? []).filter((element) => element.pageId === page.id).slice().sort((a,b) => Number(a.zIndex)-Number(b.zIndex));
             return <article className="pact-editor-page" key={page.id}>
-              <header><button type="button" className={activePageId === page.id ? "primary-button" : "quiet-button"} onClick={() => { setActivePageId(page.id); setSelectedId(null); }}>Page {pageIndex + 1}{activePageId === page.id ? " · active" : ""}</button><span>{page.widthPt} × {page.heightPt} pt</span></header>
+              <header><button type="button" className={activePageId === page.id ? "primary-button" : "quiet-button"} onClick={() => { setActivePageId(page.id); setSelectedId(null); setSelectedIds([]); }}>Page {pageIndex + 1}{activePageId === page.id ? " · active" : ""}</button><span>{page.widthPt} × {page.heightPt} pt</span></header>
               <div tabIndex={0} aria-label={`Zone de travail page ${pageIndex + 1}`} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer} onClick={() => { setSelectedId(null); setSelectedIds([]); }}
                 style={{ position: "relative", width: page.widthPt * scale, height: page.heightPt * scale, maxWidth: "100%", background: page.background ?? "#fff", boxShadow: "0 8px 30px #18263b18", overflow: "hidden", touchAction: "none" }}>
                 {showGuides ? <><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", inset: "5%", border: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", left: "50%", top: 0, bottom: 0, borderLeft: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", top: "50%", left: 0, right: 0, borderTop: "1px dashed #94a3b855", zIndex: 9998 }} /></> : null}
                 {pageElements.map((element) => {
                   const style: CSSProperties = { position: "absolute", left: element.x*scale, top: element.y*scale, width: element.width*scale, height: element.height*scale, transform: `rotate(${Number(element.rotation ?? 0)}deg)`, zIndex: Number(element.zIndex), boxSizing: "border-box", cursor: element.locked === true ? "not-allowed" : "move", outline: selectedIds.includes(element.id) ? "2px solid #4269e1" : "1px dashed #aab6c8", outlineOffset: 1 };
-                  const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => { if (event.shiftKey) { event.preventDefault(); event.stopPropagation(); toggleMultiSelection(element); } else startDrag(event, element, scale, "move"); }, onClick: (event: ReactMouseEvent) => { event.stopPropagation(); if (!selectedIds.includes(element.id)) { setSelectedId(element.id); setSelectedIds([element.id]); } setActivePageId(element.pageId); } };
+                  const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => { if (event.shiftKey) { event.preventDefault(); event.stopPropagation(); toggleMultiSelection(element); } else startDrag(event, element, scale, "move"); }, onClick: (event: ReactMouseEvent) => { event.stopPropagation(); if (event.shiftKey) return; if (!selectedIds.includes(element.id)) { setSelectedId(element.id); setSelectedIds([element.id]); } setActivePageId(element.pageId); } };
                   if (element.kind === "text") return <textarea {...common} onPointerDown={(event) => { if (event.shiftKey) { event.preventDefault(); toggleMultiSelection(element); } else if (event.altKey) startDrag(event, element, scale, "move"); else { setSelectedId(element.id); setSelectedIds([element.id]); } }} aria-label="Texte du document" value={String(element.text ?? "")} onChange={(event) => updateElement(element.id, { text: event.target.value })} style={{ ...style, resize: "none", border: 0, background: "transparent", color: String(element.color ?? "#172033"), fontFamily: String(element.fontFamily ?? "Arial"), fontSize: Number(element.fontSize ?? 14)*scale, textAlign: (element.textAlign as "left"|"center"|"right") ?? "left", padding: 3 }} />;
                   if (element.kind === "image" || element.kind === "stamp") {
                     const src = assetUrl(data.manifest, data.assets, String(element.assetPath));
