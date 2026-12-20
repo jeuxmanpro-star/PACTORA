@@ -22,6 +22,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [activePageId, setActivePageId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [showGuides, setShowGuides] = useState(true);
   const drag = useRef<DragState | null>(null);
@@ -68,7 +69,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, { credentials: "same-origin", cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Ouverture impossible.");
-      setData(result as Payload); setSelectedId(null); undoStack.current = []; redoStack.current = [];
+      setData(result as Payload); setSelectedId(null); setActivePageId(result.manifest.document.pages[0]?.id ?? null); undoStack.current = []; redoStack.current = [];
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Ouverture impossible."); }
     finally { setLoading(false); }
   }, [organizationId, documentId]);
@@ -87,7 +88,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   function addElement(element: Record<string, unknown> & { id: string }) {
     if (!data) return;
     remember();
-    const page = data.manifest.document.pages[0];
+    const page = data.manifest.document.pages.find((item) => item.id === activePageId) ?? data.manifest.document.pages[0];
     if (!page) return;
     const complete = { pageId: page.id, x: 42, y: 42, width: 220, height: 60, rotation: 0, zIndex: data.manifest.document.elements.length + 1, ...element };
     setData({ ...data, manifest: { ...data.manifest, document: { ...data.manifest.document, elements: [...data.manifest.document.elements, complete] } } });
@@ -134,12 +135,39 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       remember();
       setData((previous) => previous ? ({ ...previous, assets: { ...previous.assets, [assetPath]: encoded }, manifest: { ...previous.manifest, assets: [...previous.manifest.assets, assetMetadata], document: {
         ...previous.manifest.document,
-        elements: [...previous.manifest.document.elements, { id, pageId: previous.manifest.document.pages[0]?.id, kind: "image", assetPath, x: 48, y: 48, width: 220, height: 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
+        elements: [...previous.manifest.document.elements, { id, pageId: activePageId ?? previous.manifest.document.pages[0]?.id, kind: "image", assetPath, x: 48, y: 48, width: 220, height: 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
       } } }) : previous);
       setSelectedId(id); setNotice("Image insérée. Enregistrez pour conserver la modification.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Insertion impossible."); }
     if (fileInput.current) fileInput.current.value = "";
   }
+  function addPage() {
+    if (!data || data.manifest.document.pages.length >= 100) return;
+    remember();
+    const page = { id: crypto.randomUUID(), widthPt: 595, heightPt: 842, orientation: "portrait" as const, background: "#ffffff" };
+    setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, pages: [...previous.manifest.document.pages, page] } } }) : previous);
+    setActivePageId(page.id); setSelectedId(null); setNotice("Nouvelle page A4 ajoutée. Enregistrez pour créer une version.");
+  }
+  function duplicateActivePage() {
+    if (!data || !activePageId || data.manifest.document.pages.length >= 100) return;
+    const source = data.manifest.document.pages.find((page) => page.id === activePageId);
+    if (!source) return;
+    remember();
+    const pageId = crypto.randomUUID();
+    const page = { ...source, id: pageId };
+    const copies = data.manifest.document.elements.filter((element) => element.pageId === activePageId).map((element) => ({ ...element, id: crypto.randomUUID(), pageId }));
+    setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, pages: [...previous.manifest.document.pages, page], elements: [...previous.manifest.document.elements, ...copies] } } }) : previous);
+    setActivePageId(pageId); setSelectedId(null); setNotice("Page dupliquée avec ses éléments. Enregistrez pour conserver la copie.");
+  }
+  function removeActivePage() {
+    if (!data || !activePageId || data.manifest.document.pages.length <= 1) return;
+    const remainingPages = data.manifest.document.pages.filter((page) => page.id !== activePageId);
+    const nextPage = remainingPages[remainingPages.length - 1];
+    remember();
+    setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, pages: previous.manifest.document.pages.filter((page) => page.id !== activePageId), elements: previous.manifest.document.elements.filter((element) => element.pageId !== activePageId) } } }) : previous);
+    setActivePageId(nextPage.id); setSelectedId(null); setNotice("Page et éléments associés supprimés. Les ressources non utilisées restent conservées dans le fichier.");
+  }
+
   function duplicateSelected() {
     if (!selected) return;
     const copy = { ...selected, id: crypto.randomUUID(), x: selected.x + 16, y: selected.y + 16, zIndex: (Number(selected.zIndex) || 0) + 1 };
@@ -230,7 +258,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     {error ? <p className="auth-error" role="alert">{error}</p> : null}{notice ? <p className="success-text" role="status">{notice}</p> : null}
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 18, alignItems: "start" }}>
       <div style={{ minWidth: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <button className="quiet-button" type="button" onClick={addPage} disabled={data.manifest.document.pages.length >= 100}>+ Ajouter une page</button><button className="quiet-button" type="button" onClick={duplicateActivePage} disabled={!activePageId || data.manifest.document.pages.length >= 100}>Dupliquer la page</button><button className="quiet-button" type="button" onClick={removeActivePage} disabled={data.manifest.document.pages.length <= 1}>Supprimer la page</button>
           <span className="muted">Zoom</span><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v - .1, .5, 1.5))}>−</button><strong>{Math.round(zoom * 100)} %</strong><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v + .1, .5, 1.5))}>+</button><button className="quiet-button" type="button" onClick={() => setZoom(1)}>Réinitialiser</button><button className="quiet-button" type="button" aria-pressed={showGuides} onClick={() => setShowGuides((value) => !value)}>{showGuides ? "Masquer guides" : "Afficher guides"}</button>
         </div>
         <div className="pact-editor-pages">
@@ -238,13 +267,13 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
             const scale = Math.min(760 / page.widthPt, 1.25) * zoom;
             const pageElements = (elements ?? []).filter((element) => element.pageId === page.id).slice().sort((a,b) => Number(a.zIndex)-Number(b.zIndex));
             return <article className="pact-editor-page" key={page.id}>
-              <header><strong>Page {pageIndex + 1}</strong><span>{page.widthPt} × {page.heightPt} pt</span></header>
+              <header><button type="button" className={activePageId === page.id ? "primary-button" : "quiet-button"} onClick={() => { setActivePageId(page.id); setSelectedId(null); }}>Page {pageIndex + 1}{activePageId === page.id ? " · active" : ""}</button><span>{page.widthPt} × {page.heightPt} pt</span></header>
               <div tabIndex={0} aria-label={`Zone de travail page ${pageIndex + 1}`} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer} onClick={() => setSelectedId(null)}
                 style={{ position: "relative", width: page.widthPt * scale, height: page.heightPt * scale, maxWidth: "100%", background: page.background ?? "#fff", boxShadow: "0 8px 30px #18263b18", overflow: "hidden", touchAction: "none" }}>
                 {showGuides ? <><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", inset: "5%", border: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", left: "50%", top: 0, bottom: 0, borderLeft: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", top: "50%", left: 0, right: 0, borderTop: "1px dashed #94a3b855", zIndex: 9998 }} /></> : null}
                 {pageElements.map((element) => {
                   const style: CSSProperties = { position: "absolute", left: element.x*scale, top: element.y*scale, width: element.width*scale, height: element.height*scale, transform: `rotate(${Number(element.rotation ?? 0)}deg)`, zIndex: Number(element.zIndex), boxSizing: "border-box", cursor: element.locked === true ? "not-allowed" : "move", outline: selectedId === element.id ? "2px solid #4269e1" : "1px dashed #aab6c8", outlineOffset: 1 };
-                  const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startDrag(event, element, scale, "move"), onClick: (event: ReactMouseEvent) => { event.stopPropagation(); setSelectedId(element.id); } };
+                  const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startDrag(event, element, scale, "move"), onClick: (event: ReactMouseEvent) => { event.stopPropagation(); setSelectedId(element.id); setActivePageId(element.pageId); } };
                   if (element.kind === "text") return <textarea {...common} onPointerDown={(event) => { if (event.altKey) startDrag(event, element, scale, "move"); else setSelectedId(element.id); }} aria-label="Texte du document" value={String(element.text ?? "")} onChange={(event) => updateElement(element.id, { text: event.target.value })} style={{ ...style, resize: "none", border: 0, background: "transparent", color: String(element.color ?? "#172033"), fontFamily: String(element.fontFamily ?? "Arial"), fontSize: Number(element.fontSize ?? 14)*scale, textAlign: (element.textAlign as "left"|"center"|"right") ?? "left", padding: 3 }} />;
                   if (element.kind === "image" || element.kind === "stamp") {
                     const src = assetUrl(data.manifest, data.assets, String(element.assetPath));
