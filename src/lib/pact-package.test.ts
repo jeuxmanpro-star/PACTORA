@@ -83,4 +83,23 @@ describe("PACTORA .pact package engine", () => {
     expect(() => exportPactPackage(manifest, new Map([["assets/logo.png", invalidImage]]))).toThrow(/Format d’image non pris en charge/);
   });
 
+
+  it("rejects an asset whose ZIP checksum has been altered", () => {
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const bytes = exportPactPackage(manifest, new Map([["assets/logo.png", png]]));
+    const name = new TextEncoder().encode("assets/logo.png");
+    let centralNameOffset = -1;
+    for (let i = bytes.length - name.length; i >= 46; i--) {
+      if (name.every((value, index) => bytes[i + index] === value)
+        && bytes[i - 46] === 0x50 && bytes[i - 45] === 0x4b
+        && bytes[i - 44] === 0x01 && bytes[i - 43] === 0x02) {
+        centralNameOffset = i;
+        break;
+      }
+    }
+    expect(centralNameOffset).toBeGreaterThan(0);
+    bytes[centralNameOffset - 30] ^= 0xff;
+    expect(() => importPactPackage(bytes)).toThrow(/intégrité ZIP/);
+  });
+
 });
