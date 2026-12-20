@@ -38,8 +38,15 @@ export async function POST(request:Request){
   const status=String(details.status??canonical.status??"").toUpperCase();
   const amount=numeric(details.amount??canonical.amount);
   const currency=String(details.currency??canonical.currency??"").toUpperCase();
-  if(amount!==Number(attempt.amount_minor)||currency!==attempt.currency)return NextResponse.json({error:"Provider amount or currency mismatch."},{status:409});
+  // CinetPay status responses may expose only status and transaction references.
+  // Compare amount/currency whenever supplied; the immutable server-side order
+  // and payment-attempt snapshots remain the expected values otherwise.
+  if(amount!==null&&amount!==Number(attempt.amount_minor))return NextResponse.json({error:"Provider amount mismatch."},{status:409});
+  if(currency&&currency!==attempt.currency)return NextResponse.json({error:"Provider currency mismatch."},{status:409});
+  if(Number(attempt.amount_minor)<100||Number(attempt.amount_minor)>2_500_000||attempt.currency!=="XOF")return NextResponse.json({error:"Stored order is outside CinetPay Burkina payment limits."},{status:409});
   const transactionId=String(details.transaction_id??details.transactionId??canonical.transaction_id??"").trim();
+  const notifiedTransactionId=String(payload.transaction_id??payload.transactionId??"").trim();
+  if(notifiedTransactionId&&transactionId&&notifiedTransactionId!==transactionId)return NextResponse.json({error:"Webhook transaction identifier mismatch."},{status:409});
   const eventId=createHash("sha256").update(`${transactionId||merchantId}:${status||"UNKNOWN"}`).digest("hex");
   const payloadHash=createHash("sha256").update(raw||JSON.stringify(canonical)).digest("hex");
   if(status==="SUCCESS"||String(details.code??canonical.code??"")==="100"){
