@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -44,6 +44,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       ...(canManageFinance ? [
         { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
         { label: "Créances & relances", href: `${base}/receivables`, key: "receivables", icon: "cash" as const },
+        { label: "Communications", href: `${base}/communications`, key: "communications", icon: "notifications" as const },
         { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
       ] : []),
       { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
