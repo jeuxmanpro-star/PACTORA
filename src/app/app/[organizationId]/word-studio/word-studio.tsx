@@ -4,6 +4,8 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { DocxEditorViewer, useDocxEditor } from "@extend-ai/react-docx";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MAX_DOCX_BYTES = 25 * 1024 * 1024;
+const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 export function WordStudio() {
   const editor = useDocxEditor({ useWorker: true, initialFileName: "document-pactora.docx" });
@@ -20,17 +22,25 @@ export function WordStudio() {
       setNotice("Seuls les fichiers Word .docx sont acceptés pour l’édition.");
       return;
     }
+    if (file.size > MAX_DOCX_BYTES) {
+      setNotice("Le document dépasse la limite de 25 Mo.");
+      return;
+    }
     setNotice("Import du document Word en cours…");
-    await editor.importDocxFile(file);
-    setNotice(editor.importError ? "Le document n’a pas pu être ouvert." : "Document importé. Vos modifications restent dans votre navigateur.");
+    try {
+      await editor.importDocxFile(file);
+      setNotice("Import terminé. Vérifiez le message du moteur si le fichier n’a pas pu être ouvert.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "L’import du document a échoué.");
+    }
   }
 
   async function insertImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/") || file.size > 10 * 1024 * 1024) {
-      setNotice("Choisissez une image valide de 10 Mo maximum.");
+    if (!SUPPORTED_IMAGE_TYPES.has(file.type) || file.size > 10 * 1024 * 1024) {
+      setNotice("Choisissez une image PNG, JPEG ou WebP de 10 Mo maximum.");
       return;
     }
     await editor.insertImageFile(file);
@@ -89,6 +99,9 @@ export function WordStudio() {
         <button className="quiet-button italic" type="button" onClick={editor.toggleItalic} aria-label="Italique">I</button>
         <button className="quiet-button underline" type="button" onClick={editor.toggleUnderline} aria-label="Souligné">S</button>
         <button className="quiet-button line-through" type="button" onClick={editor.toggleStrike} aria-label="Barré">abc</button>
+        <select className="rounded-lg border px-2 py-2 text-sm" aria-label="Police" defaultValue="Arial" onChange={(event) => editor.setFontFamily(event.target.value)}>
+          {["Arial", "Aptos", "Calibri", "Cambria", "Georgia", "Times New Roman", "Courier New"].map((font) => <option key={font} value={font}>{font}</option>)}
+        </select>
         <select className="rounded-lg border px-2 py-2 text-sm" aria-label="Taille de police" defaultValue="12" onChange={(event) => editor.setFontSize(Number(event.target.value))}>
           {[8,9,10,11,12,14,16,18,20,24,28,32,36,48,72].map((size) => <option key={size} value={size}>{size} pt</option>)}
         </select>
