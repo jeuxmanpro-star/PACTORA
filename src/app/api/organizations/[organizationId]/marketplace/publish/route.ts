@@ -26,6 +26,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     return NextResponse.json({ error: "La publication est réservée aux responsables de l’organisation." }, { status: 403 });
   }
 
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > PACT_LIMITS.compressedBytes + 1024 * 1024) {
+    return NextResponse.json({ error: "Le fichier dépasse la limite de 50 Mio." }, { status: 413 });
+  }
+
   let form: FormData;
   try { form = await request.formData(); }
   catch { return NextResponse.json({ error: "Formulaire de publication invalide." }, { status: 400 }); }
