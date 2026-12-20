@@ -1,32 +1,8 @@
-"use client";
+import { AuthFrame } from "../auth-frame";
+import { SignInForm } from "../auth-forms";
 
-import Link from "next/link";
-import { PactoraMark } from "@/app/pactora-mark";
-import { useActionState } from "react";
-import { signInAction, type AuthActionState } from "../actions";
-
-const initialState: AuthActionState = {};
-
-export default function SignInPage() {
-  const [state, action, pending] = useActionState(signInAction, initialState);
-  return (
-    <main className="auth-shell">
-      <section className="auth-card">
-        <Link href="/" className="auth-brand"><PactoraMark size={34} /> PACTORA</Link>
-        <p className="eyebrow">VOTRE ESPACE DE TRAVAIL</p>
-        <h1>Bon retour.</h1>
-        <p className="auth-copy">Connectez-vous pour retrouver vos opérations et documents.</p>
-        <form action={action} className="auth-form">
-          <label htmlFor="email">Adresse e-mail</label>
-          <input id="email" name="email" type="email" autoComplete="email" required maxLength={254} />
-          <label htmlFor="password">Mot de passe</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" required minLength={8} maxLength={128} />
-          {state.error && <p className="auth-error" role="alert">{state.error}</p>}
-          <button type="submit" disabled={pending}>{pending ? "Connexion…" : "Se connecter"}</button>
-        </form>
-        <p className="auth-switch">Pas encore de compte ? <Link href="/auth/sign-up">Créer un compte</Link></p>
-        <Link className="auth-back" href="/">← Retour à l&apos;accueil</Link>
-      </section>
-    </main>
-  );
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const notice = error === "confirmation" ? "Ce lien de confirmation est invalide ou a expiré. Vérifiez le lien reçu ou reconnectez-vous." : error === "configuration" ? "Le service d’authentification n’est pas encore configuré." : undefined;
+  return <AuthFrame eyebrow="VOTRE ESPACE DE TRAVAIL" title="Bon retour." description="Connectez-vous pour retrouver vos opérations et vos documents."><SignInForm notice={notice}/></AuthFrame>;
 }

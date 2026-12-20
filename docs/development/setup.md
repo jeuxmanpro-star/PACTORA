@@ -48,3 +48,6 @@ Do not commit `.env.local`, API keys, service-role credentials, real customer do
 - Print a sales document or save it as PDF from the browser print dialog.
 
 PDF print output is a convenience layout, not a statement of tax or legal compliance. Production use requires jurisdiction-specific review, malware scanning, backups and operational monitoring.
+## Tests navigateur publics
+
+Après installation des dépendances, exécuter `npx playwright install --with-deps chromium` puis `npm run test:browser`. Le serveur de test utilise le port local 3100 et démarre sans configuration Supabase pour éviter toute interaction avec des données réelles. Les tests couvrent les écrans publics d'authentification ; une validation Supabase complète et les parcours privés nécessitent un environnement de test isolé distinct. `CHROMIUM_PATH` permet, si nécessaire, d'utiliser un exécutable Chromium préinstallé.

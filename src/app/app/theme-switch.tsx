@@ -18,7 +18,7 @@ export function ThemeSwitch() {
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const handleSystemChange = (event: MediaQueryListEvent) => {
-      if (window.localStorage.getItem("pactora-theme")) return;
+      try { if (window.localStorage.getItem("pactora-theme")) return; } catch { /* Storage can be unavailable in private browsing. */ }
       const next: Theme = event.matches ? "dark" : "light";
       document.documentElement.dataset.theme = next;
       setTheme(next);
@@ -31,7 +31,7 @@ export function ThemeSwitch() {
   function toggleTheme() {
     const next: Theme = theme === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("pactora-theme", next);
+    try { window.localStorage.setItem("pactora-theme", next); } catch { /* Keep the current-page choice if persistence is unavailable. */ }
     setTheme(next);
   }
 

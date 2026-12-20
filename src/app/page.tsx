@@ -1,106 +1,64 @@
 import Link from "next/link";
 import { PactoraMark } from "./pactora-mark";
+import { ThemeSwitch } from "./app/theme-switch";
 
 const modules = [
-  { number: "01", title: "Documents", description: "Créez, importez, classez et retrouvez vos documents professionnels.", meta: "Création · Versions · Coffre privé" },
-  { number: "02", title: "Ventes & facturation", description: "Du devis au règlement, avec un suivi commercial cohérent.", meta: "Devis · Factures · Paiements" },
-  { number: "03", title: "Relations", description: "Centralisez les informations de vos clients et fournisseurs.", meta: "Contacts · Historique · Activité" },
-  { number: "04", title: "Contrats", description: "Suivez les engagements, livrables et échéances importantes.", meta: "Clauses · Obligations · Preuves" },
-  { number: "05", title: "Signatures", description: "Préparez des parcours de signature et suivez leur progression.", meta: "Signataires · Relances · Traçabilité" },
-  { number: "06", title: "Automatisations", description: "Réduisez les tâches répétitives avec des règles contrôlées.", meta: "Déclencheurs · Actions · Journal" },
-];
+  { number: "01", title: "Documents", description: "Rassemblez et retrouvez les documents importants de votre organisation.", detail: "COFFRE · VERSIONS", icon: "document" },
+  { number: "02", title: "Ventes & facturation", description: "Passez du devis à la facture et gardez une trace des règlements.", detail: "DEVIS · FACTURES · PAIEMENTS", icon: "invoice" },
+  { number: "03", title: "Relations", description: "Gardez vos clients et fournisseurs à portée de main.", detail: "CONTACTS · HISTORIQUE", icon: "people" },
+  { number: "04", title: "Contrats", description: "Suivez vos engagements et les échéances qui comptent.", detail: "ENGAGEMENTS · ÉCHÉANCES", icon: "contract" },
+  { number: "05", title: "Signatures", description: "Des parcours de signature pensés pour relier documents et personnes.", detail: "EN DÉVELOPPEMENT", icon: "sign" },
+  { number: "06", title: "Automatisations", description: "Moins de tâches répétitives, plus de temps pour l’essentiel.", detail: "EN PROJET", icon: "spark" },
+] as const;
 
-const principles = ["Vos données restent cloisonnées par organisation", "Chaque opération importante est traçable", "Les automatismes restent sous contrôle humain"];
+function ModuleIcon({ name }: { name: typeof modules[number]["icon"] }) {
+  const paths = {
+    document: <><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></>,
+    invoice: <><path d="M5 3.5h14v17l-3-1.5-4 1.5-4-1.5-3 1.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></>,
+    people: <><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.4-3.2 2.3-5 5.5-5s5.1 1.8 5.5 5M16 5.5a3 3 0 0 1 0 5.8M16.5 14c2.3.5 3.6 2.2 4 5"/></>,
+    contract: <><path d="M5 3.5h14v17H5zM8 8h8M8 11.5h8M8 15h4"/><path d="m14 17 1.5 1.5L19 15"/></>,
+    sign: <><path d="M4 19.5h16M6 15l1.5-4 7.8-7.8 2.8 2.8-7.8 7.8zM13.8 4.7l2.8 2.8"/></>,
+    spark: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></>,
+  };
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
 
 function DashboardPreview() {
   return (
-    <div className="product-preview" aria-label="Aperçu illustratif de l'espace de travail PACTORA">
-      <div className="preview-window">
-        <div className="preview-topline"><span /><span /><span /><small>PACTORA / ESPACE DE TRAVAIL</small><b>•••</b></div>
-        <div className="preview-layout">
-          <aside className="preview-sidebar">
-            <div className="preview-brand"><PactoraMark size={24} /><b>PACTORA</b></div>
-            {["Vue d’ensemble", "Documents", "Facturation", "Contacts", "Contrats", "Signatures"].map((item, index) => (
-              <div className={index === 0 ? "preview-nav-item is-active" : "preview-nav-item"} key={item}><i>{["⌂", "▤", "▧", "◉", "▱", "✳"][index]}</i>{item}</div>
-            ))}
-            <div className="preview-sidebar-foot">ESPACE PROFESSIONNEL</div>
-          </aside>
-          <div className="preview-main">
-            <div className="preview-greeting"><div><span>VOTRE ACTIVITÉ · AUJOURD’HUI</span><h3>Bonjour, bienvenue.</h3><p>Voici ce qui mérite votre attention.</p></div><div className="preview-avatar">D</div></div>
-            <div className="preview-metrics">
-              <div><span>Documents</span><strong>128</strong><small>+12 ce mois</small></div>
-              <div><span>Clients actifs</span><strong>34</strong><small>4 nouveaux</small></div>
-              <div><span>À encaisser</span><strong>2,4 M</strong><small>FCFA · en attente</small></div>
-            </div>
-            <div className="preview-bottom">
-              <div className="preview-activity"><div className="preview-section-title">Activité récente <span>Voir tout ↗</span></div>{["Facture FAC-2026-008 · envoyée", "Devis DEV-2026-014 · en attente", "Document · ajouté au coffre"].map((item, i) => <div className="preview-activity-row" key={item}><span className={`activity-dot activity-dot-${i}`} />{item}<small>{["09:42", "Hier", "Hier"][i]}</small></div>)}</div>
-              <div className="preview-deadline"><div className="preview-section-title">À suivre</div><strong>03</strong><p>Échéances cette semaine</p><div className="preview-progress"><span /></div><small>2 actions à traiter</small></div>
-            </div>
-          </div>
+    <figure className="showcase" aria-label="Illustration de l’interface PACTORA avec des données fictives">
+      <div className="showcase-orbit showcase-orbit-one" aria-hidden="true" />
+      <div className="showcase-orbit showcase-orbit-two" aria-hidden="true" />
+      <div className="showcase-window" aria-hidden="true">
+        <div className="showcase-top"><div className="showcase-dots"><i/><i/><i/></div><span>VOTRE ESPACE DE TRAVAIL</span><span>•••</span></div>
+        <div className="showcase-layout">
+          <div className="showcase-sidebar"><div className="showcase-logo"><PactoraMark size={28}/><strong>PACTORA</strong></div><small>ESPACE DE TRAVAIL</small>{["Vue d’ensemble", "Documents", "Facturation", "Contacts", "Contrats"].map((label, index) => <div key={label} className={index === 0 ? "showcase-nav selected" : "showcase-nav"}><span>{["◫", "▤", "▧", "◉", "▱"][index]}</span>{label}</div>)}<div className="showcase-profile"><span>O</span><div><b>Organisation</b><small>Espace professionnel</small></div></div></div>
+          <div className="showcase-content"><div className="showcase-bar"><span>Mon espace <b> / </b> Vue d’ensemble</span><span>◌ &nbsp; ☼</span></div><div className="showcase-inner"><div className="showcase-welcome"><div><small>VOTRE ACTIVITÉ</small><h3>Tout avance, ensemble.</h3><p>Une vue claire sur vos opérations.</p></div><span>✳</span></div><div className="showcase-metrics"><div><small>Documents</small><strong>128</strong><span>dans votre espace</span></div><div><small>Contacts</small><strong>34</strong><span>clients et fournisseurs</span></div><div><small>À suivre</small><strong>03</strong><span>opérations en cours</span></div></div><div className="showcase-detail"><div className="showcase-chart"><div><strong>Votre activité</strong><small>6 derniers mois</small></div><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0 76 C35 75 42 64 67 65 S103 39 130 48 163 42 183 34 224 43 241 23 278 28 300 8" fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke"/></svg><div className="showcase-chart-labels"><span>JAN</span><span>FÉV</span><span>MAR</span><span>AVR</span><span>MAI</span><span>JUIN</span></div></div><div className="showcase-tasks"><strong>À retrouver</strong><p><i/> Documents</p><p><i/> Factures</p><p><i/> Contacts</p></div></div></div></div>
         </div>
       </div>
-      <div className="preview-float preview-float--one"><span className="float-check">✓</span><div><b>Document sécurisé</b><small>Version enregistrée</small></div></div>
-      <div className="preview-float preview-float--two"><span className="float-sign">✳</span><div><b>Signature suivie</b><small>Parcours en cours</small></div></div>
-    </div>
+      <div className="showcase-float showcase-float-a" aria-hidden="true"><span>✓</span><div><strong>Bien organisé</strong><small>Tout à sa place</small></div></div>
+      <div className="showcase-float showcase-float-b" aria-hidden="true"><span>✳</span><div><strong>Une seule plateforme</strong><small>Pour vos opérations</small></div></div>
+      <figcaption>Illustration · données fictives</figcaption>
+    </figure>
   );
 }
 
 export default function HomePage() {
   return (
-    <main className="page-shell landing-v2">
-      <header className="topbar">
-        <Link className="wordmark" href="/" aria-label="PACTORA accueil">
-          <PactoraMark size={39} /><span>PACTORA</span>
-        </Link>
-        <nav className="landing-nav">
-          <Link href="#modules">Plateforme</Link>
-          <Link href="#principles">Sécurité</Link>
-          <Link href="/auth/sign-in">Connexion</Link>
-          <Link className="landing-signup" href="/auth/sign-up">Créer un espace <span aria-hidden="true">↗</span></Link>
-        </nav>
-      </header>
-
-      <section className="hero hero-v2">
-        <div className="hero-copy-column">
-          <p className="eyebrow"><span className="status-dot" /> L’ESPACE DE TRAVAIL QUI RELIE VOS OPÉRATIONS</p>
-          <h1>Le travail avance mieux quand <span>tout est relié.</span></h1>
-          <p className="hero-copy">Documents, ventes, relations clients et engagements réunis dans un environnement unique. Une structure claire pour garder la maîtrise de chaque opération.</p>
-          <div className="hero-actions">
-            <Link className="primary-link" href="/auth/sign-up">Créer mon espace <span aria-hidden="true">↗</span></Link>
-            <Link className="secondary-link" href="#modules">Explorer la plateforme <span aria-hidden="true">↓</span></Link>
-          </div>
-          <div className="hero-proof"><span><i /> Cloisonnement des organisations</span><span><i /> Historique des opérations</span></div>
-        </div>
-        <DashboardPreview />
-        <div className="hero-index" aria-hidden="true">P / 001 — WORKSPACE</div>
-      </section>
-
-      <section className="modules-section modules-v2" id="modules">
-        <div className="section-heading">
-          <div><p className="eyebrow">UN ÉCOSYSTÈME, PAS UNE COLLECTION D’OUTILS</p><h2>Chaque opération trouve sa place.</h2></div>
-          <p className="section-aside">Une architecture commune, des modules spécialisés et des données qui restent cohérentes d’un espace à l’autre.</p>
-        </div>
-        <div className="module-grid">
-          {modules.map((module) => (
-            <article className="module-card" key={module.number}>
-              <span className="module-number">{module.number}</span>
-              <div><h3>{module.title}</h3><p>{module.description}</p><small>{module.meta}</small></div>
-              <span className="module-arrow" aria-hidden="true">↗</span>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="principles principles-v2" id="principles">
-        <div><p className="eyebrow">CONÇU POUR INSPIRER CONFIANCE</p><h2>De la clarté dans les opérations.<br />De la maîtrise dans les décisions.</h2></div>
-        <div className="principle-list">{principles.map((principle, index) => <div className="principle" key={principle}><span>0{index + 1}</span>{principle}</div>)}</div>
-      </section>
-
-      <footer className="footer">
-        <Link className="wordmark footer-brand" href="/"><PactoraMark size={30} /><span>PACTORA</span></Link>
-        <span>ONE PLATFORM. EVERY OPERATION.</span>
-        <span>© {new Date().getFullYear()} PACTORA</span>
-      </footer>
+    <main className="pactora-home">
+      <div className="home-wrap">
+        <header className="home-header">
+          <Link className="home-brand" href="/" aria-label="PACTORA, accueil"><PactoraMark size={42}/><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>
+          <nav className="home-nav" aria-label="Navigation principale"><Link href="#plateforme">La plateforme</Link><Link href="#approche">Notre approche</Link></nav>
+          <div className="home-header-actions"><ThemeSwitch/><Link className="home-login" href="/auth/sign-in">Connexion</Link><Link className="home-header-cta" href="/auth/sign-up">Créer un espace <span aria-hidden="true">↗</span></Link></div>
+        </header>
+        <section className="home-hero">
+          <div className="home-hero-copy"><p className="home-kicker"><span/> UNE PLATEFORME, TOUTES VOS OPÉRATIONS</p><h1>Votre activité,<br/><span>en harmonie.</span></h1><p className="home-lead">Documents, facturation, relations et engagements : réunissez l’essentiel de votre travail dans un espace pensé pour avancer ensemble.</p><div className="home-actions"><Link className="home-primary" href="/auth/sign-up">Créer mon espace <span aria-hidden="true">↗</span></Link><Link className="home-secondary" href="#plateforme">Découvrir la plateforme <span aria-hidden="true">↓</span></Link></div><div className="home-assurance"><span><i>✓</i> Organisé par espace</span><span><i>✓</i> Pensé pour vos équipes</span></div></div>
+          <DashboardPreview />
+        </section>
+        <section className="home-modules" id="plateforme"><div className="home-section-head"><div><p className="home-kicker"><span/> L’ÉCOSYSTÈME PACTORA</p><h2>Chaque opération<br/><em>trouve sa place.</em></h2></div><p>Une vision commune pour vos documents, vos relations et vos activités, aujourd’hui et demain.</p></div><div className="home-module-grid">{modules.map(module => <article className="home-module" key={module.number}><div className="home-module-top"><span className="home-module-icon"><ModuleIcon name={module.icon}/></span><span>{module.number} / 06</span></div><h3>{module.title}</h3><p>{module.description}</p><small>{module.detail}</small></article>)}</div></section>
+        <section className="home-approach" id="approche"><div><p className="home-kicker"><span/> NOTRE APPROCHE</p><h2>Plus de clarté.<br/><em>Plus de possibilités.</em></h2><p>PACTORA se construit autour d’une idée simple : vos outils devraient travailler ensemble, pour que vous puissiez vous concentrer sur ce qui compte.</p></div><div className="home-values"><div><span>01</span><strong>Un espace structuré</strong><p>Retrouvez vos opérations dans un environnement commun.</p></div><div><span>02</span><strong>Une collaboration maîtrisée</strong><p>Organisez les accès selon les besoins de votre équipe.</p></div><div><span>03</span><strong>Une plateforme évolutive</strong><p>Des outils conçus pour accompagner la suite de votre parcours.</p></div></div></section>
+        <footer className="home-footer"><Link className="home-brand" href="/"><PactoraMark size={34}/><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link><span>Conçu pour faire avancer vos idées.</span><span>© {new Date().getFullYear()} PACTORA</span></footer>
+      </div>
     </main>
   );
 }

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient } from "../../lib/supabase/server";
 
 export interface AuthActionState {
   error?: string;
@@ -24,8 +24,12 @@ export async function signInAction(_previous: AuthActionState, formData: FormDat
     return { error: "Le service d'authentification n'est pas encore configuré." };
   }
 
-  const { error } = await supabase.auth.signInWithPassword({ email: email.data, password: password.data });
-  if (error) return { error: "Connexion impossible. Vérifiez vos identifiants puis réessayez." };
+  try {
+    const { error } = await supabase.auth.signInWithPassword({ email: email.data, password: password.data });
+    if (error) return { error: "Connexion impossible. Vérifiez vos identifiants puis réessayez." };
+  } catch {
+    return { error: "Le service d’authentification est momentanément indisponible. Réessayez." };
+  }
   redirect("/app");
 }
 
@@ -44,16 +48,21 @@ export async function signUpAction(_previous: AuthActionState, formData: FormDat
     return { error: "Le service d'authentification n'est pas encore configuré." };
   }
 
-  const { data, error } = await supabase.auth.signUp({
-    email: email.data,
-    password: password.data,
-    options: {
-      data: { full_name: name.data },
-      emailRedirectTo: new URL("/auth/callback?next=/app", process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").toString(),
-    },
-  });
-  if (error) return { error: "Création du compte impossible. Vérifiez les informations ou réessayez plus tard." };
-  if (!data.session) return { message: "Compte créé. Consultez votre boîte e-mail pour confirmer votre adresse avant de vous connecter." };
+  let result;
+  try {
+    result = await supabase.auth.signUp({
+      email: email.data,
+      password: password.data,
+      options: {
+        data: { full_name: name.data },
+        emailRedirectTo: new URL("/auth/callback?next=/app", process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").toString(),
+      },
+    });
+  } catch {
+    return { error: "Le service d’authentification est momentanément indisponible. Réessayez." };
+  }
+  if (result.error) return { error: "Création du compte impossible. Vérifiez les informations ou réessayez plus tard." };
+  if (!result.data.session) return { message: "Si votre inscription peut être finalisée, consultez votre boîte e-mail pour confirmer votre adresse avant de vous connecter." };
   redirect("/app");
 }
 
