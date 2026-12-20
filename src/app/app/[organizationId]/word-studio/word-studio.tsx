@@ -5,7 +5,7 @@ import { DocxEditorViewer, useDocxEditor } from "@extend-ai/react-docx";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MAX_DOCX_BYTES = 25 * 1024 * 1024;
-const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg"]);
 
 export function WordStudio() {
   const editor = useDocxEditor({ useWorker: true, initialFileName: "document-pactora.docx" });
@@ -40,11 +40,15 @@ export function WordStudio() {
     event.currentTarget.value = "";
     if (!file) return;
     if (!SUPPORTED_IMAGE_TYPES.has(file.type) || file.size > 10 * 1024 * 1024) {
-      setNotice("Choisissez une image PNG, JPEG ou WebP de 10 Mo maximum.");
+      setNotice("Choisissez une image PNG ou JPEG de 10 Mo maximum.");
       return;
     }
-    await editor.insertImageFile(file);
-    setNotice("Image ajoutée au document.");
+    try {
+      await editor.insertImageFile(file);
+      setNotice("Image ajoutée au document.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "L’insertion de l’image a échoué.");
+    }
   }
 
   async function exportDocument() {
