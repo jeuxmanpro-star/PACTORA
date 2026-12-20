@@ -15,3 +15,6 @@ Après une première offre, le fournisseur peut soumettre des révisions success
 - Le dépôt de pièces jointes est actuellement limité à 20 Mio et aux formats autorisés.
 - L'envoi automatique d'e-mails/SMS et les notifications push ne sont pas encore configurés.
 - La négociation est asynchrone par messages et révisions ; il n'y a pas encore de présence en ligne ni d'indicateur de frappe.
+
+
+Les lignes de consultation peuvent être liées à une référence active du catalogue PACTORA. La référence et l'unité sont conservées dans la ligne RFQ, puis recopiées dans les lignes du bon de commande créé lors de l'attribution. Les lignes libres restent possibles.

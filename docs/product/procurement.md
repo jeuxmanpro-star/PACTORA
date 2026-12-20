@@ -32,3 +32,6 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 - Pas de paiement automatique à la réception.
 - Le rapprochement lie une dépense brouillon à un bon ; il ne marque pas automatiquement la dépense comme approuvée ou payée.
 - Le registre affiche les 100 commandes les plus récentes et les 200 dépenses brouillon disponibles au rapprochement ; pagination et recherche avancée restent à traiter.
+
+
+Les lignes de bons issus d'une RFQ conservent leur référence d'article du catalogue et leur unité de mesure. Le lien reste organisationnel et protégé par les clés étrangères composites.
