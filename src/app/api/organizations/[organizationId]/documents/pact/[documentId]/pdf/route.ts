@@ -40,6 +40,8 @@ export async function GET(_request: Request, { params }: Context) {
   try {
     const parsed = importPactPackage(new Uint8Array(await blob.arrayBuffer()));
     const pdf = await PDFDocument.create();
+    pdf.setTitle(parsed.manifest.document.title);
+    pdf.setCreator("PACTORA");
     const regular = await pdf.embedFont(StandardFonts.Helvetica);
     const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
     const italic = await pdf.embedFont(StandardFonts.HelveticaOblique);
@@ -58,11 +60,15 @@ export async function GET(_request: Request, { params }: Context) {
         const size = Math.max(4, Math.min(144, Number(element.fontSize ?? 12)));
         const lines = printable(element.text).split(/\r?\n/);
         const lineHeight = Number(element.lineHeight ?? size * 1.25);
-        lines.slice(0, 100).forEach((line, index) => page.drawText(line, {
-          x, y: topY(page, y + index * lineHeight, size), size, font,
+        lines.slice(0, 100).forEach((line, index) => {
+          const textWidth = font.widthOfTextAtSize(line, size);
+          const alignment = element.textAlign === "center" ? (width - textWidth) / 2 : element.textAlign === "right" ? width - textWidth : 0;
+          page.drawText(line, {
+          x: x + Math.max(0, alignment), y: topY(page, y + index * lineHeight, size), size, font,
           color: color(element.color), maxWidth: Math.max(1, width),
           rotate: rotation ? { type: "degrees", angle: rotation } : undefined,
-        }));
+          });
+        });
       } else if (element.kind === "shape") {
         const shapeColor = color(element.fill, "#ffffff");
         const borderColor = color(element.stroke, "#172033");
@@ -78,7 +84,8 @@ export async function GET(_request: Request, { params }: Context) {
         const path = String(element.assetPath ?? "");
         const meta = parsed.manifest.assets.find((asset) => asset.path === path);
         const bytes = assets.get(path);
-        if (!meta || !bytes || meta.mediaType === "image/webp") continue;
+        if (!meta || !bytes) continue;
+        if (meta.mediaType === "image/webp") throw new Error("Une image WebP importée ne peut pas être intégrée au PDF. Convertissez-la en PNG depuis le Studio.");
         const image = meta.mediaType === "image/png" ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
         const fitted = image.scale(Math.min(width / image.width, height / image.height));
         page.drawImage(image, { x: x + (width - fitted.width) / 2, y: topY(page, y, height) + (height - fitted.height) / 2, width: fitted.width, height: fitted.height, rotate: { type: "degrees", angle: rotation } });
