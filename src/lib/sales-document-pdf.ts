@@ -66,7 +66,7 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   const templateMuted = rgb(Number.parseInt(mutedHex.slice(1, 3), 16) / 255, Number.parseInt(mutedHex.slice(3, 5), 16) / 255, Number.parseInt(mutedHex.slice(5, 7), 16) / 255);
   const paperHex = data.template?.paper ?? "#FFFFFF";
   const paperColor = rgb(Number.parseInt(paperHex.slice(1, 3), 16) / 255, Number.parseInt(paperHex.slice(3, 5), 16) / 255, Number.parseInt(paperHex.slice(5, 7), 16) / 255);
-  let page: PDFPage;
+  let page!: PDFPage;
   let y = 0;
 
   const newPage = () => {
