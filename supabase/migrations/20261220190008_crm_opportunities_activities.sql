@@ -19,6 +19,7 @@ create table public.crm_opportunities (
  closed_at timestamptz,
  constraint crm_opportunities_contact_org_fk foreign key(contact_id,organization_id)
   references public.business_contacts(id,organization_id) on delete restrict,
+ constraint crm_opportunities_id_org_unique unique (id,organization_id),
  constraint crm_opportunities_title check(char_length(trim(title)) between 2 and 180),
  constraint crm_opportunities_description check(description is null or char_length(description)<=5000),
  constraint crm_opportunities_source check(source is null or char_length(source)<=120),
