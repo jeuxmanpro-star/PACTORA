@@ -20,7 +20,7 @@ export function AuthFrame({ children, title, description, eyebrow }: AuthFramePr
       </div>
 
       <header className="auth-liquid-v2-header">
-        <Link href="/" className="auth-liquid-v2-brand" aria-label="PACTORA, accueil">
+        <Link href="/" className="auth-liquid-v2-brand">
           <span className="auth-liquid-v2-brand-mark"><PactoraMark size={42} /></span>
           <span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span>
         </Link>
