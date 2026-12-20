@@ -83,11 +83,25 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
             <div className="budget-list">
               {[...budgets.entries()].map(([id, rows]) => {
                 const first = rows[0];
+                const budgetOrders = (purchaseOrderRows ?? []).filter((order) =>
+                  order.currency === first.currency && order.issue_date >= first.period_start && order.issue_date <= first.period_end
+                  && rows.some((row) => row.category === order.category)
+                );
                 return <article className="budget-card" key={id}>
                   <div className="budget-card-heading"><div><small>{first.period_start} — {first.period_end}</small><h3>{first.budget_name}</h3></div><span className={first.budget_status === "active" ? "budget-state is-active" : "budget-state"}>{first.budget_status === "active" ? "Actif" : "Brouillon"}</span></div>
                   <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé</th><th>Dont commandes</th><th>Payé</th><th>Disponible</th></tr></thead><tbody>
                     {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.purchase_order_committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
                   </tbody></table></div>
+                  {budgetOrders.length > 0 && <details className="budget-order-details">
+                    <summary>{budgetOrders.length} ligne(s) de commande fournisseur dans cette période</summary>
+                    <div className="budget-order-list">{budgetOrders.map((order, index) => {
+                      const outstanding = BigInt(String(order.line_total_minor)) - BigInt(String(order.invoiced_minor));
+                      return <div key={order.purchase_order_id + "-" + index}>
+                        <span><strong>{order.order_number}</strong> · {order.line_description} <small>({categoryLabels[order.category] ?? order.category})</small></span>
+                        <span>{formatMinorAmount(order.line_total_minor, order.currency)} · Facturé {formatMinorAmount(order.invoiced_minor, order.currency)} · Reste {formatMinorAmount(outstanding > 0n ? outstanding : 0n, order.currency)}</span>
+                      </div>;
+                    })}</div>
+                  </details>}
                 </article>;
               })}
             </div>
