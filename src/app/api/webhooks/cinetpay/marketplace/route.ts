@@ -52,9 +52,10 @@ export async function POST(request:Request){
    return NextResponse.json({error:"Provider transaction reference mismatch."},{status:409});
   }
   const status=String(canonical.status??"").toUpperCase();
+  // CinetPay's status response may omit amount/currency; when supplied, both must match.
   const amount=numeric(canonical.amount);
   const currency=String(canonical.currency??"").toUpperCase();
-  if(amount!==Number(attempt.amount_minor)||currency!==attempt.currency){
+  if((amount!==null&&amount!==Number(attempt.amount_minor))||(currency&&currency!==attempt.currency)){
    return NextResponse.json({error:"Provider amount or currency mismatch."},{status:409});
   }
   const eventId=createHash("sha256").update(`${notificationTransactionId}:${status||"UNKNOWN"}`).digest("hex");
