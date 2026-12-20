@@ -8,7 +8,8 @@ import { PdfStampPlacementEditor } from "./pdf-stamp-placement-editor";
 import { applyStampToPdfAction, archiveStampAssetAction, saveStampAssetAction, type ApplyStampToPdfState } from "./actions";
 import { uploadDocumentAction, type UploadDocumentState } from "@/app/app/[organizationId]/files/actions";
 
-type Shape = "circle" | "rectangle";
+type Shape = "circle" | "rectangle" | "oval";
+type StampFont = "Arial, sans-serif" | "Georgia, serif" | "Courier New, monospace" | "Trebuchet MS, sans-serif";
 type StampColor = "navy" | "black" | "green" | "red";
 
 const colors: Record<StampColor, string> = {
@@ -29,6 +30,10 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
   const svgRef = useRef<SVGSVGElement>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [shape, setShape] = useState<Shape>("circle");
+  const [fontFamily, setFontFamily] = useState<StampFont>("Arial, sans-serif");
+  const [borderWeight, setBorderWeight] = useState(18);
+  const [inkOpacity, setInkOpacity] = useState(1);
+  const [centerText, setCenterText] = useState("OFFICIEL");
   const [organization, setOrganization] = useState(organizationName.slice(0, 48));
   const [topLine, setTopLine] = useState("DOCUMENT OFFICIEL");
   const [bottomLine, setBottomLine] = useState("SERVICE ADMINISTRATIF");
@@ -176,6 +181,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
   }
 
   const circle = shape === "circle";
+  const oval = shape === "oval";
   return (
     <div className={styles.studio}>
       <section className={styles.editor} aria-label="Paramètres du cachet">
@@ -198,10 +204,15 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
         <div className={styles.field}>
           <span>Forme du cachet</span>
           <div className={styles.segmented}>
-            <button type="button" aria-pressed={circle} className={circle ? styles.selected : ""} onClick={() => setShape("circle")}>Circulaire</button>
-            <button type="button" aria-pressed={!circle} className={!circle ? styles.selected : ""} onClick={() => setShape("rectangle")}>Rectangulaire</button>
+            <button type="button" aria-pressed={circle} className={circle ? styles.selected : ""} onClick={() => setShape("circle")}>Cercle</button>
+            <button type="button" aria-pressed={oval} className={oval ? styles.selected : ""} onClick={() => setShape("oval")}>Ovale</button>
+            <button type="button" aria-pressed={shape === "rectangle"} className={shape === "rectangle" ? styles.selected : ""} onClick={() => setShape("rectangle")}>Rectangle</button>
           </div>
         </div>
+        <label className={styles.field}>Texte central<input value={centerText} maxLength={24} onChange={(event) => setCenterText(event.target.value)} placeholder="Ex. OFFICIEL" /></label>
+        <label className={styles.field}>Typographie<select value={fontFamily} onChange={(event) => setFontFamily(event.target.value as StampFont)}><option value="Arial, sans-serif">Sans-serif moderne</option><option value="Georgia, serif">Sérif classique</option><option value="Courier New, monospace">Machine à écrire</option><option value="Trebuchet MS, sans-serif">Humaniste</option></select></label>
+        <label className={styles.field}>Épaisseur du contour · {borderWeight}<input type="range" min="4" max="30" step="1" value={borderWeight} onChange={(event) => setBorderWeight(Number(event.target.value))} /></label>
+        <label className={styles.field}>Opacité de l’encre · {Math.round(inkOpacity * 100)} %<input type="range" min="30" max="100" step="5" value={Math.round(inkOpacity * 100)} onChange={(event) => setInkOpacity(Number(event.target.value) / 100)} /></label>
         <div className={styles.field}>
           <span>Couleur d’encre</span>
           <div className={styles.swatches}>
@@ -236,24 +247,32 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
               <path id="stamp-top-arc" d="M 250 450 A 350 350 0 0 1 950 450" />
               <path id="stamp-bottom-arc" d="M 950 450 A 350 350 0 0 1 250 450" />
             </defs>
-            {importedStamp ? <image href={importedStamp} x="0" y="0" width="1200" height="900" preserveAspectRatio="xMidYMid meet"/> : circle ? <>
-              <circle cx="600" cy="450" r="340" fill="none" stroke={ink} strokeWidth="18"/>
-              <circle cx="600" cy="450" r="300" fill="none" stroke={ink} strokeWidth="5"/>
+            {importedStamp ? <image href={importedStamp} x="0" y="0" width="1200" height="900" preserveAspectRatio="xMidYMid meet"/> : <g opacity={inkOpacity} fontFamily={fontFamily}>{circle ? <>
+              <circle cx="600" cy="450" r="340" fill="none" stroke={ink} strokeWidth={borderWeight}/>
+              <circle cx="600" cy="450" r="300" fill="none" stroke={ink} strokeWidth={Math.max(2, borderWeight * 0.28)}/>
               <text fill={ink} fontSize="48" fontWeight="700" letterSpacing="5"><textPath href="#stamp-top-arc" startOffset="50%" textAnchor="middle">{organization.toUpperCase() || "VOTRE ORGANISATION"}</textPath></text>
               <text fill={ink} fontSize="32" fontWeight="600" letterSpacing="3"><textPath href="#stamp-bottom-arc" startOffset="50%" textAnchor="middle">{reference.toUpperCase() || " "}</textPath></text>
               <text x="600" y="330" fill={ink} fontSize="32" fontWeight="700" textAnchor="middle">{topLine.toUpperCase()}</text>
-              {logo ? <image href={logo} x="515" y="355" width="170" height="135" preserveAspectRatio="xMidYMid meet"/> : <path d="M600 370v125m-62-62h124" stroke={ink} strokeWidth="12" strokeLinecap="round"/>}
+              {logo ? <image href={logo} x="515" y="355" width="170" height="135" preserveAspectRatio="xMidYMid meet"/> : <text x="600" y="470" fill={ink} fontSize="58" fontWeight="800" textAnchor="middle">{centerText.toUpperCase()}</text>}
               <text x="600" y="570" fill={ink} fontSize="27" fontWeight="600" textAnchor="middle">{bottomLine.toUpperCase()}</text>
-              <circle cx="600" cy="450" r="12" fill={ink}/>
+
+            </> : oval ? <>
+              <ellipse cx="600" cy="450" rx="490" ry="280" fill="none" stroke={ink} strokeWidth={borderWeight}/>
+              <ellipse cx="600" cy="450" rx="455" ry="245" fill="none" stroke={ink} strokeWidth={Math.max(2, borderWeight * 0.28)}/>
+              <text x="600" y="365" fill={ink} fontSize="48" fontWeight="800" textAnchor="middle">{organization.toUpperCase() || "VOTRE ORGANISATION"}</text>
+              <path d="M210 395h780" stroke={ink} strokeWidth={Math.max(2, borderWeight * 0.28)}/>
+              {logo ? <image href={logo} x="515" y="410" width="170" height="125" preserveAspectRatio="xMidYMid meet"/> : <text x="600" y="500" fill={ink} fontSize="58" fontWeight="800" textAnchor="middle">{centerText.toUpperCase()}</text>}
+              <text x="600" y="570" fill={ink} fontSize="35" fontWeight="700" textAnchor="middle">{topLine.toUpperCase()}</text>
+              <text x="600" y="615" fill={ink} fontSize="24" fontWeight="600" textAnchor="middle">{bottomLine.toUpperCase()} · {reference.toUpperCase()}</text>
             </> : <>
-              <rect x="125" y="260" width="950" height="380" rx="22" fill="none" stroke={ink} strokeWidth="18"/>
-              <rect x="155" y="290" width="890" height="320" rx="12" fill="none" stroke={ink} strokeWidth="5"/>
+              <rect x="125" y="260" width="950" height="380" rx="22" fill="none" stroke={ink} strokeWidth={borderWeight}/>
+              <rect x="155" y="290" width="890" height="320" rx="12" fill="none" stroke={ink} strokeWidth={Math.max(2, borderWeight * 0.28)}/>
               <text x="600" y="365" fill={ink} fontSize="48" fontWeight="800" textAnchor="middle">{organization.toUpperCase() || "VOTRE ORGANISATION"}</text>
               <path d="M245 395h710" stroke={ink} strokeWidth="5"/>
-              {logo ? <image href={logo} x="515" y="410" width="170" height="125" preserveAspectRatio="xMidYMid meet"/> : <path d="M600 420v105m-52-52h104" stroke={ink} strokeWidth="12" strokeLinecap="round"/>}
+              {logo ? <image href={logo} x="515" y="410" width="170" height="125" preserveAspectRatio="xMidYMid meet"/> : <text x="600" y="500" fill={ink} fontSize="58" fontWeight="800" textAnchor="middle">{centerText.toUpperCase()}</text> }
               <text x="600" y="570" fill={ink} fontSize="38" fontWeight="700" textAnchor="middle">{topLine.toUpperCase()}</text>
               <text x="600" y="615" fill={ink} fontSize="24" fontWeight="600" textAnchor="middle">{bottomLine.toUpperCase()} · {reference.toUpperCase()}</text>
-            </>}
+            </>}</g>}
           </svg>
         </div>
         <div className={styles.previewFoot}><span>Fond transparent</span><span>Format vectoriel · 1200 × 900</span><span>Usage documentaire</span></div>
