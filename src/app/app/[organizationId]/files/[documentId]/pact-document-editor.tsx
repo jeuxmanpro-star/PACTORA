@@ -115,7 +115,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         if (!context) throw new Error("Conversion d’image indisponible.");
         context.drawImage(bitmap, 0, 0); bitmap.close();
         const pngBlob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Conversion WebP impossible.")), "image/png"));
-        sourceFile = new File([pngBlob], file.name.replace(/\\.webp$/i, ".png"), { type: "image/png" });
+        sourceFile = new File([pngBlob], file.name.replace(/\.webp$/i, ".png"), { type: "image/png" });
       }
       const encoded = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
