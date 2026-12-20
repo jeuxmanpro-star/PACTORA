@@ -100,7 +100,7 @@ export async function verifyCinetPayPayment(identifier:string):Promise<JsonObjec
   method:"GET",headers:{"Accept":"application/json","Authorization":`Bearer ${token}`},
   cache:"no-store",signal:AbortSignal.timeout(12000),
  });
- return parseJson(response);
+ return responseData(await parseJson(response));
 }
 
 export function cinetPayEnvironment(): "sandbox"|"production" {
