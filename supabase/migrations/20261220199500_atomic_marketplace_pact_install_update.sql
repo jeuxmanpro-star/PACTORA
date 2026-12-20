@@ -31,7 +31,7 @@ begin
 
  if v_install.installed_version <> p_expected_version
    or v_install.installed_checksum_sha256 <> p_expected_checksum_sha256 then
-   raise exception 'Installation changed during update; refresh and retry';
+   raise exception 'Installation changed during update. Refresh and retry';
  end if;
 
  select * into v_document
