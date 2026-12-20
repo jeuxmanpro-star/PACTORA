@@ -55,6 +55,21 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   for(const receipt of receipts??[])receiptsByOrder.set(receipt.purchase_order_id,[...(receiptsByOrder.get(receipt.purchase_order_id)??[]),receipt]);
   const receiptLinesByReceipt=new Map<string,NonNullable<typeof receiptLines>>();
   for(const line of receiptLines??[])receiptLinesByReceipt.set(line.receipt_id,[...(receiptLinesByReceipt.get(line.receipt_id)??[]),line]);
+  const supplierScorecards=(suppliers??[]).map(supplier=>{
+    const supplierOrders=(orders??[]).filter(order=>order.supplier_contact_id===supplier.id&&["issued","partially_received","received"].includes(order.status));
+    const supplierRfqs=(rfqSuppliers??[]).filter(item=>item.supplier_contact_id===supplier.id);
+    const responded=supplierRfqs.filter(item=>item.response_status==="quoted"||item.response_status==="declined").length;
+    const totalUnits=supplierOrders.reduce((sum,order)=>sum+(linesByOrder.get(order.id)??[]).reduce((n,line)=>n+Number(line.quantity),0),0);
+    const receivedUnits=supplierOrders.reduce((sum,order)=>sum+(linesByOrder.get(order.id)??[]).reduce((n,line)=>n+Number(line.received_quantity),0),0);
+    const completed=supplierOrders.filter(order=>order.status==="received");
+    const onTime=completed.filter(order=>!order.expected_date||(receiptsByOrder.get(order.id)??[]).some(receipt=>receipt.received_on<=order.expected_date!)).length;
+    const delivery=totalUnits?Math.min(100,Math.round(receivedUnits/totalUnits*100)):null;
+    const punctuality=completed.length?Math.round(onTime/completed.length*100):null;
+    const responsiveness=supplierRfqs.length?Math.round(responded/supplierRfqs.length*100):null;
+    const components=[delivery,punctuality,responsiveness].filter((v):v is number=>v!==null);
+    const score=components.length?Math.round(components.reduce((a,b)=>a+b,0)/components.length):null;
+    return {id:supplier.id,name:supplier.display_name,orders:supplierOrders.length,rfqs:supplierRfqs.length,delivery,punctuality,responsiveness,score};
+  }).sort((a,b)=>(b.score??-1)-(a.score??-1)||a.name.localeCompare(b.name,"fr"));
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=[ "year","month","day" ].map(type=>todayParts.find(p=>p.type===type)?.value??"").join("-");
 
@@ -68,6 +83,14 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONSULTATIONS FOURNISSEURS</p><h2>Demandes de cotation et comparateur</h2></div><span>{rfqs?.length??0} consultation(s)</span></div>
         {canManage&&<div className="workspace-create"><SupplierRfqCreateForm organizationId={organizationId} currency={organization.currency_code} today={today} suppliers={suppliers??[]}/></div>}
         {loadError?<p className="auth-error">Impossible de charger les consultations et offres fournisseurs.</p>:<SupplierRfqRegister organizationId={organizationId} today={today} canManage={canManage} supplierNames={Object.fromEntries((suppliers??[]).map(s=>[s.id,s.display_name]))} rfqs={(rfqs??[]).map(rfq=>({ ...rfq, lines:(rfqLines??[]).filter(l=>l.rfq_id===rfq.id), suppliers:(rfqSuppliers??[]).filter(x=>x.rfq_id===rfq.id), quotes:(rfqQuotes??[]).filter(q=>q.rfq_id===rfq.id) }))}/>}
+      </section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading"><div><p className="eyebrow">PILOTAGE FOURNISSEURS</p><h2>Évaluation des partenaires</h2></div><span>{supplierScorecards.length} fournisseur(s)</span></div>
+        <p className="procurement-policy-note">Indicateurs calculés à partir des commandes émises, des quantités réceptionnées et des réponses aux consultations enregistrées dans PACTORA. Un fournisseur sans historique suffisant n'est pas noté.</p>
+        {supplierScorecards.length?<div className="procurement-order-list">{supplierScorecards.map(supplier=><article className="procurement-order-card" key={supplier.id}>
+          <header><div><h3>{supplier.name}</h3><p>{supplier.orders} commande(s) émise(s) · {supplier.rfqs} consultation(s) reçue(s)</p></div><span className={"procurement-status "+(supplier.score===null?"procurement-status-draft":supplier.score>=80?"procurement-status-complete":supplier.score>=60?"procurement-status-pending":"procurement-status-cancelled")}>{supplier.score===null?"Non évalué":supplier.score+" / 100"}</span></header>
+          <div className="procurement-order-total"><strong>{supplier.delivery===null?"—":supplier.delivery+" %"}<small> Réception des quantités</small></strong><strong>{supplier.punctuality===null?"—":supplier.punctuality+" %"}<small> Respect des délais</small></strong><strong>{supplier.responsiveness===null?"—":supplier.responsiveness+" %"}<small> Réponse aux consultations</small></strong></div>
+        </article>)}</div>:<div className="workspace-empty"><h3>Aucun fournisseur enregistré.</h3><p>Ajoutez des fournisseurs au CRM pour commencer à construire votre panel.</p></div>}
       </section>
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES ACHATS</p><h2>Commandes et réceptions</h2></div><span>{orders?.length??0} commande(s)</span></div>
         {loadError?<p className="auth-error">Impossible de charger l’ensemble du registre achats. Aucune liste partielle n’est affichée ; vérifiez les migrations et les droits de lecture.</p>:orders?.length?<div className="procurement-order-list">{orders.map(order=>{
