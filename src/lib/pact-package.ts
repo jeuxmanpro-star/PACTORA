@@ -134,7 +134,7 @@ function validateManifest(value: unknown): asserts value is PactManifest {
     }
     if ((element.width as number) <= 0 || (element.height as number) <= 0) fail("Dimensions d’élément invalides.");
     if (["image", "stamp"].includes(String(element.kind)) && typeof element.assetPath !== "string") fail("Ressource d’image manquante.");
-    if (element.kind === "text" && typeof element.text !== "string') fail("Texte manquant.");
+    if (element.kind === "text" && typeof element.text !== "string") fail("Texte manquant.");
     if (element.kind === "shape" && !["rectangle", "ellipse", "line"].includes(String(element.shape))) fail("Forme invalide.");
     if (element.kind === "table" && !Array.isArray(element.rows)) fail("Tableau invalide.");
   }
