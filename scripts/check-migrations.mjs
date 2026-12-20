@@ -970,3 +970,15 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
+
+
+const bankAllocationFile = files.find((file) => file.startsWith("20261220190000_bank_reconciliation_allocations"));
+if (!bankAllocationFile) errors.push("Missing bank reconciliation allocation migration (20261220190000).");
+else {
+ const source=readFileSync(join(directory,bankAllocationFile),"utf8").toLowerCase();
+ for(const [contract,label] of [["create table public.cash_reconciliation_line_allocations","allocation register"],["pg_advisory_xact_lock","serialized concurrent allocations"],["allocate_cash_reconciliation_movement","partial allocation RPC"],["remove_cash_reconciliation_allocation","allocation reversal RPC"],["every statement line must be fully allocated","statement allocation before close"],["every ledger movement in the period must be fully allocated","ledger allocation before close"],["remaining_amount_minor","remaining candidate amount"],["revoke insert,update,delete on public.cash_reconciliation_line_allocations","direct browser writes blocked"]]) if(!source.includes(contract)) errors.push(bankAllocationFile+": missing "+label+".");
+}
+const allocationActions=readFileSync(join(process.cwd(),"src","app","app","[organizationId]","cash-reconciliation-allocation-actions.ts"),"utf8");
+const allocationForms=readFileSync(join(process.cwd(),"src","app","app","[organizationId]","cash-reconciliation-allocation-forms.tsx"),"utf8");
+const allocationPage=readFileSync(join(process.cwd(),"src","app","app","[organizationId]","cash","reconciliation","page.tsx"),"utf8");
+for(const [source,contract,label] of [[allocationActions,'rpc("allocate_cash_reconciliation_movement"',"allocation action"],[allocationActions,'rpc("remove_cash_reconciliation_allocation"',"allocation reversal"],[allocationForms,"remaining_amount_minor","remaining amount UI"],[allocationForms,"RemoveAllocation","reversible allocations"],[allocationPage,"cash_reconciliation_line_allocations","allocation data"],[allocationPage,"AllocateStatementLineForm","allocation UI"]]) if(!source.includes(contract)) errors.push("Bank reconciliation allocations: missing "+label+".");

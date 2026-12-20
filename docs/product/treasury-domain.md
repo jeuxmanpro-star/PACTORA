@@ -90,3 +90,10 @@ Les justificatifs de rapprochement réutilisent le coffre documentaire privé ex
 Les écarts sont suivis dans un registre d'investigation séparé. Chaque dossier conserve sa catégorie, son titre, ses détails, son auteur, son état et, après décision, une note de résolution ou de classement ainsi que l'identité du responsable et l'horodatage. Seuls les responsables financiers peuvent ouvrir ou traiter un dossier. Les écritures directes depuis le navigateur sont interdites.
 
 La résolution ou le classement d'un dossier ne crée, ne corrige et ne modifie aucun mouvement de trésorerie. Les frais, erreurs de montant, mouvements inconnus et doublons doivent d'abord être traités dans le registre financier approprié ; le rapprochement strict et ses contrôles de clôture restent inchangés. Un dossier d'écart ne constitue jamais une autorisation de forcer la clôture.
+
+
+## Affectations partielles et groupées
+
+Une ligne de relevé peut être couverte par plusieurs mouvements existants, et un mouvement peut être réparti entre plusieurs lignes du relevé. Chaque allocation conserve son montant exact en unités mineures, sa source, son auteur et son horodatage. Les allocations sont sérialisées par mouvement et contrôlées pour empêcher tout dépassement du montant disponible de la ligne ou du mouvement.
+
+Les responsables peuvent retirer une allocation tant que la session reste ouverte ; cette opération restaure les montants disponibles et laisse une trace d'audit. Les suggestions affichent le reliquat disponible. La clôture exige que chaque ligne soit entièrement affectée et que chaque mouvement du grand livre de la période soit intégralement réparti. Les règles de compte, de date, de sens et de devise restent strictes. Aucun mouvement financier n'est créé ou modifié : seule l'affectation de rapprochement est enregistrée.
