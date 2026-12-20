@@ -18,6 +18,8 @@ export default async function MarketplacePage({params,searchParams}:{params:Prom
  const {data:creatorBalanceRows}=await supabase.rpc("get_marketplace_creator_balance",{p_currency:"XOF"});
  const {data:creatorOrdersRows}=await supabase.from("marketplace_pact_orders").select("id,package_id,package_version,currency,gross_amount_minor,platform_fee_minor,creator_receivable_minor,status,paid_at,created_at").eq("creator_user_id",auth.user.id).order("created_at",{ascending:false}).limit(12);
  const creatorOrders=(creatorOrdersRows??[]).map(x=>({...x,gross_amount_minor:Number(x.gross_amount_minor),platform_fee_minor:Number(x.platform_fee_minor),creator_receivable_minor:Number(x.creator_receivable_minor)}));
+ const {data:creatorPayoutRows}=await supabase.from("marketplace_creator_payout_requests").select("id,currency,amount_minor,status,provider_code,provider_transfer_ref,requested_at,paid_at,admin_note").eq("creator_user_id",auth.user.id).order("requested_at",{ascending:false}).limit(10);
+ const creatorPayouts=(creatorPayoutRows??[]).map(x=>({...x,amount_minor:Number(x.amount_minor)}));
  const {data:creatorPayoutRows}=await supabase.from("marketplace_creator_payout_requests").select("id,currency,amount_minor,status,requested_at,admin_note").eq("creator_user_id",auth.user.id).order("requested_at",{ascending:false}).limit(10);
  const creatorPayouts=(creatorPayoutRows??[]).map(x=>({...x,amount_minor:Number(x.amount_minor)}));
  const checkoutOrderId=filters.order&&/^[0-9a-f-]{36}$/i.test(filters.order)?filters.order:null;
