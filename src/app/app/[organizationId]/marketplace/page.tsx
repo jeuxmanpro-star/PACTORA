@@ -25,7 +25,7 @@ export default async function MarketplacePage({params,searchParams}:{params:Prom
   supabase.from("marketplace_creator_profiles").select("slug,display_name,bio,website_url").eq("user_id",auth.user.id).maybeSingle()
  ]);
  const creatorByUser=new Map((creatorProfiles??[]).map(x=>[x.user_id,x]));
- const [{data:offers},{data:reviews},{data:favorites},{data:versions},{data:installs}]=ids.length?await Promise.all([
+ const [{data:offers},{data:reviews},{data:favorites},{data:versions},{data:installs},{data:entitlements}]=ids.length?await Promise.all([
   supabase.from("marketplace_pact_offers").select("package_id,version,sale_mode,currency,amount_minor").eq("status","active").in("package_id",ids),
   supabase.from("marketplace_pact_reviews").select("package_id,rating,title,body,created_at").in("package_id",ids).eq("status","published").order("created_at",{ascending:false}),
   supabase.from("marketplace_pact_favorites").select("package_id").eq("user_id",auth.user.id).in("package_id",ids),
@@ -36,9 +36,10 @@ export default async function MarketplacePage({params,searchParams}:{params:Prom
  const stats=new Map<string,{count:number;sum:number;recent:Array<{rating:number;title:string;body:string}>}>();
  for(const review of reviews??[]){const s=stats.get(review.package_id)??{count:0,sum:0,recent:[]};s.count++;s.sum+=review.rating;if(s.recent.length<2)s.recent.push({rating:review.rating,title:review.title,body:review.body});stats.set(review.package_id,s);}
  const saved=new Set((favorites??[]).map(x=>x.package_id));
+ const entitled=new Set((entitlements??[]).map(x=>x.package_id));
  const installedByPackage=new Map<string,{id:string;installed_version:string}>();for(const install of installs??[]){if(!installedByPackage.has(install.package_id))installedByPackage.set(install.package_id,{id:install.id,installed_version:install.installed_version});}
  const versionHistory=new Map<string,Array<{version:string;release_notes:string;created_at:string}>>();for(const v of versions??[]){const rows=versionHistory.get(v.package_id)??[];if(rows.length<6)rows.push({version:v.version,release_notes:v.release_notes,created_at:v.created_at});versionHistory.set(v.package_id,rows);}
- const listings=(packages??[]).map(x=>{const s=stats.get(x.id),creator=creatorByUser.get(x.publisher_user_id);return {...x,offer:offerByPackage.get(x.id)??null,canManagePackage:x.publisher_organization_id===organizationId,creator_slug:creator?.slug??null,creator_display_name:creator?.display_name??null,download_count:Number(x.download_count??0),rating_average:s?Math.round(s.sum/s.count*10)/10:0,review_count:s?.count??0,is_favorited:saved.has(x.id),recent_reviews:s?.recent??[],versions:versionHistory.get(x.id)??[],installation:installedByPackage.get(x.id)??null};});
+ const listings=(packages??[]).map(x=>{const s=stats.get(x.id),creator=creatorByUser.get(x.publisher_user_id);return {...x,offer:offerByPackage.get(x.id)??null,canManagePackage:x.publisher_organization_id===organizationId,creator_slug:creator?.slug??null,creator_display_name:creator?.display_name??null,download_count:Number(x.download_count??0),rating_average:s?Math.round(s.sum/s.count*10)/10:0,review_count:s?.count??0,is_favorited:saved.has(x.id),recent_reviews:s?.recent??[],versions:versionHistory.get(x.id)??[],installation:installedByPackage.get(x.id)??null,hasEntitlement:entitled.has(x.id)};});
  const type:MarketplaceKind=categories.some(x=>x.id===filters.type)?filters.type as MarketplaceKind:"all";
  const query=(filters.q??"").trim().slice(0,80).toLocaleLowerCase("fr");
  const docs=documentTemplates.filter(x=>!query||[x.name,x.description,categoryLabels[x.category]].some(v=>v.toLocaleLowerCase("fr").includes(query)));
