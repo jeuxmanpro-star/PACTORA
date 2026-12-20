@@ -28,6 +28,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [showGuides, setShowGuides] = useState(true);
+  const [snapToGrid, setSnapToGrid] = useState(true);
   const [stampPresetId, setStampPresetId] = useState(stampTemplatePresets[0].id);
   const [addingStamp, setAddingStamp] = useState(false);
   const [signatureOpen, setSignatureOpen] = useState(false);
@@ -365,7 +366,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, elements: previous.manifest.document.elements.map((element) => {
       const initial = state.items.find((item) => item.id === element.id);
       if (!initial) return element;
-      return state.mode === "move" ? { ...element, x: Math.max(0, initial.x + dx), y: Math.max(0, initial.y + dy) } : { ...element, width: Math.max(12, initial.width + dx), height: Math.max(12, initial.height + dy) };
+      return state.mode === "move" ? { ...element, x: Math.max(0, snapToGrid ? Math.round((initial.x + dx) / 10) * 10 : initial.x + dx), y: Math.max(0, snapToGrid ? Math.round((initial.y + dy) / 10) * 10 : initial.y + dy) } : { ...element, width: Math.max(12, initial.width + dx), height: Math.max(12, initial.height + dy) };
     }) } } }) : previous);
     setNotice("Modifications non enregistrées.");
   }
@@ -449,7 +450,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 18, alignItems: "start" }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <button className="quiet-button" type="button" onClick={addPage} disabled={data.manifest.document.pages.length >= 100}>+ Ajouter une page</button><button className="quiet-button" type="button" onClick={selectAllOnPage} disabled={!activePageId}>Tout sélectionner</button><button className="quiet-button" type="button" onClick={() => { setSelectedId(null); setSelectedIds([]); }} disabled={selectedIds.length === 0}>Désélectionner</button><button className="quiet-button" type="button" onClick={duplicateActivePage} disabled={!activePageId || data.manifest.document.pages.length >= 100}>Dupliquer la page</button><button className="quiet-button" type="button" onClick={removeActivePage} disabled={data.manifest.document.pages.length <= 1}>Supprimer la page</button>
+          <button className="quiet-button" type="button" onClick={addPage} disabled={data.manifest.document.pages.length >= 100}>+ Ajouter une page</button><button className="quiet-button" type="button" onClick={selectAllOnPage} disabled={!activePageId}>Tout sélectionner</button><button className="quiet-button" type="button" aria-pressed={snapToGrid} onClick={() => setSnapToGrid((value) => !value)}>{snapToGrid ? "Magnétisme : activé" : "Magnétisme : désactivé"}</button><button className="quiet-button" type="button" onClick={() => { setSelectedId(null); setSelectedIds([]); }} disabled={selectedIds.length === 0}>Désélectionner</button><button className="quiet-button" type="button" onClick={duplicateActivePage} disabled={!activePageId || data.manifest.document.pages.length >= 100}>Dupliquer la page</button><button className="quiet-button" type="button" onClick={removeActivePage} disabled={data.manifest.document.pages.length <= 1}>Supprimer la page</button>
           <span className="muted">Sélection : {selectedIds.length} élément(s)</span><span className="muted">Zoom</span><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v - .1, .5, 1.5))}>−</button><strong>{Math.round(zoom * 100)} %</strong><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v + .1, .5, 1.5))}>+</button><button className="quiet-button" type="button" onClick={() => setZoom(1)}>Réinitialiser</button><button className="quiet-button" type="button" aria-pressed={showGuides} onClick={() => setShowGuides((value) => !value)}>{showGuides ? "Masquer guides" : "Afficher guides"}</button>
         </div>
         <div className="pact-editor-pages">
