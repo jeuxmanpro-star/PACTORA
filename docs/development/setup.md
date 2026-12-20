@@ -1,0 +1,50 @@
+# Local development setup
+
+## Requirements
+- Node.js 22 LTS
+- npm 10 or newer
+- A Supabase project for authentication, PostgreSQL and private Storage
+
+## Start the application
+1. Clone the repository and check out `foundation/pactora-platform-foundation`.
+2. Install dependencies with `npm install --legacy-peer-deps`.
+3. Copy `.env.example` to `.env.local`.
+4. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_APP_URL`.
+5. Start the application with `npm run dev`.
+
+The application is available at `http://localhost:3000`.
+
+## Supabase Auth configuration
+- Configure the Supabase Auth Site URL to the local application URL.
+- Add `http://localhost:3000/auth/callback` to the Auth redirect allow-list.
+- Keep email confirmation enabled and configure SMTP for production.
+- The service-role key is not used by the application flows. Never expose it in a `NEXT_PUBLIC_*` variable.
+
+## Database and Storage migrations
+Review and apply the migrations to a fresh, isolated Supabase project in filename order:
+1. `20261213000100_initial_workspace_foundation.sql`
+2. `20261213000200_documents_private_storage.sql`
+3. `20261213000300_commercial_core.sql`
+
+These migrations have not been applied to a live project by this branch. Do not run them against a shared or production database without a reviewed backup and migration plan. Verify the Storage policies, RLS matrix and RPC behavior with at least two test users and two organizations.
+
+## Quality checks
+- `node scripts/check-migrations.mjs`
+- `npm run typecheck`
+- `npm run lint`
+- `npm test`
+- `npm run build`
+
+## Secrets and data
+Do not commit `.env.local`, API keys, service-role credentials, real customer documents or production data. Use synthetic data for development and tests.
+
+## Current functional coverage
+- Sign up, confirm email, sign in and sign out.
+- Create an organization and enter its protected workspace.
+- Create customer/supplier contacts.
+- Create a multi-line quote or invoice draft; database triggers calculate line and header totals.
+- Issue a draft document, record invoice payments and review the payment ledger.
+- Upload a private file, inspect immutable versions and download through a short-lived signed URL.
+- Print a sales document or save it as PDF from the browser print dialog.
+
+PDF print output is a convenience layout, not a statement of tax or legal compliance. Production use requires jurisdiction-specific review, malware scanning, backups and operational monitoring.

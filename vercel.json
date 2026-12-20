@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/contract-reminders",
+      "schedule": "17 0 * * *"
+    },
+    {
+      "path": "/api/cron/link-preview-cleanup",
+      "schedule": "31 2 * * *"
+    }
+  ]
+}
