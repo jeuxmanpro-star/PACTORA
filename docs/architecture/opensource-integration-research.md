@@ -91,3 +91,29 @@ This register separates code that is already integrated from candidates that sti
 
 - GitHub Actions runs for the latest image-studio commits were queued at the time of this update. A queued or cancelled run is not a passing build. Do not report this integration as CI-verified until a run on the latest main SHA completes successfully.
 - A product-wide completion percentage remains unverified. A growing set of integrated modules does not establish that the full Word/Photoshop/Illustrator/PDF/automation/dashboard scope is complete; use a feature-by-feature acceptance audit before assigning a percentage.
+
+## Further open-source audit — 20 December 2026
+
+### Word editor selected for integration
+
+- [Extend React DOCX](https://github.com/extend-hq/react-docx) — package `@extend-ai/react-docx@0.15.5`, MIT, React 18+ peer support. Its React editor includes paginated DOCX import/edit/export, page layout, tables, images, form fields, comments, tracked changes, undo/redo and lower-level OOXML/model APIs. The project has a dedicated unit, Word-differential and visual-test toolchain; its parser and serializer use a lazily loaded Rust/WASM runtime and a same-origin import worker.
+- PACTORA's `feat/docx-word-studio` branch adds an organization-protected Word Studio, DOCX import (25 MiB cap), image insertion (PNG/JPEG/WebP, 10 MiB cap), common formatting/list/table controls, tracked-change/comment visibility, and DOCX export. The UI is browser-local: it downloads the edited DOCX and does not silently upload or overwrite a private vault file. Re-import the result into the private vault to store it.
+- Integration is pending PACTORA CI and Next.js production-build verification. The upstream monorepo's development toolchain declares Node 22.23.4+, while its published React package has no consumer `engines` field; PACTORA CI uses Node 22. The package documents Next.js bundler support for its WASM asset and import worker, but this still must pass PACTORA's own build before merge.
+- The existing PACT-native editor and `docx` export remain available. This Word Studio is an additional DOCX editing path, not a claim of complete Microsoft Word fidelity. Unsupported OOXML features may still render differently or remain read-only.
+
+### Other high-value candidates reviewed
+
+| Project | License / capabilities | Decision |
+| --- | --- | --- |
+| [Inkbar](https://github.com/inkbar/inkbar) | MIT; React 19 PDF viewer/editor, text selection, annotations, comments, form filling and reviewed redaction marks. | Do not add as a direct dependency yet. The current core package declares Node >=22.3 and its documented asset/worker setup includes a Vite plugin. Next.js 15 compatibility and safe same-origin asset hosting need a proof-of-concept first. PACTORA already has PDF.js/pdf-lib tools, so avoid duplicating the PDF engine before validating a clear feature gap. |
+| [OpenSheets](https://github.com/w0h1v/OpenSheets) | MIT; React 18/19 spreadsheet grid, formula evaluator, formatting, filters, XLSX/CSV, local version history and optional WebSocket collaboration. | Promising spreadsheet candidate, but hold adoption until release provenance is clear: the repository README inspected in this audit says it is not yet on npm, while the package manifest advertises version 2.1.0. Its relay does not decide who may access a sheet unless the host supplies an authorization hook. A PACTORA integration would need a tenant-scoped Supabase adapter and authorization checks; never expose its demo relay to organization data. |
+| [a1sheet](https://github.com/iRajatDas/a1sheet) | MIT; React spreadsheet, formula engine, virtualized grid, XLSX/CSV import/export. | Reference only for now: the repository metadata shows no recent activity since August 2026 and no adoption signal; test and maintenance depth are not yet comparable to a production dependency. |
+| [Folio](https://github.com/stella/folio) | Apache-2.0; paginated DOCX editor, tracked changes, comments and typed OOXML engine. | Strong alternative for future fidelity comparisons. It has a larger Rust/WASM/Bun monorepo and a more involved build/toolchain, so Extend React DOCX is the narrower first integration for this Next.js app. |
+| [CasualOffice Docs](https://github.com/CasualOffice/docs) | Apache-2.0 app with an MIT editor subtree; paginated DOCX and Yjs/Hocuspocus collaboration. | Keep as a collaboration architecture reference. Its React 18/Vite app and separate collaboration server would require a larger adaptation than embedding a React editor package. |
+
+### Integration discipline
+
+- A feature described in an upstream README is a candidate capability, not proof it is enabled in PACTORA.
+- Each new editor must pass PACTORA's own typecheck, lint, unit tests, browser checks and production build before being called integrated.
+- Collaboration relays must enforce organization membership and per-document authorization on the server. Client-supplied organization IDs or guest identities are never authorization.
+- Spreadsheet formulas must be parsed by a non-evaluating formula engine; do not use JavaScript `eval` or execute formulas as code.
