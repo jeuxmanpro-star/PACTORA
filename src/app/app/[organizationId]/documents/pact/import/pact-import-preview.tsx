@@ -148,8 +148,11 @@ export function PactImportPreview({ organizationId }: { organizationId: string }
             <div className="notice" role="status">
               <strong>Importation terminée</strong>
               <p>{savedMessage}</p>
+              <Link className="quiet-button" href={`/app/${organizationId}/files/${savedDocumentId}`}>
+                Consulter le document importé
+              </Link>
               <Link className="quiet-button" href={`/app/${organizationId}/files`}>
-                Ouvrir le coffre privé
+                Retour au coffre privé
               </Link>
             </div>
           ) : (
