@@ -29,10 +29,10 @@ export function MarketplaceStudio({organizationId,canPublish,listings,creatorPro
   catch(cause){setError(cause instanceof Error?cause.message:"Modification du tarif impossible.");}finally{setPricing(null);}
  }
  async function requestPayout(event:React.FormEvent<HTMLFormElement>){
-  event.preventDefault();if(payoutBusy)return;const form=new FormData(event.currentTarget);const amount=Number(form.get("amount"));
+  event.preventDefault();if(payoutBusy)return;const formElement=event.currentTarget;const form=new FormData(formElement);const amount=Number(form.get("amount"));
   if(!Number.isSafeInteger(amount)||amount<=0){setError("Le montant demandé doit être un nombre entier positif en FCFA.");return;}
   setPayoutBusy(true);setError("");setPayoutNotice("");
-  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/payouts`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount,currency:"XOF"})});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Demande de reversement impossible.");setPayoutNotice(result.message??"Demande enregistrée.");form.reset();router.refresh();}
+  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/payouts`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount,currency:"XOF"})});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Demande de reversement impossible.");setPayoutNotice(result.message??"Demande enregistrée.");formElement.reset();router.refresh();}
   catch(cause){setError(cause instanceof Error?cause.message:"Demande de reversement impossible.");}finally{setPayoutBusy(false);}
  }
  async function cancelPayout(requestId:string){
