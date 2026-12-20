@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { formatMinorAmount } from "./money";
+import type { DocumentTemplate } from "./document-template-catalog";
 
 export interface SalesDocumentPdfData {
   organizationName: string;
@@ -19,6 +20,7 @@ export interface SalesDocumentPdfData {
   totalMinor: string;
   notes: string | null;
   sourceLabel: string | null;
+  template?: DocumentTemplate;
 }
 
 function printable(value: string): string {
@@ -54,20 +56,35 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   const margin = 42;
   const ink = rgb(0.12, 0.15, 0.21);
   const muted = rgb(0.39, 0.43, 0.49);
-  const accent = rgb(0.36, 0.25, 0.78);
+  const hex = data.template?.accent ?? "#5C40C7";
+  const accent = rgb(Number.parseInt(hex.slice(1, 3), 16) / 255, Number.parseInt(hex.slice(3, 5), 16) / 255, Number.parseInt(hex.slice(5, 7), 16) / 255);
+  const mutedHex = data.template?.muted ?? "#646B78";
+  const templateMuted = rgb(Number.parseInt(mutedHex.slice(1, 3), 16) / 255, Number.parseInt(mutedHex.slice(3, 5), 16) / 255, Number.parseInt(mutedHex.slice(5, 7), 16) / 255);
+  const paperHex = data.template?.paper ?? "#FFFFFF";
+  const paperColor = rgb(Number.parseInt(paperHex.slice(1, 3), 16) / 255, Number.parseInt(paperHex.slice(3, 5), 16) / 255, Number.parseInt(paperHex.slice(5, 7), 16) / 255);
   let page: PDFPage;
   let y = 0;
 
   const newPage = () => {
     page = pdf.addPage(pageSize);
     y = 800;
-    page.drawRectangle({ x: margin, y: 790, width: pageSize[0] - margin * 2, height: 3, color: accent });
-    page.drawText(printable(data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: ink, maxWidth: 310 });
-    page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: muted });
-    page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: accent, maxWidth: 170 });
-    page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: ink, maxWidth: 170 });
-    page.drawText(printable(data.statusLabel), { x: 380, y: 724, size: 8, font: regular, color: muted, maxWidth: 170 });
-    page.drawLine({ start: { x: margin, y: 710 }, end: { x: pageSize[0] - margin, y: 710 }, thickness: 0.7, color: rgb(0.86, 0.87, 0.90) });
+    page.drawRectangle({ x: 0, y: 0, width: pageSize[0], height: pageSize[1], color: paperColor });
+    if (data.template?.header === "band") {
+      page.drawRectangle({ x: 0, y: 720, width: pageSize[0], height: 122, color: accent });
+      page.drawText(printable(data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: rgb(1, 1, 1), maxWidth: 310 });
+      page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: rgb(1, 1, 1) });
+      page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: rgb(1, 1, 1), maxWidth: 170 });
+      page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: rgb(1, 1, 1), maxWidth: 170 });
+      page.drawText(printable(data.statusLabel), { x: 380, y: 724, size: 8, font: regular, color: rgb(1, 1, 1), maxWidth: 170 });
+    } else {
+      page.drawRectangle({ x: margin, y: 790, width: pageSize[0] - margin * 2, height: data.template?.border === "double" ? 4 : 3, color: accent });
+      page.drawText(printable(data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: ink, maxWidth: 310 });
+      page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: templateMuted });
+      page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: accent, maxWidth: 170 });
+      page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: ink, maxWidth: 170 });
+      page.drawText(printable(data.statusLabel), { x: 380, y: 724, size: 8, font: regular, color: templateMuted, maxWidth: 170 });
+      page.drawLine({ start: { x: margin, y: 710 }, end: { x: pageSize[0] - margin, y: 710 }, thickness: 0.7, color: rgb(0.86, 0.87, 0.90) });
+    }
     y = 686;
   };
   const ensure = (height: number) => { if (y - height < 62) newPage(); };
