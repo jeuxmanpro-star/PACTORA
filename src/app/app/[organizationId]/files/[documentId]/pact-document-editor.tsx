@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PactManifest } from "@/lib/pact-package";
 
 type Payload = { document: { id: string; title: string }; version: number; manifest: PactManifest; assets: Record<string, string> };
@@ -18,7 +18,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, { credentials: "same-origin", cache: "no-store" });
@@ -27,8 +27,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       setData(result as Payload);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Ouverture impossible."); }
     finally { setLoading(false); }
-  }
-  useEffect(() => { void load(); }, [organizationId, documentId]);
+  }, [organizationId, documentId]);
+  useEffect(() => { void load(); }, [load]);
 
   function updateElement(id: string, patch: Record<string, unknown>) {
     if (!data) return;
