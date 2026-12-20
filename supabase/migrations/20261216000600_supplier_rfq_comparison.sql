@@ -105,7 +105,6 @@ create table public.supplier_rfq_quote_lines (
  constraint supplier_rfq_quote_lines_unique unique(quote_id,rfq_line_id)
 );
 alter table public.supplier_rfqs add constraint supplier_rfqs_awarded_quote_fk foreign key(awarded_quote_id,id) references public.supplier_rfq_quotes(id,rfq_id) on delete restrict;
-alter table public.supplier_rfqs add constraint supplier_rfqs_purchase_order_fk foreign key(purchase_order_id,organization_id) references public.purchase_orders(id,organization_id) on delete restrict;
 create index supplier_rfqs_org_status_idx on public.supplier_rfqs(organization_id,status,created_at desc);
 create index supplier_rfq_quotes_rfq_total_idx on public.supplier_rfq_quotes(rfq_id,total_minor);
 create index supplier_rfq_suppliers_supplier_idx on public.supplier_rfq_suppliers(organization_id,supplier_contact_id);
