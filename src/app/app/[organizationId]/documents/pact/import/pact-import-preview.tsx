@@ -28,7 +28,7 @@ export function PactImportPreview({ organizationId }: { organizationId: string }
     try {
       const body = new FormData();
       body.set("file", file);
-      const response = await fetch(`/app/${organizationId}/documents/pact/import`, {
+      const response = await fetch(`/api/organizations/${organizationId}/documents/pact/import`, {
         method: "POST",
         body,
         credentials: "same-origin",
