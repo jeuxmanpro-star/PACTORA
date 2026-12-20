@@ -15,7 +15,7 @@ function readConfig(): CinetPayConfig {
  return {apiKey,apiPassword,baseUrl,country};
 }
 
-export function assertCinetPayConfigured():void { readConfig(); }
+export function assertCinetPayConfigured():void { const config=readConfig(); if(config.country!=="BF")throw new Error("CINETPAY_BURKINA_ACCOUNT_REQUIRED"); }
 
 async function parseJson(response:Response):Promise<JsonObject>{
  const raw=await response.text();
@@ -50,6 +50,9 @@ export async function initializeCinetPayPayment(input:{
  designation:string;email?:string;firstName?:string;lastName?:string;successUrl:string;failedUrl:string;notifyUrl:string;
 }):Promise<{paymentToken:string;paymentUrl:string}>{
  const config=readConfig();
+ if(config.country!=="BF"||input.currency!=="XOF")throw new Error("CINETPAY_BURKINA_XOF_ONLY");
+ if(!/^[A-Za-z0-9._:-]{1,30}$/.test(input.merchantTransactionId))throw new Error("CINETPAY_MERCHANT_REFERENCE_INVALID");
+ if(!Number.isSafeInteger(input.amountMinor)||input.amountMinor<100||input.amountMinor>2_500_000)throw new Error("CINETPAY_AMOUNT_OUT_OF_RANGE");
  const token=await accessToken(config);
  const body:JsonObject={
   merchant_transaction_id:input.merchantTransactionId,
