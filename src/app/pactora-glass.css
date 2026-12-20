@@ -97,6 +97,17 @@ html[data-theme="dark"] .auth-v2-glass { background:rgba(42,45,58,.9); border-co
 .auth-v2 a:focus-visible,.auth-v2 button:focus-visible,.auth-v2 input:focus-visible { outline:3px solid #8063ed; outline-offset:3px; }
 @media(max-width:800px) { .auth-v2-body { grid-template-columns:1fr; max-width:600px; min-height:0; }.auth-v2-aside { min-height:230px; padding:32px; }.auth-v2-aside-copy { margin:0; }.auth-v2-aside h2 { font-size:32px; }.auth-v2-aside-copy > p:last-child { font-size:13px; }.auth-v2-glass,.auth-v2-aside-foot { display:none; }.auth-v2-panel { padding:38px 32px; }.auth-v2-footer { padding-bottom:24px; } }
 @media(max-width:480px) { .auth-v2 { padding:0 16px; }.auth-v2-header { min-height:70px; }.auth-v2-brand { font-size:13px; }.auth-v2-brand svg { width:32px; height:32px; }.auth-v2-brand small { font-size:5px; }.auth-v2 .workspace-theme-switch { font-size:0; min-width:42px; padding:0; justify-content:center; }.auth-v2 .workspace-theme-switch span { font-size:18px; }.auth-v2-body { margin:10px auto 24px; border-radius:20px; }.auth-v2-aside { min-height:0; padding:26px 24px; }.auth-v2-aside h2 { font-size:27px; }.auth-v2-aside-copy > p:last-child { font-size:12px; }.auth-v2-panel { padding:32px 24px; }.auth-v2-panel h1 { font-size:36px; }.auth-v2-footer { display:block; font-size:9px; }.auth-v2-footer span:last-child { display:none; } }
+/* Mobile auth hardening: keep decorative geometry clipped and controls above field surfaces. */
+.auth-v2 { width:100%; max-width:100%; min-width:0; overflow-x:clip; }
+.auth-v2-body,.auth-v2-aside,.auth-v2-panel,.auth-v2-panel-inner { min-width:0; }
+.auth-v2-password { min-width:0; width:100%; }
+.auth-v2-password input { display:block; position:relative; z-index:0; }
+.auth-v2-password button { z-index:2; touch-action:manipulation; }
+@media(max-width:480px) {
+  .auth-v2-header,.auth-v2-body,.auth-v2-footer { max-width:100%; }
+  .auth-v2-body { width:100%; }
+  .auth-v2-panel-inner { width:100%; }
+}
 @media(prefers-reduced-motion:reduce) { .auth-v2-submit,.auth-v2 .invite-auth-link { transition:none; }.auth-v2-submit:hover:not(:disabled),.auth-v2 .invite-auth-link:hover { transform:none; } }
 @media(prefers-reduced-transparency:reduce), (prefers-contrast:more) { .auth-v2-glass { background:var(--auth-surface); backdrop-filter:none; -webkit-backdrop-filter:none; } }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .auth-v2-glass { background:var(--auth-surface); } }
