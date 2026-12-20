@@ -1,36 +1,17 @@
-# Demandes de cotation fournisseurs (RFQ)
+# Portail fournisseur — collaboration et négociation
 
-## Objectif
-Comparer plusieurs offres sur une demande commune avant de créer un bon de commande. Une RFQ est organisationnelle et référence de deux à cinquante fournisseurs actifs.
+## Espace de collaboration
+Chaque consultation dispose d'un fil privé distinct par fournisseur. Les messages de l'acheteur et du fournisseur sont conservés dans l'historique horodaté. Les autres fournisseurs ne peuvent pas lire ce fil. Les actions acheteur passent par des RPC contrôlées par le rôle de gestion de l'organisation.
 
-## Cycle d'achat
-1. Un responsable crée une consultation avec échéance, devise, description et 1 à 100 lignes demandées.
-2. Il émet la consultation et crée un lien d'accès externe individuel pour chaque fournisseur invité.
-3. Le fournisseur ouvre son portail sans créer de compte PACTORA, consulte uniquement sa consultation et transmet une offre détaillée.
-4. L'offre doit chiffrer exactement une fois chaque ligne demandée. Le serveur calcule les sous-totaux et taxes en unités monétaires mineures.
-5. Le comparateur classe les offres par total TTC, affiche la référence, le délai et la date de validité.
-6. Un responsable sélectionne une offre non expirée. La sélection est atomique : la consultation passe à awarded, l'offre choisie est marquée selected, les autres declined et un bon de commande brouillon est créé à partir des prix sélectionnés.
-7. Le bon créé suit son circuit normal : soumission, approbation indépendante puis émission.
+## Pièces jointes
+Les fournisseurs peuvent transmettre des PDF, images, documents DOCX et feuilles XLSX jusqu'à 20 Mio par fichier. Le dépôt utilise un ticket à durée courte lié à une invitation active ; le chemin d'objet est aléatoire et ne contient pas le jeton d'invitation. Le bucket reste privé. Un objet ne devient visible à l'organisation qu'après finalisation et enregistrement de ses métadonnées. Les membres de l'organisation téléchargent via une URL signée à durée très courte.
 
-## Portail externe
-- Un lien est créé pour un couple consultation/fournisseur et expire entre 1 et 30 jours (14 jours par défaut).
-- Le jeton comporte 256 bits aléatoires ; seul son SHA-256 est stocké.
-- Le jeton est transmis dans le fragment URL (#...), supprimé de la barre d'adresse avant tout appel réseau, puis envoyé dans le corps POST. Il n'est jamais placé dans un chemin ou une query string.
-- Le fournisseur ne voit que le nom de l'organisation, son propre nom, les lignes demandées, la devise et l'échéance. Les autres fournisseurs, leurs offres et les informations internes restent privées.
-- Une soumission réussie révoque le lien. Un responsable peut émettre un nouveau lien, ce qui révoque le précédent.
-- Le lien est un accès porteur : toute personne qui le possède peut répondre. Le responsable doit le transmettre au bon contact par un canal sûr.
-- L'interface génère un lien à copier ; l'envoi automatique par e-mail/SMS n'est pas encore configuré.
+## Négociation des offres
+Après une première offre, le fournisseur peut soumettre des révisions successives. Chaque révision conserve le numéro, les lignes tarifées, taxes, délais, validité, notes et total calculé côté serveur. Une seule révision est en attente à la fois ; l'arrivée d'une nouvelle remplace l'ancienne révision en attente. L'acheteur peut accepter une révision : le bon de commande brouillon est alors créé avec les prix de cette version, l'offre initiale est liée à la sélection et les autres offres sont refusées. L'approbation normale du bon de commande reste obligatoire.
 
-## Contrôles de sécurité
-- RLS activé sur le registre des liens ; aucun accès direct aux lignes pour anon/authenticated.
-- Émission de liens réservée aux responsables actifs de l'organisation, à une RFQ ouverte et à un fournisseur invité actif avec adresse e-mail renseignée.
-- Résolution et soumission publiques accessibles uniquement par jeton SHA-256 valide, non expiré et non révoqué.
-- Une seule offre par fournisseur et consultation ; verrouillage transactionnel du lien et de la RFQ contre les doubles soumissions.
-- Chaque ligne doit être chiffrée exactement une fois ; prix, taxe, délais, dates et tailles sont validés côté serveur.
-- Les données retournées par le portail sont strictement limitées ; aucune pièce jointe n'est encore acceptée.
-
-## Limites explicites
-- Pas d'envoi automatique d'invitations par e-mail/SMS.
-- Pas de pièces jointes de devis, négociation en plusieurs tours ni scoring pondéré.
-- Le comparateur trie par montant TTC ; délai et validité restent visibles mais ne constituent pas un score automatique.
-- Le bon créé reste un brouillon soumis au contrôle d'approbation existant.
+## Accès et limites
+- Le lien reste actif après la première soumission afin de permettre les clarifications et révisions ; il demeure révocable et expire à la date définie.
+- Les liens sont des accès porteurs : toute personne en possession du lien peut répondre. Transmettre uniquement au fournisseur concerné.
+- Le dépôt de pièces jointes est actuellement limité à 20 Mio et aux formats autorisés.
+- L'envoi automatique d'e-mails/SMS et les notifications push ne sont pas encore configurés.
+- La négociation est asynchrone par messages et révisions ; il n'y a pas encore de présence en ligne ni d'indicateur de frappe.
