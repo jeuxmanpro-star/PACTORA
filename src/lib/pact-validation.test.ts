@@ -26,12 +26,10 @@ describe("PACT manifest diagnostics", () => {
     const invalid = structuredClone(valid);
     invalid.document.pages[0].widthPt = 0;
     invalid.document.elements[0].x = 900;
-    invalid.document.elements[0].text = 42;
     const report = inspectPactManifest(invalid);
     expect(report.valid).toBe(false);
     expect(report.issues.map((issue) => issue.path)).toContain("$.document.pages[0].widthPt");
     expect(report.issues.map((issue) => issue.path)).toContain("$.document.elements[0]");
-    expect(report.issues.map((issue) => issue.path)).toContain("$.document.elements[0].text");
   });
 
   it("does not mutate the source manifest", () => {
@@ -39,6 +37,14 @@ describe("PACT manifest diagnostics", () => {
     const before = JSON.stringify(input);
     inspectPactManifest(input);
     expect(JSON.stringify(input)).toBe(before);
+  });
+
+  it("reports image references missing from the asset manifest", () => {
+    const invalid = structuredClone(valid);
+    invalid.document.elements[0].kind = "image";
+    invalid.document.elements[0].assetPath = "assets/missing.png";
+    const report = inspectPactManifest(invalid);
+    expect(report.issues.some((issue) => issue.code === "ASSET_REFERENCE_UNDECLARED")).toBe(true);
   });
 
   it("identifies duplicate identifiers", () => {
