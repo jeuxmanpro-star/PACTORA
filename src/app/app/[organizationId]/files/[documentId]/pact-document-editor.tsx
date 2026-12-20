@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import type { PactManifest } from "@/lib/pact-package";
+import { stampTemplatePresets } from "@/lib/document-template-catalog";
 
 type Payload = { document: { id: string; title: string }; version: number; manifest: PactManifest; assets: Record<string, string> };
 type ElementData = Record<string, unknown> & { id: string; pageId: string; kind: string; x: number; y: number; width: number; height: number };
@@ -26,6 +27,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [showGuides, setShowGuides] = useState(true);
+  const [stampPresetId, setStampPresetId] = useState(stampTemplatePresets[0].id);
+  const [addingStamp, setAddingStamp] = useState(false);
   const drag = useRef<DragState | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const undoStack = useRef<string[]>([]);
@@ -102,7 +105,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   function addRectangle() {
     addElement({ id: crypto.randomUUID(), kind: "shape", shape: "rectangle", width: 180, height: 90, fill: "#e8eef8", stroke: "#385987", strokeWidth: 2 });
   }
-  async function addImage(file?: File) {
+  async function addImage(file?: File, elementKind: "image" | "stamp" = "image") {
     if (!file) return;
     const allowed = ["image/png", "image/jpeg", "image/webp"];
     if (!allowed.includes(file.type) || file.size > 10 * 1024 * 1024) {
@@ -137,11 +140,40 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       remember();
       setData((previous) => previous ? ({ ...previous, assets: { ...previous.assets, [assetPath]: encoded }, manifest: { ...previous.manifest, assets: [...previous.manifest.assets, assetMetadata], document: {
         ...previous.manifest.document,
-        elements: [...previous.manifest.document.elements, { id, pageId: activePageId ?? previous.manifest.document.pages[0]?.id, kind: "image", assetPath, x: 48, y: 48, width: 220, height: 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
+        elements: [...previous.manifest.document.elements, { id, pageId: activePageId ?? previous.manifest.document.pages[0]?.id, kind: elementKind, assetPath, x: 48, y: 48, width: elementKind === "stamp" ? 180 : 220, height: elementKind === "stamp" ? 120 : 150, rotation: 0, zIndex: previous.manifest.document.elements.length + 1 }],
       } } }) : previous);
-      setSelectedId(id); setNotice("Image insérée. Enregistrez pour conserver la modification.");
+      setSelectedId(id); setSelectedIds([id]); setNotice(elementKind === "stamp" ? "Cachet ajouté au document .pact. Vous pouvez le déplacer et le redimensionner." : "Image insérée. Enregistrez pour conserver la modification.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Insertion impossible."); }
     if (fileInput.current) fileInput.current.value = "";
+  }
+  async function addStampPreset() {
+    const preset = stampTemplatePresets.find((item) => item.id === stampPresetId);
+    if (!preset || addingStamp) return;
+    setAddingStamp(true);
+    setError("");
+    try {
+      const ink = ({ navy: "#183B63", black: "#242424", green: "#26734D", red: "#A83232" } as const)[preset.color];
+      const shape = preset.shape === "circle"
+        ? '<circle cx="300" cy="180" r="145" />'
+        : preset.shape === "oval"
+          ? '<ellipse cx="300" cy="180" rx="255" ry="135" />'
+          : '<rect x="48" y="72" width="504" height="216" rx="10" />';
+      const escapeXml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[char]!);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><g fill="none" stroke="${ink}" stroke-width="8">${shape}</g><g fill="${ink}" font-family="Arial,sans-serif" text-anchor="middle"><text x="300" y="137" font-size="25" font-weight="700" letter-spacing="2">${escapeXml(preset.topLine)}</text><text x="300" y="194" font-size="36" font-weight="800">${escapeXml(preset.centerText)}</text><text x="300" y="237" font-size="21" font-weight="700" letter-spacing="1">${escapeXml(preset.bottomLine)}</text></g></svg>`;
+      const bitmap = await createImageBitmap(new Blob([svg], { type: "image/svg+xml" }));
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200; canvas.height = 720;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Rendu du cachet indisponible.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Export PNG du cachet impossible.")), "image/png"));
+      await addImage(new File([png], `${preset.id}.png`, { type: "image/png" }), "stamp");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Création du cachet impossible.");
+    } finally {
+      setAddingStamp(false);
+    }
   }
   function updateActivePage(patch: Partial<PactManifest["document"]["pages"][number]>) {
     if (!data || !activePageId) return;
@@ -320,6 +352,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         <button type="button" className="quiet-button" onClick={addText}>+ Texte</button>
         <button type="button" className="quiet-button" onClick={addRectangle}>+ Forme</button>
         <button type="button" className="quiet-button" onClick={() => fileInput.current?.click()}>+ Image</button>
+        <label className="quiet-button" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Cachet <select aria-label="Modèle de cachet" value={stampPresetId} onChange={(event) => setStampPresetId(event.target.value)} style={{ maxWidth: 145 }}>{stampTemplatePresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
+        <button type="button" className="quiet-button" onClick={() => void addStampPreset()} disabled={addingStamp}>{addingStamp ? "Création…" : "+ Ajouter le cachet"}</button>
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => void addImage(event.target.files?.[0])} />
         <a className="quiet-button" href={`/api/organizations/${organizationId}/documents/pact/${documentId}/pdf`} download>Exporter PDF</a>
         <button type="button" className="primary-button" onClick={save} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer une version"}</button>
