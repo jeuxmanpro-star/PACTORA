@@ -32,7 +32,8 @@
     "@workflowbuilder/sdk": "^4.0.0",
     "@xyflow/react": "^12.10.0",
     "zustand": "^5.0.0",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "docx": "^9.18.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
