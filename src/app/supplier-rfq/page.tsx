@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import styles from "./page.module.css";
 
 type PortalLine = { id: string; description: string; quantity: number | string };
@@ -53,7 +53,7 @@ export default function SupplierRfqPortalPage() {
       Number(prices[line.id]?.price) >= 0 && Number(prices[line.id]?.tax) >= 0 && Number(prices[line.id]?.tax) <= 100),
   [invitation, prices]);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready || !token) return;
     setSending(true); setError("");
