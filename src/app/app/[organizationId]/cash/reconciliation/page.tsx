@@ -77,6 +77,15 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
           <b className={line.direction==="in"?"cash-movement-in":"cash-movement-out"}>{line.direction==="in"?"+":"−"}{formatMinorAmount(BigInt(String(line.amount_minor)),line.currency)}</b>
          </div>
          {session.status==="open"&&!line.matched_source_type&&<MatchStatementLineForm organizationId={organizationId} lineId={line.id} suggestions={suggestionsList.filter(candidate=>candidate.line_id===line.id)}/>}
+         <div className="cash-reconciliation-line-evidence">
+          {evidenceList.filter(item=>item.reconciliation_id===session.id&&item.line_id===line.id).map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"}</p>)}
+          {session.status==="open"&&<AttachReconciliationDocumentForm organizationId={organizationId} reconciliationId={session.id} lineId={line.id} documents={documentOptions}/>}
+          {discrepancyList.filter(item=>item.reconciliation_id===session.id&&item.line_id===line.id).map(item=><article className="cash-unattributed-row" key={item.id}>
+           <div className="cash-unattributed-main"><strong>{item.title}</strong><p>{item.details}</p></div>
+           {session.status==="open"&&<ResolveReconciliationDiscrepancyForm organizationId={organizationId} discrepancy={item}/>}
+          </article>)}
+          {session.status==="open"&&<OpenReconciliationDiscrepancyForm organizationId={organizationId} reconciliationId={session.id} lineId={line.id}/>}
+         </div>
         </article>)}
        </div>
        <section className="workspace-create cash-reconciliation-evidence">
