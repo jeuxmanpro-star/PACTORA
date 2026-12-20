@@ -502,13 +502,7 @@ if (!stampAssetsFile) {
     ["create or replace function public.can_delete_unregistered_stamp_object(target_path text)", "RLS-bypassing registered-object existence check for cleanup"],
     ["create policy pactora_stamp_objects_delete_unregistered_managers", "orphan-only stamp object cleanup"],
     ["create policy pactora_document_objects_delete_unregistered_stamp_outputs", "orphan-only PDF output cleanup"],
-    ["name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}
-", "strict tenant-scoped storage object path"],
+    ["name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/stamp\\.(png|jpg|webp)$'", "strict tenant-scoped storage object path"],
     ["values ('pactora-private-stamps','pactora-private-stamps',false", "private stamp storage bucket"],
     ["create or replace function public.audit_stamp_asset_change()", "stamp audit trigger function"],
     ["insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)", "canonical audit event schema"],
