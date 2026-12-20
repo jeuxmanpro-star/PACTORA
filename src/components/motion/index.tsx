@@ -1,7 +1,8 @@
 "use client";
 import {createContext,useCallback,useContext,useEffect,useMemo,useState,type ReactNode} from "react";
 type MotionPreference="system"|"full"|"reduced";
-const MotionContext=createContext({preference:"system" as MotionPreference,reduced:false,setPreference:(_v:MotionPreference)=>undefined});
+type MotionContextValue={preference:MotionPreference;reduced:boolean;setPreference:(value:MotionPreference)=>void};
+const MotionContext=createContext<MotionContextValue>({preference:"system",reduced:false,setPreference:()=>{}});
 export function PactoraMotionProvider({children}:{children:ReactNode}){const[preference,setPreferenceState]=useState<MotionPreference>("system"),[systemReduced,setSystemReduced]=useState(false);useEffect(()=>{try{const saved=localStorage.getItem("pactora-motion");if(saved==="full"||saved==="reduced")setPreferenceState(saved)}catch{}const query=window.matchMedia("(prefers-reduced-motion: reduce)"),sync=()=>setSystemReduced(query.matches);sync();query.addEventListener("change",sync);return()=>query.removeEventListener("change",sync)},[]);const setPreference=useCallback((value:MotionPreference)=>{setPreferenceState(value);try{if(value==="system")localStorage.removeItem("pactora-motion");else localStorage.setItem("pactora-motion",value)}catch{}document.documentElement.dataset.motion=value},[]);const reduced=preference==="reduced"||(preference==="system"&&systemReduced);const value=useMemo(()=>({preference,reduced,setPreference}),[preference,reduced,setPreference]);return <MotionContext.Provider value={value}>{children}</MotionContext.Provider>}
 export const usePactoraMotion=()=>useContext(MotionContext);
 export function PactoraLoader({label="Chargement",size="md"}:{label?:string;size?:"sm"|"md"|"lg"}){return <span className={`pm-loader pm-loader--${size}`} role="status" aria-label={label}><i/><i/><i/></span>}
