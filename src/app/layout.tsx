@@ -11,6 +11,7 @@ import "@fontsource/manrope/latin-700.css";
 import "@fontsource/manrope/latin-800.css";
 import "./globals.css";
 import "./pactora-glass.css";
+import "./pactora-motion.css";
 
 function resolveMetadataBase(): URL | undefined {
   const candidate = process.env.NEXT_PUBLIC_APP_URL
@@ -34,6 +35,10 @@ export const metadata: Metadata = {
   },
   description:
     "Documents, commercial operations and agreements in one secure workspace.",
+  icons: {
+    icon: [{ url: "/brand/pactora-symbol.svg", type: "image/svg+xml" }],
+    shortcut: ["/brand/pactora-symbol.svg"],
+  },
   openGraph: {
     type: "website",
     locale: "fr_FR",

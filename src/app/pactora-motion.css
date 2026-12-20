@@ -1,0 +1,38 @@
+/* Official Pactora mark and restrained, accessible brand motion. */
+.pactora-mark {
+  display: block;
+  flex: 0 0 auto;
+  width: var(--pactora-mark-size, auto);
+  height: auto;
+  object-fit: contain;
+  overflow: visible;
+}
+
+.pactora-mark--animated {
+  transform-origin: 50% 50%;
+  animation: pactora-mark-arrive 720ms cubic-bezier(.2,.72,.2,1) both;
+}
+
+@keyframes pactora-mark-arrive {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0) scale(.88);
+    filter: saturate(.72);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, -1px, 0) scale(1.025);
+    filter: saturate(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: saturate(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pactora-mark--animated {
+    animation: none;
+  }
+}
