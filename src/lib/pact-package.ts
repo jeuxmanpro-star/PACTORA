@@ -174,7 +174,7 @@ function readZip(input: Uint8Array): ZipEntry[] {
   const centralOffset = view.getUint32(eocd + 16, true);
   const commentLength = view.getUint16(eocd + 20, true);
   if (disk || centralDisk || diskEntries !== totalEntries || totalEntries > PACT_LIMITS.entries) fail("Archive multi-volume ou nombre d’entrées interdit.");
-  if (eocd + 22 + commentLength !== input.length || centralOffset + centralSize > eocd) fail("Structure ZIP invalide ou ZIP64 non pris en charge.");
+  if (eocd + 22 + commentLength !== input.length || centralOffset + centralSize !== eocd) fail("Structure ZIP invalide ou ZIP64 non pris en charge.");
   const entries: ZipEntry[] = [];
   const names = new Set<string>();
   let cursor = centralOffset;
@@ -194,7 +194,7 @@ function readZip(input: Uint8Array): ZipEntry[] {
     const external = view.getUint32(cursor + 38, true);
     const localOffset = view.getUint32(cursor + 42, true);
     const end = cursor + 46 + nameLength + extraLength + entryComment;
-    if (end > eocd || flags & 1 || (flags & 0x800) === 0 || ![0, 8].includes(method) || diskStart !== 0) fail("Chiffrement, encodage ou compression ZIP interdits.");
+    if (end > eocd || flags !== 0x800 || ![0, 8].includes(method) || diskStart !== 0) fail("Options, encodage ou compression ZIP interdits.");
     if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) fail("ZIP64 non pris en charge.");
     const name = decoder.decode(input.subarray(cursor + 46, cursor + 46 + nameLength));
     safePath(name);
