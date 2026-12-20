@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import type { PactManifest } from "@/lib/pact-package";
 import { stampTemplatePresets } from "@/lib/document-template-catalog";
 
-type Payload = { document: { id: string; title: string }; version: number; manifest: PactManifest; assets: Record<string, string> };
+type Payload = { document: { id: string; title: string }; version: number; checksum: string; manifest: PactManifest; assets: Record<string, string> };
 type ElementData = Record<string, unknown> & { id: string; pageId: string; kind: string; x: number; y: number; width: number; height: number };
 type DragState = { ids: string[]; mode: "move" | "resize"; pointerX: number; pointerY: number; scale: number; items: Array<{ id: string; x: number; y: number; width: number; height: number }> };
 
@@ -421,7 +421,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     try {
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, {
         method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ manifest: data.manifest, assets: data.assets }),
+        body: JSON.stringify({ manifest: data.manifest, assets: data.assets, expectedVersion: data.version, expectedChecksum: data.checksum }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Enregistrement impossible.");
