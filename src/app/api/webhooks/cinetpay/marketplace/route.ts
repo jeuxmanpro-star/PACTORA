@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { verifyCinetPayPayment } from "@/lib/marketplace/cinetpay";
@@ -9,6 +9,7 @@ function record(value:unknown):Record<string,unknown>|null{
 }
 async function payloadOf(request:Request):Promise<{raw:string;payload:Record<string,unknown>}>{
  const raw=await request.text();
+ if(raw.length>16_384)throw new Error("PAYLOAD_TOO_LARGE");
  try{const parsed=record(JSON.parse(raw));if(parsed)return {raw,payload:parsed};}catch{}
  const form=new URLSearchParams(raw);const payload:Record<string,unknown>={};
  form.forEach((value,key)=>{payload[key]=value;});
@@ -18,47 +19,55 @@ function numeric(value:unknown):number|null{
  const number=typeof value==="number"?value:typeof value==="string"&&value.trim()?Number(value):NaN;
  return Number.isSafeInteger(number)?number:null;
 }
+function tokenMatches(expected:string,received:string):boolean{
+ const left=Buffer.from(expected,"utf8"),right=Buffer.from(received,"utf8");
+ return left.length>0&&left.length===right.length&&timingSafeEqual(left,right);
+}
 
 export async function POST(request:Request){
+ if(Number(request.headers.get("content-length")??0)>16_384)return NextResponse.json({error:"Notification too large."},{status:413});
  let raw:string,payload:Record<string,unknown>;
  try{({raw,payload}=await payloadOf(request));}catch{return NextResponse.json({error:"Invalid notification."},{status:400});}
  const merchantId=String(payload.merchant_transaction_id??payload.merchantTransactionId??"").trim();
- if(!/^[A-Za-z0-9._:-]{8,128}$/.test(merchantId))return NextResponse.json({error:"Missing transaction reference."},{status:400});
+ const notificationTransactionId=String(payload.transaction_id??payload.transactionId??"").trim();
+ const notifyToken=String(payload.notify_token??payload.notifyToken??"");
+ if(!/^PT[A-F0-9]{28}$/.test(merchantId)||!notificationTransactionId||notificationTransactionId.length>255||!notifyToken||notifyToken.length>255){
+  return NextResponse.json({error:"Missing or invalid transaction reference."},{status:400});
+ }
  const admin=createSupabaseAdminClient();
  const {data:attempt,error}=await admin.from("marketplace_pact_payment_attempts")
-  .select("id,order_id,provider_code,merchant_transaction_id,amount_minor,currency,status")
-  .eq("provider_code","cinetpay").eq("merchant_transaction_id",merchantId).maybeSingle();
+  .select("id,order_id,provider_code,provider_merchant_ref,provider_transaction_ref,provider_notify_token,amount_minor,currency,status")
+  .eq("provider_code","cinetpay").eq("provider_merchant_ref",merchantId).maybeSingle();
  if(error||!attempt)return NextResponse.json({error:"Unknown transaction."},{status:404});
+ if(!attempt.provider_notify_token||!tokenMatches(attempt.provider_notify_token,notifyToken)){
+  return NextResponse.json({error:"Invalid notification token."},{status:401});
+ }
+ if(attempt.provider_transaction_ref!==notificationTransactionId)return NextResponse.json({error:"Provider transaction reference mismatch."},{status:409});
  try{
-  // The webhook is only a wake-up signal. Never trust its status or amount.
-  const canonical=await verifyCinetPayPayment(merchantId);
-  const details=record(canonical.data)??canonical;
-  const returnedMerchant=String(details.merchant_transaction_id??details.merchantTransactionId??merchantId);
-  if(returnedMerchant!==merchantId)return NextResponse.json({error:"Provider transaction reference mismatch."},{status:409});
-  const status=String(details.status??canonical.status??"").toUpperCase();
-  const amount=numeric(details.amount??canonical.amount);
-  const currency=String(details.currency??canonical.currency??"").toUpperCase();
-  // CinetPay status responses may expose only status and transaction references.
-  // Compare amount/currency whenever supplied; the immutable server-side order
-  // and payment-attempt snapshots remain the expected values otherwise.
-  if(amount!==null&&amount!==Number(attempt.amount_minor))return NextResponse.json({error:"Provider amount mismatch."},{status:409});
-  if(currency&&currency!==attempt.currency)return NextResponse.json({error:"Provider currency mismatch."},{status:409});
-  if(Number(attempt.amount_minor)<100||Number(attempt.amount_minor)>2_500_000||attempt.currency!=="XOF")return NextResponse.json({error:"Stored order is outside CinetPay Burkina payment limits."},{status:409});
-  const transactionId=String(details.transaction_id??details.transactionId??canonical.transaction_id??"").trim();
-  const notifiedTransactionId=String(payload.transaction_id??payload.transactionId??"").trim();
-  if(notifiedTransactionId&&transactionId&&notifiedTransactionId!==transactionId)return NextResponse.json({error:"Webhook transaction identifier mismatch."},{status:409});
-  const eventId=createHash("sha256").update(`${transactionId||merchantId}:${status||"UNKNOWN"}`).digest("hex");
-  const payloadHash=createHash("sha256").update(raw||JSON.stringify(canonical)).digest("hex");
-  if(status==="SUCCESS"||String(details.code??canonical.code??"")==="100"){
-   if(!transactionId)return NextResponse.json({error:"Provider confirmation is missing its transaction identifier."},{status:409});
+  // A valid notify_token authenticates the notification; the provider API remains the source of truth.
+  const canonical=await verifyCinetPayPayment(notificationTransactionId);
+  const returnedMerchant=String(canonical.merchant_transaction_id??"");
+  const returnedTransaction=String(canonical.transaction_id??"");
+  if(returnedMerchant!==merchantId||returnedTransaction!==notificationTransactionId){
+   return NextResponse.json({error:"Provider transaction reference mismatch."},{status:409});
+  }
+  const status=String(canonical.status??"").toUpperCase();
+  const amount=numeric(canonical.amount);
+  const currency=String(canonical.currency??"").toUpperCase();
+  if(amount!==Number(attempt.amount_minor)||currency!==attempt.currency){
+   return NextResponse.json({error:"Provider amount or currency mismatch."},{status:409});
+  }
+  const eventId=createHash("sha256").update(`${notificationTransactionId}:${status||"UNKNOWN"}`).digest("hex");
+  const payloadHash=createHash("sha256").update(raw+JSON.stringify(canonical)).digest("hex");
+  if(status==="SUCCESS"||String(canonical.code??"")==="100"){
    const {error:settlementError}=await admin.rpc("confirm_marketplace_pact_payment",{
-    p_attempt_id:attempt.id,p_provider_transaction_ref:transactionId,
+    p_attempt_id:attempt.id,p_provider_transaction_ref:notificationTransactionId,
     p_provider_event_id:eventId,p_event_type:"payment.succeeded",p_payload_sha256:payloadHash,
    });
    if(settlementError)return NextResponse.json({error:"Settlement could not be recorded; provider will be asked to retry."},{status:503});
    return NextResponse.json({received:true,settled:true},{status:200});
   }
-  if(["FAILED","REFUSED","EXPIRED","CANCELED","CANCELLED"].includes(status)){
+  if(["FAILED","REFUSED","EXPIRED","CANCELED","CANCELLED","INSUFFICIENT_BALANCE"].includes(status)||["2010","2005"].includes(String(canonical.code??""))){
    const {error:failureError}=await admin.rpc("mark_marketplace_pact_payment_failed",{
     p_attempt_id:attempt.id,p_provider_event_id:eventId,p_event_type:"payment.failed",p_payload_sha256:payloadHash,
    });
