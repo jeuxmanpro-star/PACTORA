@@ -62,7 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   }
 
   const packageId = randomUUID();
-  const storagePath = `${organizationId}/${packageId}.pact`;
+  const storagePath = `${organizationId}/${packageId}/${version}.pact`;
   const checksum = createHash("sha256").update(bytes).digest("hex");
   const { error: uploadError } = await supabase.storage.from(BUCKET).upload(
     storagePath, new Blob([bytes.buffer as ArrayBuffer], { type: "application/vnd.pactora.document" }),
@@ -89,6 +89,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   if (insertError || !listing) {
     await supabase.storage.from(BUCKET).remove([storagePath]);
     return NextResponse.json({ error: "Le paquet a été stocké mais sa fiche n’a pas pu être publiée." }, { status: 500 });
+  }
+
+  const { error: historyError } = await supabase.from("marketplace_pact_package_versions").insert({
+    package_id: packageId, version, storage_path: storagePath, checksum_sha256: checksum,
+    byte_size: bytes.byteLength, release_notes: "Version initiale", published_by: user.id,
+  });
+  if (historyError) {
+    return NextResponse.json({ error: "La fiche a été publiée, mais l’historique initial n’a pas pu être créé. Contactez le support avant de republier ce paquet." }, { status: 500 });
   }
 
   return NextResponse.json({
