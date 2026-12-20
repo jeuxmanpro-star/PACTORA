@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./stamp-studio.module.css";
 import { PdfStampPlacementEditor } from "./pdf-stamp-placement-editor";
@@ -262,7 +263,10 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
       <section className={styles.applyPanel} aria-label="Application d’un cachet sur un PDF">
         <div className={styles.previewHeader}>
           <div><span className={styles.kicker}>PRODUCTION DOCUMENTAIRE</span><h2>Apposer sur un PDF</h2></div>
-          <span className={styles.step}>NOUVELLE VERSION</span>
+          <div className={styles.pdfPageControls}>
+            <Link className={styles.secondaryButton} href={`/app/${organizationId}/files#document-upload`}>Importer un PDF</Link>
+            <span className={styles.step}>NOUVELLE VERSION</span>
+          </div>
         </div>
         {pdfDocuments.length && savedStamps.length ? (
           <form action={applyAction} className={styles.applyForm}>
