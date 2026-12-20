@@ -1,0 +1,149 @@
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { formatMinorAmount } from "./money";
+
+export interface SalesDocumentPdfData {
+  organizationName: string;
+  documentNumber: string;
+  documentLabel: string;
+  statusLabel: string;
+  issueDate: string;
+  dueDate: string | null;
+  currency: string;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  contactAddress: string | null;
+  lines: Array<{ description: string; quantity: string; unitPriceMinor: string; taxRate: string; totalMinor: string }>;
+  subtotalMinor: string;
+  taxMinor: string;
+  totalMinor: string;
+  notes: string | null;
+  sourceLabel: string | null;
+}
+
+function printable(value: string): string {
+  return value
+    .replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-")
+    .replace(/…/g, "...").replace(/•/g, "-")
+    .replace(/[^\x00-\xFF]/g, "?");
+}
+
+function wrapText(value: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const words = printable(value).split(/\s+/).filter(Boolean);
+  const result: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const candidate = line ? line + " " + word : word;
+    if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+      result.push(line);
+      line = word;
+    } else line = candidate;
+  }
+  if (line) result.push(line);
+  return result.length ? result : [""];
+}
+
+export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`${data.documentLabel} ${data.documentNumber}`);
+  pdf.setAuthor(data.organizationName);
+  pdf.setSubject("Document commercial PACTORA");
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const pageSize: [number, number] = [595.28, 841.89];
+  const margin = 42;
+  const ink = rgb(0.12, 0.15, 0.21);
+  const muted = rgb(0.39, 0.43, 0.49);
+  const accent = rgb(0.36, 0.25, 0.78);
+  let page: PDFPage;
+  let y = 0;
+
+  const newPage = () => {
+    page = pdf.addPage(pageSize);
+    y = 800;
+    page.drawRectangle({ x: margin, y: 790, width: pageSize[0] - margin * 2, height: 3, color: accent });
+    page.drawText(printable(data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: ink, maxWidth: 310 });
+    page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: muted });
+    page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: accent, maxWidth: 170 });
+    page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: ink, maxWidth: 170 });
+    page.drawText(printable(data.statusLabel), { x: 380, y: 724, size: 8, font: regular, color: muted, maxWidth: 170 });
+    page.drawLine({ start: { x: margin, y: 710 }, end: { x: pageSize[0] - margin, y: 710 }, thickness: 0.7, color: rgb(0.86, 0.87, 0.90) });
+    y = 686;
+  };
+  const ensure = (height: number) => { if (y - height < 62) newPage(); };
+  const drawWrapped = (value: string, x: number, size: number, font: PDFFont, maxWidth: number, color = ink, lineHeight = size + 4) => {
+    const rows = wrapText(value, font, size, maxWidth);
+    ensure(rows.length * lineHeight);
+    for (const row of rows) {
+      page.drawText(row, { x, y, size, font, color, maxWidth });
+      y -= lineHeight;
+    }
+  };
+
+  newPage();
+  page.drawText("ÉMIS LE", { x: margin, y, size: 7, font: bold, color: muted });
+  page.drawText(printable(data.issueDate), { x: margin, y: y - 17, size: 10, font: regular, color: ink });
+  page.drawText("ÉCHÉANCE", { x: 250, y, size: 7, font: bold, color: muted });
+  page.drawText(printable(data.dueDate ?? "Sans échéance"), { x: 250, y: y - 17, size: 10, font: regular, color: ink });
+  y -= 48;
+  page.drawText("DESTINATAIRE", { x: margin, y, size: 7, font: bold, color: muted });
+  y -= 18;
+  drawWrapped(data.contactName ?? "Client non renseigné", margin, 11, bold, 480);
+  for (const detail of [data.contactEmail, data.contactPhone, data.contactAddress]) {
+    if (detail) drawWrapped(detail, margin, 8, regular, 480, muted, 11);
+  }
+  y -= 14;
+
+  const columns = { description: margin, quantity: 335, unit: 390, tax: 465, total: 515 };
+  const tableHeader = () => {
+    ensure(30);
+    page.drawRectangle({ x: margin, y: y - 7, width: pageSize[0] - margin * 2, height: 25, color: rgb(0.95, 0.95, 0.97) });
+    page.drawText("DÉSIGNATION", { x: columns.description, y, size: 7, font: bold, color: muted });
+    page.drawText("QTÉ", { x: columns.quantity, y, size: 7, font: bold, color: muted });
+    page.drawText("PU", { x: columns.unit, y, size: 7, font: bold, color: muted });
+    page.drawText("TAXE", { x: columns.tax, y, size: 7, font: bold, color: muted });
+    page.drawText("TOTAL", { x: columns.total, y, size: 7, font: bold, color: muted });
+    y -= 23;
+  };
+  tableHeader();
+  for (const line of data.lines) {
+    const descriptionRows = wrapText(line.description, regular, 8, 220);
+    const rowHeight = Math.max(22, descriptionRows.length * 11 + 8);
+    ensure(rowHeight + 4);
+    if (y < 680 && y - rowHeight < 62) tableHeader();
+    descriptionRows.forEach((row, index) => page.drawText(row, { x: columns.description, y: y - index * 11, size: 8, font: regular, color: ink, maxWidth: 220 }));
+    page.drawText(printable(line.quantity), { x: columns.quantity, y, size: 7, font: regular, color: ink, maxWidth: 48 });
+    page.drawText(printable(formatMinorAmount(BigInt(line.unitPriceMinor), data.currency)), { x: columns.unit, y, size: 7, font: regular, color: ink, maxWidth: 70 });
+    page.drawText(printable(line.taxRate + "%"), { x: columns.tax, y, size: 7, font: regular, color: ink, maxWidth: 42 });
+    page.drawText(printable(formatMinorAmount(BigInt(line.totalMinor), data.currency)), { x: columns.total, y, size: 7, font: bold, color: ink, maxWidth: 60 });
+    y -= rowHeight;
+    page.drawLine({ start: { x: margin, y: y + 3 }, end: { x: pageSize[0] - margin, y: y + 3 }, thickness: 0.35, color: rgb(0.91, 0.92, 0.94) });
+  }
+
+  ensure(112);
+  y -= 12;
+  const totalX = 370;
+  for (const [label, amount, isTotal] of [
+    ["Sous-total", data.subtotalMinor, false],
+    ["Taxes", data.taxMinor, false],
+    ["TOTAL À PAYER", data.totalMinor, true],
+  ] as const) {
+    const size = isTotal ? 11 : 9;
+    page.drawText(label, { x: totalX, y, size, font: isTotal ? bold : regular, color: isTotal ? accent : muted });
+    const amountText = printable(formatMinorAmount(BigInt(amount), data.currency));
+    page.drawText(amountText, { x: 465, y, size, font: isTotal ? bold : regular, color: isTotal ? accent : ink, maxWidth: 88 });
+    y -= isTotal ? 25 : 18;
+  }
+  if (data.sourceLabel || data.notes) {
+    ensure(42);
+    y -= 8;
+    drawWrapped(data.sourceLabel ?? "", margin, 8, regular, 490, muted, 11);
+    drawWrapped(data.notes ?? "", margin, 8, regular, 490, ink, 11);
+  }
+  for (const current of pdf.getPages()) {
+    current.drawLine({ start: { x: margin, y: 45 }, end: { x: pageSize[0] - margin, y: 45 }, thickness: 0.5, color: rgb(0.86, 0.87, 0.90) });
+    current.drawText(printable(data.organizationName), { x: margin, y: 30, size: 7, font: regular, color: muted, maxWidth: 350 });
+    current.drawText("PACTORA", { x: 500, y: 30, size: 7, font: bold, color: accent });
+  }
+  return pdf.save();
+}
