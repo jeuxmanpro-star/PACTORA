@@ -40,7 +40,7 @@ export async function saveReconciliationRuleAction(_previous: ReconciliationRule
     matchField: z.enum(["description","reference","either"]),
     operator: z.enum(["contains","starts_with","ends_with","exact"]),
     matchValue: z.string().trim().min(2).max(120),
-    currency: z.string().optional(),
+    currency: z.string().regex(/^[A-Z]{3}$/).optional(),
     minAmount: z.string().optional(),
     maxAmount: z.string().optional(),
     category: z.enum(["bank_fee","interest","bank_transfer","subscription","payroll","tax","customer_receipt","supplier_payment","mobile_money","cash_withdrawal","other"]),
