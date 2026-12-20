@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   getDocumentTemplate,
   getDocumentTemplateCategory,
@@ -43,10 +43,41 @@ function formatDocumentDate(value: string | null) {
   return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
 }
 
-export function DocumentPresentationStudio({ document }: { document: DocumentPresentationData }) {
+export function DocumentPresentationStudio({ document, organizationId }: { document: DocumentPresentationData; organizationId: string }) {
   const category = getDocumentTemplateCategory(document.documentType);
   const templates = getDocumentTemplates(category);
   const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    let active = true;
+    fetch("/api/organizations/" + organizationId + "/document-templates", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload) => {
+        if (!active) return;
+        const saved = payload?.templates?.find((item: { category?: string; template_id?: string }) => item.category === category);
+        if (saved && getDocumentTemplate(category, saved.template_id)) setTemplateId(saved.template_id);
+      })
+      .catch(() => undefined)
+      .finally(() => { if (active) setLoaded(true); });
+    return () => { active = false; };
+  }, [organizationId, category]);
+  const saveTemplate = async () => {
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/organizations/" + organizationId + "/document-templates", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, templateId }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Sauvegarde impossible.");
+      setMessage("Modèle partagé enregistré.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Sauvegarde impossible.");
+    } finally { setSaving(false); }
+  };
   const template = getDocumentTemplate(category, templateId) ?? templates[0];
 
   if (!template) return null;
@@ -72,6 +103,7 @@ export function DocumentPresentationStudio({ document }: { document: DocumentPre
               {templates.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
             </select>
           </label>
+          <button type="button" onClick={saveTemplate} disabled={saving || !loaded}>{saving ? "Enregistrement…" : "Enregistrer comme modèle partagé"}</button>
           <button type="button" onClick={() => window.print()}>Imprimer / PDF ↗</button>
         </div>
       </div>
@@ -142,7 +174,7 @@ export function DocumentPresentationStudio({ document }: { document: DocumentPre
           <span>{document.documentNumber} · {document.currency}</span>
         </footer>
       </article>
-      <p className={styles.disclaimer}>Le modèle modifie uniquement la présentation et l’impression. Il ne change ni les montants, ni le statut, ni l’historique du document.</p>
+      <p className={styles.disclaimer} role="status">{message || "Le modèle partagé s’applique aux documents de cette catégorie dans votre organisation."} Le modèle ne change ni les montants, ni le statut, ni l’historique.</p>
     </section>
   );
 }
