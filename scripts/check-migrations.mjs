@@ -903,6 +903,20 @@ for (const [prefix, contracts] of securityGrantFiles) {
   }
 }
 
+
+const supplierRfqPurchaseOrderLinkFile = files.find((file) => file.startsWith("20261220001000_supplier_rfq_purchase_order_link"));
+if (!supplierRfqPurchaseOrderLinkFile) {
+  errors.push("Missing deferred supplier RFQ purchase-order link migration (20261220001000).");
+} else {
+  const source = readFileSync(join(directory, supplierRfqPurchaseOrderLinkFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["supplier_rfqs_purchase_order_fk", "tenant-scoped RFQ to purchase order foreign key"],
+    ["references public.purchase_orders(id, organization_id)", "purchase order schema dependency"],
+  ]) {
+    if (!source.includes(contract)) errors.push(supplierRfqPurchaseOrderLinkFile + ": missing " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
