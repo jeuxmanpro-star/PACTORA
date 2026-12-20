@@ -32,9 +32,10 @@ export async function POST(request: Request, { params }: Context) {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
   if (!validateWorkflowDiagram(body)) return NextResponse.json({ error: "Structure de scénario invalide : vérifiez les nœuds, les connexions et les paramètres." }, { status: 422 });
-  const name = body.name.trim().slice(0, 120);
+  const workflowBody = body as { name: string; [key: string]: unknown };
+  const name = workflowBody.name.trim().slice(0, 120);
   const { data, error } = await result.supabase.from("organization_workflows")
-    .update({ name, workflow_data: { ...body, name }, updated_by: result.user.id, updated_at: new Date().toISOString() })
+    .update({ name, workflow_data: { ...workflowBody, name }, updated_by: result.user.id, updated_at: new Date().toISOString() })
     .eq("organization_id", organizationId).eq("id", workflowId).select("id").maybeSingle();
   if (error || !data) return NextResponse.json({ error: "Enregistrement impossible." }, { status: 500 });
   return NextResponse.json({ success: true }, { headers: { "Cache-Control": "private, no-store" } });
