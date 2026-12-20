@@ -30,7 +30,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
   const [{ data: lines }, { data: payments }, { data: organization }, { data: membership }, { data: cashAccounts }] = await Promise.all([
     supabase.from("sales_document_lines").select("id, position, description, quantity, unit_price_minor, tax_rate, line_subtotal_minor, line_tax_minor, line_total_minor").eq("sales_document_id", documentId).order("position"),
     supabase.from("sales_payments").select("id, amount_minor, currency, payment_date, method, reference, created_at").eq("sales_document_id", documentId).order("payment_date", { ascending: false }),
-    supabase.from("organizations").select("name").eq("id", organizationId).maybeSingle(),
+    supabase.from("organizations").select("name,legal_name,contact_email,contact_phone,address_line1,address_line2,city,region,postal_code,country_code").eq("id", organizationId).maybeSingle(),
     supabase.from("organization_memberships").select("role, status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
     supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id", organizationId).eq("currency", document.currency).eq("status", "active").order("name"),
   ]);
