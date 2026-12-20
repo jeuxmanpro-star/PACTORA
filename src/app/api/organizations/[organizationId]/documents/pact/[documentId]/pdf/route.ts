@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, degrees } from "pdf-lib";
 import { importPactPackage } from "@/lib/pact-package";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -66,7 +66,7 @@ export async function GET(_request: Request, { params }: Context) {
           page.drawText(line, {
           x: x + Math.max(0, alignment), y: topY(page, y + index * lineHeight, size), size, font,
           color: color(element.color), maxWidth: Math.max(1, width),
-          rotate: rotation ? { type: "degrees", angle: rotation } : undefined,
+          rotate: rotation ? degrees(rotation) : undefined,
           });
         });
       } else if (element.kind === "shape") {
