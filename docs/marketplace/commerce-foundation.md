@@ -48,7 +48,7 @@ The Marketplace now has native records for:
 - an append-only creator receivable ledger;
 - provider event deduplication and server-only settlement RPCs.
 
-The checkout route creates an order and payment attempt, then initializes CinetPay server-to-server. The browser receives only the provider's validated HTTPS checkout URL. A return URL is informational only: access is granted only by the webhook handler after a fresh server-to-server status lookup confirms transaction ID, amount, currency and success. The webhook body itself is never trusted as proof of payment.
+The checkout route creates an order and payment attempt, then initializes CinetPay server-to-server. The browser receives only the provider's validated HTTPS checkout URL. A return URL is informational only: access is granted only by the webhook handler after checking the stored notify token, matching the merchant and transaction references, and performing a fresh server-to-server status lookup. The immutable order and attempt snapshots are checked against any amount/currency fields returned by CinetPay; the webhook body itself is never trusted as proof of payment.
 
 The provider integration uses the current CinetPay API Direct flow:
 - OAuth token: POST /v1/oauth/login
@@ -77,8 +77,9 @@ The platform commission is intentionally not preconfigured. A platform administr
 
 - CinetPay checkout is currently enabled in code for Burkina Faso XOF only; XAF/EUR/USD offers can be published but cannot yet be paid through this first rail.
 - The merchant account, KYC, sandbox credentials, payment channel activation and actual callback delivery must be verified by the Pactora operator.
-- No real payment has been executed in this development session.
-- Creator sale credits are recorded after verified payment. Automated transfers, payout requests, refunds, chargebacks and tax documents remain separate follow-up work.
+- No real payment has been executed in this development session; merchant credentials, KYC and callback delivery still need a sandbox validation.
+- Creator sale credits are recorded after verified payment. Creators can submit payout requests; the balance is reserved until an administrator approves, rejects or confirms the transfer. A platform-admin queue records the provider and transfer reference, and only a confirmed payout writes the ledger debit.
+- Automated CinetPay transfers, refunds, chargebacks and tax documents remain follow-up work. Payout requests currently use a manual review/transfer-reference workflow and do not collect or store payout destination details.
 - Never grant access from the browser return, a client callback, or a raw webhook status.
 
 
