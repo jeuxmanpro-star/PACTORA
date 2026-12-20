@@ -93,7 +93,7 @@ export function getDocumentTemplate(category: DocumentTemplateCategory, id: stri
   return getDocumentTemplates(category).find((template) => template.id === id);
 }
 
-export const stampTemplatePresets = [
+const stampPresetRows = [
   ["round-official", "Cachet officiel rond", "circle", "navy", "DOCUMENT OFFICIEL", "VALIDÉ", "SERVICE ADMINISTRATIF"],
   ["round-company", "Sceau d’entreprise", "circle", "navy", "NOM DE L’ENTREPRISE", "LOGO", "BURKINA FASO"],
   ["round-school", "Cachet d’établissement", "circle", "green", "ÉTABLISSEMENT", "SCOLARITÉ", "ANNÉE ACADÉMIQUE"],
@@ -143,9 +143,9 @@ export const stampTemplatePresets = [
   ["round-education", "Éducation", "circle", "green", "ÉCOLE / INSTITUT", "SCOLARITÉ", "SECRÉTARIAT"],
   ["oval-finance", "Finance ovale", "oval", "navy", "DIRECTION FINANCIÈRE", "FINANCE", "COMPTABILITÉ"],
   ["oval-administration", "Administration ovale", "oval", "green", "ADMINISTRATION", "SERVICE", "ORGANISATION"],
-  ["rect-official", "Officiel rectangle", "rectangle", "navy", "CACHEt OFFICIEL", "OFFICIEL", "ORGANISATION"],
+  ["rect-official", "Officiel rectangle", "rectangle", "navy", "CACHET OFFICIEL", "OFFICIEL", "ORGANISATION"],
 ] as const;
 
-export const stampTemplatePresets = stampTemplatePresets.map(([id, name, shape, color, topLine, centerText, bottomLine]) => ({
+export const stampTemplatePresets = stampPresetRows.map(([id, name, shape, color, topLine, centerText, bottomLine]) => ({
   id, name, shape, color, topLine, centerText, bottomLine,
 }));
