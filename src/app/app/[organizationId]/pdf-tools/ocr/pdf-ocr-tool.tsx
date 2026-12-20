@@ -92,7 +92,7 @@ export function PdfOcrTool() {
       <p>Transformez les pages numérisées en texte copiable et téléchargeable. La reconnaissance fonctionne dans votre navigateur avec le français et l’anglais.</p>
       <label className="field-label" htmlFor="pdf-ocr-file">Document PDF à analyser</label>
       <input id="pdf-ocr-file" type="file" accept="application/pdf,.pdf" className="form-input" disabled={busy}
-        onChange={(event) => { setFile(event.target.files?.[0] ?? null); setOutput(""); setError(""); setProgress(""); }} />
+        onChange={(event) => { const nextFile = event.target.files?.[0] ?? null; setOutput(""); setError(""); setProgress(""); if (nextFile && nextFile.size > MAX_FILE_SIZE) { setFile(null); setError("Le PDF dépasse la limite de 30 Mo."); } else { setFile(nextFile); } }} />
       <p className="team-governance-note">Maximum 30 Mo et 20 pages par traitement. Le PDF n’est pas envoyé à PACTORA : seules les ressources linguistiques du moteur sont téléchargées lors de sa première utilisation.</p>
       <div className="workspace-actions">
         <button type="button" className="primary-button" disabled={!file || busy} onClick={() => void recognize()}>{busy ? "Reconnaissance en cours…" : "Lancer la reconnaissance OCR"}</button>
