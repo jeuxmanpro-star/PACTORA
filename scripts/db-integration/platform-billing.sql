@@ -44,6 +44,28 @@ insert into public.platform_billing_plans (code, name, description, is_active)
 values ('integration_core', 'Integration Core', 'Automated database test plan', true)
 returning id as billing_plan_id \gset
 
+insert into public.platform_entitlement_definitions (
+  entitlement_key, name, description, value_type, unit, is_active
+) values
+  ('documents_per_month', 'Documents per month', 'Monthly document creation allowance', 'quantity', 'documents', true),
+  ('automation_runs', 'Automation runs', 'Automation execution allowance', 'quantity', 'runs', true),
+  ('advanced_reporting', 'Advanced reporting', 'Access to advanced reporting tools', 'boolean', null, true);
+
+insert into public.platform_plan_entitlements (
+  plan_id, entitlement_definition_id, is_enabled, quantity_limit, is_unlimited
+)
+select :'billing_plan_id'::uuid, id, true, 10, false
+from public.platform_entitlement_definitions
+where entitlement_key = 'documents_per_month'
+union all
+select :'billing_plan_id'::uuid, id, true, null, true
+from public.platform_entitlement_definitions
+where entitlement_key = 'automation_runs'
+union all
+select :'billing_plan_id'::uuid, id, true, null, false
+from public.platform_entitlement_definitions
+where entitlement_key = 'advanced_reporting';
+
 insert into public.platform_billing_prices (
   plan_id, currency, amount_minor, billing_interval, interval_count,
   version, is_active, valid_from
@@ -62,7 +84,7 @@ insert into public.platform_billing_invoices (
   subtotal_minor, tax_minor, total_minor, status, issue_date, due_date, period_start, period_end
 ) values (
   :'billing_account_id', :'platform_subscription_id', 'PLAT-TEST-0001', 'XOF',
-  5000, 0, 5000, 'draft', current_date, current_date + 7, now(), now() + interval '1 month'
+  5000, 0, 5000, 'draft', current_date, current_date + 7, now() - interval '1 month', now() - interval '1 second'
 ) returning id as platform_invoice_id
 \gset
 
@@ -257,6 +279,8 @@ select 1 / case when
 
 -- Database-level transition guards reject activation before payment confirmation.
 reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 set role service_role;
 do $test$
 begin
