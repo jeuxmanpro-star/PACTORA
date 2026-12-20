@@ -4,7 +4,8 @@ import { useActionState, useState } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import { parseBankStatementCsv, type ImportedStatementRow } from "@/lib/bank-statement-csv";
 import {
-  addReconciliationLineAction, closeReconciliationAction, importReconciliationCsvAction, matchReconciliationLineAction,
+  addReconciliationLineAction, attachReconciliationDocumentAction, closeReconciliationAction, importReconciliationCsvAction, matchReconciliationLineAction,
+  openReconciliationDiscrepancyAction, resolveReconciliationDiscrepancyAction,
   openReconciliationAction, type ReconciliationActionState,
 } from "./cash-reconciliation-actions";
 
@@ -150,5 +151,62 @@ export function CloseReconciliationForm({organizationId,reconciliationId}:{organ
     <input type="hidden" name="reconciliationId" value={reconciliationId}/>
     <Feedback state={state}/>
     <button className="cash-submit" type="submit" disabled={pending}>{pending?"Vérification…":"Vérifier et clôturer"}</button>
+  </form>;
+}
+
+
+type ReconciliationDocumentOption = { id:string; original_filename:string; title:string };
+export function AttachReconciliationDocumentForm({organizationId,reconciliationId,lineId,documents}:{organizationId:string;reconciliationId:string;lineId?:string;documents:ReconciliationDocumentOption[]}) {
+  const [state,action,pending]=useActionState(attachReconciliationDocumentAction,{});
+  const [documentVersionId,setDocumentVersionId]=useState(documents[0]?.id??"");
+  const [label,setLabel]=useState("Justificatif bancaire");
+  return <form action={action} className="cash-form cash-reconciliation-evidence-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="reconciliationId" value={reconciliationId}/>
+    {lineId&&<input type="hidden" name="lineId" value={lineId}/>}
+    <label>Document privé du coffre<select name="documentVersionId" value={documentVersionId} onChange={event=>setDocumentVersionId(event.target.value)} required>
+      <option value="" disabled>Choisir un document existant</option>
+      {documents.map(document=><option key={document.id} value={document.id}>{document.title} · {document.original_filename}</option>)}
+    </select></label>
+    <label>Rôle du justificatif<input name="label" value={label} onChange={event=>setLabel(event.target.value)} minLength={2} maxLength={180} required/></label>
+    {!documents.length&&<p className="cash-form-note">Aucun document actif n’est disponible dans le coffre de cette organisation. Importez d’abord le relevé ou son justificatif dans le coffre documentaire.</p>}
+    <Feedback state={state}/>
+    <button className="quiet-button" type="submit" disabled={pending||!documentVersionId||label.trim().length<2}>{pending?"Association…":"Associer le justificatif privé"}</button>
+  </form>;
+}
+
+export function OpenReconciliationDiscrepancyForm({organizationId,reconciliationId,lineId}:{organizationId:string;reconciliationId:string;lineId?:string}) {
+  const [state,action,pending]=useActionState(openReconciliationDiscrepancyAction,{});
+  return <form action={action} className="cash-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="reconciliationId" value={reconciliationId}/>
+    {lineId&&<input type="hidden" name="lineId" value={lineId}/>}
+    <div className="cash-form-grid">
+      <label>Nature de l’écart<select name="category" defaultValue="unknown_movement">
+        <option value="amount_difference">Différence de montant</option><option value="date_difference">Différence de date</option>
+        <option value="unknown_movement">Mouvement inconnu</option><option value="bank_fee">Frais bancaires</option>
+        <option value="duplicate">Doublon suspecté</option><option value="other">Autre</option>
+      </select></label>
+      <label>Intitulé<input name="title" minLength={3} maxLength={180} required placeholder="Ex. frais de tenue de compte"/></label>
+      <label className="cash-form-grid-wide">Détails<textarea name="details" minLength={3} maxLength={2000} required rows={3} placeholder="Décrivez le constat, les vérifications effectuées et les éléments attendus."/></label>
+    </div>
+    <Feedback state={state}/>
+    <button className="quiet-button" type="submit" disabled={pending}>{pending?"Enregistrement…":"Ouvrir un dossier d’écart"}</button>
+  </form>;
+}
+
+type ReconciliationDiscrepancy = { id:string; title:string; details:string; category:string; status:"open"|"resolved"|"dismissed"; resolution_note:string|null; created_at:string };
+export function ResolveReconciliationDiscrepancyForm({organizationId,discrepancy}:{organizationId:string;discrepancy:ReconciliationDiscrepancy}) {
+  const [state,action,pending]=useActionState(resolveReconciliationDiscrepancyAction,{});
+  if(discrepancy.status!=="open") return <p className="cash-form-note">{discrepancy.status==="resolved"?"Résolu":"Classé sans écriture financière"} · {discrepancy.resolution_note}</p>;
+  return <form action={action} className="cash-form">
+    <input type="hidden" name="organizationId" value={organizationId}/>
+    <input type="hidden" name="discrepancyId" value={discrepancy.id}/>
+    <div className="cash-form-grid">
+      <label>Décision<select name="status" defaultValue="resolved"><option value="resolved">Résolu après vérification</option><option value="dismissed">Classer sans suite</option></select></label>
+      <label>Note de résolution<textarea name="resolutionNote" minLength={3} maxLength={2000} required rows={2} placeholder="Expliquez la décision et les vérifications effectuées."/></label>
+    </div>
+    <Feedback state={state}/>
+    <button className="quiet-button" type="submit" disabled={pending}>{pending?"Validation…":"Enregistrer la décision"}</button>
   </form>;
 }
