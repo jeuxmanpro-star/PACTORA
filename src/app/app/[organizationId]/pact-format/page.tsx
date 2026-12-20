@@ -1,0 +1,6 @@
+import {notFound,redirect} from "next/navigation";
+import {WorkspaceShell} from "@/app/app/workspace-shell";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {PactFormatStudio} from "./pact-format-studio";
+export const dynamic="force-dynamic";
+export default async function PactFormatPage({params}:{params:Promise<{organizationId:string}>}){const {organizationId}=await params;const supabase=await createSupabaseServerClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");const {data:m}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();if(m?.status!=="active")notFound();const {data:org}=await supabase.from("organizations").select("name").eq("id",organizationId).maybeSingle();if(!org)notFound();return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="pactFormat"><main className="workspace-content pact-format-page"><section className="workspace-intro"><p className="eyebrow">PACTORA · TECHNOLOGIE DOCUMENTAIRE</p><h1>Le format .PACT</h1><p>Un format natif, versionné et indépendant pour transporter et archiver les documents PACTORA.</p></section><PactFormatStudio/></main></WorkspaceShell>;}
