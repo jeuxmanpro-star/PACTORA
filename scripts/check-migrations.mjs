@@ -813,6 +813,20 @@ for (const [source, contract, label] of [
 }
 
 
+
+const supplierRfqSequenceFile = files.find((file) => file.startsWith("20261220000900_secure_supplier_rfq_sequences"));
+if (!supplierRfqSequenceFile) {
+  errors.push("Missing supplier RFQ sequence RLS hardening migration (20261220000900).");
+} else {
+  const source = readFileSync(join(directory, supplierRfqSequenceFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["alter table public.supplier_rfq_sequences enable row level security", "RLS enabled on internal RFQ number allocator"],
+    ["revoke all on table public.supplier_rfq_sequences from public, anon, authenticated", "no client access to internal RFQ sequence"],
+  ]) {
+    if (!source.includes(contract)) errors.push(supplierRfqSequenceFile + ": missing security contract: " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
