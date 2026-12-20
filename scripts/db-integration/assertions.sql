@@ -2909,25 +2909,29 @@ reset role;
 
 
 -- Bank reconciliation fixture: two real incoming payment movements on a dedicated account.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
 select public.create_cash_account(
   :'org_a', 'Reconciliation test bank', 'bank', 'XOF', 0, current_date
-) as reconciliation_bank_account_id \\gset
+) as reconciliation_bank_account_id \gset
 select public.create_sales_document_with_lines(
   :'org_a', :'commercial_contact_id', 'AUTO', 'invoice', 'XOF',
   current_date, current_date + 14, 'Bank reconciliation payment fixture',
   '[{"description":"Reconciliation test receipt","quantity":1,"unit_price_minor":500,"tax_rate":0}]'::jsonb
-) as reconciliation_invoice_id \\gset
+) as reconciliation_invoice_id \gset
 update public.sales_documents set status='sent' where id=:'reconciliation_invoice_id';
 insert into public.sales_payments(
   organization_id,sales_document_id,amount_minor,currency,payment_date,method,recorded_by,account_id
 ) values (
   :'org_a',:'reconciliation_invoice_id',400,'XOF',current_date,'bank_transfer',auth.uid(),:'reconciliation_bank_account_id'
-) returning id as reconciliation_payment_one_id \\gset
+) returning id as reconciliation_payment_one_id \gset
 insert into public.sales_payments(
   organization_id,sales_document_id,amount_minor,currency,payment_date,method,recorded_by,account_id
 ) values (
   :'org_a',:'reconciliation_invoice_id',100,'XOF',current_date,'bank_transfer',auth.uid(),:'reconciliation_bank_account_id'
-) returning id as reconciliation_payment_two_id \\gset
+) returning id as reconciliation_payment_two_id \gset
 
 -- Bank statement reconciliation: statement evidence must match every real ledger movement exactly.
 reset role;
@@ -2938,6 +2942,7 @@ select public.create_cash_reconciliation(
   :'org_a',  :'reconciliation_bank_account_id', current_date, current_date, 0, 500, 'XOF'
 ) as bank_reconciliation_id \gset
 select set_config('pactora.test.bank_reconciliation_id', :'bank_reconciliation_id', false);
+select set_config('pactora.test.reconciliation_payment_one_id', :'reconciliation_payment_one_id', false);
 select public.add_cash_reconciliation_line(
   :'org_a', :'bank_reconciliation_id', current_date, 'Customer payment 1', 'BANK-PAYMENT-001',
   'in', 400, 'XOF', 'statement-payment-001'
@@ -2976,7 +2981,7 @@ begin
       current_setting('pactora.test.org_a')::uuid,
       duplicate_line_id,
       'sales_payment',
-      current_setting('pactora.test.supplier_refund_one_id')::uuid
+      current_setting('pactora.test.reconciliation_payment_one_id')::uuid
     );
     raise exception 'One ledger movement was matched to two statement lines';
   exception when unique_violation then null;
