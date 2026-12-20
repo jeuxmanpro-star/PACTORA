@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import type { PactManifest } from "@/lib/pact-package";
 import { stampTemplatePresets } from "@/lib/document-template-catalog";
 
-type Payload = { document: { id: string; title: string }; version: number; manifest: Omit<PactManifest, "document"> & { document: Omit<PactManifest["document"], "elements"> & { elements: ElementData[] } }; assets: Record<string, string> };
+type Payload = { document: { id: string; title: string }; version: number; checksum: string; manifest: Omit<PactManifest, "document"> & { document: Omit<PactManifest["document"], "elements"> & { elements: ElementData[] } }; assets: Record<string, string> };
 type ElementData = Record<string, unknown> & { id: string; pageId: string; kind: string; x: number; y: number; width: number; height: number };
 type DragState = { ids: string[]; mode: "move" | "resize"; pointerX: number; pointerY: number; scale: number; items: Array<{ id: string; x: number; y: number; width: number; height: number }> };
 
