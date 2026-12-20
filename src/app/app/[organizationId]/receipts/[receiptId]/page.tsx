@@ -50,7 +50,7 @@ export default async function PaymentReceiptPage({ params }: {
       <a className={styles.receiptDownload} href={`/api/organizations/${organizationId}/receipts/${receiptId}/pdf`}>Télécharger le PDF ↧</a>
       <ReceiptPrintButton />
     </div>
-    <article className={styles.receiptPaper}>
+    <article id="payment-receipt-paper" className={styles.receiptPaper}>
       <header className={styles.receiptHeader}>
         <div className={styles.receiptBrand}>
           <strong>{receipt.organization_name}</strong>
