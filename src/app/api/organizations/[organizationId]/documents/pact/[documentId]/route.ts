@@ -58,7 +58,7 @@ export async function PUT(request: Request, { params }: Context) {
   if (role === "viewer") return NextResponse.json({ error: "Votre rôle autorise la consultation, pas la modification." }, { status: 403 });
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > 140 * 1024 * 1024) return NextResponse.json({ error: "Contenu trop volumineux." }, { status: 413 });
-  const { data: document } = await supabase.from("documents").select("id,title,status,created_by")
+  const { data: document } = await supabase.from("documents").select("id,status")
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (!document || document.status !== "active") return NextResponse.json({ error: "Document introuvable ou archivé." }, { status: 404 });
   const { data: latestExistingVersion } = await supabase.from("document_versions")
@@ -87,7 +87,6 @@ export async function PUT(request: Request, { params }: Context) {
     }
     const packed = exportPactPackage(body.manifest, assets);
     const versionId = randomUUID();
-    const versionNumber = body.expectedVersion + 1;
     const storagePath = `${organizationId}/${documentId}/${versionId}/document.pact`;
     const checksum = createHash("sha256").update(packed).digest("hex");
     const { error: uploadError } = await supabase.storage.from(BUCKET)
