@@ -18,7 +18,10 @@ type BudgetPerformance = {
   committed_minor: number | string;
   paid_cash_minor: number | string;
   remaining_minor: number | string;
+  purchase_order_committed_minor: number | string;
+  expense_committed_minor: number | string;
 };
+type BudgetPurchaseOrder = { purchase_order_id:string; order_number:string; description:string; status:string; currency:string; issue_date:string; expected_date:string|null; category:string; line_description:string; line_total_minor:number|string; invoiced_minor:number|string; };
 
 const categoryLabels: Record<string, string> = {
   rent: "Loyer", utilities: "Eau et électricité", payroll: "Personnel",
@@ -52,6 +55,11 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
     .eq("organization_id", organizationId)
     .order("period_start", { ascending: false }) as { data: BudgetPerformance[] | null; error: { message: string } | null };
 
+  const { data: purchaseOrderRows } = await supabase.from("expense_budget_purchase_order_detail")
+    .select("purchase_order_id,order_number,description,status,currency,issue_date,expected_date,category,line_description,line_total_minor,invoiced_minor")
+    .eq("organization_id", organizationId)
+    .gte("issue_date", performance?.reduce((min, row) => row.period_start < min ? row.period_start : min, "9999-12-31") ?? "9999-12-31")
+    .lte("issue_date", performance?.reduce((max, row) => row.period_end > max ? row.period_end : max, "0000-01-01") ?? "0000-01-01") as { data: BudgetPurchaseOrder[] | null };
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
   const budgets = new Map<string, BudgetPerformance[]>();
@@ -77,15 +85,15 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
                 const first = rows[0];
                 return <article className="budget-card" key={id}>
                   <div className="budget-card-heading"><div><small>{first.period_start} — {first.period_end}</small><h3>{first.budget_name}</h3></div><span className={first.budget_status === "active" ? "budget-state is-active" : "budget-state"}>{first.budget_status === "active" ? "Actif" : "Brouillon"}</span></div>
-                  <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé</th><th>Payé</th><th>Disponible</th></tr></thead><tbody>
-                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
+                  <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé</th><th>Dont commandes</th><th>Payé</th><th>Disponible</th></tr></thead><tbody>
+                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.purchase_order_committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
                   </tbody></table></div>
                 </article>;
               })}
             </div>
           ) : <div className="workspace-empty"><h3>Aucun budget enregistré.</h3><p>Créez une enveloppe par période et catégorie pour commencer à suivre les engagements et les sorties de trésorerie.</p></div>}
         </section>
-        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé » correspond au montant total des dépenses approuvées sur leur date d’émission. « Payé » correspond aux paiements sortants enregistrés sur leur date effective. Les deux indicateurs sont séparés et ne sont pas additionnés.</p>
+        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé » additionne les dépenses fournisseurs approuvées hors commande et le reliquat des bons approuvés ou émis non encore facturés. « Dont commandes » isole ce reliquat. « Payé » correspond aux paiements sortants enregistrés sur leur date effective ; il ne s’ajoute pas à l’engagement.</p>
       </main>
     </WorkspaceShell>
   );
