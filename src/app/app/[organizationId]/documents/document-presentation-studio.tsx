@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { documentPresentationThemes, type DocumentPresentationTheme } from "@/lib/document-presentation";
+import { useState, type CSSProperties } from "react";
+import {
+  getDocumentTemplate,
+  getDocumentTemplateCategory,
+  getDocumentTemplates,
+} from "@/lib/document-template-catalog";
 import styles from "./document-presentation-studio.module.css";
 
 export interface PresentationLine {
@@ -15,6 +19,7 @@ export interface PresentationLine {
 
 export interface DocumentPresentationData {
   organizationName: string;
+  documentType: string;
   documentNumber: string;
   documentLabel: string;
   statusLabel: string;
@@ -39,27 +44,47 @@ function formatDocumentDate(value: string | null) {
 }
 
 export function DocumentPresentationStudio({ document }: { document: DocumentPresentationData }) {
-  const [theme, setTheme] = useState<DocumentPresentationTheme>("classic");
+  const category = getDocumentTemplateCategory(document.documentType);
+  const templates = getDocumentTemplates(category);
+  const [templateId, setTemplateId] = useState(templates[0]?.id ?? "");
+  const template = getDocumentTemplate(category, templateId) ?? templates[0];
+
+  if (!template) return null;
+
+  const paperStyle = {
+    "--paper-accent": template.accent,
+    "--paper-muted": template.muted,
+    "--paper-bg": template.paper,
+  } as CSSProperties;
 
   return (
     <section className={styles.studio} aria-label="Studio de présentation du document">
       <div className={styles.toolbar}>
         <div>
-          <p className={styles.eyebrow}>STUDIO DOCUMENTAIRE</p>
+          <p className={styles.eyebrow}>STUDIO DOCUMENTAIRE · {templates.length} MODÈLES</p>
           <h2>Présentation et impression</h2>
-          <p className={styles.description}>Changez le style sans modifier les données commerciales enregistrées.</p>
+          <p className={styles.description}>Choisissez un modèle de cette catégorie. Les données commerciales restent inchangées.</p>
+          <p className={styles.templateDescription}>{template.description}</p>
         </div>
         <div className={styles.actions}>
-          <label>Modèle
-            <select value={theme} onChange={(event) => setTheme(event.target.value as DocumentPresentationTheme)}>
-              {documentPresentationThemes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          <label>Modèle ({templates.length})
+            <select value={template.id} onChange={(event) => setTemplateId(event.target.value)}>
+              {templates.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
             </select>
           </label>
           <button type="button" onClick={() => window.print()}>Imprimer / PDF ↗</button>
         </div>
       </div>
 
-      <article className={`${styles.paper} ${styles[theme]}`} data-document-theme={theme}>
+      <article
+        className={styles.paper}
+        data-template-id={template.id}
+        data-density={template.density}
+        data-header={template.header}
+        data-border={template.border}
+        data-typography={template.typography}
+        style={paperStyle}
+      >
         <header className={styles.paperHeader}>
           <div className={styles.brandBlock}>
             <span className={styles.brandMark}>P</span>
@@ -117,7 +142,7 @@ export function DocumentPresentationStudio({ document }: { document: DocumentPre
           <span>{document.documentNumber} · {document.currency}</span>
         </footer>
       </article>
-      <p className={styles.disclaimer}>Le choix du modèle agit uniquement sur l’affichage et l’impression. Il ne change ni les montants, ni le statut, ni l’historique du document.</p>
+      <p className={styles.disclaimer}>Le modèle modifie uniquement la présentation et l’impression. Il ne change ni les montants, ni le statut, ni l’historique du document.</p>
     </section>
   );
 }
