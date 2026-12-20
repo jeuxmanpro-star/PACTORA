@@ -232,12 +232,12 @@ function readZip(input: Uint8Array): ZipEntry[] {
 
 function assertNoDuplicateJsonKeys(source: string): void {
   let index = 0;
-  const whitespace = () => { while (index < source.length && /\\s/.test(source[index])) index++; };
+  const whitespace = () => { while (index < source.length && /\s/.test(source[index])) index++; };
   const readString = (): string => {
     const start = index++;
     while (index < source.length) {
       const char = source[index++];
-      if (char === "\\\\") { index++; continue; }
+      if (char === "\\") { index++; continue; }
       if (char === '"') return JSON.parse(source.slice(start, index)) as string;
     }
     fail("Chaîne JSON incomplète.");
@@ -282,7 +282,7 @@ function assertNoDuplicateJsonKeys(source: string): void {
       fail("Tableau JSON incomplet.");
     }
     const start = index;
-    while (index < source.length && !/[\\s,\\]}]/.test(source[index])) index++;
+    while (index < source.length && !/[\s,\]}]/.test(source[index])) index++;
     if (start === index) fail("Valeur JSON invalide.");
   };
   readValue(0);
