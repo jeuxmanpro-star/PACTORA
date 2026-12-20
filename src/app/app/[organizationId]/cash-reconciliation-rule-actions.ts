@@ -33,6 +33,8 @@ function decimalToMinor(value: string | undefined, currency: string | undefined)
 export async function saveReconciliationRuleAction(_previous: ReconciliationRuleActionState, formData: FormData): Promise<ReconciliationRuleActionState> {
   const parsed = z.object({
     organizationId: z.string().uuid(),
+    ruleId: z.string().uuid().or(z.literal("")).optional(),
+    enabled: z.enum(["true","false"]).optional(),
     name: z.string().trim().min(2).max(120),
     description: z.string().trim().max(500).optional(),
     accountId: z.string().optional(),
@@ -40,7 +42,7 @@ export async function saveReconciliationRuleAction(_previous: ReconciliationRule
     matchField: z.enum(["description","reference","either"]),
     operator: z.enum(["contains","starts_with","ends_with","exact"]),
     matchValue: z.string().trim().min(2).max(120),
-    currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+    currency: z.string().regex(/^[A-Z]{3}$/).or(z.literal("")).optional(),
     minAmount: z.string().optional(),
     maxAmount: z.string().optional(),
     category: z.enum(["bank_fee","interest","bank_transfer","subscription","payroll","tax","customer_receipt","supplier_payment","mobile_money","cash_withdrawal","other"]),
@@ -53,13 +55,13 @@ export async function saveReconciliationRuleAction(_previous: ReconciliationRule
   if (minMinor === undefined || maxMinor === undefined || ((parsed.data.minAmount || parsed.data.maxAmount) && !currency)) {
     return { error: "Les seuils doivent être des montants valides dans une devise sélectionnée." };
   }
-  if (minMinor && maxMinor && BigInt(minMinor) > BigInt(maxMinor)) return { error: "Le montant minimum doit être inférieur ou égal au maximum." };
+  if (minMinor !== null && maxMinor !== null && BigInt(minMinor) > BigInt(maxMinor)) return { error: "Le montant minimum doit être inférieur ou égal au maximum." };
   let supabase;
   try { supabase = await managerContext(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
   if (!supabase) return { error: "Accès responsable requis." };
   const { error } = await supabase.rpc("save_cash_reconciliation_rule", {
     target_organization_id: parsed.data.organizationId,
-    target_rule_id: null,
+    target_rule_id: parsed.data.ruleId || null,
     target_account_id: parsed.data.accountId || null,
     target_name: parsed.data.name,
     target_description: parsed.data.description || "",
@@ -72,11 +74,11 @@ export async function saveReconciliationRuleAction(_previous: ReconciliationRule
     target_currency: currency || null,
     target_suggested_category: parsed.data.category,
     target_priority: parsed.data.priority,
-    target_enabled: true,
+    target_enabled: parsed.data.enabled ? parsed.data.enabled === "true" : true,
   });
   if (error) return { error: error.code === "23505" ? "Une règle porte déjà ce nom dans cette organisation." : "La règle n’a pas pu être enregistrée. Vérifiez ses critères." };
   revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
-  return { success: "Règle enregistrée. Les lignes ouvertes viennent d’être reclassées en suggestions, sans écriture comptable." };
+  return { success: parsed.data.ruleId ? "Règle mise à jour ; les suggestions ont été recalculées." : "Règle enregistrée. Les lignes ouvertes viennent d’être reclassées en suggestions, sans écriture comptable." };
 }
 
 export async function toggleReconciliationRuleAction(_previous: ReconciliationRuleActionState, formData: FormData): Promise<ReconciliationRuleActionState> {

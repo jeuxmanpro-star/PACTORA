@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState, useActionState } from "react";
 import { formatMinorAmount, currencyFractionDigits } from "@/lib/money";
 import { saveReconciliationRuleAction, toggleReconciliationRuleAction, type ReconciliationRuleActionState } from "./cash-reconciliation-rule-actions";
 
@@ -17,6 +17,12 @@ export type ReconciliationRuleMatch = {
   direction: "in"|"out"; amount_minor: number|string; currency: string; confidence_score: number; reasons: string[];
 };
 
+const categories: Record<string,string> = {
+  bank_fee:"Frais bancaires",interest:"Intérêts / agios",bank_transfer:"Virement interne",
+  subscription:"Abonnement",payroll:"Paie / salaires",tax:"Impôts / taxes",
+  customer_receipt:"Encaissement client",supplier_payment:"Paiement fournisseur",
+  mobile_money:"Mobile Money",cash_withdrawal:"Retrait d’espèces",other:"À examiner"
+};
 function Feedback({ state }: { state: ReconciliationRuleActionState }) {
   return <>{state.error && <p className="auth-error" role="alert">{state.error}</p>}{state.success && <p className="auth-success" role="status">{state.success}</p>}</>;
 }
@@ -33,7 +39,7 @@ function ToggleRule({ organizationId, rule }: { organizationId: string; rule: Re
 }
 
 function toMajor(minor: number|string|null, currency: string|null) {
-  if (minor === null || !currency) return null;
+  if (minor === null || !currency) return "";
   const digits = currencyFractionDigits(currency);
   const amount = BigInt(String(minor));
   const factor = 10n ** BigInt(digits);
@@ -47,6 +53,7 @@ export function CashReconciliationRulesPanel({
 }: {
   organizationId: string; accounts: AccountOption[]; rules: ReconciliationRule[]; matches: ReconciliationRuleMatch[];
 }) {
+  const [editingRule, setEditingRule] = useState<ReconciliationRule|null>(null);
   const [state, action, pending] = useActionState(saveReconciliationRuleAction, {});
   const currencies = [...new Set(accounts.map(account => account.currency))].sort();
   const activeRules = rules.filter(rule => rule.enabled).length;
@@ -57,27 +64,30 @@ export function CashReconciliationRulesPanel({
     </div>
     <p className="cash-form-note">Définissez une fois les habitudes de vos banques. Pactora repère ensuite les lignes compatibles, explique chaque correspondance et propose une classification. Aucune règle ne rapproche, ne paie ou ne comptabilise automatiquement une opération.</p>
     <div className="workspace-create">
-      <h3>Créer une règle</h3>
-      <form action={action} className="cash-form">
+      <h3>{editingRule ? "Modifier la règle" : "Créer une règle"}</h3>
+      <form key={editingRule?.id ?? "new"} action={action} className="cash-form">
         <input type="hidden" name="organizationId" value={organizationId}/>
+        <input type="hidden" name="ruleId" value={editingRule?.id ?? ""}/>
+        <input type="hidden" name="enabled" value={editingRule ? String(editingRule.enabled) : "true"}/>
         <div className="cash-form-grid">
-          <label>Nom de la règle<input name="name" maxLength={120} minLength={2} placeholder="Ex. Commissions Orange Bank" required/></label>
-          <label>Compte ciblé<select name="accountId" defaultValue=""><option value="">Tous les comptes</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}</select></label>
-          <label>Sens de l’opération<select name="direction" defaultValue="any"><option value="any">Entrée ou sortie</option><option value="out">Sortie</option><option value="in">Entrée</option></select></label>
-          <label>Champ à analyser<select name="matchField" defaultValue="either"><option value="either">Libellé ou référence</option><option value="description">Libellé</option><option value="reference">Référence bancaire</option></select></label>
-          <label>Condition<select name="operator" defaultValue="contains"><option value="contains">Contient</option><option value="starts_with">Commence par</option><option value="ends_with">Se termine par</option><option value="exact">Correspond exactement</option></select></label>
-          <label>Texte recherché<input name="matchValue" minLength={2} maxLength={120} placeholder="commission, frais, salaire…" required/></label>
-          <label>Catégorie proposée<select name="category" defaultValue="other">
-            <option value="bank_fee">Frais bancaires</option><option value="interest">Intérêts / agios</option><option value="bank_transfer">Virement interne</option><option value="subscription">Abonnement</option><option value="payroll">Paie / salaires</option><option value="tax">Impôts / taxes</option><option value="customer_receipt">Encaissement client</option><option value="supplier_payment">Paiement fournisseur</option><option value="mobile_money">Mobile Money</option><option value="cash_withdrawal">Retrait d’espèces</option><option value="other">À examiner</option>
-          </select></label>
-          <label>Devise des seuils<select name="currency" defaultValue=""><option value="">Sans seuil de montant</option>{currencies.map(currency=><option key={currency} value={currency}>{currency}</option>)}</select></label>
-          <label>Montant minimum (facultatif)<input name="minAmount" type="number" min="0" step="any" placeholder="0,00"/></label>
-          <label>Montant maximum (facultatif)<input name="maxAmount" type="number" min="0" step="any" placeholder="0,00"/></label>
-          <label>Priorité (plus petit = prioritaire)<input name="priority" type="number" min="0" max="1000" defaultValue="100" required/></label>
+          <label>Nom de la règle<input name="name" maxLength={120} minLength={2} defaultValue={editingRule?.name ?? ""} placeholder="Ex. Commissions Orange Money" required/></label>
+          <label>Compte ciblé<select name="accountId" defaultValue={editingRule?.account_id ?? ""}><option value="">Tous les comptes</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name} · {account.currency}</option>)}</select></label>
+          <label>Sens de l’opération<select name="direction" defaultValue={editingRule?.direction ?? "any"}><option value="any">Entrée ou sortie</option><option value="out">Sortie</option><option value="in">Entrée</option></select></label>
+          <label>Champ à analyser<select name="matchField" defaultValue={editingRule?.match_field ?? "either"}><option value="either">Libellé ou référence</option><option value="description">Libellé</option><option value="reference">Référence bancaire</option></select></label>
+          <label>Condition<select name="operator" defaultValue={editingRule?.match_operator ?? "contains"}><option value="contains">Contient</option><option value="starts_with">Commence par</option><option value="ends_with">Se termine par</option><option value="exact">Correspond exactement</option></select></label>
+          <label>Texte recherché<input name="matchValue" minLength={2} maxLength={120} defaultValue={editingRule?.match_value ?? ""} placeholder="commission, frais, salaire…" required/></label>
+          <label>Catégorie proposée<select name="category" defaultValue={editingRule?.suggested_category ?? "other"}>{Object.entries(categories).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Devise ciblée<select name="currency" defaultValue={editingRule?.currency ?? ""}><option value="">Toutes les devises</option>{currencies.map(currency=><option key={currency} value={currency}>{currency}</option>)}</select></label>
+          <label>Montant minimum (facultatif)<input name="minAmount" type="number" min="0" step="any" defaultValue={toMajor(editingRule?.min_amount_minor ?? null,editingRule?.currency ?? null)} placeholder="0,00"/></label>
+          <label>Montant maximum (facultatif)<input name="maxAmount" type="number" min="0" step="any" defaultValue={toMajor(editingRule?.max_amount_minor ?? null,editingRule?.currency ?? null)} placeholder="0,00"/></label>
+          <label>Priorité (plus petit = prioritaire)<input name="priority" type="number" min="0" max="1000" defaultValue={editingRule?.priority ?? 100} required/></label>
         </div>
-        <label>Description interne (facultative)<input name="description" maxLength={500} placeholder="Quand et pourquoi utiliser cette règle…"/></label>
+        <label>Description interne (facultative)<input name="description" maxLength={500} defaultValue={editingRule?.description ?? ""} placeholder="Quand et pourquoi utiliser cette règle…"/></label>
         <Feedback state={state}/>
-        <button className="cash-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer la règle"}</button>
+        <div className="cash-form-grid">
+          <button className="cash-submit" type="submit" disabled={pending}>{pending ? "Enregistrement…" : editingRule ? "Enregistrer les modifications" : "Enregistrer la règle"}</button>
+          {editingRule && <button className="quiet-button" type="button" onClick={()=>setEditingRule(null)}>Annuler la modification</button>}
+        </div>
       </form>
     </div>
     <div className="cash-reconciliation-lines">
@@ -88,11 +98,14 @@ export function CashReconciliationRulesPanel({
           <div className="cash-unattributed-main">
             <div className="cash-unattributed-heading"><strong>{rule.name}</strong><span className={rule.enabled ? "cash-state cash-state-active" : "cash-state"}>{rule.enabled ? "Active" : "Désactivée"}</span></div>
             <p>{rule.match_field === "either" ? "Libellé ou référence" : rule.match_field === "description" ? "Libellé" : "Référence"} · {rule.match_operator.replaceAll("_"," ")} · « {rule.match_value} » · {rule.direction === "any" ? "Tous les sens" : rule.direction === "in" ? "Entrées" : "Sorties"}</p>
-            <p className="cash-form-note">Catégorie : {rule.suggested_category.replaceAll("_"," ")} · Priorité {rule.priority}{rule.currency ? ` · ${rule.currency}` : ""}{rule.min_amount_minor !== null ? ` · min ${toMajor(rule.min_amount_minor,rule.currency)}` : ""}{rule.max_amount_minor !== null ? ` · max ${toMajor(rule.max_amount_minor,rule.currency)}` : ""}</p>
+            <p className="cash-form-note">Catégorie : {categories[rule.suggested_category] ?? "À examiner"} · Priorité {rule.priority}{rule.currency ? ` · ${rule.currency}` : ""}{rule.min_amount_minor !== null ? ` · min ${toMajor(rule.min_amount_minor,rule.currency)}` : ""}{rule.max_amount_minor !== null ? ` · max ${toMajor(rule.max_amount_minor,rule.currency)}` : ""}</p>
             <p className="cash-form-note">{hits.length} ligne(s) correspondante(s) parmi les sessions ouvertes.</p>
             {hits.slice(0,3).map(hit => <p className="cash-form-note" key={hit.line_id}>{hit.transaction_date} · {hit.description} · {formatMinorAmount(BigInt(String(hit.amount_minor)),hit.currency)} · {hit.confidence_score}%</p>)}
+            <div className="cash-form-grid">
+              <button className="quiet-button" type="button" onClick={()=>setEditingRule(rule)}>Modifier</button>
+              <ToggleRule organizationId={organizationId} rule={rule}/>
+            </div>
           </div>
-          <ToggleRule organizationId={organizationId} rule={rule}/>
         </article>;
       })}
     </div>
