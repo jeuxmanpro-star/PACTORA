@@ -40,7 +40,7 @@ export async function POST(request:Request){
   const currency=String(details.currency??canonical.currency??"").toUpperCase();
   if(amount!==Number(attempt.amount_minor)||currency!==attempt.currency)return NextResponse.json({error:"Provider amount or currency mismatch."},{status:409});
   const transactionId=String(details.transaction_id??details.transactionId??canonical.transaction_id??"").trim();
-  const eventId=transactionId||merchantId;
+  const eventId=`${transactionId||merchantId}:${status||"UNKNOWN"}`;
   const payloadHash=createHash("sha256").update(raw||JSON.stringify(canonical)).digest("hex");
   if(status==="SUCCESS"||String(details.code??canonical.code??"")==="100"){
    if(!transactionId)return NextResponse.json({error:"Provider confirmation is missing its transaction identifier."},{status:409});
