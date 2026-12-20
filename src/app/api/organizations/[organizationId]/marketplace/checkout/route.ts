@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { assertCinetPayConfigured, initializeCinetPayPayment } from "@/lib/marketplace/cinetpay";
 export const runtime="nodejs";
@@ -32,15 +33,15 @@ export async function POST(request:Request,{params}:{params:Promise<{organizatio
   return NextResponse.json({error:message},{status:503});
  }
  const key=safeIdempotencyKey(request.headers.get("Idempotency-Key"));
- const providerMerchantId="mp_"+createHash("sha256").update(`${organizationId}:${body.packageId}:${key}`).digest("hex").slice(0,27);
+ const merchantReference="PT"+createHash("sha256").update(`${organizationId}:${body.packageId}:${key}`).digest("hex").slice(0,28).toUpperCase();
  const {data:order,error:orderError}=await supabase.rpc("create_marketplace_pact_order",{
   p_package_id:body.packageId,p_buyer_organization_id:organizationId,p_idempotency_key:key,
  }).single();
  if(orderError||!order)return NextResponse.json({error:orderError?.message.includes("commission policy")?"Le barème de commission du marketplace n’est pas encore configuré.":"Impossible de créer la commande. Vérifiez que la ressource est payante et disponible."},{status:orderError?.message.includes("commission policy")?503:409});
  if(order.currency!=="XOF")return NextResponse.json({error:"Le connecteur CinetPay configuré pour le Burkina Faso accepte actuellement les paiements en FCFA XOF."},{status:422});
- const attemptKey=providerMerchantId;
+ if(Number(order.gross_amount_minor)<100||Number(order.gross_amount_minor)>2_500_000)return NextResponse.json({error:"Le montant doit être compris entre 100 et 2 500 000 FCFA pour ce canal de paiement."},{status:422});
  const {data:attempt,error:attemptError}=await supabase.rpc("register_marketplace_pact_payment_attempt",{
-  p_order_id:order.id,p_provider_code:"cinetpay",p_idempotency_key:attemptKey,
+  p_order_id:order.id,p_provider_code:"cinetpay",p_idempotency_key:merchantReference,
  }).single();
  if(attemptError||!attempt)return NextResponse.json({error:"Impossible de préparer la tentative de paiement."},{status:409});
  if(attempt.checkout_url)return NextResponse.json({success:true,orderId:order.id,paymentUrl:attempt.checkout_url,amountMinor:order.gross_amount_minor,currency:order.currency},{headers:{"Cache-Control":"no-store"}});
@@ -48,19 +49,27 @@ export async function POST(request:Request,{params}:{params:Promise<{organizatio
   const origin=appOrigin();
   const name=typeof user.user_metadata?.full_name==="string"?user.user_metadata.full_name.trim().split(/\s+/):[];
   const payment=await initializeCinetPayPayment({
-   merchantTransactionId:attempt.merchant_transaction_id??attemptKey,
+   merchantTransactionId:merchantReference,
    amountMinor:Number(order.gross_amount_minor),
    currency:order.currency,
    designation:`Pactora Marketplace · commande ${String(order.id).slice(0,8)}`,
    email:user.email??undefined,
    firstName:name[0],
    lastName:name.slice(1).join(" ")||undefined,
-   successUrl:`${origin}/app/${organizationId}/marketplace?payment=return&order=${order.id}`,
-   failedUrl:`${origin}/app/${organizationId}/marketplace?payment=failed&order=${order.id}`,
+   successUrl:`${origin}/app/${organizationId}/marketplace?payment=return`,
+   failedUrl:`${origin}/app/${organizationId}/marketplace?payment=failed`,
    notifyUrl:`${origin}/api/webhooks/cinetpay/marketplace`,
   });
-  const {error:saveError}=await supabase.rpc("set_marketplace_pact_checkout_url",{p_attempt_id:attempt.id,p_checkout_url:payment.paymentUrl});
-  if(saveError)return NextResponse.json({error:"Le paiement a été initialisé, mais son lien sécurisé n’a pas pu être enregistré. Réessayez avec la même clé de commande."},{status:503});
+  const admin=createSupabaseAdminClient();
+  const {error:saveError}=await admin.rpc("attach_marketplace_cinetpay_checkout",{
+   p_attempt_id:attempt.id,
+   p_merchant_ref:merchantReference,
+   p_transaction_ref:payment.transactionId,
+   p_payment_token:payment.paymentToken,
+   p_notify_token:payment.notifyToken,
+   p_checkout_url:payment.paymentUrl,
+  });
+  if(saveError)return NextResponse.json({error:"Le prestataire a créé le paiement, mais Pactora n’a pas pu enregistrer ses preuves de vérification. Aucun accès payant n’est accordé ; contactez le support avant de réessayer."},{status:503});
   return NextResponse.json({success:true,orderId:order.id,paymentUrl:payment.paymentUrl,amountMinor:order.gross_amount_minor,currency:order.currency},{headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
  }catch(error){
   const message=error instanceof Error?error.message:"CINETPAY_INITIALIZATION_FAILED";
