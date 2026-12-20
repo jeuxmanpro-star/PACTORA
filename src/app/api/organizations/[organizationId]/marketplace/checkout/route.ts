@@ -61,7 +61,7 @@ export async function POST(request:Request,{params}:{params:Promise<{organizatio
   });
   const admin=createSupabaseAdminClient();
   const {error:saveError}=await admin.rpc("attach_marketplace_cinetpay_checkout",{
-   p_attempt_id:attempt.id,
+   p_attempt_id:attempt.attempt_id,
    p_merchant_ref:merchantReference,
    p_transaction_ref:payment.transactionId,
    p_payment_token:payment.paymentToken,
