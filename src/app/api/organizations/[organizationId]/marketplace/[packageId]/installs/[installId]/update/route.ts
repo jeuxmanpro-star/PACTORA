@@ -34,6 +34,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
   const { data: listing } = await supabase.from("marketplace_pact_packages")
     .select("id,version,status").eq("id", packageId).eq("status", "published").maybeSingle();
   if (!listing) return NextResponse.json({ error: "Cette ressource n’est plus publiée." }, { status: 404, headers });
+  const { data: activeOffer } = await supabase.from("marketplace_pact_offers").select("sale_mode")
+    .eq("package_id", packageId).eq("status", "active").maybeSingle();
+  if (activeOffer?.sale_mode === "paid") return NextResponse.json(
+    { error: "Cette ressource est payante. L’installation sera disponible après le raccordement sécurisé du paiement." },
+    { status: 402, headers },
+  );
   if (listing.version === install.installed_version) {
     return NextResponse.json({ success: true, upToDate: true, version: listing.version, message: "Cette ressource est déjà à jour." }, { headers });
   }
