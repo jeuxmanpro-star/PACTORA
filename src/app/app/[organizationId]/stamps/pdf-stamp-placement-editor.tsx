@@ -194,7 +194,7 @@ export function PdfStampPlacementEditor({
         : clamp(gesture.initial.height + dy, 0.04, 1 - gesture.initial.y);
       return { ...gesture.initial, width: nextWidth, height: nextHeight };
     }));
-  }, []);
+  }, [keepProportions]);
 
   function startGesture(event: PointerEvent<HTMLElement>, mode: Gesture["mode"], placement: Placement) {
     event.preventDefault();
