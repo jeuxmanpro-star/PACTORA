@@ -2,24 +2,12 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { importPactPackage, PACT_LIMITS, PactFormatError } from "@/lib/pact-package";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isNewerMarketplaceVersion } from "@/lib/marketplace-version";
 
 export const runtime = "nodejs";
 const BUCKET = "pactora-marketplace-pacts";
 function clean(value: FormDataEntryValue | null, max: number) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-function semver(value: string): number[] | null {
-  if (!/^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:[-+][0-9A-Za-z.-]+)?$/.test(value)) return null;
-  const parts = value.split(/[+-]/, 1)[0].split(".").map(Number);
-  return parts.every(Number.isSafeInteger) ? parts : null;
-}
-function isNewer(next: string, current: string) {
-  const a = semver(next), b = semver(current);
-  if (!a || !b) return false;
-  for (let i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] > b[i];
-  }
-  return false;
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ organizationId: string; packageId: string }> }) {
@@ -53,7 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   if (!(file instanceof File) || file.size < 22 || file.size > PACT_LIMITS.compressedBytes || !file.name.toLowerCase().endsWith(".pact")) {
     return NextResponse.json({ error: "Choisissez un fichier .pact valide de 50 Mio maximum." }, { status: 400 });
   }
-  if (!isNewer(version, listing.version)) {
+  if (!isNewerMarketplaceVersion(version, listing.version)) {
     return NextResponse.json({ error: "La nouvelle version doit augmenter le numéro majeur, mineur ou correctif." }, { status: 400 });
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
