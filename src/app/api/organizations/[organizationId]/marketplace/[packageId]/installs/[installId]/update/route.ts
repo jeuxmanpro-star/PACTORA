@@ -69,7 +69,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
       localChangesDetected: true,
     }, { status: 409, headers });
   }
-  const nextNumber = latest.version_number + 1;
+
   const versionId = randomUUID();
   const storagePath = `${organizationId}/${install.document_id}/${versionId}/document.pact`;
   const { error: uploadError } = await supabase.storage.from(DOCUMENT_BUCKET).upload(
@@ -78,25 +78,30 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
   );
   if (uploadError) return NextResponse.json({ error: "Copie de la mise à jour dans le coffre impossible." }, { status: 500, headers });
 
-  const { error: versionError } = await supabase.from("document_versions").insert({
-    id: versionId, document_id: install.document_id, organization_id: organizationId,
-    version_number: nextNumber, storage_path: storagePath,
-    original_filename: `marketplace-${packageId}-v${release.version}.pact`,
-    mime_type: PACT_FORMAT_MIME, byte_size: bytes.byteLength,
-    checksum_sha256: release.checksum_sha256, created_by: user.id,
+  const { error: updateError } = await supabase.rpc("advance_marketplace_pact_install_atomic", {
+    p_install_id: installId,
+    p_expected_version: install.installed_version,
+    p_expected_checksum_sha256: install.installed_checksum_sha256,
+    p_next_version: release.version,
+    p_next_checksum_sha256: release.checksum_sha256,
+    p_byte_size: release.byte_size,
+    p_document_version_id: versionId,
+    p_storage_path: storagePath,
+    p_original_filename: `marketplace-${packageId}-v${release.version}.pact`,
   });
-  if (versionError) {
+
+  if (updateError) {
     await supabase.storage.from(DOCUMENT_BUCKET).remove([storagePath]);
-    return NextResponse.json({ error: "La nouvelle version n’a pas pu être ajoutée à l’historique du document." }, { status: 500, headers });
+    const conflict = updateError.message.toLowerCase().includes("local document changes")
+      || updateError.message.toLowerCase().includes("changed during update");
+    return NextResponse.json({
+      error: conflict
+        ? "Le document a changé pendant la mise à jour. Tes modifications sont protégées ; actualise la page avant de réessayer."
+        : "La mise à jour n’a pas pu être enregistrée. Le fichier temporaire a été supprimé.",
+      localChangesDetected: conflict,
+    }, { status: conflict ? 409 : 500, headers });
   }
 
-  const { error: trackingError } = await supabase.rpc("advance_marketplace_pact_install", {
-    p_install_id: installId, p_version: release.version,
-    p_checksum_sha256: release.checksum_sha256, p_document_version_id: versionId,
-  });
-  if (trackingError) {
-    return NextResponse.json({ success: true, version: release.version, warning: "Le fichier a été ajouté comme nouvelle version, mais le suivi de mise à jour doit être actualisé." }, { headers });
-  }
   return NextResponse.json({
     success: true, version: release.version, documentId: install.document_id,
     documentTitle: manifest.document.title,
