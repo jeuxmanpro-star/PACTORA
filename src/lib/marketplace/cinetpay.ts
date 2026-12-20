@@ -8,9 +8,11 @@ function readConfig(): CinetPayConfig {
  const apiKey=process.env[`CINETPAY_API_KEY_${country}`]??process.env.CINETPAY_API_KEY??"";
  const apiPassword=process.env[`CINETPAY_API_PASSWORD_${country}`]??process.env.CINETPAY_API_PASSWORD??"";
  if(!apiKey||!apiPassword)throw new Error("CINETPAY_CREDENTIALS_MISSING");
- const inferred=apiKey.startsWith("sk_test_")?"https://api.cinetpay.net":"https://api.cinetpay.co";
+ const isSandbox=apiKey.startsWith("sk_test_");
+ if(!isSandbox&&!apiKey.startsWith("sk_live_"))throw new Error("CINETPAY_API_KEY_PREFIX_INVALID");
+ const inferred=isSandbox?"https://api.cinetpay.net":"https://api.cinetpay.co";
  const baseUrl=(process.env.CINETPAY_BASE_URL??inferred).replace(/\/$/,"");
- if(!["https://api.cinetpay.net","https://api.cinetpay.co"].includes(baseUrl))throw new Error("CINETPAY_BASE_URL_INVALID");
+ if(baseUrl!==inferred)throw new Error("CINETPAY_ENVIRONMENT_MISMATCH");
  if(!/^[A-Z]{2}$/.test(country))throw new Error("CINETPAY_COUNTRY_INVALID");
  return {apiKey,apiPassword,baseUrl,country};
 }
