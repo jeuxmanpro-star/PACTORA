@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateSalesDocumentPdf } from "@/lib/sales-document-pdf";
 import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
+import { getDocumentTemplate, getDocumentTemplateCategory } from "@/lib/document-template-catalog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +33,8 @@ export async function GET(_request: Request, { params }: {
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (error || !document) return NextResponse.json({ error: "Document introuvable." }, { status: 404 });
 
-  const [{ data: lines, error: linesError }, { data: organization }, { data: contact }] = await Promise.all([
+  const category = getDocumentTemplateCategory(document.document_type);
+  const [{ data: lines, error: linesError }, { data: organization }, { data: contact }, { data: preference }] = await Promise.all([
     supabase.from("sales_document_lines")
       .select("description,quantity,unit_price_minor,tax_rate,line_total_minor")
       .eq("sales_document_id", documentId).order("position"),
@@ -40,6 +42,8 @@ export async function GET(_request: Request, { params }: {
     document.contact_id
       ? supabase.from("business_contacts").select("display_name,email,phone,address").eq("id", document.contact_id).eq("organization_id", organizationId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    supabase.from("organization_document_templates").select("template_id")
+      .eq("organization_id", organizationId).eq("category", category).maybeSingle(),
   ]);
   if (linesError) return NextResponse.json({ error: "Impossible de lire les lignes du document." }, { status: 500 });
 
@@ -76,6 +80,7 @@ export async function GET(_request: Request, { params }: {
       totalMinor: String(document.total_minor),
       notes: document.notes,
       sourceLabel,
+      template: preference?.template_id ? getDocumentTemplate(category, preference.template_id) : undefined,
     });
     const filename = `${document.document_number.replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`;
     return new Response(Buffer.from(bytes), {
