@@ -11,6 +11,8 @@ import "@fontsource/manrope/latin-700.css";
 import "@fontsource/manrope/latin-800.css";
 import "./globals.css";
 import "./pactora-glass.css";
+import "./pactora-motion.css";
+import { PactoraMotionProvider } from "@/components/motion";
 
 function resolveMetadataBase(): URL | undefined {
   const candidate = process.env.NEXT_PUBLIC_APP_URL
@@ -59,7 +61,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           }}
         />
       </head>
-      <body>{children}</body>
+      <body><PactoraMotionProvider>{children}</PactoraMotionProvider></body>
     </html>
   );
 }
