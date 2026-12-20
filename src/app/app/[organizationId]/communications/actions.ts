@@ -28,8 +28,7 @@ export async function sendCustomerEmail(formData:FormData){
   throw new Error("E-mail non envoyé : configurez RESEND_API_KEY et EMAIL_FROM dans l'environnement du déploiement.");
  }
  try{
-  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":`Bearer ${key}`,"Content-Type":"application/json"},body:JSON.stringify({from,to:[to],subject,html:`<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.65">${htmlEscape(body).replace(/
-/g,"<br>")}</div>`})});
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":`Bearer ${key}`,"Content-Type":"application/json"},body:JSON.stringify({from,to:[to],subject,html:`<div style="font-family:Arial,sans-serif;white-space:pre-wrap;line-height:1.65">${htmlEscape(body).split(String.fromCharCode(10)).join("<br>")}</div>`})});
   const result=await response.json();
   if(!response.ok)throw new Error(String(result?.message??result?.name??"Erreur du fournisseur").slice(0,900));
   await supabase.from("customer_messages").update({status:"sent",provider_message_id:result.id??null,sent_at:new Date().toISOString()}).eq("id",log.id).eq("organization_id",organizationId);
