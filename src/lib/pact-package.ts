@@ -229,13 +229,81 @@ function readZip(input: Uint8Array): ZipEntry[] {
   return entries;
 }
 
+
+function assertNoDuplicateJsonKeys(source: string): void {
+  let index = 0;
+  const whitespace = () => { while (index < source.length && /\\s/.test(source[index])) index++; };
+  const readString = (): string => {
+    const start = index++;
+    while (index < source.length) {
+      const char = source[index++];
+      if (char === "\\\\") { index++; continue; }
+      if (char === '"') return JSON.parse(source.slice(start, index)) as string;
+    }
+    fail("Chaîne JSON incomplète.");
+  };
+  const readValue = (depth: number): void => {
+    if (depth > 32) fail("Manifeste trop profondément imbriqué.");
+    whitespace();
+    const char = source[index];
+    if (char === '"') { readString(); return; }
+    if (char === "{") {
+      index++;
+      whitespace();
+      const keys = new Set<string>();
+      if (source[index] === "}") { index++; return; }
+      while (index < source.length) {
+        whitespace();
+        if (source[index] !== '"') fail("Clé JSON invalide.");
+        const key = readString();
+        if (keys.has(key)) fail("Clé JSON dupliquée : " + key);
+        keys.add(key);
+        whitespace();
+        if (source[index++] !== ":") fail("Séparateur JSON manquant.");
+        readValue(depth + 1);
+        whitespace();
+        const delimiter = source[index++];
+        if (delimiter === "}") return;
+        if (delimiter !== ",") fail("Séparateur JSON invalide.");
+      }
+      fail("Objet JSON incomplet.");
+    }
+    if (char === "[") {
+      index++;
+      whitespace();
+      if (source[index] === "]") { index++; return; }
+      while (index < source.length) {
+        readValue(depth + 1);
+        whitespace();
+        const delimiter = source[index++];
+        if (delimiter === "]") return;
+        if (delimiter !== ",") fail("Séparateur JSON invalide.");
+      }
+      fail("Tableau JSON incomplet.");
+    }
+    const start = index;
+    while (index < source.length && !/[\\s,\\]}]/.test(source[index])) index++;
+    if (start === index) fail("Valeur JSON invalide.");
+  };
+  readValue(0);
+  whitespace();
+  if (index !== source.length) fail("Contenu superflu après le manifeste.");
+}
+
 export function importPactPackage(input: Uint8Array): PactPackage {
   const entries = readZip(input);
   const files = new Map(entries.map((entry) => [entry.name, entry.bytes]));
   const manifestBytes = files.get("manifest.json");
   if (!manifestBytes || manifestBytes.length > PACT_LIMITS.manifestBytes) fail("Manifeste absent ou trop volumineux.");
   let parsed: unknown;
-  try { parsed = JSON.parse(decoder.decode(manifestBytes)); } catch { fail("Le manifeste JSON est invalide ou n’est pas en UTF-8."); }
+  try {
+    const source = decoder.decode(manifestBytes);
+    assertNoDuplicateJsonKeys(source);
+    parsed = JSON.parse(source);
+  } catch (error) {
+    if (error instanceof PactFormatError) throw error;
+    fail("Le manifeste JSON est invalide ou n’est pas en UTF-8.");
+  }
   validateManifest(parsed);
   const assets = new Map<string, Uint8Array>();
   for (const asset of parsed.assets) {
@@ -254,7 +322,10 @@ function put32(out: Uint8Array, offset: number, value: number) { new DataView(ou
 
 export function exportPactPackage(manifestInput: PactManifest, assetsInput: Map<string, Uint8Array>): Uint8Array {
   const assets: PactAsset[] = [];
+  let totalAssetBytes = 0;
   for (const [path, bytes] of assetsInput) {
+    totalAssetBytes += bytes.length;
+    if (totalAssetBytes > PACT_LIMITS.uncompressedBytes) fail("Les ressources dépassent 100 Mio.");
     safePath(path);
     if (!path.startsWith("assets/") || bytes.length < 1 || bytes.length > PACT_LIMITS.assetBytes) fail("Ressource d’export invalide.");
     const mediaType = bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 ? "image/png" : bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 ? "image/jpeg" : bytes.length >= 12 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50 ? "image/webp" : null;
