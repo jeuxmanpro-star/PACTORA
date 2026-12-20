@@ -11,6 +11,8 @@ describe("presentAuditEvent", () => {
     ["contact.restored", "commercial", "Contact restauré"],
     ["sales_document.created", "commercial", "Document commercial créé"],
     ["sales_document.status_changed", "commercial", "Statut commercial modifié"],
+    ["payment_receipt.share_created", "commercial", "Lien client créé"],
+    ["payment_receipt.share_revoked", "commercial", "Lien client révoqué"],
     ["payment.recorded", "commercial", "Paiement enregistré"],
     ["expense.created", "commercial", "Dépense enregistrée"],
     ["expense.status_changed", "commercial", "Statut d’une dépense modifié"],
