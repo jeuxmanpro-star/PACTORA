@@ -26,6 +26,41 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [showGuides, setShowGuides] = useState(true);
   const drag = useRef<DragState | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const undoStack = useRef<string[]>([]);
+  const redoStack = useRef<string[]>([]);
+  const clipboard = useRef<ElementData | null>(null);
+
+  function remember() {
+    if (!data) return;
+    undoStack.current.push(JSON.stringify(data));
+    if (undoStack.current.length > 80) undoStack.current.shift();
+    redoStack.current = [];
+  }
+  function undo() {
+    const previous = undoStack.current.pop();
+    if (!previous || !data) return;
+    redoStack.current.push(JSON.stringify(data));
+    setData(JSON.parse(previous) as Payload);
+    setNotice("Modification annulée.");
+  }
+  function redo() {
+    const next = redoStack.current.pop();
+    if (!next || !data) return;
+    undoStack.current.push(JSON.stringify(data));
+    setData(JSON.parse(next) as Payload);
+    setNotice("Modification rétablie.");
+  }
+  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    const target = event.target as HTMLElement;
+    const editingText = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+    const modifier = event.ctrlKey || event.metaKey;
+    if (modifier && event.key.toLowerCase() === "z" && !editingText) { event.preventDefault(); event.shiftKey ? redo() : undo(); return; }
+    if (modifier && event.key.toLowerCase() === "y" && !editingText) { event.preventDefault(); redo(); return; }
+    if (modifier && event.key.toLowerCase() === "d" && !editingText) { event.preventDefault(); duplicateSelected(); return; }
+    if (modifier && event.key.toLowerCase() === "c" && !editingText && selected) { event.preventDefault(); clipboard.current = { ...selected }; setNotice("Élément copié."); return; }
+    if (modifier && event.key.toLowerCase() === "v" && !editingText && clipboard.current) { event.preventDefault(); const copy = clipboard.current; addElement({ ...copy, id: crypto.randomUUID(), x: copy.x + 18, y: copy.y + 18, zIndex: (Number(copy.zIndex) || 0) + 1 }); return; }
+    if ((event.key === "Delete" || event.key === "Backspace") && !editingText && selected) { event.preventDefault(); deleteSelected(); }
+  }
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -113,7 +148,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   }
   function deleteSelected() {
     if (!data || !selected) return;
-    const removedPath = typeof selected.assetPath === "string" ? selected.assetPath : null;
+    remember();\n    const removedPath = typeof selected.assetPath === "string" ? selected.assetPath : null;
     const remaining = data.manifest.document.elements.filter((element) => element.id !== selected.id);
     const usedPaths = new Set(remaining.filter((element) => element.kind === "image" || element.kind === "stamp").map((element) => String(element.assetPath)));
     const assets = { ...data.assets };
@@ -157,10 +192,12 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   if (error && !data) return <section className="workspace-section"><p className="auth-error" role="alert">{error}</p><button className="quiet-button" type="button" onClick={() => void load()}>Réessayer</button></section>;
   if (!data) return null;
 
-  return <section className="workspace-section pact-editor">
+  return <section className="workspace-section pact-editor" tabIndex={0} onKeyDown={handleEditorKeyDown} aria-label="Studio d’édition PACTORA">
     <div className="workspace-section-heading">
       <div><p className="eyebrow">STUDIO NATIF · FORMAT .PACT</p><h2>Éditeur du document</h2><p>Version v{data.version} · {data.manifest.document.pages.length} page(s) · {data.manifest.document.elements.length} élément(s)</p></div>
       <div className="workspace-actions">
+        <button type="button" className="quiet-button" onClick={undo} disabled={undoStack.current.length === 0} title="Ctrl/Cmd + Z">Annuler</button>
+        <button type="button" className="quiet-button" onClick={redo} disabled={redoStack.current.length === 0} title="Ctrl/Cmd + Y">Rétablir</button>
         <button type="button" className="quiet-button" onClick={addText}>+ Texte</button>
         <button type="button" className="quiet-button" onClick={addRectangle}>+ Forme</button>
         <button type="button" className="quiet-button" onClick={() => fileInput.current?.click()}>+ Image</button>
@@ -227,6 +264,6 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         </> : <p className="muted">Sélectionnez un élément sur la page pour modifier sa position, sa taille et ses propriétés.</p>}
       </aside>
     </div>
-    <p className="muted">Déplacez les éléments à la souris ou au toucher. Le carré bleu en bas à droite sert à redimensionner. Chaque enregistrement crée une version immuable ; l’historique conserve les versions précédentes.</p>
+    <p className="muted">Déplacez les éléments à la souris ou au toucher. Le carré bleu en bas à droite sert à redimensionner. Raccourcis : Ctrl/Cmd+Z annuler, Ctrl/Cmd+Y rétablir, Ctrl/Cmd+D dupliquer, Ctrl/Cmd+C puis V copier-coller, Suppr supprimer. Chaque enregistrement crée une version immuable ; l’historique conserve les versions précédentes.</p>
   </section>;
 }
