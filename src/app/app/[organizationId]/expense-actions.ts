@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const categories = ["rent", "utilities", "payroll", "transport", "supplies", "equipment", "marketing", "telecom", "taxes", "insurance", "maintenance", "professional_services", "other"] as const;
+const categories = ["rent", "utilities", "payroll", "transport", "supplies", "equipment", "marketing", "telecom", "taxes", "insurance", "maintenance", "professional_services", "bank_fees", "other"] as const;
 const lineSchema = z.object({
   description: z.string().trim().min(1).max(500),
   quantity: z.number().positive().max(1_000_000),

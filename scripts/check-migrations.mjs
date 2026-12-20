@@ -1004,6 +1004,24 @@ else {
  if(!source.includes("grant select on table public.cash_reconciliation_line_allocations to authenticated")) errors.push(bankAllocationGrantFile+": missing authenticated read grant.");
 }
 
+const bankFeePostingFile=files.find(file=>file.startsWith("20261220190004_bank_fee_reconciliation_posting"));
+if(!bankFeePostingFile) errors.push("Missing atomic bank fee reconciliation posting migration (20261220190004).");
+else {
+ const source=readFileSync(join(directory,bankFeePostingFile),"utf8").toLowerCase();
+ for(const [contract,label] of [
+  ["category in (","bank fee expense category constraint"],
+  ["'bank_fees'","bank fee expense category"],
+  ["create table public.cash_reconciliation_bank_fees","idempotency register"],
+  ["unique(line_id)","one bank fee record per statement line"],
+  ["create or replace function public.record_bank_fee_from_reconciliation_line","atomic bank fee posting RPC"],
+  ["public.create_expense_with_lines","expense creation reuse"],
+  ["public.approve_expense","expense approval reuse"],
+  ["public.record_expense_payment_with_account","account-attributed outgoing payment"],
+  ["public.allocate_cash_reconciliation_movement","statement allocation"],
+  ["revoke all on function public.record_bank_fee_from_reconciliation_line(uuid,uuid,text,text) from public,anon","RPC privilege hardening"]
+ ]) if(!source.includes(contract)) errors.push(bankFeePostingFile+": missing "+label+".");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;

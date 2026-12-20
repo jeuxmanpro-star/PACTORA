@@ -4,7 +4,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { AddStatementLineForm, AttachReconciliationDocumentForm, CloseReconciliationForm, ImportStatementCsvForm, OpenReconciliationDiscrepancyForm, OpenReconciliationForm, ResolveReconciliationDiscrepancyForm } from "../../cash-reconciliation-forms";
-import { AllocateStatementLineForm } from "../../cash-reconciliation-allocation-forms";
+import { AllocateStatementLineForm, RecordBankFeeForm } from "../../cash-reconciliation-allocation-forms";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +13,7 @@ type Session={id:string;account_id:string;period_start:string;period_end:string;
 type Line={id:string;reconciliation_id:string;transaction_date:string;description:string;external_reference:string|null;direction:"in"|"out";amount_minor:number|string;currency:string;matched_source_type:string|null;matched_movement_id:string|null};
 type Suggestion={reconciliation_id:string;line_id:string;movement_id:string;source_type:string;movement_date:string;direction:"in"|"out";amount_minor:number|string;remaining_amount_minor:number|string;currency:string;description:string;confidence_score:number;matchable:boolean;reasons:string[]};
 type Allocation={id:string;line_id:string;source_type:string;movement_id:string;amount_minor:number|string;created_at:string};
+type BankFee={id:string;line_id:string;expense_id:string;payment_id:string;amount_minor:number|string;currency:string;created_at:string};
 type DocumentOption={id:string;original_filename:string;title:string};
 type Evidence={id:string;reconciliation_id:string;line_id:string|null;document_version_id:string;label:string;created_at:string;document_versions:{original_filename:string;mime_type:string}|null};
 type Discrepancy={id:string;reconciliation_id:string;line_id:string|null;category:string;title:string;details:string;status:"open"|"resolved"|"dismissed";resolution_note:string|null;created_at:string};
@@ -29,7 +30,7 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
  const {data:organization}=await supabase.from("organizations").select("id,name,timezone")
   .eq("id",organizationId).maybeSingle();
  if(!organization) notFound();
- const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:suggestions,error:suggestionError},{data:documents,error:documentError},{data:evidence,error:evidenceError},{data:discrepancies,error:discrepancyError},{data:allocations,error:allocationError}]=await Promise.all([
+ const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:suggestions,error:suggestionError},{data:documents,error:documentError},{data:evidence,error:evidenceError},{data:discrepancies,error:discrepancyError},{data:allocations,error:allocationError},{data:bankFees,error:bankFeeError}]=await Promise.all([
   supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id",organizationId).order("name") as unknown as Promise<{data:Account[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliations").select("id,account_id,period_start,period_end,statement_opening_balance_minor,statement_closing_balance_minor,currency,status,matched_count,unmatched_count,ledger_closing_balance_minor,difference_minor,created_at,closed_at").eq("organization_id",organizationId).order("period_end",{ascending:false}).limit(50) as unknown as Promise<{data:Session[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_lines").select("id,reconciliation_id,transaction_date,description,external_reference,direction,amount_minor,currency,matched_source_type,matched_movement_id").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(500) as unknown as Promise<{data:Line[]|null;error:{message:string}|null}>,
@@ -38,14 +39,15 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
   supabase.from("cash_reconciliation_evidence").select("id,reconciliation_id,line_id,document_version_id,label,created_at,document_versions(original_filename,mime_type)").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:Evidence[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_discrepancies").select("id,reconciliation_id,line_id,category,title,details,status,resolution_note,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:Discrepancy[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliation_line_allocations").select("id,line_id,source_type,movement_id,amount_minor,created_at").eq("organization_id",organizationId).order("created_at",{ascending:true}).limit(3000) as unknown as Promise<{data:Allocation[]|null;error:{message:string}|null}>,
+  supabase.from("cash_reconciliation_bank_fees").select("id,line_id,expense_id,payment_id,amount_minor,currency,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:BankFee[]|null;error:{message:string}|null}>,
  ]);
- const error=accountError||sessionError||lineError||suggestionError||documentError||evidenceError||discrepancyError||allocationError;
+ const error=accountError||sessionError||lineError||suggestionError||documentError||evidenceError||discrepancyError||allocationError||bankFeeError;
  const accountNames=new Map((accounts??[]).map(a=>[a.id,a.name]));
  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone??"UTC",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const today=`${todayParts.find(p=>p.type==="year")?.value}-${todayParts.find(p=>p.type==="month")?.value}-${todayParts.find(p=>p.type==="day")?.value}`;
  const sessionsList=sessions??[], linesList=lines??[], suggestionsList=suggestions??[];
  const documentOptions=(documents??[]).map(item=>({id:item.id,original_filename:item.original_filename,title:item.documents.title}));
- const evidenceList=evidence??[], discrepancyList=discrepancies??[], allocationList=allocations??[];
+ const evidenceList=evidence??[], discrepancyList=discrepancies??[], allocationList=allocations??[], bankFeeList=bankFees??[];
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canManageFinance>
   <main className="workspace-content cash-page">
    <section className="workspace-intro">
@@ -80,6 +82,8 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
           <b className={line.direction==="in"?"cash-movement-in":"cash-movement-out"}>{line.direction==="in"?"+":"−"}{formatMinorAmount(BigInt(String(line.amount_minor)),line.currency)}</b><p className="cash-form-note">Affecté : {formatMinorAmount(allocatedMinor,line.currency)} · Reste : {formatMinorAmount(remainingMinor,line.currency)}</p>
          </div>
          {session.status==="open"&&remainingMinor>0n&&<AllocateStatementLineForm organizationId={organizationId} lineId={line.id} transactionDate={line.transaction_date} direction={line.direction} currency={line.currency} remainingMinor={remainingMinor.toString()} allocations={lineAllocations} suggestions={suggestionsList.filter(candidate=>candidate.line_id===line.id)}/>}
+         {bankFeeList.find(fee=>fee.line_id===line.id)?<p className="cash-bank-fee-recorded">Frais bancaires comptabilisés · {formatMinorAmount(BigInt(String(bankFeeList.find(fee=>fee.line_id===line.id)!.amount_minor)),line.currency)} · <Link href={`/app/${organizationId}/expenses/${bankFeeList.find(fee=>fee.line_id===line.id)!.expense_id}`}>Voir la dépense</Link></p>:session.status==="open"&&line.direction==="out"&&remainingMinor>0n&&<RecordBankFeeForm organizationId={organizationId} lineId={line.id} statementDescription={line.description}/>}
+
          <div className="cash-reconciliation-line-evidence">
           {evidenceList.filter(item=>item.reconciliation_id===session.id&&item.line_id===line.id).map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"}</p>)}
           {session.status==="open"&&<AttachReconciliationDocumentForm organizationId={organizationId} reconciliationId={session.id} lineId={line.id} documents={documentOptions}/>}

@@ -1694,3 +1694,8 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .cash-allocation-remove { display:flex; align-items:center; gap:5px; }
 .cash-allocation-remove .quiet-button { min-height:28px; padding:4px 8px; font-size:9px; }
 @media(max-width:560px) { .cash-allocation-form { grid-template-columns:minmax(0,1fr); } .cash-allocation-row { grid-template-columns:minmax(0,1fr) auto; } .cash-allocation-remove { grid-column:1/-1; justify-content:flex-end; } }
+
+.cash-bank-fee-form { display:grid; gap:9px; min-width:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--panel,transparent); }
+.cash-bank-fee-form label { display:grid; gap:6px; font-size:10px; font-weight:700; color:var(--muted); }
+.cash-bank-fee-form input { width:100%; min-height:38px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--panel,white); color:var(--ink); font:inherit; font-size:11px; }
+.cash-bank-fee-recorded { padding:10px 12px; border:1px solid var(--line); border-radius:9px; font-size:11px; font-weight:650; }

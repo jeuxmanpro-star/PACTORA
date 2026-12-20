@@ -23,3 +23,16 @@ export async function removeReconciliationAllocationAction(_previous:Reconciliat
  if(error)return {error:error.code==="55000"?"Une session clôturée est immuable.":"Impossible de retirer cette affectation."};
  revalidatePath(`/app/${p.data.organizationId}/cash/reconciliation`);return {success:"Affectation retirée ; le montant est de nouveau disponible."};
 }
+
+export async function recordBankFeeFromReconciliationLineAction(_previous:ReconciliationAllocationActionState,formData:FormData):Promise<ReconciliationAllocationActionState>{
+ const p=z.object({organizationId:z.string().uuid(),lineId:z.string().uuid(),description:z.string().trim().min(3).max(240),notes:z.string().trim().max(2000).optional()}).safeParse(Object.fromEntries(formData));
+ if(!p.success)return {error:"Vérifiez le libellé et les notes des frais bancaires."};
+ let supabase;try{supabase=await context(p.data.organizationId);}catch{return {error:"Service indisponible."};}
+ if(!supabase)return {error:"Accès responsable requis."};
+ const {error}=await supabase.rpc("record_bank_fee_from_reconciliation_line",{target_organization_id:p.data.organizationId,target_line_id:p.data.lineId,target_description:p.data.description,target_notes:p.data.notes||null});
+ if(error)return {error:error.code==="55000"?"Cette session est clôturée.":error.code==="23514"?"Cette ligne n’est pas éligible aux frais bancaires ou ne possède plus de reliquat.":"Comptabilisation refusée : vérifiez le solde disponible du compte, la date et le montant."};
+ revalidatePath("/app/"+p.data.organizationId+"/cash/reconciliation");
+ revalidatePath("/app/"+p.data.organizationId+"/expenses");
+ revalidatePath("/app/"+p.data.organizationId+"/cash");
+ return {success:"Frais bancaires comptabilisés, payés et rapprochés dans une seule opération."};
+}

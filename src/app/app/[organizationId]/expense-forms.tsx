@@ -9,7 +9,7 @@ const categories = [
   ["transport", "Transport"], ["supplies", "Fournitures"], ["equipment", "Équipements"],
   ["marketing", "Marketing"], ["telecom", "Télécommunications"], ["taxes", "Impôts et taxes"],
   ["insurance", "Assurances"], ["maintenance", "Maintenance"],
-  ["professional_services", "Services professionnels"], ["other", "Autres"],
+  ["professional_services", "Services professionnels"], ["bank_fees", "Frais bancaires"], ["other", "Autres"],
 ] as const;
 const methods = [["cash","Espèces"],["bank_transfer","Virement bancaire"],["mobile_money","Mobile money"],["card","Carte"],["cheque","Chèque"],["other","Autre"]] as const;
 type Line = { description: string; quantity: string; unitPrice: string; taxRate: string };
