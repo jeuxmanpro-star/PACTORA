@@ -54,3 +54,39 @@
 .receiptShareRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border,rgba(0,0,0,.1));font-size:13px}
 .receiptShareRow small{display:block;opacity:.65;margin-top:4px}
 @media(max-width:560px){.receiptSharePanel{padding:17px}.receiptShareCreated{grid-template-columns:1fr}.receiptShareCreated label{grid-column:auto}.receiptShareRow{align-items:flex-start}}
+
+
+/* Thermal receipt output: 48mm and 72mm printable areas for common 58/80mm rolls. */
+.receiptPrintControls { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.receiptPaperSelectLabel { display: grid; gap: 5px; color: var(--muted); font-size: 10px; font-weight: 700; }
+.receiptPaperSelect { min-height: 42px; max-width: 220px; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 12px; }
+@media print {
+  html[data-receipt-paper="58"] .receiptPage,
+  html[data-receipt-paper="80"] .receiptPage { width: auto; max-width: none; margin: 0; padding: 0; }
+  html[data-receipt-paper="58"] .receiptPaper { width: 48mm; padding: 3mm; border: 0; border-radius: 0; box-shadow: none; box-sizing: border-box; overflow-wrap: anywhere; }
+  html[data-receipt-paper="80"] .receiptPaper { width: 72mm; padding: 4mm; border: 0; border-radius: 0; box-shadow: none; box-sizing: border-box; overflow-wrap: anywhere; }
+  html[data-receipt-paper="58"] .receiptHeader,
+  html[data-receipt-paper="80"] .receiptHeader { flex-direction: column; gap: 3mm; padding-bottom: 3mm; }
+  html[data-receipt-paper="58"] .receiptHeading,
+  html[data-receipt-paper="80"] .receiptHeading { justify-items: start; text-align: left; }
+  html[data-receipt-paper="58"] .receiptBrand strong { font-size: 12px; }
+  html[data-receipt-paper="80"] .receiptBrand strong { font-size: 14px; }
+  html[data-receipt-paper="58"] .receiptHeading h1 { font-size: 20px; }
+  html[data-receipt-paper="80"] .receiptHeading h1 { font-size: 23px; }
+  html[data-receipt-paper="58"] .receiptMeta,
+  html[data-receipt-paper="80"] .receiptMeta { flex-direction: column; gap: 3mm; padding: 3mm 0; }
+  html[data-receipt-paper="58"] .receiptParty,
+  html[data-receipt-paper="80"] .receiptParty { padding: 4mm 0; }
+  html[data-receipt-paper="58"] .receiptAmount,
+  html[data-receipt-paper="80"] .receiptAmount { margin: 3mm 0; padding: 3mm; border-radius: 0; }
+  html[data-receipt-paper="58"] .receiptAmount strong { font-size: 17px; overflow-wrap: anywhere; }
+  html[data-receipt-paper="80"] .receiptAmount strong { font-size: 21px; overflow-wrap: anywhere; }
+  html[data-receipt-paper="58"] .receiptDetails,
+  html[data-receipt-paper="80"] .receiptDetails { grid-template-columns: 1fr; gap: 3mm; padding: 3mm 0; }
+  html[data-receipt-paper="58"] .receiptDetails strong,
+  html[data-receipt-paper="80"] .receiptDetails strong { overflow-wrap: anywhere; }
+  html[data-receipt-paper="58"] .receiptNote,
+  html[data-receipt-paper="80"] .receiptNote { margin-top: 4mm; font-size: 8px; }
+  html[data-receipt-paper="58"] .receiptFooter,
+  html[data-receipt-paper="80"] .receiptFooter { flex-direction: column; gap: 2mm; margin-top: 6mm; font-size: 7px; }
+}
