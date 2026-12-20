@@ -97,3 +97,11 @@ La résolution ou le classement d'un dossier ne crée, ne corrige et ne modifie 
 Une ligne de relevé peut être couverte par plusieurs mouvements existants, et un mouvement peut être réparti entre plusieurs lignes du relevé. Chaque allocation conserve son montant exact en unités mineures, sa source, son auteur et son horodatage. Les allocations sont sérialisées par mouvement et contrôlées pour empêcher tout dépassement du montant disponible de la ligne ou du mouvement.
 
 Les responsables peuvent retirer une allocation tant que la session reste ouverte ; cette opération restaure les montants disponibles et laisse une trace d'audit. Les suggestions affichent le reliquat disponible. La clôture exige que chaque ligne soit entièrement affectée et que chaque mouvement du grand livre de la période soit intégralement réparti. Les règles de compte, de date, de sens et de devise restent strictes. Aucun mouvement financier n'est créé ou modifié : seule l'affectation de rapprochement est enregistrée.
+
+## Budgets et engagements d'approvisionnement
+
+Le suivi budgétaire sépare désormais trois réalités : les dépenses fournisseurs approuvées hors bon de commande, les engagements restant sur les bons de commande approuvés/émis, et les décaissements effectivement enregistrés. Une facture liée à un bon de commande ne doit pas être comptée deux fois : son montant approuvé est déduit du reliquat de commande et apparaît dans les dépenses engagées. Les bons annulés, rejetés ou encore à l'état de brouillon ne consomment pas l'enveloppe.
+
+Les engagements de commande sont ventilés par catégorie à partir de la catégorie de l'article du catalogue ; les lignes sans catégorie exploitable sont classées dans « autres ». La devise et la date d'émission du bon déterminent le budget auquel il est comparé. Le tableau de performance expose le total engagé, la part provenant des commandes et les paiements réellement effectués. Le détail par commande montre le montant commandé, le montant facturé et le reliquat estimé.
+
+Les vues `expense_budget_performance` et `expense_budget_purchase_order_detail` utilisent `security_invoker` et s'appuient sur les politiques RLS des tables sources. Les budgets restent des plafonds de planification et de contrôle ; ils ne constituent ni une réservation de trésorerie ni une écriture comptable.
