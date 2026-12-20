@@ -23,33 +23,19 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
   }
 
   const { data: listing } = await supabase.from("marketplace_pact_packages")
-    .select("id,title,version,storage_path,checksum_sha256,byte_size,status,pricing_model,price_amount_minor,price_currency")
+    .select("id,title,version,storage_path,checksum_sha256,byte_size,status")
     .eq("id", packageId).eq("status", "published").maybeSingle();
   if (!listing) return NextResponse.json({ error: "Cette ressource n’est plus disponible." }, { status: 404 });
-  if (listing.pricing_model === "paid") {
-    const { data: entitlement } = await supabase.from("marketplace_pact_entitlements")
-      .select("id").eq("package_id", packageId).eq("buyer_organization_id", organizationId)
-      .eq("status", "active").limit(1).maybeSingle();
-    if (!entitlement) return NextResponse.json({ error: "Cette ressource est payante. Un droit d’achat actif est nécessaire avant l’installation." }, { status: 402 });
-  }
   const { data: activeOffer } = await supabase.from("marketplace_pact_offers").select("sale_mode")
     .eq("package_id", packageId).eq("status", "active").maybeSingle();
-  if (activeOffer?.sale_mode === "paid") return NextResponse.json(
-    { error: "Cette ressource est payante. L’installation sera disponible après le raccordement sécurisé du paiement." },
-    { status: 402 },
-  );
-  if (listing.pricing_model === "paid") {
+  if (activeOffer?.sale_mode === "paid") {
     const { data: entitlement } = await supabase.from("marketplace_pact_entitlements")
       .select("id").eq("package_id", packageId).eq("buyer_organization_id", organizationId)
       .eq("status", "active").is("revoked_at", null).maybeSingle();
-    if (!entitlement) {
-      return NextResponse.json({
-        error: "Cette ressource est payante. Son installation nécessite un achat confirmé et une licence active pour votre organisation.",
-        paymentRequired: true,
-        currency: listing.price_currency,
-        amountMinor: Number(listing.price_amount_minor),
-      }, { status: 402 });
-    }
+    if (!entitlement) return NextResponse.json({
+      error: "Cette ressource est payante. Son installation nécessite un achat confirmé et une licence active pour votre organisation.",
+      paymentRequired: true,
+    }, { status: 402 });
   }
 
   const { data: file, error: downloadError } = await supabase.storage.from(MARKETPLACE_BUCKET).download(listing.storage_path);
