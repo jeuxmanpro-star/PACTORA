@@ -20,8 +20,6 @@ export default async function MarketplacePage({params,searchParams}:{params:Prom
  const creatorOrders=(creatorOrdersRows??[]).map(x=>({...x,gross_amount_minor:Number(x.gross_amount_minor),platform_fee_minor:Number(x.platform_fee_minor),creator_receivable_minor:Number(x.creator_receivable_minor)}));
  const {data:creatorPayoutRows}=await supabase.from("marketplace_creator_payout_requests").select("id,currency,amount_minor,status,provider_code,provider_transfer_ref,requested_at,paid_at,admin_note").eq("creator_user_id",auth.user.id).order("requested_at",{ascending:false}).limit(10);
  const creatorPayouts=(creatorPayoutRows??[]).map(x=>({...x,amount_minor:Number(x.amount_minor)}));
- const {data:creatorPayoutRows}=await supabase.from("marketplace_creator_payout_requests").select("id,currency,amount_minor,status,requested_at,admin_note").eq("creator_user_id",auth.user.id).order("requested_at",{ascending:false}).limit(10);
- const creatorPayouts=(creatorPayoutRows??[]).map(x=>({...x,amount_minor:Number(x.amount_minor)}));
  const checkoutOrderId=filters.order&&/^[0-9a-f-]{36}$/i.test(filters.order)?filters.order:null;
  const {data:checkoutOrder}=checkoutOrderId?await supabase.from("marketplace_pact_orders").select("id,status").eq("id",checkoutOrderId).eq("buyer_organization_id",organizationId).maybeSingle():{data:null};
  const creatorBalance=creatorBalanceRows?.[0]??{currency:"XOF",available_minor:0,ledger_entries:0};
