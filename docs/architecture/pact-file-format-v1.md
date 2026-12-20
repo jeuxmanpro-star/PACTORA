@@ -1,0 +1,143 @@
+# PACTO document package (.pact) — format v1
+
+Status: proposed implementation contract for the first interoperable PACTO package.
+MIME type: `application/vnd.pactora.pact+zip`
+File extension: `.pact`
+
+## 1. Purpose
+
+A `.pact` file is an editable, portable package for a PACTORA document or reusable document template. It preserves structured content and the local assets required to render that content: images, logos and stamp artwork. It is not a replacement for PDF, and it is not an executable application.
+
+The package must be usable offline for preview and must be exportable to standard formats. Importing a package must never run code or fetch remote resources.
+
+## 2. Container layout
+
+Version 1 uses a ZIP container with UTF-8 entry names:
+
+```text
+example.pact
+├── manifest.json
+└── assets/
+    ├── logo.png
+    ├── stamp-approved.png
+    └── image-01.jpg
+```
+
+Rules:
+
+- `manifest.json` is mandatory and must be at the archive root.
+- All asset paths are relative to the archive root and begin with `assets/`.
+- Paths use forward slashes, are case-sensitive and are normalized before lookup.
+- Absolute paths, drive letters, backslashes, empty segments, `.`, `..`, NUL bytes and duplicate normalized paths are invalid.
+- No symlinks, nested archives, executable files, scripts, macros or embedded HTML are permitted.
+- Unknown optional manifest fields may be ignored only when the schema marks them as extensible; unknown major format versions must be rejected.
+
+## 3. Manifest contract
+
+The manifest contains:
+
+- `format`: constant `pactora.document`.
+- `formatVersion`: semantic integer major version; v1 is `1`.
+- `createdAt`: ISO-8601 UTC timestamp.
+- `producer`: application name and version.
+- `document`: stable document identity, title, document kind, locale, currency (optional), page definitions and ordered elements.
+- `assets`: archive path, media type, byte size and SHA-256 digest for every embedded asset.
+- `metadata`: optional user-authored tags and non-sensitive descriptive metadata.
+
+The manifest is UTF-8 JSON. The application must reject invalid UTF-8, duplicate JSON keys, malformed JSON, unsupported versions, unknown element kinds and invalid references.
+
+## 4. Document model
+
+A document contains one or more pages. Each page declares its physical dimensions in points (1 point = 1/72 inch), orientation and optional background. Elements are positioned in page coordinates with an origin at the top-left.
+
+Supported v1 element kinds:
+
+- `text`: plain text, typography, color, alignment and bounded text box.
+- `image`: reference to an embedded asset, fit mode, opacity and transform.
+- `shape`: rectangle, ellipse or line with fill and stroke.
+- `stamp`: a visual stamp asset with placement, opacity and rotation.
+- `table`: rows and cells with explicit text and style values.
+
+Every element has a stable ID, a page-local position, dimensions, rotation and z-index. Element IDs must be unique within a document. Coordinates and dimensions must be finite numbers; width and height must be positive and bounded by the page limits. Rendering must clip or reject content outside the supported page bounds rather than allocate unbounded canvases.
+
+Text is plain text in v1. HTML, Markdown, CSS, scripts and arbitrary SVG markup are not interpreted. SVG assets, if supported by a future implementation, must be sanitized and rasterized in a controlled renderer before use.
+
+## 5. Asset integrity
+
+Every asset entry must match exactly one archive entry. The declared byte size and SHA-256 digest are verified against the extracted bytes before the asset is made available to the renderer. Unreferenced assets may be retained on import but must be reported to the user; they must not be silently executed or uploaded.
+
+The renderer must use the declared media type only after checking the file signature. The filename extension is not a trusted media-type signal. V1 asset types are PNG, JPEG and WebP. Fonts are referenced by family name and use installed, approved fallback fonts; font binaries are not embedded in v1.
+
+## 6. Resource limits
+
+Initial implementation limits:
+
+- Maximum compressed package: 50 MiB.
+- Maximum total uncompressed content: 100 MiB.
+- Maximum archive entries: 201 (manifest plus 200 assets).
+- Maximum single asset: 10 MiB.
+- Maximum pages: 100.
+- Maximum elements per document: 5,000.
+- Maximum JSON manifest: 5 MiB.
+- Maximum nesting depth: 32.
+- Reject encrypted ZIP entries, unsupported compression methods, ZIP64 until explicitly enabled, malformed central directories and suspicious compression ratios.
+
+Limits must be enforced while streaming and before allocating the full uncompressed payload. These are product defaults and may be lowered by server policy.
+
+## 7. Import and export behavior
+
+Import is a validation pipeline:
+
+1. Enforce compressed size and archive entry limits.
+2. Inspect the ZIP central directory and reject unsafe paths, duplicate entries, symlinks and unsupported features.
+3. Read and validate `manifest.json` against the v1 schema.
+4. Validate all asset references and resource limits.
+5. Verify asset signatures, byte sizes and SHA-256 digests.
+6. Build a normalized in-memory document model.
+7. Show a preview and a clear validation report before the user saves it to a workspace.
+
+A failed import must not create a partial document, upload orphaned assets or mutate an existing document.
+
+Export must produce a deterministic logical package: stable JSON property ordering, normalized asset paths and stable element ordering. ZIP timestamps may be normalized for reproducible output. Re-exporting an imported package must preserve document semantics even if byte-for-byte equality is not possible.
+
+## 8. Storage and tenant security
+
+A `.pact` file is untrusted input. Server-side authorization and the existing PACTORA tenant model remain authoritative.
+
+- Resolve the authenticated actor and active organization on the server.
+- Never authorize from a client-provided organization ID.
+- Store uploaded packages in private storage using the existing organization/document/version path conventions.
+- Do not expose public object URLs by default.
+- Do not allow a package to overwrite an existing immutable document version.
+- Record import/export events in the audit trail where the operation changes workspace state.
+- Re-check membership and role at the time of persistence.
+- Do not trust manifest creator, owner, signature or organization claims as identity evidence.
+
+A package-level digest provides integrity checking, not authorship, trusted timestamping or a legal signature. Digital signatures and encryption are explicitly out of scope for v1.
+
+## 9. Compatibility and recovery
+
+- PDF is the stable presentation/export format.
+- JSON schema validation is versioned with the format.
+- Future incompatible changes require a new major `formatVersion`.
+- Readers may support older versions through explicit migrations, but must never silently reinterpret an unknown version.
+- If a package contains unsupported optional metadata, preserve it when safe or report that it will be discarded.
+- A plain PDF export must remain available so users are not locked into PACTORA.
+
+## 10. Acceptance checklist for implementation
+
+- [ ] ZIP inspection rejects traversal, duplicate paths, symlinks and encrypted entries.
+- [ ] Manifest schema and version validation are strict.
+- [ ] Asset media signatures, lengths and SHA-256 digests are verified.
+- [ ] Resource limits are enforced before large allocations.
+- [ ] Malformed packages fail without partial persistence.
+- [ ] Tenant authorization is checked server-side.
+- [ ] Import preview explains errors and warnings in accessible language.
+- [ ] Export/import round-trip preserves pages, elements and assets.
+- [ ] Unit tests cover valid packages, malformed ZIPs, tampering and resource-limit boundaries.
+- [ ] PostgreSQL/Supabase tests cover tenant isolation and immutable version behavior.
+- [ ] Browser tests exercise the complete import-preview-save-export journey.
+
+## 11. Deliberate v1 exclusions
+
+V1 does not claim to provide collaborative real-time editing, encrypted packages, cryptographic signatures, embedded fonts, arbitrary plugins, executable widgets, remote asset fetching or guaranteed pixel-identical rendering across every device. Those capabilities require separate threat models and compatibility contracts.
