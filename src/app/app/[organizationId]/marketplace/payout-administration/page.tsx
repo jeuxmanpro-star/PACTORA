@@ -2,6 +2,7 @@ import {notFound,redirect} from "next/navigation";
 import {WorkspaceShell} from "@/app/app/workspace-shell";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {MarketplacePayoutAdministration} from "./marketplace-payout-administration";
+import {MarketplaceCommercePolicy} from "./marketplace-commerce-policy";
 export const dynamic="force-dynamic";
 export default async function MarketplacePayoutAdministrationPage({params}:{params:Promise<{organizationId:string}>}){
  const {organizationId}=await params;let supabase;try{supabase=await createSupabaseServerClient();}catch{redirect("/auth/sign-in");}
@@ -13,6 +14,6 @@ export default async function MarketplacePayoutAdministrationPage({params}:{para
  ]);
  if(!organization||membership?.status!=="active")notFound();
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="marketplace" canManageFinance={true}>
-  <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA / MARKETPLACE</p><h1>Administration des reversements</h1><p>Validation des demandes, suivi des transferts et écritures de débit du portefeuille créateur.</p></section><MarketplacePayoutAdministration organizationId={organizationId}/></main>
+  <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA / MARKETPLACE</p><h1>Administration des reversements</h1><p>Validation des demandes, suivi des transferts et écritures de débit du portefeuille créateur.</p></section><MarketplaceCommercePolicy/><MarketplacePayoutAdministration organizationId={organizationId}/></main>
  </WorkspaceShell>;
 }
