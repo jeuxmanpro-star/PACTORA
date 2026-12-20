@@ -71,6 +71,24 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     if (modifier && event.key.toLowerCase() === "d" && !editingText) { event.preventDefault(); duplicateSelected(); return; }
     if (modifier && event.key.toLowerCase() === "c" && !editingText && selected) { event.preventDefault(); clipboard.current = { ...selected }; setNotice("Élément copié."); return; }
     if (modifier && event.key.toLowerCase() === "v" && !editingText && clipboard.current) { event.preventDefault(); const copy = clipboard.current; addElement({ ...copy, id: crypto.randomUUID(), x: copy.x + 18, y: copy.y + 18, zIndex: (Number(copy.zIndex) || 0) + 1 }); return; }
+    if (!editingText && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && selectedIds.length > 0) {
+      event.preventDefault();
+      const step = event.shiftKey ? 10 : 1;
+      const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+      const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+      const movable = (elements ?? []).filter((item) => selectedIds.includes(item.id) && item.locked !== true);
+      if (movable.length > 0) {
+        remember();
+        setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, elements: previous.manifest.document.elements.map((element) => {
+          if (!selectedIds.includes(element.id) || element.locked === true) return element;
+          const x = Math.max(0, element.x + dx);
+          const y = Math.max(0, element.y + dy);
+          return { ...element, x: snapToGrid ? Math.round(x / 10) * 10 : x, y: snapToGrid ? Math.round(y / 10) * 10 : y };
+        }) } } }) : previous);
+        setNotice("Position ajustée. Enregistrez pour conserver la modification.");
+      }
+      return;
+    }
     if ((event.key === "Delete" || event.key === "Backspace") && !editingText && selected) { event.preventDefault(); deleteSelected(); }
   }
 
