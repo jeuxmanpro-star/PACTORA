@@ -23,9 +23,22 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
   }
 
   const { data: listing } = await supabase.from("marketplace_pact_packages")
-    .select("id,title,version,storage_path,checksum_sha256,byte_size,status")
+    .select("id,title,version,storage_path,checksum_sha256,byte_size,status,pricing_model,price_minor,currency")
     .eq("id", packageId).eq("status", "published").maybeSingle();
   if (!listing) return NextResponse.json({ error: "Cette ressource n’est plus disponible." }, { status: 404 });
+  if (listing.pricing_model === "one_time" || Number(listing.price_minor) > 0) {
+    const { data: entitlement } = await supabase.from("marketplace_pact_entitlements")
+      .select("id").eq("package_id", packageId).eq("buyer_organization_id", organizationId)
+      .is("revoked_at", null).maybeSingle();
+    if (!entitlement) {
+      return NextResponse.json({
+        error: "Cette ressource est payante. Son installation nécessite un achat confirmé et une licence attribuée à votre organisation.",
+        paymentRequired: true,
+        currency: listing.currency,
+        amountMinor: Number(listing.price_minor),
+      }, { status: 402 });
+    }
+  }
 
   const { data: file, error: downloadError } = await supabase.storage.from(MARKETPLACE_BUCKET).download(listing.storage_path);
   if (downloadError || !file) return NextResponse.json({ error: "Téléchargement du paquet impossible." }, { status: 500 });
