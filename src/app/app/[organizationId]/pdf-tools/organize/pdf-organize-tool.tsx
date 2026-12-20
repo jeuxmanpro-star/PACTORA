@@ -28,8 +28,9 @@ export function PdfOrganizeTool({ organizationId }: { organizationId: string }) 
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
       const bytes = await nextFile.arrayBuffer();
       const document = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-      if (document.numPages > 500) throw new Error("Le document dépasse la limite de 500 pages.");
       const rendered: PdfPage[] = [];
+      try {
+      if (document.numPages > 500) throw new Error("Le document dépasse la limite de 500 pages.");
       for (let number = 1; number <= document.numPages; number++) {
         const page = await document.getPage(number);
         const base = page.getViewport({ scale: 1 });
@@ -44,7 +45,9 @@ export function PdfOrganizeTool({ organizationId }: { organizationId: string }) 
         canvas.width = 0; canvas.height = 0;
         page.cleanup();
       }
-      await document.destroy();
+      } finally {
+        await document.destroy();
+      }
       setPages(rendered);
     } catch (cause) {
       setFile(null); setPages([]); setError(true);
