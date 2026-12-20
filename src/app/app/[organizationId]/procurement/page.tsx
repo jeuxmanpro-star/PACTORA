@@ -6,6 +6,7 @@ import { formatMinorAmount } from "@/lib/money";
 import { PurchaseOrderCreateForm, PurchaseOrderWorkflow } from "../procurement-forms";
 import { SupplierRfqCreateForm, SupplierRfqRegister } from "../rfq-forms";
 import { SupplierProfileForm } from "../supplier-profile-form";
+import { ProcurementCatalog } from "../procurement-catalog";
 
 export const dynamic = "force-dynamic";
 const statusLabels: Record<string,string> = {
@@ -48,7 +49,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   const {data:receiptLines,error:receiptLinesError}=receiptIds.length
     ? await supabase.from("goods_receipt_lines").select("receipt_id,purchase_order_line_id,quantity").eq("organization_id",organizationId).in("receipt_id",receiptIds)
     : {data:[],error:null};
-  const loadError=ordersError??suppliersError??expensesError??linesError??receiptsError??receiptLinesError??rfqsError??rfqSuppliersError??rfqLinesError??rfqQuotesError;
+  const loadError=ordersError??suppliersError??expensesError??linesError??receiptsError??receiptLinesError??rfqsError??rfqSuppliersError??rfqLinesError??rfqQuotesError??catalogItemsError??supplierOffersError;
   const supplierMap=new Map((suppliers??[]).map(s=>[s.id,s.display_name]));
   const linesByOrder=new Map<string,NonNullable<typeof lines>>();
   for(const line of lines??[])linesByOrder.set(line.purchase_order_id,[...(linesByOrder.get(line.purchase_order_id)??[]),line]);
@@ -56,6 +57,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
   for(const receipt of receipts??[])receiptsByOrder.set(receipt.purchase_order_id,[...(receiptsByOrder.get(receipt.purchase_order_id)??[]),receipt]);
   const receiptLinesByReceipt=new Map<string,NonNullable<typeof receiptLines>>();
   for(const line of receiptLines??[])receiptLinesByReceipt.set(line.receipt_id,[...(receiptLinesByReceipt.get(line.receipt_id)??[]),line]);
+  const [{data:catalogItems,error:catalogItemsError},{data:supplierOffers,error:supplierOffersError}]=await Promise.all([supabase.from("procurement_items").select("id,item_code,name,item_type,category,unit_of_measure,is_active").eq("organization_id",organizationId).order("name"),supabase.from("supplier_item_offers").select("id,item_id,supplier_contact_id,unit_of_measure,currency,unit_price_minor,minimum_order_quantity,lead_time_days,valid_from,valid_until,supplier_item_code").eq("organization_id",organizationId).order("unit_price_minor")]);
   const {data:supplierProfiles}=await supabase.from("supplier_profiles").select("supplier_contact_id,category,website,contact_person,payment_terms,preferred_currency,delivery_zones,certifications,internal_notes,status").eq("organization_id",organizationId);
   const profileMap=new Map((supplierProfiles??[]).map(profile=>[profile.supplier_contact_id,profile]));
   const supplierScorecards=(suppliers??[]).map(supplier=>{
@@ -87,6 +89,7 @@ export default async function ProcurementPage({params}:{params:Promise<{organiza
         {canManage&&<div className="workspace-create"><SupplierRfqCreateForm organizationId={organizationId} currency={organization.currency_code} today={today} suppliers={suppliers??[]}/></div>}
         {loadError?<p className="auth-error">Impossible de charger les consultations et offres fournisseurs.</p>:<SupplierRfqRegister organizationId={organizationId} today={today} canManage={canManage} supplierNames={Object.fromEntries((suppliers??[]).map(s=>[s.id,s.display_name]))} rfqs={(rfqs??[]).map(rfq=>({ ...rfq, lines:(rfqLines??[]).filter(l=>l.rfq_id===rfq.id), suppliers:(rfqSuppliers??[]).filter(x=>x.rfq_id===rfq.id), quotes:(rfqQuotes??[]).filter(q=>q.rfq_id===rfq.id) }))}/>}
       </section>
+      <ProcurementCatalog organizationId={organizationId} currency={organization.currency_code} today={today} items={catalogItems??[]} suppliers={suppliers??[]} offers={supplierOffers??[]} canManage={canManage}/>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">PILOTAGE FOURNISSEURS</p><h2>Évaluation des partenaires</h2></div><span>{supplierScorecards.length} fournisseur(s)</span></div>
         <p className="procurement-policy-note">Indicateurs calculés à partir des commandes émises, des quantités réceptionnées et des réponses aux consultations enregistrées dans PACTORA. Un fournisseur sans historique suffisant n'est pas noté.</p>
