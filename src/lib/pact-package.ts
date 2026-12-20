@@ -121,6 +121,9 @@ function validateManifest(value: unknown): asserts value is PactManifest {
     pageIds.add(page.id);
     if (![page.widthPt, page.heightPt].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 14400)) fail("Dimensions de page invalides.");
     if (page.orientation !== "portrait" && page.orientation !== "landscape") fail("Orientation de page invalide.");
+    if (page.orientation === "portrait" && page.widthPt > page.heightPt) fail("Dimensions incompatibles avec l’orientation portrait.");
+    if (page.orientation === "landscape" && page.heightPt > page.widthPt) fail("Dimensions incompatibles avec l’orientation paysage.");
+    if (page.background !== undefined && (typeof page.background !== "string" || !/^#[0-9a-f]{6}$/i.test(page.background))) fail("Couleur de fond de page invalide.");
   }
   if (!Array.isArray(doc.elements) || doc.elements.length > PACT_LIMITS.elements) fail("Nombre d’éléments invalide.");
   const elementIds = new Set<string>();
@@ -132,7 +135,12 @@ function validateManifest(value: unknown): asserts value is PactManifest {
     for (const key of ["x", "y", "width", "height", "rotation", "zIndex"]) {
       if (typeof element[key] !== "number" || !Number.isFinite(element[key] as number)) fail("Coordonnée ou dimension invalide.");
     }
-    if ((element.width as number) <= 0 || (element.height as number) <= 0) fail("Dimensions d’élément invalides.");
+    if ((element.x as number) < 0 || (element.y as number) < 0 || (element.width as number) <= 0 || (element.height as number) <= 0) fail("Position ou dimensions d’élément invalides.");
+    const page = doc.pages.find((candidate) => candidate.id === element.pageId)!;
+    if ((element.x as number) + (element.width as number) > page.widthPt || (element.y as number) + (element.height as number) > page.heightPt) fail("Un élément dépasse les limites de sa page.");
+    if (Math.abs(element.rotation as number) > 36000) fail("Rotation d’élément hors limites.");
+    if (element.kind === "text" && (element.text as string).length > 100000) fail("Texte d’élément trop volumineux.");
+    if (element.kind === "table" && (element.rows as unknown[]).length > 1000) fail("Tableau trop volumineux.");
     if (["image", "stamp"].includes(String(element.kind)) && typeof element.assetPath !== "string") fail("Ressource d’image manquante.");
     if (element.kind === "text" && typeof element.text !== "string") fail("Texte manquant.");
     if (element.kind === "shape" && !["rectangle", "ellipse", "line"].includes(String(element.shape))) fail("Forme invalide.");
@@ -323,9 +331,10 @@ export function importPactPackage(input: Uint8Array): PactPackage {
     }
     assets.set(asset.path, bytes);
   }
+  const declaredPaths = new Set(parsed.assets.map((asset) => asset.path));
   for (const entry of entries) {
-    if (entry.name !== "manifest.json" && !parsed.assets.some((asset) => asset.path === entry.name)) {
-      warnings.push("Ressource non déclarée ignorée : " + entry.name);
+    if (entry.name !== "manifest.json" && !declaredPaths.has(entry.name)) {
+      fail("Entrée d’archive non déclarée dans le manifeste : " + entry.name);
     }
   }
   return { manifest: parsed, assets, warnings };
