@@ -24,7 +24,7 @@ The confirmation function grants the entitlement and credits the creator ledger 
 
 ## Payment boundary
 
-The schema and settlement functions exist in Pactora Dev, but no CinetPay or PayDunya adapter/webhook is currently present in the application repository. A browser redirect or client-side success flag must never call the confirmation function. The provider adapter must verify the webhook signature and confirm the transaction server-to-server before settlement.
+The provider-neutral schema, CinetPay checkout adapter and webhook are present in the application repository. A browser redirect or client-side success flag must never call the confirmation function. The webhook validates the stored CinetPay notify token, then confirms the merchant reference, transaction reference and canonical provider status server-to-server before settlement.
 
 ## Currency and pricing
 
@@ -60,7 +60,7 @@ The provider integration uses the current CinetPay API Direct flow:
 Official references:
 - https://cinetpay.com/products/api-direct
 - https://github.com/cinetpay/cinetpay-js
-- https://github.com/cinetpay/cinetpay-js
+- https://github.com/cinetpay/cinetpay-seamless
 
 ### Server configuration
 
