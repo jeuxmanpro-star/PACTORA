@@ -33,7 +33,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   function remember() {
     if (!data) return;
     undoStack.current.push(JSON.stringify(data));
-    if (undoStack.current.length > 80) undoStack.current.shift();
+    if (undoStack.current.length > 20) undoStack.current.shift();
     redoStack.current = [];
   }
   function undo() {
@@ -68,7 +68,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, { credentials: "same-origin", cache: "no-store" });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Ouverture impossible.");
-      setData(result as Payload); setSelectedId(null);
+      setData(result as Payload); setSelectedId(null); undoStack.current = []; redoStack.current = [];
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Ouverture impossible."); }
     finally { setLoading(false); }
   }, [organizationId, documentId]);
@@ -228,7 +228,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
             const pageElements = (elements ?? []).filter((element) => element.pageId === page.id).slice().sort((a,b) => Number(a.zIndex)-Number(b.zIndex));
             return <article className="pact-editor-page" key={page.id}>
               <header><strong>Page {pageIndex + 1}</strong><span>{page.widthPt} × {page.heightPt} pt</span></header>
-              <div onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer} onClick={() => setSelectedId(null)}
+              <div tabIndex={0} aria-label={`Zone de travail page ${pageIndex + 1}`} onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer} onClick={() => setSelectedId(null)}
                 style={{ position: "relative", width: page.widthPt * scale, height: page.heightPt * scale, maxWidth: "100%", background: page.background ?? "#fff", boxShadow: "0 8px 30px #18263b18", overflow: "hidden", touchAction: "none" }}>
                 {showGuides ? <><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", inset: "5%", border: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", left: "50%", top: 0, bottom: 0, borderLeft: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", top: "50%", left: 0, right: 0, borderTop: "1px dashed #94a3b855", zIndex: 9998 }} /></> : null}
                 {pageElements.map((element) => {
