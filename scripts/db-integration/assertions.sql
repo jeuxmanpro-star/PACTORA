@@ -2891,3 +2891,211 @@ begin
 end;
 $test$;
 reset role;
+
+
+
+
+-- Bank statement reconciliation: statement evidence must match every real ledger movement exactly.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_cash_reconciliation(
+  :'org_a', :'supplier_refund_bank_id', current_date, current_date, 0, 500, 'XOF'
+) as bank_reconciliation_id \gset
+select set_config('pactora.test.bank_reconciliation_id', :'bank_reconciliation_id', false);
+select public.add_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_id', current_date, 'Supplier refund 1', 'BANK-REFUND-001',
+  'in', 400, 'XOF', 'statement-line-001'
+) as bank_reconciliation_line_one_id \gset
+select public.add_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_id', current_date, 'Supplier refund 2', 'BANK-REFUND-002',
+  'in', 100, 'XOF', 'statement-line-002'
+) as bank_reconciliation_line_two_id \gset
+select set_config('pactora.test.bank_reconciliation_line_two_id', :'bank_reconciliation_line_two_id', false);
+-- Suggestions are ranked and explainable, but never mutate either side of the ledger.
+select 1 / case when exists (
+  select 1 from public.suggest_cash_reconciliation_matches(:'org_a')
+  where line_id=:'bank_reconciliation_line_one_id'
+    and movement_id=:'supplier_refund_one_id'
+    and source_type='supplier_credit_note_cash_refund'
+    and confidence_score=100 and matchable=true
+    and reasons @> array['Date identique','Montant identique','Sens identique','Devise identique']::text[]
+) then 1 else 0 end;
+
+select public.match_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_line_one_id', 'supplier_credit_note_cash_refund', :'supplier_refund_one_id'
+);
+do $test$
+declare duplicate_line_id uuid;
+begin
+  begin
+    -- Use a second statement line with the exact same amount so matching
+    -- reaches the one-to-one movement constraint instead of failing amount validation.
+    duplicate_line_id := public.add_cash_reconciliation_line(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_id')::uuid,
+      current_date, 'Duplicate movement attempt', 'BANK-REFUND-DUPLICATE',
+      'in', 400, 'XOF', 'statement-line-duplicate'
+    );
+    perform public.match_cash_reconciliation_line(
+      current_setting('pactora.test.org_a')::uuid,
+      duplicate_line_id,
+      'supplier_credit_note_cash_refund',
+      current_setting('pactora.test.supplier_refund_one_id')::uuid
+    );
+    raise exception 'One ledger movement was matched to two statement lines';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+-- Suggestions rank exact candidates, exclude already matched movements, and never auto-match.
+select 1 / case when exists (
+  select 1 from public.suggest_cash_reconciliation_matches(:'org_a') suggestion
+  where suggestion.line_id=:'bank_reconciliation_line_two_id'
+    and suggestion.movement_id=:'supplier_refund_two_id'
+    and suggestion.confidence_score=100 and suggestion.matchable=true
+) then 1 else 0 end;
+select 1 / case when not exists (
+  select 1 from public.suggest_cash_reconciliation_matches(:'org_a') suggestion
+  where suggestion.line_id=:'bank_reconciliation_line_two_id'
+    and suggestion.movement_id=:'supplier_refund_one_id'
+) then 1 else 0 end;
+select 1 / case when (
+  select matched_source_type is null from public.cash_reconciliation_lines
+  where id=:'bank_reconciliation_line_two_id'
+) then 1 else 0 end;
+select public.match_cash_reconciliation_line(
+  :'org_a', :'bank_reconciliation_line_two_id', 'supplier_credit_note_cash_refund', :'supplier_refund_two_id'
+);
+select public.close_cash_reconciliation(:'org_a', :'bank_reconciliation_id');
+select 1 / case when count(*)=1 and min(status)='closed' and min(matched_count)=2
+  and min(unmatched_count)=0 and min(ledger_closing_balance_minor)=500 and min(difference_minor)=0
+then 1 else 0 end
+from public.cash_reconciliations where id=:'bank_reconciliation_id';
+select 1 / case when count(*)=2 and count(*) filter(where matched_source_type='supplier_credit_note_cash_refund')=2
+then 1 else 0 end
+from public.cash_reconciliation_lines where reconciliation_id=:'bank_reconciliation_id';
+do $test$
+begin
+  begin
+    perform public.add_cash_reconciliation_line(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_id')::uuid,
+      current_date,'Late line',null,'in',1,'XOF',null
+    );
+    raise exception 'A statement line was added after reconciliation closure';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    perform public.create_cash_reconciliation(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_refund_bank_id')::uuid,
+      current_date,current_date,0,500,'XOF'
+    );
+    raise exception 'An overlapping closed reconciliation period was accepted';
+  exception when exclusion_violation then null;
+  end;
+end;
+$test$;
+
+
+-- CSV import is atomic, idempotent for repeated source rows, and never creates ledger movements.
+select public.create_cash_reconciliation(
+  :'org_a', :'supplier_refund_bank_id', current_date - 1, current_date - 1, 0, 500, 'XOF'
+) as bank_csv_reconciliation_id \gset
+select set_config('pactora.test.bank_csv_reconciliation_id', :'bank_csv_reconciliation_id', false);
+select count(*)::text as csv_movement_count_before
+from public.cash_account_movements where organization_id=:'org_a' \gset
+select set_config('pactora.test.csv_movement_count_before', :'csv_movement_count_before', false);
+select public.import_cash_reconciliation_lines(
+  :'org_a', :'bank_csv_reconciliation_id',
+  jsonb_build_array(
+    jsonb_build_object('transaction_date',(current_date - 1)::text,'description','CSV transfer one',
+      'external_reference','CSV-BANK-001','direction','in','amount_minor','300','currency','XOF','source_line_key','csv-row-001'),
+    jsonb_build_object('transaction_date',(current_date - 1)::text,'description','CSV transfer two',
+      'external_reference','CSV-BANK-002','direction','in','amount_minor','200','currency','XOF','source_line_key','csv-row-002')
+  )
+) as csv_imported_count \gset
+select 1 / case when :'csv_imported_count'::integer=2 then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.import_cash_reconciliation_lines(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_csv_reconciliation_id')::uuid,
+      jsonb_build_array(
+        jsonb_build_object('transaction_date',(current_date - 1)::text,'description','Would be partial',
+          'external_reference','CSV-BANK-003','direction','in','amount_minor','100','currency','XOF','source_line_key','csv-row-003'),
+        jsonb_build_object('transaction_date',(current_date - 1)::text,'description','Invalid row',
+          'external_reference','CSV-BANK-004','direction','side','amount_minor','100','currency','XOF','source_line_key','csv-row-004')
+      )
+    );
+    raise exception 'CSV import partially inserted invalid rows';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.import_cash_reconciliation_lines(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_csv_reconciliation_id')::uuid,
+      jsonb_build_array(
+        jsonb_build_object('transaction_date',(current_date - 1)::text,'description','Duplicate import',
+          'external_reference','CSV-BANK-001','direction','in','amount_minor','300','currency','XOF','source_line_key','csv-row-001')
+      )
+    );
+    raise exception 'Repeated CSV source rows were imported twice';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.cash_reconciliation_lines where reconciliation_id=:'bank_csv_reconciliation_id';
+select 1 / case when count(*)=:'csv_movement_count_before'::bigint then 1 else 0 end
+from public.cash_account_movements where organization_id=:'org_a';
+select set_config('pactora.test.bank_csv_reconciliation_id', :'bank_csv_reconciliation_id', false);
+do $test$
+begin
+  if (select count(*) from public.cash_account_movements where organization_id=current_setting('pactora.test.org_a')::uuid)
+    <> current_setting('pactora.test.csv_movement_count_before')::bigint then
+    raise exception 'CSV statement import created a cash ledger movement';
+  end if;
+end;
+$test$;
+
+-- A regular member and an unrelated user cannot read or mutate reconciliation evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.cash_reconciliations where id=:'bank_reconciliation_id';
+do $test$
+begin
+  if has_table_privilege('authenticated','public.cash_reconciliations','INSERT')
+    or has_table_privilege('authenticated','public.cash_reconciliation_lines','UPDATE') then
+    raise exception 'Authenticated users have direct reconciliation write privileges';
+  end if;
+  begin
+    perform public.close_cash_reconciliation(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.bank_reconciliation_id')::uuid
+    );
+    raise exception 'A regular member closed a bank reconciliation';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from public.suggest_cash_reconciliation_matches(
+      current_setting('pactora.test.org_a')::uuid
+    );
+    raise exception 'A regular member read privileged bank reconciliation suggestions';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.cash_reconciliation_lines where reconciliation_id=:'bank_reconciliation_id';
+reset role;
