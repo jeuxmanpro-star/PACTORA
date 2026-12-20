@@ -1,0 +1,91 @@
+import "server-only";
+
+type JsonObject = Record<string, unknown>;
+type CinetPayConfig = { apiKey: string; apiPassword: string; baseUrl: string; country: string };
+
+function readConfig(): CinetPayConfig {
+ const country=(process.env.CINETPAY_COUNTRY??"BF").trim().toUpperCase();
+ const apiKey=process.env[`CINETPAY_API_KEY_${country}`]??process.env.CINETPAY_API_KEY??"";
+ const apiPassword=process.env[`CINETPAY_API_PASSWORD_${country}`]??process.env.CINETPAY_API_PASSWORD??"";
+ if(!apiKey||!apiPassword)throw new Error("CINETPAY_CREDENTIALS_MISSING");
+ const inferred=apiKey.startsWith("sk_test_")?"https://api.cinetpay.net":"https://api.cinetpay.co";
+ const baseUrl=(process.env.CINETPAY_BASE_URL??inferred).replace(/\/$/,"");
+ if(!["https://api.cinetpay.net","https://api.cinetpay.co"].includes(baseUrl))throw new Error("CINETPAY_BASE_URL_INVALID");
+ if(!/^[A-Z]{2}$/.test(country))throw new Error("CINETPAY_COUNTRY_INVALID");
+ return {apiKey,apiPassword,baseUrl,country};
+}
+
+async function parseJson(response:Response):Promise<JsonObject>{
+ const raw=await response.text();
+ let data:unknown;
+ try{data=JSON.parse(raw);}catch{throw new Error("CINETPAY_INVALID_RESPONSE");}
+ if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("CINETPAY_INVALID_RESPONSE");
+ if(!response.ok)throw new Error("CINETPAY_HTTP_ERROR");
+ return data as JsonObject;
+}
+
+async function accessToken(config:CinetPayConfig):Promise<string>{
+ const response=await fetch(`${config.baseUrl}/v1/oauth/login`,{
+  method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
+  body:JSON.stringify({api_key:config.apiKey,api_password:config.apiPassword}),
+  cache:"no-store",signal:AbortSignal.timeout(12000),
+ });
+ const data=await parseJson(response);
+ const token=typeof data.access_token==="string"?data.access_token:"";
+ if(!token)throw new Error("CINETPAY_AUTH_FAILED");
+ return token;
+}
+
+function safeCheckoutUrl(value:unknown):string{
+ if(typeof value!=="string"||value.length>2048)throw new Error("CINETPAY_CHECKOUT_URL_MISSING");
+ let url:URL;try{url=new URL(value);}catch{throw new Error("CINETPAY_CHECKOUT_URL_INVALID");}
+ if(url.protocol!=="https:"||!(url.hostname==="cinetpay.co"||url.hostname.endsWith(".cinetpay.co")||url.hostname==="cinetpay.net"||url.hostname.endsWith(".cinetpay.net")))throw new Error("CINETPAY_CHECKOUT_HOST_INVALID");
+ return url.toString();
+}
+
+export async function initializeCinetPayPayment(input:{
+ merchantTransactionId:string;amountMinor:number;currency:"XOF"|"XAF";
+ designation:string;email?:string;firstName?:string;lastName?:string;successUrl:string;failedUrl:string;notifyUrl:string;
+}):Promise<{paymentToken:string;paymentUrl:string}>{
+ const config=readConfig();
+ const token=await accessToken(config);
+ const body:JsonObject={
+  merchant_transaction_id:input.merchantTransactionId,
+  amount:input.amountMinor,
+  currency:input.currency,
+  lang:"fr",
+  designation:input.designation.slice(0,120),
+  success_url:input.successUrl,
+  failed_url:input.failedUrl,
+  notify_url:input.notifyUrl,
+  channel:"PUSH",
+  direct_pay:false,
+ };
+ if(input.email)body.client_email=input.email;
+ if(input.firstName)body.client_first_name=input.firstName.slice(0,80);
+ if(input.lastName)body.client_last_name=input.lastName.slice(0,80);
+ const response=await fetch(`${config.baseUrl}/v1/payment`,{
+  method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json","Authorization":`Bearer ${token}`},
+  body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(18000),
+ });
+ const data=await parseJson(response);
+ const paymentToken=typeof data.payment_token==="string"?data.payment_token:typeof data.paymentToken==="string"?data.paymentToken:"";
+ const paymentUrl=safeCheckoutUrl(data.payment_url??data.paymentUrl);
+ if(!paymentToken)throw new Error("CINETPAY_PAYMENT_TOKEN_MISSING");
+ return {paymentToken,paymentUrl};
+}
+
+export async function verifyCinetPayPayment(merchantTransactionId:string):Promise<JsonObject>{
+ const config=readConfig();
+ const token=await accessToken(config);
+ const response=await fetch(`${config.baseUrl}/v1/payment/${encodeURIComponent(merchantTransactionId)}`,{
+  method:"GET",headers:{"Accept":"application/json","Authorization":`Bearer ${token}`},
+  cache:"no-store",signal:AbortSignal.timeout(12000),
+ });
+ return parseJson(response);
+}
+
+export function cinetPayEnvironment(): "sandbox"|"production" {
+ const config=readConfig();
+ return config.apiKey.startsWith("sk_test_")?"sandbox":"production";
+}
