@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import styles from "./stamp-studio.module.css";
 import { PdfStampPlacementEditor } from "./pdf-stamp-placement-editor";
 import { applyStampToPdfAction, archiveStampAssetAction, saveStampAssetAction, type ApplyStampToPdfState } from "./actions";
+import { uploadDocumentAction, type UploadDocumentState } from "@/app/app/[organizationId]/files/actions";
 
 type Shape = "circle" | "rectangle";
 type StampColor = "navy" | "black" | "green" | "red";
@@ -24,6 +25,7 @@ function safeFileName(value: string) {
 export function StampStudio({ organizationId, organizationName, savedStamps, pdfDocuments }: { organizationId: string; organizationName: string; savedStamps: Array<{ id: string; name: string; url: string; mimeType: string; createdAt: string }>; pdfDocuments: Array<{ id: string; title: string; versionId: string; versionNumber: number; filename: string }> }) {
   const router = useRouter();
   const [applyState, applyAction, applyPending] = useActionState<ApplyStampToPdfState, FormData>(applyStampToPdfAction, {});
+  const [uploadState, uploadAction, uploadPending] = useActionState<UploadDocumentState, FormData>(uploadDocumentAction, {});
   const svgRef = useRef<SVGSVGElement>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [shape, setShape] = useState<Shape>("circle");
@@ -38,6 +40,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
   const [importedStampName, setImportedStampName] = useState("");
   const [message, setMessage] = useState("");
   useEffect(() => { if (applyState.success) router.refresh(); }, [applyState.success, router]);
+  useEffect(() => { if (uploadState.documentId) router.refresh(); }, [uploadState.documentId, router]);
   const ink = colors[color];
   const stampName = useMemo(() => safeFileName(organization), [organization]);
 
@@ -268,6 +271,23 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
             <span className={styles.step}>NOUVELLE VERSION</span>
           </div>
         </div>
+        <form action={uploadAction} className={styles.applyForm} encType="multipart/form-data">
+          <input type="hidden" name="organizationId" value={organizationId} />
+          <input type="hidden" name="documentType" value="other" />
+          <div className={styles.pdfEditorControls}>
+            <label className={styles.field}>Nom du PDF
+              <input name="title" required minLength={1} maxLength={200} placeholder="Ex. Facture à cacheter" />
+            </label>
+            <label className={styles.field}>Choisir un PDF à importer
+              <input name="file" type="file" accept="application/pdf,.pdf" required />
+            </label>
+            <button type="submit" className={styles.secondaryButton} disabled={uploadPending}>
+              {uploadPending ? "Importation sécurisée…" : "Importer le PDF dans le coffre"}
+            </button>
+          </div>
+          {uploadState.error ? <p className={styles.message} role="alert">{uploadState.error}</p> : null}
+          {uploadState.success ? <p className={styles.message} role="status">{uploadState.success} Sélectionnez ensuite le PDF dans la liste ci-dessous.</p> : null}
+        </form>
         {pdfDocuments.length && savedStamps.length ? (
           <form action={applyAction} className={styles.applyForm}>
             <input type="hidden" name="organizationId" value={organizationId} />
