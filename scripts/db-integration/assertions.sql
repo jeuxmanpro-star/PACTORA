@@ -2674,6 +2674,9 @@ select set_config('pactora.stamp_source_version', :'version_id', false);
 select set_config('pactora.stamp_output_version', :'stamp_output_version_id', false);
 select set_config('pactora.stamp_storage_path', :'org_a' || '/' || :'document_id' || '/' || :'stamp_output_version_id' || '/document-cachets-v2.pdf', false);
 
+-- Restore the ordinary member role after earlier manager-only procurement tests.
+select public.update_org_member(:'org_a', '20000000-0000-4000-8000-000000000002', 'member', 'active');
+
 -- A regular member cannot register a stamp application, even with a valid object path.
 reset role;
 set role authenticated;
