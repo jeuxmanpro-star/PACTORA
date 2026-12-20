@@ -10,7 +10,7 @@ const licenseLabels:Record<string,string>={"CC0-1.0":"CC0 · domaine public","CC
 export function MarketplaceStudio({organizationId,canPublish,listings,creatorProfile,creatorBalance}:{organizationId:string;canPublish:boolean;listings:MarketplacePactListing[];creatorProfile?:{slug:string;display_name:string;bio:string;website_url:string|null}|null;creatorBalance?:{currency:string;available_minor:number;ledger_entries:number}}){
  const router=useRouter(),fileRef=useRef<HTMLInputElement>(null);
  const [busy,setBusy]=useState(false),[installing,setInstalling]=useState<string|null>(null),[purchasing,setPurchasing]=useState<string|null>(null),[engaging,setEngaging]=useState<string|null>(null),[updating,setUpdating]=useState<string|null>(null),[pricing,setPricing]=useState<string|null>(null);
- const [error,setError]=useState(""),[notice,setNotice]=useState(""),[favoriteState,setFavoriteState]=useState<Record<string,boolean>>({}),[reviewOpen,setReviewOpen]=useState<string|null>(null),[profileBusy,setProfileBusy]=useState(false),[profile,setProfile]=useState(creatorProfile??null),[profileNotice,setProfileNotice]=useState(""),[reportOpen,setReportOpen]=useState<string|null>(null),[reporting,setReporting]=useState<string|null>(null);
+ const [error,setError]=useState(""),[notice,setNotice]=useState(""),[purchaseKeys,setPurchaseKeys]=useState<Record<string,string>>({}),[favoriteState,setFavoriteState]=useState<Record<string,boolean>>({}),[reviewOpen,setReviewOpen]=useState<string|null>(null),[profileBusy,setProfileBusy]=useState(false),[profile,setProfile]=useState(creatorProfile??null),[profileNotice,setProfileNotice]=useState(""),[reportOpen,setReportOpen]=useState<string|null>(null),[reporting,setReporting]=useState<string|null>(null);
  async function saveCreatorProfile(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();if(profileBusy)return;const form=new FormData(event.currentTarget);setProfileBusy(true);setError("");setProfileNotice("");
   try{const response=await fetch("/api/organizations/"+organizationId+"/marketplace/creator-profile",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({displayName:form.get("displayName"),bio:form.get("bio"),websiteUrl:form.get("websiteUrl")})});const result=await response.json() as {error?:string;message?:string;profile?:{slug:string;display_name:string;bio:string;website_url:string|null}};if(!response.ok||!result.profile)throw Error(result.error??"Enregistrement impossible.");setProfile(result.profile);setProfileNotice(result.message??"Profil enregistré.");router.refresh();}
@@ -31,7 +31,7 @@ export function MarketplaceStudio({organizationId,canPublish,listings,creatorPro
  async function purchase(id:string){
   if(purchasing)return;setPurchasing(id);setError("");setNotice("");
   try{
-   const idempotencyKey=crypto.randomUUID().replaceAll("-","");
+   const idempotencyKey=purchaseKeys[id]??crypto.randomUUID().replaceAll("-","");setPurchaseKeys(current=>({...current,[id]:idempotencyKey}));
    const response=await fetch(`/api/organizations/${organizationId}/marketplace/checkout`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:JSON.stringify({packageId:id})});
    const result=await response.json() as {error?:string;paymentUrl?:string};
    if(!response.ok||!result.paymentUrl)throw Error(result.error??"Initialisation du paiement impossible.");
