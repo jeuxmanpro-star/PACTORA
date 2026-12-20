@@ -46,7 +46,7 @@ async function accessToken(config:CinetPayConfig):Promise<string>{
 function safeCheckoutUrl(value:unknown):string{
  if(typeof value!=="string"||value.length>2048)throw new Error("CINETPAY_CHECKOUT_URL_MISSING");
  let url:URL;try{url=new URL(value);}catch{throw new Error("CINETPAY_CHECKOUT_URL_INVALID");}
- if(url.protocol!=="https:"||!(url.hostname==="cinetpay.co"||url.hostname.endsWith(".cinetpay.co")||url.hostname==="cinetpay.net"||url.hostname.endsWith(".cinetpay.net")))throw new Error("CINETPAY_CHECKOUT_HOST_INVALID");
+ if(url.protocol!=="https:"||!(url.hostname==="cinetpay.co"||url.hostname.endsWith(".cinetpay.co")||url.hostname==="cinetpay.net"||url.hostname.endsWith(".cinetpay.net")||url.hostname==="cinetpay.com"||url.hostname.endsWith(".cinetpay.com")))throw new Error("CINETPAY_CHECKOUT_HOST_INVALID");
  return url.toString();
 }
 
