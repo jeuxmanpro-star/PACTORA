@@ -19,10 +19,10 @@ export function SignInForm({ notice }: { notice?: string }) {
   const [state, action, pending] = useActionState(signInAction, initialState);
   return <>
     {notice && !state.error && <p className="auth-v2-notice" role="status">{notice}</p>}
-    <form action={action} className="auth-v2-form">
-      <div className="auth-v2-field"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="vous@exemple.com"/></div>
+    <form action={action} className="auth-v2-form" aria-busy={pending} aria-describedby={state.error ? "sign-in-error" : undefined}>
+      <div className="auth-v2-field"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required maxLength={254} placeholder="vous@exemple.com"/></div>
       <PasswordField />
-      {state.error && <p className="auth-v2-error" role="alert">{state.error}</p>}
+      {state.error && <p id="sign-in-error" className="auth-v2-error" role="alert">{state.error}</p>}
       <button className="auth-v2-submit" type="submit" disabled={pending}>{pending ? "Connexion en cours…" : "Se connecter"}<span aria-hidden="true">↗</span></button>
     </form>
     <p className="auth-v2-switch">Pas encore de compte ? <Link href="/auth/sign-up">Créer un compte</Link></p>
@@ -32,11 +32,11 @@ export function SignInForm({ notice }: { notice?: string }) {
 export function SignUpForm() {
   const [state, action, pending] = useActionState(signUpAction, initialState);
   return <>
-    {state.message ? <div className="auth-v2-success" role="status"><strong>Vérifiez votre boîte e-mail</strong><p>{state.message}</p><Link href="/auth/sign-in">Aller à la connexion →</Link></div> : <form action={action} className="auth-v2-form">
+    {state.message ? <div className="auth-v2-success" role="status"><strong>Vérifiez votre boîte e-mail</strong><p>{state.message}</p><Link href="/auth/sign-in">Aller à la connexion →</Link></div> : <form action={action} className="auth-v2-form" aria-busy={pending} aria-describedby={state.error ? "sign-up-error" : undefined}>
       <div className="auth-v2-field"><label htmlFor="fullName">Nom complet</label><input id="fullName" name="fullName" autoComplete="name" required minLength={2} maxLength={120} placeholder="Votre nom"/></div>
-      <div className="auth-v2-field"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="vous@exemple.com"/></div>
+      <div className="auth-v2-field"><label htmlFor="email">Adresse e-mail</label><input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} required maxLength={254} placeholder="vous@exemple.com"/></div>
       <PasswordField newPassword />
-      {state.error && <p className="auth-v2-error" role="alert">{state.error}</p>}
+      {state.error && <p id="sign-up-error" className="auth-v2-error" role="alert">{state.error}</p>}
       <button className="auth-v2-submit" type="submit" disabled={pending}>{pending ? "Création en cours…" : "Créer mon compte"}<span aria-hidden="true">↗</span></button>
     </form>}
     <p className="auth-v2-switch">Vous avez déjà un compte ? <Link href="/auth/sign-in">Se connecter</Link></p>
