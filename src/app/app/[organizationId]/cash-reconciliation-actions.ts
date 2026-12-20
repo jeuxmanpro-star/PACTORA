@@ -137,3 +137,42 @@ export async function importReconciliationCsvAction(_previous: ReconciliationAct
   revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
   return { success: `${Number(data) || validated.data.length} ligne(s) importée(s). Aucun mouvement de trésorerie n’a été créé.` };
 }
+
+
+export async function openReconciliationDiscrepancyAction(_previous: ReconciliationActionState, formData: FormData): Promise<ReconciliationActionState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(), reconciliationId: z.string().uuid(),
+    lineId: z.string().uuid().optional(), category: z.enum(["amount_difference","date_difference","unknown_movement","bank_fee","duplicate","other"]),
+    title: z.string().trim().min(3).max(180), details: z.string().trim().min(3).max(2000),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Décrivez l’écart et choisissez sa catégorie." };
+  let supabase;
+  try { supabase = await context(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
+  if (!supabase) return { error: "Accès responsable requis." };
+  const { error } = await supabase.rpc("open_cash_reconciliation_discrepancy", {
+    target_organization_id: parsed.data.organizationId, target_reconciliation_id: parsed.data.reconciliationId,
+    target_line_id: parsed.data.lineId || null, target_category: parsed.data.category,
+    target_title: parsed.data.title, target_details: parsed.data.details,
+  });
+  if (error) return { error: error.code === "55000" ? "Cette session est clôturée et ne peut plus être modifiée." : "L’écart n’a pas pu être enregistré." };
+  revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
+  return { success: "Écart enregistré dans le registre d’investigation." };
+}
+
+export async function resolveReconciliationDiscrepancyAction(_previous: ReconciliationActionState, formData: FormData): Promise<ReconciliationActionState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(), discrepancyId: z.string().uuid(),
+    status: z.enum(["resolved","dismissed"]), resolutionNote: z.string().trim().min(3).max(2000),
+  }).safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Une note de résolution ou de classement est obligatoire." };
+  let supabase;
+  try { supabase = await context(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
+  if (!supabase) return { error: "Accès responsable requis." };
+  const { error } = await supabase.rpc("resolve_cash_reconciliation_discrepancy", {
+    target_organization_id: parsed.data.organizationId, target_discrepancy_id: parsed.data.discrepancyId,
+    target_status: parsed.data.status, target_resolution_note: parsed.data.resolutionNote,
+  });
+  if (error) return { error: error.code === "55000" ? "Cet écart est déjà traité ou la session est clôturée." : "La résolution n’a pas pu être enregistrée." };
+  revalidatePath(`/app/${parsed.data.organizationId}/cash/reconciliation`);
+  return { success: parsed.data.status === "resolved" ? "Résolution documentée." : "Écart classé sans écriture financière." };
+}
