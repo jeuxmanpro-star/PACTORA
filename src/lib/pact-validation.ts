@@ -113,12 +113,27 @@ export function inspectPactManifest(input: unknown): PactValidationReport {
     input.assets.forEach((asset, index) => {
       const path = "$.assets[" + index + "]";
       if (!isRecord(asset)) { add("ASSET_INVALID", path, "La ressource doit être un objet."); return; }
-      if (typeof asset.path !== "string" || !asset.path.startsWith("assets/") || asset.path.includes("..") || asset.path.includes("\\\\") || paths.has(asset.path)) {
+      if (typeof asset.path !== "string" || !asset.path.startsWith("assets/") || asset.path.includes("..") || asset.path.includes("\\") || paths.has(asset.path)) {
         add("ASSET_PATH_INVALID", path + ".path", "Chemin de ressource invalide ou dupliqué.");
       } else paths.add(asset.path);
       if (!["image/png", "image/jpeg", "image/webp"].includes(String(asset.mediaType))) add("ASSET_MEDIA_TYPE_INVALID", path + ".mediaType", "Type de média non autorisé.");
       if (!Number.isInteger(asset.sizeBytes) || (asset.sizeBytes as number) < 1 || (asset.sizeBytes as number) > 10 * 1024 * 1024) add("ASSET_SIZE_INVALID", path + ".sizeBytes", "Taille de ressource invalide.");
       if (typeof asset.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(asset.sha256)) add("ASSET_HASH_INVALID", path + ".sha256", "Empreinte SHA-256 invalide.");
+    });
+  }
+
+  const declaredAssetPaths = new Set(
+    (Array.isArray(input.assets) ? input.assets : [])
+      .filter(isRecord)
+      .map((asset) => asset.path)
+      .filter((path): path is string => typeof path === "string"),
+  );
+  if (isRecord(input.document) && Array.isArray(input.document.elements)) {
+    input.document.elements.forEach((element, index) => {
+      if (!isRecord(element) || (element.kind !== "image" && element.kind !== "stamp")) return;
+      if (typeof element.assetPath === "string" && !declaredAssetPaths.has(element.assetPath)) {
+        add("ASSET_REFERENCE_UNDECLARED", "$.document.elements[" + index + "].assetPath", "La ressource référencée n’est pas déclarée dans le manifeste.");
+      }
     });
   }
 
