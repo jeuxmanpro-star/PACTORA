@@ -131,7 +131,15 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
       </section>
 
       {balanceError ? <section className="workspace-section"><p className="auth-error">Les données de trésorerie ne sont pas disponibles. Vérifiez que la migration de trésorerie est appliquée et que les autorisations sont actives.</p></section> : <>
-        <section className="cash-total-strip" aria-label="Trésorerie totale par devise">
+        <section className="workspace-section cash-reconciliation-entry">
+        <div className="workspace-section-heading">
+          <div><p className="eyebrow">CONTRÔLE BANCAIRE</p><h2>Rapprocher un relevé</h2></div>
+          <Link className="cash-reconciliation-link" href={`/app/${organizationId}/cash/reconciliation`}>Ouvrir le rapprochement ↗</Link>
+        </div>
+        <p>Importez un relevé CSV, associez les opérations aux mouvements du grand livre et clôturez une période après vérification des écarts.</p>
+      </section>
+
+      <section className="cash-total-strip" aria-label="Trésorerie totale par devise">
           {[...currencyTotals.entries()].map(([currency, total]) => <article key={currency}><small>TRÉSORERIE AFFECTÉE · {currency}</small><strong>{formatMinorAmount(total, currency)}</strong><span>Somme des comptes actifs et archivés</span></article>)}
           {currencyTotals.size === 0 && <p>Aucun solde de compte à afficher.</p>}
         </section>
