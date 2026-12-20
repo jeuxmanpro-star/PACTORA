@@ -4,6 +4,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { CashForecast } from "./cash-forecast";
+import "./forecast.css";
 
 export const dynamic = "force-dynamic";
 type Row = { id:string; due_date:string|null; issue_date:string; total_minor:number|string; currency:string; status:string; document_number?:string; expense_number?:string; description?:string; document_type?:string };
