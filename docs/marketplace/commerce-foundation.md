@@ -80,3 +80,12 @@ The platform commission is intentionally not preconfigured. A platform administr
 - No real payment has been executed in this development session.
 - Creator sale credits are recorded after verified payment. Automated transfers, payout requests, refunds, chargebacks and tax documents remain separate follow-up work.
 - Never grant access from the browser return, a client callback, or a raw webhook status.
+
+
+## Creator payout requests
+
+Creator proceeds are recorded only after a verified successful provider status. A creator with a public creator profile can request a payout from the XOF balance. The request reserves the requested amount immediately, preventing multiple pending requests from spending the same balance.
+
+The platform-admin payout queue supports approval, processing, rejection and completion. A payout is marked paid only when an operator supplies a confirmed transfer reference; this writes a compensating negative entry to the creator ledger. Payout destination details are deliberately not collected in the public creator profile or the request form. The current flow is a controlled/manual settlement process, not an automated transfer API.
+
+The CinetPay transfer API and PayDunya disbursement API remain separate integration work. Before automating transfers, complete merchant KYC, verify recipient ownership, implement beneficiary validation, idempotent transfer attempts, signed/canonical provider verification and reconciliation.
