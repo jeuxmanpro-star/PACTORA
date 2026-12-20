@@ -156,7 +156,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   }
   function deleteSelected() {
     if (!data || !selected) return;
-    remember();\n    remember();
+    remember();
     const removedPath = typeof selected.assetPath === "string" ? selected.assetPath : null;
     const remaining = data.manifest.document.elements.filter((element) => element.id !== selected.id);
     const usedPaths = new Set(remaining.filter((element) => element.kind === "image" || element.kind === "stamp").map((element) => String(element.assetPath)));
