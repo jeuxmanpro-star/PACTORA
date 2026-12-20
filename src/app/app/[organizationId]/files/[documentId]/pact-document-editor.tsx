@@ -143,7 +143,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Insertion impossible."); }
     if (fileInput.current) fileInput.current.value = "";
   }
-  function updateActivePage(patch: Record<string, unknown>) {
+  function updateActivePage(patch: Partial<PactManifest["document"]["pages"][number]>) {
     if (!data || !activePageId) return;
     remember();
     setData((previous) => previous ? ({
