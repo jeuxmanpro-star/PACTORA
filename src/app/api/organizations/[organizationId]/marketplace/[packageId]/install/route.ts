@@ -81,8 +81,23 @@ export async function POST(_request: Request, { params }: { params: Promise<{ or
     return NextResponse.json({ error: "Copie dans le coffre privé impossible ; le dossier incomplet a été archivé." }, { status: 500 });
   }
 
+  const { data: install, error: trackingError } = await supabase.from("organization_marketplace_pact_installs").insert({
+    organization_id: organizationId,
+    package_id: packageId,
+    document_id: document.id,
+    installed_version: listing.version,
+    installed_checksum_sha256: listing.checksum_sha256,
+    installed_by: user.id,
+  }).select("id").single();
+  if (trackingError || !install) {
+    await supabase.storage.from(DOCUMENT_BUCKET).remove([storagePath]);
+    await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() })
+      .eq("id", document.id).eq("organization_id", organizationId);
+    return NextResponse.json({ error: "Le suivi de cette installation n’a pas pu être créé ; le document incomplet a été archivé." }, { status: 500 });
+  }
+
   await supabase.rpc("increment_marketplace_pact_download", { p_package_id: packageId });
-  return NextResponse.json({ success: true, documentId: document.id, title, message: "Ressource .pact installée dans le coffre privé." }, {
+  return NextResponse.json({ success: true, installId: install.id, documentId: document.id, title, installedVersion: listing.version, message: "Ressource .pact installée et suivie dans le coffre privé." }, {
     headers: { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
   });
 }
