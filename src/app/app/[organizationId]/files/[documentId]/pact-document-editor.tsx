@@ -202,10 +202,10 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     setNotice("Ordre des calques modifié. Enregistrez pour conserver les changements.");
   }
   function alignSelected(mode: "left" | "center" | "right" | "top" | "middle" | "bottom") {
-    if (!selected || !data) return;
+    if (!selected || selected.locked === true || !data) return;
     const page = data.manifest.document.pages.find((item) => item.id === selected.pageId);
     if (!page) return;
-    const targets = data.manifest.document.elements.filter((item) => selectedIds.includes(item.id) && item.pageId === selected.pageId);
+    const targets = data.manifest.document.elements.filter((item) => selectedIds.includes(item.id) && item.pageId === selected.pageId && item.locked !== true);
     if (targets.length <= 1) {
       const patch = mode === "left" ? { x: 0 } : mode === "center" ? { x: Math.max(0, (page.widthPt - selected.width) / 2) } : mode === "right" ? { x: Math.max(0, page.widthPt - selected.width) } : mode === "top" ? { y: 0 } : mode === "middle" ? { y: Math.max(0, (page.heightPt - selected.height) / 2) } : { y: Math.max(0, page.heightPt - selected.height) };
       updateElement(selected.id, patch);
@@ -228,11 +228,12 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     const removed = new Set(selectedIds);
     const remaining = data.manifest.document.elements.filter((element) => !removed.has(element.id));
     const usedPaths = new Set(remaining.filter((element) => element.kind === "image" || element.kind === "stamp").map((element) => String(element.assetPath)));
+    const removedPaths = new Set(data.manifest.document.elements.filter((element) => removed.has(element.id) && typeof element.assetPath === "string").map((element) => String(element.assetPath)));
     const assets = { ...data.assets };
     for (const element of data.manifest.document.elements) {
       if (removed.has(element.id) && typeof element.assetPath === "string" && !usedPaths.has(element.assetPath)) delete assets[element.assetPath];
     }
-    setData({ ...data, assets, manifest: { ...data.manifest, assets: data.manifest.assets.filter((asset) => usedPaths.has(asset.path)), document: { ...data.manifest.document, elements: remaining } } });
+    setData({ ...data, assets, manifest: { ...data.manifest, assets: data.manifest.assets.filter((asset) => !removedPaths.has(asset.path) || usedPaths.has(asset.path)), document: { ...data.manifest.document, elements: remaining } } });
     setSelectedId(null); setSelectedIds([]); setNotice(`${removed.size} élément(s) supprimé(s). Enregistrez pour conserver la modification.`);
   }
   function startDrag(event: ReactPointerEvent<HTMLElement>, element: ElementData, scale: number, mode: "move" | "resize") {
@@ -338,16 +339,16 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
             {(["x","y","width","height","rotation"] as const).map((field) => <label key={field} style={{ display: "grid", gap: 4, fontSize: 12 }}>{field === "x" ? "Position X" : field === "y" ? "Position Y" : field === "width" ? "Largeur" : field === "height" ? "Hauteur" : "Rotation"}<input type="number" value={Number(selected[field] ?? 0)} min={field === "width" || field === "height" ? 12 : undefined} disabled={selected.locked === true} onChange={(event) => updateElement(selected.id, { [field]: Number(event.target.value) })} style={{ width: "100%", boxSizing: "border-box" }} /></label>)}
           </div>
           {selected.kind === "text" ? <>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Contenu<textarea value={String(selected.text ?? "")} onChange={(event) => updateElement(selected.id, { text: event.target.value })} rows={4} style={{ width: "100%" }} /></label>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Taille du texte<input type="number" min={6} max={144} value={Number(selected.fontSize ?? 14)} onChange={(event) => updateElement(selected.id, { fontSize: clamp(Number(event.target.value),6,144) })} /></label>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Police<select value={String(selected.fontFamily ?? "Arial")} onChange={(event) => updateElement(selected.id, { fontFamily: event.target.value })}><option>Arial</option><option>Helvetica</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option></select></label>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Couleur<input type="color" value={String(selected.color ?? "#172033")} onChange={(event) => updateElement(selected.id, { color: event.target.value })} /></label>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Alignement<select value={String(selected.textAlign ?? "left")} onChange={(event) => updateElement(selected.id, { textAlign: event.target.value })}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Contenu<textarea disabled={selected.locked === true} value={String(selected.text ?? "")} onChange={(event) => updateElement(selected.id, { text: event.target.value })} rows={4} style={{ width: "100%" }} /></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Taille du texte<input disabled={selected.locked === true} type="number" min={6} max={144} value={Number(selected.fontSize ?? 14)} onChange={(event) => updateElement(selected.id, { fontSize: clamp(Number(event.target.value),6,144) })} /></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Police<select disabled={selected.locked === true} value={String(selected.fontFamily ?? "Arial")} onChange={(event) => updateElement(selected.id, { fontFamily: event.target.value })}><option>Arial</option><option>Helvetica</option><option>Georgia</option><option>Times New Roman</option><option>Courier New</option></select></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Couleur<input disabled={selected.locked === true} type="color" value={String(selected.color ?? "#172033")} onChange={(event) => updateElement(selected.id, { color: event.target.value })} /></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Alignement<select disabled={selected.locked === true} value={String(selected.textAlign ?? "left")} onChange={(event) => updateElement(selected.id, { textAlign: event.target.value })}><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select></label>
           </> : null}
           {selected.kind === "shape" ? <>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Fond<input type="color" value={String(selected.fill ?? "#ffffff")} onChange={(event) => updateElement(selected.id, { fill: event.target.value })} /></label>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Contour<input type="color" value={String(selected.stroke ?? "#385987")} onChange={(event) => updateElement(selected.id, { stroke: event.target.value })} /></label>
-            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Épaisseur<input type="number" min={0} max={20} value={Number(selected.strokeWidth ?? 1)} onChange={(event) => updateElement(selected.id, { strokeWidth: clamp(Number(event.target.value),0,20) })} /></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Fond<input disabled={selected.locked === true} type="color" value={String(selected.fill ?? "#ffffff")} onChange={(event) => updateElement(selected.id, { fill: event.target.value })} /></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Contour<input disabled={selected.locked === true} type="color" value={String(selected.stroke ?? "#385987")} onChange={(event) => updateElement(selected.id, { stroke: event.target.value })} /></label>
+            <label style={{ display: "grid", gap: 4, marginTop: 10, fontSize: 12 }}>Épaisseur<input disabled={selected.locked === true} type="number" min={0} max={20} value={Number(selected.strokeWidth ?? 1)} onChange={(event) => updateElement(selected.id, { strokeWidth: clamp(Number(event.target.value),0,20) })} /></label>
           </> : null}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 14 }}><button className="quiet-button" type="button" aria-pressed={selected.locked === true} onClick={() => updateElement(selected.id, { locked: selected.locked !== true })}>{selected.locked === true ? "Déverrouiller" : "Verrouiller"}</button><button className="quiet-button" type="button" disabled={selected.locked === true || selectedIds.length > 1} onClick={duplicateSelected}>Dupliquer</button><button className="quiet-button" type="button" onClick={deleteSelected}>Supprimer</button></div>
         </> : <p className="muted">Sélectionnez un élément sur la page pour modifier sa position, sa taille et ses propriétés.</p>}
