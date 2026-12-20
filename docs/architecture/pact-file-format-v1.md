@@ -130,6 +130,10 @@ The native compatibility inspector lives in `src/lib/pact-compatibility.ts`. It 
 - If a package contains unsupported optional metadata, preserve it when safe or report that it will be discarded.
 - A plain PDF export must remain available so users are not locked into PACTORA.
 
+### Manifest diagnostics
+
+`src/lib/pact-validation.ts` exposes `inspectPactManifest`, a read-only diagnostic pass that can return multiple issues in one report. Each issue has a stable code, a JSON-style path, a French explanation and a severity. This is intended for import previews and support tooling; the package engine remains authoritative for ZIP structure, cryptographic hashes and byte-level media verification. The diagnostic pass does not repair or mutate a manifest.
+
 ## 10. Acceptance checklist for implementation
 
 - [ ] ZIP inspection rejects traversal, duplicate paths, symlinks and encrypted entries.
