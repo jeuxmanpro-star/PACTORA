@@ -18,8 +18,8 @@ export function PdfOcrTool() {
     setError("");
     setOutput("");
     setProgress("Préparation du moteur OCR…");
-    let worker: { recognize: (image: HTMLCanvasElement) => Promise<{ data: { text: string } }>; terminate: () => Promise<unknown> } | null = null;
-    let pdfDocument: { numPages: number; getPage: (page: number) => Promise<{ getViewport: (options: { scale: number }) => { width: number; height: number }; render: (options: { canvas: HTMLCanvasElement; canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void> }; cleanup: () => void }>; destroy: () => Promise<void> } | null = null;
+    let terminateWorker: (() => Promise<unknown>) | null = null;
+    let destroyPdf: (() => Promise<void>) | null = null;
     try {
       const [{ createWorker }, pdfjs] = await Promise.all([
         import("tesseract.js"),
@@ -27,18 +27,20 @@ export function PdfOcrTool() {
       ]);
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
       const bytes = await file.arrayBuffer();
-      pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+      const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+      destroyPdf = () => pdfDocument.destroy();
       if (pdfDocument.numPages > MAX_PAGES) {
         throw new Error(`Ce PDF contient ${pdfDocument.numPages} pages. La limite OCR est de ${MAX_PAGES} pages par traitement.`);
       }
       if (pdfDocument.numPages < 1) throw new Error("Le PDF ne contient aucune page.");
 
-      worker = await createWorker("fra+eng", 1, {
+      const worker = await createWorker("fra+eng", 1, {
         logger: (event: { status?: string; progress?: number }) => {
           const percent = typeof event.progress === "number" ? ` ${Math.round(event.progress * 100)} %` : "";
           if (event.status) setProgress(`Moteur OCR : ${event.status}${percent}`);
         },
       });
+      terminateWorker = () => worker.terminate();
 
       const pages: string[] = [];
       for (let number = 1; number <= pdfDocument.numPages; number++) {
@@ -52,7 +54,7 @@ export function PdfOcrTool() {
         canvas.height = Math.max(1, Math.floor(viewport.height));
         const context = canvas.getContext("2d", { willReadFrequently: true });
         if (!context) throw new Error("Impossible de préparer l’image de la page.");
-        await page.render({ canvas, canvasContext: context, viewport }).promise;
+        await page.render({ canvasContext: context, viewport }).promise;
         const result = await worker.recognize(canvas);
         pages.push(`--- PAGE ${number} ---\n${result.data.text.trim()}`);
         canvas.width = 0;
@@ -65,8 +67,8 @@ export function PdfOcrTool() {
       setError(cause instanceof Error ? cause.message : "La reconnaissance du document a échoué.");
       setProgress("");
     } finally {
-      if (worker) await worker.terminate().catch(() => undefined);
-      if (pdfDocument) await pdfDocument.destroy().catch(() => undefined);
+      if (terminateWorker) await terminateWorker().catch(() => undefined);
+      if (destroyPdf) await destroyPdf().catch(() => undefined);
       setBusy(false);
     }
   }
