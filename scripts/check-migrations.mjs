@@ -867,6 +867,38 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`Bank reconciliation evidence: missing ${label}.`);
 }
 
+
+const securityGrantFiles = [
+  ["20261218192423_harden_security_definer_function_grants", [
+    ["do $grant_hardening$", "public and anon execution revoked from SECURITY DEFINER functions"],
+    ["do $grant_validation$", "anonymous SECURITY DEFINER execution audit"],
+    ["resolve_payment_receipt_share_pdf", "explicitly preserved public receipt resolver"],
+  ]],
+  ["20261220000300_harden_new_security_definer_grants", [
+    ["guard_purchase_order_update", "purchase-order trigger function hardened"],
+    ["revoke all on function public.approve_purchase_order", "anonymous purchase approval blocked"],
+  ]],
+  ["20261220000600_harden_stamp_internal_function_grants", [
+    ["guard_document_stamp_application_immutable", "stamp evidence trigger function hardened"],
+    ["can_delete_unregistered_stamp_object", "stamp storage helper restricted"],
+  ]],
+  ["20261220000800_harden_supplier_rfq_function_grants", [
+    ["issue_supplier_rfq", "RFQ issue RPC restricted to authenticated"],
+    ["award_supplier_rfq_quote", "RFQ award RPC restricted to authenticated"],
+  ]],
+];
+for (const [prefix, contracts] of securityGrantFiles) {
+  const file = files.find((candidate) => candidate.startsWith(prefix));
+  if (!file) {
+    errors.push("Missing security grant migration: " + prefix + ".");
+    continue;
+  }
+  const source = readFileSync(join(directory, file), "utf8").toLowerCase();
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract.toLowerCase())) errors.push(file + ": missing security contract: " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
