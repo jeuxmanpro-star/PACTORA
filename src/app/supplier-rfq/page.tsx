@@ -84,7 +84,7 @@ export default function SupplierRfqPortalPage() {
     <header className={styles.header}><Link href="/" className={styles.brand}><span className={styles.mark}>P</span> PACTORA</Link><span>Espace fournisseur sécurisé</span></header>
     {loading ? <section className={styles.panel}><p>Vérification de votre invitation…</p></section> :
       error && !invitation ? <section className={styles.panel}><p className={styles.eyebrow}>ACCÈS FOURNISSEUR</p><h1>Invitation indisponible</h1><p role="alert">{error}</p><Link href="/" className={styles.secondary}>Retour à PACTORA</Link></section> :
-      submitted ? <section className={styles.panel}><p className={styles.eyebrow}>OFFRE TRANSMISE</p><h1>Merci, votre offre a été envoyée.</h1><p>Votre réponse a été enregistrée auprès de {invitation?.organization_name}. Ce lien ne peut plus être utilisé.</p></section> :
+      submitted ? <section className={styles.panel}><p className={styles.eyebrow}>OFFRE TRANSMISE</p><h1>Merci, votre offre a été envoyée.</h1><p>Votre réponse a été enregistrée auprès de {invitation?.organization_name}. Vous pouvez continuer à échanger avec l’acheteur dans l’espace de collaboration ci-dessous.</p></section> :
       invitation && <section className={styles.panel}>
         <p className={styles.eyebrow}>{invitation.rfq_number} · CONSULTATION FOURNISSEUR</p>
         <h1>{invitation.title}</h1>
