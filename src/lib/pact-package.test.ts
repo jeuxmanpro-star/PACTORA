@@ -61,4 +61,26 @@ describe("PACTORA .pact package engine", () => {
     invalid.assets = [{ path: "assets/../outside.png", mediaType: "image/png", sizeBytes: 8, sha256: "0".repeat(64) }];
     expect(() => exportPactPackage(invalid, new Map())).toThrow(/Chemin d’archive/);
   });
+
+  it("round-trips an image asset and verifies its declared integrity", () => {
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const bytes = exportPactPackage(manifest, new Map([["assets/logo.png", png]]));
+    const imported = importPactPackage(bytes);
+    expect(imported.assets.get("assets/logo.png")).toEqual(png);
+    expect(imported.manifest.assets[0].sizeBytes).toBe(png.length);
+    expect(imported.manifest.assets[0].sha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("reports package assets that are not referenced by a document element", () => {
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const bytes = exportPactPackage(manifest, new Map([["assets/unused.png", png]]));
+    const imported = importPactPackage(bytes);
+    expect(imported.warnings).toContain("Ressource non référencée ignorée : assets/unused.png");
+  });
+
+  it("rejects an image whose bytes do not match its declared media type", () => {
+    const invalidImage = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(() => exportPactPackage(manifest, new Map([["assets/logo.png", invalidImage]]))).toThrow(/Format d’image non pris en charge/);
+  });
+
 });
