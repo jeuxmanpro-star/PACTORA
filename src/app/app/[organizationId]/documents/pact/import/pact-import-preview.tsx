@@ -18,7 +18,7 @@ export function PactImportPreview({ organizationId }: { organizationId: string }
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);\n  const [saving, setSaving] = useState(false);\n  const [saved, setSaved] = useState("");
 
   async function validateFile() {
     if (!file || loading) return;
@@ -35,7 +35,7 @@ export function PactImportPreview({ organizationId }: { organizationId: string }
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Validation impossible.");
-      setPreview(result.preview as Preview);
+      setPreview(result.preview as Preview);\n      setSaved("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Une erreur est survenue.");
     } finally {
@@ -84,7 +84,7 @@ export function PactImportPreview({ organizationId }: { organizationId: string }
               <ul>{preview.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
             </div>
           ) : <p className="success-text">Structure et intégrité du paquet vérifiées.</p>}
-          <p className="muted">Aperçu uniquement : le document n’a pas encore été enregistré dans votre espace.</p>
+          <p className="muted">Le fichier original est conservé tel quel dans le coffre privé. L’import ne convertit pas les pages en document éditable.</p>\n          <button className="primary-button" type="button" onClick={savePackage} disabled={saving || Boolean(saved)}>{saving ? "Enregistrement sécurisé…" : saved ? "Fichier importé" : "Importer dans mon coffre privé"}</button>\n          {saved ? <p className="success-text" role="status">{saved}</p> : null}
         </div>
       ) : null}
     </section>
