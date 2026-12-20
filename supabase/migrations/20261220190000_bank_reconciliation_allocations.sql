@@ -172,7 +172,6 @@ begin
   cross join lateral(select coalesce(sum(a.amount_minor),0)::numeric used_amount from public.cash_reconciliation_line_allocations a join public.cash_reconciliations rr on rr.id=a.reconciliation_id and rr.organization_id=a.organization_id
    where a.organization_id=m.organization_id and rr.account_id=m.account_id and a.source_type=m.source_type and a.movement_id=m.movement_id) ma
   where l.organization_id=target_organization_id and r.status='open' and l.amount_minor>la.used_amount and m.amount_minor>ma.used_amount
-   and abs((m.amount_minor-ma.used_amount)-(l.amount_minor-la.used_amount))<=greatest(100,(l.amount_minor-la.used_amount)/2)
  ), ranked as(select c.*,row_number() over(partition by c.line_id order by c.confidence_score desc,abs(c.movement_date-(select l.transaction_date from public.cash_reconciliation_lines l where l.id=c.line_id)),c.movement_id) rn from candidates c)
  select reconciliation_id,line_id,movement_id,source_type,movement_date,direction,amount_minor,remaining_amount_minor,currency,description,confidence_score,matchable,reasons from ranked where rn<=5 order by line_id,rn;
 end;
