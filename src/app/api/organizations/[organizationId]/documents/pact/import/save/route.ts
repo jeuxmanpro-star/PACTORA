@@ -90,7 +90,7 @@ export async function POST(
   }
 
   const { error: uploadError } = await supabase.storage.from("pactora-private-documents")
-    .upload(storagePath, new Blob([bytes], { type: MIME_TYPE }), { contentType: MIME_TYPE, upsert: false });
+    .upload(storagePath, new Blob([bytes.buffer as ArrayBuffer], { type: MIME_TYPE }), { contentType: MIME_TYPE, upsert: false });
   if (uploadError) {
     await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() })
       .eq("id", document.id).eq("organization_id", organizationId);
