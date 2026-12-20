@@ -71,14 +71,14 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
     page.drawRectangle({ x: 0, y: 0, width: pageSize[0], height: pageSize[1], color: paperColor });
     if (data.template?.header === "band") {
       page.drawRectangle({ x: 0, y: 720, width: pageSize[0], height: 122, color: accent });
-      page.drawText(printable(data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: rgb(1, 1, 1), maxWidth: 310 });
+      page.drawText(printable(data.organizationLegalName || data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: rgb(1, 1, 1), maxWidth: 310 });\n      if (data.organizationAddress) page.drawText(printable(data.organizationAddress), { x: margin, y: 746, size: 7, font: regular, color: rgb(1, 1, 1), maxWidth: 300 });
       page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: rgb(1, 1, 1) });
       page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: rgb(1, 1, 1), maxWidth: 170 });
       page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: rgb(1, 1, 1), maxWidth: 170 });
       page.drawText(printable(data.statusLabel), { x: 380, y: 724, size: 8, font: regular, color: rgb(1, 1, 1), maxWidth: 170 });
     } else {
       page.drawRectangle({ x: margin, y: 790, width: pageSize[0] - margin * 2, height: data.template?.border === "double" ? 4 : 3, color: accent });
-      page.drawText(printable(data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: ink, maxWidth: 310 });
+      page.drawText(printable(data.organizationLegalName || data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: ink, maxWidth: 310 });\n      if (data.organizationAddress) page.drawText(printable(data.organizationAddress), { x: margin, y: 746, size: 7, font: regular, color: templateMuted, maxWidth: 300 });
       page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: templateMuted });
       page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: accent, maxWidth: 170 });
       page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: ink, maxWidth: 170 });
@@ -160,7 +160,7 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   }
   for (const current of pdf.getPages()) {
     current.drawLine({ start: { x: margin, y: 45 }, end: { x: pageSize[0] - margin, y: 45 }, thickness: 0.5, color: rgb(0.86, 0.87, 0.90) });
-    current.drawText(printable(data.organizationName), { x: margin, y: 30, size: 7, font: regular, color: muted, maxWidth: 350 });
+    current.drawText(printable([data.organizationLegalName || data.organizationName, data.organizationAddress, data.organizationEmail, data.organizationPhone].filter(Boolean).join(" · ")), { x: margin, y: 30, size: 6.5, font: regular, color: muted, maxWidth: 440 });
     current.drawText("PACTORA", { x: 500, y: 30, size: 7, font: bold, color: accent });
   }
   return pdf.save();
