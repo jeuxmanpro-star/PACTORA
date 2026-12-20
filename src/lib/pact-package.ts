@@ -120,7 +120,9 @@ function validateManifest(value: unknown): asserts value is PactManifest {
   for (const page of pages) {
     if (!isRecord(page) || typeof page.id !== "string" || pageIds.has(page.id)) fail("Page invalide ou identifiant dupliqué.");
     pageIds.add(page.id);
-    if (![page.widthPt, page.heightPt].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 14400)) fail("Dimensions de page invalides.");
+    const widthPt = page.widthPt;
+    const heightPt = page.heightPt;
+    if (typeof widthPt !== "number" || !Number.isFinite(widthPt) || widthPt <= 0 || widthPt > 14400 || typeof heightPt !== "number" || !Number.isFinite(heightPt) || heightPt <= 0 || heightPt > 14400) fail("Dimensions de page invalides.");
     if (page.orientation !== "portrait" && page.orientation !== "landscape") fail("Orientation de page invalide.");
   }
   if (!Array.isArray(doc.elements) || doc.elements.length > PACT_LIMITS.elements) fail("Nombre d’éléments invalide.");
