@@ -38,7 +38,6 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/brand/pactora-symbol.svg", type: "image/svg+xml" }],
     shortcut: ["/brand/pactora-symbol.svg"],
-    apple: [{ url: "/brand/pactora-symbol.svg", type: "image/svg+xml" }],
   },
   openGraph: {
     type: "website",
