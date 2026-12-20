@@ -20,6 +20,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [data, setData] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -323,8 +324,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   }
   function endPointer() { drag.current = null; }
 
-  async function save() {
-    if (!data || saving) return;
+  async function save(): Promise<boolean> {
+    if (!data || saving || exporting) return false;
     setSaving(true); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, {
@@ -335,8 +336,34 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       if (!response.ok) throw new Error(result.error ?? "Enregistrement impossible.");
       setNotice(`Nouvelle version enregistrée : v${result.version} · SHA-256 ${String(result.checksum).slice(0, 16)}…`);
       await load();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Enregistrement impossible."); }
+      return true;
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Enregistrement impossible."); return false; }
     finally { setSaving(false); }
+  }
+
+  async function exportNative() {
+    if (!data || exporting || saving) return;
+    setExporting(true); setError(""); setNotice("");
+    try {
+      const saved = await save();
+      if (!saved) return;
+      const response = await fetch(`/api/organizations/${organizationId}/documents/pact/export`, {
+        method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        throw new Error(result.error ?? "Export .PACT impossible.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${data.manifest.document.title.trim().replace(/[^\\p{L}\\p{N}._-]+/gu, "-").replace(/^-|-$/g, "").slice(0, 80) || "document"}.pact`;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url);
+      setNotice("Document enregistré puis exporté au format natif .PACT. Les pages, calques et ressources sont conservés.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Export .PACT impossible."); }
+    finally { setExporting(false); }
   }
 
   if (loading) return <section className="workspace-section"><p>Ouverture du document PACT natif…</p></section>;
@@ -355,8 +382,9 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         <label className="quiet-button" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Cachet <select aria-label="Modèle de cachet" value={stampPresetId} onChange={(event) => setStampPresetId(event.target.value)} style={{ maxWidth: 145 }}>{stampTemplatePresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
         <button type="button" className="quiet-button" onClick={() => void addStampPreset()} disabled={addingStamp}>{addingStamp ? "Création…" : "+ Ajouter le cachet"}</button>
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => void addImage(event.target.files?.[0])} />
+        <button type="button" className="quiet-button" onClick={() => void exportNative()} disabled={saving || exporting}>{exporting ? "Préparation .PACT…" : "Exporter .PACT ↗"}</button>
         <a className="quiet-button" href={`/api/organizations/${organizationId}/documents/pact/${documentId}/pdf`} download>Exporter PDF</a>
-        <button type="button" className="primary-button" onClick={save} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer une version"}</button>
+        <button type="button" className="primary-button" onClick={() => void save()} disabled={saving || exporting}>{saving ? "Enregistrement…" : "Enregistrer une version"}</button>
       </div>
     </div>
     {error ? <p className="auth-error" role="alert">{error}</p> : null}{notice ? <p className="success-text" role="status">{notice}</p> : null}
