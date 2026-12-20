@@ -8,6 +8,8 @@ import "./receivables.css";
 export const dynamic="force-dynamic";
 type Doc={id:string;document_number:string;contact_id:string|null;issue_date:string;due_date:string|null;total_minor:number|string;currency:string;status:string};
 type Followup={id:string;sales_document_id:string;followup_type:string;promise_date:string|null;promise_amount_minor:number|string|null;reason:string|null;channel:string|null;created_at:string;resolved_at:string|null};
+type AmountRow={ [key:string]: string | number | undefined; amount_minor?: number | string; total_minor?: number | string };
+type Contact={id:string;display_name:string|null;email:string|null;phone:string|null};
 export default async function ReceivablesPage({params}:{params:Promise<{organizationId:string}>}) {
  const {organizationId}=await params; let supabase;try{supabase=await createSupabaseServerClient()}catch{redirect("/auth/sign-in")}
  const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
@@ -23,16 +25,16 @@ export default async function ReceivablesPage({params}:{params:Promise<{organiza
  contactIds.length?supabase.from("business_contacts").select("id,display_name,email,phone").eq("organization_id",organizationId).in("id",contactIds):Promise.resolve({data:[]}),
  ids.length?supabase.from("receivable_followups").select("id,sales_document_id,followup_type,promise_date,promise_amount_minor,reason,channel,created_at,resolved_at").eq("organization_id",organizationId).in("sales_document_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
  ]);
- const sum=(rows:any[],key:string)=>{const m=new Map<string,bigint>();for(const r of rows??[])m.set(r[key],(m.get(r[key])??0n)+BigInt(String(r.amount_minor??r.total_minor)));return m};
+ const sum=(rows:AmountRow[],key:string)=>{const m=new Map<string,bigint>();for(const r of rows)m.set(String(r[key]??""),(m.get(String(r[key]??""))??0n)+BigInt(String(r.amount_minor??r.total_minor??0)));return m};
  const paid=sum(payments??[],"sales_document_id"),credited=sum(credits??[],"credited_invoice_id");
- const contactMap=new Map((contacts??[]).map((c:any)=>[c.id,c]));
+ const contactMap=new Map(((contacts??[]) as Contact[]).map(c=>[c.id,c]));
  const follow=(followups??[]) as Followup[];
  const active=follow.filter(f=>!f.resolved_at);
  const latestByDoc=new Map<string,Followup>();for(const f of active){if(!latestByDoc.has(f.sales_document_id))latestByDoc.set(f.sales_document_id,f)}
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:org.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const today=`${parts.find(p=>p.type==="year")?.value}-${parts.find(p=>p.type==="month")?.value}-${parts.find(p=>p.type==="day")?.value}`;
  const now=new Date(today+"T12:00:00");
- const rows=invoices.map(d=>{const due=d.due_date??d.issue_date;const outstanding=BigInt(String(d.total_minor))-(paid.get(d.id)??0n)-(credited.get(d.id)??0n);const days=Math.max(0,Math.floor((now.getTime()-new Date(due+"T12:00:00").getTime())/86400000));const followup=latestByDoc.get(d.id);return {...d,due,outstanding,days,contact:contactMap.get(d.contact_id??"") as any,followup,disputed:followup?.followup_type==="dispute",promise:followup?.followup_type==="promise"} }).filter(r=>r.outstanding>0n&&r.currency===org.currency_code);
+ const rows=invoices.map(d=>{const due=d.due_date??d.issue_date;const outstanding=BigInt(String(d.total_minor))-(paid.get(d.id)??0n)-(credited.get(d.id)??0n);const days=Math.max(0,Math.floor((now.getTime()-new Date(due+"T12:00:00").getTime())/86400000));const followup=latestByDoc.get(d.id);return {...d,due,outstanding,days,contact:contactMap.get(d.contact_id??""),followup,disputed:followup?.followup_type==="dispute",promise:followup?.followup_type==="promise"} }).filter(r=>r.outstanding>0n&&r.currency===org.currency_code);
  const buckets=[0n,0n,0n,0n,0n];let total=0n;for(const r of rows){if(r.disputed)continue;total+=r.outstanding;if(r.days===0)buckets[0]+=r.outstanding;else if(r.days<=30)buckets[1]+=r.outstanding;else if(r.days<=60)buckets[2]+=r.outstanding;else if(r.days<=90)buckets[3]+=r.outstanding;else buckets[4]+=r.outstanding;}
  const overdue=rows.filter(r=>r.days>0&&!r.disputed).reduce((s,r)=>s+r.outstanding,0n);
  const customers=new Set(rows.map(r=>r.contact?.id).filter(Boolean)).size;
