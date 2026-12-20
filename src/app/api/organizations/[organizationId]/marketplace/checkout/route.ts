@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { initializeCinetPayPayment } from "@/lib/marketplace/cinetpay";
+import { assertCinetPayConfigured, initializeCinetPayPayment } from "@/lib/marketplace/cinetpay";
 export const runtime="nodejs";
 
 function appOrigin():string{
@@ -27,6 +27,10 @@ export async function POST(request:Request,{params}:{params:Promise<{organizatio
  if(membership?.status!=="active"||!["owner","admin","manager","member"].includes(membership.role))return NextResponse.json({error:"Accès à cette organisation refusé."},{status:403});
  let body:{packageId?:string};try{body=await request.json();}catch{return NextResponse.json({error:"Requête invalide."},{status:400});}
  if(!body.packageId||!/^[0-9a-f-]{36}$/i.test(body.packageId))return NextResponse.json({error:"Ressource .pact invalide."},{status:400});
+ try{assertCinetPayConfigured();appOrigin();}catch(error){
+  const message=error instanceof Error&&error.message==="CINETPAY_CREDENTIALS_MISSING"?"Les identifiants CinetPay du serveur ne sont pas configurés.":"La configuration publique ou CinetPay est incomplète.";
+  return NextResponse.json({error:message},{status:503});
+ }
  const key=safeIdempotencyKey(request.headers.get("Idempotency-Key"));
  const {data:order,error:orderError}=await supabase.rpc("create_marketplace_pact_order",{
   p_package_id:body.packageId,p_buyer_organization_id:organizationId,p_idempotency_key:key,
