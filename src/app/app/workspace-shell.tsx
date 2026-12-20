@@ -47,6 +47,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Créances & relances", href: `${base}/receivables`, key: "receivables", icon: "cash" as const },
         { label: "Communications", href: `${base}/communications`, key: "communications", icon: "notifications" as const },
         { label: "CRM commercial", href: `${base}/crm`, key: "crm", icon: "contacts" as const },
+        { label: "Format .PACT", href: `${base}/pact-format`, key: "pactFormat", icon: "files" as const },
         { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
       ] : []),
       { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
