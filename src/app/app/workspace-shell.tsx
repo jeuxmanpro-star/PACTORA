@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
