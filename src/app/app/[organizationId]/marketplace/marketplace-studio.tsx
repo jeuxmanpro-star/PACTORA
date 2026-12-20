@@ -3,7 +3,7 @@ import {useRouter} from "next/navigation";
 import {useRef,useState} from "react";
 export type MarketplacePactListing={
  id:string;title:string;description:string;creator_name:string;category:string;version:string;license:string;download_count:number;
- rating_average:number;review_count:number;is_favorited:boolean;recent_reviews:Array<{rating:number;title:string;body:string}>;versions:Array<{version:string;release_notes:string;created_at:string}>;
+ rating_average:number;review_count:number;is_favorited:boolean;recent_reviews:Array<{rating:number;title:string;body:string}>;versions:Array<{version:string;release_notes:string;created_at:string}>;installation:{id:string;installed_version:string}|null;
 };
 const categoryLabels:Record<string,string>={document_template:"Modèle documentaire",stamp_pack:"Pack de tampons",signature_pack:"Pack de signatures",brand_kit:"Identité visuelle",business_pack:"Pack entreprise",education_pack:"Pack éducation",other:"Autre ressource"};
 const licenseLabels:Record<string,string>={"CC0-1.0":"CC0 · domaine public","CC-BY-4.0":"CC BY 4.0 · attribution","CC-BY-SA-4.0":"CC BY-SA 4.0",MIT:"MIT","Apache-2.0":"Apache 2.0",proprietary:"Propriétaire"};
@@ -24,6 +24,11 @@ export function MarketplaceStudio({organizationId,canPublish,listings}:{organiza
  async function publishVersion(id:string,event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();if(updating)return;const form=event.currentTarget;setUpdating(id);setError("");setNotice("");
   try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/${id}/versions`,{method:"POST",body:new FormData(form),credentials:"same-origin"});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Mise à jour impossible.");setNotice(result.message??"Nouvelle version publiée.");form.reset();router.refresh();}
+  catch(cause){setError(cause instanceof Error?cause.message:"Mise à jour impossible.");}finally{setUpdating(null);}
+ }
+ async function updateInstalled(item:MarketplacePactListing){
+  if(!item.installation||updating)return;setUpdating(item.id);setError("");setNotice("");
+  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/${item.id}/installs/${item.installation.id}/update`,{method:"POST",credentials:"same-origin"});const result=await response.json() as {error?:string;message?:string;warning?:string;version?:string;upToDate?:boolean};if(!response.ok)throw Error(result.error??"Mise à jour impossible.");setNotice(result.message??result.warning??(result.upToDate?"Ressource déjà à jour.":`Version ${result.version} installée.`));router.refresh();}
   catch(cause){setError(cause instanceof Error?cause.message:"Mise à jour impossible.");}finally{setUpdating(null);}
  }
  async function engage(id:string,payload:Record<string,unknown>){
@@ -54,7 +59,7 @@ export function MarketplaceStudio({organizationId,canPublish,listings}:{organiza
  {canPublish?<details className="rounded-xl border p-3"><summary className="cursor-pointer text-sm font-semibold">Publier une mise à jour</summary><form className="mt-3 space-y-2" onSubmit={event=>void publishVersion(item.id,event)}><label className="block text-xs">Nouvelle version<input name="version" required placeholder="1.1.0" className="mt-1 w-full rounded-lg border p-2"/></label><label className="block text-xs">Notes de version<textarea name="releaseNotes" maxLength={2000} rows={2} className="mt-1 w-full rounded-lg border p-2" placeholder="Nouveautés et corrections…"/></label><label className="block text-xs">Nouveau fichier .pact<input name="file" type="file" accept=".pact,application/vnd.pactora.document" required className="mt-1 block w-full text-xs"/></label><button type="submit" className="quiet-button" disabled={updating!==null}>{updating===item.id?"Publication…":"Publier la mise à jour"}</button></form></details>:null}
  {item.recent_reviews.length?<div className="rounded-xl border p-3 text-sm"><b>Avis récents</b>{item.recent_reviews.map((review,index)=><div key={index} className="mt-2"><p className="font-medium">{"★".repeat(review.rating)} · {review.title}</p><p className="text-xs opacity-75">{review.body}</p></div>)}</div>:null}
  <div className="mt-auto flex flex-wrap gap-2"><button type="button" className="quiet-button" disabled={engaging!==null} onClick={()=>engage(item.id,{action:"favorite"})}>{favorite?"♥ Enregistré":"♡ Ajouter aux favoris"}</button>
- <button type="button" className="quiet-button" disabled={installing!==null} onClick={()=>install(item.id)}>{installing===item.id?"Installation…":"Installer ↗"}</button>
+ {item.installation?<div className="flex flex-wrap items-center gap-2"><span className="text-xs opacity-70">Installée · v{item.installation.installed_version}</span>{item.installation.installed_version!==item.version?<button type="button" className="quiet-button" disabled={updating!==null} onClick={()=>updateInstalled(item)}>{updating===item.id?"Mise à jour…":`Mettre à jour vers v${item.version}`}</button>:<span className="text-xs font-medium opacity-70">À jour</span>}</div>:<button type="button" className="quiet-button" disabled={installing!==null} onClick={()=>install(item.id)}>{installing===item.id?"Installation…":"Installer ↗"}</button>}
  <button type="button" className="quiet-button" onClick={()=>setReviewOpen(reviewOpen===item.id?null:item.id)}>Évaluer</button></div>
  {reviewOpen===item.id?<form className="space-y-2 rounded-xl border p-3" onSubmit={event=>{event.preventDefault();const form=new FormData(event.currentTarget);void engage(item.id,{action:"review",rating:Number(form.get("rating")),title:form.get("title"),body:form.get("body")});}}>
  <label className="block text-xs">Note<select name="rating" defaultValue="5" className="mt-1 w-full rounded-lg border p-2">{[5,4,3,2,1].map(n=><option key={n} value={n}>{n}/5</option>)}</select></label>
