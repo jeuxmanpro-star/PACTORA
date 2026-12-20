@@ -996,6 +996,14 @@ else {
 }
 
 
+const bankAllocationGrantFile = files.find((file) => file.startsWith("20261220190003_harden_bank_reconciliation_allocation_grants"));
+if (!bankAllocationGrantFile) errors.push("Missing least-privilege allocation register grants migration (20261220190003).");
+else {
+ const source=readFileSync(join(directory,bankAllocationGrantFile),"utf8").toLowerCase();
+ if(!source.includes("revoke all on table public.cash_reconciliation_line_allocations from public,anon,authenticated")) errors.push(bankAllocationGrantFile+": missing public and anonymous privilege revocation.");
+ if(!source.includes("grant select on table public.cash_reconciliation_line_allocations to authenticated")) errors.push(bankAllocationGrantFile+": missing authenticated read grant.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
