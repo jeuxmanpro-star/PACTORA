@@ -4,7 +4,6 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { documentTemplates, stampTemplatePresets } from "@/lib/document-template-catalog";
 import type { DocumentTemplateCategory } from "@/lib/document-template-catalog";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { CommunityMarketplace } from "./community-marketplace";
 import { MarketplaceStudio } from "./marketplace-studio";
 
 export const dynamic = "force-dynamic";
@@ -58,10 +57,6 @@ export default async function MarketplacePage({
   const showStamps = type === "all" || type === "stamps";
   const showPact = type === "all" || type === "pact";
   const canManageFinance = ["owner", "admin", "manager"].includes(membership.role);
-  const { data: publishedPackages } = await supabase.from("marketplace_pact_packages")
-    .select("id,title,description,creator_name,category,version,license,download_count,published_at")
-    .eq("status", "published").order("published_at", { ascending: false }).limit(48);
-
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name}
     active="marketplace" canManageFinance={canManageFinance}>
     <main className="workspace-content">
@@ -134,10 +129,7 @@ export default async function MarketplacePage({
           <div><h3 className="text-lg font-semibold">Paquets documentaires portables</h3><p className="mt-1 max-w-2xl text-sm opacity-75">Importez un document .pact, contrôlez son manifeste et ses ressources, prévisualisez-le puis conservez son fichier natif dans le coffre privé de votre organisation.</p><p className="mt-2 text-xs opacity-60">Aucun code exécutable ni ressource distante n’est lancé à l’import.</p></div>
           <Link className="quiet-button shrink-0" href={`/app/${organizationId}/documents/pact/import`}>Importer un .pact ↗</Link>
         </div>
-        <CommunityMarketplace organizationId={organizationId} listings={(publishedPackages ?? []) as Array<{
-          id: string; title: string; description: string; creator_name: string; category: string;
-          version: string; license: string; download_count: number | string; published_at: string;
-        }>} canPublish={canManageFinance} />
+
       </section> : null}
 
       {showPact ? <MarketplaceStudio
