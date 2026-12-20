@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 type Row = { id:string; due_date:string|null; issue_date:string; total_minor:number|string; currency:string; status:string; document_number?:string; expense_number?:string; description?:string; document_type?:string };
 type Payment = { sales_document_id:string; amount_minor:number|string };
 type Refund = { sales_document_id:string; amount_minor:number|string };
+type AmountRow = { [key:string]: string | number | undefined; amount_minor?: number | string; total_minor?: number | string };
 type AccountBalance = { balance_minor:number|string; currency:string; status:string };
 
 export default async function CashForecastPage({params}:{params:Promise<{organizationId:string}>}) {
@@ -38,11 +39,11 @@ export default async function CashForecastPage({params}:{params:Promise<{organiz
  const dataError=error||paymentsError||refundsError||creditsError||expensePaymentsError;
  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:org.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const today=`${todayParts.find(x=>x.type==="year")?.value}-${todayParts.find(x=>x.type==="month")?.value}-${todayParts.find(x=>x.type==="day")?.value}`;
- const sumBy=(rows:any[],key:string)=>{const m=new Map<string,bigint>();for(const r of rows??[])m.set(r[key],(m.get(r[key])??0n)+BigInt(String(r.amount_minor??r.total_minor)));return m;};
+ const sumBy=(rows:AmountRow[],key:string)=>{const m=new Map<string,bigint>();for(const r of rows)m.set(String(r[key]??""),(m.get(String(r[key]??""))??0n)+BigInt(String(r.amount_minor??r.total_minor??0)));return m;};
  const paid=sumBy(payments??[],"sales_document_id"), refunded=sumBy(refunds??[],"sales_document_id"), credited=sumBy(credits??[],"credited_invoice_id"), expensePaid=sumBy(expensePayments??[],"expense_id");
  const inflows=invoiceRows.map(d=>({id:d.id,label:d.document_number??"Facture",partner:"Client",dueDate:d.due_date,amountMinor:String(BigInt(String(d.total_minor))-(paid.get(d.id)??0n)+(refunded.get(d.id)??0n)-(credited.get(d.id)??0n)),direction:"in" as const,currency:d.currency})).filter(x=>BigInt(x.amountMinor)>0n&&x.currency===currency);
  const outflows=expenseRows.map(e=>({id:e.id,label:e.expense_number??"Dépense",partner:e.description??"Charge",dueDate:e.due_date,amountMinor:String(BigInt(String(e.total_minor))-(expensePaid.get(e.id)??0n)),direction:"out" as const,currency:e.currency})).filter(x=>BigInt(x.amountMinor)>0n&&x.currency===currency);
- const currentCash=(balances??[] as AccountBalance[]).filter((a:any)=>a.currency===currency&&a.status==="active").reduce((s:bigint,a:any)=>s+BigInt(String(a.balance_minor)),0n);
+ const currentCash=((balances??[]) as AccountBalance[]).filter(a=>a.currency===currency&&a.status==="active").reduce((s,a)=>s+BigInt(String(a.balance_minor)),0n);
  const items=[...inflows,...outflows].map(x=>({...x,dueDate:x.dueDate&&x.dueDate<today?today:x.dueDate??""}));
  const totalIn=inflows.reduce((s,x)=>s+BigInt(x.amountMinor),0n), totalOut=outflows.reduce((s,x)=>s+BigInt(x.amountMinor),0n);
  const undated=items.filter(x=>!x.dueDate).length;
