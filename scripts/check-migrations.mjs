@@ -627,6 +627,82 @@ for (const [contract, label] of [
 }
 
 
+const supplierRfqFile = files.find((file) => file.startsWith("20261216000600_supplier_rfq_comparison"));
+if (!supplierRfqFile) {
+  errors.push("Missing supplier RFQ comparison migration (20261216000600).");
+} else {
+  const source = readFileSync(join(directory, supplierRfqFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_rfqs", "organization-scoped RFQ register"],
+    ["create table public.supplier_rfq_suppliers", "invited supplier ledger"],
+    ["create table public.supplier_rfq_lines", "normalized requested items"],
+    ["create table public.supplier_rfq_quotes", "supplier offer ledger"],
+    ["create table public.supplier_rfq_quote_lines", "comparable priced offer lines"],
+    ["create or replace function public.create_supplier_rfq", "manager-only RFQ creation"],
+    ["coalesce(array_length(target_supplier_ids,1),0) not between 2 and 50", "minimum two and bounded invited suppliers"],
+    ["create or replace function public.issue_supplier_rfq", "controlled RFQ issuance"],
+    ["create or replace function public.record_supplier_rfq_quote", "supplier offer recording"],
+    ["every requested line must be priced exactly once", "complete offer line coverage"],
+    ["create or replace function public.award_supplier_rfq_quote", "atomic offer award"],
+    ["public.create_purchase_order(", "award converts selected quote to purchase order"],
+    ["set status='awarded',awarded_quote_id=offer.id,purchase_order_id=po_id", "RFQ award and purchase order linkage"],
+    ["create trigger supplier_rfq_quotes_guard_update", "immutable submitted offer terms"],
+    ["prepared_lines jsonb:='[]'::jsonb", "precomputed quote lines before parent insertion"],
+    ["subtotal::bigint,tax_total::bigint,(subtotal+tax_total)::bigint", "final monetary totals inserted without mutable placeholders"],
+    ["create trigger supplier_rfq_quote_lines_immutable", "append-only supplier quote line history"],
+    ["guard_supplier_rfq_quote_line_immutable", "dedicated supplier quote line immutability guard"],
+    ["(case when jsonb_typeof(target_lines)='array' then jsonb_array_length(target_lines) not between 1 and 100 else true end)", "safe JSON array validation"],
+    ["alter table public.supplier_rfqs enable row level security", "RFQ row-level security"],
+    ["revoke all on public.supplier_rfq_sequences,public.supplier_rfqs,public.supplier_rfq_suppliers,public.supplier_rfq_lines,public.supplier_rfq_quotes,public.supplier_rfq_quote_lines from anon,authenticated", "direct client writes revoked"],
+    ["set search_path=pg_catalog,public", "pinned SECURITY DEFINER search path"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierRfqFile}: missing RFQ contract: ${label}.`);
+  }
+}
+const rfqActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "rfq-actions.ts"), "utf8");
+for (const [contract, label] of [
+  ["auth.getUser()", "authenticated server actions"],
+  ['rpc("create_supplier_rfq"', "RFQ creation RPC"],
+  ['rpc("record_supplier_rfq_quote"', "supplier offer RPC"],
+  ['rpc("award_supplier_rfq_quote"', "offer award RPC"],
+]) {
+  if (!rfqActions.includes(contract)) errors.push(`RFQ actions: missing ${label}.`);
+}
+const rfqPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+for (const [contract, label] of [
+  ['from("supplier_rfqs")', "RFQ register query"],
+  ['from("supplier_rfq_quotes")', "supplier offer comparison query"],
+  ["SupplierRfqRegister", "RFQ comparison interface"],
+]) {
+  if (!rfqPage.includes(contract)) errors.push(`RFQ page: missing ${label}.`);
+}
+const rfqAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [contract, label] of [
+  ["Supplier RFQ: multi-supplier issue", "RFQ end-to-end integration scenario"],
+  ["RFQ quote line history was deletable", "append-only quote line assertion"],
+  ["RFQ integration test", "atomic award-to-order assertion"],
+]) {
+  if (!rfqAssertions.includes(contract)) errors.push(`RFQ integration assertions: missing ${label}.`);
+}
+
+
+const supplierRfqIntegrityFile = files.find((file) => file.startsWith("20261220000700_supplier_rfq_quote_integrity"));
+if (!supplierRfqIntegrityFile) {
+  errors.push("Missing supplier RFQ quote integrity migration (20261220000700).");
+} else {
+  const source = readFileSync(join(directory, supplierRfqIntegrityFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["drop constraint if exists supplier_rfqs_deadline", "historical RFQ deadline compatibility"],
+    ["prepared_lines jsonb:='[]'::jsonb", "quote lines precomputed before parent insert"],
+    ["seen_line_ids uuid[]:=array[]::uuid[]", "duplicate line rejection"],
+    ["offer total exceeds the supported monetary precision", "bounded quote total"],
+    ["create or replace function public.guard_supplier_rfq_quote_line_immutable", "dedicated append-only quote line guard"],
+    ["revoke all on function public.guard_supplier_rfq_quote_line_immutable", "client execution revoked for quote line trigger"],
+  ]) {
+    if (!source.includes(contract)) errors.push(supplierRfqIntegrityFile + ": missing RFQ quote integrity contract: " + label + ".");
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
