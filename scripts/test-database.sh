@@ -20,6 +20,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/payment-receipts.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/payment-receipt-sharing.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-billing.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-entitlements.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/marketplace-payout-cancellation.sql
 
 bash scripts/db-integration/test-numbering-concurrency.sh
 bash scripts/db-integration/test-payment-receipt-concurrency.sh
