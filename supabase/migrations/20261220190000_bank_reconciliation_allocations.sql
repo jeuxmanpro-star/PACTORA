@@ -24,7 +24,7 @@ alter table public.cash_reconciliation_lines drop constraint cash_reconciliation
 alter table public.cash_reconciliation_lines add constraint cash_reconciliation_lines_match_source_check
  check(matched_source_type is null or matched_source_type in('sales_payment','sales_refund','expense_payment','cash_transfer','supplier_credit_note_cash_refund','split_allocation'));
 insert into public.cash_reconciliation_line_allocations(organization_id,reconciliation_id,line_id,source_type,movement_id,amount_minor,created_by,created_at)
-select organization_id,reconciliation_id,id,matched_source_type,matched_movement_id,amount_minor,coalesce(matched_by,created_by),coalesce(matched_at,created_at)
+select organization_id,reconciliation_id,id,matched_source_type,matched_movement_id,amount_minor,matched_by,coalesce(matched_at,created_at)
 from public.cash_reconciliation_lines where matched_source_type is not null
 on conflict(line_id,source_type,movement_id) do nothing;
 
