@@ -30,3 +30,11 @@ Les documents commerciaux existants (devis, factures, pro forma, avoirs, bons de
 Le tableau de bord propose quatre géométries de visualisation (courbe lissée, aire, barres et paliers) ainsi que trois traitements visuels (signature de marque, monochrome et chaleureux). La géométrie SVG est construite par une fonction pure testée, avec contrôles des dimensions et des valeurs. Les données affichées restent celles de l'activité commerciale réelle.
 
 Limites de cette version : les modèles ne sont pas encore sauvegardés par organisation ou par utilisateur ; l'édition libre de blocs, le logo/tampon dynamique, les mentions fiscales paramétrables, les numéros de page, les formats d'export serveur et les reçus de paiement autonomes ne sont pas couverts par ce studio. L'impression utilise la fonction PDF du navigateur, et ne constitue pas une signature électronique ni un archivage probant.
+
+## PDF download
+- `GET /api/organizations/{organizationId}/documents/{documentId}/pdf` returns the quote, invoice or credit note as a server-generated PDF attachment. The detail page links to it for every member who can read the document.
+- The route requires an authenticated session and reads the document, its lines, the issuer and the customer through RLS, each query also filtered by the organization of the URL. A document of another organization answers 404. Responses are never cached.
+- The PDF repeats the stored amounts (subtotal, taxes, total, line totals); nothing is recomputed. Payments, refunds and remaining balance are not printed.
+- A draft carries a "BROUILLON" watermark and a void document "ANNULÉ", so neither can pass for an issued document. Long documents paginate with a repeated table header and `Page x / n`.
+- Standard PDF fonts are used: characters outside Windows-1252 (emoji, non-Latin scripts) are printed as `?`. No logo, tax identifier or legal footer is printed yet because the organization settings do not store them.
+- The file is generated on demand and is not stored or versioned; e-mail delivery to the customer is not implemented.
