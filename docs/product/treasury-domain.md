@@ -100,7 +100,7 @@ Les responsables peuvent retirer une allocation tant que la session reste ouvert
 
 ## Budgets et engagements d'approvisionnement
 
-Le suivi budgétaire sépare désormais trois réalités : les dépenses fournisseurs approuvées hors bon de commande, les engagements restant sur les bons de commande approuvés/émis, et les décaissements effectivement enregistrés. Une facture liée à un bon de commande ne doit pas être comptée deux fois : son montant approuvé est déduit du reliquat de commande et apparaît dans les dépenses engagées. Les bons annulés, rejetés ou encore à l'état de brouillon ne consomment pas l'enveloppe.
+Le suivi budgétaire sépare désormais trois réalités : les dépenses fournisseurs approuvées hors bon de commande, les engagements restant sur les bons de commande approuvés/émis, et les décaissements effectivement enregistrés. Une facture liée à un bon de commande ne doit pas être comptée deux fois : son montant approuvé est réparti proportionnellement entre les catégories des lignes de la commande, puis déduit du reliquat de commande ; il n'est donc pas compté deux fois. Les bons annulés, rejetés ou encore à l'état de brouillon ne consomment pas l'enveloppe.
 
 Les engagements de commande sont ventilés par catégorie à partir de la catégorie de l'article du catalogue ; les lignes sans catégorie exploitable sont classées dans « autres ». La devise et la date d'émission du bon déterminent le budget auquel il est comparé. Le tableau de performance expose le total engagé, la part provenant des commandes et les paiements réellement effectués. Le détail par commande montre le montant commandé, le montant facturé et le reliquat estimé.
 
