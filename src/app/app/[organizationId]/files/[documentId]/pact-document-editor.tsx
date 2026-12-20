@@ -73,7 +73,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     if (modifier && event.key.toLowerCase() === "v" && !editingText && clipboard.current) { event.preventDefault(); const copy = clipboard.current; addElement({ ...copy, id: crypto.randomUUID(), x: copy.x + 18, y: copy.y + 18, zIndex: (Number(copy.zIndex) || 0) + 1 }); return; }
     if (!editingText && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && selectedIds.length > 0) {
       event.preventDefault();
-      const step = event.shiftKey ? 10 : 1;
+      const step = event.shiftKey || snapToGrid ? 10 : 1;
       const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
       const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
       const movable = (elements ?? []).filter((item) => selectedIds.includes(item.id) && item.locked !== true);
