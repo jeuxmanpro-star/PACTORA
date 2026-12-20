@@ -25,7 +25,7 @@ export function MarketplaceStudio({organizationId,canPublish,listings,creatorPro
   event.preventDefault();if(pricing)return;const form=new FormData(event.currentTarget);const saleMode=String(form.get("saleMode"));const currency=String(form.get("currency"));const amount=Number(form.get("amount"));
   if(saleMode==="paid"&&(!Number.isFinite(amount)||amount<=0)){setError("Saisissez un prix positif.");return;}
   setPricing(id);setError("");setNotice("");
-  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/${id}/offer`,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({saleMode,currency,amount:saleMode==="paid"?amount:0})});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Modification du tarif impossible.");setNotice(result.message??"Nouvelle version tarifaire publiée.");router.refresh();}
+  try{const response=await fetch(`/api/organizations/${organizationId}/marketplace/${id}/offers`,{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({saleMode,currency,amount:saleMode==="paid"?amount:0})});const result=await response.json() as {error?:string;message?:string};if(!response.ok)throw Error(result.error??"Modification du tarif impossible.");setNotice(result.message??"Nouvelle version tarifaire publiée.");router.refresh();}
   catch(cause){setError(cause instanceof Error?cause.message:"Modification du tarif impossible.");}finally{setPricing(null);}
  }
  async function install(id:string){
