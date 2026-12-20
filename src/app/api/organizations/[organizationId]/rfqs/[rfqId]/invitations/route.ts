@@ -13,7 +13,7 @@ export async function POST(request: Request, context: { params: Promise<{ organi
   if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(rfqId) ||
       typeof body !== "object" || body === null || !("supplierContactId" in body) ||
       typeof body.supplierContactId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.supplierContactId) ||
-      !("expiryDays" in body) || !Number.isInteger(body.expiryDays) || Number(body.expiryDays) < 1 || Number(body.expiryDays) > 30) {
+      !("expiryDays" in body) || typeof body.expiryDays !== "number" || !Number.isInteger(body.expiryDays) || Number(body.expiryDays) < 1 || Number(body.expiryDays) > 30) {
     return NextResponse.json({ error: "Paramètres d’invitation invalides." }, { status: 400 });
   }
   let supabase;
