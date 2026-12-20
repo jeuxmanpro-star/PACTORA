@@ -746,6 +746,46 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`Bank reconciliation suggestions: missing ${label}.`);
 }
 
+
+const bankEvidenceFile = files.find((file) => file.startsWith("20261217000800_bank_reconciliation_evidence_discrepancies"));
+if (!bankEvidenceFile) {
+  errors.push("Missing bank reconciliation evidence and discrepancy migration (20261217000800).");
+} else {
+  const source = readFileSync(join(directory, bankEvidenceFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.cash_reconciliation_evidence", "private document evidence links"],
+    ["references public.document_versions(id, organization_id)", "tenant-bound private document version"],
+    ["create table public.cash_reconciliation_discrepancies", "controlled discrepancy register"],
+    ["status in ('open','resolved','dismissed')", "explicit discrepancy lifecycle"],
+    ["create or replace function public.attach_cash_reconciliation_document", "private evidence attachment RPC"],
+    ["create or replace function public.open_cash_reconciliation_discrepancy", "discrepancy opening RPC"],
+    ["create or replace function public.resolve_cash_reconciliation_discrepancy", "audited discrepancy resolution RPC"],
+    ["treasury.reconciliation_evidence_attached", "evidence attachment audit"],
+    ["treasury.reconciliation_discrepancy_opened", "discrepancy opening audit"],
+    ["treasury.reconciliation_discrepancy_", "discrepancy decision audit"],
+    ["revoke insert, update, delete on public.cash_reconciliation_evidence", "no direct evidence writes"],
+    ["revoke insert, update, delete on public.cash_reconciliation_discrepancies", "no direct discrepancy writes"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${bankEvidenceFile}: missing evidence/discrepancy contract: ${label}.`);
+  }
+}
+const bankEvidenceActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-actions.ts"), "utf8");
+const bankEvidenceForms = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-forms.tsx"), "utf8");
+const bankEvidencePage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash", "reconciliation", "page.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [bankEvidenceActions, 'rpc("attach_cash_reconciliation_document"', "private evidence server action"],
+  [bankEvidenceActions, 'rpc("open_cash_reconciliation_discrepancy"', "discrepancy opening server action"],
+  [bankEvidenceActions, 'rpc("resolve_cash_reconciliation_discrepancy"', "discrepancy resolution server action"],
+  [bankEvidenceForms, "AttachReconciliationDocumentForm", "private document association form"],
+  [bankEvidenceForms, "OpenReconciliationDiscrepancyForm", "discrepancy creation form"],
+  [bankEvidenceForms, "ResolveReconciliationDiscrepancyForm", "discrepancy resolution form"],
+  [bankEvidencePage, "cash_reconciliation_evidence", "evidence register retrieval"],
+  [bankEvidencePage, "cash_reconciliation_discrepancies", "discrepancy register retrieval"],
+  [bankEvidencePage, "document_versions", "private document picker"],
+]) {
+  if (!source.includes(contract)) errors.push(`Bank reconciliation evidence: missing ${label}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
