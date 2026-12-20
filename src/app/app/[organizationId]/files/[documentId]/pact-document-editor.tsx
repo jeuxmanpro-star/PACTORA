@@ -23,6 +23,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [notice, setNotice] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [showGuides, setShowGuides] = useState(true);
   const drag = useRef<DragState | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -91,6 +92,25 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     const copy = { ...selected, id: crypto.randomUUID(), x: selected.x + 16, y: selected.y + 16, zIndex: (Number(selected.zIndex) || 0) + 1 };
     addElement(copy);
   }
+  function changeLayer(direction: "front" | "forward" | "backward" | "back") {
+    if (!data || !selected) return;
+    const ordered = data.manifest.document.elements.filter((item) => item.pageId === selected.pageId).slice().sort((a, b) => Number(a.zIndex) - Number(b.zIndex));
+    const index = ordered.findIndex((item) => item.id === selected.id);
+    const target = direction === "front" ? ordered.length - 1 : direction === "back" ? 0 : clamp(index + (direction === "forward" ? 1 : -1), 0, ordered.length - 1);
+    if (index < 0 || target === index) return;
+    const [moving] = ordered.splice(index, 1);
+    ordered.splice(target, 0, moving);
+    const ranks = new Map(ordered.map((item, rank) => [item.id, rank + 1]));
+    setData((previous) => previous ? ({ ...previous, manifest: { ...previous.manifest, document: { ...previous.manifest.document, elements: previous.manifest.document.elements.map((item) => ranks.has(item.id) ? { ...item, zIndex: ranks.get(item.id) } : item) } } }) : previous);
+    setNotice("Ordre des calques modifié. Enregistrez pour conserver les changements.");
+  }
+  function alignSelected(mode: "left" | "center" | "right" | "top" | "middle" | "bottom") {
+    if (!selected || !data) return;
+    const page = data.manifest.document.pages.find((item) => item.id === selected.pageId);
+    if (!page) return;
+    const patch = mode === "left" ? { x: 0 } : mode === "center" ? { x: Math.max(0, (page.widthPt - selected.width) / 2) } : mode === "right" ? { x: Math.max(0, page.widthPt - selected.width) } : mode === "top" ? { y: 0 } : mode === "middle" ? { y: Math.max(0, (page.heightPt - selected.height) / 2) } : { y: Math.max(0, page.heightPt - selected.height) };
+    updateElement(selected.id, patch);
+  }
   function deleteSelected() {
     if (!data || !selected) return;
     const removedPath = typeof selected.assetPath === "string" ? selected.assetPath : null;
@@ -152,7 +172,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 18, alignItems: "start" }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-          <span className="muted">Zoom</span><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v - .1, .5, 1.5))}>−</button><strong>{Math.round(zoom * 100)} %</strong><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v + .1, .5, 1.5))}>+</button><button className="quiet-button" type="button" onClick={() => setZoom(1)}>Réinitialiser</button>
+          <span className="muted">Zoom</span><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v - .1, .5, 1.5))}>−</button><strong>{Math.round(zoom * 100)} %</strong><button className="quiet-button" type="button" onClick={() => setZoom((v) => clamp(v + .1, .5, 1.5))}>+</button><button className="quiet-button" type="button" onClick={() => setZoom(1)}>Réinitialiser</button><button className="quiet-button" type="button" aria-pressed={showGuides} onClick={() => setShowGuides((value) => !value)}>{showGuides ? "Masquer guides" : "Afficher guides"}</button>
         </div>
         <div className="pact-editor-pages">
           {data.manifest.document.pages.map((page, pageIndex) => {
@@ -162,6 +182,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
               <header><strong>Page {pageIndex + 1}</strong><span>{page.widthPt} × {page.heightPt} pt</span></header>
               <div onPointerMove={movePointer} onPointerUp={endPointer} onPointerCancel={endPointer} onClick={() => setSelectedId(null)}
                 style={{ position: "relative", width: page.widthPt * scale, height: page.heightPt * scale, maxWidth: "100%", background: page.background ?? "#fff", boxShadow: "0 8px 30px #18263b18", overflow: "hidden", touchAction: "none" }}>
+                {showGuides ? <><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", inset: "5%", border: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", left: "50%", top: 0, bottom: 0, borderLeft: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", top: "50%", left: 0, right: 0, borderTop: "1px dashed #94a3b855", zIndex: 9998 }} /></> : null}
                 {pageElements.map((element) => {
                   const style: CSSProperties = { position: "absolute", left: element.x*scale, top: element.y*scale, width: element.width*scale, height: element.height*scale, transform: `rotate(${Number(element.rotation ?? 0)}deg)`, zIndex: Number(element.zIndex), boxSizing: "border-box", cursor: "move", outline: selectedId === element.id ? "2px solid #4269e1" : "1px dashed #aab6c8", outlineOffset: 1 };
                   const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => startDrag(event, element, scale, "move"), onClick: (event: ReactMouseEvent) => { event.stopPropagation(); setSelectedId(element.id); } };
@@ -182,6 +203,9 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
       </div>
       <aside style={{ border: "1px solid var(--border, #dce2eb)", borderRadius: 12, padding: 14, position: "sticky", top: 12 }}>
         <h3 style={{ marginTop: 0 }}>Propriétés</h3>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 12 }}><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("back")}>Tout derrière</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("backward")}>Reculer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("forward")}>Avancer</button><button className="quiet-button" type="button" disabled={!selected} onClick={() => changeLayer("front")}>Tout devant</button></div>
+        <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Calques · {elements?.filter((item) => item.pageId === selected?.pageId).length ?? elements?.length ?? 0}</strong><div style={{ display: "grid", gap: 4, marginTop: 8, maxHeight: 190, overflowY: "auto" }}>{(elements ?? []).filter((item) => !selected || item.pageId === selected.pageId).slice().sort((a,b) => Number(b.zIndex)-Number(a.zIndex)).map((item) => <button key={item.id} type="button" className={selectedId === item.id ? "primary-button" : "quiet-button"} onClick={() => setSelectedId(item.id)} style={{ textAlign: "left", overflow: "hidden", textOverflow: "ellipsis" }}>{item.kind} · {item.id.slice(0,8)}</button>)}</div></div>
+        <div style={{ borderTop: "1px solid var(--border, #dce2eb)", paddingTop: 10, marginBottom: 12 }}><strong style={{ fontSize: 13 }}>Aligner sur la page</strong><div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8 }}>{([["left","Gauche"],["center","Centre H"],["right","Droite"],["top","Haut"],["middle","Centre V"],["bottom","Bas"]] as const).map(([mode,label]) => <button key={mode} className="quiet-button" type="button" disabled={!selected} onClick={() => alignSelected(mode)}>{label}</button>)}</div></div>
         {selected ? <>
           <p className="muted" style={{ fontSize: 12 }}>{selected.kind.toUpperCase()} · {selected.id.slice(0, 8)}</p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
