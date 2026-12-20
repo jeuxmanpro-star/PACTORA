@@ -117,8 +117,14 @@ A package-level digest provides integrity checking, not authorship, trusted time
 
 ## 9. Compatibility and recovery
 
-- PDF is the stable presentation/export format.
-- JSON schema validation is versioned with the format.
+The native compatibility inspector lives in `src/lib/pact-compatibility.ts`. It classifies manifests as supported, requiring migration, newer than the installed reader, or invalid before the import pipeline interprets document content.
+
+- The current reader supports format version 1.
+- A newer version is rejected with an update-required message; it is never opened using older assumptions.
+- An older version is eligible for migration only after an explicit, reviewed migration function is implemented for that source version.
+- The current implementation does not invent a v0 schema or claim to migrate formats that have never been released.
+- Compatibility inspection is read-only. Migration must produce a separate normalized manifest and must not mutate the original package bytes.
+- PDF remains the stable presentation/export format.
 - Future incompatible changes require a new major `formatVersion`.
 - Readers may support older versions through explicit migrations, but must never silently reinterpret an unknown version.
 - If a package contains unsupported optional metadata, preserve it when safe or report that it will be discarded.
