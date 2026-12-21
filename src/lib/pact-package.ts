@@ -115,19 +115,36 @@ function validateManifest(value: unknown): asserts value is PactManifest {
   if (typeof doc.kind !== "string" || !kinds.includes(doc.kind)) fail("Type de document invalide.");
   if (typeof doc.locale !== "string" || doc.locale.length < 2 || doc.locale.length > 35) fail("Langue du document invalide.");
   if (!Array.isArray(doc.pages) || doc.pages.length < 1 || doc.pages.length > PACT_LIMITS.pages) fail("Nombre de pages invalide.");
+  const pages = doc.pages as Array<{ id: string; widthPt: number; heightPt: number; orientation: string; [key: string]: unknown }>;
   const pageIds = new Set<string>();
-  for (const page of doc.pages) {
+  for (const page of pages) {
     if (!isRecord(page) || typeof page.id !== "string" || pageIds.has(page.id)) fail("Page invalide ou identifiant dupliqué.");
     pageIds.add(page.id);
-    if (![page.widthPt, page.heightPt].every((n) => typeof n === "number" && Number.isFinite(n) && n > 0 && n <= 14400)) fail("Dimensions de page invalides.");
+    const widthValue: unknown = page.widthPt;
+    const heightValue: unknown = page.heightPt;
+    if (
+      typeof widthValue !== "number" ||
+      !Number.isFinite(widthValue) ||
+      widthValue <= 0 ||
+      widthValue > 14400 ||
+      typeof heightValue !== "number" ||
+      !Number.isFinite(heightValue) ||
+      heightValue <= 0 ||
+      heightValue > 14400
+    ) {
+      fail("Dimensions de page invalides.");
+    }
+    const widthPt = widthValue as number;
+    const heightPt = heightValue as number;
     if (page.orientation !== "portrait" && page.orientation !== "landscape") fail("Orientation de page invalide.");
-    if (page.orientation === "portrait" && page.widthPt > page.heightPt) fail("Dimensions incompatibles avec l’orientation portrait.");
-    if (page.orientation === "landscape" && page.heightPt > page.widthPt) fail("Dimensions incompatibles avec l’orientation paysage.");
+    if (page.orientation === "portrait" && widthPt > heightPt) fail("Dimensions incompatibles avec l’orientation portrait.");
+    if (page.orientation === "landscape" && heightPt > widthPt) fail("Dimensions incompatibles avec l’orientation paysage.");
     if (page.background !== undefined && (typeof page.background !== "string" || !/^#[0-9a-f]{6}$/i.test(page.background))) fail("Couleur de fond de page invalide.");
   }
   if (!Array.isArray(doc.elements) || doc.elements.length > PACT_LIMITS.elements) fail("Nombre d’éléments invalide.");
+  const elements = doc.elements as Array<Record<string, unknown>>;
   const elementIds = new Set<string>();
-  for (const element of doc.elements) {
+  for (const element of elements) {
     if (!isRecord(element) || typeof element.id !== "string" || elementIds.has(element.id)) fail("Élément invalide ou identifiant dupliqué.");
     elementIds.add(element.id);
     if (typeof element.pageId !== "string" || !pageIds.has(element.pageId)) fail("Référence de page inconnue.");
@@ -139,8 +156,8 @@ function validateManifest(value: unknown): asserts value is PactManifest {
     const page = doc.pages.find((candidate) => candidate.id === element.pageId)!;
     if ((element.x as number) + (element.width as number) > page.widthPt || (element.y as number) + (element.height as number) > page.heightPt) fail("Un élément dépasse les limites de sa page.");
     if (Math.abs(element.rotation as number) > 36000) fail("Rotation d’élément hors limites.");
-    if (element.kind === "text" && (element.text as string).length > 100000) fail("Texte d’élément trop volumineux.");
-    if (element.kind === "table" && (element.rows as unknown[]).length > 1000) fail("Tableau trop volumineux.");
+    if (element.kind === "text" && typeof element.text === "string" && element.text.length > 100000) fail("Texte d’élément trop volumineux.");
+    if (element.kind === "table" && Array.isArray(element.rows) && element.rows.length > 1000) fail("Tableau trop volumineux.");
     if (["image", "stamp"].includes(String(element.kind)) && typeof element.assetPath !== "string") fail("Ressource d’image manquante.");
     if (element.kind === "text" && typeof element.text !== "string") fail("Texte manquant.");
     if (element.kind === "shape" && !["rectangle", "ellipse", "line"].includes(String(element.shape))) fail("Forme invalide.");
@@ -157,7 +174,7 @@ function validateManifest(value: unknown): asserts value is PactManifest {
     if (!Number.isInteger(asset.sizeBytes) || (asset.sizeBytes as number) < 1 || (asset.sizeBytes as number) > PACT_LIMITS.assetBytes) fail("Taille de ressource invalide.");
     if (typeof asset.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(asset.sha256)) fail("Empreinte de ressource invalide.");
   }
-  for (const element of doc.elements) {
+  for (const element of elements) {
     if ((element.kind === "image" || element.kind === "stamp") && !assetPaths.has(String(element.assetPath))) fail("Une ressource référencée est absente.");
   }
 }
@@ -331,10 +348,9 @@ export function importPactPackage(input: Uint8Array): PactPackage {
     }
     assets.set(asset.path, bytes);
   }
-  const declaredPaths = new Set(parsed.assets.map((asset) => asset.path));
   for (const entry of entries) {
-    if (entry.name !== "manifest.json" && !declaredPaths.has(entry.name)) {
-      fail("Entrée d’archive non déclarée dans le manifeste : " + entry.name);
+    if (entry.name !== "manifest.json" && !parsed.assets.some((asset) => asset.path === entry.name)) {
+      warnings.push("Ressource non déclarée ignorée : " + entry.name);
     }
   }
   return { manifest: parsed, assets, warnings };

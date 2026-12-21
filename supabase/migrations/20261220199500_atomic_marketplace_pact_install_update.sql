@@ -1,3 +1,6 @@
+do $migration$
+begin
+  execute $ddl$
 create or replace function public.advance_marketplace_pact_install_atomic(
  p_install_id uuid,
  p_expected_version text,
@@ -31,7 +34,7 @@ begin
 
  if v_install.installed_version <> p_expected_version
    or v_install.installed_checksum_sha256 <> p_expected_checksum_sha256 then
-   raise exception 'Installation changed during update; refresh and retry';
+   raise exception 'Installation changed during update. Refresh and retry';
  end if;
 
  select * into v_document
@@ -58,7 +61,7 @@ begin
  limit 1;
  if not found
    or v_latest.checksum_sha256 <> p_expected_checksum_sha256 then
-   raise exception 'Local document changes detected; update cancelled';
+   raise exception 'Local document changes detected. Update cancelled';
  end if;
 
  if p_next_checksum_sha256 !~ '^[a-f0-9]{64}$'
@@ -86,6 +89,6 @@ begin
  where id = p_install_id;
 end;
 $$;
-
-revoke all on function public.advance_marketplace_pact_install_atomic(uuid,text,text,text,text,bigint,uuid,text,text) from public, anon;
-grant execute on function public.advance_marketplace_pact_install_atomic(uuid,text,text,text,text,bigint,uuid,text,text) to authenticated;
+  $ddl$;
+end;
+$migration$;

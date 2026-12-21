@@ -108,6 +108,10 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       <div className="document-export-actions"><Link className="quiet-button" href={`/api/organizations/${organizationId}/documents/${documentId}/pdf`} prefetch={false}>Télécharger le PDF ↓</Link><Link className="quiet-button" href={`/app/${organizationId}/documents/${documentId}/pact`} prefetch={false}>Exporter au format .pact ↓</Link></div>
       <DocumentPresentationStudio organizationId={organizationId} document={{
         organizationName: organization?.name ?? "PACTORA",
+        organizationLegalName: organization?.legal_name ?? null,
+        organizationEmail: organization?.contact_email ?? null,
+        organizationPhone: organization?.contact_phone ?? null,
+        organizationAddress: [organization?.address_line1, organization?.address_line2, organization?.city, organization?.region, organization?.postal_code, organization?.country_code].filter(Boolean).join(", ") || null,
         documentType: document.document_type,
         documentNumber: document.document_number,
         documentLabel: getDocumentTypeLabel(document.document_type),

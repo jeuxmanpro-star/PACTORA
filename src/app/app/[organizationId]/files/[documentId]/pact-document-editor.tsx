@@ -5,7 +5,7 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as 
 import type { PactManifest } from "@/lib/pact-package";
 import { stampTemplatePresets } from "@/lib/document-template-catalog";
 
-type Payload = { document: { id: string; title: string }; version: number; checksum: string; manifest: PactManifest; assets: Record<string, string> };
+type Payload = { document: { id: string; title: string }; version: number; checksum: string; manifest: Omit<PactManifest, "document"> & { document: Omit<PactManifest["document"], "elements"> & { elements: ElementData[] } }; assets: Record<string, string> };
 type ElementData = Record<string, unknown> & { id: string; pageId: string; kind: string; x: number; y: number; width: number; height: number };
 type DragState = { ids: string[]; mode: "move" | "resize"; pointerX: number; pointerY: number; scale: number; items: Array<{ id: string; x: number; y: number; width: number; height: number }> };
 
@@ -29,7 +29,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [zoom, setZoom] = useState(1);
   const [showGuides, setShowGuides] = useState(true);
   const [snapToGrid, setSnapToGrid] = useState(true);
-  const [stampPresetId, setStampPresetId] = useState(stampTemplatePresets[0].id);
+  const [stampPresetId, setStampPresetId] = useState<string>(stampTemplatePresets[0].id);
   const [addingStamp, setAddingStamp] = useState(false);
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [signatureHasInk, setSignatureHasInk] = useState(false);
@@ -119,7 +119,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     remember();
     const page = data.manifest.document.pages.find((item) => item.id === activePageId) ?? data.manifest.document.pages[0];
     if (!page) return;
-    const complete = { pageId: page.id, x: 42, y: 42, width: 220, height: 60, rotation: 0, zIndex: data.manifest.document.elements.length + 1, ...element };
+    const complete: ElementData = { kind: "shape", pageId: page.id, x: 42, y: 42, width: 220, height: 60, rotation: 0, zIndex: data.manifest.document.elements.length + 1, ...element } as ElementData;
     setData({ ...data, manifest: { ...data.manifest, document: { ...data.manifest.document, elements: [...data.manifest.document.elements, complete] } } });
     setSelectedId(element.id); setNotice("Élément ajouté. Enregistrez pour créer une nouvelle version.");
   }
@@ -421,7 +421,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     try {
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, {
         method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ manifest: data.manifest, assets: data.assets, expectedVersion: data.version, expectedChecksum: data.checksum }),
+        body: JSON.stringify({ manifest: data.manifest, assets: data.assets }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Enregistrement impossible.");
@@ -507,14 +507,14 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
                 {showGuides ? <><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", inset: "5%", border: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", left: "50%", top: 0, bottom: 0, borderLeft: "1px dashed #94a3b855", zIndex: 9998 }} /><div aria-hidden="true" style={{ pointerEvents: "none", position: "absolute", top: "50%", left: 0, right: 0, borderTop: "1px dashed #94a3b855", zIndex: 9998 }} /></> : null}
                 {pageElements.map((element) => {
                   const style: CSSProperties = { position: "absolute", left: element.x*scale, top: element.y*scale, width: element.width*scale, height: element.height*scale, transform: `rotate(${Number(element.rotation ?? 0)}deg)`, zIndex: Number(element.zIndex), boxSizing: "border-box", cursor: element.locked === true ? "not-allowed" : "move", outline: selectedIds.includes(element.id) ? "2px solid #4269e1" : "1px dashed #aab6c8", outlineOffset: 1 };
-                  const common = { key: element.id, onPointerDown: (event: ReactPointerEvent<HTMLElement>) => { if (event.shiftKey) { event.preventDefault(); event.stopPropagation(); toggleMultiSelection(element); } else startDrag(event, element, scale, "move"); }, onClick: (event: ReactMouseEvent) => { event.stopPropagation(); if (event.shiftKey) return; if (!selectedIds.includes(element.id)) { setSelectedId(element.id); setSelectedIds([element.id]); } setActivePageId(element.pageId); } };
-                  if (element.kind === "text") return <textarea {...common} onPointerDown={(event) => { if (event.shiftKey) { event.preventDefault(); toggleMultiSelection(element); } else if (event.altKey) startDrag(event, element, scale, "move"); else { setSelectedId(element.id); setSelectedIds([element.id]); } }} aria-label="Texte du document" value={String(element.text ?? "")} onChange={(event) => updateElement(element.id, { text: event.target.value })} style={{ ...style, resize: "none", border: 0, background: "transparent", color: String(element.color ?? "#172033"), fontFamily: String(element.fontFamily ?? "Arial"), fontSize: Number(element.fontSize ?? 14)*scale, textAlign: (element.textAlign as "left"|"center"|"right") ?? "left", padding: 3 }} />;
+                  const common = { onPointerDown: (event: ReactPointerEvent<HTMLElement>) => { if (event.shiftKey) { event.preventDefault(); event.stopPropagation(); toggleMultiSelection(element); } else startDrag(event, element, scale, "move"); }, onClick: (event: ReactMouseEvent) => { event.stopPropagation(); if (event.shiftKey) return; if (!selectedIds.includes(element.id)) { setSelectedId(element.id); setSelectedIds([element.id]); } setActivePageId(element.pageId); } };
+                  if (element.kind === "text") return <textarea key={element.id} {...common} onPointerDown={(event) => { if (event.shiftKey) { event.preventDefault(); toggleMultiSelection(element); } else if (event.altKey) startDrag(event, element, scale, "move"); else { setSelectedId(element.id); setSelectedIds([element.id]); } }} aria-label="Texte du document" value={String(element.text ?? "")} onChange={(event) => updateElement(element.id, { text: event.target.value })} style={{ ...style, resize: "none", border: 0, background: "transparent", color: String(element.color ?? "#172033"), fontFamily: String(element.fontFamily ?? "Arial"), fontSize: Number(element.fontSize ?? 14)*scale, textAlign: (element.textAlign as "left"|"center"|"right") ?? "left", padding: 3 }} />;
                   if (element.kind === "image" || element.kind === "stamp") {
                     const src = assetUrl(data.manifest, data.assets, String(element.assetPath));
-                    return src ? <img {...common} alt={String(element.label ?? (element.kind === "stamp" ? "Cachet" : "Image du document"))} draggable={false} src={src} style={{ ...style, objectFit: "contain" }} /> : null;
+                    return src ? <img key={element.id} {...common} alt={String(element.label ?? (element.kind === "stamp" ? "Cachet" : "Image du document"))} draggable={false} src={src} style={{ ...style, objectFit: "contain" }} /> : null;
                   }
-                  if (element.kind === "shape") return <div {...common} style={{ ...style, border: `${Number(element.strokeWidth ?? 1)}px solid ${String(element.stroke ?? "#385987")}`, background: String(element.fill ?? "transparent"), borderRadius: element.shape === "ellipse" ? "50%" : 0 }} />;
-                  if (element.kind === "table" && Array.isArray(element.rows)) return <div {...common} style={{ ...style, overflow: "hidden", fontSize: 10*scale, background: "#fff" }}>{(element.rows as unknown[][]).map((row, index) => <div key={index} style={{ display: "flex", borderBottom: "1px solid #ccd4df" }}>{row.map((cell, cellIndex) => <span key={cellIndex} style={{ flex: 1, padding: 3 }}>{String(cell ?? "")}</span>)}</div>)}</div>;
+                  if (element.kind === "shape") return <div key={element.id} {...common} style={{ ...style, border: `${Number(element.strokeWidth ?? 1)}px solid ${String(element.stroke ?? "#385987")}`, background: String(element.fill ?? "transparent"), borderRadius: element.shape === "ellipse" ? "50%" : 0 }} />;
+                  if (element.kind === "table" && Array.isArray(element.rows)) return <div key={element.id} {...common} style={{ ...style, overflow: "hidden", fontSize: 10*scale, background: "#fff" }}>{(element.rows as unknown[][]).map((row, index) => <div key={index} style={{ display: "flex", borderBottom: "1px solid #ccd4df" }}>{row.map((cell, cellIndex) => <span key={cellIndex} style={{ flex: 1, padding: 3 }}>{String(cell ?? "")}</span>)}</div>)}</div>;
                   return null;
                 })}
                 {selected && selectedIds.length === 1 && selected.pageId === page.id ? <button type="button" aria-label="Redimensionner l’élément" onPointerDown={(event) => startDrag(event, selected, scale, "resize")} onClick={(event) => event.stopPropagation()} style={{ position: "absolute", left: (selected.x+selected.width)*scale-7, top: (selected.y+selected.height)*scale-7, width: 14, height: 14, border: "2px solid white", borderRadius: 3, background: "#4269e1", cursor: "nwse-resize", zIndex: 10000, padding: 0 }} /> : null}

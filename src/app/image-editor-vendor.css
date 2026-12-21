@@ -1,0 +1,1782 @@
+/* Vendored MIT stylesheet from @ascentsparksoftware/react-image-editor 1.3.0. */
+
+/* icon.css */
+.asp-icon {
+  display: inline-flex;
+  line-height: 0;
+}
+
+
+/* image-editor.css */
+.asp-image-editor {
+  display: block;
+  /* Establish a query container so the editor's own width — not the viewport —
+     drives the responsive layout (correct even when embedded in a sidebar). */
+  container-type: inline-size;
+  container-name: aspeditor;
+  /* Positioning context for the error toast overlay. */
+  position: relative;
+  background: var(--asp-bg);
+  color: var(--asp-ink);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --asp-stage-checker-a: var(--asp-surface-sunk);
+  --asp-stage-checker-b: var(--asp-surface-2);
+}
+
+.asp-image-editor .asp-card {
+  background: var(--asp-surface);
+  border: 1px solid var(--asp-line);
+  border-radius: var(--asp-radius-lg);
+}
+
+/* ---- error toast ---- */
+.asp-image-editor .asp-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(440px, calc(100% - 28px));
+  padding: 10px 12px 10px 14px;
+  border-radius: var(--asp-radius-md);
+  background: var(--asp-error, #c0392b);
+  color: #fff;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.asp-image-editor .asp-toast__msg {
+  flex: 1;
+}
+.asp-image-editor .asp-toast__close {
+  flex: none;
+  display: inline-flex;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px;
+  border-radius: var(--asp-radius-sm);
+  opacity: 0.85;
+}
+.asp-image-editor .asp-toast__close:hover {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .asp-image-editor .asp-toast {
+    animation: asp-toast-in 160ms ease-out;
+  }
+}
+@keyframes asp-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+.asp-image-editor .asp-workspace {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 268px;
+  /* Bound the row to the container height so a tall options panel (e.g. Text)
+     scrolls inside its column instead of stretching the row — which would grow
+     the stage and trigger a canvas resize/flicker on tool switches. */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  height: 100%;
+  min-height: 540px;
+}
+
+.asp-image-editor .asp-workspace__rail {
+  min-height: 0;
+}
+
+.asp-image-editor .asp-workspace__canvas {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.asp-image-editor .asp-workspace__panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.asp-image-editor .asp-workspace__options {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---- top bar ---- */
+.asp-image-editor .asp-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--asp-line);
+  flex-wrap: wrap;
+}
+
+.asp-image-editor .asp-iconbtn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  color: var(--asp-ink-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.asp-image-editor .asp-iconbtn:hover:not(:disabled) {
+  background: var(--asp-surface-sunk);
+}
+.asp-image-editor .asp-iconbtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.asp-image-editor .asp-iconbtn--on {
+  background: var(--asp-accent-soft);
+  border-color: var(--asp-accent);
+  color: var(--asp-accent);
+}
+.asp-image-editor .asp-iconbtn--on:hover:not(:disabled) {
+  background: var(--asp-accent-soft);
+}
+
+.asp-image-editor .asp-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--asp-line);
+  margin: 0 2px;
+}
+
+.asp-image-editor .asp-zoom {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  background: var(--asp-surface-sunk);
+  border-radius: var(--asp-radius-md);
+  padding: 2px;
+}
+.asp-image-editor .asp-zoom__btn {
+  width: 28px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  color: var(--asp-ink-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.asp-image-editor .asp-zoom__btn:hover {
+  background: var(--asp-surface);
+}
+.asp-image-editor .asp-zoom__label {
+  min-width: 46px;
+  text-align: center;
+  font-family: var(--asp-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--asp-ink);
+}
+
+.asp-image-editor .asp-spacer {
+  flex: 1;
+}
+
+.asp-image-editor .asp-btn-line {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  color: var(--asp-ink-700);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.asp-image-editor .asp-btn-line:hover {
+  background: var(--asp-surface-sunk);
+}
+
+.asp-image-editor .asp-btn-accent {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--asp-accent);
+  color: var(--asp-accent-ink);
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.asp-image-editor .asp-btn-accent:hover {
+  background: var(--asp-accent-hover);
+}
+
+.asp-image-editor .asp-iconbtn:focus-visible,
+.asp-image-editor .asp-zoom__btn:focus-visible,
+.asp-image-editor .asp-btn-line:focus-visible,
+.asp-image-editor .asp-btn-accent:focus-visible,
+.asp-image-editor .asp-fmt:focus-visible,
+.asp-image-editor .asp-sample:focus-visible,
+.asp-image-editor .asp-upload:focus-within {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+/* ---- popovers ---- */
+.asp-image-editor .asp-pop {
+  position: relative;
+}
+.asp-image-editor .asp-pop__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+.asp-image-editor .asp-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 19;
+  width: 230px;
+  background: var(--asp-surface);
+  border: 1px solid var(--asp-line);
+  border-radius: var(--asp-radius-md);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.2);
+  padding: 12px;
+}
+.asp-image-editor .asp-menu--right {
+  right: 0;
+}
+.asp-image-editor .asp-menu--export {
+  width: 248px;
+  padding: 14px;
+}
+.asp-image-editor .asp-menu--history {
+  left: 0;
+  width: 240px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.asp-image-editor .asp-menu--history .asp-history-list {
+  border-top: none;
+  max-height: none;
+}
+.asp-image-editor .asp-menu__title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--asp-ink-muted);
+  margin-bottom: 9px;
+}
+.asp-image-editor .asp-menu__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--asp-ink);
+}
+.asp-image-editor .asp-menu__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 7px;
+}
+.asp-image-editor .asp-menu__value {
+  font-family: var(--asp-font-mono);
+  font-size: 12px;
+  color: var(--asp-ink-700);
+}
+
+.asp-image-editor .asp-sample-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.asp-image-editor .asp-sample {
+  width: 100%;
+  aspect-ratio: 1.5 / 1;
+  border-radius: var(--asp-radius-sm);
+  border: 2px solid transparent;
+  cursor: pointer;
+  background-size: cover;
+  background-position: center;
+}
+.asp-image-editor .asp-sample:hover {
+  border-color: var(--asp-accent);
+}
+
+.asp-image-editor .asp-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  border: 1px dashed var(--asp-line-strong);
+  border-radius: var(--asp-radius-sm);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--asp-ink-700);
+  position: relative;
+}
+.asp-image-editor .asp-upload:hover {
+  border-color: var(--asp-accent);
+  color: var(--asp-accent);
+}
+.asp-image-editor .asp-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.asp-image-editor .asp-menu__divider {
+  height: 1px;
+  background: var(--asp-line);
+  margin: 12px 0;
+}
+.asp-image-editor .asp-mt-sm {
+  margin-top: 8px;
+}
+.asp-image-editor .asp-upload--btn {
+  width: 100%;
+  margin-bottom: 8px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.asp-image-editor .asp-fmt-row {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.asp-image-editor .asp-fmt {
+  flex: 1;
+  padding: 7px 0;
+  border-radius: var(--asp-radius-sm);
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  color: var(--asp-ink-700);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.asp-image-editor .asp-fmt--active {
+  border-color: var(--asp-accent);
+  background: var(--asp-accent-soft);
+  color: var(--asp-accent-soft-ink);
+}
+.asp-image-editor .asp-range {
+  width: 100%;
+  accent-color: var(--asp-accent);
+}
+.asp-image-editor .asp-download {
+  width: 100%;
+  justify-content: center;
+  margin-top: 13px;
+  height: var(--asp-ctl-h);
+}
+
+/* ---- stage / canvas ---- */
+/* Wrapper that frames the stage with measurement rulers when enabled. With
+   rulers off it is a transparent flex passthrough; on, it becomes a grid with
+   an 18px ruler track on the top and left plus a clickable corner. */
+.asp-image-editor .asp-stagewrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.asp-image-editor .asp-stagewrap--rulers {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  grid-template-rows: 18px 1fr;
+}
+.asp-image-editor .asp-stagewrap--rulers .asp-stage {
+  grid-column: 2;
+  grid-row: 2;
+}
+.asp-image-editor .asp-ruler {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--asp-surface-sunk);
+  touch-action: none;
+}
+.asp-image-editor .asp-ruler--h {
+  grid-column: 2;
+  grid-row: 1;
+  border-bottom: 1px solid var(--asp-line);
+  cursor: row-resize;
+}
+.asp-image-editor .asp-ruler--v {
+  grid-column: 1;
+  grid-row: 2;
+  border-right: 1px solid var(--asp-line);
+  cursor: col-resize;
+}
+.asp-image-editor .asp-ruler-corner {
+  grid-column: 1;
+  grid-row: 1;
+  border: 0;
+  border-right: 1px solid var(--asp-line);
+  border-bottom: 1px solid var(--asp-line);
+  background: var(--asp-surface-sunk);
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+}
+.asp-image-editor .asp-ruler-corner::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-right: 1.5px solid var(--asp-ink-faint);
+  border-bottom: 1.5px solid var(--asp-ink-faint);
+  border-radius: 0 0 3px 0;
+}
+.asp-image-editor .asp-ruler-corner:hover::after {
+  border-color: var(--asp-accent);
+}
+
+.asp-image-editor .asp-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: repeating-conic-gradient(
+      var(--asp-stage-checker-a) 0% 25%,
+      var(--asp-stage-checker-b) 0% 50%
+    )
+    50% / 22px 22px;
+}
+.asp-image-editor .asp-stage canvas {
+  display: block;
+}
+
+.asp-image-editor .asp-guides-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.asp-image-editor .asp-crop-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.asp-image-editor .asp-crop-overlay__v {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.asp-image-editor .asp-crop-overlay__h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.asp-image-editor .asp-placeholder {
+  padding: 40px;
+  text-align: center;
+  color: var(--asp-ink-muted);
+}
+
+/* ---- viewer layout ---- */
+.asp-image-editor .asp-viewer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  height: 100%;
+  min-height: 360px;
+}
+
+/* ---- basic modal layout ---- */
+.asp-image-editor .asp-basic {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.asp-image-editor .asp-basic__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--asp-line);
+}
+.asp-image-editor .asp-basic__title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--asp-ink);
+}
+.asp-image-editor .asp-iconbtn-plain {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  background: transparent;
+  color: var(--asp-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.asp-image-editor .asp-iconbtn-plain:hover {
+  background: var(--asp-surface-sunk);
+}
+.asp-image-editor .asp-iconbtn-plain:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+.asp-image-editor .asp-basic__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.asp-image-editor .asp-stage--rounded {
+  border-radius: var(--asp-radius-md);
+  min-height: 260px;
+  flex: none;
+  height: 280px;
+}
+.asp-image-editor .asp-basic__hint {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--asp-ink-muted);
+}
+.asp-image-editor .asp-basic__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.asp-image-editor .asp-zoomslider {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 140px;
+  color: var(--asp-ink-muted);
+}
+.asp-image-editor .asp-basic__foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--asp-line);
+}
+
+/* shared chip + section-label + inline upload (also used by the basic layout) */
+.asp-image-editor .asp-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--asp-ink-muted);
+  margin-bottom: 8px;
+}
+.asp-image-editor .asp-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.asp-image-editor .asp-chip {
+  padding: 7px 12px;
+  border-radius: var(--asp-radius-sm);
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  color: var(--asp-ink-700);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.asp-image-editor .asp-chip:hover {
+  background: var(--asp-surface-sunk);
+}
+.asp-image-editor .asp-chip--active,
+.asp-image-editor .asp-chip--active:hover {
+  border-color: var(--asp-accent);
+  background: var(--asp-accent-soft);
+  color: var(--asp-accent-soft-ink);
+}
+.asp-image-editor .asp-chip:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+.asp-image-editor .asp-upload--inline {
+  flex: none;
+  width: auto;
+  padding: 0 13px;
+  height: 38px;
+}
+
+/* ---- responsive (driven by the editor's own width) ---- */
+
+/* Tablet-ish: tighten the rail and options column so the canvas keeps room. */
+@container aspeditor (max-width: 880px) {
+  .asp-image-editor .asp-workspace {
+    grid-template-columns: 68px minmax(0, 1fr) 232px;
+    gap: 10px;
+  }
+}
+
+/* Narrow / mobile: stack the rail, canvas, and panel into one scrolling column.
+   The host scrolls; children keep their natural height (the canvas a comfortable
+   fixed height) so nothing gets squished. The rail is a sticky tool strip. */
+@container aspeditor (max-width: 600px) {
+  .asp-image-editor {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .asp-image-editor .asp-workspace {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+    gap: 10px;
+  }
+  .asp-image-editor .asp-workspace__rail {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+  .asp-image-editor .asp-workspace__canvas {
+    flex: none;
+    height: clamp(300px, 52cqh, 460px);
+  }
+  .asp-image-editor .asp-workspace__panel {
+    flex: none;
+    overflow: visible;
+  }
+  /* The options panel must take its natural height here (not flex:1, whose 0%
+     basis collapses it in a content-height column and clips the sliders). */
+.asp-image-editor .asp-workspace__options {
+    flex: none;
+  }
+}
+
+
+/* tool-rail.css */
+.asp-tool-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 7px;
+  overflow-y: auto;
+  background: var(--asp-surface);
+  border: 1px solid var(--asp-line);
+  border-radius: var(--asp-radius-lg);
+}
+
+.asp-tool-rail .asp-rail__slot {
+  position: relative;
+}
+
+.asp-tool-rail .asp-rail__tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 10px 4px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: var(--asp-radius-md);
+  background: transparent;
+  color: var(--asp-ink-muted);
+  transition: background 0.14s, color 0.14s;
+}
+.asp-tool-rail .asp-rail__tool:hover {
+  background: var(--asp-surface-sunk);
+  color: var(--asp-ink-700);
+}
+.asp-tool-rail .asp-rail__tool:focus-visible,
+.asp-tool-rail .asp-rail__flyout-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+.asp-tool-rail .asp-rail__tool--active,
+.asp-tool-rail .asp-rail__tool--active:hover {
+  background: var(--asp-accent-soft);
+  color: var(--asp-accent-soft-ink);
+  font-weight: 700;
+}
+.asp-tool-rail .asp-rail__label {
+  line-height: 1;
+  text-align: center;
+}
+
+/* Flyout affordance — a Photoshop-style filled triangle tucked into the slot's
+   bottom-right corner. Universally read as "this slot holds more tools". */
+.asp-tool-rail .asp-rail__flyout-toggle {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 0 0 var(--asp-radius-md) 0;
+}
+.asp-tool-rail .asp-rail__flyout-toggle::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  background: var(--asp-ink-muted);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  transition: background 0.14s, transform 0.14s;
+}
+.asp-tool-rail .asp-rail__flyout-toggle:hover::after,
+.asp-tool-rail .asp-rail__flyout-toggle--open::after {
+  background: var(--asp-accent);
+}
+.asp-tool-rail .asp-rail__flyout-toggle--open::after {
+  transform: scale(1.25);
+}
+/* On the active (accent-soft) slot, keep the triangle legible. */
+.asp-tool-rail .asp-rail__tool--active ~ .asp-rail__flyout-toggle::after {
+  background: var(--asp-accent);
+}
+
+.asp-tool-rail .asp-rail__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+.asp-tool-rail .asp-rail__flyout {
+  position: fixed;
+  z-index: 29;
+  min-width: 150px;
+  background: var(--asp-surface);
+  border: 1px solid var(--asp-line);
+  border-radius: var(--asp-radius-md);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.2);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.asp-tool-rail .asp-rail__flyout-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--asp-ink-700);
+  border-radius: var(--asp-radius-sm);
+  text-align: left;
+}
+.asp-tool-rail .asp-rail__flyout-item:hover {
+  background: var(--asp-surface-sunk);
+}
+.asp-tool-rail .asp-rail__flyout-item--active {
+  background: var(--asp-accent-soft);
+  color: var(--asp-accent-soft-ink);
+}
+.asp-tool-rail .asp-rail__flyout-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+/* Narrow editor: the rail becomes a horizontal tool grid that wraps onto two
+   rows, so every tool stays visible (no horizontal scrolling to discover them). */
+@container aspeditor (max-width: 600px) {
+  .asp-tool-rail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 8px;
+    overflow: visible;
+  }
+  .asp-tool-rail .asp-rail__slot {
+    flex: 1 1 auto;
+    min-width: 56px;
+    max-width: 96px;
+  }
+  .asp-tool-rail .asp-rail__tool {
+    padding: 7px 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asp-tool-rail .asp-rail__tool {
+    transition: none;
+  }
+}
+
+
+/* options-panel.css */
+.asp-options-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.asp-options-panel .asp-panel__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--asp-line);
+}
+
+.asp-options-panel .asp-panel__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--asp-ink);
+}
+
+.asp-options-panel .asp-panel__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--asp-ink-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.asp-options-panel .asp-panel__reset:hover {
+  color: var(--asp-accent);
+}
+.asp-options-panel .asp-panel__reset:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+  border-radius: var(--asp-radius-sm);
+}
+
+.asp-options-panel .asp-panel__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+/* Narrow editor: the whole workspace scrolls as one column, so the options
+   panel flows at its natural height instead of being an internal scroll pane. */
+@container aspeditor (max-width: 600px) {
+  .asp-options-panel {
+    overflow: visible;
+  }
+  .asp-options-panel .asp-panel__body {
+    overflow-y: visible;
+  }
+}
+
+.asp-options-panel .asp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.asp-options-panel .asp-mt {
+  display: block;
+  margin-top: 8px;
+}
+
+/* segmented tabs (Color: Adjust | Filters) */
+.asp-options-panel .asp-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--asp-surface-sunk);
+  border-radius: var(--asp-radius-md);
+  margin-bottom: 16px;
+}
+.asp-options-panel .asp-tab {
+  flex: 1;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--asp-ink-700);
+  border-radius: var(--asp-radius-sm);
+}
+.asp-options-panel .asp-tab--active {
+  background: var(--asp-surface);
+  color: var(--asp-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.asp-options-panel .asp-tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+/* fields + sliders */
+.asp-options-panel .asp-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.asp-options-panel .asp-field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--asp-ink);
+}
+.asp-options-panel .asp-field-value {
+  font-family: var(--asp-font-mono);
+  font-size: 11px;
+  color: var(--asp-ink-muted);
+}
+.asp-options-panel .asp-range {
+  width: 100%;
+  accent-color: var(--asp-accent);
+}
+
+/* filters grid */
+.asp-options-panel .asp-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.asp-options-panel .asp-filter {
+  border: 2px solid transparent;
+  border-radius: var(--asp-radius-md);
+  padding: 3px;
+  cursor: pointer;
+  background: transparent;
+  font: inherit;
+}
+.asp-options-panel .asp-filter--active {
+  border-color: var(--asp-accent);
+}
+.asp-options-panel .asp-filter:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+.asp-options-panel .asp-filter__thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.4 / 1;
+  border-radius: var(--asp-radius-sm);
+  background: linear-gradient(135deg, #f59e0b, #ec4899, #7c3aed);
+}
+.asp-options-panel .asp-filter__thumb--none {
+  filter: none;
+}
+.asp-options-panel .asp-filter__thumb[data-look='grayscale'] {
+  filter: grayscale(1);
+}
+.asp-options-panel .asp-filter__thumb[data-look='sepia'] {
+  filter: sepia(0.7);
+}
+.asp-options-panel .asp-filter__thumb[data-look='invert'] {
+  filter: invert(1);
+}
+.asp-options-panel .asp-filter__thumb[data-look='sharpen'] {
+  filter: contrast(1.4) saturate(1.1);
+}
+.asp-options-panel .asp-filter__thumb[data-look='blendColor'] {
+  filter: sepia(0.4) hue-rotate(170deg) saturate(1.4);
+}
+.asp-options-panel .asp-filter__label {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--asp-ink-700);
+  margin-top: 5px;
+}
+
+/* chips */
+.asp-options-panel .asp-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--asp-ink-muted);
+  margin-bottom: 10px;
+}
+.asp-options-panel .asp-chip-row,
+.asp-options-panel .asp-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.asp-options-panel .asp-chip {
+  padding: 7px 12px;
+  border-radius: var(--asp-radius-sm);
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  color: var(--asp-ink-700);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.asp-options-panel .asp-chip:hover {
+  background: var(--asp-surface-sunk);
+}
+.asp-options-panel .asp-chip--active,
+.asp-options-panel .asp-chip--active:hover {
+  border-color: var(--asp-accent);
+  background: var(--asp-accent-soft);
+  color: var(--asp-accent-soft-ink);
+}
+.asp-options-panel .asp-chip:focus-visible,
+.asp-options-panel .asp-btn-line:focus-visible,
+.asp-options-panel .asp-icon-btn:focus-visible,
+.asp-options-panel .asp-btn-accent:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+/* outline buttons */
+.asp-options-panel .asp-btn-line {
+  flex: 1;
+  height: var(--asp-ctl-h);
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  color: var(--asp-ink-700);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.asp-options-panel .asp-btn-line:hover {
+  background: var(--asp-surface-sunk);
+}
+.asp-options-panel .asp-btn-danger {
+  color: var(--asp-error);
+  border-color: color-mix(in oklab, var(--asp-error) 40%, var(--asp-line-strong));
+}
+
+.asp-options-panel .asp-shape-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.asp-options-panel .asp-shape-grid .asp-icon-btn {
+  flex: none;
+}
+
+.asp-options-panel .asp-icon-btn {
+  flex: 1;
+  height: 36px;
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  border-radius: var(--asp-radius-sm);
+  color: var(--asp-ink-700);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.asp-options-panel .asp-icon-btn:hover {
+  background: var(--asp-surface-sunk);
+}
+.asp-options-panel .asp-icon-btn--on,
+.asp-options-panel .asp-icon-btn--on:hover {
+  background: var(--asp-accent-soft);
+  color: var(--asp-accent-soft-ink);
+  border-color: var(--asp-accent);
+}
+
+/* text add */
+.asp-options-panel .asp-text-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.asp-options-panel .asp-input {
+  flex: 1;
+  height: var(--asp-ctl-h);
+  background: var(--asp-surface-2);
+  border: 1px solid var(--asp-line-strong);
+  border-radius: var(--asp-radius-sm);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--asp-ink);
+  outline: 0;
+}
+.asp-options-panel .asp-input:focus {
+  border-color: var(--asp-accent);
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+.asp-options-panel .asp-btn-accent {
+  height: var(--asp-ctl-h);
+  padding: 0 14px;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  background: var(--asp-accent);
+  color: var(--asp-accent-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.asp-options-panel .asp-btn-accent:hover {
+  background: var(--asp-accent-hover);
+}
+
+.asp-options-panel .asp-redact-apply {
+  width: 100%;
+  justify-content: center;
+}
+
+.asp-options-panel .asp-select {
+  width: 100%;
+  margin-top: 6px;
+  cursor: pointer;
+}
+.asp-options-panel .asp-select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+/* colors */
+.asp-options-panel .asp-color-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.asp-options-panel .asp-color-row__label {
+  flex: 1;
+}
+.asp-options-panel .asp-swatches {
+  display: flex;
+  gap: 5px;
+}
+.asp-options-panel .asp-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.asp-options-panel .asp-swatch--white {
+  border: 1px solid var(--asp-line-strong);
+}
+.asp-options-panel .asp-swatch--active {
+  box-shadow: 0 0 0 2px var(--asp-surface), 0 0 0 3px var(--asp-accent);
+}
+.asp-options-panel .asp-swatches--wrap {
+  flex-wrap: wrap;
+}
+.asp-options-panel .asp-swatch--lg {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--asp-radius-sm);
+}
+.asp-options-panel .asp-swatch--transparent {
+  background: repeating-conic-gradient(var(--asp-surface-sunk) 0% 25%, var(--asp-surface-2) 0% 50%) 50% /
+    10px 10px;
+  border: 1px solid var(--asp-line-strong);
+}
+.asp-options-panel .asp-swatch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+/* frame */
+.asp-options-panel .asp-frame-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.asp-options-panel .asp-frame {
+  height: var(--asp-ctl-h);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.asp-options-panel .asp-upload {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--asp-ctl-h);
+  border: 1px dashed var(--asp-line-strong);
+  border-radius: var(--asp-radius-sm);
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--asp-ink-700);
+  position: relative;
+}
+.asp-options-panel .asp-upload:hover {
+  border-color: var(--asp-accent);
+  color: var(--asp-accent);
+}
+.asp-options-panel .asp-upload input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.asp-options-panel .asp-hint {
+  font-size: 11.5px;
+  color: var(--asp-ink-muted);
+  line-height: 1.5;
+  background: var(--asp-surface-2);
+  border: 1px dashed var(--asp-line-strong);
+  border-radius: var(--asp-radius-sm);
+  padding: 9px 11px;
+  margin: 0;
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+/* Custom artboard width × height entry. */
+.asp-options-panel .asp-dim-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.asp-options-panel .asp-dim-input {
+  width: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--asp-ctl-h);
+  padding: 0 8px;
+  border: 1px solid var(--asp-line-strong);
+  border-radius: var(--asp-radius-sm);
+  background: var(--asp-surface);
+  color: var(--asp-ink-900);
+  font: inherit;
+  font-size: 12.5px;
+}
+.asp-options-panel .asp-dim-input:focus-visible {
+  outline: 2px solid var(--asp-accent);
+  outline-offset: 1px;
+}
+.asp-options-panel .asp-dim-x {
+  color: var(--asp-ink-muted);
+  font-size: 12px;
+}
+.asp-options-panel .asp-dim-row .asp-btn-line {
+  flex: 0 0 auto;
+  padding: 0 12px;
+}
+
+/* Web-font loading indicator next to the Font label. */
+.asp-options-panel .asp-font-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--asp-ink-muted);
+}
+.asp-options-panel .asp-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--asp-line-strong);
+  border-top-color: var(--asp-accent);
+  border-radius: 50%;
+  animation: asp-spin 0.7s linear infinite;
+}
+@keyframes asp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asp-options-panel .asp-spinner {
+    animation-duration: 1.6s;
+  }
+}
+
+/* AI operation progress bar. */
+.asp-options-panel .asp-ai-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--asp-surface-sunk);
+  overflow: hidden;
+}
+.asp-options-panel .asp-ai-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--asp-accent);
+  transition: width 0.2s ease;
+}
+
+
+/* history-list.css */
+.asp-history-list {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  border-top: 1px solid var(--asp-line);
+  padding: 11px 12px;
+  max-height: 166px;
+}
+
+.asp-history-list .asp-history__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 0 0 7px;
+  cursor: pointer;
+  color: var(--asp-ink-muted);
+}
+.asp-history-list .asp-history__head:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+  border-radius: var(--asp-radius-sm);
+}
+.asp-history-list .asp-history__title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--asp-ink-muted);
+}
+
+.asp-history-list .asp-history__scroll {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.asp-history-list .asp-history__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: var(--asp-radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--asp-ink);
+}
+
+.asp-history-list .asp-history__row--current {
+  font-weight: 700;
+  background: var(--asp-accent-soft);
+  color: var(--asp-accent-soft-ink);
+}
+
+.asp-history-list .asp-history__row--future {
+  color: var(--asp-ink-faint);
+}
+
+.asp-history-list .asp-history__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* layer-list.css */
+.asp-layer-list {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  border-top: 1px solid var(--asp-line);
+  min-height: 0;
+  max-height: 42%;
+}
+
+/* When the editor is narrow the whole workspace scrolls as one column, so the
+   layer list flows at its natural height (a capped, internally-scrolling list)
+   rather than fighting for a 42% share of an auto-height panel. */
+@container aspeditor (max-width: 600px) {
+  .asp-layer-list {
+    max-height: 320px;
+  }
+}
+
+.asp-layer-list .asp-layers__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 11px 14px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--asp-ink);
+}
+.asp-layer-list .asp-layers__head:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+.asp-layer-list .asp-layers__title {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--asp-ink-muted);
+}
+
+/* object-ops */
+.asp-layer-list .asp-layers__ops {
+  flex: none;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--asp-line);
+}
+.asp-layer-list .asp-layers__opsrow {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.asp-layer-list .asp-layers__op {
+  flex: 1;
+  height: 30px;
+  border: 1px solid var(--asp-line-strong);
+  background: var(--asp-surface);
+  border-radius: var(--asp-radius-sm);
+  color: var(--asp-ink-700);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.asp-layer-list .asp-layers__op:hover:not(:disabled) {
+  background: var(--asp-surface-sunk);
+}
+.asp-layer-list .asp-layers__op:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.asp-layer-list .asp-layers__op--danger:hover:not(:disabled) {
+  color: var(--asp-error);
+}
+.asp-layer-list .asp-layers__op:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+.asp-layer-list .asp-layers__align {
+  position: relative;
+  flex: 1;
+  display: flex;
+}
+.asp-layer-list .asp-layers__align .asp-layers__op {
+  width: 100%;
+}
+.asp-layer-list .asp-layers__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+.asp-layer-list .asp-layers__alignmenu {
+  position: absolute;
+  /* The align button sits at the top of the panel (just under the Layers
+     header), so the menu opens DOWNWARD over the layer list. Opening upward
+     pushed it out of the panel into the canvas band, where the panel's
+     overflow:hidden clipped it and the canvas painted over it. */
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 2px;
+  background: var(--asp-surface);
+  border: 1px solid var(--asp-line);
+  border-radius: var(--asp-radius-md);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.2);
+  padding: 6px;
+  width: 180px;
+}
+.asp-layer-list .asp-layers__alignmenu button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--asp-ink-700);
+  padding: 7px 4px;
+  border-radius: var(--asp-radius-sm);
+}
+.asp-layer-list .asp-layers__alignmenu button:hover {
+  background: var(--asp-surface-sunk);
+}
+
+.asp-layer-list .asp-layers__opacity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.asp-layer-list .asp-layers__opacity-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--asp-ink);
+}
+.asp-layer-list .asp-layers__opacity .asp-range {
+  flex: 1;
+  accent-color: var(--asp-accent);
+}
+.asp-layer-list .asp-layers__opacity-value {
+  font-family: var(--asp-font-mono);
+  font-size: 11px;
+  color: var(--asp-ink-muted);
+  min-width: 22px;
+  text-align: right;
+}
+
+.asp-layer-list .asp-layers__scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.asp-layer-list .asp-layers__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--asp-radius-sm);
+  border: 1px solid transparent;
+}
+.asp-layer-list .asp-layers__row--selected {
+  background: var(--asp-accent-soft);
+  border-color: var(--asp-accent);
+}
+.asp-layer-list .asp-layers__row--dragging {
+  opacity: 0.45;
+}
+/* Drop indicator: a 2px accent line on the relevant edge of the hovered row. */
+.asp-layer-list .asp-layers__row--drop-above::before,
+.asp-layer-list .asp-layers__row--drop-below::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: var(--asp-accent);
+  border-radius: 2px;
+}
+.asp-layer-list .asp-layers__row--drop-above::before {
+  top: -2px;
+}
+.asp-layer-list .asp-layers__row--drop-below::after {
+  bottom: -2px;
+}
+
+.asp-layer-list .asp-layers__grip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--asp-ink-faint);
+  cursor: grab;
+}
+.asp-layer-list .asp-layers__row:hover .asp-layers__grip {
+  color: var(--asp-ink-muted);
+}
+
+.asp-layer-list .asp-layers__rename-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--asp-ink);
+  padding: 5px 6px;
+  border: 1px solid var(--asp-accent);
+  border-radius: var(--asp-radius-sm);
+  background: var(--asp-surface);
+  outline: none;
+}
+.asp-layer-list .asp-layers__name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--asp-ink);
+  padding: 6px 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.asp-layer-list .asp-layers__row--selected .asp-layers__name {
+  color: var(--asp-accent-soft-ink);
+}
+.asp-layer-list .asp-layers__name:disabled {
+  color: var(--asp-ink-faint);
+  cursor: not-allowed;
+}
+.asp-layer-list .asp-layers__actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: none;
+}
+.asp-layer-list .asp-layers__btn {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--asp-radius-sm);
+  color: var(--asp-ink-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.asp-layer-list .asp-layers__btn:hover {
+  background: var(--asp-surface-sunk);
+  color: var(--asp-ink-700);
+}
+.asp-layer-list .asp-layers__btn--on {
+  color: var(--asp-accent);
+}
+.asp-layer-list .asp-layers__btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+
+/* color-field.css */
+.asp-color-field {
+  display: block;
+}
+
+.asp-color-field .asp-cf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.asp-color-field .asp-cf__swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.asp-color-field .asp-cf__swatch--white {
+  border: 1px solid var(--asp-line-strong);
+}
+.asp-color-field .asp-cf__swatch--transparent {
+  background: repeating-conic-gradient(var(--asp-surface-sunk) 0% 25%, var(--asp-surface-2) 0% 50%) 50% /
+    10px 10px;
+  border: 1px solid var(--asp-line-strong);
+}
+.asp-color-field .asp-cf__swatch--active {
+  box-shadow: 0 0 0 2px var(--asp-surface), 0 0 0 3px var(--asp-accent);
+}
+.asp-color-field .asp-cf__swatch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+
+/* Custom-color control: a rainbow ring with the native picker layered on top. */
+.asp-color-field .asp-cf__custom {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+  border: 1px solid var(--asp-line-strong);
+  display: inline-block;
+}
+.asp-color-field .asp-cf__custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.asp-color-field .asp-cf__custom:focus-within {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--asp-ring);
+}
+

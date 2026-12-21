@@ -14,7 +14,8 @@ revoke all on function public.list_supplier_rfq_attachments_by_invitation(text) 
 grant execute on function public.list_supplier_rfq_attachments_by_invitation(text) to anon;
 do $$
 begin
- if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='supplier_rfq_messages') then
+ if exists(select 1 from pg_publication where pubname='supabase_realtime')
+    and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='supplier_rfq_messages') then
   alter publication supabase_realtime add table public.supplier_rfq_messages;
  end if;
 end;
