@@ -81,11 +81,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function safePath(path: string): string {
-  if (!path || path.includes("\0") || path.includes("\\") || path.startsWith("/") || /^[A-Za-z]:/.test(path)) {
-    fail("Chemin d’archive interdit.");
+  if (
+    !path ||
+    path.includes("\0") ||
+    path.includes("\\") ||
+    path.startsWith("/") ||
+    /^[A-Za-z]:/.test(path) ||
+    path.normalize("NFC") !== path ||
+    /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/u.test(path) ||
+    encoder.encode(path).byteLength > 240
+  ) {
+    fail("Chemin d’archive interdit ou non canonique.");
   }
   const parts = path.split("/");
-  if (parts.some((part) => !part || part === "." || part === "..")) fail("Chemin d’archive non normalisé.");
+  if (parts.some((part) => !part || part === "." || part === ".." || encoder.encode(part).byteLength > 100)) {
+    fail("Chemin d’archive non normalisé.");
+  }
+  if (parts.length > 8) fail("Chemin d’archive trop profond.");
   if (parts[0] !== "assets" && path !== "manifest.json") fail("Entrée hors du périmètre autorisé.");
   if (path !== "manifest.json" && !path.startsWith("assets/")) fail("Chemin de ressource invalide.");
   return path;
@@ -202,6 +214,7 @@ function readZip(input: Uint8Array): ZipEntry[] {
   if (eocd + 22 + commentLength !== input.length || centralOffset + centralSize !== eocd) fail("Structure ZIP invalide ou ZIP64 non pris en charge.");
   const entries: ZipEntry[] = [];
   const names = new Set<string>();
+  const localRanges: Array<{ start: number; end: number }> = [];
   let cursor = centralOffset;
   let totalOutput = 0;
   for (let i = 0; i < totalEntries; i++) {
@@ -254,6 +267,11 @@ function readZip(input: Uint8Array): ZipEntry[] {
     const dataStart = localHeaderEnd;
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > centralOffset) fail("Données ZIP tronquées.");
+    const recordRange = { start: localOffset, end: dataEnd };
+    if (localRanges.some((range) => recordRange.start < range.end && recordRange.end > range.start)) {
+      fail("Enregistrements ZIP locaux chevauchants ou réutilisés.");
+    }
+    localRanges.push(recordRange);
     const compressed = input.subarray(dataStart, dataEnd);
     let bytes: Uint8Array;
     try { bytes = method === 0 ? new Uint8Array(compressed) : new Uint8Array(inflateRawSync(compressed, { maxOutputLength: PACT_LIMITS.uncompressedBytes })); }
