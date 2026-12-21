@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { importPactPackage, PACT_LIMITS, PactFormatError } from "@/lib/pact-package";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { inspectPactManifest } from "@/lib/pact-validation";
 
 export const runtime = "nodejs";
 
@@ -49,6 +50,10 @@ export async function POST(
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
     manifest = importPactPackage(bytes).manifest;
+    const validation = inspectPactManifest(manifest);
+    if (!validation.valid) {
+      return NextResponse.json({ error: "Le manifeste .pact contient des anomalies.", diagnostics: validation.issues }, { status: 422 });
+    }
   } catch (error) {
     const message = error instanceof PactFormatError ? error.message : "Impossible de lire ce fichier .pact.";
     return NextResponse.json({ error: message }, { status: 422 });

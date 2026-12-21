@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { importPactPackage, PACT_LIMITS, PactFormatError } from "@/lib/pact-package";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { inspectPactManifest } from "@/lib/pact-validation";
 
 export const runtime = "nodejs";
 
@@ -55,6 +56,10 @@ export async function POST(
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const result = importPactPackage(bytes);
+    const validation = inspectPactManifest(result.manifest);
+    if (!validation.valid) {
+      return NextResponse.json({ error: "Le manifeste .pact contient des anomalies.", diagnostics: validation.issues }, { status: 422 });
+    }
     return NextResponse.json({
       preview: {
         title: result.manifest.document.title,
@@ -66,6 +71,8 @@ export async function POST(
         elementCount: result.manifest.document.elements.length,
         assetCount: result.assets.size,
         warnings: result.warnings,
+        formatVersion: result.manifest.formatVersion,
+        diagnostics: validation.issues,
       },
       saved: false,
       message: "Fichier validé. Cet aperçu n’enregistre encore aucun document.",

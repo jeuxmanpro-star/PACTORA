@@ -1,5 +1,6 @@
 import type { PactManifest } from "@/lib/pact-package";
 import { PACT_FORMAT_VERSION } from "@/lib/pact-format";
+import { inspectPactManifest } from "@/lib/pact-validation";
 
 export type PactCompatibilityStatus = "supported" | "migration-required" | "newer-version" | "invalid";
 
@@ -53,5 +54,10 @@ export function migratePactManifestToCurrent(input: unknown): PactManifest {
   if (report.status === "newer-version") throw new PactCompatibilityError(report.message);
   if (report.status === "invalid") throw new PactCompatibilityError(report.message);
   if (report.status === "migration-required") throw new PactCompatibilityError(report.message);
+  const validation = inspectPactManifest(input);
+  if (!validation.valid) {
+    const firstIssue = validation.issues.find((issue) => issue.severity === "error");
+    throw new PactCompatibilityError(firstIssue ? `${firstIssue.path} : ${firstIssue.message}` : "Le manifeste .PACT est invalide.");
+  }
   return structuredClone(input) as PactManifest;
 }

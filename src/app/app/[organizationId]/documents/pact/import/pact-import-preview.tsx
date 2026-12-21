@@ -13,6 +13,8 @@ type Preview = {
   elementCount: number;
   assetCount: number;
   warnings: string[];
+  formatVersion: number;
+  diagnostics: Array<{ code: string; path: string; message: string; severity: "error" | "warning" }>;
 };
 
 type SaveResult = {
@@ -128,7 +130,15 @@ export function PactImportPreview({ organizationId }: { organizationId: string }
             <div><dt>Pages</dt><dd>{preview.pageCount}</dd></div>
             <div><dt>Éléments</dt><dd>{preview.elementCount}</dd></div>
             <div><dt>Images référencées</dt><dd>{preview.assetCount}</dd></div>
+            <div><dt>Version du format</dt><dd>.PACT v{preview.formatVersion}</dd></div>
           </dl>
+
+          {preview.diagnostics.length ? (
+            <div className="notice" role="status">
+              <strong>Diagnostic du manifeste</strong>
+              <ul>{preview.diagnostics.map((issue, index) => <li key={issue.code + issue.path + index}>{issue.path} — {issue.message}</li>)}</ul>
+            </div>
+          ) : null}
 
           {preview.warnings.length ? (
             <div className="notice" role="status">
