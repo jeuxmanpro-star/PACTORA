@@ -139,4 +139,29 @@ describe("PACTORA .pact package engine", () => {
     expect(() => importPactPackage(bytes)).toThrow(/Entrée de taille ou de type interdit/);
   });
 
+
+  it("rejects non-canonical Unicode and bidirectional control characters in archive paths", () => {
+    const decomposed = "assets/cafe\u0301.png";
+    const bidi = "assets/logo\u202Egnp.exe";
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const invalidUnicode = structuredClone(manifest);
+    invalidUnicode.assets = [{ path: decomposed, mediaType: "image/png", sizeBytes: 8, sha256: "0".repeat(64) }];
+    expect(() => exportPactPackage(invalidUnicode, new Map([[decomposed, png]]))).toThrow(/Chemin d’archive interdit ou non canonique/);
+    const invalidBidi = structuredClone(manifest);
+    invalidBidi.assets = [{ path: bidi, mediaType: "image/png", sizeBytes: 8, sha256: "0".repeat(64) }];
+    expect(() => exportPactPackage(invalidBidi, new Map([[bidi, png]]))).toThrow(/Chemin d’archive interdit ou non canonique/);
+  });
+
+  it("rejects excessively deep and long archive paths", () => {
+    const deepPath = "assets/a/b/c/d/e/f/g/logo.png";
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    const invalid = structuredClone(manifest);
+    invalid.assets = [{ path: deepPath, mediaType: "image/png", sizeBytes: 8, sha256: "0".repeat(64) }];
+    expect(() => exportPactPackage(invalid, new Map([[deepPath, png]]))).toThrow(/Chemin d’archive trop profond/);
+    const longPath = "assets/" + "x".repeat(241) + ".png";
+    const tooLong = structuredClone(manifest);
+    tooLong.assets = [{ path: longPath, mediaType: "image/png", sizeBytes: 8, sha256: "0".repeat(64) }];
+    expect(() => exportPactPackage(tooLong, new Map([[longPath, png]]))).toThrow(/Chemin d’archive interdit ou non canonique/);
+  });
+
 });
