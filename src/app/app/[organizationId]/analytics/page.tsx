@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { getLastTwelveAnalyticsMonths } from "@/lib/analytics-periods";
 import { AnalyticsStudio } from "./analytics-studio";
 import "./analytics.css";
 
@@ -36,10 +37,15 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
   const costs = validExpenses.reduce((sum, e) => sum + BigInt(String(e.total_minor)), 0n);
   const docsCount = validDocuments.length;
   const expensesCount = validExpenses.length;
-  const monthBuckets = Array.from({ length: 12 }, (_, i) => {
-    const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - (11 - i));
-    const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
-    return { key, label: date.toLocaleDateString(organization.locale || "fr-FR", { month: "short" }).replace(".", ""), revenue: 0, expenses: 0, documents: 0, expenseCount: 0 };
+  const reportingMonths = getLastTwelveAnalyticsMonths(new Date(), organization.locale || "fr-FR", organization.timezone || "UTC");
+  const monthBuckets = reportingMonths.map(month => ({
+    ...month,
+    revenue: 0n,
+    expenses: 0n,
+    documents: 0,
+    expenseCount: 0,
+  }));
+", ""), revenue: 0, expenses: 0, documents: 0, expenseCount: 0 };
   });
   const bucketMap = new Map(monthBuckets.map(b => [b.key, b]));
   for (const d of validDocuments) { const b = bucketMap.get(String(d.issue_date).slice(0, 7)); if (b) { b.revenue += Number(d.total_minor); b.documents++; } }
