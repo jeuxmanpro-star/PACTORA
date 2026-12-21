@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportPactPackage, importPactPackage, PactFormatError, type PactManifest } from "./pact-package";
+import { exportPactPackage, importPactPackage, PACT_LIMITS, PactFormatError, type PactManifest } from "./pact-package";
 
 const manifest: PactManifest = {
   format: "pactora.document",
@@ -117,6 +117,26 @@ describe("PACTORA .pact package engine", () => {
     expect(centralNameOffset).toBeGreaterThan(0);
     bytes[centralNameOffset - 30] ^= 0xff;
     expect(() => importPactPackage(bytes)).toThrow(/intégrité ZIP/);
+  });
+
+  it("rejects local ZIP headers that disagree with the central directory", () => {
+    const bytes = exportPactPackage(manifest, new Map());
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    view.setUint32(14, 0, true);
+    expect(() => importPactPackage(bytes)).toThrow(/En-têtes ZIP locaux et répertoire central incohérents/);
+  });
+
+  it("rejects an oversized manifest from its declared ZIP size before decompression", () => {
+    const bytes = exportPactPackage(manifest, new Map());
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let index = bytes.length - 22; index >= 0; index--) {
+      if (view.getUint32(index, true) === 0x06054b50) { eocd = index; break; }
+    }
+    expect(eocd).toBeGreaterThanOrEqual(0);
+    const centralOffset = view.getUint32(eocd + 16, true);
+    view.setUint32(centralOffset + 24, PACT_LIMITS.manifestBytes + 1, true);
+    expect(() => importPactPackage(bytes)).toThrow(/Entrée de taille ou de type interdit/);
   });
 
 });

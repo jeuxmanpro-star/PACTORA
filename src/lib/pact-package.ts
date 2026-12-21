@@ -228,7 +228,7 @@ function readZip(input: Uint8Array): ZipEntry[] {
     const host = madeBy >>> 8;
     const unixMode = external >>> 16;
     if (host === 3 && (unixMode & 0xf000) === 0xa000) fail("Les liens symboliques sont interdits.");
-    if (name.endsWith("/") || uncompressedSize > PACT_LIMITS.assetBytes && name !== "manifest.json") fail("Entrée de taille ou de type interdit.");
+    if (name.endsWith("/") || (name === "manifest.json" ? uncompressedSize > PACT_LIMITS.manifestBytes : uncompressedSize > PACT_LIMITS.assetBytes)) fail("Entrée de taille ou de type interdit.");
     totalOutput += uncompressedSize;
     if (totalOutput > PACT_LIMITS.uncompressedBytes) fail("Le contenu décompressé dépasse 100 Mio.");
     if (compressedSize > 0 && uncompressedSize / compressedSize > 200) fail("Ratio de compression suspect.");
@@ -237,9 +237,21 @@ function readZip(input: Uint8Array): ZipEntry[] {
     const localMethod = view.getUint16(localOffset + 8, true);
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
+    const localHeaderEnd = localOffset + 30 + localNameLength + localExtraLength;
+    if (localHeaderEnd > centralOffset) fail("En-tête ZIP local tronqué.");
     const localName = decoder.decode(input.subarray(localOffset + 30, localOffset + 30 + localNameLength));
-    if (localFlags !== flags || localMethod !== method || localName !== name) fail("En-têtes ZIP incohérents.");
-    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    const localCrc = view.getUint32(localOffset + 14, true);
+    const localCompressedSize = view.getUint32(localOffset + 18, true);
+    const localUncompressedSize = view.getUint32(localOffset + 22, true);
+    if (
+      localFlags !== flags ||
+      localMethod !== method ||
+      localName !== name ||
+      localCrc !== crc ||
+      localCompressedSize !== compressedSize ||
+      localUncompressedSize !== uncompressedSize
+    ) fail("En-têtes ZIP locaux et répertoire central incohérents.");
+    const dataStart = localHeaderEnd;
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > centralOffset) fail("Données ZIP tronquées.");
     const compressed = input.subarray(dataStart, dataEnd);
