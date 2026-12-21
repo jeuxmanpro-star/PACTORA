@@ -116,7 +116,7 @@ describe("PACTORA .pact package engine", () => {
     }
     expect(centralNameOffset).toBeGreaterThan(0);
     bytes[centralNameOffset - 30] ^= 0xff;
-    expect(() => importPactPackage(bytes)).toThrow(/intégrité ZIP/);
+    expect(() => importPactPackage(bytes)).toThrow(/En-têtes ZIP locaux et répertoire central incohérents/);
   });
 
   it("rejects local ZIP headers that disagree with the central directory", () => {
