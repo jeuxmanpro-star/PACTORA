@@ -12,7 +12,7 @@ import "@fontsource/manrope/latin-800.css";
 import "./globals.css";
 import "./pactora-glass.css";
 import "./pactora-motion.css";
-import "@ascentsparksoftware/react-image-editor/styles.css";
+import "./image-editor-vendor.css";
 import { PactoraMotionProvider } from "@/components/motion";
 
 function resolveMetadataBase(): URL | undefined {
