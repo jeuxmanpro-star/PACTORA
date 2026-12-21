@@ -79,6 +79,10 @@ function parseAmountToken(value: string, currency: string): ParsedAmount {
   raw = raw.replace(/(?:XOF|FCFA|CFA|EUR|USD)$/i, "").replace(/^(?:XOF|FCFA|CFA|EUR|USD)/i, "");
   if (!raw || !/[0-9]/.test(raw) || /[^0-9.,]/.test(raw)) return null;
   const digits = currencyFractionDigits(currency);
+  const separatorCount = (raw.match(/[.,]/g) ?? []).length;
+  const lastSeparator = Math.max(raw.lastIndexOf(","), raw.lastIndexOf("."));
+  const trailingDigits = lastSeparator < 0 ? 0 : raw.length - lastSeparator - 1;
+  if (digits === 0 && separatorCount === 1 && trailingDigits !== 3) return null;
   const lastComma = raw.lastIndexOf(",");
   const lastDot = raw.lastIndexOf(".");
   let decimalSeparator = "";
