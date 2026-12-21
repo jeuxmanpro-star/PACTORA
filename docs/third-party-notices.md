@@ -49,3 +49,29 @@ PACTORA uses the `docx` npm package (version range `^9.18.0`) to generate editab
 ## @ascentsparksoftware/react-image-editor
 
 PACTORA intègre le composant React `@ascentsparksoftware/react-image-editor` (version `^1.3.0`) pour son atelier de retouche d’images. Projet amont : https://github.com/ascentspark/react-image-editor. Licence MIT, copyright (c) 2026 Ascentspark Software Private Limited. Le composant est construit sur Fabric.js (MIT). Le fichier LICENSE complet est distribué avec le paquet npm et doit être conservé dans toute redistribution de ses copies ou portions substantielles.
+
+## @extend-ai/react-docx
+
+PACTORA integrates `@extend-ai/react-docx` (version range `^0.15.5`) from https://github.com/extend-hq/react-docx for browser-based paginated DOCX editing, import and export. The package is distributed under the MIT License, copyright (c) 2026 CrowdView Inc, dba Extend. Its distribution includes separate notices for bundled fonts and other third-party components; those package-provided notices must remain available in redistributed builds.
+
+MIT License
+
+Copyright (c) 2026 CrowdView Inc, dba Extend
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
