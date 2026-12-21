@@ -80,6 +80,15 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         <h1>{organization.name}</h1>
         <p>Gérez les documents et les opérations de cet espace.</p>
       </section>
+      <section className="workspace-quick-actions" aria-label="Actions rapides">
+        <div className="workspace-quick-intro"><p className="eyebrow">POUR ALLER PLUS VITE</p><h2>Que souhaitez-vous faire ?</h2><p>Retrouvez les actions essentielles sans parcourir tous les modules.</p></div>
+        <div className="workspace-quick-grid">
+          <a href="#operations" className="workspace-quick-card"><span className="workspace-quick-icon">＋</span><strong>Créer un document</strong><small>Devis, facture et autres pièces commerciales</small><span className="workspace-quick-arrow">↗</span></a>
+          <a href="#contacts" className="workspace-quick-card"><span className="workspace-quick-icon">◎</span><strong>Gérer les contacts</strong><small>Clients et fournisseurs de l’organisation</small><span className="workspace-quick-arrow">↗</span></a>
+          <Link href={`/app/${organizationId}/cash`} className="workspace-quick-card"><span className="workspace-quick-icon">◫</span><strong>Suivre la trésorerie</strong><small>Encaissements, décaissements et rapprochements</small><span className="workspace-quick-arrow">↗</span></Link>
+          <Link href={`/app/${organizationId}/marketplace`} className="workspace-quick-card"><span className="workspace-quick-icon">◇</span><strong>Explorer le Marketplace</strong><small>Découvrir et installer des créations .pact</small><span className="workspace-quick-arrow">↗</span></Link>
+        </div>
+      </section>
       <section className="workspace-section" id="contacts">
         <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contacts?.length ?? 0} contact(s) actif(s)</span></div>
         {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <div className="contact-list">{(contacts ?? []).map((contact) => (

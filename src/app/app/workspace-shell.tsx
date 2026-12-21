@@ -30,34 +30,46 @@ function WorkspaceNavIcon({ name }: { name: "overview" | "files" | "contacts" | 
 
 export async function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false, canManageTeam = false, canManageFinance = false }: WorkspaceShellProps) {
   const base = organizationId ? `/app/${organizationId}` : "/app";
-  const navigation = [
-    { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
+  const navigationGroups = [
+    { label: "Espace", items: [
+      { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
       { label: "Analyses", href: `${base}/analytics`, key: "analytics", icon: "activity" as const },
-    ...(organizationId ? [
-      { label: "Coffre documentaire", href: `${base}/files`, key: "files", icon: "files" as const },
-      { label: "Marketplace", href: `${base}/marketplace`, key: "marketplace", icon: "files" as const },
-      { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
-      { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
-      { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
-      { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
-      { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
-      { label: "Achats", href: `${base}/procurement`, key: "procurement", icon: "files" as const },
-      ...(canManageFinance ? [{ label: "Atelier de tampons", href: `${base}/stamps`, key: "stamps", icon: "stamps" as const }] : []),
-      ...(canManageFinance ? [
-        { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
-        { label: "Créances & relances", href: `${base}/receivables`, key: "receivables", icon: "cash" as const },
-        { label: "Communications", href: `${base}/communications`, key: "communications", icon: "notifications" as const },
-        { label: "CRM commercial", href: `${base}/crm`, key: "crm", icon: "contacts" as const },
-        { label: "Format .PACT", href: `${base}/pact-format`, key: "pactFormat", icon: "files" as const },
-        { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
-      ] : []),
       { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
-      { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
-      ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
-      ...(canManageTeam ? [
-        { label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "contacts" as const },
-        { label: "Paramètres", href: `${base}/settings`, key: "settings", icon: "settings" as const },
-      ] : []),
+    ] },
+    ...(organizationId ? [
+      { label: "Activité", items: [
+        { label: "Documents & fichiers", href: `${base}/files`, key: "files", icon: "files" as const },
+        { label: "Clients & fournisseurs", href: `${base}#contacts`, key: "contacts", icon: "contacts" as const },
+        { label: "CRM commercial", href: `${base}/crm`, key: "crm", icon: "contacts" as const },
+        { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
+        { label: "Achats", href: `${base}/procurement`, key: "procurement", icon: "files" as const },
+        { label: "Communications", href: `${base}/communications`, key: "communications", icon: "notifications" as const },
+      ] },
+      { label: "Finances", items: [
+        { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
+        { label: "Budgets", href: `${base}/budgets`, key: "budgets", icon: "budgets" as const },
+        ...(canManageFinance ? [
+          { label: "Trésorerie", href: `${base}/cash`, key: "cash", icon: "cash" as const },
+          { label: "Créances & relances", href: `${base}/receivables`, key: "receivables", icon: "cash" as const },
+        ] : []),
+      ] },
+      { label: "Outils & création", items: [
+        { label: "Marketplace", href: `${base}/marketplace`, key: "marketplace", icon: "files" as const },
+        { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
+        { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
+        { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
+        ...(canManageFinance ? [
+          { label: "Atelier de tampons", href: `${base}/stamps`, key: "stamps", icon: "stamps" as const },
+          { label: "Format .PACT", href: `${base}/pact-format`, key: "pactFormat", icon: "files" as const },
+        ] : []),
+      ] },
+      ...(canViewAudit || canManageTeam ? [{ label: "Administration", items: [
+        ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
+        ...(canManageTeam ? [
+          { label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "contacts" as const },
+          { label: "Paramètres", href: `${base}/settings`, key: "settings", icon: "settings" as const },
+        ] : []),
+      ] }] : []),
     ] : []),
   ];
 
@@ -67,10 +79,15 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         <Link href="/" className="workspace-sidebar-brand"><PactoraMark size={35} /><span>PACTORA</span></Link>
         <div className="workspace-sidebar-label">ESPACE DE TRAVAIL</div>
         <nav className="workspace-navigation" aria-label="Navigation principale">
-          {navigation.map((item) => (
-            <Link key={item.key} href={item.href} className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"} aria-current={active === item.key ? "page" : undefined}>
-              <span className="workspace-nav-icon"><WorkspaceNavIcon name={item.icon} /></span>{item.label}
-            </Link>
+          {navigationGroups.map((group) => (
+            <section className="workspace-nav-group" key={group.label} aria-label={group.label}>
+              <h2>{group.label}</h2>
+              {group.items.map((item) => (
+                <Link key={item.key} href={item.href} className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"} aria-current={active === item.key ? "page" : undefined}>
+                  <span className="workspace-nav-icon"><WorkspaceNavIcon name={item.icon} /></span>{item.label}
+                </Link>
+              ))}
+            </section>
           ))}
         </nav>
         <div className="workspace-sidebar-bottom">
