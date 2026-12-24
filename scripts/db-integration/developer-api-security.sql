@@ -12,7 +12,12 @@ declare
     'public.api_v1_list_events(text,integer,integer)'::regprocedure,
     'public.api_v1_list_sales_documents(text,integer,integer)'::regprocedure,
     'public.api_v1_get_sales_document(text,uuid)'::regprocedure,
-    'public.api_v1_list_business_contacts(text,integer,integer)'::regprocedure
+    'public.api_v1_list_business_contacts(text,integer,integer)'::regprocedure,
+    'public.api_v1_begin_idempotent_request(text,text,text,text,text)'::regprocedure,
+    'public.api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)'::regprocedure,
+    'public.api_v1_create_business_contact(text,text,text,text,text,text,text)'::regprocedure,
+    'public.api_v1_create_business_contact_idempotent(text,text,text,text,text,text,text,text,text)'::regprocedure,
+    'public.consume_organization_api_rate_limit(text,integer,integer)'::regprocedure
   ];
   config text[];
 begin
@@ -40,7 +45,12 @@ declare
     'public.api_v1_list_events(text,integer,integer)'::regprocedure,
     'public.api_v1_list_sales_documents(text,integer,integer)'::regprocedure,
     'public.api_v1_get_sales_document(text,uuid)'::regprocedure,
-    'public.api_v1_list_business_contacts(text,integer,integer)'::regprocedure
+    'public.api_v1_list_business_contacts(text,integer,integer)'::regprocedure,
+    'public.api_v1_begin_idempotent_request(text,text,text,text,text)'::regprocedure,
+    'public.api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)'::regprocedure,
+    'public.api_v1_create_business_contact(text,text,text,text,text,text,text)'::regprocedure,
+    'public.api_v1_create_business_contact_idempotent(text,text,text,text,text,text,text,text,text)'::regprocedure,
+    'public.consume_organization_api_rate_limit(text,integer,integer)'::regprocedure
   ];
 begin
   foreach target in array targets loop
