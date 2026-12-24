@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 type Channel={id:string;name:string;slug:string;description:string;created_at:string};
 type Message={id:string;channel_id:string;author_id:string;body:string;reply_to_id:string|null;edited_at:string|null;created_at:string};
@@ -14,7 +15,7 @@ export function ChatWorkspace({organizationId,currentUserId,initialChannels,canC
   try{const r=await fetch("/api/organizations/"+organizationId+"/chat/channels/"+activeId+"/messages",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setMessages(d.messages??[]);}
   catch(e){setError(e instanceof Error?e.message:"Impossible de charger les messages.");}
  },[organizationId,activeId]);
- useEffect(()=>{setMessages([]);void loadMessages();if(!activeId)return;const timer=window.setInterval(()=>void loadMessages(),12000);return()=>window.clearInterval(timer);},[loadMessages,activeId]);
+ useEffect(()=>{setMessages([]);void loadMessages();if(!activeId)return;let client:ReturnType<typeof createSupabaseBrowserClient>|null=null;let channel:ReturnType<ReturnType<typeof createSupabaseBrowserClient>["channel"]>|null=null;try{client=createSupabaseBrowserClient();channel=client.channel("pactora-chat-"+activeId).on("postgres_changes",{event:"INSERT",schema:"public",table:"organization_chat_messages",filter:"channel_id=eq."+activeId},payload=>{const incoming=payload.new as Message;setMessages(old=>old.some(m=>m.id===incoming.id)?old:[...old,incoming]);}).subscribe();}catch{/* Polling remains the fallback when realtime is unavailable. */}const timer=window.setInterval(()=>void loadMessages(),20000);return()=>{window.clearInterval(timer);if(client&&channel)void client.removeChannel(channel);};},[loadMessages,activeId]);
  async function send(event:React.FormEvent<HTMLFormElement>){
   event.preventDefault();const body=draft.trim();if(!body||!activeId||busy)return;setBusy(true);setError("");
   try{const r=await fetch("/api/organizations/"+organizationId+"/chat/channels/"+activeId+"/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({body,reply_to_id:replyingTo?.id??null})});const d=await r.json();if(!r.ok)throw new Error(d.error);setMessages(old=>[...old,d.message]);setDraft("");setReplyingTo(null);}
