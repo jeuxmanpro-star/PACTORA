@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio" | "forms";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio" | "forms" | "chat";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -44,6 +44,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Contrats", href: `${base}/contracts`, key: "contracts", icon: "files" as const },
         { label: "Achats", href: `${base}/procurement`, key: "procurement", icon: "files" as const },
         { label: "Communications", href: `${base}/communications`, key: "communications", icon: "notifications" as const },
+        { label: "Chat d’équipe", href: `${base}/chat`, key: "chat", icon: "notifications" as const },
       ] },
       { label: "Finances", items: [
         { label: "Dépenses", href: `${base}/expenses`, key: "expenses", icon: "expenses" as const },
@@ -59,7 +60,6 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
         { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
         { label: "Studio code-barres", href: `${base}/barcode-studio`, key: "barcodeStudio", icon: "files" as const },
-        { label: "Formulaires & sondages", href: `${base}/forms`, key: "forms", icon: "files" as const },
         { label: "Formulaires & sondages", href: `${base}/forms`, key: "forms", icon: "files" as const },
         { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
         ...(canManageFinance ? [
