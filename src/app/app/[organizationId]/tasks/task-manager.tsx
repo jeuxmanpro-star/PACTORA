@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 
 type Task = {
   id: string; title: string; description: string | null;
@@ -56,7 +56,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
     if (response.ok) setEvents(data.events ?? []);
   }
 
-  async function createTask(event: React.FormEvent<HTMLFormElement>) {
+  async function createTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (creating) return;
     setCreating(true); setError(""); setNotice("");
