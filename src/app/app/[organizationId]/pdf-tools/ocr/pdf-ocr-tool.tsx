@@ -86,12 +86,12 @@ export function PdfOcrTool() {
     setError("");
     try {
       const { Document, HeadingLevel, Packer, Paragraph, TextRun } = await import("docx");
-      const pageTexts = output.split(/--- PAGE \\d+ ---/).map((page) => page.trim()).filter(Boolean);
+      const pageTexts = output.split(/--- PAGE \d+ ---/).map((page) => page.trim()).filter(Boolean);
       const sections = pageTexts.map((pageText, index) => ({
         properties: {},
         children: [
           new Paragraph({ text: `Page ${index + 1}`, heading: HeadingLevel.HEADING_2 }),
-          ...pageText.split(/\\r?\\n/).map((line) => new Paragraph({
+          ...pageText.split(/\r?\n/).map((line) => new Paragraph({
             children: line ? [new TextRun({ text: line })] : [new TextRun({ text: " " })],
           })),
         ],
@@ -101,7 +101,7 @@ export function PdfOcrTool() {
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement("a");
       link.href = url;
-      link.download = `${file?.name.replace(/\\.(pdf|png|jpe?g|webp)$/i, "") || "document"}-ocr-editable.docx`;
+      link.download = `${file?.name.replace(/\.(pdf|png|jpe?g|webp)$/i, "") || "document"}-ocr-editable.docx`;
       window.document.body.appendChild(link);
       link.click();
       link.remove();
