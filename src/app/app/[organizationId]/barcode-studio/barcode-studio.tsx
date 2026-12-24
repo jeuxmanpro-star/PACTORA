@@ -43,11 +43,12 @@ export function BarcodeStudio() {
   function printBarcode() {
     const node = svgRef.current;
     if (!node || error || !node.innerHTML) return;
-    const printWindow = window.open("", "_blank", "noopener,noreferrer,width=720,height=520");
+    const printWindow = window.open("", "_blank", "width=720,height=520");
     if (!printWindow) {
       setError("Autorisez les fenêtres contextuelles pour lancer l’impression.");
       return;
     }
+    printWindow.opener = null;
     const document = printWindow.document;
     document.title = `PACTORA — ${format}`;
     const style = document.createElement("style");
