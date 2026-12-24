@@ -11,7 +11,7 @@ create table public.organization_tasks (
   due_at timestamptz,
   created_by uuid references auth.users(id) on delete set null,
   source_workflow_id uuid references public.organization_workflows(id) on delete set null,
-  source_workflow_run_id uuid references public.organization_workflow_runs(id) on delete set null,
+  source_workflow_run_id uuid references public.organization_workflow_runs(id),
   source_workflow_node_id text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import styles from "./workspace-module-rail.module.css";
 
-type ModuleKey = "overview" | "treasury" | "billing" | "contracts" | "documents" | "operations";
+type ModuleKey = "overview" | "tasks" | "treasury" | "billing" | "contracts" | "documents" | "operations";
 
 const modules: { key: ModuleKey; label: string; detail: string; path: string; mark: string }[] = [
   { key: "overview", label: "Dashboard", detail: "Vue globale", path: "", mark: "◫" },
+  { key: "tasks", label: "Tâches", detail: "Suivi opérationnel", path: "/tasks", mark: "☷" },
   { key: "treasury", label: "Trésorerie", detail: "Comptes & flux", path: "/cash", mark: "↗" },
   { key: "billing", label: "Facturation", detail: "Factures & relances", path: "/receivables", mark: "▤" },
   { key: "contracts", label: "Contrats", detail: "Engagements & délais", path: "/contracts", mark: "⌑" },
@@ -29,7 +30,7 @@ export function WorkspaceModuleRail({
     <nav className={styles.rail} aria-label="Navigation des pôles PACTORA">
       <div className={styles.heading}>
         <span className={styles.eyebrow}>PILOTAGE PACTORA</span>
-        <span className={styles.caption}>Vos six pôles de travail</span>
+        <span className={styles.caption}>Vos modules de travail</span>
       </div>
       <div className={styles.items}>
         {visibleModules.map((item) => (
