@@ -6,6 +6,7 @@
  * The optional Mod-43 check character is useful for workflows that require it.
  */
 const PATTERNS: Record<string, string> = {
+  "*":"nwnnwnwnn",
   "0":"nnnwwnwnn","1":"wnnwnnnnw","2":"nnwwnnnnw","3":"wnwwnnnnn",
   "4":"nnnwwnnnw","5":"wnnwwnnnn","6":"nnwwwnnnn","7":"nnnwnnwnw",
   "8":"wnnwnnwnn","9":"nnwwnnwnn","A":"wnnnnwnnw","B":"nnwnnwnnw",
