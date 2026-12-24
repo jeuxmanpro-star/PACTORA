@@ -140,6 +140,12 @@ La transaction SQL est fournie dans `20261220203000_atomic_pact_document_version
 
 `src/lib/pact-validation.ts` exposes `inspectPactManifest`, a read-only diagnostic pass that can return multiple issues in one report. Each issue has a stable code, a JSON-style path, a French explanation and a severity. This is intended for import previews and support tooling; the package engine remains authoritative for ZIP structure, cryptographic hashes and byte-level media verification. The diagnostic pass does not repair or mutate a manifest.
 
+### Comparaison sémantique des versions
+
+`src/lib/pact-version-diff.ts` compare deux manifestes natifs par identifiants stables de pages et d’éléments. Le rapport distingue les pages ajoutées, supprimées ou modifiées, ainsi que les éléments ajoutés, supprimés ou modifiés. Pour un élément modifié, il expose les champs concernés et une catégorie (contenu, disposition, style, structure ou métadonnées), avec les valeurs avant/après. Le titre du document est comparé séparément.
+
+Cette comparaison est en lecture seule : elle ne modifie ni les manifestes ni les ressources binaires. Elle suppose que les deux manifestes ont déjà été validés par le lecteur .pact. Elle ne constitue pas une fusion automatique et ne restaure aucune version à elle seule.
+
 ## 10. Acceptance checklist for implementation
 
 - [ ] ZIP inspection rejects traversal, duplicate paths, symlinks and encrypted entries.
