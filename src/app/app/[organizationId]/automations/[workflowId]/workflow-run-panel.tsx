@@ -23,18 +23,21 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [isEnabled, setIsEnabled] = useState(false);
+  const [savingEnabled, setSavingEnabled] = useState(false);
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/organizations/" + organizationId + "/workflows/" + workflowId + "/runs", { cache: "no-store" })
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Historique indisponible.");
     setRuns(data.runs ?? []);
+    setIsEnabled(data.isEnabled === true);
   }, [organizationId, workflowId]);
 
   useEffect(() => {
     let active = true;
     fetch("/api/organizations/" + organizationId + "/workflows/" + workflowId + "/runs", { cache: "no-store" })
-      .then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Historique indisponible."); if (active) setRuns(data.runs ?? []); })
+      .then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Historique indisponible."); if (active) { setRuns(data.runs ?? []); setIsEnabled(data.isEnabled === true); } })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Historique indisponible."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -45,6 +48,23 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
     const timer = window.setInterval(() => { void refresh().catch(() => undefined); }, 3000);
     return () => window.clearInterval(timer);
   }, [runs, refresh]);
+
+  async function toggleEnabled() {
+    if (savingEnabled) return;
+    setSavingEnabled(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/organizations/" + organizationId + "/workflows/" + workflowId + "/runs", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ enabled: !isEnabled }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Modification impossible.");
+      setIsEnabled(data.isEnabled === true);
+      setNotice(data.isEnabled ? "Scénario activé : les événements compatibles le déclencheront." : "Scénario désactivé.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Modification impossible.");
+    } finally { setSavingEnabled(false); }
+  }
 
   async function launch() {
     if (launching) return;
@@ -64,8 +84,12 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
 
   return <section className="workspace-section space-y-4">
     <div className="workspace-section-heading"><div><p className="eyebrow">MOTEUR D’EXÉCUTION</p><h2>Tester le scénario</h2><p className="mt-1 text-xs text-[var(--muted)]">Lancez une exécution réelle et consultez chaque étape.</p></div>
-      {canRun ? <button type="button" className="button-primary" disabled={launching} onClick={launch}>{launching ? "Lancement…" : "▶ Lancer maintenant"}</button> : null}
+      {canRun ? <div className="flex flex-wrap gap-2">
+        <button type="button" className="quiet-button" disabled={savingEnabled} onClick={toggleEnabled}>{savingEnabled ? "Enregistrement…" : isEnabled ? "Désactiver les événements" : "Activer les événements"}</button>
+        <button type="button" className="button-primary" disabled={launching} onClick={launch}>{launching ? "Lancement…" : "▶ Lancer maintenant"}</button>
+      </div> : null}
     </div>
+    <p className="text-xs text-[var(--muted)]">{isEnabled ? "Scénario actif : les déclencheurs événementiels pris en charge sont à l’écoute." : "Scénario inactif : aucun événement ne lancera automatiquement ce scénario."}</p>
     {notice ? <p className="text-sm text-[var(--muted)]" role="status">{notice}</p> : null}
     {error ? <p className="auth-error" role="alert">{error}</p> : null}
     {loading ? <p className="text-sm text-[var(--muted)]">Chargement de l’historique…</p> : runs.length ? <div className="space-y-3">
@@ -76,6 +100,6 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
       </article>)}
       <button type="button" className="quiet-button" onClick={() => { void refresh().catch((cause) => setError(cause instanceof Error ? cause.message : "Actualisation impossible.")); }}>Actualiser l’historique ↻</button>
     </div> : <div className="workspace-empty"><h3>Aucune exécution enregistrée.</h3><p>Ajoutez un déclencheur manuel, une action de notification ou une condition, puis lancez votre premier test.</p></div>}
-    <p className="text-xs text-[var(--muted)]">Le moteur prend actuellement en charge le lancement manuel, les notifications internes, les délais durables et les conditions. Les connecteurs document, tâche, événements et planification seront ajoutés ensuite.</p>
+    <p className="text-xs text-[var(--muted)]">Le moteur prend en charge le lancement manuel, les notifications internes, les délais durables, les conditions et les événements de soumission de formulaire. Les autres événements métier et les actions document/tâche seront raccordés progressivement.</p>
   </section>;
 }

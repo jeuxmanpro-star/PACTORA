@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateOrganizationFormAnswers, validateOrganizationFormSchema } from "@/lib/organization-forms";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { dispatchOrganizationAutomationEvent } from "@/lib/automations/dispatch-event";
 
 type Context = { params: Promise<{ slug: string }> };
 type PublicFormRecord = { id: string; title: string; description: string; form_schema: unknown };
@@ -58,5 +60,22 @@ export async function POST(request: Request, { params }: Context) {
   if (allowed !== true) return NextResponse.json({ error: "Trop de tentatives. Réessayez dans quelques minutes." }, { status: 429, headers: { "Retry-After": "900", "Cache-Control": "no-store" } });
   const { data, error } = await supabase.rpc("submit_public_organization_form", { p_slug: slug, p_answers: answers });
   if (error || !data) return NextResponse.json({ error: "Impossible d'enregistrer votre réponse." }, { status: 500 });
+  const submissionId = typeof data === "string" ? data : "";
+  if (submissionId) {
+    const admin = createSupabaseAdminClient();
+    const { data: ownerForm } = await admin.from("organization_forms").select("organization_id")
+      .eq("id", publicForm.id).maybeSingle();
+    if (ownerForm?.organization_id) {
+      await dispatchOrganizationAutomationEvent({
+        organizationId: ownerForm.organization_id,
+        eventId: submissionId,
+        eventType: "form.response.created",
+        payload: {
+          submissionId, formId: publicForm.id, formTitle: publicForm.title,
+          submittedAt: new Date().toISOString(),
+        },
+      });
+    }
+  }
   return NextResponse.json({ submitted: true }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

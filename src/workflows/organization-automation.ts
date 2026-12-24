@@ -123,17 +123,25 @@ function conditionResult(node: DiagramNode, context: Record<string, unknown>): b
 }
 
 export async function executeOrganizationAutomation(
-  runId: string, organizationId: string, workflowId: string, startedBy: string,
+  runId: string, organizationId: string, workflowId: string, startedBy: string | null,
+  triggerType: "manual" | "event" = "manual", triggerEventType?: string,
+  triggerPayload?: Record<string, unknown>, triggerNodeId?: string,
 ) {
   "use workflow";
   try {
     const diagram = await loadAutomation(organizationId, workflowId);
-    const trigger = diagram.nodes.find((node) => node.type === "pactora-manual-trigger");
-    if (!trigger) throw new FatalError("Ce scénario ne possède pas de déclencheur manuel.");
+    const trigger = diagram.nodes.find((node) => node.id === triggerNodeId)
+      ?? diagram.nodes.find((node) => triggerType === "event"
+        ? node.type === "pactora-trigger" && node.data?.event === triggerEventType
+        : node.type === "pactora-manual-trigger");
+    if (!trigger) throw new FatalError("Le déclencheur demandé est introuvable ou ne correspond pas à l’événement.");
     await setRunStatus(runId, "running");
     const context: Record<string, unknown> = {
       ...(diagram.globalVariables ?? {}),
-      trigger: { type: "manual", userId: startedBy, organizationId, workflowId },
+      trigger: {
+        type: triggerType, userId: startedBy, organizationId, workflowId,
+        event: triggerEventType ?? null, payload: triggerPayload ?? {},
+      },
       organization: { id: organizationId },
     };
     let currentId: string | undefined = trigger.id;
@@ -152,8 +160,9 @@ export async function executeOrganizationAutomation(
       await logWorkflowStep(runId, node.id, label, "started");
 
       let branch: "true" | "false" | undefined;
-      if (node.type === "pactora-manual-trigger") {
-        await logWorkflowStep(runId, node.id, label, "succeeded", "Déclenchement manuel autorisé.");
+      if (node.type === "pactora-manual-trigger" || node.type === "pactora-trigger") {
+        await logWorkflowStep(runId, node.id, label, "succeeded",
+          triggerType === "event" ? "Événement reçu : " + (triggerEventType ?? "inconnu") : "Déclenchement manuel autorisé.");
       } else if (node.type === "pactora-notification") {
         const message = interpolate(typeof data.message === "string" ? data.message : "", context);
         const title = interpolate(label, context);

@@ -27,7 +27,26 @@ export async function GET(_request: Request, { params }: Context) {
     .eq("organization_id", organizationId).eq("workflow_id", workflowId)
     .order("created_at", { ascending: false }).limit(20);
   if (error) return NextResponse.json({ error: "Historique des exécutions indisponible." }, { status: 500 });
-  return NextResponse.json({ runs: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
+  const { data: workflow } = await access.supabase.from("organization_workflows")
+    .select("is_enabled").eq("organization_id", organizationId).eq("id", workflowId).maybeSingle();
+  return NextResponse.json({ runs: data ?? [], isEnabled: workflow?.is_enabled === true }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
+export async function PATCH(request: Request, { params }: Context) {
+  const { organizationId, workflowId } = await params;
+  if (!uuid.test(organizationId) || !uuid.test(workflowId)) return NextResponse.json({ error: "Scénario introuvable." }, { status: 404 });
+  const access = await getAccess(organizationId);
+  if ("response" in access) return access.response;
+  if (access.role === "viewer") return NextResponse.json({ error: "Votre rôle ne permet pas de modifier ce scénario." }, { status: 403 });
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  const enabled = body && typeof body === "object" ? (body as Record<string, unknown>).enabled : undefined;
+  if (typeof enabled !== "boolean") return NextResponse.json({ error: "État d’activation invalide." }, { status: 400 });
+  const { data, error } = await access.supabase.from("organization_workflows")
+    .update({ is_enabled: enabled, updated_by: access.user.id, updated_at: new Date().toISOString() })
+    .eq("organization_id", organizationId).eq("id", workflowId).select("id,is_enabled").maybeSingle();
+  if (error || !data) return NextResponse.json({ error: "Impossible de modifier l’activation." }, { status: 500 });
+  return NextResponse.json({ isEnabled: data.is_enabled }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(_request: Request, { params }: Context) {
@@ -55,7 +74,7 @@ export async function POST(_request: Request, { params }: Context) {
     .select("id").single();
   if (insertError || !run) return NextResponse.json({ error: "Impossible de créer l’exécution." }, { status: 500 });
   try {
-    const started = await start(executeOrganizationAutomation, [run.id, organizationId, workflowId, access.user.id]);
+    const started = await start(executeOrganizationAutomation, [run.id, organizationId, workflowId, access.user.id, "manual"]);
     const { error: updateError } = await admin.from("organization_workflow_runs")
       .update({ engine_run_id: started.runId }).eq("id", run.id);
     if (updateError) console.error("Workflow engine run id could not be linked:", updateError.code);
