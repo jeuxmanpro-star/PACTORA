@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio" | "forms" | "chat" | "personalFinance" | "signatureStudio" | "logoStudio";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "personalFinance" | "signatureStudio" | "logoStudio";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -73,6 +73,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       ...(canViewAudit || canManageTeam ? [{ label: "Administration", items: [
         ...(canViewAudit ? [{ label: "Journal d’activité", href: `${base}/activity`, key: "activity", icon: "activity" as const }] : []),
         ...(canManageTeam ? [
+          { label: "API développeur", href: `${base}/developer`, key: "developer", icon: "activity" as const },
           { label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "contacts" as const },
           { label: "Paramètres", href: `${base}/settings`, key: "settings", icon: "settings" as const },
         ] : []),
