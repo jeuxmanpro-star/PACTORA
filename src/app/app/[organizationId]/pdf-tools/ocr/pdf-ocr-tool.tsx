@@ -19,8 +19,10 @@ export function PdfOcrTool() {
     setError("");
     setOutput("");
     setProgress("Analyse du document…");
-    let terminateWorker: (() => Promise<unknown>) | null = null;
-    let destroyPdf: (() => Promise<void>) | null = null;
+    const cleanup = {
+      terminateWorker: null as (() => Promise<unknown>) | null,
+      destroyPdf: null as (() => Promise<void>) | null,
+    };
     let recognizeWithWorker: ((source: File | HTMLCanvasElement) => Promise<string>) | null = null;
 
     async function getRecognizer() {
@@ -34,7 +36,7 @@ export function PdfOcrTool() {
           },
         });
         recognizeWithWorker = async (source) => (await worker.recognize(source)).data.text.trim();
-        terminateWorker = () => worker.terminate();
+        cleanup.terminateWorker = () => worker.terminate();
       }
       return recognizeWithWorker;
     }
@@ -54,7 +56,7 @@ export function PdfOcrTool() {
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
       const bytes = await file.arrayBuffer();
       const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-      destroyPdf = () => pdfDocument.destroy();
+      cleanup.destroyPdf = () => pdfDocument.destroy();
       if (pdfDocument.numPages > MAX_PAGES) {
         throw new Error(`Ce PDF contient ${pdfDocument.numPages} pages. La limite est de ${MAX_PAGES} pages par traitement.`);
       }
@@ -100,8 +102,8 @@ export function PdfOcrTool() {
       setError(cause instanceof Error ? cause.message : "La reconnaissance du document a échoué.");
       setProgress("");
     } finally {
-      if (terminateWorker) await terminateWorker().catch(() => undefined);
-      if (destroyPdf) await destroyPdf().catch(() => undefined);
+      if (cleanup.terminateWorker) await cleanup.terminateWorker().catch(() => undefined);
+      if (cleanup.destroyPdf) await cleanup.destroyPdf().catch(() => undefined);
       setBusy(false);
     }
   }
