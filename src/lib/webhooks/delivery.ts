@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+
 import { lookup, type LookupAddress } from "node:dns";
 import ipaddr from "ipaddr.js";
 import { Agent, fetch as undiciFetch } from "undici";
@@ -8,30 +8,8 @@ import { createWebhookSignature } from "@/lib/api-signature";
 
 const MAX_RESPONSE_BYTES = 2048;
 
-function encryptionKey(): Buffer {
-  const encoded = process.env.WEBHOOK_ENCRYPTION_KEY || "";
-  const key = Buffer.from(encoded, "base64");
-  if (key.length !== 32) throw new Error("WEBHOOK_ENCRYPTION_KEY must be a base64-encoded 32-byte key.");
-  return key;
-}
-
-export function encryptWebhookSecret(secret: string): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
-  return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64url")).join(".");
-}
-
-export function decryptWebhookSecret(value: string): string {
-  const [ivPart, tagPart, encryptedPart, extra] = value.split(".");
-  if (!ivPart || !tagPart || !encryptedPart || extra) throw new Error("Invalid encrypted webhook secret.");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(ivPart, "base64url"));
-  decipher.setAuthTag(Buffer.from(tagPart, "base64url"));
-  return Buffer.concat([
-    decipher.update(Buffer.from(encryptedPart, "base64url")),
-    decipher.final(),
-  ]).toString("utf8");
-}
+import { decryptWebhookSecret, encryptWebhookSecret } from "@/lib/webhooks/secret-crypto";
+export { decryptWebhookSecret, encryptWebhookSecret } from "@/lib/webhooks/secret-crypto";
 
 function isPublicAddress(address: string): boolean {
   if (!ipaddr.isValid(address)) return false;

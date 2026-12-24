@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { encryptWebhookSecret, generateWebhookSecret } from "@/lib/automations/webhook-signature";
+import { generateWebhookSecret } from "@/lib/automations/webhook-signature";
+import { encryptWebhookSecretParts } from "@/lib/webhooks/secret-crypto";
 import { validateWorkflowDiagram } from "@/lib/workflow-validation";
 
 type Context = { params: Promise<{ organizationId: string; workflowId: string }> };
@@ -72,10 +73,10 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Le déclencheur webhook n’existe pas dans ce scénario enregistré." }, { status: 422 });
   }
 
-  const masterKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!masterKey || masterKey.length < 32) return NextResponse.json({ error: "Le chiffrement des secrets webhook n’est pas configuré." }, { status: 503 });
   const secret = generateWebhookSecret();
-  const encryptedSecret = encryptWebhookSecret(secret, masterKey);
+  let encryptedSecret: ReturnType<typeof encryptWebhookSecretParts>;
+  try { encryptedSecret = encryptWebhookSecretParts(secret); }
+  catch { return NextResponse.json({ error: "Le chiffrement des secrets webhook n’est pas configuré." }, { status: 503 }); }
   const admin = createSupabaseAdminClient();
   const { data: endpoint, error } = await admin.from("organization_workflow_webhook_endpoints")
     .upsert({

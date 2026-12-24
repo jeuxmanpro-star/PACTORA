@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { decryptWebhookSecret, encryptWebhookSecret, generateWebhookSecret, signWebhookPayload, verifyWebhookSignature } from "./webhook-signature";
+import { decryptWebhookSecretParts, encryptWebhookSecretParts } from "@/lib/webhooks/secret-crypto";
+import { generateWebhookSecret, signWebhookPayload, verifyWebhookSignature } from "./webhook-signature";
 
 describe("PACTORA inbound webhook security", () => {
-  it("encrypts secrets at rest and decrypts only with the application master key", () => {
+  it("encrypts secrets at rest and decrypts only with the configured webhook key", () => {
     const secret = generateWebhookSecret();
-    const masterKey = "test-service-role-key-that-is-long-enough";
-    const encrypted = encryptWebhookSecret(secret, masterKey);
-    expect(encrypted.secret_ciphertext).not.toContain(secret);
-    expect(decryptWebhookSecret(encrypted, masterKey)).toBe(secret);
-    expect(() => decryptWebhookSecret(encrypted, "another-different-master-key")).toThrow();
+    const previous = process.env.WEBHOOK_ENCRYPTION_KEY;
+    process.env.WEBHOOK_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
+    try {
+      const encrypted = encryptWebhookSecretParts(secret);
+      expect(encrypted.secret_ciphertext).not.toContain(secret);
+      expect(decryptWebhookSecretParts(encrypted)).toBe(secret);
+      const tampered = { ...encrypted, secret_tag: Buffer.alloc(16, 3).toString("hex") };
+      expect(() => decryptWebhookSecretParts(tampered)).toThrow();
+    } finally {
+      if (previous === undefined) delete process.env.WEBHOOK_ENCRYPTION_KEY;
+      else process.env.WEBHOOK_ENCRYPTION_KEY = previous;
+    }
   });
 
   it("accepts a valid HMAC signature over timestamp and exact raw body", () => {

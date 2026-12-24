@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { start } from "workflow/api";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { decryptWebhookSecret, verifyWebhookSignature } from "@/lib/automations/webhook-signature";
+import { verifyWebhookSignature } from "@/lib/automations/webhook-signature";
+import { decryptWebhookSecretParts } from "@/lib/webhooks/secret-crypto";
 import { validateWorkflowDiagram } from "@/lib/workflow-validation";
 import { executeOrganizationAutomation } from "@/workflows/organization-automation";
 
@@ -55,10 +56,8 @@ export async function POST(request: Request, { params }: Context) {
   if (endpointError || !endpoint || !endpoint.is_enabled || endpoint.revoked_at) {
     return NextResponse.json({ error: "Webhook introuvable ou révoqué." }, { status: 404 });
   }
-  const masterKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!masterKey || masterKey.length < 32) return NextResponse.json({ error: "Service webhook non configuré." }, { status: 503 });
   let secret: string;
-  try { secret = decryptWebhookSecret(endpoint, masterKey); }
+  try { secret = decryptWebhookSecretParts(endpoint); }
   catch { console.error("Webhook secret decryption failed:", endpoint.id); return NextResponse.json({ error: "Service webhook non configuré." }, { status: 503 }); }
   if (!verifyWebhookSignature(secret, timestamp, rawBody, signature)) {
     return NextResponse.json({ error: "Signature webhook invalide." }, { status: 401 });
