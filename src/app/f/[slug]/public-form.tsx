@@ -20,7 +20,7 @@ export function PublicForm({ slug, title, description, fields }: { slug: string;
     finally { setBusy(false); }
   }
 
-  if (done) return <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center"><h1 className="text-2xl font-semibold">Merci pour votre réponse.</h1><p className="mt-2 text-sm text-[var(--muted)]">Votre réponse a bien été enregistrée.</p></section>;
+  if (done) return <section className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center"><h1 className="text-2xl font-semibold">Merci pour votre réponse.</h1><p className="mt-2 text-sm text-[var(--muted)]">Votre réponse a bien été enregistrée.</p><a className="button-primary mt-5 inline-flex" href={"/f/"+slug+"/results"}>Consulter les résultats ↗</a></section>;
 
   return <form onSubmit={submit} className="space-y-6 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-6 shadow-sm sm:p-9"><header><h1 className="text-3xl font-semibold tracking-tight">{title}</h1>{description ? <p className="mt-3 whitespace-pre-wrap text-sm text-[var(--muted)]">{description}</p> : null}</header>
     {fields.length ? fields.map((field) => <fieldset key={field.id} className="space-y-2"><legend className="text-sm font-medium">{field.label}{field.required ? " *" : ""}</legend>
