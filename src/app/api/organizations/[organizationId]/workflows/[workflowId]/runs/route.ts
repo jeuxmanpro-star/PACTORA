@@ -39,7 +39,9 @@ export async function POST(_request: Request, { params }: Context) {
   const { data: workflow, error: workflowError } = await access.supabase.from("organization_workflows")
     .select("id,workflow_data").eq("id", workflowId).eq("organization_id", organizationId).maybeSingle();
   if (workflowError || !workflow) return NextResponse.json({ error: "Scénario introuvable." }, { status: 404 });
-  if (!Array.isArray(workflow.workflow_data?.nodes) || !workflow.workflow_data.nodes.some((node: { type?: string }) => node.type === "pactora-manual-trigger")) {
+  const workflowData = workflow.workflow_data as { nodes?: unknown } | null;
+  const workflowNodes = Array.isArray(workflowData?.nodes) ? workflowData.nodes as Array<{ type?: unknown }> : [];
+  if (!workflowNodes.some((node) => node?.type === "pactora-manual-trigger")) {
     return NextResponse.json({ error: "Ajoutez un déclencheur manuel au scénario avant de le lancer." }, { status: 422 });
   }
 
