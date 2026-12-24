@@ -73,6 +73,29 @@ export async function authenticateApiV1(request: Request): Promise<ApiV1AuthResu
       };
     }
 
+    const { data: quota, error: quotaError } = await supabase.rpc("consume_organization_api_rate_limit", {
+      p_secret_hash: secretHash,
+      p_limit: 120,
+      p_window_seconds: 60,
+    });
+    if (quotaError) {
+      return {
+        ok: false,
+        response: authError(503, "rate_limit_unavailable", "Le contrôle de quota est temporairement indisponible."),
+      };
+    }
+    const quotaRow = Array.isArray(quota) ? quota[0] : quota;
+    if (!quotaRow || quotaRow.allowed !== true) {
+      const retryAfter = Math.max(1, Number(quotaRow?.retry_after_seconds) || 60);
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: { code: "rate_limit_exceeded", message: "Limite de 120 requêtes par minute atteinte." } },
+          { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(retryAfter), "X-API-Version": "1" } },
+        ),
+      };
+    }
+
     return {
       ok: true,
       supabase,
