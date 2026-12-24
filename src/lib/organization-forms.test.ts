@@ -92,10 +92,16 @@ describe("organization form schema", () => {
     ] });
     expect(extended).not.toBeNull();
     expect(validateOrganizationFormAnswers(extended!, { phone: "+226 70 12 34 56", site: "https://pactora.app", birthday: "2026-12-24", score: "7" })).not.toBeNull();
-    expect(validateOrganizationFormAnswers(extended!, { phone: "123", site: "javascript:alert(1)", birthday: "2026-02-31", score: "8" })).toBeNull();
+    expect(validateOrganizationFormAnswers(extended!, { phone: "       ", site: "javascript:alert(1)", birthday: "2026-02-31", score: "8" })).toBeNull();
     expect(validateOrganizationFormSchema({ version: 1, fields: [
       { id: "score", type: "rating", label: "Note", required: true, ratingMax: 20 },
     ] })).toBeNull();
+  });
+
+  it("evaluates equality and inequality rules for branching forms", () => {
+    expect(evaluateFormCondition({ fieldId: "choice", operator: "equals", value: "Oui" }, { choice: "Oui" })).toBe(true);
+    expect(evaluateFormCondition({ fieldId: "choice", operator: "not_equals", value: "Oui" }, { choice: "Non" })).toBe(true);
+    expect(evaluateFormCondition({ fieldId: "choice", operator: "contains", value: "Oui" }, { choice: ["Oui", "Peut-être"] })).toBe(true);
   });
 
   it("generates an unguessable-format public slug", () => {
