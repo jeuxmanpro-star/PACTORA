@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { signOutAction } from "@/app/auth/actions";
+import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { formatMinorAmount } from "@/lib/money";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -89,8 +89,8 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       };
     });
 
-  return <main className="workspace-shell document-detail-page">
-    <header className="workspace-topbar"><Link className="auth-brand" href={`/app/${organizationId}`}><span className="wordmark-mark">P</span> PACTORA</Link><div className="workspace-header-actions"><form action={signOutAction}><button className="quiet-button" type="submit">Se déconnecter</button></form></div></header>
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization?.name ?? "Organisation"} active="files" canManageTeam={canManageOperations} canManageFinance={canManageOperations}><main className="workspace-content document-detail-page">
+    <nav className="document-detail-breadcrumb" aria-label="Fil d’Ariane"><Link href={`/app/${organizationId}/files`}>← Documents &amp; fichiers</Link><span aria-hidden="true">/</span><span>{document.document_number}</span></nav>
     <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · date {document.issue_date}</p></section>
     <section className="workspace-section document-studio-section">
       <div className="document-detail-summary">
@@ -155,5 +155,5 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       </article>;
     })}</div> : <div className="workspace-empty"><p>Aucun paiement enregistré.</p></div>}</section>
     {document.document_type === "invoice" && canManageOperations && <section className="workspace-section refund-ledger-section"><p className="eyebrow">JOURNAL DES REMBOURSEMENTS</p><h2 className="detail-section-title">Remboursements enregistrés</h2>{refunds && refunds.length ? <div className="sales-document-list">{refunds.map((refund) => <article className="sales-document-card" key={refund.id}><div><h3>{formatMinorAmount(BigInt(String(refund.amount_minor)), refund.currency)}</h3><p>{refund.refund_date} · {refund.method.replaceAll("_", " ")}</p>{refund.credit_note_id && <p>Avoir associé : {(creditNotes ?? []).find((credit) => credit.id === refund.credit_note_id)?.document_number ?? "Avoir"}</p>}</div><span>{refund.reference ?? "Sans référence"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun remboursement enregistré.</p></div>}</section>}
-  </main>;
+  </main></WorkspaceShell>;
 }

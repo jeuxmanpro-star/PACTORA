@@ -1749,3 +1749,21 @@ html[data-theme="dark"] .workspace-quick-card:hover { background: rgba(255,255,2
  .workspace-quick-grid { grid-template-columns: minmax(0,1fr); }
  .workspace-quick-card { padding: 11px; }
 }
+
+
+/* Unified document workspace and responsive detail layout */
+.document-detail-breadcrumb { display:flex; align-items:center; gap:10px; padding:22px 0 0; color:var(--muted); font-size:12px; }
+.document-detail-breadcrumb a { color:var(--red); font-weight:700; }
+.document-detail-breadcrumb a:hover { text-decoration:underline; text-underline-offset:3px; }
+.document-detail-breadcrumb span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.document-detail-page .workspace-intro { padding-top:42px; }
+.document-detail-page .document-studio-section { padding-top:30px; }
+.document-detail-page .workspace-section { min-width:0; }
+.document-detail-page .document-export-actions { display:flex; flex-wrap:wrap; gap:9px; margin-bottom:24px; }
+.document-detail-page .payment-form { align-items:end; }
+.document-detail-page .payment-form label { display:grid; gap:7px; color:#50565f; font-size:11px; font-weight:700; }
+.document-detail-page .payment-form input, .document-detail-page .payment-form select, .document-detail-page .payment-form textarea { width:100%; min-height:43px; padding:10px 12px; border:1px solid #dfe1e5; border-radius:5px; background:#fff; color:var(--ink); font:inherit; font-size:13px; }
+.document-detail-page .payment-form input:focus, .document-detail-page .payment-form select:focus, .document-detail-page .payment-form textarea:focus { outline:none; border-color:var(--red); box-shadow:0 0 0 3px var(--soft-red); }
+.document-detail-page .payment-form > .auth-copy, .document-detail-page .payment-form > .auth-error, .document-detail-page .payment-form > .auth-success, .document-detail-page .payment-form > button, .document-detail-page .payment-form > a { grid-column:1/-1; }
+@media (max-width:760px) { .document-detail-page .document-detail-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .document-detail-page .payment-form, .document-detail-page .quote-conversion-form { grid-template-columns:1fr; } .document-detail-page .workspace-section { padding:32px 0; } }
+@media (max-width:420px) { .document-detail-page .document-detail-summary { grid-template-columns:1fr; } .document-detail-page .document-export-actions > a { flex:1 1 100%; text-align:center; } }
