@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy, PageViewport } from "pdfjs-dist";
 import { applyPdfMarkups, type PdfMarkup, type PdfMarkupKind } from "@/lib/pdf-annotations";
 import styles from "./pdf-editor-tool.module.css";
@@ -46,6 +46,29 @@ export function PdfEditorTool() {
       textLayerRef.current?.cancel();
     };
   }, [file, currentPage]);
+
+  useEffect(() => {
+    const pageElement = pageRef.current;
+    if (!pageElement || !viewport) return;
+    let layer = pageElement.querySelector<HTMLDivElement>(".pactora-markup-layer");
+    if (!layer) {
+      layer = window.document.createElement("div");
+      layer.className = `${styles.markupLayer} pactora-markup-layer`;
+      pageElement.appendChild(layer);
+    }
+    layer.replaceChildren();
+    for (const markup of markups.filter((item) => item.pageNumber === currentPage)) {
+      const [left, top] = viewport.convertToViewportPoint(markup.x, markup.y + markup.height);
+      const [right, bottom] = viewport.convertToViewportPoint(markup.x + markup.width, markup.y);
+      const overlay = window.document.createElement("div");
+      overlay.className = `${styles.markup} ${styles[markup.kind]}`;
+      overlay.style.left = `${Math.min(left, right)}px`;
+      overlay.style.top = `${Math.min(top, bottom)}px`;
+      overlay.style.width = `${Math.abs(right - left)}px`;
+      overlay.style.height = `${Math.abs(bottom - top)}px`;
+      layer.appendChild(overlay);
+    }
+  }, [markups, currentPage, viewport]);
 
   async function loadFile(nextFile: File | null) {
     setError("");
@@ -223,12 +246,6 @@ export function PdfEditorTool() {
     setMessage("Dernière annotation retirée.");
   }
 
-  function overlayStyle(markup: PdfMarkup): CSSProperties {
-    if (!viewport) return {};
-    const [left, top] = viewport.convertToViewportPoint(markup.x, markup.y + markup.height);
-    const [right, bottom] = viewport.convertToViewportPoint(markup.x + markup.width, markup.y);
-    return { left, top, width: Math.abs(right - left), height: Math.abs(bottom - top) };
-  }
 
   return (
     <section className="workspace-section space-y-4">
