@@ -79,15 +79,37 @@ export async function POST(request: Request, { params }: Context) {
       endpoint_id: endpoint.id, idempotency_key: idempotencyKey, payload_hash: payloadHash,
       payload, status: "received",
     }).select("id").maybeSingle();
+  let deliveryId = delivery?.id as string | undefined;
   if (deliveryError?.code === "23505") {
-    const { data: previous } = await admin.from("organization_workflow_webhook_deliveries")
-      .select("payload_hash,status,workflow_run_id,response_status")
+    const { data: previous, error: previousError } = await admin.from("organization_workflow_webhook_deliveries")
+      .select("id,payload_hash,status,workflow_run_id")
       .eq("endpoint_id", endpoint.id).eq("idempotency_key", idempotencyKey).maybeSingle();
-    if (previous?.payload_hash !== payloadHash) return NextResponse.json({ error: "Cette clé d’idempotence a déjà été utilisée avec un autre contenu." }, { status: 409 });
-    if (previous?.status === "accepted") return NextResponse.json({ accepted: true, duplicate: true, runId: previous.workflow_run_id }, { status: 200 });
-    return NextResponse.json({ accepted: false, duplicate: true, status: previous?.status ?? "received" }, { status: 202 });
+    if (previousError || !previous) {
+      return NextResponse.json({ error: "Impossible de vérifier la livraison existante." }, { status: 500 });
+    }
+    if (previous.payload_hash !== payloadHash) {
+      return NextResponse.json({ error: "Cette clé d’idempotence a déjà été utilisée avec un autre contenu." }, { status: 409 });
+    }
+    if (previous.status === "accepted") {
+      return NextResponse.json({ accepted: true, duplicate: true, runId: previous.workflow_run_id }, { status: 200 });
+    }
+    if (previous.status !== "failed") {
+      return NextResponse.json({ accepted: false, duplicate: true, status: previous.status }, { status: 202 });
+    }
+
+    // Atomically reclaim only a failed delivery. Concurrent retries cannot start it twice.
+    const { data: reclaimed, error: reclaimError } = await admin.from("organization_workflow_webhook_deliveries")
+      .update({ status: "received", workflow_run_id: null, response_status: null, error_code: null })
+      .eq("id", previous.id).eq("status", "failed").select("id").maybeSingle();
+    if (reclaimError) {
+      return NextResponse.json({ error: "Impossible de reprendre la livraison échouée." }, { status: 500 });
+    }
+    if (!reclaimed) {
+      return NextResponse.json({ accepted: false, duplicate: true, status: "received" }, { status: 202 });
+    }
+    deliveryId = reclaimed.id;
   }
-  if (deliveryError || !delivery) {
+  if (deliveryError && deliveryError.code !== "23505" || !deliveryId) {
     console.error("Webhook delivery could not be recorded:", deliveryError?.code ?? "no-row");
     return NextResponse.json({ error: "Impossible d’enregistrer la livraison." }, { status: 500 });
   }
@@ -95,12 +117,12 @@ export async function POST(request: Request, { params }: Context) {
   const { data: run, error: runError } = await admin.from("organization_workflow_runs")
     .insert({
       organization_id: endpoint.organization_id, workflow_id: endpoint.workflow_id,
-      started_by: null, trigger_type: "webhook", trigger_event_id: delivery.id,
+      started_by: null, trigger_type: "webhook", trigger_event_id: deliveryId,
       trigger_event_type: "webhook.received", trigger_payload: payload, status: "pending",
     }).select("id").single();
   if (runError || !run) {
     await admin.from("organization_workflow_webhook_deliveries")
-      .update({ status: "failed", response_status: 500, error_code: "run_create_failed" }).eq("id", delivery.id);
+      .update({ status: "failed", response_status: 500, error_code: "run_create_failed" }).eq("id", deliveryId);
     return NextResponse.json({ error: "Impossible de créer l’exécution du scénario." }, { status: 500 });
   }
 
@@ -113,7 +135,7 @@ export async function POST(request: Request, { params }: Context) {
       admin.from("organization_workflow_runs").update({ engine_run_id: started.runId }).eq("id", run.id),
       admin.from("organization_workflow_webhook_deliveries").update({
         status: "accepted", workflow_run_id: run.id, response_status: 202, error_code: null,
-      }).eq("id", delivery.id),
+      }).eq("id", deliveryId),
       admin.from("organization_workflow_webhook_endpoints").update({ last_used_at: new Date().toISOString() }).eq("id", endpoint.id),
     ]);
     return NextResponse.json({ accepted: true, runId: run.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
@@ -121,7 +143,7 @@ export async function POST(request: Request, { params }: Context) {
     const message = cause instanceof Error ? cause.message.slice(0, 300) : "workflow_engine_unavailable";
     await Promise.all([
       admin.from("organization_workflow_runs").update({ status: "failed", error_message: message, finished_at: new Date().toISOString() }).eq("id", run.id),
-      admin.from("organization_workflow_webhook_deliveries").update({ status: "failed", workflow_run_id: run.id, response_status: 503, error_code: "engine_start_failed" }).eq("id", delivery.id),
+      admin.from("organization_workflow_webhook_deliveries").update({ status: "failed", workflow_run_id: run.id, response_status: 503, error_code: "engine_start_failed" }).eq("id", deliveryId),
     ]);
     return NextResponse.json({ error: "Le moteur d’automatisation n’a pas pu démarrer." }, { status: 503 });
   }
