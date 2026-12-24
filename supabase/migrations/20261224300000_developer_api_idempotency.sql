@@ -67,11 +67,6 @@ begin
     and i.idempotency_key_hash = p_idempotency_key_hash
   for update;
 
-  if v_row.request_hash <> p_request_hash then
-    return query select 'conflict'::text, null::integer, null::jsonb;
-    return;
-  end if;
-
   if v_row.expires_at <= pg_catalog.now() then
     update public.organization_api_idempotency i
     set request_hash = p_request_hash, state = 'processing',
@@ -81,6 +76,11 @@ begin
         updated_at = pg_catalog.now()
     where i.id = v_row.id;
     return query select 'claimed'::text, null::integer, null::jsonb;
+    return;
+  end if;
+
+  if v_row.request_hash <> p_request_hash then
+    return query select 'conflict'::text, null::integer, null::jsonb;
     return;
   end if;
 
