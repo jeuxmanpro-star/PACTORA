@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  title: PACTORA API
+  version: 1.0.0
+  description: |
+    API REST v1 de PACTORA. Les clés sont limitées à une organisation et à des permissions.
+    Conservez les clés côté serveur et ne les placez jamais dans le navigateur.
+servers:
+  - url: https://api.pactora.app/api/v1
+    description: URL de production prévue — à confirmer avant publication
+security:
+  - PactoraBearer: []
+components:
+  securitySchemes:
+    PactoraBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: PACTORA API key
+  parameters:
+    Limit:
+      name: limit
+      in: query
+      description: Nombre maximum de résultats (1 à 100).
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Offset:
+      name: offset
+      in: query
+      description: Décalage de pagination.
+      schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+          required: [code, message]
+      required: [error]
+    Pagination:
+      type: object
+      properties:
+        limit: { type: integer }
+        offset: { type: integer }
+        total: { type: integer }
+        has_more: { type: boolean }
+      required: [limit, offset, total, has_more]
+    Form:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [draft, published, archived] }
+        public_slug: { type: [string, 'null'] }
+        form_schema: { type: object }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SalesDocument:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        document_number: { type: string }
+        document_type: { type: string }
+        status: { type: string }
+        issue_date: { type: string, format: date }
+        due_date: { type: [string, 'null'], format: date }
+        currency: { type: string }
+        subtotal_minor: { type: integer }
+        tax_minor: { type: integer }
+        total_minor: { type: integer }
+        contact_id: { type: [string, 'null'], format: uuid }
+    BusinessContact:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [customer, supplier, both] }
+        display_name: { type: string }
+        email: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        tax_identifier: { type: [string, 'null'] }
+        address: { type: [string, 'null'] }
+paths:
+  /forms:
+    get:
+      summary: Lister les formulaires
+      security: [{ PactoraBearer: [] }]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      responses:
+        '200': { description: Liste paginée }
+        '401': { description: Clé absente ou invalide }
+        '403': { description: Permission forms:read absente }
+  /forms/{formId}:
+    get:
+      summary: Lire un formulaire
+      parameters:
+        - name: formId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Formulaire }
+        '404': { description: Introuvable }
+  /forms/{formId}/submissions:
+    get:
+      summary: Lire les réponses d'un formulaire
+      parameters:
+        - name: formId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Offset'}
+      responses:
+        '200': { description: Réponses paginées }
+        '403': { description: Permission forms:read absente }
+  /documents:
+    get:
+      summary: Lister les documents commerciaux
+      security: [{ PactoraBearer: [] }]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      responses:
+        '200': { description: Documents paginés }
+        '403': { description: Permission documents:read absente }
+  /documents/{documentId}:
+    get:
+      summary: Lire un document et ses lignes
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Détail du document }
+        '404': { description: Introuvable }
+  /contacts:
+    get:
+      summary: Lister les contacts de l'organisation
+      security: [{ PactoraBearer: [] }]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      responses:
+        '200': { description: Contacts paginés }
+        '403': { description: Permission contacts:read absente }
+  /events:
+    get:
+      summary: Consulter les événements d'utilisation API
+      security: [{ PactoraBearer: [] }]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      responses:
+        '200': { description: Événements paginés }
+        '403': { description: Permission events:read absente }
