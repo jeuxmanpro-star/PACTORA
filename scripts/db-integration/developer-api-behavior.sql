@@ -22,7 +22,7 @@ insert into public.organization_api_keys(
   '10000000-0000-4000-8000-000000000001'
 );
 
-select set_config('pactora.test.api_secret_hash', :'api_test_secret_hash', false);
+select set_config('pactora.test.api_secret_hash', :'api_test_secret_hash', false);\nselect set_config('pactora.test.api_org_id', :'api_test_org_id', false);
 
 create temporary table api_contact_first as
 select * from public.api_v1_create_business_contact_idempotent(
@@ -80,7 +80,7 @@ begin
   select count(*) into created_count
     from public.business_contacts
     where display_name = 'Idempotent integration contact'
-      and organization_id = current_setting('pactora.test.org_a', true)::uuid;
+      and organization_id = current_setting('pactora.test.api_org_id')::uuid;
 
   if first_state <> 'created' then raise exception 'First idempotent API call did not create the contact'; end if;
   if replay_state <> 'replay' or replay_id is distinct from first_id then
