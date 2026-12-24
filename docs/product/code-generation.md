@@ -6,7 +6,7 @@ Le studio `src/app/app/[organizationId]/qr-studio` génère des QR Codes depuis 
 
 La limite d'entrée est bornée à 2 953 octets, soit la capacité maximale d'un QR Code version 40 avec correction L. Les niveaux de correction supérieurs peuvent avoir une capacité utile plus faible : l'encodeur refuse alors le contenu trop long et affiche une erreur plutôt que de produire un résultat incomplet.
 
-## Code 39 (moteur natif)
+## Studio Code 39 (moteur natif + interface)
 
 Le module `src/lib/code39.ts` fournit un encodeur Code 39 déterministe et un rendu SVG autonome. Il accepte les lettres A–Z, les chiffres, l'espace et les caractères Code 39 standard. Les entrées minuscules sont normalisées en majuscules. Les caractères non pris en charge sont rejetés explicitement.
 
