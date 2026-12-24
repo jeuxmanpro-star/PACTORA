@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 
 const MAX_PIXELS = 16_000_000;
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -14,7 +14,6 @@ export function BackgroundRemovalStudio() {
   const [brushMode, setBrushMode] = useState<BrushMode>("erase");
   const [brushSize, setBrushSize] = useState(36);
   const [tolerance, setTolerance] = useState(36);
-  const [background, setBackground] = useState<[number, number, number] | null>(null);
   const [hasResult, setHasResult] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -26,6 +25,7 @@ export function BackgroundRemovalStudio() {
   const resultRef = useRef<ImageData | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const fileRef = useRef<File | null>(null);
 
   function loadImage(file: File) {
     if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > MAX_BYTES) {
@@ -52,9 +52,9 @@ export function BackgroundRemovalStudio() {
       originalRef.current = context.getImageData(0, 0, width, height);
       resultRef.current = null;
       imageRef.current = image;
+      fileRef.current = file;
       setFileName(file.name);
-      setBackground(null);
-      setHasResult(false);
+        setHasResult(false);
       setEngine("");
       setError("");
       setProgress("");
@@ -68,8 +68,7 @@ export function BackgroundRemovalStudio() {
   }
 
   async function removeWithModel() {
-    const fileInput = document.getElementById("pactora-bg-file") as HTMLInputElement | null;
-    const file = fileInput?.files?.[0];
+    const file = fileRef.current;
     const image = imageRef.current;
     const canvas = canvasRef.current;
     if (!file || !image || !canvas || busy) return;
@@ -114,7 +113,6 @@ export function BackgroundRemovalStudio() {
         sourceContext.drawImage(image, 0, 0, canvas.width, canvas.height);
         originalRef.current = sourceContext.getImageData(0, 0, canvas.width, canvas.height);
         setHasResult(true);
-        setBackground(null);
         setEngine(result.provider === "webgpu" ? "WebGPU" : "WebAssembly");
         setMessage(`Détourage intelligent terminé en ${(result.durationMs / 1000).toFixed(1)} s. Modèle ${result.model === "birefnet" ? "BiRefNet" : "BiRefNet Lite"} · ${result.width} × ${result.height} px. Utilisez les pinceaux pour corriger les contours.`);
         setProgress("");
@@ -135,7 +133,7 @@ export function BackgroundRemovalStudio() {
     }
   }
 
-  function sampleAndRemove(event: React.MouseEvent<HTMLCanvasElement>) {
+  function sampleAndRemove(event: ReactMouseEvent<HTMLCanvasElement>) {
     const canvas = canvasRef.current;
     const original = originalRef.current;
     const context = canvas?.getContext("2d", { willReadFrequently: true });
@@ -175,7 +173,6 @@ export function BackgroundRemovalStudio() {
     context.putImageData(next, 0, 0);
     resultRef.current = next;
     setHasResult(true);
-    setBackground(target);
     setEngine("Algorithme couleur");
     setError("");
     setMessage(`${write.toLocaleString("fr-FR")} pixels connectés au bord rendus transparents. Ajustez la tolérance si nécessaire.`);
@@ -226,7 +223,6 @@ export function BackgroundRemovalStudio() {
     context.putImageData(original, 0, 0);
     resultRef.current = null;
     setHasResult(false);
-    setBackground(null);
     setEngine("");
     setMessage("Image restaurée. Vous pouvez recommencer le détourage.");
   }
