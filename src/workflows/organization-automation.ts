@@ -73,25 +73,33 @@ async function sendOrganizationNotification(
 ) {
   "use step";
   const admin = createSupabaseAdminClient();
-  const { data: members, error: memberError } = await admin.from("organization_memberships")
-    .select("user_id").eq("organization_id", organizationId).eq("status", "active").limit(500);
-  if (memberError) throw new Error("Impossible de charger les destinataires de la notification.");
-  if (!members?.length) return 0;
   const dedupeKey = ("automation:" + runId + ":" + nodeId).slice(0, 240);
-  const rows = members.map((member) => ({
-    organization_id: organizationId,
-    user_id: member.user_id,
-    notification_type: "automation",
-    title: title.trim().slice(0, 140) || "Automatisation Pactora",
-    body: body.trim().slice(0, 500) || "Une automatisation vient de s’exécuter.",
-    href: "/app/" + organizationId + "/automations/" + workflowId,
-    dedupe_key: dedupeKey,
-    metadata: { workflow_id: workflowId, run_id: runId, node_id: nodeId },
-  }));
-  const { data, error } = await admin.from("user_notifications")
-    .upsert(rows, { onConflict: "user_id,dedupe_key", ignoreDuplicates: true }).select("id");
-  if (error) throw new Error("Impossible de créer les notifications.");
-  return data?.length ?? 0;
+  let offset = 0;
+  let created = 0;
+  while (true) {
+    const { data: members, error: memberError } = await admin.from("organization_memberships")
+      .select("user_id").eq("organization_id", organizationId).eq("status", "active")
+      .order("user_id", { ascending: true }).range(offset, offset + 499);
+    if (memberError) throw new Error("Impossible de charger les destinataires de la notification.");
+    if (!members?.length) break;
+    const rows = members.map((member) => ({
+      organization_id: organizationId,
+      user_id: member.user_id,
+      notification_type: "automation",
+      title: title.trim().slice(0, 140) || "Automatisation Pactora",
+      body: body.trim().slice(0, 500) || "Une automatisation vient de s’exécuter.",
+      href: "/app/" + organizationId + "/automations/" + workflowId,
+      dedupe_key: dedupeKey,
+      metadata: { workflow_id: workflowId, run_id: runId, node_id: nodeId },
+    }));
+    const { data, error } = await admin.from("user_notifications")
+      .upsert(rows, { onConflict: "user_id,dedupe_key", ignoreDuplicates: true }).select("id");
+    if (error) throw new Error("Impossible de créer les notifications.");
+    created += data?.length ?? 0;
+    offset += members.length;
+    if (members.length < 500) break;
+  }
+  return created;
 }
 
 function conditionResult(node: DiagramNode, context: Record<string, unknown>): boolean {
