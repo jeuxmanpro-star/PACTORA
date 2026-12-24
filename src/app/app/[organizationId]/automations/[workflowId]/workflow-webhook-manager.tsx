@@ -13,6 +13,7 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
   const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
+  const [setupRequired, setSetupRequired] = useState(false);
   const [created, setCreated] = useState<Record<string, Created>>({});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -26,6 +27,7 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
     setTriggers(data.triggers ?? []);
     setWebhooks(data.webhooks ?? []);
     setDeliveries(data.deliveries ?? []);
+    setSetupRequired(data.setupRequired === true);
   }, [endpoint]);
 
   useEffect(() => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : "Erreur de chargement.")); }, [refresh]);
@@ -68,7 +70,8 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
       <p className="mt-1 text-sm text-[var(--muted)]">Recevez des événements d’un site, d’un logiciel ou d’une API et lancez ce scénario de manière sécurisée.</p></div></div>
     {error ? <p className="auth-error" role="alert">{error}</p> : null}
     {notice ? <p className="text-sm text-[var(--muted)]" role="status">{notice}</p> : null}
-    {triggers.map(trigger => {
+    {setupRequired ? <p className="rounded-xl border border-[var(--line)] p-3 text-sm text-[var(--muted)]">Le schéma des webhooks entrants n’est pas encore installé sur cette base. Le module sera activé après application de la migration de base de données.</p> : null}
+    {!setupRequired ? triggers.map(trigger => {
       const webhook = webhooks.find(item => item.trigger_node_id === trigger.id);
       const fresh = created[trigger.id];
       return <article key={trigger.id} className="file-card space-y-3 p-4">
@@ -104,7 +107,7 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
           {webhook?.active ? <button type="button" className="quiet-button" disabled={Boolean(busy)} onClick={() => void revoke(trigger.id)}>Révoquer</button> : null}
         </div> : null}
       </article>;
-    })}
+    }) : null}
     <p className="text-xs text-[var(--muted)]">Sécurité : corps limité à 48 Ko, horodatage accepté pendant 5 minutes, signature vérifiée en temps constant et clé d’idempotence unique par endpoint.</p>
   </section>;
 }

@@ -32,12 +32,16 @@ export async function GET(request: Request, { params }: Context) {
       .eq("organization_id", organizationId).eq("workflow_id", workflowId).order("created_at", { ascending: true }),
   ]);
   if (!workflow) return NextResponse.json({ error: "Scénario introuvable." }, { status: 404 });
-  if (error) return NextResponse.json({ error: "Configuration webhook indisponible." }, { status: 500 });
   const nodes = validateWorkflowDiagram(workflow.workflow_data)
     ? (workflow.workflow_data.nodes as Array<{ id: string; type: string; data?: Record<string, unknown> }>)
       .filter(node => node.type === "pactora-webhook-trigger")
       .map(node => ({ id: node.id, label: typeof node.data?.label === "string" ? node.data.label : "Webhook entrant" }))
     : [];
+  if (error?.code === "42P01" || error?.code === "PGRST205") {
+    return NextResponse.json({ triggers: nodes, webhooks: [], deliveries: [], setupRequired: true },
+      { headers: { "Cache-Control": "private, no-store" } });
+  }
+  if (error) return NextResponse.json({ error: "Configuration webhook indisponible." }, { status: 500 });
   const endpointIds = (endpoints ?? []).map(endpoint => endpoint.id);
   const { data: deliveries, error: deliveryError } = endpointIds.length
     ? await admin.from("organization_workflow_webhook_deliveries")
