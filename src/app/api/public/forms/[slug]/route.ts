@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
+import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateOrganizationFormAnswers, validateOrganizationFormSchema } from "@/lib/organization-forms";
 
@@ -29,6 +31,10 @@ export async function POST(request: Request, { params }: Context) {
   try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
   if (!body || typeof body !== "object" || !("answers" in body))
     return NextResponse.json({ error: "Réponses manquantes." }, { status: 400 });
+  const payload = body as { answers: unknown; website?: unknown };
+  // Honeypot: silently accept automated submissions without storing them.
+  if (typeof payload.website === "string" && payload.website.trim())
+    return NextResponse.json({ submitted: true }, { status: 201, headers: { "Cache-Control": "no-store" } });
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch {
     return NextResponse.json({ error: "Service indisponible." }, { status: 503 });
@@ -36,8 +42,17 @@ export async function POST(request: Request, { params }: Context) {
   const { data: form, error: formError } = await supabase.rpc("get_public_organization_form", { p_slug: slug }).maybeSingle();
   const schema = form ? validateOrganizationFormSchema(form.form_schema) : null;
   if (formError || !form || !schema) return NextResponse.json({ error: "Formulaire introuvable." }, { status: 404 });
-  const answers = validateOrganizationFormAnswers(schema, (body as { answers: unknown }).answers);
+  const answers = validateOrganizationFormAnswers(schema, payload.answers);
   if (!answers) return NextResponse.json({ error: "Certaines réponses sont invalides ou obligatoires." }, { status: 400 });
+  const requestHeaders = await headers();
+  const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const clientAddress = requestHeaders.get("x-real-ip") || forwarded || "unknown";
+  const fingerprint = createHash("sha256").update(`${slug}|${clientAddress}|${requestHeaders.get("user-agent") || "unknown"}`).digest("hex");
+  const { data: allowed, error: limitError } = await supabase.rpc("consume_public_form_submission_limit", {
+    p_slug: slug, p_fingerprint_hash: fingerprint, p_limit: 5, p_window_seconds: 900,
+  });
+  if (limitError) return NextResponse.json({ error: "La protection anti-abus est temporairement indisponible." }, { status: 503 });
+  if (allowed !== true) return NextResponse.json({ error: "Trop de tentatives. Réessayez dans quelques minutes." }, { status: 429, headers: { "Retry-After": "900", "Cache-Control": "no-store" } });
   const { data, error } = await supabase.rpc("submit_public_organization_form", { p_slug: slug, p_answers: answers });
   if (error || !data) return NextResponse.json({ error: "Impossible d'enregistrer votre réponse." }, { status: 500 });
   return NextResponse.json({ submitted: true }, { status: 201, headers: { "Cache-Control": "no-store" } });
