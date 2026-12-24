@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { start } from "workflow/api";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { executeOrganizationAutomation } from "@/workflows/organization-automation";
 
@@ -42,19 +43,24 @@ export async function POST(_request: Request, { params }: Context) {
     return NextResponse.json({ error: "Ajoutez un déclencheur manuel au scénario avant de le lancer." }, { status: 422 });
   }
 
-  const { data: run, error: insertError } = await access.supabase.from("organization_workflow_runs")
+  const since = new Date(Date.now() - 60_000).toISOString();
+  const { count: recentRuns } = await access.supabase.from("organization_workflow_runs")
+    .select("id", { count: "exact", head: true }).eq("workflow_id", workflowId).gte("created_at", since);
+  if ((recentRuns ?? 0) >= 5) return NextResponse.json({ error: "Limite atteinte : attendez une minute avant de relancer ce scénario." }, { status: 429 });
+  const admin = createSupabaseAdminClient();
+  const { data: run, error: insertError } = await admin.from("organization_workflow_runs")
     .insert({ organization_id: organizationId, workflow_id: workflowId, started_by: access.user.id, status: "pending" })
     .select("id").single();
   if (insertError || !run) return NextResponse.json({ error: "Impossible de créer l’exécution." }, { status: 500 });
   try {
     const started = await start(executeOrganizationAutomation, [run.id, organizationId, workflowId, access.user.id]);
-    const { error: updateError } = await access.supabase.from("organization_workflow_runs")
+    const { error: updateError } = await admin.from("organization_workflow_runs")
       .update({ engine_run_id: started.runId }).eq("id", run.id);
     if (updateError) console.error("Workflow engine run id could not be linked:", updateError.code);
     return NextResponse.json({ runId: run.id, status: "pending" }, { status: 202, headers: { "Cache-Control": "no-store" } });
   } catch (cause) {
     const message = cause instanceof Error ? cause.message.slice(0, 1000) : "Moteur d’automatisation indisponible.";
-    await access.supabase.from("organization_workflow_runs").update({ status: "failed", error_message: message, finished_at: new Date().toISOString() }).eq("id", run.id);
+    await admin.from("organization_workflow_runs").update({ status: "failed", error_message: message, finished_at: new Date().toISOString() }).eq("id", run.id);
     return NextResponse.json({ error: "Le moteur n’a pas pu démarrer l’exécution." }, { status: 503 });
   }
 }

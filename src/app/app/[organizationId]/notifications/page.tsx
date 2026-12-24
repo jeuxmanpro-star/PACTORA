@@ -20,6 +20,7 @@ const typeLabels: Record<string, string> = {
   contract_approval: "Gouvernance contractuelle",
   obligation_reminder: "Rappel d’échéance",
   obligation_escalation: "Escalade contractuelle",
+  automation: "Automatisation",
 };
 
 export default async function NotificationsPage({ params }: { params: Promise<{ organizationId: string }> }) {

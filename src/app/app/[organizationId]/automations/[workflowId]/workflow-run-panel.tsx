@@ -40,6 +40,12 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
     return () => { active = false; };
   }, [organizationId, workflowId]);
 
+  useEffect(() => {
+    if (!runs.some((run) => run.status === "pending" || run.status === "running")) return;
+    const timer = window.setInterval(() => { void refresh().catch(() => undefined); }, 3000);
+    return () => window.clearInterval(timer);
+  }, [runs, refresh]);
+
   async function launch() {
     if (launching) return;
     setLaunching(true); setError(""); setNotice("");

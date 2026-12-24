@@ -158,7 +158,7 @@ export async function executeOrganizationAutomation(
         if (!Number.isInteger(duration) || duration < 1 || duration > 365 || typeof unit !== "string" || !multipliers[unit]) {
           throw new FatalError("Durée d’attente invalide.");
         }
-        await sleep(duration * multipliers[unit] * 1000);
+        await sleep(`${duration} ${unit}`);
         await logWorkflowStep(runId, node.id, label, "succeeded", "Attente terminée.");
       } else if (node.type === "pactora-condition") {
         const result = conditionResult(node, context);

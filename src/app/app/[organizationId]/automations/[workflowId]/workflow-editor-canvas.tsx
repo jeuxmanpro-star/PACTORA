@@ -110,7 +110,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       templateType: NodeType.DecisionNode,
       accent: "blue",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, field: { type: "string", label: "Champ à vérifier" }, operator: { type: "string", label: "Opérateur", options: [
-        { label: "Égal à", value: "equals" }, { label: "Supérieur à", value: "gt" }, { label: "Contient", value: "contains" },
+        { label: "Égal à", value: "equals" }, { label: "Différent de", value: "not_equals" }, { label: "Supérieur à", value: "gt" }, { label: "Supérieur ou égal", value: "gte" }, { label: "Inférieur à", value: "lt" }, { label: "Contient", value: "contains" },
       ] }, value: { type: "string", label: "Valeur attendue" } }, required: ["field", "operator", "value"] },
       defaultPropertiesData: { label: "Vérifier une condition", description: "", field: "amount", operator: "gt", value: "0" },
     }],
