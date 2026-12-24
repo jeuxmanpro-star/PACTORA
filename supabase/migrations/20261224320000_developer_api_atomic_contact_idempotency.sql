@@ -57,15 +57,20 @@ begin
     and i.idempotency_key_hash = p_idempotency_key_hash
   for update;
 
-  if v_idempotency.request_hash <> p_request_hash then
+  if v_idempotency.expires_at <= pg_catalog.now() then
+    update public.organization_api_idempotency i
+    set request_hash = p_request_hash, state = 'processing',
+        response_status = null, response_body = null,
+        lease_until = pg_catalog.now() + interval '2 minutes',
+        expires_at = pg_catalog.now() + interval '24 hours',
+        updated_at = pg_catalog.now()
+    where i.id = v_idempotency.id;
+  elsif v_idempotency.request_hash <> p_request_hash then
     return query select 'conflict'::text, null::integer, null::jsonb;
     return;
   elsif v_idempotency.state = 'completed' then
     return query select 'replay'::text, v_idempotency.response_status, v_idempotency.response_body;
     return;
-  elsif v_idempotency.lease_until > pg_catalog.now() - interval '2 minutes' then
-    -- The preceding reservation belongs to this request flow; lock ownership serializes retries.
-    null;
   end if;
 
   insert into public.business_contacts(
