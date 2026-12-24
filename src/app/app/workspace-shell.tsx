@@ -60,7 +60,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
         { label: "Studio code-barres", href: `${base}/barcode-studio`, key: "barcodeStudio", icon: "files" as const },
         { label: "Formulaires & sondages", href: `${base}/forms`, key: "forms", icon: "files" as const },
-        { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
+        { label: "Formulaires & sondages", href: `${base}/forms`, key: "forms", icon: "files" as const },
         { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
         ...(canManageFinance ? [
           { label: "Atelier de tampons", href: `${base}/stamps`, key: "stamps", icon: "stamps" as const },
