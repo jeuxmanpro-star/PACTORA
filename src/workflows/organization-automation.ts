@@ -1,6 +1,6 @@
 import { FatalError, sleep } from "workflow";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { validateWorkflowDiagram } from "@/lib/workflow-validation";
+import { isValidIsoDate, validateWorkflowDiagram } from "@/lib/workflow-validation";
 
 type DiagramNode = {
   id: string;

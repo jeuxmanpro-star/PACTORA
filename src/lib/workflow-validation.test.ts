@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWorkflowPayloadWithinLimit, validateWorkflowDiagram } from "./workflow-validation";
+import { isValidIsoDate, isWorkflowPayloadWithinLimit, validateWorkflowDiagram } from "./workflow-validation";
 
 const valid = {
   name: "Validation des factures",
@@ -46,5 +46,19 @@ describe("workflow diagram validation", () => {
   it("checks the actual UTF-8 payload size", () => {
     expect(isWorkflowPayloadWithinLimit("PACTORA")).toBe(true);
     expect(isWorkflowPayloadWithinLimit("é".repeat(600_000))).toBe(false);
+  });
+});
+
+describe("ISO calendar date validation", () => {
+  it("accepts real calendar dates including leap days", () => {
+    expect(isValidIsoDate("2024-02-29")).toBe(true);
+    expect(isValidIsoDate("2026-12-24")).toBe(true);
+  });
+
+  it("rejects impossible dates and non-date values", () => {
+    expect(isValidIsoDate("2025-02-29")).toBe(false);
+    expect(isValidIsoDate("2025-02-31")).toBe(false);
+    expect(isValidIsoDate("24-12-2026")).toBe(false);
+    expect(isValidIsoDate(null)).toBe(false);
   });
 });
