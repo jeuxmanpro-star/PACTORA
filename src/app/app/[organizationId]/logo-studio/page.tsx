@@ -16,7 +16,7 @@ export default async function LogoStudioPage({ params }: { params: Promise<{ org
     supabase.from("organization_memberships").select("status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
   ]);
   if (!organization || membership?.status !== "active") notFound();
-  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="imageStudio">
-    <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA · IDENTITÉ VISUELLE</p><h1>Studio de logos</h1><p>Créez des signatures visuelles originales et exportez-les en SVG ou PNG haute définition.</p></section><LogoStudio /></main>
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="logoStudio">
+    <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA · IDENTITÉ VISUELLE</p><h1>Studio de logos</h1><p>Créez des signatures visuelles originales et exportez-les en SVG ou PNG haute définition.</p></section><LogoStudio initialName={organization.name} /></main>
   </WorkspaceShell>;
 }
