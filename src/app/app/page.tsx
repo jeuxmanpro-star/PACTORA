@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateWorkspaceForm } from "./create-workspace-form";
 
-export default async function WorkspaceHomePage() {
+export default async function WorkspaceHomePage({ searchParams }: { searchParams: Promise<{ password?: string }> }) {
+  const { password } = await searchParams;
   let supabase;
   try { supabase = await createSupabaseServerClient(); }
   catch { redirect("/auth/sign-in?error=configuration"); }
@@ -24,6 +25,7 @@ export default async function WorkspaceHomePage() {
         <h1>Bonjour{authData.user.user_metadata.full_name ? `, ${String(authData.user.user_metadata.full_name).split(" ")[0]}` : ""}.</h1>
         <p>Vos organisations et vos opérations commencent ici.</p>
       </section>
+      {password === "updated" && <p className="auth-v2-success" role="status">Votre mot de passe a été modifié. Les autres appareils connectés à votre compte ont été déconnectés.</p>}
       {error ? (
         <p className="auth-error" role="alert">Impossible de charger vos espaces. Vérifiez que les migrations PACTORA sont appliquées dans Supabase.</p>
       ) : (
