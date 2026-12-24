@@ -1,6 +1,7 @@
 export const FORM_FIELD_TYPES = ["text", "email", "number", "textarea", "single_choice", "multiple_choice"] as const;
 export type FormFieldType = typeof FORM_FIELD_TYPES[number];
-
+export type FormCondition = { fieldId: string; operator: "equals" | "not_equals" | "contains" | "answered"; value?: string };
+export type FormPage = { id: string; title: string; description?: string; visibleWhen?: FormCondition };
 export type FormField = {
   id: string;
   type: FormFieldType;
@@ -8,16 +9,58 @@ export type FormField = {
   required: boolean;
   options?: string[];
   placeholder?: string;
+  pageId?: string;
+  visibleWhen?: FormCondition;
 };
-
-export type OrganizationFormSchema = { version: 1; fields: FormField[] };
-
+export type OrganizationFormSchema = { version: 1; fields: FormField[]; pages?: FormPage[] };
 const idPattern = /^[a-zA-Z0-9_-]{1,48}$/;
+
+function validateCondition(value: unknown, ids: Set<string>): FormCondition | undefined | null {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const condition = value as Record<string, unknown>;
+  if (typeof condition.fieldId !== "string" || !ids.has(condition.fieldId)) return null;
+  if (!["equals", "not_equals", "contains", "answered"].includes(String(condition.operator))) return null;
+  if (condition.operator !== "answered" && (typeof condition.value !== "string" || condition.value.length > 240)) return null;
+  return { fieldId: condition.fieldId, operator: condition.operator as FormCondition["operator"], ...(typeof condition.value === "string" ? { value: condition.value } : {}) };
+}
+
+export function evaluateFormCondition(condition: FormCondition | undefined, answers: Record<string, string | string[]>): boolean {
+  if (!condition) return true;
+  const actual = answers[condition.fieldId];
+  if (condition.operator === "answered") return Array.isArray(actual) ? actual.length > 0 : Boolean(actual?.trim());
+  if (Array.isArray(actual)) {
+    if (condition.operator === "contains") return actual.includes(condition.value || "");
+    return condition.operator === "equals" ? actual.includes(condition.value || "") : !actual.includes(condition.value || "");
+  }
+  const value = actual || "";
+  if (condition.operator === "equals") return value === condition.value;
+  if (condition.operator === "not_equals") return value !== condition.value;
+  return value.toLowerCase().includes((condition.value || "").toLowerCase());
+}
+
+export function getVisibleFormFields(schema: OrganizationFormSchema, answers: Record<string, string | string[]>) {
+  const pages = schema.pages || [];
+  const visiblePages = new Set(pages.filter((page) => evaluateFormCondition(page.visibleWhen, answers)).map((page) => page.id));
+  return schema.fields.filter((field) => (!field.pageId || visiblePages.has(field.pageId)) && evaluateFormCondition(field.visibleWhen, answers));
+}
 
 export function validateOrganizationFormSchema(value: unknown): OrganizationFormSchema | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const schema = value as { version?: unknown; fields?: unknown };
+  const schema = value as { version?: unknown; fields?: unknown; pages?: unknown };
   if (schema.version !== 1 || !Array.isArray(schema.fields) || schema.fields.length > 50) return null;
+  if (schema.pages !== undefined && (!Array.isArray(schema.pages) || schema.pages.length < 1 || schema.pages.length > 12)) return null;
+  const pageIds = new Set<string>();
+  const pages: FormPage[] = [];
+  for (const candidate of (schema.pages || []) as unknown[]) {
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return null;
+    const page = candidate as Record<string, unknown>;
+    if (typeof page.id !== "string" || !idPattern.test(page.id) || pageIds.has(page.id)) return null;
+    if (typeof page.title !== "string" || !page.title.trim() || page.title.length > 100) return null;
+    if (page.description !== undefined && (typeof page.description !== "string" || page.description.length > 500)) return null;
+    pageIds.add(page.id);
+    pages.push({ id: page.id, title: page.title.trim(), ...(typeof page.description === "string" ? { description: page.description } : {}) });
+  }
   const ids = new Set<string>();
   const fields: FormField[] = [];
   for (const candidate of schema.fields) {
@@ -27,25 +70,37 @@ export function validateOrganizationFormSchema(value: unknown): OrganizationForm
     if (typeof field.type !== "string" || !FORM_FIELD_TYPES.includes(field.type as FormFieldType)) return null;
     if (typeof field.label !== "string" || !field.label.trim() || field.label.length > 160) return null;
     if (typeof field.required !== "boolean") return null;
-    const normalized: FormField = {
-      id: field.id,
-      type: field.type as FormFieldType,
-      label: field.label.trim(),
-      required: field.required,
-    };
+    if (field.pageId !== undefined && (typeof field.pageId !== "string" || !pageIds.has(field.pageId))) return null;
+    const normalized: FormField = { id: field.id, type: field.type as FormFieldType, label: field.label.trim(), required: field.required };
     if (field.placeholder !== undefined) {
       if (typeof field.placeholder !== "string" || field.placeholder.length > 240) return null;
       normalized.placeholder = field.placeholder;
     }
-    if (normalized.type === "single_choice" || normalized.type === "multiple_choice") {
+    if (field.type === "single_choice" || field.type === "multiple_choice") {
       if (!Array.isArray(field.options) || field.options.length < 2 || field.options.length > 30 ||
           field.options.some((option) => typeof option !== "string" || !option.trim() || option.length > 120)) return null;
       normalized.options = field.options.map((option) => (option as string).trim());
     } else if (field.options !== undefined) return null;
+    if (typeof field.pageId === "string") normalized.pageId = field.pageId;
     ids.add(normalized.id);
     fields.push(normalized);
   }
-  return { version: 1, fields };
+  // Conditions can only reference an earlier field, preventing cycles and self-dependencies.
+  const seen = new Set<string>();
+  for (const field of fields) {
+    const condition = validateCondition((schema.fields as Record<string, unknown>[]).find((item) => item.id === field.id)?.visibleWhen, seen);
+    if (condition === null) return null;
+    if (condition) field.visibleWhen = condition;
+    seen.add(field.id);
+  }
+  const normalizedPages = pages.map((page) => {
+    const source = (schema.pages as Record<string, unknown>[] | undefined)?.find((item) => item.id === page.id);
+    const condition = validateCondition(source?.visibleWhen, seen);
+    if (condition === null) return null;
+    return condition ? { ...page, visibleWhen: condition } : page;
+  });
+  if (normalizedPages.some((page) => page === null)) return null;
+  return { version: 1, fields, ...(pages.length ? { pages: normalizedPages as FormPage[] } : {}) };
 }
 
 export function validateOrganizationFormAnswers(schema: OrganizationFormSchema, answers: unknown): Record<string, string | string[]> | null {
@@ -53,8 +108,10 @@ export function validateOrganizationFormAnswers(schema: OrganizationFormSchema, 
   const input = answers as Record<string, unknown>;
   const allowed = new Set(schema.fields.map((field) => field.id));
   if (Object.keys(input).some((key) => !allowed.has(key))) return null;
+  const visible = new Set(getVisibleFormFields(schema, input as Record<string, string | string[]>).map((field) => field.id));
   const output: Record<string, string | string[]> = {};
   for (const field of schema.fields) {
+    if (!visible.has(field.id)) continue;
     const value = input[field.id];
     if (value === undefined || value === null || value === "") {
       if (field.required) return null;
