@@ -22,10 +22,11 @@ export async function GET(request: Request, { params }: Context) {
   if (!uuid.test(organizationId) || !uuid.test(workflowId)) return NextResponse.json({ error: "Scénario introuvable." }, { status: 404 });
   const access = await getAccess(organizationId);
   if ("response" in access) return access.response;
+  const admin = createSupabaseAdminClient();
   const [{ data: workflow }, { data: endpoints, error }] = await Promise.all([
     access.supabase.from("organization_workflows").select("workflow_data")
       .eq("organization_id", organizationId).eq("id", workflowId).maybeSingle(),
-    createSupabaseAdminClient().from("organization_workflow_webhook_endpoints")
+    admin.from("organization_workflow_webhook_endpoints")
       .select("id,trigger_node_id,is_enabled,created_at,last_used_at,revoked_at")
       .eq("organization_id", organizationId).eq("workflow_id", workflowId).order("created_at", { ascending: true }),
   ]);
@@ -36,6 +37,13 @@ export async function GET(request: Request, { params }: Context) {
       .filter(node => node.type === "pactora-webhook-trigger")
       .map(node => ({ id: node.id, label: typeof node.data?.label === "string" ? node.data.label : "Webhook entrant" }))
     : [];
+  const endpointIds = (endpoints ?? []).map(endpoint => endpoint.id);
+  const { data: deliveries, error: deliveryError } = endpointIds.length
+    ? await admin.from("organization_workflow_webhook_deliveries")
+      .select("id,endpoint_id,status,workflow_run_id,response_status,error_code,created_at")
+      .in("endpoint_id", endpointIds).order("created_at", { ascending: false }).limit(100)
+    : { data: [], error: null };
+  if (deliveryError) return NextResponse.json({ error: "Historique des webhooks indisponible." }, { status: 500 });
   const origin = new URL(request.url).origin;
   return NextResponse.json({
     triggers: nodes,
@@ -43,6 +51,7 @@ export async function GET(request: Request, { params }: Context) {
       ...endpoint, url: origin + "/api/webhooks/workflows/" + endpoint.id,
       active: endpoint.is_enabled && !endpoint.revoked_at,
     })),
+    deliveries: deliveries ?? [],
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
 

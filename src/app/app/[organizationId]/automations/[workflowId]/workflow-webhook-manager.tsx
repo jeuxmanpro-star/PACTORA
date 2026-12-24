@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Trigger = { id: string; label: string };
 type Webhook = { id: string; trigger_node_id: string; url: string; active: boolean; created_at: string; last_used_at: string | null };
+type Delivery = { id: string; endpoint_id: string; status: "received" | "accepted" | "failed"; workflow_run_id: string | null; response_status: number | null; error_code: string | null; created_at: string };
 type Created = { webhook: { id: string; url: string }; secret: string; signing: { algorithm: string; key: string; message: string; headers: Record<string,string> }; warning: string };
 
 export function WorkflowWebhookManager({ organizationId, workflowId, canManage }: {
@@ -11,6 +12,7 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
 }) {
   const [triggers, setTriggers] = useState<Trigger[]>([]);
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [created, setCreated] = useState<Record<string, Created>>({});
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -23,6 +25,7 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
     if (!response.ok) throw new Error(data.error || "Configuration indisponible.");
     setTriggers(data.triggers ?? []);
     setWebhooks(data.webhooks ?? []);
+    setDeliveries(data.deliveries ?? []);
   }, [endpoint]);
 
   useEffect(() => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : "Erreur de chargement.")); }, [refresh]);
@@ -77,6 +80,16 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
           <div className="grid gap-1"><span className="text-xs text-[var(--muted)]">URL de réception</span><code className="break-all text-xs">{webhook.url}</code></div>
           <p className="text-xs text-[var(--muted)]">Dernière réception : {webhook.last_used_at ? new Date(webhook.last_used_at).toLocaleString("fr-FR") : "Aucune"}</p>
         </> : null}
+        {webhook ? <div className="space-y-2 border-t border-[var(--line)] pt-3">
+          <p className="text-xs font-semibold">Dernières livraisons</p>
+          {deliveries.filter(item => item.endpoint_id === webhook.id).slice(0, 5).length
+            ? deliveries.filter(item => item.endpoint_id === webhook.id).slice(0, 5).map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span>{new Date(item.created_at).toLocaleString("fr-FR")}</span>
+              <span>{item.status === "accepted" ? "Acceptée" : item.status === "failed" ? "Échec" : "Reçue"} · {item.response_status ?? "—"}</span>
+              {item.error_code ? <span className="text-[var(--danger)]">{item.error_code}</span> : null}
+            </div>)
+            : <p className="text-xs text-[var(--muted)]">Aucune livraison enregistrée.</p>}
+        </div> : null}
         {fresh ? <div className="space-y-3 rounded-xl border border-[var(--line)] p-3">
           <p className="text-sm font-semibold">Secret affiché une seule fois</p>
           <p className="break-all rounded-lg bg-[var(--surface-muted)] p-2 font-mono text-xs">{fresh.secret}</p>
