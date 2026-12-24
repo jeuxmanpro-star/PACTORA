@@ -22,13 +22,29 @@ $$;
 create or replace function auth.jwt()
 returns jsonb
 language sql stable
-as $$
+as $
   select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb);
-$$;
+$;
+
+-- Supabase exposes auth.role() to database policies and trigger functions.
+-- The integration harness mirrors its JWT claim behavior and falls back to
+-- PostgreSQL's active SET ROLE when a test fixture omits the role claim.
+create or replace function auth.role()
+returns text
+language sql stable
+as $
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+    nullif(current_setting('role', true), ''),
+    session_user::text
+  );
+$;
 
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated;
 grant execute on function auth.jwt() to authenticated;
+grant execute on function auth.role() to anon, authenticated, service_role;
 
 create schema storage;
 create table storage.buckets (
