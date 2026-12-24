@@ -36,7 +36,7 @@ begin
   if not found then raise exception 'Invalid API key' using errcode = '42501'; end if;
 
   v_window := pg_catalog.to_timestamp(
-    pg_catalog.floor(pg_catalog.extract(epoch from pg_catalog.clock_timestamp()) / p_window_seconds) * p_window_seconds
+    pg_catalog.floor(extract(epoch from pg_catalog.clock_timestamp()) / p_window_seconds) * p_window_seconds
   );
 
   insert into public.organization_api_rate_limits(api_key_id, window_started_at, request_count)
