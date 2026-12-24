@@ -11,3 +11,6 @@ export function createEmptyPactManifest(title:string,kind:string,locale="fr-BF")
 
 export {inspectPactManifest} from "@/lib/pact-validation";
 export type {PactValidationIssue,PactValidationReport} from "@/lib/pact-validation";
+
+export { comparePactManifests } from "@/lib/pact-version-diff";
+export type { PactVersionComparison, PactElementChange, PactPageChange, PactChangeCategory } from "@/lib/pact-version-diff";
