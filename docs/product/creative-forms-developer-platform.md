@@ -1,0 +1,61 @@
+# PACTORA — ateliers de collecte, création et intégration
+
+Mise à jour : 24 décembre 2026.
+
+Ce document distingue les fonctions ajoutées, les fondations enregistrées et les travaux restant à connecter. Les migrations SQL de cette livraison doivent être appliquées dans Supabase avant activation en production.
+
+## 1. Formulaires — anti-abus et réponses
+- Le point d’entrée public accepte un champ-piège website et renvoie une réponse neutre sans enregistrer les soumissions automatisées qui le remplissent.
+- La route calcule une empreinte SHA-256 à partir du formulaire, de l’adresse réseau fournie par la plateforme et de l’agent utilisateur. L’adresse brute n’est pas enregistrée dans la table de limitation.
+- La migration 20261224160000 ajoute un compteur atomique par formulaire et empreinte : 5 soumissions par fenêtre de 15 minutes, réponse HTTP 429 et Retry-After.
+- Les compteurs sont nettoyés au fil des appels. Une tâche périodique de nettoyage reste recommandée à mesure que le volume augmente.
+- Les réponses existantes restent consultables et exportables en CSV. Le tableau présente des répartitions pour les questions à choix sur les 500 réponses les plus récentes ; le total exact est affiché séparément.
+
+## 2. Logique conditionnelle et multi-pages
+- Le schéma version 1 reste rétrocompatible et accepte désormais des pages ordonnées, un pageId par question et une condition visibleWhen.
+- Opérateurs pris en charge : answered, equals, not_equals, contains.
+- Les conditions de questions ne peuvent référencer que des questions précédentes, ce qui évite les dépendances circulaires dans le parcours.
+- Le formulaire public affiche les pages applicables, une progression, les boutons précédent/suivant et n’envoie que les réponses visibles.
+- Le constructeur permet de créer des pages, de nommer les étapes, d’affecter les questions à une page et de les afficher selon une réponse précédente.
+- Les tableaux analytiques de cette première tranche couvrent les réponses à choix. Les filtres avancés, croisements, export complet paginé et segmentation temporelle restent à construire.
+
+## 3. Studio de logos
+- Nouveau studio natif : nom, signature, symbole (monogramme, orbite, éclat, cadre), silhouette, typographie et palettes.
+- Exports SVG et PNG haute définition.
+- Le SVG généré est propre à PACTORA et ne dépend pas d’un générateur SaaS externe.
+- Les polices sont référencées par nom ; l’incorporation et la licence des polices devront être vérifiées avant tout export de marque destiné à l’impression.
+
+## 4. Suppression d’arrière-plan
+- Le premier outil est un détourage chromatique local : l’utilisateur sélectionne une couleur, puis les pixels similaires reliés au bord sont rendus transparents.
+- Export PNG avec canal alpha ; image traitée dans le navigateur.
+- Limite explicite : cette méthode convient aux fonds unis. Elle ne remplace pas encore un modèle IA de segmentation pour cheveux, silhouettes complexes ou arrière-plans détaillés.
+- Audit de licence : @imgly/background-removal est publié sous AGPL-3.0 ; PACTORA ne l’intègre pas dans ce produit propriétaire sans licence commerciale compatible. Transformers.js est Apache-2.0, mais chaque modèle et ses poids doivent aussi être audités séparément avant intégration.
+
+## 5. Codes-barres
+- Le studio conserve l’encodeur Code 39 natif de PACTORA.
+- Ajout de Code 128 et EAN-13 via JsBarcode (MIT).
+- Ajout de lecture d’images par ZXing Browser (MIT). La lecture utilise les images importées ; les fichiers restent dans le navigateur.
+- SVG téléchargeable et dimensions réglables. L’impression directe et les feuilles d’étiquettes multi-formats restent à compléter.
+
+## 6. API développeur et webhooks
+- Migration des tables de clés, endpoints webhook, livraisons et événements API.
+- Les clés sont générées côté serveur, présentées une seule fois et stockées sous forme d’empreinte SHA-256 ; le secret brut n’est pas conservé.
+- Permissions définies : documents:read, documents:write, contacts:read, contacts:write, forms:read, forms:write, events:read.
+- Création, inventaire et révocation réservés aux propriétaires et administrateurs.
+- Fonction SQL d’authentification d’une clé et mise à jour de sa date d’utilisation.
+- Le moteur de distribution des webhooks, les retries avec backoff, la gestion des secrets chiffrés, les destinations HTTPS publiques, la prévention SSRF, les événements métier connectés et les endpoints REST versionnés restent des étapes nécessaires avant de présenter les webhooks comme pleinement opérationnels.
+- La signature HMAC-SHA256 versionnée existante est documentée dans docs/security/api-signatures.md. Ne jamais exposer les secrets dans les journaux.
+
+## Dépendances et licences auditées
+- JsBarcode : MIT, formats Code 128 et EAN-13 documentés dans le dépôt officiel.
+- ZXing Browser : MIT, lecture d’images et flux caméra dans les navigateurs compatibles.
+- SurveyJS Form Library : moteur de formulaires JSON avec logique conditionnelle et parcours multi-pages ; PACTORA conserve ici son propre schéma et son propre moteur.
+- IMG.LY Background Removal : AGPL-3.0 ; non intégré.
+- Transformers.js : Apache-2.0 ; le modèle de segmentation doit faire l’objet d’un audit de licence distinct.
+
+## État d’exploitation
+Les migrations suivantes sont à appliquer avant d’activer les fonctions dépendantes de la base :
+- 20261224160000_forms_rate_limits_and_developer_api.sql
+- 20261224170000_developer_api_key_functions.sql
+
+Aucun déploiement n’est effectué par cette livraison. Les tests automatisés et le build n’ont pas été exécutés dans ce cycle. Vérifier la compilation, les types, les tests unitaires et l’intégration Supabase avant toute mise en production.
