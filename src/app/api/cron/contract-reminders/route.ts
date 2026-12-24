@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { start } from "workflow/api";
+import { executeOrganizationAutomation } from "@/workflows/organization-automation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,5 +41,31 @@ export async function GET(request: Request) {
     console.error("Scheduled reminder processing failed:", { contracts: contractError?.code ?? null, tasks: taskError?.code ?? null });
     return NextResponse.json({ error: "Reminder processing failed." }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, contracts, tasks });
+
+  const { data: dueRuns, error: scheduleError } = await supabase.rpc("claim_due_organization_workflows", { target_now: null });
+  if (scheduleError) {
+    console.error("Scheduled workflow claim failed:", scheduleError.code);
+    return NextResponse.json({ error: "Scheduled workflow processing failed." }, { status: 500 });
+  }
+  let scheduledStarted = 0;
+  let scheduledFailed = 0;
+  for (const run of dueRuns ?? []) {
+    try {
+      const started = await start(executeOrganizationAutomation, [
+        run.run_id, run.organization_id, run.workflow_id, null,
+        "schedule", run.schedule_type, run.trigger_payload, run.trigger_node_id,
+      ]);
+      const { error: linkError } = await supabase.from("organization_workflow_runs")
+        .update({ engine_run_id: started.runId }).eq("id", run.run_id);
+      if (linkError) console.error("Scheduled workflow engine id could not be linked:", linkError.code);
+      scheduledStarted += 1;
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message.slice(0, 1000) : "Scheduled workflow engine unavailable.";
+      await supabase.from("organization_workflow_runs")
+        .update({ status: "failed", error_message: message, finished_at: new Date().toISOString() })
+        .eq("id", run.run_id);
+      scheduledFailed += 1;
+    }
+  }
+  return NextResponse.json({ ok: true, contracts, tasks, scheduled: { claimed: dueRuns?.length ?? 0, started: scheduledStarted, failed: scheduledFailed } });
 }

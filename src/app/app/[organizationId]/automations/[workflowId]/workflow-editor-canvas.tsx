@@ -26,7 +26,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
     }, {
       type: "pactora-schedule",
       label: "Planification",
-      description: "Démarre à une date ou selon une fréquence.",
+      description: "Démarre automatiquement chaque jour, chaque lundi ou le premier jour du mois.",
       icon: "Gear",
       templateType: NodeType.StartNode,
       isStartNode: true,

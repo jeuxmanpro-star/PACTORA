@@ -20,13 +20,14 @@ Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la dura
 |---|---|
 | `pactora-manual-trigger` | Déclencheur manuel autorisé |
 | `pactora-trigger` | Déclencheur événementiel ; raccordé à `form.response.created`, `document.created`, `document.issued`, `payment.recorded` et `contract.updated` |
+| `pactora-schedule` | Déclencheur quotidien, chaque lundi ou le premier jour du mois, selon le fuseau de l’organisation |
 | `pactora-notification` | Notification interne à tous les membres actifs |
 | `pactora-task-action` | Crée une tâche réelle, avec titre, description, priorité et échéance, visible dans le module Tâches |
 | `pactora-document-action` | Crée un devis, une facture ou une facture pro forma en brouillon, avec numérotation et totaux calculés en base |
 | `pactora-delay` | Attente durable de minutes, heures ou jours |
 | `pactora-condition` | Branche vraie/fausse selon une variable de contexte |
 
-Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` sont transmis au moteur depuis les actions métier après confirmation de leur enregistrement. Les échecs d’automatisation sont journalisés sans annuler l’action métier déjà validée. Les déclencheurs de planification et de webhook entrant ne sont pas encore exécutés ; le moteur échoue explicitement au lieu de simuler leur réussite.
+Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` sont transmis au moteur depuis les actions métier après confirmation de leur enregistrement. Les échecs d’automatisation sont journalisés sans annuler l’action métier déjà validée. Les planifications sont réclamées une fois par jour par le cron sécurisé, avec une clé unique par période pour empêcher les doublons. Les webhooks entrants ne sont pas encore exécutés ; le moteur échoue explicitement au lieu de simuler leur réussite.
 
 ## Garde-fous
 
