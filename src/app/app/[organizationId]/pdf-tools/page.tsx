@@ -13,6 +13,7 @@ const tools = [
   { href: "rotate", title: "Pivoter les pages", description: "Corriger l’orientation de pages sélectionnées.", tag: "Orientation" },
   { href: "decorate", title: "Filigrane et pagination", description: "Ajouter un filigrane et numéroter les pages.", tag: "Mise en page" },
   { href: "ocr", title: "Reconnaissance OCR", description: "Convertir les pages numérisées en texte français et anglais.", tag: "Reconnaissance" },
+  { href: "text-edit", title: "Remplacer du texte", description: "Modifier une ligne existante avec un masquage visuel et un texte de remplacement.", tag: "Texte" },
 ];
 
 export default async function PdfToolsPage({ params }: { params: Promise<{ organizationId: string }> }) {

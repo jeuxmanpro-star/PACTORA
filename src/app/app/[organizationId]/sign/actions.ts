@@ -28,6 +28,8 @@ export async function createAndSendSignatureEnvelopeAction(
   const expiry = new Date(expiresAt);
   if (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now() || expiry.getTime() > Date.now() + 90 * 86400000) return { error: "Choisissez une échéance dans les 90 prochains jours." };
   const normalized = participants.map((p) => ({ email: p.email.trim().toLowerCase(), name: p.name.trim(), order: p.order }));
+  const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+  if (!origin || !/^https?:\/\//i.test(origin)) return { error: "Configurez NEXT_PUBLIC_APP_URL avec le domaine HTTPS public avant de créer un circuit." };
   if (new Set(normalized.map((p) => p.email)).size !== normalized.length || new Set(normalized.map((p) => p.order)).size !== normalized.length || normalized.some((p) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email) || p.name.length < 1 || p.name.length > 160 || p.order < 1 || p.order > normalized.length)) return { error: "Vérifiez les e-mails, noms et rangs uniques des signataires." };
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch { return { error: "Service indisponible." }; }
@@ -51,8 +53,6 @@ export async function createAndSendSignatureEnvelopeAction(
   const { error: sendError } = await supabase.rpc("send_signature_envelope", { target_organization_id: organizationId, target_envelope_id: envelopeId });
   if (sendError) return { error: "Le brouillon est créé, mais son envoi a échoué. Réessayez depuis le registre des signatures." };
   revalidatePath(`/app/${organizationId}/sign`);
-  const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
-  if (!origin) return { success: "Circuit envoyé. Configurez NEXT_PUBLIC_APP_URL pour générer les liens partageables.", invitationLinks: [] };
   return { success: "Circuit envoyé. Copiez et transmettez chaque lien au signataire correspondant.", invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`) };
 }
 
