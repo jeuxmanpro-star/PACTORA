@@ -72,3 +72,17 @@ begin
   end loop;
 end;
 $test$;
+
+-- Internal idempotency and quota state is never directly readable or writable by API roles.
+do $test$
+begin
+  if has_table_privilege('anon','public.organization_api_idempotency','SELECT')
+    or has_table_privilege('authenticated','public.organization_api_idempotency','SELECT')
+    or has_table_privilege('anon','public.organization_api_idempotency','INSERT')
+    or has_table_privilege('authenticated','public.organization_api_idempotency','UPDATE')
+    or has_table_privilege('anon','public.organization_api_rate_limits','SELECT')
+    or has_table_privilege('authenticated','public.organization_api_rate_limits','INSERT') then
+    raise exception 'API roles have direct access to internal idempotency or quota tables';
+  end if;
+end;
+$test$;
