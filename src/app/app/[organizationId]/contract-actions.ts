@@ -1,6 +1,8 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { dispatchOrganizationAutomationEvent } from "@/lib/automations/dispatch-event";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { parseMinorAmount } from "@/lib/money";
@@ -26,6 +28,14 @@ const createSchema = z.object({
   }
 });
 export type ContractActionState = { error?: string; success?: string };
+
+async function dispatchContractAutomation(input: { organizationId: string; eventType: string; payload: Record<string, unknown> }) {
+  try {
+    await dispatchOrganizationAutomationEvent({ ...input, eventId: randomUUID() });
+  } catch (error) {
+    console.error("Contract action succeeded but automation dispatch failed:", input.eventType, error);
+  }
+}
 
 function revalidateContractWorkspace(organizationId:string){
   revalidatePath("/app/"+organizationId+"/contracts");
@@ -66,7 +76,7 @@ export async function createContractAction(_previous: ContractActionState, formD
     title: parsed.data.obligationTitle, obligation_type: "deliverable",
     due_date: parsed.data.obligationDueDate,
   }] : [];
-  const { error } = await context.supabase.rpc("create_contract_with_obligations", {
+  const { data: contractId, error } = await context.supabase.rpc("create_contract_with_obligations", {
     target_organization_id: parsed.data.organizationId,
     target_title: parsed.data.title,
     target_counterparty_name: parsed.data.counterpartyName,
@@ -82,6 +92,16 @@ export async function createContractAction(_previous: ContractActionState, formD
   if (error) {
     if (error.code === "42501") return { error: "Votre rôle ne permet pas de créer un contrat." };
     return { error: "Le contrat n'a pas pu être enregistré. Vérifiez les dates et les informations saisies." };
+  }
+  if (typeof contractId === "string") {
+    await dispatchContractAutomation({
+      organizationId: parsed.data.organizationId, eventType: "contract.updated",
+      payload: {
+        contractId, status: "draft", contractType: parsed.data.contractType,
+        currency: parsed.data.currency, valueMinor: parsed.data.valueMinor,
+        startDate: parsed.data.startDate, endDate: parsed.data.endDate,
+      },
+    });
   }
   revalidateContractWorkspace(parsed.data.organizationId);
   return { success: "Contrat créé. Son numéro a été attribué automatiquement." };
@@ -101,6 +121,10 @@ export async function changeContractStatusAction(_previous: ContractActionState,
     if (error.code === "23514") return { error: status.data === "completed" ? "Clôture impossible : traitez d'abord toutes les obligations ouvertes." : "Cette transition de statut n'est pas autorisée." };
     return { error: "Le statut du contrat n'a pas été modifié." };
   }
+  await dispatchContractAutomation({
+    organizationId: organizationId.data, eventType: "contract.updated",
+    payload: { contractId: contractId.data, status: status.data },
+  });
   revalidateContractWorkspace(organizationId.data);
   return { success: "Statut du contrat mis à jour." };
 }
@@ -118,6 +142,10 @@ export async function changeContractObligationStatusAction(_previous: ContractAc
     if (error.code === "23514") return { error: "Cette obligation ou son contrat est déjà clôturé." };
     return { error: "Le statut de l'obligation n'a pas été modifié." };
   }
+  await dispatchContractAutomation({
+    organizationId: organizationId.data, eventType: "contract.updated",
+    payload: { obligationId: obligationId.data, obligationStatus: status.data },
+  });
   revalidateContractWorkspace(organizationId.data);
   return { success: "Statut de l'obligation mis à jour." };
 }

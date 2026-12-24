@@ -1,10 +1,20 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { dispatchOrganizationAutomationEvent } from "@/lib/automations/dispatch-event";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export interface DocumentActionState { error?: string; success?: string; documentId?: string; }
+
+async function dispatchDocumentAutomation(input: { organizationId: string; eventType: string; payload: Record<string, unknown> }) {
+  try {
+    await dispatchOrganizationAutomationEvent({ ...input, eventId: randomUUID() });
+  } catch (error) {
+    console.error("Business action succeeded but automation dispatch failed:", input.eventType, error);
+  }
+}
 
 const identifiers = z.object({ organizationId: z.string().uuid(), documentId: z.string().uuid() });
 
@@ -23,6 +33,10 @@ export async function issueSalesDocumentAction(_previous: DocumentActionState, f
     .select("id")
     .maybeSingle();
   if (error || !data) return { error: "Émission impossible. Vérifiez vos droits et assurez-vous que le document contient au moins une ligne." };
+  await dispatchDocumentAutomation({
+    organizationId: parsed.data.organizationId, eventType: "document.issued",
+    payload: { documentId: parsed.data.documentId, status: "sent" },
+  });
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
   return { success: "Document émis. Les lignes sont maintenant verrouillées pour modification." };
@@ -112,6 +126,10 @@ export async function convertAcceptedQuoteAction(_previous: DocumentActionState,
     return { error: "La conversion n'a pas abouti. Vérifiez le statut du devis et les migrations." };
   }
 
+  await dispatchDocumentAutomation({
+    organizationId: parsed.data.organizationId, eventType: "document.created",
+    payload: { documentId: data, documentType: "invoice", sourceQuoteId: parsed.data.documentId, status: "draft" },
+  });
   revalidatePath(`/app/${parsed.data.organizationId}`);
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${data}`);
@@ -146,7 +164,7 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Session expirée. Reconnectez-vous." };
 
-  const { error } = await supabase.from("sales_payments").insert({
+  const { data: payment, error } = await supabase.from("sales_payments").insert({
     organization_id: parsed.data.organizationId,
     sales_document_id: parsed.data.documentId,
     amount_minor: parsed.data.amountMinor,
@@ -156,11 +174,19 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
     reference: parsed.data.reference ?? null,
     recorded_by: auth.user.id,
     account_id: parsed.data.accountId,
-  });
-  if (error) {
+  }).select("id").maybeSingle();
+  if (error || !payment) {
     if (error.code === "23514") return { error: "Paiement refusé : vérifiez le solde, le compte actif et la date." };
     return { error: "Le paiement n'a pas pu être enregistré." };
   }
+  await dispatchDocumentAutomation({
+    organizationId: parsed.data.organizationId, eventType: "payment.recorded",
+    payload: {
+      paymentId: payment.id, documentId: parsed.data.documentId,
+      amountMinor: parsed.data.amountMinor, currency: parsed.data.currency,
+      paymentDate: parsed.data.paymentDate, method: parsed.data.method,
+    },
+  });
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
   revalidatePath(`/app/${parsed.data.organizationId}/cash`);

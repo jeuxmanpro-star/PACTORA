@@ -17,12 +17,12 @@ Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la dura
 | Type | Comportement |
 |---|---|
 | `pactora-manual-trigger` | Déclencheur manuel autorisé |
-| `pactora-trigger` | Déclencheur événementiel ; actuellement raccordé à `form.response.created` (soumission publique d’un formulaire) |
+| `pactora-trigger` | Déclencheur événementiel ; raccordé à `form.response.created`, `document.created`, `document.issued`, `payment.recorded` et `contract.updated` |
 | `pactora-notification` | Notification interne à tous les membres actifs |
 | `pactora-delay` | Attente durable de minutes, heures ou jours |
 | `pactora-condition` | Branche vraie/fausse selon une variable de contexte |
 
-Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` alimentent déjà le système de webhooks sortants, mais leur routage vers le moteur d’automatisations reste à raccorder. Les déclencheurs de planification et de webhook entrant, ainsi que les actions document et tâche, ne sont pas encore exécutés. Le moteur échoue explicitement au lieu de simuler leur réussite.
+Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` sont maintenant transmis au moteur depuis les actions métier après confirmation de leur enregistrement. Les échecs d’automatisation sont journalisés sans annuler l’action métier déjà validée. Les déclencheurs de planification et de webhook entrant, ainsi que les actions document et tâche, ne sont pas encore exécutés. Le moteur échoue explicitement au lieu de simuler leur réussite.
 
 ## Garde-fous
 

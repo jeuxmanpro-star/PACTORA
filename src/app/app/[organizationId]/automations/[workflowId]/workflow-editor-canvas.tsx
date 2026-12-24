@@ -17,6 +17,10 @@ const nodeTypes: PaletteItemOrGroup[] = [
       accent: "green",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, event: { type: "string", label: "Événement", options: [
         { label: "Réponse à un formulaire", value: "form.response.created" },
+        { label: "Nouveau document", value: "document.created" },
+        { label: "Document émis", value: "document.issued" },
+        { label: "Paiement enregistré", value: "payment.recorded" },
+        { label: "Contrat modifié", value: "contract.updated" },
       ] } }, required: ["event"] },
       defaultPropertiesData: { label: "Quand un événement arrive", description: "", event: "form.response.created" },
     }, {
