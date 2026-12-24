@@ -42,6 +42,27 @@ begin
     and metadata->>'task_id'=v_task::text;
   if v_count <> 1 then raise exception 'Task assignment notification failed: %',v_count; end if;
 
+  -- Unassigned automated tasks have no creator or assignee; notify active owners/admins.
+  insert into public.organization_tasks(
+    organization_id,title,priority,status,due_at,assigned_to,created_by,updated_by
+  ) values (
+    v_org,'Unassigned task reminder integration fixture','normal','open',v_due,null,null,null
+  ) returning id into v_task;
+  v_first := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);
+  select count(*) into v_count from public.user_notifications
+  where user_id=v_owner and notification_type='task_reminder'
+    and metadata->>'task_id'=v_task::text;
+  if v_count <> 1 or (v_first->>'notifications_created')::int <> 1 then
+    raise exception 'Unassigned task reminder did not reach organization owner: count %, result %',v_count,v_first;
+  end if;
+  v_second := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);
+  select count(*) into v_count from public.user_notifications
+  where user_id=v_owner and notification_type='task_reminder'
+    and metadata->>'task_id'=v_task::text;
+  if v_count <> 1 or (v_second->>'notifications_created')::int <> 0 then
+    raise exception 'Unassigned task reminder idempotency failed: count %, result %',v_count,v_second;
+  end if;
+
   v_first := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);
   v_second := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);
   select count(*) into v_count from public.user_notifications
