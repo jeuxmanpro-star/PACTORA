@@ -1,8 +1,8 @@
-export const FORM_FIELD_TYPES = ["text", "email", "number", "textarea", "single_choice", "multiple_choice"] as const;
+export const FORM_FIELD_TYPES = ["text", "email", "phone", "url", "date", "number", "rating", "textarea", "single_choice", "multiple_choice"] as const;
 export type FormFieldType = typeof FORM_FIELD_TYPES[number];
 export type FormCondition = { fieldId: string; operator: "equals" | "not_equals" | "contains" | "answered"; value?: string };
 export type FormPage = { id: string; title: string; description?: string; visibleWhen?: FormCondition };
-export type FormField = { id: string; type: FormFieldType; label: string; required: boolean; options?: string[]; placeholder?: string; pageId?: string; visibleWhen?: FormCondition };
+export type FormField = { id: string; type: FormFieldType; label: string; required: boolean; options?: string[]; placeholder?: string; ratingMax?: number; pageId?: string; visibleWhen?: FormCondition };
 export type OrganizationFormSchema = { version: 1; fields: FormField[]; pages?: FormPage[]; publicResults?: boolean };
 const idPattern = /^[a-zA-Z0-9_-]{1,48}$/;
 function validateCondition(value: unknown, ids: Set<string>): FormCondition | undefined | null {
@@ -52,6 +52,11 @@ export function validateOrganizationFormSchema(value: unknown): OrganizationForm
     if (typeof field.label !== "string" || !field.label.trim() || field.label.length > 160 || typeof field.required !== "boolean") return null;
     if (field.pageId !== undefined && (typeof field.pageId !== "string" || !pageIds.has(field.pageId))) return null;
     const normalized: FormField = { id: field.id, type: field.type as FormFieldType, label: field.label.trim(), required: field.required };
+    if (field.type === "rating") {
+      const ratingMax = field.ratingMax === undefined ? 5 : field.ratingMax;
+      if (!Number.isInteger(ratingMax) || Number(ratingMax) < 3 || Number(ratingMax) > 10) return null;
+      normalized.ratingMax = Number(ratingMax);
+    } else if (field.ratingMax !== undefined) return null;
     if (field.placeholder !== undefined) { if (typeof field.placeholder !== "string" || field.placeholder.length > 240) return null; normalized.placeholder = field.placeholder; }
     if (field.type === "single_choice" || field.type === "multiple_choice") {
       if (!Array.isArray(field.options) || field.options.length < 2 || field.options.length > 30 || field.options.some((option) => typeof option !== "string" || !option.trim() || option.length > 120)) return null;
@@ -87,6 +92,13 @@ export function validateOrganizationFormAnswers(schema: OrganizationFormSchema, 
     }
     if (typeof value !== "string" || value.length > 10000) return null;
     if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return null;
+    if (field.type === "phone" && !/^[+0-9().\-\s]{6,32}$/.test(value)) return null;
+    if (field.type === "url") {
+      try { const url = new URL(value); if (url.protocol !== "https:" && url.protocol !== "http:") return null; }
+      catch { return null; }
+    }
+    if (field.type === "date" && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value)) return null;
+    if (field.type === "rating" && (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > (field.ratingMax || 5))) return null;
     if (field.type === "number" && (value.trim() === "" || !Number.isFinite(Number(value)))) return null;
     if (field.type === "single_choice" && !field.options?.includes(value)) return null;
     output[field.id] = value;
