@@ -22,7 +22,8 @@ insert into public.organization_api_keys(
   '10000000-0000-4000-8000-000000000001'
 );
 
-select set_config('pactora.test.api_secret_hash', :'api_test_secret_hash', false);\nselect set_config('pactora.test.api_org_id', :'api_test_org_id', false);
+select set_config('pactora.test.api_secret_hash', :'api_test_secret_hash', false);
+select set_config('pactora.test.api_org_id', :'api_test_org_id', false);
 
 create temporary table api_contact_first as
 select * from public.api_v1_create_business_contact_idempotent(
