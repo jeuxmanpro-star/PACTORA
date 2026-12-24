@@ -89,7 +89,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       };
     });
 
-  return <WorkspaceShell organizationId={organizationId} organizationName={organization?.name ?? "Organisation"} active="files" canManageTeam={canManageOperations} canManageFinance={canManageOperations}><main className="workspace-content document-detail-page">
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization?.name ?? "Organisation"} active="files" canManageTeam={membership?.status === "active" && ["owner", "admin"].includes(membership.role)} canManageFinance={canManageOperations}><main className="workspace-content document-detail-page">
     <nav className="document-detail-breadcrumb" aria-label="Fil d’Ariane"><Link href={`/app/${organizationId}/files`}>← Documents &amp; fichiers</Link><span aria-hidden="true">/</span><span>{document.document_number}</span></nav>
     <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · date {document.issue_date}</p></section>
     <section className="workspace-section document-studio-section">
