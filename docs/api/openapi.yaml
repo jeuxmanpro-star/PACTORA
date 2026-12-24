@@ -27,6 +27,12 @@ components:
       in: query
       description: Décalage de pagination.
       schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID stable pour rejouer sans doublon une création pendant 24 heures.
+      schema: { type: string, format: uuid }
   schemas:
     ApiError:
       type: object
@@ -81,6 +87,16 @@ components:
         phone: { type: [string, 'null'] }
         tax_identifier: { type: [string, 'null'] }
         address: { type: [string, 'null'] }
+    CreateBusinessContact:
+      type: object
+      required: [kind, display_name]
+      properties:
+        kind: { type: string, enum: [customer, supplier, both] }
+        display_name: { type: string, minLength: 2, maxLength: 180 }
+        email: { type: [string, 'null'], maxLength: 254 }
+        phone: { type: [string, 'null'], maxLength: 40 }
+        tax_identifier: { type: [string, 'null'], maxLength: 80 }
+        address: { type: [string, 'null'], maxLength: 2000 }
 paths:
   /forms:
     get:
@@ -142,6 +158,33 @@ paths:
       responses:
         '200': { description: Contacts paginés }
         '403': { description: Permission contacts:read absente }
+  /contacts:
+    get:
+      summary: Lister les contacts de l'organisation
+      security: [{ PactoraBearer: [] }]
+      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
+      responses:
+        '200': { description: Contacts paginés }
+        '403': { description: Permission contacts:read absente }
+    post:
+      summary: Créer un contact
+      description: Création transactionnelle et idempotente. Même clé et même corps rejouent la réponse initiale.
+      security: [{ PactoraBearer: [] }]
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateBusinessContact'}
+      responses:
+        '201': { description: Contact créé ou réponse rejouée }
+        '400': { description: Corps invalide }
+        '401': { description: Clé invalide }
+        '403': { description: Permission contacts:write absente }
+        '409': { description: Requête identique en cours }
+        '422': { description: Clé réutilisée avec un autre corps }
+        '429': { description: Quota par clé dépassé }
   /events:
     get:
       summary: Consulter les événements d'utilisation API
@@ -150,3 +193,4 @@ paths:
       responses:
         '200': { description: Événements paginés }
         '403': { description: Permission events:read absente }
+        '429': { description: Quota par clé dépassé }
