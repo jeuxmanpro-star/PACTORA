@@ -158,14 +158,6 @@ paths:
       responses:
         '200': { description: Contacts paginés }
         '403': { description: Permission contacts:read absente }
-  /contacts:
-    get:
-      summary: Lister les contacts de l'organisation
-      security: [{ PactoraBearer: [] }]
-      parameters: [{$ref: '#/components/parameters/Limit'}, {$ref: '#/components/parameters/Offset'}]
-      responses:
-        '200': { description: Contacts paginés }
-        '403': { description: Permission contacts:read absente }
     post:
       summary: Créer un contact
       description: Création transactionnelle et idempotente. Même clé et même corps rejouent la réponse initiale.
