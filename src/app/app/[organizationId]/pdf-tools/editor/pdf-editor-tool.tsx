@@ -146,9 +146,9 @@ export function PdfEditorTool() {
     textLayerDiv.style.setProperty("--total-scale-factor", String(scale));
     wrapper.appendChild(textLayerDiv);
 
-    const viewer = await import("pdfjs-dist/legacy/web/pdf_viewer.mjs");
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const textContent = await page.getTextContent();
-    const textLayer = new viewer.TextLayer({
+    const textLayer = new pdfjs.TextLayer({
       container: textLayerDiv,
       textContentSource: textContent,
       viewport: nextViewport,
