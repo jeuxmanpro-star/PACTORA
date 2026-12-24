@@ -28,11 +28,19 @@ export function encryptWebhookSecretParts(secret: string): {
   secret_ciphertext: string; secret_iv: string; secret_tag: string;
 } {
   const [iv, tag, ciphertext] = encryptWebhookSecret(secret).split(".");
-  return { secret_ciphertext: ciphertext, secret_iv: iv, secret_tag: tag };
+  return {
+    secret_ciphertext: Buffer.from(ciphertext, "base64url").toString("base64"),
+    secret_iv: Buffer.from(iv, "base64url").toString("hex"),
+    secret_tag: Buffer.from(tag, "base64url").toString("hex"),
+  };
 }
 
 export function decryptWebhookSecretParts(parts: {
   secret_ciphertext: string; secret_iv: string; secret_tag: string;
 }): string {
-  return decryptWebhookSecret([parts.secret_iv, parts.secret_tag, parts.secret_ciphertext].join("."));
+  return decryptWebhookSecret([
+    Buffer.from(parts.secret_iv, "hex").toString("base64url"),
+    Buffer.from(parts.secret_tag, "hex").toString("base64url"),
+    Buffer.from(parts.secret_ciphertext, "base64").toString("base64url"),
+  ].join("."));
 }
