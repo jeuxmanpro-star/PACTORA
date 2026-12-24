@@ -67,6 +67,32 @@ function interpolate(template: string, context: Record<string, unknown>): string
   }).slice(0, 500);
 }
 
+async function createOrganizationTask(
+  runId: string, organizationId: string, workflowId: string, nodeId: string,
+  createdBy: string | null, title: string, description: string,
+  priority: "low" | "normal" | "high", dueInDays: number | null,
+) {
+  "use step";
+  const admin = createSupabaseAdminClient();
+  const dueAt = dueInDays === null ? null : new Date(Date.now() + dueInDays * 86_400_000).toISOString();
+  const row = {
+    organization_id: organizationId, title: title.slice(0, 180),
+    description: description.slice(0, 2000) || null, priority, due_at: dueAt,
+    created_by: createdBy, source_workflow_id: workflowId,
+    source_workflow_run_id: runId, source_workflow_node_id: nodeId,
+  };
+  const { data, error } = await admin.from("organization_tasks")
+    .upsert(row, { onConflict: "source_workflow_run_id,source_workflow_node_id", ignoreDuplicates: true })
+    .select("id").maybeSingle();
+  if (error) throw new Error("Impossible de créer la tâche : " + error.message);
+  if (data?.id) return data.id as string;
+  const { data: existing, error: lookupError } = await admin.from("organization_tasks")
+    .select("id").eq("source_workflow_run_id", runId)
+    .eq("source_workflow_node_id", nodeId).maybeSingle();
+  if (lookupError || !existing) throw new Error("La tâche du scénario est introuvable après création.");
+  return existing.id as string;
+}
+
 async function sendOrganizationNotification(
   runId: string, organizationId: string, workflowId: string,
   nodeId: string, title: string, body: string,
@@ -168,6 +194,22 @@ export async function executeOrganizationAutomation(
         const title = interpolate(label, context);
         const recipients = await sendOrganizationNotification(runId, organizationId, workflowId, node.id, title, message);
         await logWorkflowStep(runId, node.id, label, "succeeded", recipients + " notification(s) créée(s).");
+      } else if (node.type === "pactora-task-action") {
+        const rawTitle = typeof data.title === "string" ? data.title : "";
+        const title = interpolate(rawTitle, context).trim();
+        const description = interpolate(typeof data.details === "string" ? data.details : "", context).trim();
+        const priority = data.priority;
+        const dueInDays = data.dueInDays === undefined || data.dueInDays === null || data.dueInDays === ""
+          ? null : Number(data.dueInDays);
+        if (title.length < 2 || !["low", "normal", "high"].includes(String(priority))
+          || (dueInDays !== null && (!Number.isInteger(dueInDays) || dueInDays < 0 || dueInDays > 365))) {
+          throw new FatalError("Paramètres de création de tâche invalides.");
+        }
+        const taskId = await createOrganizationTask(
+          runId, organizationId, workflowId, node.id, startedBy,
+          title, description, priority as "low" | "normal" | "high", dueInDays,
+        );
+        await logWorkflowStep(runId, node.id, label, "succeeded", "Tâche créée : " + taskId);
       } else if (node.type === "pactora-delay") {
         const duration = Number(data.duration);
         const unit = data.unit;
@@ -182,7 +224,7 @@ export async function executeOrganizationAutomation(
         branch = result ? "true" : "false";
         await logWorkflowStep(runId, node.id, label, "succeeded", result ? "Condition vraie." : "Condition fausse.");
       } else {
-        throw new FatalError("Étape non prise en charge par le moteur : " + node.type + ". Les actions document et tâche seront raccordées dans un prochain bloc.");
+        throw new FatalError("Étape non prise en charge par le moteur : " + node.type + ".");
       }
 
       const outgoing = diagram.edges.filter((edge) => edge.source === node.id);

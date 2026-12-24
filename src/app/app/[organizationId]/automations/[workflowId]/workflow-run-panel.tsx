@@ -100,6 +100,6 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
       </article>)}
       <button type="button" className="quiet-button" onClick={() => { void refresh().catch((cause) => setError(cause instanceof Error ? cause.message : "Actualisation impossible.")); }}>Actualiser l’historique ↻</button>
     </div> : <div className="workspace-empty"><h3>Aucune exécution enregistrée.</h3><p>Ajoutez un déclencheur manuel, une action de notification ou une condition, puis lancez votre premier test.</p></div>}
-    <p className="text-xs text-[var(--muted)]">Le moteur prend en charge le lancement manuel, les notifications internes, les délais durables, les conditions et les événements de soumission de formulaire. Les autres événements métier et les actions document/tâche seront raccordés progressivement.</p>
+    <p className="text-xs text-[var(--muted)]">Le moteur prend en charge le lancement manuel, les événements métier, les notifications internes, la création de tâches et les délais durables. Les actions de création de documents, les planifications et les webhooks entrants restent à intégrer.</p>
   </section>;
 }

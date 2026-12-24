@@ -82,13 +82,13 @@ const nodeTypes: PaletteItemOrGroup[] = [
       defaultPropertiesData: { label: "Notifier l’équipe", description: "", message: "Une action nécessite votre attention." },
     }, {
       type: "pactora-task-action",
-      label: "Préparer une tâche",
-      description: "Définir une tâche à créer dans l’espace de travail.",
+      label: "Créer une tâche",
+      description: "Créer une tâche réelle dans le module Tâches de l’organisation.",
       icon: "ClipboardList",
       templateType: NodeType.Node,
       accent: "violet",
-      schema: { properties: { label: { type: "string" }, description: { type: "string" }, title: { type: "string", label: "Titre de la tâche" }, priority: { type: "string", label: "Priorité", options: [{ label: "Basse", value: "low" }, { label: "Normale", value: "normal" }, { label: "Haute", value: "high" }] }, dueInDays: { type: "number", label: "Échéance (jours)", minimum: 0, maximum: 365 } }, required: ["title", "priority"] },
-      defaultPropertiesData: { label: "Préparer une tâche", description: "", title: "Vérifier le dossier", priority: "normal", dueInDays: 3 },
+      schema: { properties: { label: { type: "string" }, description: { type: "string" }, title: { type: "string", label: "Titre de la tâche" }, details: { type: "string", label: "Description de la tâche" }, priority: { type: "string", label: "Priorité", options: [{ label: "Basse", value: "low" }, { label: "Normale", value: "normal" }, { label: "Haute", value: "high" }] }, dueInDays: { type: "number", label: "Échéance (jours)", minimum: 0, maximum: 365 } }, required: ["title", "priority"] },
+      defaultPropertiesData: { label: "Créer une tâche", description: "", title: "Vérifier le dossier", details: "", priority: "normal", dueInDays: 3 },
     }, {
       type: "pactora-delay",
       label: "Attendre un délai",
