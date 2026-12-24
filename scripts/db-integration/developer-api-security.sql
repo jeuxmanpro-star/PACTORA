@@ -17,7 +17,8 @@ declare
     'public.api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)'::regprocedure,
     'public.api_v1_create_business_contact(text,text,text,text,text,text,text)'::regprocedure,
     'public.api_v1_create_business_contact_idempotent(text,text,text,text,text,text,text,text,text)'::regprocedure,
-    'public.consume_organization_api_rate_limit(text,integer,integer)'::regprocedure
+    'public.consume_organization_api_rate_limit(text,integer,integer)'::regprocedure,
+    'public.purge_expired_api_idempotency()'::regprocedure
   ];
   config text[];
 begin
@@ -26,7 +27,10 @@ begin
     from pg_catalog.pg_proc p
     where p.oid = target;
 
-    if config is null or not (config @> array['search_path=']) then
+    if config is null or not exists (
+      select 1 from pg_catalog.unnest(config) setting
+      where setting in ('search_path=', 'search_path=""')
+    ) then
       raise exception 'Developer API function % does not pin an empty search_path', target;
     end if;
   end loop;
@@ -50,7 +54,8 @@ declare
     'public.api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)'::regprocedure,
     'public.api_v1_create_business_contact(text,text,text,text,text,text,text)'::regprocedure,
     'public.api_v1_create_business_contact_idempotent(text,text,text,text,text,text,text,text,text)'::regprocedure,
-    'public.consume_organization_api_rate_limit(text,integer,integer)'::regprocedure
+    'public.consume_organization_api_rate_limit(text,integer,integer)'::regprocedure,
+    'public.purge_expired_api_idempotency()'::regprocedure
   ];
 begin
   foreach target in array targets loop
