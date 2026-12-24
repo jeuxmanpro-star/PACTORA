@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
+import { isIP } from "node:net";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { encryptWebhookSecret } from "@/lib/webhooks/delivery";
 
@@ -42,7 +43,7 @@ export async function POST(request: Request, { params }: Context) {
   let parsed: URL;
   try { parsed = new URL(endpoint); } catch { return NextResponse.json({ error: "URL invalide." }, { status: 400 }); }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")
-    || !parsed.hostname || parsed.hostname.endsWith(".") || endpoint.length > 2048) {
+    || !parsed.hostname || parsed.hostname.endsWith(".") || isIP(parsed.hostname) !== 0 || endpoint.length > 2048) {
     return NextResponse.json({ error: "La destination doit être une URL HTTPS publique sans identifiants et sur le port standard." }, { status: 400 });
   }
 
