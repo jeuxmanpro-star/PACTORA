@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 
 const palettes = [
-  { name: "Minéral", colors: ["#172033", "#4776E6", "#F4B942"] },
+  { name: "PACTORA", colors: ["#111B38", "#4722D9", "#174FDC"] },
   { name: "Émeraude", colors: ["#123B35", "#20A486", "#D5F2E3"] },
-  { name: "Prisme", colors: ["#30245B", "#8B5CF6", "#F0ABFC"] },
+  { name: "Minéral", colors: ["#242A35", "#6B7280", "#E7E8EC"] },
   { name: "Terre", colors: ["#442C25", "#C16B45", "#E9C9A6"] },
 ];
 const marks = ["monogram", "orbit", "spark", "frame"] as const;
@@ -14,8 +14,8 @@ function escapeXml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character] || character);
 }
 
-export function LogoStudio() {
-  const [name, setName] = useState("PACTORA");
+export function LogoStudio({ initialName = "PACTORA" }: { initialName?: string }) {
+  const [name, setName] = useState(initialName);
   const [tagline, setTagline] = useState("L’activité, en toute maîtrise.");
   const [mark, setMark] = useState<(typeof marks)[number]>("orbit");
   const [palette, setPalette] = useState(0);
