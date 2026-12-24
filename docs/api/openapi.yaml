@@ -6,8 +6,8 @@ info:
     API REST v1 de PACTORA. Les clés sont limitées à une organisation et à des permissions.
     Conservez les clés côté serveur et ne les placez jamais dans le navigateur.
 servers:
-  - url: https://api.pactora.app/api/v1
-    description: URL de production prévue — à confirmer avant publication
+  - url: /api/v1
+    description: Base relative à l'origine PACTORA
 security:
   - PactoraBearer: []
 components:
