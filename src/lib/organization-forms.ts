@@ -92,7 +92,7 @@ export function validateOrganizationFormAnswers(schema: OrganizationFormSchema, 
     }
     if (typeof value !== "string" || value.length > 10000) return null;
     if (field.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return null;
-    if (field.type === "phone" && !/^[+0-9().\-\s]{6,32}$/.test(value)) return null;
+    if (field.type === "phone" && (!/^[+0-9().\\-\\s]{6,32}$/.test(value) || value.replace(/\\D/g, "").length < 6)) return null;
     if (field.type === "url") {
       try { const url = new URL(value); if (url.protocol !== "https:" && url.protocol !== "http:") return null; }
       catch { return null; }
