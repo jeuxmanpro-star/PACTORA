@@ -225,8 +225,8 @@ export async function executeOrganizationAutomation(
         let lines: unknown;
         try { lines = JSON.parse(rawLines); } catch { throw new FatalError("Les lignes du document doivent être un tableau JSON valide."); }
         if (!["quote", "invoice", "proforma"].includes(String(documentType))
-          || !/^[A-Z]{3}$/.test(currency) || !/^\d{4}-\d{2}-\d{2}$/.test(issueDate)
-          || (dueDateValue && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDateValue))
+          || !/^[A-Z]{3}$/.test(currency) || !isValidIsoDate(issueDate)
+          || (dueDateValue && (!isValidIsoDate(dueDateValue) || dueDateValue < issueDate))
           || (contactValue && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contactValue))
           || !Array.isArray(lines) || lines.length < 1 || lines.length > 100) {
           throw new FatalError("Paramètres de création du document invalides.");
