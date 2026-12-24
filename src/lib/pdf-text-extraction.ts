@@ -2,6 +2,7 @@ export interface PdfTextItemLike {
   str?: string;
   transform?: readonly number[];
   width?: number;
+  height?: number;
   hasEOL?: boolean;
 }
 
