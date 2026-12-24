@@ -14,8 +14,8 @@ const methods: Record<string, string> = {
   card: "Carte", cheque: "Chèque", other: "Autre",
 };
 
-export function ReceiptRegister({ rows, totalCount, totalLabels, organizationId }: {
-  rows: ReceiptRegisterRow[]; totalCount: number; totalLabels: string[]; organizationId: string;
+export function ReceiptRegister({ rows, totalCount, totalSummaries, organizationId }: {
+  rows: ReceiptRegisterRow[]; totalCount: number; totalSummaries: { currency: string; amount: string }[]; organizationId: string;
 }) {
   const [search, setSearch] = useState("");
   const [method, setMethod] = useState("all");
@@ -28,9 +28,10 @@ export function ReceiptRegister({ rows, totalCount, totalLabels, organizationId 
         .some(value => value.toLocaleLowerCase("fr").includes(needle));
       const methodMatch = method === "all" || row.method === method;
       const issued = new Date(row.issueDate + "T12:00:00");
+      const age = now.getTime() - issued.getTime();
       const periodMatch = period === "all"
         || (period === "year" && issued.getFullYear() === now.getFullYear())
-        || (period === "30" && now.getTime() - issued.getTime() <= 30 * 86_400_000);
+        || (period === "30" && age >= 0 && age <= 30 * 86_400_000);
       return textMatch && methodMatch && periodMatch;
     });
   }, [rows, search, method, period]);
@@ -38,7 +39,7 @@ export function ReceiptRegister({ rows, totalCount, totalLabels, organizationId 
   return <div className="space-y-5">
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <article className="file-card p-4"><p className="text-xs text-[var(--muted)]">Reçus émis</p><p className="mt-1 text-2xl font-semibold tabular-nums">{totalCount}</p><p className="mt-1 text-xs text-[var(--muted)]">Justificatifs immuables</p></article>
-      {totalLabels.map((label,index) => <article className="file-card p-4" key={index}><p className="text-xs text-[var(--muted)]">Total encaissé · devise {index+1}</p><p className="mt-1 text-xl font-semibold tabular-nums">{label}</p></article>)}
+      {totalSummaries.map(summary => <article className="file-card p-4" key={summary.currency}><p className="text-xs text-[var(--muted)]">Total encaissé · {summary.currency}</p><p className="mt-1 text-xl font-semibold tabular-nums">{summary.amount}</p></article>)}
     </section>
     <section className="workspace-section space-y-4">
       <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE COMPTABLE</p><h2>Historique des reçus</h2><p className="mt-1 text-xs text-[var(--muted)]">Chaque ligne ouvre le reçu original et sa facture source.</p></div><span>{filtered.length} / {rows.length}</span></div>

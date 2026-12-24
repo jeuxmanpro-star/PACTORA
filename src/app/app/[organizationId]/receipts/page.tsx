@@ -46,7 +46,9 @@ export default async function OrganizationReceiptsPage({ params }: { params: Pro
   for (const receipt of receipts ?? []) {
     totals.set(receipt.currency, (totals.get(receipt.currency) ?? 0n) + BigInt(String(receipt.amount_minor)));
   }
-  const totalLabels = [...totals.entries()].map(([currency, amount]) => formatMinorAmount(amount, currency));
+  const totalSummaries = [...totals.entries()].map(([currency, amount]) => ({
+    currency, amount: formatMinorAmount(amount, currency),
+  }));
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="receipts"
     canViewAudit={["owner","admin"].includes(membership.role)}
@@ -61,7 +63,7 @@ export default async function OrganizationReceiptsPage({ params }: { params: Pro
       </section>
       {error
         ? <section className="workspace-section"><p className="auth-error">Le registre des reçus est indisponible. Vérifiez les politiques d’accès et les migrations de reçus.</p></section>
-        : <ReceiptRegister rows={rows} totalCount={rows.length} totalLabels={totalLabels} organizationId={organizationId} />}
+        : <ReceiptRegister rows={rows} totalCount={rows.length} totalSummaries={totalSummaries} organizationId={organizationId} />}
     </main>
   </WorkspaceShell>;
 }
