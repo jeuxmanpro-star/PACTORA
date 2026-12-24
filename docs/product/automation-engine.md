@@ -5,8 +5,10 @@
 Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la durabilité de l’exécution au Workflow SDK open source de Vercel (`workflow`, licence Apache-2.0). En production sur Vercel, les files, reprises, journaux et attentes durables sont gérés par Vercel Workflows. En développement local, le SDK utilise son moteur local.
 
 - `src/workflows/organization-automation.ts` : interpréteur du graphe et étapes idempotentes.
-- `POST .../workflows/[workflowId]/runs` : vérifie l’utilisateur, le rôle, le déclencheur manuel et démarre une exécution.
-- `GET .../workflows/[workflowId]/runs` : historique privé des 20 dernières exécutions.
+- `POST .../workflows/[workflowId]/runs` : vérifie l’utilisateur, le rôle et le déclencheur manuel, puis démarre une exécution.
+- `PATCH .../workflows/[workflowId]/runs` : active ou désactive les déclenchements automatiques.
+- `GET .../workflows/[workflowId]/runs` : historique privé des 20 dernières exécutions et état d’activation.
+- `src/lib/automations/dispatch-event.ts` : recherche les scénarios actifs qui écoutent un événement et démarre leur exécution durable.
 - `organization_workflow_runs` : état applicatif et journal des étapes, lisibles uniquement par les membres de l’organisation.
 - Le runtime Vercel conserve séparément son journal durable et reprend automatiquement les étapes interrompues.
 
@@ -15,11 +17,12 @@ Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la dura
 | Type | Comportement |
 |---|---|
 | `pactora-manual-trigger` | Déclencheur manuel autorisé |
+| `pactora-trigger` | Déclencheur événementiel ; actuellement raccordé à `form.response.created` (soumission publique d’un formulaire) |
 | `pactora-notification` | Notification interne à tous les membres actifs |
 | `pactora-delay` | Attente durable de minutes, heures ou jours |
 | `pactora-condition` | Branche vraie/fausse selon une variable de contexte |
 
-Les autres types visibles dans la palette (événement, planification, webhook, document et tâche) ne sont pas encore exécutés. Le moteur échoue explicitement au lieu de simuler leur réussite.
+Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` alimentent déjà le système de webhooks sortants, mais leur routage vers le moteur d’automatisations reste à raccorder. Les déclencheurs de planification et de webhook entrant, ainsi que les actions document et tâche, ne sont pas encore exécutés. Le moteur échoue explicitement au lieu de simuler leur réussite.
 
 ## Garde-fous
 
@@ -28,6 +31,8 @@ Les autres types visibles dans la palette (événement, planification, webhook, 
 - Graphe limité à 100 étapes par exécution et refus des cycles.
 - Délais limités à 365 jours.
 - Notifications dédupliquées par exécution et nœud.
+- Un scénario doit être activé explicitement avant de recevoir les événements.
+- Un événement de formulaire ne peut lancer qu’une seule exécution par scénario grâce à une contrainte unique en base ; les doublons sont ignorés.
 - Aucun code utilisateur ou script arbitraire n’est exécuté.
 - Historique isolé par organisation et accès en écriture réservé au service role.
 

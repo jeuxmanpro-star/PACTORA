@@ -66,15 +66,19 @@ export async function POST(request: Request, { params }: Context) {
     const { data: ownerForm } = await admin.from("organization_forms").select("organization_id")
       .eq("id", publicForm.id).maybeSingle();
     if (ownerForm?.organization_id) {
-      await dispatchOrganizationAutomationEvent({
-        organizationId: ownerForm.organization_id,
-        eventId: submissionId,
-        eventType: "form.response.created",
-        payload: {
-          submissionId, formId: publicForm.id, formTitle: publicForm.title,
-          submittedAt: new Date().toISOString(),
-        },
-      });
+      try {
+        await dispatchOrganizationAutomationEvent({
+          organizationId: ownerForm.organization_id,
+          eventId: submissionId,
+          eventType: "form.response.created",
+          payload: {
+            submissionId, formId: publicForm.id, formTitle: publicForm.title,
+            submittedAt: new Date().toISOString(),
+          },
+        });
+      } catch (dispatchError) {
+        console.error("Form submission was saved but automation dispatch failed:", dispatchError);
+      }
     }
   }
   return NextResponse.json({ submitted: true }, { status: 201, headers: { "Cache-Control": "no-store" } });
