@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { FormField, FormFieldType, OrganizationFormSchema } from "@/lib/organization-forms";
+import type { FormField, FormFieldType, FormPage, OrganizationFormSchema } from "@/lib/organization-forms";
 
 type FormData = { id: string; title: string; description: string; form_schema: OrganizationFormSchema; status: string; public_slug: string | null };
 
@@ -15,6 +15,7 @@ const types: Array<{ value: FormFieldType; label: string }> = [
 export function FormBuilder({ organizationId, formId }: { organizationId: string; formId: string }) {
   const [form, setForm] = useState<FormData | null>(null);
   const [fields, setFields] = useState<FormField[]>([]);
+  const [pages, setPages] = useState<FormPage[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
@@ -30,12 +31,14 @@ export function FormBuilder({ organizationId, formId }: { organizationId: string
         if (!response.ok) throw new Error(data.error || "Chargement impossible.");
         if (!active) return;
         setForm(data.form); setTitle(data.form.title); setDescription(data.form.description || "");
-        setFields(data.form.form_schema.fields || []);
+        setFields(data.form.form_schema.fields || []); setPages(data.form.form_schema.pages || []);
       })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Chargement impossible."); });
     return () => { active = false; };
   }, [organizationId, formId]);
 
+  function addPage() { if (pages.length >= 12) return; setPages((current) => [...current, { id: `page_${Math.random().toString(36).slice(2, 9)}`, title: `Page ${current.length + 1}` }]); setSaved(false); }
+  function updatePage(id: string, title: string) { setPages((current) => current.map((page) => page.id === id ? { ...page, title } : page)); setSaved(false); }
   function updateField(id: string, patch: Partial<FormField>) {
     setFields((current) => current.map((field) => field.id === id ? { ...field, ...patch } : field));
     setSaved(false);
@@ -62,11 +65,11 @@ export function FormBuilder({ organizationId, formId }: { organizationId: string
     try {
       const response = await fetch(`/api/organizations/${organizationId}/forms/${formId}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, description, schema: { version: 1, fields }, publish }),
+        body: JSON.stringify({ title, description, schema: { version: 1, fields, ...(pages.length ? { pages } : {}) }, publish }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Sauvegarde impossible.");
-      setForm((current) => current ? { ...current, ...data.form, title, description, form_schema: { version: 1, fields } } : current);
+      setForm((current) => current ? { ...current, ...data.form, title, description, form_schema: { version: 1, fields, ...(pages.length ? { pages } : {}) } } : current);
       setSaved(true);
       if (publish) router.refresh();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Sauvegarde impossible."); }
@@ -88,12 +91,21 @@ export function FormBuilder({ organizationId, formId }: { organizationId: string
       </div>
       {error ? <p className="auth-error" role="alert">{error}</p> : null}
     </div>
+    <div className="file-card space-y-3 p-4">
+      <div className="flex items-center justify-between gap-3"><div><p className="eyebrow">PARCOURS</p><h2 className="font-semibold">Pages du formulaire ({pages.length || 1}/12)</h2></div><button className="quiet-button" type="button" disabled={pages.length >= 12} onClick={addPage}>＋ Ajouter une page</button></div>
+      {pages.map((page, index) => <label key={page.id} className="block text-sm">Page {index + 1}<input className="mt-1 w-full" value={page.title} maxLength={100} onChange={(event) => updatePage(page.id, event.target.value)} /></label>)}
+      <p className="text-xs text-[var(--muted)]">Les pages sont affichées dans l’ordre. Les conditions d’affichage avancées seront appliquées aux questions qui les référencent.</p>
+    </div>
     <div className="workspace-section-heading"><div><p className="eyebrow">CONSTRUCTEUR</p><h2>Questions ({fields.length}/50)</h2></div></div>
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{types.map((type) => <button key={type.value} className="file-card p-3 text-left text-sm transition hover:-translate-y-0.5" type="button" disabled={fields.length >= 50} onClick={() => addField(type.value)}>＋ Ajouter : {type.label}</button>)}</div>
     <div className="space-y-3">{fields.map((field, index) => <article key={field.id} className="file-card space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><strong>Question {index + 1}</strong><div className="flex gap-2"><button className="quiet-button" type="button" disabled={index === 0} onClick={() => moveField(index, -1)} aria-label="Monter">↑</button><button className="quiet-button" type="button" disabled={index === fields.length - 1} onClick={() => moveField(index, 1)} aria-label="Descendre">↓</button><button className="quiet-button" type="button" onClick={() => removeField(field.id)}>Supprimer</button></div></div>
       <label className="block text-sm">Intitulé<input className="mt-1 w-full" value={field.label} maxLength={160} onChange={(event) => updateField(field.id, { label: event.target.value })} /></label>
-      <div className="grid gap-3 sm:grid-cols-2">
+<div className="grid gap-3 sm:grid-cols-2">
+        {pages.length ? <label className="block text-sm">Page<select className="mt-1 w-full" value={field.pageId || pages[0].id} onChange={(event) => updateField(field.id, { pageId: event.target.value })}>{pages.map((page) => <option key={page.id} value={page.id}>{page.title}</option>)}</select></label> : null}
+        <label className="block text-sm">Afficher si la réponse précédente correspond à<select className="mt-1 w-full" value={field.visibleWhen?.fieldId || ""} onChange={(event) => updateField(field.id, { visibleWhen: event.target.value ? { fieldId: event.target.value, operator: "answered" } : undefined })}><option value="">Toujours afficher</option>{fields.filter((candidate) => candidate.id !== field.id && fields.findIndex((item) => item.id === candidate.id) < index).map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.label}</option>)}</select></label>
+      </div>
+            <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">Type<select className="mt-1 w-full" value={field.type} onChange={(event) => { const type = event.target.value as FormFieldType; updateField(field.id, { type, options: type === "single_choice" || type === "multiple_choice" ? field.options?.length ? field.options : ["Option 1", "Option 2"] : undefined }); }} >{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></label>
         <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" checked={field.required} onChange={(event) => updateField(field.id, { required: event.target.checked })} /> Réponse obligatoire</label>
       </div>
