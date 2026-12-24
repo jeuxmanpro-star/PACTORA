@@ -17,8 +17,8 @@ begin
     v_owner,v_owner,true);
 
   insert into public.organization_workflow_webhook_endpoints(
-    organization_id,workflow_id,trigger_node_id,secret_hash,created_by
-  ) values(v_org,v_workflow,'incoming',repeat('a',64),v_owner)
+    organization_id,workflow_id,trigger_node_id,secret_ciphertext,secret_iv,secret_tag,created_by
+  ) values(v_org,v_workflow,'incoming','dGVzdA==',repeat('a',24),repeat('b',32),v_owner)
   returning id into v_endpoint;
 
   insert into public.organization_workflow_webhook_deliveries(endpoint_id,idempotency_key,payload_hash,payload)
@@ -30,8 +30,8 @@ begin
   select count(*) into v_count from public.organization_workflow_webhook_deliveries
     where endpoint_id=v_endpoint and idempotency_key='integration-test-0001';
   if v_count <> 1 then raise exception 'Webhook delivery idempotency constraint failed: %',v_count; end if;
-  if not exists(select 1 from public.organization_workflow_webhook_endpoints where id=v_endpoint and secret_hash=repeat('a',64)) then
-    raise exception 'Webhook endpoint secret digest was not persisted';
+  if not exists(select 1 from public.organization_workflow_webhook_endpoints where id=v_endpoint and secret_ciphertext='dGVzdA==' and secret_iv=repeat('a',24) and secret_tag=repeat('b',32)) then
+    raise exception 'Encrypted webhook endpoint secret was not persisted';
   end if;
 end $$;
 rollback;
