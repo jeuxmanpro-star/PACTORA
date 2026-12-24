@@ -48,7 +48,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const publicSlug = publish ? current.data.public_slug || createPublicFormSlug() : current.data.public_slug;
   const { data, error } = await ctx.supabase.from("organization_forms").update({
     title, description, form_schema: schema, status: publish ? "published" : "draft",
-    public_slug: publicSlug, published_at: publish ? new Date().toISOString() : null, updated_by: ctx.user.id,
+    public_slug: publicSlug, published_at: publish ? new Date().toISOString() : null, updated_at: new Date().toISOString(), updated_by: ctx.user.id,
   }).eq("organization_id", organizationId).eq("id", formId)
     .select("id,title,status,public_slug,updated_at").single();
   if (error || !data) return NextResponse.json({ error: "La sauvegarde a échoué." }, { status: 500 });
