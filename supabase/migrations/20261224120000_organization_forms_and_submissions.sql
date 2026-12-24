@@ -110,6 +110,11 @@ as $
 declare
   v_form_id uuid;
   v_submission_id uuid;
+  v_field jsonb;
+  v_field_id text;
+  v_field_type text;
+  v_required boolean;
+  v_value jsonb;
 begin
   if p_answers is null or jsonb_typeof(p_answers) <> 'object' or pg_column_size(p_answers) > 65536 then
     raise exception 'Invalid form answers' using errcode = '22023';
@@ -121,6 +126,89 @@ begin
   if v_form_id is null then
     raise exception 'Form not found' using errcode = 'P0002';
   end if;
+
+  -- Validate the public payload again inside the database: the RPC is callable
+  -- directly by anonymous clients, so API-only validation is not a security boundary.
+  for v_field in
+    select item from public.organization_forms f,
+      lateral jsonb_array_elements(f.form_schema->'fields') item
+    where f.id = v_form_id
+  loop
+    v_field_id := v_field->>'id';
+    v_field_type := v_field->>'type';
+    v_required := coalesce((v_field->>'required')::boolean, false);
+    v_value := p_answers->v_field_id;
+
+    if v_value is null or v_value = 'null'::jsonb or v_value = '""'::jsonb
+       or (jsonb_typeof(v_value) = 'array' and jsonb_array_length(v_value) = 0) then
+      if v_required then
+        raise exception 'Required answer missing' using errcode = '22023';
+      end if;
+      continue;
+    end if;
+
+    if v_field_type = 'multiple_choice' then
+      if jsonb_typeof(v_value) <> 'array' then
+        raise exception 'Invalid multiple choice answer' using errcode = '22023';
+      end if;
+      if exists (
+        select 1 from jsonb_array_elements(v_value) answer
+        where jsonb_typeof(answer) <> 'string'
+          or not exists (
+            select 1 from jsonb_array_elements(v_field->'options') option
+            where option = answer
+          )
+      ) then
+        raise exception 'Invalid multiple choice option' using errcode = '22023';
+      end if;
+    else
+      if jsonb_typeof(v_value) <> 'string' or char_length(v_value #>> '{}') > 10000 then
+        raise exception 'Invalid answer value' using errcode = '22023';
+      end if;
+      if v_field_type = 'single_choice' and not exists (
+        select 1 from jsonb_array_elements(v_field->'options') option
+        where option = v_value
+      ) then
+        raise exception 'Invalid choice option' using errcode = '22023';
+      end if;
+      if v_field_type = 'email' and (v_value #>> '{}') !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+
+  return v_submission_id;
+end;
+$;
+
+revoke all on function public.get_public_organization_form(text) from public;
+revoke all on function public.submit_public_organization_form(text, jsonb) from public;
+grant execute on function public.get_public_organization_form(text) to anon, authenticated;
+grant execute on function public.submit_public_organization_form(text, jsonb) to anon, authenticated;
+ then
+        raise exception 'Invalid email answer' using errcode = '22023';
+      end if;
+      if v_field_type = 'number' and (v_value #>> '{}') !~ '^-?[0-9]+(\.[0-9]+)?
+  return v_submission_id;
+end;
+$;
+
+revoke all on function public.get_public_organization_form(text) from public;
+revoke all on function public.submit_public_organization_form(text, jsonb) from public;
+grant execute on function public.get_public_organization_form(text) to anon, authenticated;
+grant execute on function public.submit_public_organization_form(text, jsonb) to anon, authenticated;
+ then
+        raise exception 'Invalid number answer' using errcode = '22023';
+      end if;
+    end if;
+  end loop;
+
+  if exists (
+    select 1 from jsonb_object_keys(p_answers) answer_key
+    where not exists (
+      select 1 from public.organization_forms f,
+        lateral jsonb_array_elements(f.form_schema->'fields') item
+      where f.id = v_form_id and item->>'id' = answer_key
+    )
+  ) then
+    raise exception 'Unknown answer field' using errcode = '22023';
+  end if;
+
   insert into public.organization_form_submissions(form_id, answers)
   values (v_form_id, p_answers)
   returning id into v_submission_id;
