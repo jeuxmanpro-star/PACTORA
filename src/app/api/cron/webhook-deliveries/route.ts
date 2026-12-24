@@ -20,6 +20,7 @@ type ClaimedDelivery = {
   event_type: string;
   payload: unknown;
   attempt_count: number;
+  attempt_cycle: number;
 };
 
 export async function GET(request: Request) {
@@ -85,6 +86,7 @@ export async function GET(request: Request) {
       organization_id: delivery.organization_id,
       delivery_id: delivery.id,
       attempt_number: delivery.attempt_count,
+      attempt_cycle: delivery.attempt_cycle,
       status_code: result.status,
       response_excerpt: result.excerpt,
       error_message: result.error,
