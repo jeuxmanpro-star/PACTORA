@@ -23,11 +23,6 @@ export function PdfOcrTool() {
     let destroyPdf: (() => Promise<void>) | null = null;
     try {
       const { createWorker } = await import("tesseract.js");
-      if (pdfDocument.numPages > MAX_PAGES) {
-        throw new Error(`Ce PDF contient ${pdfDocument.numPages} pages. La limite OCR est de ${MAX_PAGES} pages par traitement.`);
-      }
-      if (pdfDocument.numPages < 1) throw new Error("Le PDF ne contient aucune page.");
-
       const worker = await createWorker("fra+eng", 1, {
         logger: (event: { status?: string; progress?: number }) => {
           const percent = typeof event.progress === "number" ? ` ${Math.round(event.progress * 100)} %` : "";
