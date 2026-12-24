@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
+import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { ContractCreateForm, ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../contract-forms";
@@ -82,6 +83,7 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
     <main className="workspace-content contract-page">
+      <WorkspaceModuleRail organizationId={organizationId} active="contracts" showOperations={["owner","admin"].includes(membership.role)} />
       <section className="workspace-intro"><p className="eyebrow">ENGAGEMENTS / SUIVI DES OBLIGATIONS</p><h1>Contrats & engagements.</h1><p>Centralisez vos accords, échéances, livrables et éléments de preuve dans un registre traçable.</p></section>
       <section className="contract-metrics">
         <article><span>Contrats suivis</span><strong>{totalContractCount}</strong><small>Total exact de l’organisation</small></article>
