@@ -25,7 +25,7 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
   const [notice, setNotice] = useState("");
 
   const refresh = useCallback(async () => {
-    const response = await fetch(\`/api/organizations/\${organizationId}/workflows/\${workflowId}/runs\`, { cache: "no-store" });
+    const response = await fetch("/api/organizations/" + organizationId + "/workflows/" + workflowId + "/runs", { cache: "no-store" })
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Historique indisponible.");
     setRuns(data.runs ?? []);
@@ -33,7 +33,7 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
 
   useEffect(() => {
     let active = true;
-    fetch(\`/api/organizations/\${organizationId}/workflows/\${workflowId}/runs\`, { cache: "no-store" })
+    fetch("/api/organizations/" + organizationId + "/workflows/" + workflowId + "/runs", { cache: "no-store" })
       .then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Historique indisponible."); if (active) setRuns(data.runs ?? []); })
       .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Historique indisponible."); })
       .finally(() => { if (active) setLoading(false); });
@@ -50,7 +50,7 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
     if (launching) return;
     setLaunching(true); setError(""); setNotice("");
     try {
-      const response = await fetch(\`/api/organizations/\${organizationId}/workflows/\${workflowId}/runs\`, { method: "POST" });
+      const response = await fetch("/api/organizations/" + organizationId + "/workflows/" + workflowId + "/runs", { method: "POST" })
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Lancement impossible.");
       setNotice("Exécution lancée. Le suivi apparaîtra ci-dessous.");
