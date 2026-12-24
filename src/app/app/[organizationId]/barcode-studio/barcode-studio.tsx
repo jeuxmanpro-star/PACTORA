@@ -40,6 +40,29 @@ export function BarcodeStudio() {
     }
   }, [value, format, showText, height]);
 
+  function printBarcode() {
+    const node = svgRef.current;
+    if (!node || error || !node.innerHTML) return;
+    const printWindow = window.open("", "_blank", "noopener,noreferrer,width=720,height=520");
+    if (!printWindow) {
+      setError("Autorisez les fenêtres contextuelles pour lancer l’impression.");
+      return;
+    }
+    const document = printWindow.document;
+    document.title = `PACTORA — ${format}`;
+    const style = document.createElement("style");
+    style.textContent = "@page{margin:12mm}body{font-family:Arial,sans-serif;margin:0;padding:24px;text-align:center;color:#111}h1{font-size:16px;font-weight:600;margin:0 0 24px}svg{display:block;max-width:100%;height:auto;margin:0 auto}";
+    const heading = document.createElement("h1");
+    heading.textContent = `Code-barres ${format}`;
+    const graphic = node.cloneNode(true) as SVGSVGElement;
+    graphic.setAttribute("width", "100%");
+    document.head.appendChild(style);
+    document.body.append(heading, graphic);
+    printWindow.focus();
+    printWindow.onafterprint = () => printWindow.close();
+    printWindow.print();
+  }
+
   function download() {
     const node = svgRef.current;
     if (!node || error || !node.innerHTML) return;
@@ -72,7 +95,7 @@ export function BarcodeStudio() {
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showText} onChange={(e) => setShowText(e.target.checked)} /> Afficher la valeur lisible</label>
       <label className="block text-sm">Hauteur : {height} px<input className="mt-2 w-full" type="range" min="48" max="240" step="8" value={height} onChange={(e) => setHeight(Number(e.target.value))} /></label>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
-      <button className="button-primary" type="button" disabled={Boolean(error)} onClick={download}>Exporter le code en SVG</button>
+      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" disabled={Boolean(error)} onClick={download}>Exporter le code en SVG</button><button className="quiet-button" type="button" disabled={Boolean(error)} onClick={printBarcode}>Imprimer</button></div>
       <div className="border-t border-[var(--line)] pt-4"><h3 className="font-semibold">Lire un code depuis une image</h3><label className="quiet-button mt-2 inline-flex cursor-pointer">{scanBusy ? "Lecture…" : "Importer une photo"}<input className="sr-only" type="file" accept="image/*" disabled={scanBusy} onChange={(e) => { const file = e.target.files?.[0]; e.currentTarget.value = ""; if (file) void scanFile(file); }} /></label>
         {scanResult ? <div className="mt-3 rounded-xl bg-[var(--surface-raised)] p-3 text-sm"><p className="text-xs text-[var(--muted)]">Résultat détecté</p><p className="break-all font-mono">{scanResult}</p><button className="quiet-button mt-2" type="button" onClick={() => { setValue(scanResult); setScanResult(""); }}>Utiliser cette valeur</button></div> : null}
       </div>
