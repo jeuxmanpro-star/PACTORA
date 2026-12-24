@@ -44,7 +44,14 @@ declare
   ];
 begin
   foreach target in array targets loop
-    if has_function_privilege('public', target, 'EXECUTE') then
+    if exists (
+      select 1
+      from pg_catalog.pg_proc p,
+           lateral pg_catalog.aclexplode(coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))) acl
+      where p.oid = target
+        and acl.grantee = 0
+        and acl.privilege_type = 'EXECUTE'
+    ) then
       raise exception 'PUBLIC can execute privileged developer API function %', target;
     end if;
   end loop;
