@@ -22,14 +22,7 @@ export function PdfOcrTool() {
     let terminateWorker: (() => Promise<unknown>) | null = null;
     let destroyPdf: (() => Promise<void>) | null = null;
     try {
-      const [{ createWorker }, pdfjs] = await Promise.all([
-        import("tesseract.js"),
-        import("pdfjs-dist/legacy/build/pdf.mjs"),
-      ]);
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
-      const bytes = await file.arrayBuffer();
-      const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-      destroyPdf = () => pdfDocument.destroy();
+      const { createWorker } = await import("tesseract.js");
       if (pdfDocument.numPages > MAX_PAGES) {
         throw new Error(`Ce PDF contient ${pdfDocument.numPages} pages. La limite OCR est de ${MAX_PAGES} pages par traitement.`);
       }
@@ -42,6 +35,24 @@ export function PdfOcrTool() {
         },
       });
       terminateWorker = () => worker.terminate();
+
+      if (file.type.startsWith("image/")) {
+        setProgress("Lecture de l’image…");
+        const result = await worker.recognize(file);
+        setOutput(result.data.text.trim());
+        setProgress("Reconnaissance terminée : image traitée. Vous pouvez copier ou modifier le texte.");
+        return;
+      }
+
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
+      const bytes = await file.arrayBuffer();
+      const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+      destroyPdf = () => pdfDocument.destroy();
+      if (pdfDocument.numPages > MAX_PAGES) {
+        throw new Error(`Ce PDF contient ${pdfDocument.numPages} pages. La limite OCR est de ${MAX_PAGES} pages par traitement.`);
+      }
+      if (pdfDocument.numPages < 1) throw new Error("Le PDF ne contient aucune page.");
 
       const pages: string[] = [];
       for (let number = 1; number <= pdfDocument.numPages; number++) {
@@ -95,7 +106,7 @@ export function PdfOcrTool() {
       const url = URL.createObjectURL(blob);
       const link = window.document.createElement("a");
       link.href = url;
-      link.download = `${file?.name.replace(/\\.pdf$/i, "") || "document"}-ocr-editable.docx`;
+      link.download = `${file?.name.replace(/\\.(pdf|png|jpe?g|webp)$/i, "") || "document"}-ocr-editable.docx`;
       window.document.body.appendChild(link);
       link.click();
       link.remove();
@@ -105,6 +116,16 @@ export function PdfOcrTool() {
       setError(cause instanceof Error ? cause.message : "La création du document Word a échoué.");
     } finally {
       setExportingWord(false);
+    }
+  }
+
+  async function copyOutput() {
+    if (!output) return;
+    try {
+      await navigator.clipboard.writeText(output);
+      setProgress("Texte copié dans le presse-papiers.");
+    } catch {
+      setError("Copie automatique refusée. Sélectionnez le texte dans la zone puis utilisez Ctrl+C.");
     }
   }
 
@@ -124,13 +145,14 @@ export function PdfOcrTool() {
   return (
     <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">PACTORA PDF STUDIO</p><h2>Reconnaissance de texte (OCR)</h2></div></div>
-      <p>Transformez les pages numérisées en texte modifiable. Corrigez le résultat, téléchargez un fichier texte ou créez un document Word éditable. La reconnaissance fonctionne dans votre navigateur avec le français et l’anglais.</p>
-      <label className="field-label" htmlFor="pdf-ocr-file">Document PDF à analyser</label>
-      <input id="pdf-ocr-file" type="file" accept="application/pdf,.pdf" className="form-input" disabled={busy}
-        onChange={(event) => { const nextFile = event.target.files?.[0] ?? null; setOutput(""); setError(""); setProgress(""); if (nextFile && nextFile.size > MAX_FILE_SIZE) { setFile(null); setError("Le PDF dépasse la limite de 30 Mo."); } else { setFile(nextFile); } }} />
-      <p className="team-governance-note">L’export Word reconstruit le texte reconnu par page ; il ne reproduit pas encore exactement les colonnes, tableaux, polices ou images du PDF original. Maximum 30 Mo et 20 pages par traitement. Le PDF et les images de pages restent traités dans votre navigateur et ne sont pas envoyés à PACTORA. Le moteur OCR et ses modèles linguistiques sont chargés depuis le réseau lors de la première utilisation.</p>
+      <p>Extrayez le texte d’un PDF scanné ou d’une image contenant des écritures. Corrigez le résultat, copiez-le ou créez un document Word éditable. La reconnaissance fonctionne dans votre navigateur avec le français et l’anglais.</p>
+      <label className="field-label" htmlFor="pdf-ocr-file">Document PDF ou image à analyser</label>
+      <input id="pdf-ocr-file" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" className="form-input" disabled={busy}
+        onChange={(event) => { const nextFile = event.target.files?.[0] ?? null; setOutput(""); setError(""); setProgress(""); if (nextFile && nextFile.size > (nextFile.type.startsWith("image/") ? 20 * 1024 * 1024 : MAX_FILE_SIZE)) { setFile(null); setError("Le PDF doit faire 30 Mo maximum et l’image 20 Mo maximum."); } else { setFile(nextFile); } }} />
+      <p className="team-governance-note">L’export Word reconstruit le texte reconnu par page ; il ne reproduit pas encore exactement les colonnes, tableaux, polices ou images du PDF original. PDF de 30 Mo et 20 pages maximum ; images de 20 Mo maximum. Le PDF et les images de pages restent traités dans votre navigateur et ne sont pas envoyés à PACTORA. Le moteur OCR et ses modèles linguistiques sont chargés depuis le réseau lors de la première utilisation.</p>
       <div className="workspace-actions">
         <button type="button" className="primary-button" disabled={!file || busy} onClick={() => void recognize()}>{busy ? "Reconnaissance en cours…" : "Lancer la reconnaissance OCR"}</button>
+        <button type="button" className="quiet-button" disabled={!output || busy} onClick={() => void copyOutput()}>Copier le texte</button>
         <button type="button" className="quiet-button" disabled={!output || busy} onClick={downloadText}>Télécharger le texte (.txt)</button>
         <button type="button" className="quiet-button" disabled={!output || busy || exportingWord} onClick={() => void downloadWord()}>{exportingWord ? "Création Word…" : "Exporter vers Word (.docx)"}</button>
       </div>
