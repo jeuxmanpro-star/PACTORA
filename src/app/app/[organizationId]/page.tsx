@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
+import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSalesDocumentForm } from "./create-document-form";
@@ -75,6 +76,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
 
   return (
     <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit} canManageTeam={canViewAudit} canManageFinance={canManageOperations}><main className="workspace-content">
+      <WorkspaceModuleRail organizationId={organizationId} active="overview" showOperations={canViewAudit} />
       <section className="workspace-intro">
         <p className="eyebrow">ORGANISATION / {organization.slug.toUpperCase()}</p>
         <h1>{organization.name}</h1>
