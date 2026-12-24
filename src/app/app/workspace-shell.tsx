@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "personalFinance" | "signatureStudio" | "logoStudio";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "personalFinance" | "signatureStudio" | "logoStudio";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -59,8 +59,8 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Marketplace", href: `${base}/marketplace`, key: "marketplace", icon: "files" as const },
         { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
         { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
-        { label: "Studio de logos", href: `${base}/logo-studio`, key: "imageStudio", icon: "files" as const },
-        { label: "Suppression d’arrière-plan", href: `${base}/background-removal`, key: "imageStudio", icon: "files" as const },
+        { label: "Studio de logos", href: `${base}/logo-studio`, key: "logoStudio", icon: "files" as const },
+        { label: "Suppression d’arrière-plan", href: `${base}/background-removal`, key: "backgroundRemoval", icon: "files" as const },
         { label: "Studio de signature", href: `${base}/signature-studio`, key: "signatureStudio", icon: "files" as const },
         { label: "Studio de logo", href: `${base}/logo-studio`, key: "logoStudio", icon: "files" as const },
         { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
