@@ -84,7 +84,7 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
           <div className="grid gap-1"><span className="text-xs text-[var(--muted)]">URL</span><code className="break-all text-xs">{fresh.webhook.url}</code></div>
           <button type="button" className="quiet-button" onClick={() => copy(fresh.webhook.url)}>Copier l’URL</button>
           <p className="text-xs text-[var(--muted)]">{fresh.warning}</p>
-          <p className="text-xs text-[var(--muted)]">Signature : HMAC-SHA256, clé = SHA-256(secret), message = timestamp + "." + corps JSON brut. En-têtes : X-Pactora-Timestamp, X-Pactora-Signature (v1=hex) et Idempotency-Key.</p>
+          <p className="text-xs text-[var(--muted)]">Signature : HMAC-SHA256, clé = secret brut, message = timestamp + "." + corps JSON brut. En-têtes : X-Pactora-Timestamp, X-Pactora-Signature (v1=hex) et Idempotency-Key.</p>
         </div> : null}
         {canManage ? <div className="flex flex-wrap gap-2">
           <button type="button" className="button-primary" disabled={Boolean(busy)} onClick={() => void provision(trigger.id)}>{busy === trigger.id ? "Génération…" : webhook?.active ? "Renouveler le secret" : "Générer l’accès"}</button>

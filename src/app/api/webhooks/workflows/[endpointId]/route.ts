@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { start } from "workflow/api";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { verifyWebhookSignature } from "@/lib/automations/webhook-signature";
+import { decryptWebhookSecret, verifyWebhookSignature } from "@/lib/automations/webhook-signature";
 import { validateWorkflowDiagram } from "@/lib/workflow-validation";
 import { executeOrganizationAutomation } from "@/workflows/organization-automation";
 
@@ -50,12 +50,17 @@ export async function POST(request: Request, { params }: Context) {
 
   const admin = createSupabaseAdminClient();
   const { data: endpoint, error: endpointError } = await admin.from("organization_workflow_webhook_endpoints")
-    .select("id,organization_id,workflow_id,trigger_node_id,secret_hash,is_enabled,revoked_at")
+    .select("id,organization_id,workflow_id,trigger_node_id,secret_ciphertext,secret_iv,secret_tag,is_enabled,revoked_at")
     .eq("id", endpointId).maybeSingle();
   if (endpointError || !endpoint || !endpoint.is_enabled || endpoint.revoked_at) {
     return NextResponse.json({ error: "Webhook introuvable ou révoqué." }, { status: 404 });
   }
-  if (!verifyWebhookSignature(endpoint.secret_hash, timestamp, rawBody, signature)) {
+  const masterKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!masterKey || masterKey.length < 32) return NextResponse.json({ error: "Service webhook non configuré." }, { status: 503 });
+  let secret: string;
+  try { secret = decryptWebhookSecret(endpoint, masterKey); }
+  catch { console.error("Webhook secret decryption failed:", endpoint.id); return NextResponse.json({ error: "Service webhook non configuré." }, { status: 503 }); }
+  if (!verifyWebhookSignature(secret, timestamp, rawBody, signature)) {
     return NextResponse.json({ error: "Signature webhook invalide." }, { status: 401 });
   }
 

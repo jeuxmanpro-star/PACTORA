@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { generateWebhookSecret, hashWebhookSecret } from "@/lib/automations/webhook-signature";
+import { encryptWebhookSecret, generateWebhookSecret } from "@/lib/automations/webhook-signature";
 import { validateWorkflowDiagram } from "@/lib/workflow-validation";
 
 type Context = { params: Promise<{ organizationId: string; workflowId: string }> };
@@ -63,12 +63,15 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Le déclencheur webhook n’existe pas dans ce scénario enregistré." }, { status: 422 });
   }
 
+  const masterKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!masterKey || masterKey.length < 32) return NextResponse.json({ error: "Le chiffrement des secrets webhook n’est pas configuré." }, { status: 503 });
   const secret = generateWebhookSecret();
+  const encryptedSecret = encryptWebhookSecret(secret, masterKey);
   const admin = createSupabaseAdminClient();
   const { data: endpoint, error } = await admin.from("organization_workflow_webhook_endpoints")
     .upsert({
       organization_id: organizationId, workflow_id: workflowId, trigger_node_id: triggerNodeId,
-      secret_hash: hashWebhookSecret(secret), is_enabled: true, created_by: access.user.id,
+      ...encryptedSecret, is_enabled: true, created_by: access.user.id,
       updated_at: new Date().toISOString(), revoked_at: null,
     }, { onConflict: "workflow_id,trigger_node_id" })
     .select("id,trigger_node_id,is_enabled,created_at").single();
@@ -81,7 +84,7 @@ export async function POST(request: Request, { params }: Context) {
     secret,
     signing: {
       algorithm: "HMAC-SHA256",
-      key: "SHA-256(secret)",
+      key: "secret brut (chiffré au repos dans PACTORA)",
       message: "timestamp + \".\" + rawBody",
       headers: { timestamp: "X-Pactora-Timestamp", signature: "X-Pactora-Signature: v1=<hex>", idempotency: "Idempotency-Key" },
     },
