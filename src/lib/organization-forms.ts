@@ -28,12 +28,12 @@ function validateCondition(value: unknown, ids: Set<string>): FormCondition | un
 export function evaluateFormCondition(condition: FormCondition | undefined, answers: Record<string, string | string[]>): boolean {
   if (!condition) return true;
   const actual = answers[condition.fieldId];
-  if (condition.operator === "answered") return Array.isArray(actual) ? actual.length > 0 : Boolean(actual?.trim());
+  if (condition.operator === "answered") return Array.isArray(actual) ? actual.length > 0 : typeof actual === "string" && Boolean(actual.trim());
   if (Array.isArray(actual)) {
     if (condition.operator === "contains") return actual.includes(condition.value || "");
     return condition.operator === "equals" ? actual.includes(condition.value || "") : !actual.includes(condition.value || "");
   }
-  const value = actual || "";
+  const value = typeof actual === "string" ? actual : "";
   if (condition.operator === "equals") return value === condition.value;
   if (condition.operator === "not_equals") return value !== condition.value;
   return value.toLowerCase().includes((condition.value || "").toLowerCase());
