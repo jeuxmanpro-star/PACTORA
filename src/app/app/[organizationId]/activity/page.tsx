@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
+import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { presentAuditEvent } from "@/lib/audit";
 
@@ -81,6 +82,7 @@ export default async function AuditActivityPage({ params, searchParams }: AuditP
   return (
     <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="activity" canViewAudit canManageTeam canManageFinance>
       <main className="workspace-content audit-page">
+      <WorkspaceModuleRail organizationId={organizationId} active="operations" showOperations={true} />
         <section className="workspace-intro audit-intro">
           <p className="eyebrow">{organization.name} / GOUVERNANCE</p>
           <h1>Journal d’activité.</h1>
