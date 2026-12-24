@@ -22,7 +22,7 @@ async function getAccess(organizationId: string) {
 async function isActiveAssignee(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, organizationId: string, userId: string | null) {
   if (!userId) return true;
   const { data } = await supabase.from("organization_memberships").select("user_id")
-    .eq("organization_id", organizationId).eq("user_id", userId).eq("status", "active").maybeSingle();
+    .eq("organization_id", organizationId).eq("user_id", userId).eq("status", "active").neq("role", "viewer").maybeSingle();
   return Boolean(data);
 }
 

@@ -22,7 +22,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
 }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [events, setEvents] = useState<Event[]>([]);
-  const [filter, setFilter] = useState<"all" | Task["status"]>("all");
+  const [filter, setFilter] = useState<"all" | Task["status"] | "overdue">("all");
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [savingId, setSavingId] = useState("");
@@ -33,7 +33,9 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
   const [edits, setEdits] = useState<Record<string, { title: string; description: string; priority: Task["priority"]; dueDate: string; assignedTo: string }>>({});
 
   const filtered = useMemo(() => tasks.filter(task =>
-    (filter === "all" || task.status === filter)
+    (filter === "all" || (filter === "overdue"
+      ? task.status !== "completed" && task.status !== "cancelled" && Boolean(task.due_at) && new Date(task.due_at as string).getTime() < Date.now()
+      : task.status === filter))
     && (task.title + " " + (task.description ?? "")).toLocaleLowerCase("fr").includes(search.toLocaleLowerCase("fr"))
   ), [tasks, filter, search]);
   const counts = useMemo(() => ({
@@ -132,9 +134,9 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <input aria-label="Rechercher une tâche" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher une tâche…" className="md:max-w-sm" />
         <div className="flex flex-wrap gap-2">
-          {(["all","open","in_progress","completed","cancelled"] as const).map(value =>
+          {(["all","open","in_progress","completed","cancelled","overdue"] as const).map(value =>
             <button key={value} type="button" className={filter === value ? "button-primary" : "quiet-button"} onClick={() => setFilter(value)}>
-              {value === "all" ? "Toutes" : value === "open" ? "À faire" : value === "in_progress" ? "En cours" : value === "completed" ? "Terminées" : "Annulées"}
+              {value === "all" ? "Toutes" : value === "open" ? "À faire" : value === "in_progress" ? "En cours" : value === "completed" ? "Terminées" : value === "cancelled" ? "Annulées" : "En retard"}
             </button>
           )}
         </div>
