@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   createPublicFormSlug,
+  evaluateFormCondition,
+  getVisibleFormFields,
   validateOrganizationFormAnswers,
   validateOrganizationFormSchema,
 } from "./organization-forms";
@@ -50,6 +52,35 @@ describe("organization form schema", () => {
     ] });
     expect(validateOrganizationFormAnswers(requiredMulti!, { topics: [] })).toBeNull();
     expect(validateOrganizationFormAnswers(requiredMulti!, { topics: ["A"] })).toEqual({ topics: ["A"] });
+  });
+
+  it("supports ordered pages and conditional question visibility", () => {
+    const conditional = validateOrganizationFormSchema({
+      version: 1,
+      pages: [{ id: "intro", title: "Introduction" }, { id: "details", title: "Détails" }],
+      fields: [
+        { id: "kind", type: "single_choice", label: "Type", required: true, options: ["Entreprise", "Particulier"], pageId: "intro" },
+        { id: "company", type: "text", label: "Nom de l’entreprise", required: true, pageId: "details", visibleWhen: { fieldId: "kind", operator: "equals", value: "Entreprise" } },
+      ],
+    });
+    expect(conditional).not.toBeNull();
+    expect(getVisibleFormFields(conditional!, { kind: "Particulier" }).map((field) => field.id)).toEqual(["kind"]);
+    expect(getVisibleFormFields(conditional!, { kind: "Entreprise" }).map((field) => field.id)).toEqual(["kind", "company"]);
+    expect(validateOrganizationFormAnswers(conditional!, { kind: "Particulier" })).toEqual({ kind: "Particulier" });
+    expect(validateOrganizationFormAnswers(conditional!, { kind: "Entreprise", company: "PACTORA" })).toEqual({ kind: "Entreprise", company: "PACTORA" });
+  });
+
+  it("rejects a condition that references a later or unknown field", () => {
+    expect(validateOrganizationFormSchema({ version: 1, fields: [
+      { id: "first", type: "text", label: "Premier", required: false, visibleWhen: { fieldId: "later", operator: "answered" } },
+      { id: "later", type: "text", label: "Suivant", required: false },
+    ] })).toBeNull();
+  });
+
+  it("evaluates condition operators safely", () => {
+    expect(evaluateFormCondition({ fieldId: "choice", operator: "contains", value: "B" }, { choice: ["A", "B"] })).toBe(true);
+    expect(evaluateFormCondition({ fieldId: "name", operator: "answered" }, { name: "Ada" })).toBe(true);
+    expect(evaluateFormCondition({ fieldId: "name", operator: "answered" }, { name: "" })).toBe(false);
   });
 
   it("generates an unguessable-format public slug", () => {
