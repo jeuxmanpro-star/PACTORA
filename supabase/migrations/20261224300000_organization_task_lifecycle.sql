@@ -49,6 +49,15 @@ begin
       using errcode = '23514';
   end if;
 
+  if tg_op = 'UPDATE' and (
+    new.id is distinct from old.id or new.organization_id is distinct from old.organization_id
+    or new.created_by is distinct from old.created_by
+    or new.source_workflow_id is distinct from old.source_workflow_id
+    or new.source_workflow_run_id is distinct from old.source_workflow_run_id
+    or new.source_workflow_node_id is distinct from old.source_workflow_node_id
+  ) then
+    raise exception 'Task identity and workflow origin are immutable' using errcode = '42501';
+  end if;
   new.updated_at := now();
   if new.status = 'completed' then
     new.completed_at := coalesce(new.completed_at, now());
@@ -144,7 +153,11 @@ after insert or update on public.organization_tasks
 for each row execute function public.record_organization_task_event();
 
 -- Keep read access for all active members; only non-viewer roles may create/update.
-grant select, insert, update on public.organization_tasks to authenticated;
+grant select on public.organization_tasks to authenticated;
+grant insert (organization_id, title, description, priority, status, due_at, assigned_to, created_by, updated_by)
+  on public.organization_tasks to authenticated;
+grant update (title, description, priority, status, due_at, assigned_to, updated_by)
+  on public.organization_tasks to authenticated;
 revoke delete on public.organization_tasks from authenticated;
 
 drop policy if exists organization_tasks_insert_editors on public.organization_tasks;
@@ -164,12 +177,21 @@ create policy organization_tasks_update_editors
   with check (
     public.can_edit_org(organization_id)
     and (updated_by is null or updated_by = (select auth.uid()))
-    and source_workflow_run_id is not distinct from (
-      select t.source_workflow_run_id from public.organization_tasks t where t.id = organization_tasks.id
-    )
-    and source_workflow_node_id is not distinct from (
-      select t.source_workflow_node_id from public.organization_tasks t where t.id = organization_tasks.id
-    )
   );
 
 -- The task event log is append-only: only trigger execution/service_role can write.
+
+create or replace function public.audit_organization_task_event()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public as $$
+begin
+  insert into public.audit_logs (organization_id, actor_user_id, action, entity_type, entity_id, metadata)
+  values (new.organization_id, new.actor_user_id, 'task.' || new.event_type,
+    'organization_task', new.task_id, jsonb_build_object('old', new.old_values, 'new', new.new_values));
+  return new;
+end;
+$$;
+revoke all on function public.audit_organization_task_event() from public;
+drop trigger if exists organization_task_events_audit on public.organization_task_events;
+create trigger organization_task_events_audit after insert on public.organization_task_events
+for each row execute function public.audit_organization_task_event();
