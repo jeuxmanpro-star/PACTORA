@@ -45,7 +45,7 @@ begin
   do update set request_count = public.organization_api_rate_limits.request_count + 1
   returning request_count into v_count;
 
-  v_retry := greatest(1, ceil(p_window_seconds - pg_catalog.extract(epoch from (pg_catalog.clock_timestamp() - v_window)))::integer);
+  v_retry := greatest(1, ceil(p_window_seconds - extract(epoch from (pg_catalog.clock_timestamp() - v_window)))::integer);
 
   delete from public.organization_api_rate_limits
   where window_started_at < pg_catalog.now() - interval '2 days';
