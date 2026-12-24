@@ -8,18 +8,17 @@ export function BarcodeStudio() {
   const [checksum, setChecksum] = useState(false);
   const [showText, setShowText] = useState(true);
   const [height, setHeight] = useState(112);
-  const [error, setError] = useState("");
-
-  const svg = useMemo(() => {
+  const result = useMemo(() => {
     try {
-      setError("");
-      return renderCode39Svg(value, { includeChecksum: checksum, showText, height });
+      return { svg: renderCode39Svg(value, { includeChecksum: checksum, showText, height }), error: "" };
     } catch (cause) {
-      if (cause instanceof Code39InputError) setError(cause.message);
-      else setError("Impossible de générer ce code-barres.");
-      return "";
+      return {
+        svg: "",
+        error: cause instanceof Code39InputError ? cause.message : "Impossible de générer ce code-barres.",
+      };
     }
   }, [value, checksum, showText, height]);
+  const { svg, error } = result;
 
   function download() {
     if (!svg) return;
