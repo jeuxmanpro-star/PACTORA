@@ -56,7 +56,7 @@ async function readExcerpt(response: Response): Promise<string> {
   } finally {
     await reader.cancel().catch(() => undefined);
   }
-  return Buffer.concat(chunks).toString("utf8").replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f]/g, "");
+  return Buffer.concat(chunks).toString("utf8").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
 }
 
 function safeDestination(input: string): URL {

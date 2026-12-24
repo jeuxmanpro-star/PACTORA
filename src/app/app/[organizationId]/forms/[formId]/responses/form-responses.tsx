@@ -17,7 +17,7 @@ const PAGE_SIZE = 50;
 function csvCell(value: unknown): string {
   let text = Array.isArray(value) ? value.join("; ") : String(value ?? "");
   // Prevent spreadsheet formula injection when opening exported responses in Excel/Calc.
-  if (/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(text)) text = "'" + text;
+  if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text)) text = "'" + text;
   return '"' + text.replace(/"/g, '""') + '"';
 }
 
