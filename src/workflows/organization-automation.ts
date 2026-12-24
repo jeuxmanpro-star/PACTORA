@@ -113,6 +113,30 @@ async function createSalesDocument(
   return { id: data[0].document_id as string, number: data[0].document_number as string, created: data[0].was_created === true };
 }
 
+async function loadRecordedPaymentContext(organizationId: string, paymentId: string) {
+  "use step";
+  const admin = createSupabaseAdminClient();
+  const { data: payment, error: paymentError } = await admin.from("sales_payments")
+    .select("id,sales_document_id,amount_minor,currency,payment_date,method,reference")
+    .eq("id", paymentId).eq("organization_id", organizationId).maybeSingle();
+  if (paymentError || !payment) throw new FatalError("Le paiement source de l’automatisation est introuvable.");
+  const { data: receipt, error: receiptError } = await admin.from("payment_receipts")
+    .select("id,receipt_number,issue_date,amount_minor,currency,document_number")
+    .eq("sales_payment_id", paymentId).eq("organization_id", organizationId).maybeSingle();
+  if (receiptError || !receipt) throw new FatalError("Le reçu comptable du paiement n’est pas disponible. L’automatisation est interrompue.");
+  if (receipt.currency !== payment.currency || String(receipt.amount_minor) !== String(payment.amount_minor)) {
+    throw new FatalError("Le reçu ne correspond pas au paiement source.");
+  }
+  return {
+    payment: { id: payment.id, documentId: payment.sales_document_id, amountMinor: String(payment.amount_minor),
+      currency: payment.currency, paymentDate: payment.payment_date, method: payment.method, reference: payment.reference ?? "" },
+    receipt: { id: receipt.id, number: receipt.receipt_number, issueDate: receipt.issue_date,
+      amountMinor: String(receipt.amount_minor), currency: receipt.currency,
+      documentNumber: receipt.document_number, href: "/app/" + organizationId + "/receipts/" + receipt.id },
+    document: { id: payment.sales_document_id, number: receipt.document_number, type: "invoice" },
+  };
+}
+
 async function sendOrganizationNotification(
   runId: string, organizationId: string, workflowId: string,
   nodeId: string, title: string, body: string,
@@ -190,6 +214,17 @@ export async function executeOrganizationAutomation(
       },
       organization: { id: organizationId },
     };
+    if (triggerType === "event" && triggerEventType === "payment.recorded") {
+      const paymentId = typeof triggerPayload?.paymentId === "string" ? triggerPayload.paymentId : "";
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(paymentId)) {
+        throw new FatalError("L’événement de paiement ne contient pas d’identifiant valide.");
+      }
+      const recordedPayment = await loadRecordedPaymentContext(organizationId, paymentId);
+      context.payment = recordedPayment.payment;
+      context.receipt = recordedPayment.receipt;
+      context.document = recordedPayment.document;
+    }
+
     let currentId: string | undefined = trigger.id;
     const visited = new Set<string>();
     let executed = 0;
