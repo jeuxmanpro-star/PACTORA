@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-type Endpoint = { id: string; name: string; endpoint_url: string; subscribed_events: string[]; is_active: boolean; created_at: string };
+type Endpoint = { id: string; name: string; endpoint_url: string; subscribed_events: string[]; is_active: boolean; created_at: string };\ntype Delivery = { id: string; event_type: string; status: string; attempt_count: number; last_status_code: number | null; last_error: string | null; created_at: string; delivered_at: string | null; attempts: { attempt_number: number; status_code: number | null; error_message: string | null; started_at: string; duration_ms: number | null }[] };
 const events = [
   ["form.response.created","Nouvelle réponse de formulaire"],
   ["document.created","Document créé"],
@@ -12,7 +12,7 @@ const events = [
 ];
 
 export function DeveloperWebhooks({ organizationId }: { organizationId: string }) {
-  const [endpoints, setEndpoints] = useState<Endpoint[]>([]);
+  const [endpoints, setEndpoints] = useState<Endpoint[]>([]);\n  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [selected, setSelected] = useState<string[]>(["form.response.created"]);
@@ -33,7 +33,7 @@ export function DeveloperWebhooks({ organizationId }: { organizationId: string }
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Chargement impossible.");
-        if (active) setEndpoints(data.endpoints || []);
+        if (active) setEndpoints(data.endpoints || []);\n        const historyResponse = await fetch(`/api/organizations/${organizationId}/developer/webhooks/deliveries?limit=30`, { cache: "no-store" });\n        const history = await historyResponse.json();\n        if (active && historyResponse.ok) setDeliveries(history.deliveries || []);
       }).catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : "Chargement impossible."); });
     return () => { active = false; };
   }, [organizationId]);
@@ -78,6 +78,6 @@ export function DeveloperWebhooks({ organizationId }: { organizationId: string }
     {secret ? <div className="file-card space-y-3 border-amber-400 p-4"><strong>Secret de signature — copiez-le maintenant</strong><code className="block break-all rounded-lg bg-[var(--surface-raised)] p-3 text-sm">{secret}</code><button className="quiet-button" type="button" onClick={() => navigator.clipboard.writeText(secret)}>Copier le secret</button><p className="text-xs text-[var(--muted)]">Conservez ce secret côté serveur dans votre application destinataire. PACTORA conserve une version chiffrée pour signer les livraisons.</p></div> : null}
     {error ? <p className="auth-error" role="alert">{error}</p> : null}
     <div className="workspace-section-heading"><div><p className="eyebrow">DESTINATIONS</p><h2>Webhooks ({endpoints.length})</h2></div></div>
-    {endpoints.length ? <div className="space-y-2">{endpoints.map((endpoint) => <article key={endpoint.id} className="file-card flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><strong>{endpoint.name}</strong><p className="break-all font-mono text-xs text-[var(--muted)]">{endpoint.endpoint_url}</p><p className="text-xs text-[var(--muted)]">{endpoint.subscribed_events.join(" · ")}</p></div>{endpoint.is_active ? <button className="quiet-button" type="button" disabled={busy} onClick={() => disable(endpoint.id)}>Désactiver</button> : <span className="document-status">Désactivé</span>}</article>)}</div> : <div className="workspace-empty"><h3>Aucun webhook.</h3><p>Ajoutez une destination HTTPS pour recevoir les événements de PACTORA.</p></div>}
+    {endpoints.length ? <div className="space-y-2">{endpoints.map((endpoint) => <article key={endpoint.id} className="file-card flex flex-wrap items-center justify-between gap-3 p-4"><div className="min-w-0"><strong>{endpoint.name}</strong><p className="break-all font-mono text-xs text-[var(--muted)]">{endpoint.endpoint_url}</p><p className="text-xs text-[var(--muted)]">{endpoint.subscribed_events.join(" · ")}</p></div>{endpoint.is_active ? <button className="quiet-button" type="button" disabled={busy} onClick={() => disable(endpoint.id)}>Désactiver</button> : <span className="document-status">Désactivé</span>}</article>)}</div> : <div className="workspace-empty"><h3>Aucun webhook.</h3><p>Ajoutez une destination HTTPS pour recevoir les événements de PACTORA.</p></div>}\n    <div className="workspace-section-heading"><div><p className="eyebrow">OBSERVABILITÉ</p><h2>Dernières livraisons</h2></div><button className="quiet-button" type="button" disabled={busy} onClick={() => void refresh()}>Actualiser</button></div>\n    {deliveries.length ? <div className="space-y-2">{deliveries.map((delivery) => <article key={delivery.id} className="file-card space-y-2 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><strong>{delivery.event_type}</strong><span className="document-status">{delivery.status === "delivered" ? "Livré" : delivery.status === "pending" ? "En attente" : delivery.status === "processing" ? "En cours" : delivery.status === "failed" ? "Échec" : delivery.status}</span></div><p className="text-xs text-[var(--muted)]">{new Date(delivery.created_at).toLocaleString("fr-FR")} · {delivery.attempt_count} tentative(s) · HTTP {delivery.last_status_code ?? "—"}</p>{delivery.last_error ? <p className="text-xs text-red-600">{delivery.last_error}</p> : null}{delivery.attempts?.length ? <details className="text-xs"><summary className="cursor-pointer">Détail des tentatives ({delivery.attempts.length})</summary><ul className="mt-2 space-y-1">{delivery.attempts.map((attempt) => <li key={attempt.attempt_number}>#{attempt.attempt_number} · {new Date(attempt.started_at).toLocaleString("fr-FR")} · HTTP {attempt.status_code ?? "—"} · {attempt.duration_ms ?? "—"} ms{attempt.error_message ? ` · ${attempt.error_message}` : ""}</li>)}</ul></details> : null}</article>)}</div> : <div className="workspace-empty"><h3>Aucune livraison enregistrée.</h3><p>Les nouvelles réponses de formulaires apparaîtront ici après activation des migrations et du worker.</p></div>}
   </section>;
 }
