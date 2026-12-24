@@ -76,21 +76,6 @@ with check (
   )
 );
 
-drop policy if exists organization_forms_public_read on public.organization_forms;
-create policy organization_forms_public_read on public.organization_forms
-for select to anon
-using (status = 'published' and public_slug is not null);
-
-drop policy if exists organization_form_submissions_public_insert on public.organization_form_submissions;
-create policy organization_form_submissions_public_insert on public.organization_form_submissions
-for insert to anon
-with check (
-  exists (
-    select 1 from public.organization_forms f
-    where f.id = organization_form_submissions.form_id and f.status = 'published'
-  )
-);
-
 drop policy if exists organization_form_submissions_member_select on public.organization_form_submissions;
 create policy organization_form_submissions_member_select on public.organization_form_submissions
 for select to authenticated
@@ -102,6 +87,48 @@ using (exists (
 ));
 
 grant select, insert, update on public.organization_forms to authenticated;
-grant select on public.organization_forms to anon;
-grant insert on public.organization_form_submissions to anon;
 grant select on public.organization_form_submissions to authenticated;
+
+create or replace function public.get_public_organization_form(p_slug text)
+returns table(id uuid, title text, description text, form_schema jsonb)
+language sql
+security definer
+set search_path = pg_catalog, public
+as $
+  select f.id, f.title, f.description, f.form_schema
+  from public.organization_forms f
+  where f.public_slug = p_slug and f.status = 'published'
+  limit 1;
+$;
+
+create or replace function public.submit_public_organization_form(p_slug text, p_answers jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_form_id uuid;
+  v_submission_id uuid;
+begin
+  if p_answers is null or jsonb_typeof(p_answers) <> 'object' or pg_column_size(p_answers) > 65536 then
+    raise exception 'Invalid form answers' using errcode = '22023';
+  end if;
+  select f.id into v_form_id
+  from public.organization_forms f
+  where f.public_slug = p_slug and f.status = 'published'
+  limit 1;
+  if v_form_id is null then
+    raise exception 'Form not found' using errcode = 'P0002';
+  end if;
+  insert into public.organization_form_submissions(form_id, answers)
+  values (v_form_id, p_answers)
+  returning id into v_submission_id;
+  return v_submission_id;
+end;
+$;
+
+revoke all on function public.get_public_organization_form(text) from public;
+revoke all on function public.submit_public_organization_form(text, jsonb) from public;
+grant execute on function public.get_public_organization_form(text) to anon, authenticated;
+grant execute on function public.submit_public_organization_form(text, jsonb) to anon, authenticated;
