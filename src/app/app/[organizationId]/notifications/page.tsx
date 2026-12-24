@@ -21,6 +21,9 @@ const typeLabels: Record<string, string> = {
   obligation_reminder: "Rappel d’échéance",
   obligation_escalation: "Escalade contractuelle",
   automation: "Automatisation",
+  task_assigned: "Tâche affectée",
+  task_reminder: "Rappel de tâche",
+  task_overdue: "Tâche en retard",
 };
 
 export default async function NotificationsPage({ params }: { params: Promise<{ organizationId: string }> }) {
