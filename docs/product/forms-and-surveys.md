@@ -1,41 +1,29 @@
 # PACTORA Forms — formulaires et sondages
 
-## Première version livrée
+## Constructeur et publication
+Le module `src/app/app/[organizationId]/forms` permet aux membres actifs d'une organisation de créer des formulaires versionnés, multi-pages et conditionnels. Les questions possèdent des identifiants stables.
 
-Le module interne `src/app/app/[organizationId]/forms` permet aux membres actifs d'une organisation de créer des formulaires et de les modifier. La structure versionnée est JSON et chaque question possède un identifiant stable.
+Types disponibles : texte court, texte long, e-mail, nombre, choix unique et choix multiples. Les questions peuvent être obligatoires, réordonnées, affectées à des pages et affichées selon des réponses précédentes. Les formulaires sont prévisualisables, sauvegardés en brouillon puis publiés.
 
-Types de questions disponibles dans cette première tranche :
-- Texte court et texte long
-- Adresse e-mail et nombre
-- Choix unique et choix multiples
-- Question obligatoire ou facultative
-- Réorganisation des questions
-- Prévisualisation, sauvegarde en brouillon et publication
+Les formulaires publiés reçoivent un slug aléatoire de 144 bits et une page publique `/f/[slug]`. Les réponses sont validées côté serveur et dans la fonction SQL de soumission. Les réponses individuelles sont consultables uniquement par les rôles autorisés de l'organisation et exportables en CSV.
 
-## Publication et réponses
+## Sondages et résultats publics
+L'éditeur peut activer « Publier les résultats agrégés ». Cette option expose une page `/f/[slug]/results` avec les répartitions des seules questions à choix unique et multiple.
+- Les réponses individuelles ne sont jamais renvoyées à la page publique.
+- Les réponses libres, e-mails, nombres et autres données personnelles ne sont jamais publiés.
+- Le total des participations et le nombre de sélections sont distingués.
+- La publication des résultats est désactivée par défaut et doit être activée explicitement par le créateur.
 
-Les formulaires publiés reçoivent un slug aléatoire de 144 bits et une page publique `/f/[slug]`. Les réponses sont validées côté serveur et de nouveau dans la fonction SQL de soumission. Les réponses sont conservées dans `organization_form_submissions`, visibles uniquement aux membres actifs de l'organisation. L'espace résultats affiche les 500 réponses les plus récentes et permet l'export CSV.
+La fonction SQL `get_public_organization_form_results` agrège les résultats côté base et ne renvoie que des comptes par option. La migration `20261224190000_public_form_aggregate_results.sql` doit être appliquée avant activation.
 
-Le public n'a pas d'accès direct aux tables : les fonctions RPC publiques ne renvoient que le formulaire publié et acceptent les réponses pour un slug publié. Les corps sont limités à 70 Ko au niveau HTTP et à 64 Ko au niveau base de données.
-
-## Sécurité et limites restantes
-
-- La migration `20261224120000_organization_forms_and_submissions.sql` doit être appliquée avant utilisation.
-- Aucun système de limitation de débit / anti-spam distribué n'est encore activé sur les formulaires publics.
-- Les téléversements de fichiers, CAPTCHA, logique conditionnelle, formulaires multi-pages, thèmes, notifications et analyse graphique sont des évolutions à venir.
-- Les données collectées peuvent être personnelles : ajouter une politique de conservation, un texte d'information et des contrôles de suppression/export avant une utilisation à grande échelle.
-- Les rôles organisationnels et RLS protègent les données privées; les fonctions RPC sont réservées aux formulaires publiés.
-
-## Recherche et licences
-
-- [SurveyJS Form Library](https://surveyjs.io/form-library/documentation/overview) : moteur de rendu de formulaires JSON sous licence MIT. Piste possible pour un futur moteur de rendu plus riche; la présente version garde son schéma et son backend PACTORA.
-- [SurveyJS Studio](https://surveyjs.io/studio) : référence d'architecture pour couvrir création, publication, réponses et analyse. Attention : les composants Creator et Dashboard ont des conditions commerciales distinctes en cas d'intégration personnalisée.
-- [Formbricks](https://github.com/formbricks/formbricks) : référence produit pour enquêtes et collecte multi-canal; son cœur est sous AGPLv3, donc pas repris dans le code propriétaire PACTORA.
+## Protection et limites
+Les formulaires publics utilisent un champ-piège et une limitation atomique de soumission. Les réponses sont limitées en taille et validées selon le schéma publié. Les téléversements de fichiers, CAPTCHA, tableaux analytiques avancés, filtres, croisements et export complet paginé restent à construire. Ajouter une politique de conservation, une information claire et des contrôles de suppression/export avant une collecte à grande échelle.
 
 ## Architecture
-
-- `src/lib/organization-forms.ts` : schéma, types de questions et validation des réponses.
+- `src/lib/organization-forms.ts` : schéma, types et validation.
 - `src/app/api/organizations/[organizationId]/forms` : gestion authentifiée.
-- `src/app/api/public/forms/[slug]` : lecture publique et soumission.
-- `src/app/f/[slug]` : rendu public.
-- `src/app/app/[organizationId]/forms` : constructeur et résultats.
+- `src/app/api/public/forms/[slug]` : lecture et soumission publiques.
+- `src/app/api/public/forms/[slug]/results` : agrégation publique sans réponses individuelles.
+- `src/app/f/[slug]` : formulaire public.
+- `src/app/f/[slug]/results` : résultats publics agrégés.
+- `src/app/app/[organizationId]/forms` : constructeur et résultats privés.
