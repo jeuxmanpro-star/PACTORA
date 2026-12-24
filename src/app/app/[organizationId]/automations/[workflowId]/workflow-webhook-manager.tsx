@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Trigger = { id: string; label: string };
 type Webhook = { id: string; trigger_node_id: string; url: string; active: boolean; created_at: string; last_used_at: string | null };
@@ -17,15 +17,15 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
   const [notice, setNotice] = useState("");
   const endpoint = "/api/organizations/" + organizationId + "/workflows/" + workflowId + "/webhooks";
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     const response = await fetch(endpoint, { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Configuration indisponible.");
     setTriggers(data.triggers ?? []);
     setWebhooks(data.webhooks ?? []);
-  }
+  }, [endpoint]);
 
-  useEffect(() => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : "Erreur de chargement.")); }, [endpoint]);
+  useEffect(() => { void refresh().catch(cause => setError(cause instanceof Error ? cause.message : "Erreur de chargement.")); }, [refresh]);
 
   async function provision(triggerNodeId: string) {
     if (busy) return;
@@ -92,6 +92,6 @@ export function WorkflowWebhookManager({ organizationId, workflowId, canManage }
         </div> : null}
       </article>;
     })}
-    <p className="text-xs text-[var(--muted)]">Sécurité : corps limité à 256 Ko, horodatage accepté pendant 5 minutes, signature vérifiée en temps constant et clé d’idempotence unique par endpoint.</p>
+    <p className="text-xs text-[var(--muted)]">Sécurité : corps limité à 48 Ko, horodatage accepté pendant 5 minutes, signature vérifiée en temps constant et clé d’idempotence unique par endpoint.</p>
   </section>;
 }

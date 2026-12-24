@@ -26,7 +26,7 @@ create table if not exists public.organization_workflow_webhook_deliveries (
   endpoint_id uuid not null references public.organization_workflow_webhook_endpoints(id) on delete cascade,
   idempotency_key text not null check (length(idempotency_key) between 8 and 128),
   payload_hash text not null check (payload_hash ~ '^[0-9a-f]{64}$'),
-  payload jsonb not null default '{}'::jsonb,
+  payload jsonb not null default '{}'::jsonb check (jsonb_typeof(payload) = 'object' and pg_column_size(payload) <= 65536),
   status text not null default 'received' check (status in ('received','accepted','failed')),
   workflow_run_id uuid references public.organization_workflow_runs(id) on delete set null,
   response_status integer check (response_status between 100 and 599),

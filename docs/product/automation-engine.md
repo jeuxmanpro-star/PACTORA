@@ -9,6 +9,8 @@ Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la dura
 - `PATCH .../workflows/[workflowId]/runs` : active ou désactive les déclenchements automatiques.
 - `GET .../workflows/[workflowId]/runs` : historique privé des 20 dernières exécutions et état d’activation.
 - `src/lib/automations/dispatch-event.ts` : recherche les scénarios actifs qui écoutent un événement et démarre leur exécution durable.
+- `POST /api/webhooks/workflows/[endpointId]` : vérifie la signature HMAC, l’horodatage et la clé d’idempotence avant de créer une exécution durable.
+- `.../workflows/[workflowId]/webhooks` : provisionne, renouvelle, consulte et révoque les accès webhook ; le secret brut n’est montré qu’une fois.
 - `src/app/app/[organizationId]/tasks/page.tsx` : espace de consultation des tâches générées par les automatisations.
 - `organization_tasks` : tâches d’organisation avec priorité, échéance, état et origine du scénario.
 - `organization_workflow_runs` : état applicatif et journal des étapes, lisibles uniquement par les membres de l’organisation.
@@ -21,13 +23,14 @@ Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la dura
 | `pactora-manual-trigger` | Déclencheur manuel autorisé |
 | `pactora-trigger` | Déclencheur événementiel ; raccordé à `form.response.created`, `document.created`, `document.issued`, `payment.recorded` et `contract.updated` |
 | `pactora-schedule` | Déclencheur quotidien, chaque lundi ou le premier jour du mois, selon le fuseau de l’organisation |
+| `pactora-webhook-trigger` | Déclencheur HTTP POST authentifié par HMAC-SHA256, avec anti-rejeu et idempotence |
 | `pactora-notification` | Notification interne à tous les membres actifs |
 | `pactora-task-action` | Crée une tâche réelle, avec titre, description, priorité et échéance, visible dans le module Tâches |
 | `pactora-document-action` | Crée un devis, une facture ou une facture pro forma en brouillon, avec numérotation et totaux calculés en base |
 | `pactora-delay` | Attente durable de minutes, heures ou jours |
 | `pactora-condition` | Branche vraie/fausse selon une variable de contexte |
 
-Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` sont transmis au moteur depuis les actions métier après confirmation de leur enregistrement. Les échecs d’automatisation sont journalisés sans annuler l’action métier déjà validée. Les planifications sont réclamées une fois par jour par le cron sécurisé, avec une clé unique par période pour empêcher les doublons. Les webhooks entrants ne sont pas encore exécutés ; le moteur échoue explicitement au lieu de simuler leur réussite.
+Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` sont transmis au moteur depuis les actions métier après confirmation de leur enregistrement. Les échecs d’automatisation sont journalisés sans annuler l’action métier déjà validée. Les planifications sont réclamées une fois par jour par le cron sécurisé, avec une clé unique par période pour empêcher les doublons. Les webhooks entrants sont associés à un déclencheur enregistré. Chaque endpoint possède un secret aléatoire affiché une seule fois ; seule son empreinte SHA-256 est stockée. Le client signe `timestamp + "." + corps JSON brut` avec HMAC-SHA256 et comme clé `SHA-256(secret)`. PACTORA compare la signature en temps constant, refuse les horodatages distants de plus de cinq minutes, limite le corps à 48 Ko et exige une clé `Idempotency-Key` unique. Les livraisons authentifiées sont historisées et reliées à leur exécution. Une rotation invalide immédiatement le secret précédent.
 
 ## Garde-fous
 
@@ -41,6 +44,7 @@ Les événements commerciaux `document.created`, `document.issued`, `payment.rec
 - Un scénario doit être activé explicitement avant de recevoir les événements.
 - Un événement de formulaire ne peut lancer qu’une seule exécution par scénario grâce à une contrainte unique en base ; les doublons sont ignorés.
 - Aucun code utilisateur ou script arbitraire n’est exécuté.
+- Les endpoints webhook n’exposent jamais le secret après sa génération ; les tables de secrets et de livraisons ne sont accessibles qu’au service role.
 - Historique isolé par organisation et accès en écriture réservé au service role.
 
 ## Coûts et déploiement

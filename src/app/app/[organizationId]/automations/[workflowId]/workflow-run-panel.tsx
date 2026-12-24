@@ -13,7 +13,7 @@ type Run = {
   finished_at: string | null;
 };
 
-const triggerLabels: Record<string, string> = { manual: "Manuel", event: "Événement", schedule: "Planification" };
+const triggerLabels: Record<string, string> = { manual: "Manuel", event: "Événement", schedule: "Planification", webhook: "Webhook entrant" };
 const statusLabels: Record<Run["status"], string> = {
   pending: "En attente", running: "En cours", succeeded: "Terminée", failed: "Échec",
 };
@@ -101,6 +101,6 @@ export function WorkflowRunPanel({ organizationId, workflowId, canRun }: { organ
       </article>)}
       <button type="button" className="quiet-button" onClick={() => { void refresh().catch((cause) => setError(cause instanceof Error ? cause.message : "Actualisation impossible.")); }}>Actualiser l’historique ↻</button>
     </div> : <div className="workspace-empty"><h3>Aucune exécution enregistrée.</h3><p>Ajoutez un déclencheur manuel, une action de notification ou une condition, puis lancez votre premier test.</p></div>}
-    <p className="text-xs text-[var(--muted)]">Le moteur prend en charge les lancements manuels, les événements métier, les planifications quotidiennes/hebdomadaires/mensuelles, les notifications internes, la création de tâches et de documents, ainsi que les délais durables. Les webhooks entrants restent à intégrer.</p>
+    <p className="text-xs text-[var(--muted)]">Le moteur prend en charge les lancements manuels, les événements métier, les planifications quotidiennes/hebdomadaires/mensuelles, les notifications internes, la création de tâches et de documents, ainsi que les délais durables et les webhooks entrants signés.</p>
   </section>;
 }
