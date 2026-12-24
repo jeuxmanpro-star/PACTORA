@@ -9,6 +9,8 @@ Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la dura
 - `PATCH .../workflows/[workflowId]/runs` : active ou désactive les déclenchements automatiques.
 - `GET .../workflows/[workflowId]/runs` : historique privé des 20 dernières exécutions et état d’activation.
 - `src/lib/automations/dispatch-event.ts` : recherche les scénarios actifs qui écoutent un événement et démarre leur exécution durable.
+- `src/app/app/[organizationId]/tasks/page.tsx` : espace de consultation des tâches générées par les automatisations.
+- `organization_tasks` : tâches d’organisation avec priorité, échéance, état et origine du scénario.
 - `organization_workflow_runs` : état applicatif et journal des étapes, lisibles uniquement par les membres de l’organisation.
 - Le runtime Vercel conserve séparément son journal durable et reprend automatiquement les étapes interrompues.
 
@@ -19,10 +21,11 @@ Pactora conserve son éditeur visuel `@workflowbuilder/sdk` et délègue la dura
 | `pactora-manual-trigger` | Déclencheur manuel autorisé |
 | `pactora-trigger` | Déclencheur événementiel ; raccordé à `form.response.created`, `document.created`, `document.issued`, `payment.recorded` et `contract.updated` |
 | `pactora-notification` | Notification interne à tous les membres actifs |
+| `pactora-task-action` | Crée une tâche réelle, avec titre, description, priorité et échéance, visible dans le module Tâches |
 | `pactora-delay` | Attente durable de minutes, heures ou jours |
 | `pactora-condition` | Branche vraie/fausse selon une variable de contexte |
 
-Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` sont maintenant transmis au moteur depuis les actions métier après confirmation de leur enregistrement. Les échecs d’automatisation sont journalisés sans annuler l’action métier déjà validée. Les déclencheurs de planification et de webhook entrant, ainsi que les actions document et tâche, ne sont pas encore exécutés. Le moteur échoue explicitement au lieu de simuler leur réussite.
+Les événements commerciaux `document.created`, `document.issued`, `payment.recorded` et `contract.updated` sont maintenant transmis au moteur depuis les actions métier après confirmation de leur enregistrement. Les échecs d’automatisation sont journalisés sans annuler l’action métier déjà validée. Les déclencheurs de planification et de webhook entrant, ainsi que l’action de création de documents, ne sont pas encore exécutés. Le moteur échoue explicitement au lieu de simuler leur réussite.
 
 ## Garde-fous
 
@@ -31,6 +34,8 @@ Les événements commerciaux `document.created`, `document.issued`, `payment.rec
 - Graphe limité à 100 étapes par exécution et refus des cycles.
 - Délais limités à 365 jours.
 - Notifications dédupliquées par exécution et nœud.
+- Tâches dédupliquées par exécution et nœud grâce à une contrainte unique en base.
+- Les tâches sont lisibles par les membres actifs de l’organisation ; seule l’exécution serveur peut en créer.
 - Un scénario doit être activé explicitement avant de recevoir les événements.
 - Un événement de formulaire ne peut lancer qu’une seule exécution par scénario grâce à une contrainte unique en base ; les doublons sont ignorés.
 - Aucun code utilisateur ou script arbitraire n’est exécuté.
