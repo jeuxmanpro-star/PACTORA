@@ -58,14 +58,19 @@ export async function GET(request: Request) {
       continue;
     }
 
-    const result = await deliverWebhook({
-      url: endpoint.endpoint_url,
-      encryptedSecret: endpoint.secret_ciphertext,
-      deliveryId: delivery.id,
-      eventId: delivery.event_id,
-      eventType: delivery.event_type,
-      payload: delivery.payload,
-    });
+    let result: { ok: boolean; status: number | null; excerpt: string; error: string | null };
+    try {
+      result = await deliverWebhook({
+        url: endpoint.endpoint_url,
+        encryptedSecret: endpoint.secret_ciphertext,
+        deliveryId: delivery.id,
+        eventId: delivery.event_id,
+        eventType: delivery.event_type,
+        payload: delivery.payload,
+      });
+    } catch (cause) {
+      result = { ok: false, status: null, excerpt: "", error: cause instanceof Error ? cause.message.slice(0, 500) : "Webhook delivery failed." };
+    }
 
     const { data: state, error: finishError } = await admin.rpc("finish_webhook_delivery", {
       p_delivery_id: delivery.id,
