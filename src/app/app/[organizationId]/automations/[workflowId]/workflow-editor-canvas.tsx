@@ -63,7 +63,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
     groupItems: [{
       type: "pactora-document-action",
       label: "Créer un document",
-      description: "Préparer un devis, une facture ou un reçu.",
+      description: "Créer un devis, une facture ou une facture pro forma en brouillon.",
       icon: "Database",
       templateType: NodeType.Node,
       accent: "violet",

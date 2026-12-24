@@ -1,7 +1,7 @@
 -- Create genuine sales documents from trusted automation runs.
 -- Payment receipts remain immutable and are issued only by the confirmed-payment trigger.
 alter table public.sales_documents
-  add column source_workflow_run_id uuid references public.organization_workflow_runs(id) on delete set null,
+  add column source_workflow_run_id uuid references public.organization_workflow_runs(id) on delete restrict,
   add column source_workflow_node_id text;
 alter table public.sales_documents
   add constraint sales_documents_workflow_origin check (
@@ -72,6 +72,7 @@ begin
      or not exists (select 1 from public.organization_workflow_runs r where r.id=p_run_id and r.workflow_id=p_workflow_id and r.organization_id=p_organization_id) then
     raise exception 'Workflow execution does not belong to this organization' using errcode = '42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_run_id::text || ':' || p_node_id, 0));
   select d.id,d.document_number into new_id,final_number from public.sales_documents d
     where d.source_workflow_run_id=p_run_id and d.source_workflow_node_id=p_node_id;
   if found then return query select new_id,final_number,false; return; end if;

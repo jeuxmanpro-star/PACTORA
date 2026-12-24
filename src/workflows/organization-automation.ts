@@ -217,7 +217,7 @@ export async function executeOrganizationAutomation(
       } else if (node.type === "pactora-document-action") {
         const documentType = data.documentType;
         const currency = interpolate(typeof data.currency === "string" ? data.currency : "XOF", context).trim().toUpperCase();
-        const issueDate = interpolate(typeof data.issueDate === "string" ? data.issueDate : new Date().toISOString().slice(0, 10), context).trim();
+        const issueDate = interpolate(typeof data.issueDate === "string" ? data.issueDate : "", context).trim() || new Date().toISOString().slice(0, 10);
         const dueDateValue = interpolate(typeof data.dueDate === "string" ? data.dueDate : "", context).trim();
         const contactValue = interpolate(typeof data.contactId === "string" ? data.contactId : "", context).trim();
         const notes = interpolate(typeof data.notes === "string" ? data.notes : "", context).trim();
@@ -225,7 +225,7 @@ export async function executeOrganizationAutomation(
         let lines: unknown;
         try { lines = JSON.parse(rawLines); } catch { throw new FatalError("Les lignes du document doivent être un tableau JSON valide."); }
         if (!["quote", "invoice", "proforma"].includes(String(documentType))
-          || !/^[A-Z]{3}$/.test(currency) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(issueDate)
+          || !/^[A-Z]{3}$/.test(currency) || !/^\d{4}-\d{2}-\d{2}$/.test(issueDate)
           || (dueDateValue && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDateValue))
           || (contactValue && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contactValue))
           || !Array.isArray(lines) || lines.length < 1 || lines.length > 100) {
@@ -246,6 +246,7 @@ export async function executeOrganizationAutomation(
         const result = await createSalesDocument(organizationId, workflowId, runId, node.id,
           documentType as "quote" | "invoice" | "proforma", contactValue || null, currency,
           issueDate, dueDateValue || null, notes, normalizedLines);
+        context.document = { id: result.id, number: result.number, type: documentType, created: result.created };
         await logWorkflowStep(runId, node.id, label, "succeeded",
           (result.created ? "Document créé : " : "Document déjà créé : ") + result.number + " (" + result.id + ").");
       } else if (node.type === "pactora-task-action") {
