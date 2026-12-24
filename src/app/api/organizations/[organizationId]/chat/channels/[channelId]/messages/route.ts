@@ -13,9 +13,9 @@ async function access(organizationId:string,channelId:string){
 export async function GET(_request:Request,{params}:Context){
  const {organizationId,channelId}=await params;const ctx=await access(organizationId,channelId);if("response" in ctx)return ctx.response;
  const {data,error}=await ctx.supabase.from("organization_chat_messages").select("id,channel_id,author_id,body,reply_to_id,edited_at,created_at")
-  .eq("channel_id",channelId).order("created_at",{ascending:true}).limit(100);
+  .eq("channel_id",channelId).order("created_at",{ascending:false}).limit(100);
  if(error)return NextResponse.json({error:"Impossible de charger les messages."},{status:500});
- return NextResponse.json({messages:data??[],currentUserId:ctx.user.id},{headers:{"Cache-Control":"private, no-store"}});
+ return NextResponse.json({messages:(data??[]).reverse(),currentUserId:ctx.user.id},{headers:{"Cache-Control":"private, no-store"}});
 }
 export async function POST(request:Request,{params}:Context){
  const {organizationId,channelId}=await params;const ctx=await access(organizationId,channelId);if("response" in ctx)return ctx.response;
