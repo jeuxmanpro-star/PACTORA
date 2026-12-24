@@ -61,7 +61,7 @@ export function validateOrganizationFormAnswers(schema: OrganizationFormSchema, 
       continue;
     }
     if (field.type === "multiple_choice") {
-      if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || !field.options?.includes(item))) return null;
+      if (!Array.isArray(value) || (field.required && value.length === 0) || value.some((item) => typeof item !== "string" || !field.options?.includes(item))) return null;
       output[field.id] = value as string[];
       continue;
     }
