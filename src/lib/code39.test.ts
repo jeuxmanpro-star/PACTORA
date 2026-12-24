@@ -14,8 +14,8 @@ describe("PACTORA Code 39", () => {
   it("normalizes lowercase and calculates the Mod-43 check character", () => {
     const result = encodeCode39("abc", true);
     expect(result.value).toBe("ABC");
-    expect(result.checksum).toBe("C");
-    expect(result.encodedValue).toBe("ABCC");
+    expect(result.checksum).toBe("X");
+    expect(result.encodedValue).toBe("ABCX");
   });
 
   it("rejects unsupported input and empty values", () => {
