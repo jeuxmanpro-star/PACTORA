@@ -18,58 +18,84 @@ export function PdfOcrTool() {
     setBusy(true);
     setError("");
     setOutput("");
-    setProgress("Préparation du moteur OCR…");
+    setProgress("Analyse du document…");
     let terminateWorker: (() => Promise<unknown>) | null = null;
     let destroyPdf: (() => Promise<void>) | null = null;
-    try {
-      const { createWorker } = await import("tesseract.js");
-      const worker = await createWorker("fra+eng", 1, {
-        logger: (event: { status?: string; progress?: number }) => {
-          const percent = typeof event.progress === "number" ? ` ${Math.round(event.progress * 100)} %` : "";
-          if (event.status) setProgress(`Moteur OCR : ${event.status}${percent}`);
-        },
-      });
-      terminateWorker = () => worker.terminate();
+    let recognizeWithWorker: ((source: File | HTMLCanvasElement) => Promise<string>) | null = null;
 
+    async function getRecognizer() {
+      if (!recognizeWithWorker) {
+        setProgress("Chargement du moteur OCR…");
+        const { createWorker } = await import("tesseract.js");
+        const worker = await createWorker("fra+eng", 1, {
+          logger: (event: { status?: string; progress?: number }) => {
+            const percent = typeof event.progress === "number" ? ` ${Math.round(event.progress * 100)} %` : "";
+            if (event.status) setProgress(`Moteur OCR : ${event.status}${percent}`);
+          },
+        });
+        recognizeWithWorker = async (source) => (await worker.recognize(source)).data.text.trim();
+        terminateWorker = () => worker.terminate();
+      }
+      return recognizeWithWorker;
+    }
+
+    try {
       if (file.type.startsWith("image/")) {
-        setProgress("Lecture de l’image…");
-        const result = await worker.recognize(file);
-        setOutput(result.data.text.trim());
-        setProgress("Reconnaissance terminée : image traitée. Vous pouvez copier ou modifier le texte.");
+        const recognizeImage = await getRecognizer();
+        setProgress("Reconnaissance du texte dans l’image…");
+        const text = await recognizeImage(file);
+        setOutput(text);
+        setProgress("Reconnaissance terminée. Vous pouvez corriger le texte puis l’exporter.");
         return;
       }
 
+      const { extractPdfText, shouldUsePdfText } = await import("@/lib/pdf-text-extraction");
       const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
       const bytes = await file.arrayBuffer();
       const pdfDocument = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
       destroyPdf = () => pdfDocument.destroy();
       if (pdfDocument.numPages > MAX_PAGES) {
-        throw new Error(`Ce PDF contient ${pdfDocument.numPages} pages. La limite OCR est de ${MAX_PAGES} pages par traitement.`);
+        throw new Error(`Ce PDF contient ${pdfDocument.numPages} pages. La limite est de ${MAX_PAGES} pages par traitement.`);
       }
       if (pdfDocument.numPages < 1) throw new Error("Le PDF ne contient aucune page.");
 
       const pages: string[] = [];
+      let extractedPages = 0;
+      let ocrPages = 0;
       for (let number = 1; number <= pdfDocument.numPages; number++) {
-        setProgress(`Lecture de la page ${number} sur ${pdfDocument.numPages}…`);
+        setProgress(`Analyse de la page ${number} sur ${pdfDocument.numPages}…`);
         const page = await pdfDocument.getPage(number);
-        const initial = page.getViewport({ scale: 1 });
-        const scale = Math.min(2, 2400 / Math.max(initial.width, initial.height));
-        const viewport = page.getViewport({ scale });
-        const canvas = window.document.createElement("canvas");
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        if (!context) throw new Error("Impossible de préparer l’image de la page.");
-        await page.render({ canvasContext: context, viewport }).promise;
-        const result = await worker.recognize(canvas);
-        pages.push(`--- PAGE ${number} ---\n${result.data.text.trim()}`);
-        canvas.width = 0;
-        canvas.height = 0;
-        page.cleanup();
+        let pageText = "";
+        try {
+          const textContent = await page.getTextContent();
+          pageText = extractPdfText(textContent.items as Array<{ str?: string; transform?: number[]; width?: number; hasEOL?: boolean }>);
+          if (shouldUsePdfText(pageText)) {
+            extractedPages += 1;
+          } else {
+            const recognizeImage = await getRecognizer();
+            setProgress(`Page ${number} : reconnaissance OCR…`);
+            const initial = page.getViewport({ scale: 1 });
+            const scale = Math.min(2, 2400 / Math.max(initial.width, initial.height));
+            const viewport = page.getViewport({ scale });
+            const canvas = window.document.createElement("canvas");
+            canvas.width = Math.max(1, Math.floor(viewport.width));
+            canvas.height = Math.max(1, Math.floor(viewport.height));
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            if (!context) throw new Error("Impossible de préparer l’image de la page.");
+            await page.render({ canvasContext: context, viewport }).promise;
+            pageText = await recognizeImage(canvas);
+            canvas.width = 0;
+            canvas.height = 0;
+            ocrPages += 1;
+          }
+        } finally {
+          page.cleanup();
+        }
+        pages.push(`--- PAGE ${number} ---\n${pageText}`);
         setOutput(pages.join("\n\n"));
       }
-      setProgress(`Reconnaissance terminée : ${pdfDocument.numPages} page(s) traitée(s).`);
+      setProgress(`Terminé : ${extractedPages} page(s) extraites directement et ${ocrPages} page(s) reconnues par OCR.`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "La reconnaissance du document a échoué.");
       setProgress("");
