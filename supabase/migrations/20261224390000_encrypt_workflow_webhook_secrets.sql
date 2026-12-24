@@ -2,6 +2,17 @@ alter table public.organization_workflow_webhook_endpoints
   add column if not exists secret_ciphertext text,
   add column if not exists secret_iv text,
   add column if not exists secret_tag text;
+-- Existing endpoints only have a one-way hash, so their original secret cannot be recovered.
+-- Revoke them and fill non-decryptable placeholders before enforcing NOT NULL. Owners can
+-- provision a fresh encrypted secret through the endpoint manager after this migration.
+update public.organization_workflow_webhook_endpoints
+set is_enabled = false,
+    revoked_at = coalesce(revoked_at, now()),
+    secret_ciphertext = coalesce(secret_ciphertext, 'AA=='),
+    secret_iv = coalesce(secret_iv, '000000000000000000000000'),
+    secret_tag = coalesce(secret_tag, '00000000000000000000000000000000')
+where secret_ciphertext is null or secret_iv is null or secret_tag is null;
+
 alter table public.organization_workflow_webhook_endpoints drop column if exists secret_hash;
 alter table public.organization_workflow_webhook_endpoints
   alter column secret_ciphertext set not null,
