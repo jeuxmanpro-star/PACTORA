@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const bearerPattern = /^Bearer (pact_live_[A-Za-z0-9_-]{32,})$/;
+const bearerPattern = /^Bearer (pact_live_[A-Za-z0-9_-]{32,})$/;\n\nexport function extractApiV1Secret(request: Request): string | null {\n  return (request.headers.get("authorization") || "").match(bearerPattern)?.[1] ?? null;\n}
 
 export type ApiV1Auth = {
   ok: true;
