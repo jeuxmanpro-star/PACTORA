@@ -40,7 +40,7 @@
     "@extend-ai/react-docx": "^0.15.5",
     "qrcode": "^1.5.4",
     "jsbarcode": "^3.12.3",
-    "@bg0/browser": "^0.1.2"
+    "@bg0/browser": "^0.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
