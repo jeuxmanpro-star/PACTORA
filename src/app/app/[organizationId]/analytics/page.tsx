@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { getLastTwelveAnalyticsMonths } from "@/lib/analytics-periods";
 import { AnalyticsStudio } from "./analytics-studio";
 import "./analytics.css";
 
@@ -34,18 +35,56 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
   const validExpenses = safeExpenses.filter(e => !["draft", "void"].includes(e.status) && e.currency === currency);
   const revenue = validDocuments.reduce((sum, d) => sum + BigInt(String(d.total_minor)), 0n);
   const costs = validExpenses.reduce((sum, e) => sum + BigInt(String(e.total_minor)), 0n);
-  const docsCount = validDocuments.length;
-  const expensesCount = validExpenses.length;
-  const monthBuckets = Array.from({ length: 12 }, (_, i) => {
-    const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - (11 - i));
-    const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
-    return { key, label: date.toLocaleDateString(organization.locale || "fr-FR", { month: "short" }).replace(".", ""), revenue: 0, expenses: 0, documents: 0, expenseCount: 0 };
-  });
-  const bucketMap = new Map(monthBuckets.map(b => [b.key, b]));
-  for (const d of validDocuments) { const b = bucketMap.get(String(d.issue_date).slice(0, 7)); if (b) { b.revenue += Number(d.total_minor); b.documents++; } }
-  for (const e of validExpenses) { const b = bucketMap.get(String(e.issue_date).slice(0, 7)); if (b) { b.expenses += Number(e.total_minor); b.expenseCount++; } }
-  const recentDocs = [...validDocuments].reverse().slice(0, 6).map(d => ({ number: d.document_number, type: d.document_type, date: d.issue_date, amount: Number(d.total_minor), status: d.status }));
-  const recentExpenses = [...validExpenses].reverse().slice(0, 6).map(e => ({ number: e.expense_number, description: e.description, date: e.issue_date, amount: Number(e.total_minor), status: e.status }));
+  const reportingMonths = getLastTwelveAnalyticsMonths(
+    new Date(),
+    organization.locale || "fr-FR",
+    organization.timezone || "UTC",
+  );
+  const monthBuckets = reportingMonths.map(month => ({
+    ...month,
+    revenue: 0n,
+    expenses: 0n,
+    documents: 0,
+    expenseCount: 0,
+  }));
+  const bucketMap = new Map(monthBuckets.map(month => [month.key, month]));
+  for (const document of validDocuments) {
+    const bucket = bucketMap.get(String(document.issue_date).slice(0, 7));
+    if (bucket) {
+      bucket.revenue += BigInt(String(document.total_minor));
+      bucket.documents++;
+    }
+  }
+  for (const expense of validExpenses) {
+    const bucket = bucketMap.get(String(expense.issue_date).slice(0, 7));
+    if (bucket) {
+      bucket.expenses += BigInt(String(expense.total_minor));
+      bucket.expenseCount++;
+    }
+  }
+
+  // Serialize exact minor-unit amounts as strings across the Server/Client boundary.
+  const chartMonths = monthBuckets.map(month => ({
+    ...month,
+    revenue: month.revenue.toString(),
+    expenses: month.expenses.toString(),
+  }));
+  const recentDocs = [...validDocuments].reverse().slice(0, 6).map(document => ({
+    number: document.document_number,
+    type: document.document_type,
+    date: document.issue_date,
+    amount: String(document.total_minor),
+    status: document.status,
+  }));
+  const recentExpenses = [...validExpenses].reverse().slice(0, 6).map(expense => ({
+    number: expense.expense_number,
+    description: expense.description,
+    date: expense.issue_date,
+    amount: String(expense.total_minor),
+    status: expense.status,
+  }));
+  const expenseRate = revenue > 0n ? Number(costs * 1000n / revenue) / 10 : null;
+
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="analytics"
     canViewAudit={["owner", "admin"].includes(membership.role)} canManageTeam={["owner", "admin"].includes(membership.role)}
     canManageFinance={["owner", "admin", "manager"].includes(membership.role)}>
@@ -57,12 +96,12 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
       </section>
       {dataError ? <section className="workspace-section"><p className="auth-error">Les données analytiques ne sont pas disponibles. Aucune synthèse partielle n’est affichée.</p></section> : <>
         <section className="analytics-kpis" aria-label="Indicateurs clés">
-          <article className="analytics-kpi"><span>VENTES DOCUMENTÉES</span><strong>{formatMinorAmount(revenue, currency)}</strong><small>{docsCount} document(s) hors brouillons et annulations</small></article>
-          <article className="analytics-kpi"><span>CHARGES ENREGISTRÉES</span><strong>{formatMinorAmount(costs, currency)}</strong><small>{expensesCount} dépense(s) hors brouillons et annulations</small></article>
+          <article className="analytics-kpi"><span>VENTES DOCUMENTÉES</span><strong>{formatMinorAmount(revenue, currency)}</strong><small>{validDocuments.length} document(s) hors brouillons et annulations</small></article>
+          <article className="analytics-kpi"><span>CHARGES ENREGISTRÉES</span><strong>{formatMinorAmount(costs, currency)}</strong><small>{validExpenses.length} dépense(s) hors brouillons et annulations</small></article>
           <article className="analytics-kpi"><span>ÉCART DOCUMENTAIRE</span><strong>{formatMinorAmount(revenue - costs, currency)}</strong><small>Ventes documentées moins charges enregistrées — pas un solde de caisse</small></article>
-          <article className="analytics-kpi"><span>TAUX DE CHARGES</span><strong>{revenue > 0n ? (Number(costs) / Number(revenue) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "%" : "—"}</strong><small>{revenue > 0n ? "Charges / ventes documentées" : "Disponible dès les premières ventes"}</small></article>
+          <article className="analytics-kpi"><span>TAUX DE CHARGES</span><strong>{expenseRate !== null ? expenseRate.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "%" : "—"}</strong><small>{revenue > 0n ? "Charges / ventes documentées" : "Disponible dès les premières ventes"}</small></article>
         </section>
-        <AnalyticsStudio months={monthBuckets} currency={currency} documents={recentDocs} expenses={recentExpenses} />
+        <AnalyticsStudio months={chartMonths} currency={currency} documents={recentDocs} expenses={recentExpenses} />
       </>}
     </main>
   </WorkspaceShell>;
