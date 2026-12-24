@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
+import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { ArchiveCashAccountForm, AttributeCashMovementForm, CashAccountForm, CashTransferForm } from "../cash-forms";
@@ -124,6 +125,7 @@ export default async function CashPage({ params }: { params: Promise<{ organizat
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canViewAudit={["owner", "admin"].includes(membership.role)} canManageTeam={["owner", "admin"].includes(membership.role)} canManageFinance>
     <main className="workspace-content cash-page">
+      <WorkspaceModuleRail organizationId={organizationId} active="treasury" showOperations={["owner", "admin"].includes(membership.role)} />
       <section className="workspace-intro">
         <p className="eyebrow">PILOTAGE FINANCIER / TRÉSORERIE</p>
         <h1>Vos comptes, en mouvement.</h1>
