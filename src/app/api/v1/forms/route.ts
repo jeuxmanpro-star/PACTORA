@@ -39,10 +39,11 @@ export async function GET(request: Request) {
   });
 
   if (error) {
-    const denied = error.code === "42501";
+    const invalidKey = error.message?.includes("Invalid API key");
+    const denied = error.code === "42501" && !invalidKey;
     return NextResponse.json(
-      { error: { code: denied ? "forbidden" : "api_error", message: denied ? "Clé invalide, expirée, révoquée ou dépourvue de forms:read." : "Impossible de récupérer les formulaires." } },
-      { status: denied ? 403 : 500, headers: { "Cache-Control": "no-store" } },
+      { error: { code: invalidKey ? "unauthorized" : denied ? "forbidden" : "api_error", message: invalidKey ? "Clé API invalide, expirée ou révoquée." : denied ? "La clé ne possède pas la permission forms:read." : "Impossible de récupérer les formulaires." } },
+      { status: invalidKey ? 401 : denied ? 403 : 500, headers: { "Cache-Control": "no-store" } },
     );
   }
 
