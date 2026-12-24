@@ -46,18 +46,18 @@ begin
     raise exception 'API key owner no longer has contact management access' using errcode = '42501';
   end if;
 
+  insert into public.organization_api_idempotency(
+    api_key_id, organization_id, operation, idempotency_key_hash, request_hash
+  ) values (v_key.id, v_key.organization_id, 'contacts.create', p_idempotency_key_hash, p_request_hash)
+  on conflict (api_key_id, operation, idempotency_key_hash) do nothing;
+
   select * into v_idempotency
   from public.organization_api_idempotency i
   where i.api_key_id = v_key.id and i.operation = 'contacts.create'
     and i.idempotency_key_hash = p_idempotency_key_hash
   for update;
 
-  if not found then
-    insert into public.organization_api_idempotency(
-      api_key_id, organization_id, operation, idempotency_key_hash, request_hash
-    ) values (v_key.id, v_key.organization_id, 'contacts.create', p_idempotency_key_hash, p_request_hash)
-    returning * into v_idempotency;
-  elsif v_idempotency.request_hash <> p_request_hash then
+  if v_idempotency.request_hash <> p_request_hash then
     return query select 'conflict'::text, null::integer, null::jsonb;
     return;
   elsif v_idempotency.state = 'completed' then
