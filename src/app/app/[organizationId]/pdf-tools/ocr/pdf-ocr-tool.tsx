@@ -130,7 +130,7 @@ export function PdfOcrTool() {
     const url = URL.createObjectURL(blob);
     const link = window.document.createElement("a");
     link.href = url;
-    link.download = `${file?.name.replace(/\.pdf$/i, "") || "document"}-ocr.txt`;
+    link.download = `${file?.name.replace(/\.(pdf|png|jpe?g|webp)$/i, "") || "document"}-ocr.txt`;
     window.document.body.appendChild(link);
     link.click();
     link.remove();
