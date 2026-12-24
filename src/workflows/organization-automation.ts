@@ -221,7 +221,7 @@ export async function executeOrganizationAutomation(
         const dueDateValue = interpolate(typeof data.dueDate === "string" ? data.dueDate : "", context).trim();
         const contactValue = interpolate(typeof data.contactId === "string" ? data.contactId : "", context).trim();
         const notes = interpolate(typeof data.notes === "string" ? data.notes : "", context).trim();
-        const rawLines = interpolate(typeof data.linesJson === "string" ? data.linesJson : "", context).trim();
+        const rawLines = typeof data.linesJson === "string" ? data.linesJson.trim() : "";
         let lines: unknown;
         try { lines = JSON.parse(rawLines); } catch { throw new FatalError("Les lignes du document doivent être un tableau JSON valide."); }
         if (!["quote", "invoice", "proforma"].includes(String(documentType))
@@ -235,7 +235,9 @@ export async function executeOrganizationAutomation(
           if (!line || typeof line !== "object" || Array.isArray(line)) throw new FatalError("Ligne de document invalide.");
           const item = line as Record<string, unknown>;
           return { description: typeof item.description === "string" ? interpolate(item.description, context).trim() : "",
-            quantity: Number(item.quantity), unit_price_minor: Number(item.unit_price_minor), tax_rate: Number(item.tax_rate ?? 0) };
+            quantity: Number(interpolate(String(item.quantity ?? ""), context)),
+            unit_price_minor: Number(interpolate(String(item.unit_price_minor ?? ""), context)),
+            tax_rate: Number(interpolate(String(item.tax_rate ?? 0), context)) };
         });
         if (normalizedLines.some((line) => !line.description || line.description.length > 500
           || !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > 1_000_000
