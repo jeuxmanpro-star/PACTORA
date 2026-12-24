@@ -4,7 +4,7 @@ select set_config('request.jwt.claims','{"role":"service_role"}',true);
 do $$
 declare
   v_org uuid; v_owner uuid; v_workflow uuid := gen_random_uuid();
-  v_endpoint uuid; v_delivery uuid; v_count integer;
+  v_endpoint uuid; v_delivery uuid; v_run_one uuid; v_run_two uuid; v_count integer;
 begin
   select o.id,m.user_id into v_org,v_owner
   from public.organizations o join public.organization_memberships m on m.organization_id=o.id
@@ -33,5 +33,30 @@ begin
   if not exists(select 1 from public.organization_workflow_webhook_endpoints where id=v_endpoint and secret_ciphertext='dGVzdA==' and secret_iv=repeat('a',24) and secret_tag=repeat('b',32)) then
     raise exception 'Encrypted webhook endpoint secret was not persisted';
   end if;
+
+  insert into public.organization_workflow_runs(
+    organization_id,workflow_id,started_by,trigger_type,trigger_event_id,trigger_event_type,trigger_payload,status
+  ) values(v_org,v_workflow,null,'webhook',v_delivery,'webhook.received','{"event":"sample"}','failed')
+  returning id into v_run_one;
+  insert into public.organization_workflow_runs(
+    organization_id,workflow_id,started_by,trigger_type,trigger_event_id,trigger_event_type,trigger_payload,status
+  ) values(v_org,v_workflow,null,'webhook',v_delivery,'webhook.received','{"event":"sample"}','pending')
+  returning id into v_run_two;
+  if v_run_one = v_run_two then raise exception 'Webhook retry did not create a new run'; end if;
+  select count(*) into v_count from public.organization_workflow_runs
+    where workflow_id=v_workflow and trigger_event_id=v_delivery and trigger_type='webhook';
+  if v_count <> 2 then raise exception 'Webhook retry run history was not preserved: %',v_count; end if;
+
+  insert into public.organization_workflow_runs(
+    organization_id,workflow_id,started_by,trigger_type,trigger_event_id,trigger_event_type,trigger_payload,status
+  ) values(v_org,v_workflow,null,'event',v_delivery,'test.event','{"event":"sample"}','pending')
+  on conflict do nothing;
+  insert into public.organization_workflow_runs(
+    organization_id,workflow_id,started_by,trigger_type,trigger_event_id,trigger_event_type,trigger_payload,status
+  ) values(v_org,v_workflow,null,'event',v_delivery,'test.event','{"event":"sample"}','pending')
+  on conflict do nothing;
+  select count(*) into v_count from public.organization_workflow_runs
+    where workflow_id=v_workflow and trigger_event_id=v_delivery and trigger_type='event';
+  if v_count <> 1 then raise exception 'Business-event deduplication regressed: %',v_count; end if;
 end $$;
 rollback;
