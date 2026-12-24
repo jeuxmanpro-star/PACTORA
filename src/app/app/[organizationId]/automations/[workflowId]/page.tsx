@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { WorkflowEditorLoader } from "./workflow-editor-loader";
+import { WorkflowRunPanel } from "./workflow-run-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default async function WorkflowDetailPage({ params }: { params: Promise<{
     <main className="workspace-content workflow-editor-page">
       <section className="workspace-intro"><p className="eyebrow">AUTOMATISATION / ÉDITEUR VISUEL</p><div className="workspace-section-heading"><div><h1>{workflow.name}</h1><p>Reliez les événements, les conditions et les actions de votre organisation.</p></div><Link className="quiet-button" href={`/app/${organizationId}/automations`}>← Tous les scénarios</Link></div></section>
       <section className="workspace-section workflow-editor-section"><WorkflowEditorLoader organizationId={organizationId} workflowId={workflowId} workflowName={workflow.name} /></section>
+      <WorkflowRunPanel organizationId={organizationId} workflowId={workflowId} canRun={membership.role !== "viewer"} />
     </main>
   </WorkspaceShell>;
 }
