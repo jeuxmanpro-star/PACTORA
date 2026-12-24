@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateOrganizationFormAnswers, validateOrganizationFormSchema } from "@/lib/organization-forms";
 
 type Context = { params: Promise<{ slug: string }> };
+type PublicFormRecord = { id: string; title: string; description: string; form_schema: unknown };
 
 export async function GET(_request: Request, { params }: Context) {
   const { slug } = await params;
@@ -14,10 +15,11 @@ export async function GET(_request: Request, { params }: Context) {
     return NextResponse.json({ error: "Service indisponible." }, { status: 503 });
   }
   const { data, error } = await supabase.rpc("get_public_organization_form", { p_slug: slug }).maybeSingle();
-  if (error || !data) return NextResponse.json({ error: "Formulaire introuvable." }, { status: 404 });
-  const schema = validateOrganizationFormSchema(data.form_schema);
+  const publicForm = data as unknown as PublicFormRecord | null;
+  if (error || !publicForm) return NextResponse.json({ error: "Formulaire introuvable." }, { status: 404 });
+  const schema = validateOrganizationFormSchema(publicForm.form_schema);
   if (!schema) return NextResponse.json({ error: "Ce formulaire est indisponible." }, { status: 410 });
-  return NextResponse.json({ form: { id: data.id, title: data.title, description: data.description, schema } },
+  return NextResponse.json({ form: { id: publicForm.id, title: publicForm.title, description: publicForm.description, schema } },
     { headers: { "Cache-Control": "public, max-age=30, stale-while-revalidate=60" } });
 }
 
@@ -40,8 +42,9 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Service indisponible." }, { status: 503 });
   }
   const { data: form, error: formError } = await supabase.rpc("get_public_organization_form", { p_slug: slug }).maybeSingle();
-  const schema = form ? validateOrganizationFormSchema(form.form_schema) : null;
-  if (formError || !form || !schema) return NextResponse.json({ error: "Formulaire introuvable." }, { status: 404 });
+  const publicForm = form as unknown as PublicFormRecord | null;
+  const schema = publicForm ? validateOrganizationFormSchema(publicForm.form_schema) : null;
+  if (formError || !publicForm || !schema) return NextResponse.json({ error: "Formulaire introuvable." }, { status: 404 });
   const answers = validateOrganizationFormAnswers(schema, payload.answers);
   if (!answers) return NextResponse.json({ error: "Certaines réponses sont invalides ou obligatoires." }, { status: 400 });
   const requestHeaders = await headers();
