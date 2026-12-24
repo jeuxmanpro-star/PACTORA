@@ -22,10 +22,11 @@ export async function GET(_request: Request, { params }: Context) {
 export async function POST(request: Request, { params }: Context) {
   const { slug } = await params;
   if (!/^[a-f0-9]{36}$/.test(slug)) return NextResponse.json({ error: "Formulaire introuvable." }, { status: 404 });
-  const length = Number(request.headers.get("content-length") || 0);
-  if (length > 70_000) return NextResponse.json({ error: "Réponse trop volumineuse." }, { status: 413 });
+  let rawBody: string;
+  try { rawBody = await request.text(); } catch { return NextResponse.json({ error: "Corps illisible." }, { status: 400 }); }
+  if (new TextEncoder().encode(rawBody).byteLength > 70_000) return NextResponse.json({ error: "Réponse trop volumineuse." }, { status: 413 });
   let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
   if (!body || typeof body !== "object" || !("answers" in body))
     return NextResponse.json({ error: "Réponses manquantes." }, { status: 400 });
   let supabase;
