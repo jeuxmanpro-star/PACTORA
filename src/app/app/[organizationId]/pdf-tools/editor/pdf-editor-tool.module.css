@@ -41,3 +41,34 @@
   transform-origin: 0 0;
 }
 .page :global(.textLayer ::selection) { background: rgba(55,125,245,.28); }
+
+.markupLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.markup {
+  position: absolute;
+  pointer-events: none;
+}
+.highlight {
+  background: rgba(255, 211, 48, .38);
+  mix-blend-mode: multiply;
+}
+.underline::after,
+.strikeout::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  content: "";
+}
+.underline::after {
+  bottom: 1px;
+  background: #263c65;
+}
+.strikeout::after {
+  top: 50%;
+  background: #b4232b;
+}
