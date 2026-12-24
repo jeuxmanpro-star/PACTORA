@@ -40,7 +40,12 @@ export async function POST(request: Request, { params }: Context) {
   const secret = `pact_live_${randomBytes(32).toString("base64url")}`;
   const secretHash = createHash("sha256").update(secret).digest("hex");
   const prefix = secret.slice(0, 18);
-  const expiresAt = typeof input.expiresAt === "string" && !Number.isNaN(Date.parse(input.expiresAt)) ? new Date(input.expiresAt).toISOString() : null;
+  const expiresAtInput = input.expiresAt;
+  if (expiresAtInput !== undefined && expiresAtInput !== null && expiresAtInput !== "") {
+    if (typeof expiresAtInput !== "string" || Number.isNaN(Date.parse(expiresAtInput)) || Date.parse(expiresAtInput) <= Date.now())
+      return NextResponse.json({ error: "La date d’expiration doit être une date future valide." }, { status: 400 });
+  }
+  const expiresAt = typeof expiresAtInput === "string" && expiresAtInput ? new Date(expiresAtInput).toISOString() : null;
   const { data, error } = await ctx.supabase.rpc("create_organization_api_key", {
     p_organization_id: organizationId, p_name: name, p_key_prefix: prefix,
     p_secret_hash: secretHash, p_permissions: permissions, p_expires_at: expiresAt,
