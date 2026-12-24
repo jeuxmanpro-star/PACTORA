@@ -1,13 +1,11 @@
 import "server-only";
 
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { lookup } from "node:dns";
-import { promisify } from "node:util";
+import { lookup, type LookupAddress } from "node:dns";
 import ipaddr from "ipaddr.js";
 import { Agent, fetch as undiciFetch } from "undici";
 import { createWebhookSignature } from "@/lib/api-signature";
 
-const lookupAll = promisify(lookup);
 const MAX_RESPONSE_BYTES = 2048;
 
 function encryptionKey(): Buffer {
@@ -81,7 +79,12 @@ export async function deliverWebhook(input: {
   payload: unknown;
 }): Promise<{ ok: boolean; status: number | null; excerpt: string; error: string | null }> {
   const url = safeDestination(input.url);
-  const resolved = await lookupAll(url.hostname, { all: true, verbatim: true });
+  const resolved = await new Promise<LookupAddress[]>((resolve, reject) => {
+    lookup(url.hostname, { all: true, verbatim: true }, (error, addresses) => {
+      if (error) reject(error);
+      else resolve(addresses);
+    });
+  });
   if (!resolved.length || resolved.some((entry) => !isPublicAddress(entry.address))) {
     throw new Error("Webhook hostname resolves to a non-public network address.");
   }
