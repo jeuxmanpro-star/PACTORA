@@ -61,3 +61,19 @@ revoke all on function public.authenticate_organization_api_key(text) from publi
 grant execute on function public.create_organization_api_key(uuid,text,text,text,text[],timestamptz) to authenticated;
 grant execute on function public.revoke_organization_api_key(uuid,uuid) to authenticated;
 grant execute on function public.authenticate_organization_api_key(text) to anon, authenticated;
+
+create or replace function public.list_organization_api_keys(p_organization_id uuid)
+returns table(id uuid,name text,key_prefix text,permissions text[],last_used_at timestamptz,expires_at timestamptz,revoked_at timestamptz,created_at timestamptz)
+language plpgsql security definer set search_path = pg_catalog, public
+as $function$
+begin
+  if auth.uid() is null or not exists(select 1 from public.organization_memberships m
+    where m.organization_id=p_organization_id and m.user_id=auth.uid() and m.status='active' and m.role in ('owner','admin')) then
+    raise exception 'Not allowed' using errcode = '42501';
+  end if;
+  return query select k.id,k.name,k.key_prefix,k.permissions,k.last_used_at,k.expires_at,k.revoked_at,k.created_at
+    from public.organization_api_keys k where k.organization_id=p_organization_id order by k.created_at desc;
+end;
+$function$;
+revoke all on function public.list_organization_api_keys(uuid) from public;
+grant execute on function public.list_organization_api_keys(uuid) to authenticated;
