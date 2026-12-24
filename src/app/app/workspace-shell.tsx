@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio" | "forms" | "chat";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio" | "forms" | "chat" | "personalFinance";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -33,6 +33,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
   const navigationGroups = [
     { label: "Espace", items: [
       { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
+      { label: "Finances personnelles", href: "/app/personal-finance", key: "personalFinance", icon: "cash" as const },
       { label: "Analyses", href: `${base}/analytics`, key: "analytics", icon: "activity" as const },
       { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
     ] },
