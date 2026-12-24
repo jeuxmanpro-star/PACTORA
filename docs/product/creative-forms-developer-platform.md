@@ -49,6 +49,9 @@ Ce document distingue les fonctions ajoutées, les fondations enregistrées et l
 - `GET /api/v1/events` : consultation paginée du journal d’utilisation, réservée aux clés `events:read`.
 - `GET /api/v1/documents` et `/documents/{documentId}` : lecture paginée des documents commerciaux et de leurs lignes, réservée à `documents:read`.
 - `GET /api/v1/contacts` : lecture paginée des contacts d’organisation, réservée à `contacts:read`.
+- `POST /api/v1/contacts` : création atomique d’un contact avec `Idempotency-Key` UUID ; la même clé et le même contenu rejouent la réponse initiale, tandis qu’un contenu différent renvoie `422`.
+- Quota par clé : 120 requêtes par fenêtre de 60 secondes, appliqué après authentification ; dépassement `429` avec `Retry-After`.
+- Corps de création de contact limité à 16 Ko ; les permissions sont revalidées côté base et le résultat est journalisé sans stocker le secret API.
 - Contrat OpenAPI 3.1 publié dans `docs/api/openapi.yaml` ; guide d’intégration dans `docs/api/v1.md`.
 - Chaque appel vérifie la clé, son expiration/révocation et la permission demandée dans une fonction SQL transactionnelle ; les appels sont journalisés sans enregistrer le secret. Les réponses API utilisent `401`, `403`, `404`, `400` ou `503` selon le cas.
 - Gestion des destinations webhook dans l’espace développeur : URL HTTPS, choix des événements, désactivation et secret affiché une seule fois. Le secret est conservé chiffré AES-256-GCM avec `WEBHOOK_ENCRYPTION_KEY` (base64 de 32 octets) ; son empreinte SHA-256 est également conservée pour l’inventaire et la vérification.\n- Première file durable : la réponse `form.response.created` est inscrite dans la même transaction SQL que la soumission, sans inclure le contenu des réponses (données potentiellement personnelles).
@@ -66,12 +69,12 @@ Ce document distingue les fonctions ajoutées, les fondations enregistrées et l
 ## État d’exploitation
 Les migrations suivantes sont à appliquer avant d’activer les fonctions dépendantes de la base :
 - 20261224160000_forms_rate_limits_and_developer_api.sql
-- 20261224170000_developer_api_key_functions.sql\n- 20261224180000_form_conditional_submission_validation.sql\n- 20261224190000_developer_api_forms_read.sql\n- 20261224200000_webhook_delivery_engine.sql\n- 20261224210000_webhook_endpoint_management.sql\n- 20261224220000_webhook_delivery_history.sql
+- 20261224170000_developer_api_key_functions.sql\n- 20261224180000_form_conditional_submission_validation.sql\n- 20261224190001_developer_api_forms_read.sql\n- 20261224200000_webhook_delivery_engine.sql\n- 20261224210000_webhook_endpoint_management.sql\n- 20261224220000_webhook_delivery_history.sql
 - 20261224230000_webhook_manual_replay.sql
 - 20261224240000_commercial_webhook_events.sql
-- 20261224250000_developer_api_form_resources.sql
+- 20261224250001_developer_api_form_resources.sql
 - 20261224260000_developer_api_event_log.sql
 - 20261224270000_developer_api_event_pagination.sql
-- 20261224280000_developer_api_commercial_reads.sql
+- 20261224280001_developer_api_commercial_reads.sql
 
 Variables serveur requises pour le moteur webhook : `CRON_SECRET` et `WEBHOOK_ENCRYPTION_KEY` (base64 d’une clé aléatoire de 32 octets). Ne jamais exposer ces variables au navigateur. Le worker doit être invoqué périodiquement avec `Authorization: Bearer <CRON_SECRET>` ; sa planification dépend du plan d’hébergement. Tant qu’elle n’est pas configurée, les événements restent en attente.\n\nAucun déploiement n’est effectué par cette livraison. Les tests automatisés et le build n’ont pas été exécutés dans ce cycle. Vérifier la compilation, les types, les tests unitaires et l’intégration Supabase avant toute mise en production.
