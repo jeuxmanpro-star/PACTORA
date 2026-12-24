@@ -11,6 +11,7 @@ export function PdfOcrTool() {
   const [progress, setProgress] = useState("");
   const [output, setOutput] = useState("");
   const [error, setError] = useState("");
+  const [exportingWord, setExportingWord] = useState(false);
 
   async function recognize() {
     if (!file || busy) return;
@@ -73,6 +74,40 @@ export function PdfOcrTool() {
     }
   }
 
+  async function downloadWord() {
+    if (!output.trim() || exportingWord) return;
+    setExportingWord(true);
+    setError("");
+    try {
+      const { Document, HeadingLevel, Packer, Paragraph, TextRun } = await import("docx");
+      const pageTexts = output.split(/--- PAGE \\d+ ---/).map((page) => page.trim()).filter(Boolean);
+      const sections = pageTexts.map((pageText, index) => ({
+        properties: {},
+        children: [
+          new Paragraph({ text: `Page ${index + 1}`, heading: HeadingLevel.HEADING_2 }),
+          ...pageText.split(/\\r?\\n/).map((line) => new Paragraph({
+            children: line ? [new TextRun({ text: line })] : [new TextRun({ text: " " })],
+          })),
+        ],
+      }));
+      const document = new Document({ sections });
+      const blob = await Packer.toBlob(document);
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = `${file?.name.replace(/\\.pdf$/i, "") || "document"}-ocr-editable.docx`;
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setProgress("Document Word créé. Le texte OCR est modifiable ; la mise en page originale peut nécessiter des ajustements.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "La création du document Word a échoué.");
+    } finally {
+      setExportingWord(false);
+    }
+  }
+
   function downloadText() {
     if (!output) return;
     const blob = new Blob([output], { type: "text/plain;charset=utf-8" });
@@ -89,18 +124,19 @@ export function PdfOcrTool() {
   return (
     <section className="workspace-section">
       <div className="workspace-section-heading"><div><p className="eyebrow">PACTORA PDF STUDIO</p><h2>Reconnaissance de texte (OCR)</h2></div></div>
-      <p>Transformez les pages numérisées en texte copiable et téléchargeable. La reconnaissance fonctionne dans votre navigateur avec le français et l’anglais.</p>
+      <p>Transformez les pages numérisées en texte modifiable. Corrigez le résultat, téléchargez un fichier texte ou créez un document Word éditable. La reconnaissance fonctionne dans votre navigateur avec le français et l’anglais.</p>
       <label className="field-label" htmlFor="pdf-ocr-file">Document PDF à analyser</label>
       <input id="pdf-ocr-file" type="file" accept="application/pdf,.pdf" className="form-input" disabled={busy}
         onChange={(event) => { const nextFile = event.target.files?.[0] ?? null; setOutput(""); setError(""); setProgress(""); if (nextFile && nextFile.size > MAX_FILE_SIZE) { setFile(null); setError("Le PDF dépasse la limite de 30 Mo."); } else { setFile(nextFile); } }} />
-      <p className="team-governance-note">Maximum 30 Mo et 20 pages par traitement. Le PDF et les images de pages restent traités dans votre navigateur et ne sont pas envoyés à PACTORA. Le moteur OCR et ses modèles linguistiques sont chargés depuis le réseau lors de la première utilisation.</p>
+      <p className="team-governance-note">L’export Word reconstruit le texte reconnu par page ; il ne reproduit pas encore exactement les colonnes, tableaux, polices ou images du PDF original. Maximum 30 Mo et 20 pages par traitement. Le PDF et les images de pages restent traités dans votre navigateur et ne sont pas envoyés à PACTORA. Le moteur OCR et ses modèles linguistiques sont chargés depuis le réseau lors de la première utilisation.</p>
       <div className="workspace-actions">
         <button type="button" className="primary-button" disabled={!file || busy} onClick={() => void recognize()}>{busy ? "Reconnaissance en cours…" : "Lancer la reconnaissance OCR"}</button>
         <button type="button" className="quiet-button" disabled={!output || busy} onClick={downloadText}>Télécharger le texte (.txt)</button>
+        <button type="button" className="quiet-button" disabled={!output || busy || exportingWord} onClick={() => void downloadWord()}>{exportingWord ? "Création Word…" : "Exporter vers Word (.docx)"}</button>
       </div>
       {progress && <p role="status" aria-live="polite" className="team-governance-note">{progress}</p>}
       {error && <p role="alert" className="auth-error">{error}</p>}
-      {output && <div className="mt-4"><label className="field-label" htmlFor="pdf-ocr-output">Texte reconnu</label><textarea id="pdf-ocr-output" className="form-input min-h-80 w-full" readOnly value={output} /></div>}
+      {output && <div className="mt-4"><label className="field-label" htmlFor="pdf-ocr-output">Texte reconnu</label><textarea id="pdf-ocr-output" className="form-input min-h-80 w-full" value={output} onChange={(event) => setOutput(event.target.value)} aria-label="Texte OCR modifiable" /></div>}
     </section>
   );
 }
