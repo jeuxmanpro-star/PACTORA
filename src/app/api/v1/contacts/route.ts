@@ -63,7 +63,7 @@ export async function GET(request: Request) {
     return errorResponse(denied ? 403 : 500, denied ? "forbidden" : "api_error", denied ? "Permission contacts:read requise." : "Lecture des contacts impossible.");
   }
 
-  const rows = data ?? [];
+  const rows = (data ?? []) as Array<Record<string, unknown> & { total_count: number | string }>; 
   let total = rows.length ? Number(rows[0].total_count) : 0;
   // The SQL list RPC returns no rows when offset is beyond the last page.
   // Read the first row only in that case to preserve the real total count.
