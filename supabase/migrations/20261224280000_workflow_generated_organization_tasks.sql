@@ -24,8 +24,7 @@ create table public.organization_tasks (
 );
 
 create unique index organization_tasks_workflow_step_once
-  on public.organization_tasks(source_workflow_run_id, source_workflow_node_id)
-  where source_workflow_run_id is not null;
+  on public.organization_tasks(source_workflow_run_id, source_workflow_node_id);
 
 create index organization_tasks_org_status_due
   on public.organization_tasks(organization_id, status, due_at nulls last, created_at desc);
