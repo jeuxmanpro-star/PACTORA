@@ -16,6 +16,34 @@ function optionalText(value: unknown, max: number): string | null | undefined {
   return value.trim() || null;
 }
 
+async function readLimitedBody(request: Request, maxBytes: number): Promise<{ text: string; tooLarge: boolean }> {
+  if (!request.body) return { text: "", tooLarge: false };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { text: "", tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), tooLarge: false };
+}
+
 export async function GET(request: Request) {
   const search = new URL(request.url).searchParams;
   const limit = search.has("limit") ? Number(search.get("limit")) : 50;
@@ -36,7 +64,17 @@ export async function GET(request: Request) {
   }
 
   const rows = data ?? [];
-  const total = rows.length ? Number(rows[0].total_count) : 0;
+  let total = rows.length ? Number(rows[0].total_count) : 0;
+  // The SQL list RPC returns no rows when offset is beyond the last page.
+  // Read the first row only in that case to preserve the real total count.
+  if (rows.length === 0 && offset > 0) {
+    const { data: firstPage, error: countError } = await auth.supabase.rpc("api_v1_list_business_contacts", {
+      p_secret_hash: auth.secretHash, p_limit: 1, p_offset: 0,
+    });
+    if (countError) return errorResponse(500, "api_error", "Pagination des contacts impossible.");
+    const firstRow = Array.isArray(firstPage) ? firstPage[0] : null;
+    total = Number(firstRow?.total_count) || 0;
+  }
   return NextResponse.json(
     { data: rows.map(({ total_count: _total, ...item }) => item), pagination: { limit, offset, total, has_more: offset + rows.length < total } },
     { headers: { "Cache-Control": "no-store", "X-API-Version": "1" } },
@@ -56,9 +94,9 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 16_384) return errorResponse(413, "payload_too_large", "Le corps dépasse 16 Ko.");
-    body = JSON.parse(raw);
+    const bounded = await readLimitedBody(request, 16_384);
+    if (bounded.tooLarge) return errorResponse(413, "payload_too_large", "Le corps dépasse 16 Ko.");
+    body = JSON.parse(bounded.text);
   } catch {
     return errorResponse(400, "invalid_json", "Le corps doit être un JSON valide.");
   }
