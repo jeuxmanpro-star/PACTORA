@@ -1,0 +1,113 @@
+import { createHash } from "node:crypto";
+import { NextResponse } from "next/server";
+import { start } from "workflow/api";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { verifyWebhookSignature } from "@/lib/automations/webhook-signature";
+import { validateWorkflowDiagram } from "@/lib/workflow-validation";
+import { executeOrganizationAutomation } from "@/workflows/organization-automation";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+type Context = { params: Promise<{ endpointId: string }> };
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_CLOCK_SKEW_SECONDS = 300;
+
+export async function POST(request: Request, { params }: Context) {
+  const { endpointId } = await params;
+  if (!uuid.test(endpointId)) return NextResponse.json({ error: "Webhook introuvable." }, { status: 404 });
+  const rawBody = await request.text();
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_BODY_BYTES) return NextResponse.json({ error: "Charge utile trop volumineuse (256 Ko maximum)." }, { status: 413 });
+
+  const timestamp = request.headers.get("x-pactora-timestamp") ?? "";
+  const signature = request.headers.get("x-pactora-signature") ?? "";
+  const idempotencyKey = request.headers.get("idempotency-key") ?? "";
+  if (!/^\d{10}$/.test(timestamp) || Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > MAX_CLOCK_SKEW_SECONDS) {
+    return NextResponse.json({ error: "Horodatage absent ou expiré." }, { status: 401 });
+  }
+  if (!/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) {
+    return NextResponse.json({ error: "En-tête Idempotency-Key requis (8 à 128 caractères)." }, { status: 400 });
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: endpoint, error: endpointError } = await admin.from("organization_workflow_webhook_endpoints")
+    .select("id,organization_id,workflow_id,trigger_node_id,secret_hash,is_enabled,revoked_at")
+    .eq("id", endpointId).maybeSingle();
+  if (endpointError || !endpoint || !endpoint.is_enabled || endpoint.revoked_at) {
+    return NextResponse.json({ error: "Webhook introuvable ou révoqué." }, { status: 404 });
+  }
+  if (!verifyWebhookSignature(endpoint.secret_hash, timestamp, rawBody, signature)) {
+    return NextResponse.json({ error: "Signature webhook invalide." }, { status: 401 });
+  }
+
+  let payload: unknown;
+  try { payload = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "JSON invalide." }, { status: 400 }); }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return NextResponse.json({ error: "La charge utile doit être un objet JSON." }, { status: 422 });
+  }
+  const payloadHash = createHash("sha256").update(rawBody, "utf8").digest("hex");
+  const { data: workflow, error: workflowError } = await admin.from("organization_workflows")
+    .select("id,workflow_data,is_enabled").eq("id", endpoint.workflow_id)
+    .eq("organization_id", endpoint.organization_id).maybeSingle();
+  if (workflowError || !workflow || !workflow.is_enabled || !validateWorkflowDiagram(workflow.workflow_data)
+    || !(workflow.workflow_data.nodes as Array<{ id: string; type: string }>).some(
+      node => node.id === endpoint.trigger_node_id && node.type === "pactora-webhook-trigger")) {
+    return NextResponse.json({ error: "Le scénario est désactivé ou son déclencheur n’existe plus." }, { status: 409 });
+  }
+
+  const { data: delivery, error: deliveryError } = await admin.from("organization_workflow_webhook_deliveries")
+    .insert({
+      endpoint_id: endpoint.id, idempotency_key: idempotencyKey, payload_hash: payloadHash,
+      payload, status: "received",
+    }).select("id").maybeSingle();
+  if (deliveryError?.code === "23505") {
+    const { data: previous } = await admin.from("organization_workflow_webhook_deliveries")
+      .select("payload_hash,status,workflow_run_id,response_status")
+      .eq("endpoint_id", endpoint.id).eq("idempotency_key", idempotencyKey).maybeSingle();
+    if (previous?.payload_hash !== payloadHash) return NextResponse.json({ error: "Cette clé d’idempotence a déjà été utilisée avec un autre contenu." }, { status: 409 });
+    if (previous?.status === "accepted") return NextResponse.json({ accepted: true, duplicate: true, runId: previous.workflow_run_id }, { status: 200 });
+    return NextResponse.json({ accepted: false, duplicate: true, status: previous?.status ?? "received" }, { status: 202 });
+  }
+  if (deliveryError || !delivery) {
+    console.error("Webhook delivery could not be recorded:", deliveryError?.code ?? "no-row");
+    return NextResponse.json({ error: "Impossible d’enregistrer la livraison." }, { status: 500 });
+  }
+
+  const { data: run, error: runError } = await admin.from("organization_workflow_runs")
+    .insert({
+      organization_id: endpoint.organization_id, workflow_id: endpoint.workflow_id,
+      started_by: null, trigger_type: "webhook", trigger_event_id: delivery.id,
+      trigger_event_type: "webhook.received", trigger_payload: payload, status: "pending",
+    }).select("id").single();
+  if (runError || !run) {
+    await admin.from("organization_workflow_webhook_deliveries")
+      .update({ status: "failed", response_status: 500, error_code: "run_create_failed" }).eq("id", delivery.id);
+    return NextResponse.json({ error: "Impossible de créer l’exécution du scénario." }, { status: 500 });
+  }
+
+  try {
+    const started = await start(executeOrganizationAutomation, [
+      run.id, endpoint.organization_id, endpoint.workflow_id, null,
+      "webhook", "webhook.received", payload as Record<string, unknown>, endpoint.trigger_node_id,
+    ]);
+    await Promise.all([
+      admin.from("organization_workflow_runs").update({ engine_run_id: started.runId }).eq("id", run.id),
+      admin.from("organization_workflow_webhook_deliveries").update({
+        status: "accepted", workflow_run_id: run.id, response_status: 202, error_code: null,
+      }).eq("id", delivery.id),
+      admin.from("organization_workflow_webhook_endpoints").update({ last_used_at: new Date().toISOString() }).eq("id", endpoint.id),
+    ]);
+    return NextResponse.json({ accepted: true, runId: run.id }, { status: 202, headers: { "Cache-Control": "no-store" } });
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message.slice(0, 300) : "workflow_engine_unavailable";
+    await Promise.all([
+      admin.from("organization_workflow_runs").update({ status: "failed", error_message: message, finished_at: new Date().toISOString() }).eq("id", run.id),
+      admin.from("organization_workflow_webhook_deliveries").update({ status: "failed", workflow_run_id: run.id, response_status: 503, error_code: "engine_start_failed" }).eq("id", delivery.id),
+    ]);
+    return NextResponse.json({ error: "Le moteur d’automatisation n’a pas pu démarrer." }, { status: 503 });
+  }
+}
+
+export async function GET() {
+  return NextResponse.json({ error: "Méthode non autorisée. Utilisez POST." }, { status: 405, headers: { Allow: "POST" } });
+}

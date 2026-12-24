@@ -43,8 +43,8 @@ const nodeTypes: PaletteItemOrGroup[] = [
       templateType: NodeType.StartNode,
       isStartNode: true,
       accent: "green",
-      schema: { properties: { label: { type: "string" }, description: { type: "string" }, slug: { type: "string", label: "Identifiant du webhook" }, method: { type: "string", label: "Méthode HTTP", options: [{ label: "POST", value: "POST" }] } }, required: ["slug", "method"] },
-      defaultPropertiesData: { label: "Webhook entrant", description: "", slug: "nouvel-evenement", method: "POST" },
+      schema: { properties: { label: { type: "string" }, description: { type: "string" }, method: { type: "string", label: "Méthode HTTP", options: [{ label: "POST", value: "POST" }] } }, required: ["method"] },
+      defaultPropertiesData: { label: "Webhook entrant", description: "Déclenche le scénario à la réception d’une requête signée.", method: "POST" },
     }, {
       type: "pactora-manual-trigger",
       label: "Lancement manuel",

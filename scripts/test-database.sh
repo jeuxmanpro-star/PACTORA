@@ -24,6 +24,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-billing.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-entitlements.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/marketplace-payout-cancellation.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/task-notifications-and-schedules.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/workflow-webhooks.sql
 
 bash scripts/db-integration/test-numbering-concurrency.sh
 bash scripts/db-integration/test-payment-receipt-concurrency.sh
