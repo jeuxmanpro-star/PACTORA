@@ -83,6 +83,21 @@ describe("organization form schema", () => {
     expect(evaluateFormCondition({ fieldId: "name", operator: "answered" }, { name: "" })).toBe(false);
   });
 
+  it("validates phone, web URL, ISO date and bounded rating answers", () => {
+    const extended = validateOrganizationFormSchema({ version: 1, fields: [
+      { id: "phone", type: "phone", label: "Téléphone", required: true },
+      { id: "site", type: "url", label: "Site web", required: false },
+      { id: "birthday", type: "date", label: "Date", required: false },
+      { id: "score", type: "rating", label: "Note", required: true, ratingMax: 7 },
+    ] });
+    expect(extended).not.toBeNull();
+    expect(validateOrganizationFormAnswers(extended!, { phone: "+226 70 12 34 56", site: "https://pactora.app", birthday: "2026-12-24", score: "7" })).not.toBeNull();
+    expect(validateOrganizationFormAnswers(extended!, { phone: "123", site: "javascript:alert(1)", birthday: "2026-02-31", score: "8" })).toBeNull();
+    expect(validateOrganizationFormSchema({ version: 1, fields: [
+      { id: "score", type: "rating", label: "Note", required: true, ratingMax: 20 },
+    ] })).toBeNull();
+  });
+
   it("generates an unguessable-format public slug", () => {
     expect(createPublicFormSlug()).toMatch(/^[a-f0-9]{36}$/);
   });
