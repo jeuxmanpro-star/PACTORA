@@ -35,7 +35,7 @@ Ce document distingue les fonctions ajoutées, les fondations enregistrées et l
 - Le studio conserve l’encodeur Code 39 natif de PACTORA.
 - Ajout de Code 128 et EAN-13 via JsBarcode (MIT).
 - Ajout de lecture d’images par ZXing Browser (MIT). La lecture utilise les images importées ; les fichiers restent dans le navigateur.
-- SVG téléchargeable et dimensions réglables. L’impression directe et les feuilles d’étiquettes multi-formats restent à compléter.
+- SVG téléchargeable, dimensions réglables et impression directe via une feuille dédiée. Les feuilles d’étiquettes multi-formats restent à compléter.
 
 ## 6. API développeur et webhooks
 - Migration des tables de clés, endpoints webhook, livraisons et événements API.
@@ -56,6 +56,6 @@ Ce document distingue les fonctions ajoutées, les fondations enregistrées et l
 ## État d’exploitation
 Les migrations suivantes sont à appliquer avant d’activer les fonctions dépendantes de la base :
 - 20261224160000_forms_rate_limits_and_developer_api.sql
-- 20261224170000_developer_api_key_functions.sql
+- 20261224170000_developer_api_key_functions.sql\n- 20261224180000_form_conditional_submission_validation.sql\n- 20261224190000_developer_api_forms_read.sql
 
 Aucun déploiement n’est effectué par cette livraison. Les tests automatisés et le build n’ont pas été exécutés dans ce cycle. Vérifier la compilation, les types, les tests unitaires et l’intégration Supabase avant toute mise en production.
