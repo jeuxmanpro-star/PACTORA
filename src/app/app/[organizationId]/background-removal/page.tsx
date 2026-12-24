@@ -16,7 +16,7 @@ export default async function BackgroundRemovalPage({ params }: { params: Promis
     supabase.from("organization_memberships").select("status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
   ]);
   if (!organization || membership?.status !== "active") notFound();
-  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="imageStudio">
+  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="backgroundRemoval">
     <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA · DÉTOURAGE LOCAL</p><h1>Suppression d’arrière-plan</h1><p>Rendez transparents les fonds unis et exportez vos images en PNG.</p></section><BackgroundRemovalStudio /></main>
   </WorkspaceShell>;
 }
