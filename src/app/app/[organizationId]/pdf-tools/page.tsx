@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const tools = [
+  { href: "editor", title: "Éditeur PDF", description: "Sélectionner, copier, surligner, souligner et barrer du texte directement dans le PDF.", tag: "Éditer" },
   { href: "organize", title: "Organiser les pages", description: "Réordonner les pages, supprimer celles qui sont inutiles et prévisualiser le résultat.", tag: "Pages" },
   { href: "merge", title: "Fusionner des PDF", description: "Assembler plusieurs fichiers PDF en un document unique.", tag: "Assembler" },
   { href: "extract", title: "Extraire des pages", description: "Créer un nouveau PDF à partir d’une sélection de pages.", tag: "Extraire" },

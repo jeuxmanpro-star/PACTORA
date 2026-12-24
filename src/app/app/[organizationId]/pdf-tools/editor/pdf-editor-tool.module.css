@@ -1,0 +1,43 @@
+.viewer {
+  display: flex;
+  min-height: 360px;
+  max-height: 78vh;
+  overflow: auto;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255,255,255,.95), transparent 35%),
+    linear-gradient(145deg, rgba(235,239,246,.95), rgba(248,249,252,.92));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 14px 36px rgba(25,35,55,.06);
+}
+.page {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 10px 30px rgba(16,24,40,.16);
+}
+.page canvas { position: absolute; inset: 0; display: block; }
+.page :global(.textLayer) {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 1;
+  line-height: 1;
+  text-align: initial;
+  transform-origin: 0 0;
+  z-index: 2;
+  --scale-factor: var(--pdf-scale, 1);
+}
+.page :global(.textLayer span),
+.page :global(.textLayer br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0 0;
+}
+.page :global(.textLayer ::selection) { background: rgba(55,125,245,.28); }
