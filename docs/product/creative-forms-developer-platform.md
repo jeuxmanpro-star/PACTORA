@@ -68,5 +68,6 @@ Les migrations suivantes sont à appliquer avant d’activer les fonctions dépe
 - 20261224240000_commercial_webhook_events.sql
 - 20261224250000_developer_api_form_resources.sql
 - 20261224260000_developer_api_event_log.sql
+- 20261224270000_developer_api_event_pagination.sql
 
 Variables serveur requises pour le moteur webhook : `CRON_SECRET` et `WEBHOOK_ENCRYPTION_KEY` (base64 d’une clé aléatoire de 32 octets). Ne jamais exposer ces variables au navigateur. Le worker doit être invoqué périodiquement avec `Authorization: Bearer <CRON_SECRET>` ; sa planification dépend du plan d’hébergement. Tant qu’elle n’est pas configurée, les événements restent en attente.\n\nAucun déploiement n’est effectué par cette livraison. Les tests automatisés et le build n’ont pas été exécutés dans ce cycle. Vérifier la compilation, les types, les tests unitaires et l’intégration Supabase avant toute mise en production.
