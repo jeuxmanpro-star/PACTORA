@@ -58,6 +58,7 @@ export async function GET(request: Request) {
       continue;
     }
 
+    const startedAt = Date.now();
     let result: { ok: boolean; status: number | null; excerpt: string; error: string | null };
     try {
       result = await deliverWebhook({
@@ -79,6 +80,19 @@ export async function GET(request: Request) {
       p_response_excerpt: result.excerpt,
       p_error: result.error,
     });
+    const finishedAt = Date.now();
+    const { error: historyError } = await admin.from("organization_webhook_delivery_attempts").insert({
+      organization_id: delivery.organization_id,
+      delivery_id: delivery.id,
+      attempt_number: delivery.attempt_count,
+      status_code: result.status,
+      response_excerpt: result.excerpt,
+      error_message: result.error,
+      started_at: new Date(startedAt).toISOString(),
+      finished_at: new Date(finishedAt).toISOString(),
+      duration_ms: Math.max(0, finishedAt - startedAt),
+    });
+    if (historyError) console.error("Webhook attempt history could not be saved:", delivery.id, historyError.code);
     if (finishError) {
       console.error("Webhook delivery result could not be persisted:", delivery.id, finishError.code);
       continue;
