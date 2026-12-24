@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "qrStudio" | "barcodeStudio";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -58,6 +58,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
         { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
         { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
+        { label: "Studio code-barres", href: `${base}/barcode-studio`, key: "barcodeStudio", icon: "files" as const },
         { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
         { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
         ...(canManageFinance ? [
