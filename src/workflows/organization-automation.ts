@@ -93,6 +93,26 @@ async function createOrganizationTask(
   return existing.id as string;
 }
 
+async function createSalesDocument(
+  organizationId: string, workflowId: string, runId: string, nodeId: string,
+  documentType: "quote" | "invoice" | "proforma", contactId: string | null,
+  currency: string, issueDate: string, dueDate: string | null, notes: string,
+  lines: Array<{ description: string; quantity: number; unit_price_minor: number; tax_rate: number }>,
+) {
+  "use step";
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin.rpc("create_sales_document_from_automation", {
+    p_organization_id: organizationId, p_workflow_id: workflowId, p_run_id: runId,
+    p_node_id: nodeId, p_document_type: documentType, p_contact_id: contactId,
+    p_currency: currency, p_issue_date: issueDate, p_due_date: dueDate,
+    p_notes: notes || null, p_lines: lines,
+  });
+  if (error || !Array.isArray(data) || !data[0]?.document_id) {
+    throw new Error("Impossible de créer le document commercial : " + (error?.message ?? "réponse invalide"));
+  }
+  return { id: data[0].document_id as string, number: data[0].document_number as string, created: data[0].was_created === true };
+}
+
 async function sendOrganizationNotification(
   runId: string, organizationId: string, workflowId: string,
   nodeId: string, title: string, body: string,
@@ -194,6 +214,40 @@ export async function executeOrganizationAutomation(
         const title = interpolate(label, context);
         const recipients = await sendOrganizationNotification(runId, organizationId, workflowId, node.id, title, message);
         await logWorkflowStep(runId, node.id, label, "succeeded", recipients + " notification(s) créée(s).");
+      } else if (node.type === "pactora-document-action") {
+        const documentType = data.documentType;
+        const currency = interpolate(typeof data.currency === "string" ? data.currency : "XOF", context).trim().toUpperCase();
+        const issueDate = interpolate(typeof data.issueDate === "string" ? data.issueDate : new Date().toISOString().slice(0, 10), context).trim();
+        const dueDateValue = interpolate(typeof data.dueDate === "string" ? data.dueDate : "", context).trim();
+        const contactValue = interpolate(typeof data.contactId === "string" ? data.contactId : "", context).trim();
+        const notes = interpolate(typeof data.notes === "string" ? data.notes : "", context).trim();
+        const rawLines = interpolate(typeof data.linesJson === "string" ? data.linesJson : "", context).trim();
+        let lines: unknown;
+        try { lines = JSON.parse(rawLines); } catch { throw new FatalError("Les lignes du document doivent être un tableau JSON valide."); }
+        if (!["quote", "invoice", "proforma"].includes(String(documentType))
+          || !/^[A-Z]{3}$/.test(currency) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(issueDate)
+          || (dueDateValue && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDateValue))
+          || (contactValue && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(contactValue))
+          || !Array.isArray(lines) || lines.length < 1 || lines.length > 100) {
+          throw new FatalError("Paramètres de création du document invalides.");
+        }
+        const normalizedLines = lines.map((line) => {
+          if (!line || typeof line !== "object" || Array.isArray(line)) throw new FatalError("Ligne de document invalide.");
+          const item = line as Record<string, unknown>;
+          return { description: typeof item.description === "string" ? interpolate(item.description, context).trim() : "",
+            quantity: Number(item.quantity), unit_price_minor: Number(item.unit_price_minor), tax_rate: Number(item.tax_rate ?? 0) };
+        });
+        if (normalizedLines.some((line) => !line.description || line.description.length > 500
+          || !Number.isFinite(line.quantity) || line.quantity <= 0 || line.quantity > 1_000_000
+          || !Number.isInteger(line.quantity * 1000) || !Number.isSafeInteger(line.unit_price_minor)
+          || line.unit_price_minor < 0 || !Number.isFinite(line.tax_rate) || line.tax_rate < 0 || line.tax_rate > 100)) {
+          throw new FatalError("Une ligne du document contient des valeurs invalides.");
+        }
+        const result = await createSalesDocument(organizationId, workflowId, runId, node.id,
+          documentType as "quote" | "invoice" | "proforma", contactValue || null, currency,
+          issueDate, dueDateValue || null, notes, normalizedLines);
+        await logWorkflowStep(runId, node.id, label, "succeeded",
+          (result.created ? "Document créé : " : "Document déjà créé : ") + result.number + " (" + result.id + ").");
       } else if (node.type === "pactora-task-action") {
         const rawTitle = typeof data.title === "string" ? data.title : "";
         const title = interpolate(rawTitle, context).trim();

@@ -44,3 +44,10 @@ Les événements commerciaux `document.created`, `document.issued`, `payment.rec
 ## Coûts et déploiement
 
 Le SDK est open source. Le World managé Vercel facture séparément les invocations de fonctions, les événements de workflow, les files et le stockage selon l’offre et l’usage. Aucun lancement de workflow de production n’a été effectué pendant l’intégration. Vérifier les tarifs et quotas du compte avant d’activer une utilisation réelle à grande échelle.
+
+
+## Création de documents depuis une automatisation
+
+Le nœud « Créer un document » produit un devis, une facture ou une facture pro forma en brouillon. Il réutilise la numérotation atomique de l'organisation et le calcul des totaux côté PostgreSQL. Les lignes sont validées, le contact éventuel doit appartenir à l'organisation et ne pas être archivé. Chaque document porte l'origine du scénario et de l'étape ; une contrainte unique garantit qu'une reprise du workflow ne crée pas un second document.
+
+Les reçus de paiement ne sont volontairement pas fabriqués par cette action : un reçu PACTORA est une preuve comptable immuable émise exclusivement par l'enregistrement d'un paiement réel sur une facture. La création automatisée d'un reçu doit donc passer par une future action dédiée à l'enregistrement contrôlé d'un paiement, avec montant, méthode et contrôle du solde.

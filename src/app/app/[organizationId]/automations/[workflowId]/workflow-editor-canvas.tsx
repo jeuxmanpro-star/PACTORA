@@ -67,10 +67,21 @@ const nodeTypes: PaletteItemOrGroup[] = [
       icon: "Database",
       templateType: NodeType.Node,
       accent: "violet",
-      schema: { properties: { label: { type: "string" }, description: { type: "string" }, documentType: { type: "string", label: "Type de document", options: [
-        { label: "Devis", value: "quote" }, { label: "Facture", value: "invoice" }, { label: "Reçu", value: "receipt" },
-      ] } }, required: ["documentType"] },
-      defaultPropertiesData: { label: "Créer un document", description: "", documentType: "quote" },
+      schema: { properties: {
+        label: { type: "string" }, description: { type: "string" },
+        documentType: { type: "string", label: "Type de document", options: [
+          { label: "Devis", value: "quote" }, { label: "Facture", value: "invoice" }, { label: "Facture pro forma", value: "proforma" },
+        ] },
+        contactId: { type: "string", label: "ID du contact (facultatif, accepte les variables)" },
+        currency: { type: "string", label: "Devise ISO" },
+        issueDate: { type: "string", label: "Date d’émission (AAAA-MM-JJ)" },
+        dueDate: { type: "string", label: "Échéance (AAAA-MM-JJ, facultatif)" },
+        notes: { type: "string", label: "Notes (variables acceptées)" },
+        linesJson: { type: "string", label: "Lignes du document (JSON, variables acceptées)" },
+      }, required: ["documentType", "currency", "linesJson"] },
+      defaultPropertiesData: { label: "Créer un document", description: "", documentType: "quote",
+        contactId: "", currency: "XOF", issueDate: "", dueDate: "", notes: "",
+        linesJson: '[{"description":"Prestation","quantity":1,"unit_price_minor":0,"tax_rate":0}]' },
     }, {
       type: "pactora-notification",
       label: "Envoyer une notification",
