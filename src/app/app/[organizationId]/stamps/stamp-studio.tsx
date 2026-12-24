@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import styles from "./stamp-studio.module.css";
 import { PdfStampPlacementEditor } from "./pdf-stamp-placement-editor";
+import { StampDesigner } from "./stamp-designer";
 import { applyStampToPdfAction, archiveStampAssetAction, saveStampAssetAction, type ApplyStampToPdfState } from "./actions";
 import { uploadDocumentAction, type UploadDocumentState } from "@/app/app/[organizationId]/files/actions";
 import { stampTemplatePresets } from "@/lib/document-template-catalog";
@@ -48,6 +49,18 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
   const [message, setMessage] = useState("");
   useEffect(() => { if (applyState.success) router.refresh(); }, [applyState.success, router]);
   useEffect(() => { if (uploadState.documentId) router.refresh(); }, [uploadState.documentId, router]);
+  const saveDesignerToLibrary = useCallback(async (file: File, name: string) => {
+    const formData = new FormData();
+    formData.set("organizationId", organizationId);
+    formData.set("name", name.trim().slice(0, 120) || "Tampon sans nom");
+    formData.set("file", file);
+    try {
+      return await saveStampAssetAction(formData);
+    } catch {
+      return { error: "L’enregistrement a échoué. Vérifiez votre connexion et réessayez." };
+    }
+  }, [organizationId]);
+
   const ink = colors[color];
   const stampName = useMemo(() => safeFileName(organization), [organization]);
 
@@ -186,6 +199,18 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
   const oval = shape === "oval";
   return (
     <div className={styles.studio}>
+      <section className={styles.advancedDesigner} aria-label="Atelier avancé de création de cachets">
+        <div className={styles.advancedDesignerHeader}>
+          <span className={styles.kicker}>ATELIER AVANCÉ</span>
+          <h2>Composer librement votre cachet</h2>
+          <p>Ajoutez des cadres, textes droits ou courbés, ornements et images. Déplacez les éléments, gérez les calques et exportez un modèle modifiable.</p>
+        </div>
+        <StampDesigner
+          organizationName={organizationName}
+          draftKey={`pactora:stamp-draft:${organizationId}`}
+          onSaveToLibrary={saveDesignerToLibrary}
+        />
+      </section>
       <section className={styles.editor} aria-label="Paramètres du cachet">
         <div className={styles.editorHeader}>
           <div><span className={styles.kicker}>CONFIGURATION</span><h2>Votre cachet</h2></div>
