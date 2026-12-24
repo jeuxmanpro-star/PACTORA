@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {WorkspaceShell} from "@/app/app/workspace-shell";
+import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {formatMinorAmount} from "@/lib/money";
 import {recordPromise,recordDispute,resolveFollowup,recordReminder} from "./actions";
@@ -40,6 +41,7 @@ export default async function ReceivablesPage({params}:{params:Promise<{organiza
  const customers=new Set(rows.map(r=>r.contact?.id).filter(Boolean)).size;
  return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="receivables" canManageFinance canManageTeam={["owner","admin"].includes(membership.role)} canViewAudit={["owner","admin"].includes(membership.role)}>
  <main className="workspace-content receivables-page">
+      <WorkspaceModuleRail organizationId={organizationId} active="billing" showOperations={["owner","admin"].includes(membership.role)} />
  <section className="workspace-intro"><p className="eyebrow">CYCLE CLIENT / CRÉDIT & RECOUVREMENT</p><h1>Créances & relances.</h1><p>Identifiez les factures à encaisser, priorisez les retards, consignez les échanges et formalisez les promesses de paiement.</p><div className="receivables-shortcuts"><Link href={`/app/${organizationId}/cash`}>Trésorerie ↗</Link><Link href={`/app/${organizationId}/analytics`}>Analyses ↗</Link></div></section>
  {followupError&&<p className="auth-error">L’historique des relances est indisponible. Les factures restent consultables.</p>}
  <section className="receivables-kpis"><article><small>ENCOURS CLIENTS</small><strong>{formatMinorAmount(total,org.currency_code)}</strong><span>{rows.length} facture(s) · {customers} client(s)</span></article><article><small>EN RETARD</small><strong>{formatMinorAmount(overdue,org.currency_code)}</strong><span>Hors factures en litige</span></article><article><small>À ÉCHÉANCE</small><strong>{formatMinorAmount(buckets[0],org.currency_code)}</strong><span>Non échues</span></article><article><small>PROMESSES ACTIVES</small><strong>{active.filter(f=>f.followup_type==="promise").length}</strong><span>À suivre</span></article></section>
