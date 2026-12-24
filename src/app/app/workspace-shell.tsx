@@ -58,6 +58,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
         { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
         { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
+        { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
         { label: "Automatisations", href: `${base}/automations`, key: "automations", icon: "activity" as const },
         ...(canManageFinance ? [
           { label: "Atelier de tampons", href: `${base}/stamps`, key: "stamps", icon: "stamps" as const },
