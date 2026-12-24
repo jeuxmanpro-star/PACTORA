@@ -24,7 +24,6 @@ export function BackgroundRemovalStudio() {
   const originalRef = useRef<ImageData | null>(null);
   const resultRef = useRef<ImageData | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
   const fileRef = useRef<File | null>(null);
 
   function loadImage(file: File) {
@@ -76,14 +75,11 @@ export function BackgroundRemovalStudio() {
     setError("");
     setProgress("Préparation du moteur de segmentation…");
     setMessage("Le premier traitement télécharge le modèle léger, ensuite il est conservé dans le cache du navigateur.");
-    const controller = new AbortController();
-    abortRef.current = controller;
+    const startedAt = performance.now();
     try {
       const { removeBackground } = await import("@bg0/browser");
       const result = await removeBackground(file, {
-        model: "lite",
         quality: "quality",
-        signal: controller.signal,
         onProgress: (event) => {
           const percent = Math.round(event.progress * 100);
           setProgress(`${event.message} · ${percent} %`);
@@ -97,8 +93,8 @@ export function BackgroundRemovalStudio() {
           cutout.onerror = () => reject(new Error("Le résultat du détourage ne peut pas être affiché."));
           cutout.src = resultUrl;
         });
-        canvas.width = result.width;
-        canvas.height = result.height;
+        canvas.width = cutout.naturalWidth;
+        canvas.height = cutout.naturalHeight;
         const context = canvas.getContext("2d", { willReadFrequently: true });
         if (!context) throw new Error("Canvas indisponible dans ce navigateur.");
         context.clearRect(0, 0, canvas.width, canvas.height);
@@ -113,22 +109,16 @@ export function BackgroundRemovalStudio() {
         sourceContext.drawImage(image, 0, 0, canvas.width, canvas.height);
         originalRef.current = sourceContext.getImageData(0, 0, canvas.width, canvas.height);
         setHasResult(true);
-        setEngine(result.provider === "webgpu" ? "WebGPU" : "WebAssembly");
-        setMessage(`Détourage intelligent terminé en ${(result.durationMs / 1000).toFixed(1)} s. Modèle ${result.model === "birefnet" ? "BiRefNet" : "BiRefNet Lite"} · ${result.width} × ${result.height} px. Utilisez les pinceaux pour corriger les contours.`);
+        setEngine("Segmentation locale");
+        setMessage(`Détourage intelligent terminé en ${((performance.now() - startedAt) / 1000).toFixed(1)} s. ${canvas.width} × ${canvas.height} px. Utilisez les pinceaux pour corriger les contours.`);
         setProgress("");
       } finally {
         URL.revokeObjectURL(resultUrl);
       }
     } catch (cause) {
-      if (cause instanceof Error && cause.name === "AbortError") {
-        setProgress("");
-        setMessage("Traitement annulé.");
-      } else {
-        setError(cause instanceof Error ? cause.message : "Le détourage intelligent a échoué. Essayez le mode couleur.");
-        setProgress("");
-      }
+      setError(cause instanceof Error ? cause.message : "Le détourage intelligent a échoué. Essayez le mode couleur.");
+      setProgress("");
     } finally {
-      abortRef.current = null;
       setBusy(false);
     }
   }
@@ -259,10 +249,9 @@ export function BackgroundRemovalStudio() {
         </div>
         {mode === "smart" ? (
           <div className="space-y-3">
-            <p className="text-xs text-[var(--muted)]">Modèle léger BiRefNet · environ 94 Mio au premier téléchargement · traitement WebGPU ou WebAssembly · modèle conservé dans le cache du navigateur.</p>
+            <p className="text-xs text-[var(--muted)]">Segmentation par modèle dans le navigateur · le moteur et ses poids sont téléchargés lors de la première utilisation puis peuvent être mis en cache.</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="primary-button" disabled={!fileName || busy} onClick={() => void removeWithModel()}>{busy ? "Détourage en cours…" : "Lancer le détourage intelligent"}</button>
-              {busy ? <button type="button" className="quiet-button" onClick={() => abortRef.current?.abort()}>Annuler</button> : null}
             </div>
             {hasResult ? (
               <div className="space-y-3 rounded-xl border border-[var(--line)] p-3">
