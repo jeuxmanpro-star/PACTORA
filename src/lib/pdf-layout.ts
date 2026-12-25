@@ -137,7 +137,7 @@ export function buildPdfLayoutBlocks(lines: readonly PdfLayoutLine[]): PdfLayout
 
 /** Fallback layout for OCR text when a page has no selectable PDF text layer. */
 export function buildPlainTextLayoutLines(value: string): PdfLayoutLine[] {
-  return value.split(/\r?\n/).map((raw, index) => {
+  return value.split(/\r?\n/).map((raw, index): PdfLayoutLine => {
     const text = raw.trim();
     const bold = text.length > 2 && text === text.toLocaleUpperCase();
     const fragment: PdfLayoutFragment = { text, x: 36, width: text.length * 5, fontSize: bold ? 14 : 10, bold, italic: false };
