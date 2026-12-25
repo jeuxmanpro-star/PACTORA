@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { authenticateApiV1 } from "@/lib/api-v1/auth";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { validateOrganizationFormAnswers, validateOrganizationFormSchema } from "@/lib/organization-forms";
 
 type Context = { params: Promise<{ formId: string }> };
@@ -108,23 +109,20 @@ export async function POST(request: Request, { params }: Context) {
   const answersInput = (body as Record<string, unknown>).answers;
   if (!answersInput || typeof answersInput !== "object" || Array.isArray(answersInput)) return errorResponse(400, "invalid_answers", "answers doit être un objet JSON.");
 
-  const { data: formRows, error: formError } = await auth.supabase.rpc("api_v1_get_organization_form", {
-    p_secret_hash: auth.secretHash, p_form_id: formId,
-  });
-  if (formError) {
-    const denied = formError.code === "42501", missing = formError.code === "P0002";
-    return errorResponse(denied ? 403 : missing ? 404 : 500,
-      denied ? "forbidden" : missing ? "not_found" : "api_error",
-      denied ? "Accès au formulaire refusé." : missing ? "Formulaire introuvable." : "Lecture du schéma impossible.");
-  }
-  const form = Array.isArray(formRows) ? formRows[0] : null;
+  const admin = createSupabaseAdminClient();
+  const { data: form, error: formError } = await admin.from("organization_forms")
+    .select("id,title,status,form_schema,public_slug")
+    .eq("id", formId)
+    .eq("organization_id", auth.organizationId)
+    .maybeSingle();
+  if (formError) return errorResponse(503, "service_unavailable", "Lecture du schéma temporairement indisponible.");
   if (!form || form.status !== "published") return errorResponse(404, "not_found", "Formulaire publié introuvable.");
   const schema = validateOrganizationFormSchema(form.form_schema);
   if (!schema) return errorResponse(410, "form_schema_unavailable", "Le schéma du formulaire est invalide.");
   const answers = validateOrganizationFormAnswers(schema, answersInput);
   if (!answers) return errorResponse(400, "invalid_answers", "Les réponses ne respectent pas le schéma du formulaire.");
 
-  const { data, error } = await auth.supabase.rpc("api_v1_submit_organization_form", {
+  const { data, error } = await admin.rpc("api_v1_submit_organization_form", {
     p_secret_hash: auth.secretHash,
     p_form_id: formId,
     p_idempotency_key_hash: digest(idempotencyKey),
