@@ -136,6 +136,14 @@ export default async function AtelierPage({ params }: { params: Promise<{ organi
       tag: "EAN · CODE 128",
       accent: "var(--text)",
     },
+    {
+      number: "10",
+      title: "Lecture de texte sur image",
+      description: "Reconnaissez le texte d’une photo directement dans le navigateur, sélectionnez les lignes détectées, corrigez le résultat et exportez-le en fichier texte.",
+      href: `/app/${organizationId}/image-text-reader`,
+      tag: "OCR LOCAL",
+      accent: "var(--text)",
+    },
   ];
 
   const availableTools = tools.filter((tool) => tool.number !== "01" || ["owner", "admin", "manager"].includes(membership.role ?? ""));
