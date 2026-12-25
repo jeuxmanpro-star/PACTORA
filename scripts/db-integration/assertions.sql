@@ -1100,6 +1100,18 @@ select 1 / case when count(*) = 1
 from public.expense_budget_performance
 where budget_id = :'expense_budget_id' and category = 'supplies';
 
+-- Restore the viewer's member role after the manager-only budget workflow.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'member',
+  'active'
+);
+
 -- A regular member cannot create a budget, even with a valid payload.
 reset role;
 set role authenticated;
