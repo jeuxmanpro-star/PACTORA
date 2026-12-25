@@ -117,3 +117,12 @@ This register separates code that is already integrated from candidates that sti
 - Each new editor must pass PACTORA's own typecheck, lint, unit tests, browser checks and production build before being called integrated.
 - Collaboration relays must enforce organization membership and per-document authorization on the server. Client-supplied organization IDs or guest identities are never authorization.
 - Spreadsheet formulas must be parsed by a non-evaluating formula engine; do not use JavaScript `eval` or execute formulas as code.
+
+
+## Workspace command palette — December 2026
+
+- Added a PACTORA-native keyboard command palette to the organization workspace. `Ctrl+K` / `Cmd+K` opens it; Escape closes it; arrow keys and Enter navigate the filtered commands.
+- The palette exposes organization modules and quick jumps to the existing document/contact creation areas. Finance, signing, native package, audit and team destinations are filtered using the same server-resolved role capabilities passed to the workspace shell; this is navigation convenience, not an authorization boundary. Destination pages continue to enforce their own server-side access checks.
+- Search matching is local over command labels, descriptions and curated French keywords. It does not yet search tenant records such as invoice numbers, customer names or contracts; that requires a separately authorized server search endpoint.
+- Implementation is a small PACTORA-owned React component and CSS, with interaction/accessibility patterns informed by [cmdk](https://github.com/dip/cmdk) (MIT). No cmdk dependency or upstream runtime code was added, avoiding package-lock churn and preserving PACTORA's design tokens.
+- The upstream [cmdk README](https://github.com/dip/cmdk) documents keyboard navigation and accessible command-menu composition. PACTORA uses its own host-controlled navigation and role-filtered destinations.
