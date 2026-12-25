@@ -99,12 +99,11 @@ begin
     return;
   end if;
 
-  -- This existing function validates required fields, choices, email and unknown keys.
-  v_submission_id := public.submit_public_organization_form(v_form.public_slug, p_answers);
-
-  select s.submitted_at into v_submitted_at
-  from public.organization_form_submissions s
-  where s.id = v_submission_id;
+  -- The only caller is the server-side API route, which validates the full versioned schema.
+  -- Keep this privileged RPC service_role-only so clients cannot bypass that validator.
+  insert into public.organization_form_submissions(form_id, answers)
+  values (v_form.id, p_answers)
+  returning id, submitted_at into v_submission_id, v_submitted_at;
 
   insert into public.organization_api_events(
     organization_id, actor_user_id, api_key_id, event_type, resource_type, resource_id, metadata
@@ -135,5 +134,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.api_v1_submit_organization_form(text,uuid,text,text,jsonb) from public;
-grant execute on function public.api_v1_submit_organization_form(text,uuid,text,text,jsonb) to anon, authenticated;
+revoke all on function public.api_v1_submit_organization_form(text,uuid,text,text,jsonb) from public, anon, authenticated;
+grant execute on function public.api_v1_submit_organization_form(text,uuid,text,text,jsonb) to service_role;
