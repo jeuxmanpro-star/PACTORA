@@ -1045,7 +1045,18 @@ select public.create_expense_with_lines(
   null,
   '[{"description":"Packaging materials","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
 ) as budget_partial_expense_id \gset
--- The owner created this expense; the separate manager approves it.
+-- The owner created this expense; promote the separate approver for this
+-- isolated test, then restore the regular-member fixture immediately afterward.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'manager',
+  'active'
+);
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
@@ -1640,6 +1651,17 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from public.expense_payments where expense_id = :'no_liquidity_expense_id';
 select 1 / case when count(*) = 1 and min(status) = 'approved' then 1 else 0 end
 from public.expenses where id = :'no_liquidity_expense_id';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'member',
+  'active'
+);
 
 -- A refund dated today cannot consume a receipt dated tomorrow.
 do $test$
