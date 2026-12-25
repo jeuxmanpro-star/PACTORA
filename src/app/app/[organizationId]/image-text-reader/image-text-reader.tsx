@@ -82,8 +82,10 @@ export function ImageTextReader() {
       const worker = await createWorker(language);
       try {
         setMessage("Lecture en cours dans votre navigateur. Les pixels de l’image ne sont pas envoyés à PACTORA.");
-        const result = await worker.recognize(file);
-        const lines = (result.data.lines ?? [])
+        const result = await worker.recognize(file, {}, { blocks: true, text: true });
+        const lines = (result.data.blocks ?? []).flatMap((block) =>
+          block.paragraphs.flatMap((paragraph) => paragraph.lines),
+        )
           .map((line, index) => ({
             id: index,
             text: line.text.trim(),
