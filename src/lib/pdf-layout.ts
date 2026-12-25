@@ -69,7 +69,7 @@ export function buildPdfLayoutLines(items: readonly PdfLayoutItem[], pageWidth: 
     let right = group[0]?.x ?? 0;
     for (const fragment of group) {
       const gap = fragment.x - right;
-      if (text && gap > Math.max(1.5, fragment.fontSize * 0.18) && !/\s$/.test(text) && !/^\s/.test(fragment.text)) text += " ";
+      if (text && gap > Math.max(1.5, fragment.fontSize * 0.12) && !/\s$/.test(text) && !/^\s/.test(fragment.text)) text += " ";
       text += fragment.text;
       right = Math.max(right, fragment.x + fragment.width);
     }
