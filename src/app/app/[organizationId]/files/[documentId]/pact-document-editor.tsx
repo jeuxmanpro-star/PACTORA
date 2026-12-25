@@ -31,12 +31,14 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   const [snapToGrid, setSnapToGrid] = useState(true);
   const [stampPresetId, setStampPresetId] = useState<string>(stampTemplatePresets[0].id);
   const [addingStamp, setAddingStamp] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [signatureHasInk, setSignatureHasInk] = useState(false);
   const signatureCanvas = useRef<HTMLCanvasElement>(null);
   const signatureDrawing = useRef(false);
   const drag = useRef<DragState | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const ocrFileInput = useRef<HTMLInputElement>(null);
   const undoStack = useRef<string[]>([]);
   const redoStack = useRef<string[]>([]);
   const clipboard = useRef<ElementData | null>(null);
@@ -125,6 +127,71 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   }
   function addText() {
     addElement({ id: crypto.randomUUID(), kind: "text", text: "Nouveau texte", fontSize: 18, fontFamily: "Arial", color: "#172033", textAlign: "left" });
+  }
+
+  async function importOcrText(file?: File) {
+    if (!file || !data || ocrBusy) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 18 * 1024 * 1024) {
+      setError("Choisissez une image PNG, JPEG ou WebP de 18 Mo maximum.");
+      return;
+    }
+    setOcrBusy(true);
+    setError("");
+    setNotice("Préparation du moteur OCR…");
+    let worker: Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null = null;
+    try {
+      const bitmap = await createImageBitmap(file);
+      const imageWidth = bitmap.width;
+      const imageHeight = bitmap.height;
+      bitmap.close();
+      if (imageWidth * imageHeight > 18_000_000) throw new Error("Image trop grande : 18 mégapixels maximum.");
+      worker = await (await import("tesseract.js")).createWorker("fra+eng");
+      setNotice("Lecture de l’image en français et en anglais dans votre navigateur…");
+      const result = await worker.recognize(file, {}, { blocks: true, text: true });
+      const lines = (result.data.blocks ?? []).flatMap((block) =>
+        block.paragraphs.flatMap((paragraph) => paragraph.lines),
+      ).filter((line) => line.text.trim().length > 0 && line.confidence >= 18).slice(0, 200);
+      if (!lines.length) throw new Error("Aucune ligne exploitable détectée. Essayez une image plus nette.");
+      const page = data.manifest.document.pages.find((item) => item.id === activePageId) ?? data.manifest.document.pages[0];
+      if (!page) throw new Error("Aucune page active.");
+      const margin = 28;
+      const usableWidth = Math.max(1, page.widthPt - margin * 2);
+      const usableHeight = Math.max(1, page.heightPt - margin * 2);
+      const scaleX = usableWidth / imageWidth;
+      const scaleY = usableHeight / imageHeight;
+      const baseZ = data.manifest.document.elements.length;
+      const imported = lines.map((line, index) => {
+        const x = clamp(margin + line.bbox.x0 * scaleX, 0, page.widthPt - 12);
+        const y = clamp(margin + line.bbox.y0 * scaleY, 0, page.heightPt - 12);
+        const width = Math.max(12, Math.min(page.widthPt - x, (line.bbox.x1 - line.bbox.x0) * scaleX + 8));
+        const height = Math.max(12, Math.min(page.heightPt - y, (line.bbox.y1 - line.bbox.y0) * scaleY + 5));
+        return {
+          id: crypto.randomUUID(), pageId: page.id, kind: "text", text: line.text.trim(),
+          x, y, width, height, rotation: 0, zIndex: baseZ + index + 1,
+          fontSize: clamp(height * 0.72, 7, 24), fontFamily: "Arial", color: "#172033", textAlign: "left",
+          label: `OCR · ligne ${index + 1}`,
+        } satisfies ElementData;
+      });
+      remember();
+      setData((previous) => previous ? ({
+        ...previous,
+        manifest: { ...previous.manifest, document: {
+          ...previous.manifest.document,
+          elements: [...previous.manifest.document.elements, ...imported],
+        } },
+      }) : previous);
+      setActivePageId(page.id);
+      setSelectedId(imported[0]?.id ?? null);
+      setSelectedIds(imported.map((item) => item.id));
+      setNotice(`${imported.length} ligne(s) OCR ajoutée(s) comme blocs de texte modifiables. Vérifiez la mise en page puis enregistrez la version .pact.`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Lecture OCR impossible.");
+      setNotice("");
+    } finally {
+      if (worker) await worker.terminate();
+      setOcrBusy(false);
+      if (ocrFileInput.current) ocrFileInput.current.value = "";
+    }
   }
   function addRectangle() {
     addElement({ id: crypto.randomUUID(), kind: "shape", shape: "rectangle", width: 180, height: 90, fill: "#e8eef8", stroke: "#385987", strokeWidth: 2 });
@@ -421,7 +488,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     try {
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, {
         method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ manifest: data.manifest, assets: data.assets }),
+        body: JSON.stringify({ manifest: data.manifest, assets: data.assets, expectedVersion: data.version, expectedChecksum: data.checksum }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Enregistrement impossible.");
@@ -472,6 +539,8 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
         <button type="button" className="quiet-button" onClick={() => fileInput.current?.click()}>+ Image</button>
         <label className="quiet-button" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Cachet <select aria-label="Modèle de cachet" value={stampPresetId} onChange={(event) => setStampPresetId(event.target.value)} style={{ maxWidth: 145 }}>{stampTemplatePresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}</select></label>
         <button type="button" className="quiet-button" onClick={() => void addStampPreset()} disabled={addingStamp}>{addingStamp ? "Création…" : "+ Ajouter le cachet"}</button>
+        <input ref={ocrFileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => void importOcrText(event.currentTarget.files?.[0])} />
+        <button type="button" className="quiet-button" onClick={() => ocrFileInput.current?.click()} disabled={ocrBusy}>{ocrBusy ? "Lecture OCR…" : "Importer texte depuis une image (OCR)"}</button>
         <button type="button" className="quiet-button" onClick={() => { clearSignature(); setSignatureOpen(true); }}>Tracer une signature</button>
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(event) => void addImage(event.target.files?.[0])} />
         <button type="button" className="quiet-button" onClick={() => void exportNative()} disabled={saving || exporting}>{exporting ? "Préparation .PACT…" : "Exporter .PACT ↗"}</button>
