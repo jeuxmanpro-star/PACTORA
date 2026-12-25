@@ -999,6 +999,11 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+select 1 / case when auth.uid() = '20000000-0000-4000-8000-000000000002'::uuid
+  and public.can_manage_org(:'org_a'::uuid)
+  and (select created_by = '10000000-0000-4000-8000-000000000001'::uuid
+       from public.expenses where id = :'void_expense_id')
+  then 1 else 0 end;
 select public.approve_expense(:'org_a', :'void_expense_id');
 reset role;
 update public.expenses set status = 'void' where id = :'void_expense_id';
