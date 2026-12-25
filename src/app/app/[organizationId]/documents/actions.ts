@@ -121,7 +121,7 @@ export async function convertAcceptedQuoteAction(_previous: DocumentActionState,
   });
   if (error) {
     if (error.code === "23505") return { error: "Ce devis a déjà été converti en facture." };
-    if (error.code === "23514") return { error: "Seul un devis accepté et complet peut être converti." };
+    if (error?.code === "23514") return { error: "Seul un devis accepté et complet peut être converti." };
     if (error.code === "42501") return { error: "Votre rôle ne permet pas cette opération." };
     return { error: "La conversion n'a pas abouti. Vérifiez le statut du devis et les migrations." };
   }
