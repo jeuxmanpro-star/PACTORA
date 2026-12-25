@@ -343,7 +343,9 @@ export function BackgroundRemovalStudio() {
           const refined = refineMatte(sourceData.data, cutoutData.data, canvas.width, canvas.height, {
             radius: 2, edgeStrength: 0.35, defringeStrength: 0.72,
           });
-          context.putImageData(new ImageData(refined, canvas.width, canvas.height), 0, 0);
+          const refinedImageData = context.createImageData(canvas.width, canvas.height);
+          refinedImageData.data.set(refined);
+          context.putImageData(refinedImageData, 0, 0);
           const outputBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
           if (!outputBlob) throw new Error("Export PNG impossible.");
           results.push({ name: `${file.name.replace(/\\.[^.]+$/, "")}-detoure.png`, blob: outputBlob });

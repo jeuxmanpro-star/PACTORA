@@ -8,7 +8,7 @@ import { createWebhookSignature } from "@/lib/api-signature";
 
 const MAX_RESPONSE_BYTES = 2048;
 
-import { decryptWebhookSecret, encryptWebhookSecret } from "@/lib/webhooks/secret-crypto";
+import { decryptWebhookSecret } from "@/lib/webhooks/secret-crypto";
 export { decryptWebhookSecret, encryptWebhookSecret } from "@/lib/webhooks/secret-crypto";
 
 function isPublicAddress(address: string): boolean {
