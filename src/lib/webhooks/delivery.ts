@@ -17,7 +17,7 @@ function isPublicAddress(address: string): boolean {
   return parsed.range() === "unicast";
 }
 
-async function readExcerpt(response: Response): Promise<string> {
+async function readExcerpt(response: Pick<Response, "body">): Promise<string> {
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
