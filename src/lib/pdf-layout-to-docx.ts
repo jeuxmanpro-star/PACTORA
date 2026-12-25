@@ -84,7 +84,8 @@ export function createPdfDocxSections(pages: PdfDocxPage[]) {
       const height = Math.max(1, Math.round(width * page.imageHeight / page.imageWidth));
       children.push(new Paragraph({
         children: [new ImageRun({
-          data: page.image,
+          data: Buffer.from(page.image),
+          type: "png",
           transformation: { width, height },
         })],
         spacing: { after: 160 },
