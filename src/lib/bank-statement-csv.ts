@@ -129,7 +129,7 @@ export function parseBankStatementCsv(source: string, currency: string): BankSta
   const headerInfo = (row: string[]) => {
     const headers = row.map(normalizeHeader);
     const find = (names: string[]) => headers.findIndex(header => names.includes(header));
-    const dateIndex = find(["date","transactiondate","datedevaleur","dateoperation","datetime","transactiondatetime","completiontime"]);
+    const dateIndex = find(["date","transactiondate","valuedate","bookingdate","bookeddate","postingdate","posteddate","operationdate","accountingdate","datedevaleur","dateoperation","datecomptable","datetime","transactiondatetime","completiontime"]);
     const descriptionIndex = find(["description","libelle","label","details","motif","narrative"]);
     const amountIndex = find(["amount","montant","value","amountxof","montantfcfa","montantxof"]);
     const directionIndex = find(["direction","sens","type","transactiontype"]);
