@@ -40,7 +40,7 @@ export async function GET(_request: Request, { params }: Context) {
   const access = await getAccess(organizationId);
   if ("response" in access) return access.response;
 
-  const [{ data: tasks, error }, { data: memberships }, { data: events }] = await Promise.all([
+  const [{ data: tasks, error }, { data: memberships }, { data: events }, { data: comments, error: commentsError }] = await Promise.all([
     access.supabase.from("organization_tasks")
       .select("id,title,description,priority,status,due_at,created_at,updated_at,completed_at,created_by,assigned_to,source_workflow_id")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(200),
@@ -49,10 +49,14 @@ export async function GET(_request: Request, { params }: Context) {
     access.supabase.from("organization_task_events")
       .select("id,task_id,actor_user_id,event_type,old_values,new_values,created_at")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(300),
+    access.supabase.from("organization_task_comments")
+      .select("id,task_id,author_user_id,body,created_at")
+      .eq("organization_id", organizationId).order("created_at", { ascending: true }).limit(500),
   ]);
   if (error) return NextResponse.json({ error: "Impossible de charger les tâches." }, { status: 500 });
 
-  const userIds = [...new Set((memberships ?? []).map((item) => item.user_id))];
+  if (commentsError) return NextResponse.json({ error: "Impossible de charger les commentaires." }, { status: 500 });
+  const userIds = [...new Set([...(memberships ?? []).map((item) => item.user_id), ...(comments ?? []).map((item) => item.author_user_id)])];
   const { data: profiles } = userIds.length
     ? await access.supabase.from("profiles").select("user_id,display_name").in("user_id", userIds)
     : { data: [] as { user_id: string; display_name: string | null }[] };
@@ -60,7 +64,9 @@ export async function GET(_request: Request, { params }: Context) {
   const members = (memberships ?? []).map((member) => ({
     userId: member.user_id, role: member.role, name: names.get(member.user_id) || "Membre de l’organisation",
   }));
-  return NextResponse.json({ tasks: tasks ?? [], members, events: events ?? [] }, {
+  const commentNames = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.display_name]));
+  const taskComments = (comments ?? []).map((comment) => ({ ...comment, author_name: commentNames.get(comment.author_user_id) || "Membre de l’organisation" }));
+  return NextResponse.json({ tasks: tasks ?? [], members, events: events ?? [], comments: taskComments }, {
     headers: { "Cache-Control": "private, no-store" },
   });
 }

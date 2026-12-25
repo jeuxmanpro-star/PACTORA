@@ -11,6 +11,7 @@ type Task = {
 };
 type Member = { userId: string; role: string; name: string };
 type Event = { id: string; task_id: string; actor_user_id: string | null; event_type: string; old_values: Record<string, unknown>; new_values: Record<string, unknown>; created_at: string };
+type TaskComment = { id: string; task_id: string; author_user_id: string; author_name: string; body: string; created_at: string };
 const statusLabels: Record<Task["status"], string> = { open: "À faire", in_progress: "En cours", completed: "Terminée", cancelled: "Annulée" };
 const priorityLabels: Record<Task["priority"], string> = { low: "Basse", normal: "Normale", high: "Haute" };
 const eventLabels: Record<string, string> = { created: "Tâche créée", updated: "Informations modifiées", status_changed: "Statut modifié", assigned: "Tâche affectée", unassigned: "Affectation retirée", deadline_changed: "Échéance modifiée" };
@@ -22,6 +23,9 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
 }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [events, setEvents] = useState<Event[]>([]);
+  const [comments, setComments] = useState<TaskComment[]>([]);
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [commentSavingId, setCommentSavingId] = useState("");
   const [filter, setFilter] = useState<"all" | Task["status"] | "overdue">("all");
   const [view, setView] = useState<"list" | "board">("list");
   const [draggedTaskId, setDraggedTaskId] = useState("");
@@ -57,7 +61,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
   async function refreshEvents() {
     const response = await fetch("/api/organizations/" + organizationId + "/tasks", { cache: "no-store" });
     const data = await response.json();
-    if (response.ok) setEvents(data.events ?? []);
+    if (response.ok) { setEvents(data.events ?? []); setComments(data.comments ?? []); }
   }
 
   async function createTask(event: FormEvent<HTMLFormElement>) {
@@ -72,6 +76,24 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
       void refreshEvents();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Création impossible."); }
     finally { setCreating(false); }
+  }
+
+  async function addComment(taskId: string, event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = (commentDrafts[taskId] ?? "").trim();
+    if (!body || commentSavingId) return;
+    setCommentSavingId(taskId); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/organizations/" + organizationId + "/tasks/" + taskId + "/comments", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Commentaire impossible à publier.");
+      setComments(current => [...current, data.comment as TaskComment]);
+      setCommentDrafts(current => ({ ...current, [taskId]: "" }));
+      setNotice("Commentaire ajouté à la tâche.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Commentaire impossible à publier."); }
+    finally { setCommentSavingId(""); }
   }
 
   function beginEdit(task: Task) {
@@ -246,7 +268,34 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
               </div>
             </div> : null}
             <details onToggle={event => { if ((event.currentTarget as HTMLDetailsElement).open && events.length === 0) void refreshEvents(); }}>
-              <summary className="cursor-pointer text-xs text-[var(--muted)]">Historique de la tâche</summary>
+              <summary className="cursor-pointer text-xs text-[var(--muted)]">Historique et discussion</summary>
+              <div className="mt-3 grid gap-4 md:grid-cols-2">
+                <section>
+                  <h4 className="mb-2 text-xs font-semibold">Activité</h4>
+                  <ol className="space-y-2 border-l border-[var(--line)] pl-4">
+                    {taskEvents(task.id).length ? taskEvents(task.id).map(item => <li key={item.id} className="text-xs">
+                      <strong>{eventLabels[item.event_type] ?? item.event_type}</strong>
+                      <span className="ml-2 text-[var(--muted)]">{new Date(item.created_at).toLocaleString("fr-FR")}</span>
+                    </li>) : <li className="text-xs text-[var(--muted)]">Aucun événement chargé pour cette tâche.</li>}
+                  </ol>
+                </section>
+                <section>
+                  <h4 className="mb-2 text-xs font-semibold">Commentaires ({comments.filter(item => item.task_id === task.id).length})</h4>
+                  <div className="max-h-52 space-y-3 overflow-y-auto">
+                    {comments.filter(item => item.task_id === task.id).map(item => <article key={item.id} className="rounded-lg border border-[var(--line)] p-3">
+                      <div className="flex flex-wrap justify-between gap-2 text-xs"><strong>{item.author_name}</strong><time className="text-[var(--muted)]">{new Date(item.created_at).toLocaleString("fr-FR")}</time></div>
+                      <p className="mt-2 whitespace-pre-wrap text-sm">{item.body}</p>
+                    </article>)}
+                    {!comments.some(item => item.task_id === task.id) ? <p className="text-xs text-[var(--muted)]">Aucun commentaire pour le moment.</p> : null}
+                  </div>
+                  {canEdit ? <form className="mt-3 grid gap-2" onSubmit={event => void addComment(task.id, event)}>
+                    <label className="grid gap-1 text-xs">Ajouter un commentaire
+                      <textarea rows={2} maxLength={4000} value={commentDrafts[task.id] ?? ""} onChange={event => setCommentDrafts(current => ({ ...current, [task.id]: event.target.value }))} placeholder="Échangez avec l’équipe…" />
+                    </label>
+                    <button type="submit" className="quiet-button justify-self-start" disabled={commentSavingId === task.id || !(commentDrafts[task.id] ?? "").trim()}>{commentSavingId === task.id ? "Publication…" : "Publier"}</button>
+                  </form> : null}
+                </section>
+              </div>
               <ol className="mt-3 space-y-2 border-l border-[var(--line)] pl-4">
                 {taskEvents(task.id).length ? taskEvents(task.id).map(item => <li key={item.id} className="text-xs">
                   <strong>{eventLabels[item.event_type] ?? item.event_type}</strong>
