@@ -119,6 +119,31 @@ paths:
         '200': { description: Formulaire }
         '404': { description: Introuvable }
   /forms/{formId}/submissions:
+    post:
+      summary: Soumettre une réponse à un formulaire publié
+      description: Création transactionnelle et idempotente. Nécessite forms:write et un formulaire publié appartenant à l'organisation de la clé.
+      parameters:
+        - name: formId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers: { type: object, additionalProperties: true }
+      responses:
+        '201': { description: Réponse créée ou rejouée }
+        '400': { description: Réponses invalides }
+        '403': { description: Permission forms:write absente }
+        '404': { description: Formulaire publié introuvable }
+        '409': { description: Soumission identique en cours }
+        '422': { description: Clé réutilisée avec un autre contenu }
     get:
       summary: Lire les réponses d'un formulaire
       parameters:
