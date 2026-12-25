@@ -28,6 +28,28 @@ describe("bank statement CSV parser", () => {
     expect(result.rows[0]?.amount_minor).toBe("1250");
   });
 
+  it("recognizes common bank value-date and booking-date headers with UTF-8 BOM", () => {
+    const valueDate = parseBankStatementCsv(
+      '\uFEFFValue Date;Description;Debit;Credit;Reference\\n2026-12-18;Supplier transfer;1250;;BANK-01',
+      "XOF",
+    );
+    expect(valueDate.errors).toEqual([]);
+    expect(valueDate.rows[0]).toMatchObject({
+      transaction_date: "2026-12-18",
+      description: "Supplier transfer",
+      direction: "out",
+      amount_minor: "1250",
+      external_reference: "BANK-01",
+    });
+
+    const bookingDate = parseBankStatementCsv(
+      "Booking Date,Description,Direction,Amount\\n2026-12-19,Customer receipt,in,2500",
+      "XOF",
+    );
+    expect(bookingDate.errors).toEqual([]);
+    expect(bookingDate.rows[0]?.transaction_date).toBe("2026-12-19");
+  });
+
   it("supports debit-credit bank layouts and infers direction from one populated amount", () => {
     const result = parseBankStatementCsv(
       "date,description,debit,credit\n2026-12-18,Frais,250,\n2026-12-18,Virement,,900",
