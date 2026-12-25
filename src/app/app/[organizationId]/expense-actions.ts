@@ -91,7 +91,7 @@ export async function approveExpenseAction(_previous: ExpenseActionState, formDa
     target_organization_id: parsed.data.organizationId, target_expense_id: parsed.data.expenseId,
   });
   if (error) {
-    if (error.code === "42501") return { error: "Seuls les responsables peuvent approuver une dépense." };
+    if (error.code === "42501") return { error: "Approbation refusée : un responsable différent de la personne ayant créé la dépense doit la valider." };
     if (error.code === "23514") return { error: "Cette dépense n'est pas éligible à l'approbation ou son total est nul." };
     return { error: "L'approbation a échoué." };
   }
