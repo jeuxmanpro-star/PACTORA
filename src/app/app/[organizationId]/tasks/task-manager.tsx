@@ -23,6 +23,8 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
   const [tasks, setTasks] = useState(initialTasks);
   const [events, setEvents] = useState<Event[]>([]);
   const [filter, setFilter] = useState<"all" | Task["status"] | "overdue">("all");
+  const [view, setView] = useState<"list" | "board">("list");
+  const [draggedTaskId, setDraggedTaskId] = useState("");
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [savingId, setSavingId] = useState("");
@@ -131,6 +133,13 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
 
     <section className="workspace-section space-y-4">
       <div className="workspace-section-heading"><div><p className="eyebrow">PILOTAGE</p><h2>Tableau des tâches</h2><p className="mt-1 text-xs text-[var(--muted)]">Jusqu’à 200 tâches récentes, y compris celles générées par les automatisations.</p></div><span>{filtered.length} résultat(s)</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2" role="group" aria-label="Mode d’affichage">
+          <button type="button" className={view === "list" ? "button-primary" : "quiet-button"} aria-pressed={view === "list"} onClick={() => setView("list")}>Liste</button>
+          <button type="button" className={view === "board" ? "button-primary" : "quiet-button"} aria-pressed={view === "board"} onClick={() => setView("board")}>Tableau Kanban</button>
+        </div>
+        <span className="text-xs text-[var(--muted)]">Les changements de statut sont enregistrés immédiatement.</span>
+      </div>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <input aria-label="Rechercher une tâche" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher une tâche…" className="md:max-w-sm" />
         <div className="flex flex-wrap gap-2">
@@ -143,7 +152,45 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
       </div>
       {error ? <p className="auth-error" role="alert">{error}</p> : null}
       {notice ? <p className="text-sm text-[var(--muted)]" role="status">{notice}</p> : null}
-      {filtered.length ? <div className="space-y-3">
+      {view === "board" ? <div className="grid gap-3 xl:grid-cols-4" aria-label="Tableau Kanban des tâches">
+        {(["open","in_progress","completed","cancelled"] as const).map(status => {
+          const columnTasks = filtered.filter(task => task.status === status);
+          return <section key={status}
+            className={"min-h-64 rounded-xl border border-[var(--line)] p-3 " + (draggedTaskId ? "bg-[var(--surface)]" : "")}
+            onDragOver={event => event.preventDefault()}
+            onDrop={event => { event.preventDefault(); const id = draggedTaskId || event.dataTransfer.getData("text/plain"); if (id) void updateTask(id, { status }); setDraggedTaskId(""); }}
+            aria-label={statusLabels[status]}>
+            <header className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="font-semibold">{statusLabels[status]}</h3>
+              <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-xs tabular-nums">{columnTasks.length}</span>
+            </header>
+            <div className="space-y-2">
+              {columnTasks.map(task => <article key={task.id}
+                draggable={canEdit && !savingId}
+                onDragStart={event => { setDraggedTaskId(task.id); event.dataTransfer.setData("text/plain", task.id); event.dataTransfer.effectAllowed = "move"; }}
+                onDragEnd={() => setDraggedTaskId("")}
+                className={"file-card space-y-2 p-3 " + (draggedTaskId === task.id ? "opacity-50" : "")}
+                aria-label={task.title}>
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="text-sm font-semibold">{task.title}</h4>
+                  <span className="shrink-0 rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px]">{priorityLabels[task.priority]}</span>
+                </div>
+                {task.description ? <p className="line-clamp-3 text-xs text-[var(--muted)]">{task.description}</p> : null}
+                <p className="text-xs text-[var(--muted)]">Responsable : {memberName(task.assigned_to)}</p>
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--line)] pt-2">
+                  <span className="text-xs text-[var(--muted)]">{dueLabel(task.due_at)}</span>
+                  <select aria-label={"Déplacer " + task.title} disabled={!canEdit || savingId === task.id}
+                    value={task.status} onChange={event => void updateTask(task.id, { status: event.target.value })}>
+                    <option value="open">À faire</option><option value="in_progress">En cours</option><option value="completed">Terminée</option><option value="cancelled">Annulée</option>
+                  </select>
+                </div>
+                {task.source_workflow_id ? <span className="text-[11px] text-[var(--muted)]">Générée par automatisation</span> : null}
+              </article>)}
+              {!columnTasks.length ? <p className="rounded-lg border border-dashed border-[var(--line)] p-4 text-center text-xs text-[var(--muted)]">Déposez une tâche ici</p> : null}
+            </div>
+          </section>;
+        })}
+      </div> : filtered.length ? <div className="space-y-3">
         {filtered.map(task => {
           const isOverdue = task.status !== "completed" && task.status !== "cancelled" && task.due_at && new Date(task.due_at).getTime() < Date.now();
           const edit = edits[task.id];
@@ -209,7 +256,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
             </details>
           </article>;
         })}
-      </div> : <div className="workspace-empty"><h3>{tasks.length ? "Aucune tâche dans ce filtre." : "Aucune tâche pour le moment."}</h3><p>{tasks.length ? "Changez le filtre ou la recherche." : "Créez une tâche ou ajoutez une action « Créer une tâche » à une automatisation."}</p></div>}
+      </div> : filtered.length ? <div className="space-y-3">{/* list content is rendered above */}</div> : <div className="workspace-empty"><h3>{tasks.length ? "Aucune tâche dans ce filtre." : "Aucune tâche pour le moment."}</h3><p>{tasks.length ? "Changez le filtre ou la recherche." : "Créez une tâche ou ajoutez une action « Créer une tâche » à une automatisation."}</p></div>}
     </section>
   </div>;
 }
