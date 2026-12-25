@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/contract-reminders",
+      "schedule": "17 0 * * *"
+    },
+    {
+      "path": "/api/cron/link-preview-cleanup",
+      "schedule": "31 2 * * *"
+    }
+  ]
+}

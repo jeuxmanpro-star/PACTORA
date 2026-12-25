@@ -1,0 +1,12 @@
+import { describe, expect, it } from "vitest";
+import { calculateMarketplaceRevenueSplit, currencyMinorUnitDigits, toMinorUnits } from "./commerce";
+describe("marketplace revenue split",()=>{
+ it("splits XOF proceeds with integer arithmetic",()=>{expect(calculateMarketplaceRevenueSplit({grossAmountMinor:10000,platformFeeBps:1500,processorFeeMinor:250,processorFeePayer:"creator"})).toMatchObject({platformFeeMinor:1500,creatorReceivableMinor:8250,buyerChargeMinor:10000,platformNetMinor:1500});});
+ it("handles processor fees paid by buyer or platform",()=>{const buyer=calculateMarketplaceRevenueSplit({grossAmountMinor:1000,platformFeeBps:1000,processorFeeMinor:25,processorFeePayer:"buyer"});const platform=calculateMarketplaceRevenueSplit({grossAmountMinor:1000,platformFeeBps:1000,processorFeeMinor:25,processorFeePayer:"platform"});expect(buyer).toMatchObject({buyerChargeMinor:1025,creatorReceivableMinor:900,platformNetMinor:100});expect(platform).toMatchObject({buyerChargeMinor:1000,creatorReceivableMinor:900,platformNetMinor:75});});
+ it("rounds commission half-up deterministically",()=>{expect(calculateMarketplaceRevenueSplit({grossAmountMinor:1,platformFeeBps:5000,processorFeeMinor:0,processorFeePayer:"platform"}).platformFeeMinor).toBe(1);});
+ it("rejects invalid values and impossible creator deductions",()=>{expect(()=>calculateMarketplaceRevenueSplit({grossAmountMinor:0,platformFeeBps:1000,processorFeeMinor:0,processorFeePayer:"platform"})).toThrow(RangeError);expect(()=>calculateMarketplaceRevenueSplit({grossAmountMinor:100,platformFeeBps:10001,processorFeeMinor:0,processorFeePayer:"platform"})).toThrow(RangeError);expect(()=>calculateMarketplaceRevenueSplit({grossAmountMinor:100,platformFeeBps:9000,processorFeeMinor:20,processorFeePayer:"creator"})).toThrow(RangeError);});
+});
+describe("marketplace currency precision",()=>{
+ it("uses whole FCFA and cents for EUR/USD",()=>{expect(currencyMinorUnitDigits("XOF")).toBe(0);expect(currencyMinorUnitDigits("EUR")).toBe(2);expect(toMinorUnits(1500,"XOF")).toBe(1500);expect(toMinorUnits(12.34,"EUR")).toBe(1234);});
+ it("rejects malformed codes and unsafe amounts",()=>{expect(()=>currencyMinorUnitDigits("FCFA")).toThrow(RangeError);expect(()=>toMinorUnits(-1,"XOF")).toThrow(RangeError);});
+});

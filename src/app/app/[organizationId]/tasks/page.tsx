@@ -23,7 +23,7 @@ export default async function OrganizationTasksPage({ params }: { params: Promis
   const canEdit = membership.role !== "viewer";
   const [{ data: tasks, error: taskError }, { data: memberships }] = await Promise.all([
     supabase.from("organization_tasks")
-      .select("id,title,description,priority,status,due_at,created_at,updated_at,completed_at,created_by,assigned_to,source_workflow_id,parent_task_id")
+      .select("id,title,description,priority,status,due_at,created_at,updated_at,completed_at,created_by,assigned_to,source_workflow_id")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(200),
     supabase.from("organization_memberships").select("user_id,role")
       .eq("organization_id", organizationId).eq("status", "active").neq("role", "viewer"),

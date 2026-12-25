@@ -1,0 +1,19 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// Static contracts complement, but do not replace, browser and accessibility QA.
+const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+const styles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
+
+describe("contrats de la page d’accueil", () => {
+  it("conserve des destinations réelles et des ancres correspondantes", () => {
+    for (const path of ["/auth/sign-in", "/auth/sign-up", "#plateforme", "#approche"]) expect(page).toContain(`href="${path}"`);
+    for (const id of ["plateforme", "approche"]) expect(page).toContain(`id="${id}"`);
+  });
+  it("distingue les données d’illustration et les fonctionnalités futures", () => {
+    for (const label of ["Illustration · données fictives", "EN DÉVELOPPEMENT", "EN PROJET"]) expect(page).toContain(label);
+  });
+  it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
+    for (const feature of ["prefers-reduced-motion", "prefers-reduced-transparency", "prefers-contrast", "forced-colors", "@supports not", "focus-visible", 'data-theme="dark"']) expect(styles).toContain(feature);
+  });
+});
