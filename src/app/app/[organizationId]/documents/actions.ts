@@ -285,7 +285,7 @@ export async function recordSalesRefundAction(_previous: DocumentActionState, fo
     .maybeSingle();
   if (invoiceError || !invoice) return { error: "Facture introuvable ou inaccessible." };
 
-  const { error } = await supabase.from("sales_refunds").insert({
+  const { data: refund, error } = await supabase.from("sales_refunds").insert({
     organization_id: parsed.data.organizationId,
     sales_document_id: parsed.data.invoiceId,
     credit_note_id: parsed.data.creditNoteId ?? null,
@@ -297,12 +297,25 @@ export async function recordSalesRefundAction(_previous: DocumentActionState, fo
     notes: parsed.data.notes ?? null,
     recorded_by: auth.user.id,
     account_id: parsed.data.accountId,
-  });
-  if (error) {
-    if (error.code === "23514") return { error: "Remboursement refusé : vérifiez les encaissements, le compte actif et la date." };
-    if (error.code === "42501") return { error: "L'enregistrement d'un remboursement est réservé aux gestionnaires." };
+  }).select("id").maybeSingle();
+  if (error || !refund) {
+    if (error?.code === "23514") return { error: "Remboursement refusé : vérifiez les encaissements, le compte actif et la date." };
+    if (error?.code === "42501") return { error: "L'enregistrement d'un remboursement est réservé aux gestionnaires." };
     return { error: "Le remboursement n'a pas pu être enregistré." };
   }
+  await dispatchDocumentAutomation({
+    organizationId: parsed.data.organizationId,
+    eventType: "refund.recorded",
+    payload: {
+      refundId: refund.id,
+      documentId: parsed.data.invoiceId,
+      creditNoteId: parsed.data.creditNoteId ?? null,
+      amountMinor: parsed.data.amountMinor,
+      currency: invoice.currency,
+      refundDate: parsed.data.refundDate,
+      method: parsed.data.method,
+    },
+  });
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.invoiceId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
   revalidatePath(`/app/${parsed.data.organizationId}/cash`);
