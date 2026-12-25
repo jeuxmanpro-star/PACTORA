@@ -39,18 +39,18 @@ export function CommandPalette({
     { id: "crm", label: "CRM commercial", description: "Suivre les relations et opportunités", href: `${base}/crm`, keywords: ["prospect", "lead", "vente"], group: "Navigation" },
     { id: "contracts", label: "Contrats", description: "Consulter les engagements", href: `${base}/contracts`, keywords: ["juridique", "clause", "échéance"], group: "Navigation" },
     { id: "procurement", label: "Achats", description: "Commandes et fournisseurs", href: `${base}/procurement`, keywords: ["achat", "commande", "réception"], group: "Navigation" },
-    { id: "cash", label: "Trésorerie", description: "Encaissements et décaissements", href: `${base}/cash`, keywords: ["banque", "caisse", "paiement"], group: "Finances" },
+    ...(canManageFinance ? [{ id: "cash", label: "Trésorerie", description: "Encaissements et décaissements", href: `${base}/cash`, keywords: ["banque", "caisse", "paiement"], group: "Finances" }] : []),
     { id: "expenses", label: "Dépenses", description: "Notes de frais et dépenses", href: `${base}/expenses`, keywords: ["frais", "dépense"], group: "Finances" },
     { id: "budgets", label: "Budgets", description: "Suivre les enveloppes budgétaires", href: `${base}/budgets`, keywords: ["budget", "plafond"], group: "Finances" },
-    { id: "receivables", label: "Créances & relances", description: "Suivre les factures à encaisser", href: `${base}/receivables`, keywords: ["impayé", "retard", "relance"], group: "Finances" },
+    ...(canManageFinance ? [{ id: "receivables", label: "Créances & relances", description: "Suivre les factures à encaisser", href: `${base}/receivables`, keywords: ["impayé", "retard", "relance"], group: "Finances" }] : []),
     { id: "analytics", label: "Analyses", description: "Explorer les indicateurs de l’activité", href: `${base}/analytics`, keywords: ["rapport", "statistique", "chiffre"], group: "Pilotage" },
     { id: "tasks", label: "Tâches", description: "Voir les tâches de l’équipe", href: `${base}/tasks`, keywords: ["todo", "action", "assignation"], group: "Pilotage" },
     { id: "forms", label: "Formulaires", description: "Créer et gérer les formulaires", href: `${base}/forms`, keywords: ["sondage", "collecte", "réponse"], group: "Outils" },
     { id: "automations", label: "Automatisations", description: "Créer et suivre les workflows", href: `${base}/automations`, keywords: ["workflow", "règle", "déclencheur"], group: "Outils" },
     { id: "marketplace", label: "Marketplace", description: "Découvrir les créations .pact", href: `${base}/marketplace`, keywords: ["extension", "plugin", "modèle"], group: "Outils" },
-    { id: "sign", label: "PACTORA Sign", description: "Gérer les enveloppes de signature", href: `${base}/sign`, keywords: ["signature", "signer", "paraphe"], group: "Outils" },
+    ...(canManageFinance ? [{ id: "sign", label: "PACTORA Sign", description: "Gérer les enveloppes de signature", href: `${base}/sign`, keywords: ["signature", "signer", "paraphe"], group: "Outils" }] : []),
     { id: "pdf", label: "Atelier PDF", description: "Assembler et travailler les PDF", href: `${base}/pdf-tools`, keywords: ["fusion", "pdf", "page"], group: "Outils" },
-    { id: "pact", label: "Format natif .PACT", description: "Créer et gérer les paquets PACTORA", href: `${base}/pact-format`, keywords: ["paquet", "archive", "natif"], group: "Outils" },
+    ...(canManageFinance ? [{ id: "pact", label: "Format natif .PACT", description: "Créer et gérer les paquets PACTORA", href: `${base}/pact-format`, keywords: ["paquet", "archive", "natif"], group: "Outils" }] : []),
     { id: "notifications", label: "Notifications", description: "Consulter les alertes et événements", href: `${base}/notifications`, keywords: ["alerte", "message"], group: "Espace" },
     ...(canViewAudit ? [{ id: "activity", label: "Journal d’activité", description: "Consulter la chronologie d’audit", href: `${base}/activity`, keywords: ["audit", "historique", "preuve"], group: "Administration" }] : []),
     ...(canManageTeam ? [{ id: "team", label: "Équipe & accès", description: "Gérer les membres et permissions", href: `${base}/team`, keywords: ["membre", "rôle", "permission"], group: "Administration" }] : []),
@@ -108,10 +108,10 @@ export function CommandPalette({
   const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((index) => Math.min(index + 1, filtered.length - 1));
+      setActiveIndex((index) => filtered.length ? Math.min(index + 1, filtered.length - 1) : 0);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((index) => Math.max(index - 1, 0));
+      setActiveIndex((index) => filtered.length ? Math.max(index - 1, 0) : 0);
     } else if (event.key === "Enter" && filtered[activeIndex]) {
       event.preventDefault();
       navigate(filtered[activeIndex].href);
