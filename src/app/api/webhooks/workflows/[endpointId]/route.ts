@@ -36,6 +36,10 @@ async function readLimitedBody(request: Request): Promise<string | null> {
 export async function POST(request: Request, { params }: Context) {
   const { endpointId } = await params;
   if (!uuid.test(endpointId)) return NextResponse.json({ error: "Webhook introuvable." }, { status: 404 });
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!/^application\/(?:json|[a-z0-9.+-]+\\+json)(?:\\s*;|$)/i.test(contentType)) {
+    return NextResponse.json({ error: "Type de contenu non pris en charge." }, { status: 415 });
+  }
   const rawBody = await readLimitedBody(request);
   if (rawBody === null) return NextResponse.json({ error: "Charge utile invalide ou trop volumineuse (48 Ko maximum)." }, { status: 413 });
 
@@ -59,9 +63,18 @@ export async function POST(request: Request, { params }: Context) {
   let secret: string;
   try { secret = decryptWebhookSecretParts(endpoint); }
   catch { console.error("Webhook secret decryption failed:", endpoint.id); return NextResponse.json({ error: "Service webhook non configuré." }, { status: 503 }); }
-  if (!verifyWebhookSignature(secret, timestamp, rawBody, signature)) {
+  if (!verifyWebhookSignature(secret, timestamp, idempotencyKey, rawBody, signature)) {
     return NextResponse.json({ error: "Signature webhook invalide." }, { status: 401 });
   }
+
+  const { data: rateLimit, error: rateLimitError } = await admin.rpc("consume_workflow_webhook_rate_limit", {
+    p_endpoint_id: endpoint.id, p_limit: 120, p_window_seconds: 60,
+  });
+  const quota = rateLimit?.[0] as { allowed: boolean; remaining: number; retry_after_seconds: number } | undefined;
+  if (rateLimitError || !quota) return NextResponse.json({ error: "Limitation de débit indisponible." }, { status: 503 });
+  if (!quota.allowed) return NextResponse.json({ error: "Trop de livraisons pour ce webhook. Réessayez plus tard." }, {
+    status: 429, headers: { "Retry-After": String(quota.retry_after_seconds), "Cache-Control": "no-store" },
+  });
 
   let payload: unknown;
   try { payload = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "JSON invalide." }, { status: 400 }); }

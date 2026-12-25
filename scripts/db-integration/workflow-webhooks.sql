@@ -5,6 +5,7 @@ do $$
 declare
   v_org uuid; v_owner uuid; v_workflow uuid := gen_random_uuid();
   v_endpoint uuid; v_delivery uuid; v_run_one uuid; v_run_two uuid; v_count integer;
+  v_allowed boolean; v_remaining integer; v_retry integer;
 begin
   select o.id,m.user_id into v_org,v_owner
   from public.organizations o join public.organization_memberships m on m.organization_id=o.id
@@ -20,6 +21,22 @@ begin
     organization_id,workflow_id,trigger_node_id,secret_ciphertext,secret_iv,secret_tag,created_by
   ) values(v_org,v_workflow,'incoming','dGVzdA==',repeat('a',24),repeat('b',32),v_owner)
   returning id into v_endpoint;
+
+  select allowed,remaining,retry_after_seconds into v_allowed,v_remaining,v_retry
+  from public.consume_workflow_webhook_rate_limit(v_endpoint,2,60);
+  if not v_allowed or v_remaining <> 1 or v_retry < 1 then
+    raise exception 'First webhook rate-limit request should pass';
+  end if;
+  select allowed,remaining,retry_after_seconds into v_allowed,v_remaining,v_retry
+  from public.consume_workflow_webhook_rate_limit(v_endpoint,2,60);
+  if not v_allowed or v_remaining <> 0 then
+    raise exception 'Second webhook rate-limit request should pass at quota boundary';
+  end if;
+  select allowed,remaining,retry_after_seconds into v_allowed,v_remaining,v_retry
+  from public.consume_workflow_webhook_rate_limit(v_endpoint,2,60);
+  if v_allowed or v_remaining <> 0 or v_retry < 1 then
+    raise exception 'Third webhook rate-limit request should be rejected';
+  end if;
 
   insert into public.organization_workflow_webhook_deliveries(endpoint_id,idempotency_key,payload_hash,payload)
   values(v_endpoint,'integration-test-0001',repeat('b',64),'{"event":"sample"}')

@@ -23,17 +23,19 @@ describe("PACTORA inbound webhook security", () => {
     const secret = generateWebhookSecret();
     const timestamp = "1798156800";
     const body = "{\"event\":\"invoice.paid\",\"amount\":12500}";
-    const signature = "v1=" + signWebhookPayload(secret, timestamp, body);
-    expect(verifyWebhookSignature(secret, timestamp, body, signature)).toBe(true);
+    const idempotencyKey = "evt-invoice-paid-0001";
+    const signature = "v1=" + signWebhookPayload(secret, timestamp, idempotencyKey, body);
+    expect(verifyWebhookSignature(secret, timestamp, idempotencyKey, body, signature)).toBe(true);
   });
 
-  it("rejects body tampering, timestamp tampering and malformed signatures", () => {
+  it("rejects body, timestamp, idempotency-key tampering and malformed signatures", () => {
     const secret = generateWebhookSecret();
     const timestamp = "1798156800";
     const body = "{\"event\":\"invoice.paid\"}";
     const signature = "v1=" + signWebhookPayload(secret, timestamp, body);
-    expect(verifyWebhookSignature(secret, timestamp, body + " ", signature)).toBe(false);
-    expect(verifyWebhookSignature(secret, "1798156801", body, signature)).toBe(false);
-    expect(verifyWebhookSignature(secret, timestamp, body, "v1=not-a-signature")).toBe(false);
+    expect(verifyWebhookSignature(secret, timestamp, idempotencyKey, body + " ", signature)).toBe(false);
+    expect(verifyWebhookSignature(secret, timestamp, idempotencyKey + "-forged", body, signature)).toBe(false);
+    expect(verifyWebhookSignature(secret, "1798156801", idempotencyKey, body, signature)).toBe(false);
+    expect(verifyWebhookSignature(secret, timestamp, idempotencyKey, body, "v1=not-a-signature")).toBe(false);
   });
 });
