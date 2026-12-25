@@ -71,7 +71,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers }
 
 export function ExpenseApprovalForm({organizationId,expenseId}:{organizationId:string;expenseId:string}) {
   const [state,action,pending]=useActionState(approveExpenseAction,{});
-  return <form action={action} className="expense-inline-action"><input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="expenseId" value={expenseId}/>{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}<button className="expense-submit" disabled={pending}>{pending?"Validation…":"Approuver la dépense"}</button></form>;
+  return <form action={action} className="expense-inline-action"><input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="expenseId" value={expenseId}/>{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}<p className="expense-muted">Contrôle à deux personnes : le créateur du brouillon ne peut pas approuver sa propre dépense.</p><button className="expense-submit" disabled={pending}>{pending?"Validation…":"Approuver la dépense"}</button></form>;
 }
 
 export function ExpensePaymentForm({organizationId,expenseId,currency,today,accounts}:{organizationId:string;expenseId:string;currency:string;today:string;accounts:{id:string;name:string}[]}) {
