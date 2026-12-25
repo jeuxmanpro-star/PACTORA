@@ -201,7 +201,12 @@ export function ImageTextReader() {
             value={output}
             onChange={(event) => {
               const next = event.target.value.split("\n");
-              setBoxes((current) => current.map((box, index) => ({ ...box, text: next[index] ?? box.text })));
+              let cursor = 0;
+              setBoxes((current) => current.map((box) => {
+                if (!selected.includes(box.id)) return box;
+                const text = next[cursor++] ?? "";
+                return { ...box, text };
+              }));
             }}
             rows={15}
             placeholder="Le texte reconnu apparaîtra ici. Vous pourrez le corriger avant de l’exporter."
