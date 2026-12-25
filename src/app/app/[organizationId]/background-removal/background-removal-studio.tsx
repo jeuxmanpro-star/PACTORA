@@ -4,6 +4,12 @@ import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent
 import { compositeMatte, refineMatte } from "@/lib/image-matte";
 
 const MAX_PIXELS = 16_000_000;
+
+function makeImageData(data: Uint8ClampedArray, width: number, height: number): ImageData {
+  const imageData = new ImageData(width, height);
+  imageData.data.set(data);
+  return imageData;
+}
 const MAX_BYTES = 20 * 1024 * 1024;
 
 type RemovalMode = "smart" | "color" | "keep";
@@ -231,7 +237,7 @@ export function BackgroundRemovalStudio() {
       edgeStrength: 0.35,
       defringeStrength: 0.72,
     });
-    const updated = new ImageData(refined, canvas.width, canvas.height);
+    const updated = makeImageData(refined, canvas.width, canvas.height);
     resultRef.current = updated;
     context.putImageData(updated, 0, 0);
     setMessage("Masque affiné : transition alpha lissée et halos de couleur atténués. Vérifiez les contours avant export.");
@@ -253,7 +259,7 @@ export function BackgroundRemovalStudio() {
     output.height = canvas.height;
     const context = output.getContext("2d");
     if (!context) { setError("Impossible de préparer l’export avec arrière-plan."); return; }
-    context.putImageData(new ImageData(flattened, output.width, output.height), 0, 0);
+    context.putImageData(makeImageData(flattened, output.width, output.height), 0, 0);
     output.toBlob((blob) => {
       if (!blob) { setError("L’export JPEG a échoué."); return; }
       const url = URL.createObjectURL(blob);
