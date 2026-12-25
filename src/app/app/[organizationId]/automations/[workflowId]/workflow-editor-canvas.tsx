@@ -20,6 +20,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
         { label: "Nouveau document", value: "document.created" },
         { label: "Document émis", value: "document.issued" },
         { label: "Paiement enregistré", value: "payment.recorded" },
+        { label: "Remboursement enregistré", value: "refund.recorded" },
         { label: "Contrat modifié", value: "contract.updated" },
       ] } }, required: ["event"] },
       defaultPropertiesData: { label: "Quand un événement arrive", description: "", event: "form.response.created" },
