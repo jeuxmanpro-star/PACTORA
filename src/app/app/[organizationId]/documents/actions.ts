@@ -176,7 +176,7 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
     account_id: parsed.data.accountId,
   }).select("id").maybeSingle();
   if (error || !payment) {
-    if (error.code === "23514") return { error: "Paiement refusé : vérifiez le solde, le compte actif et la date." };
+    if (error?.code === "23514") return { error: "Paiement refusé : vérifiez le solde, le compte actif et la date." };
     return { error: "Le paiement n'a pas pu être enregistré." };
   }
   await dispatchDocumentAutomation({
