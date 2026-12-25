@@ -77,4 +77,50 @@ describe("immutable stamp evidence verification", () => {
   it("rejects placement counts outside the supported range", () => {
     expect(verifyStampEvidenceSnapshot({ ...validInput, placementCount: 31 }).placementIntegrity).toBe(false);
   });
+
+  it("rejects malformed stamp identity, digest, rotation and page bounds", () => {
+    const invalidPlacements = [
+      { ...placement, stamp_id: "not-a-uuid" },
+      { ...placement, stamp_sha256: "g".repeat(64) },
+      { ...placement, rotation: 360 },
+      { ...placement, page_number: 1001 },
+      { ...placement, stamp_name: " ".repeat(3) },
+    ];
+
+    for (const invalidPlacement of invalidPlacements) {
+      expect(verifyStampEvidenceSnapshot({
+        ...validInput,
+        placements: [invalidPlacement],
+      }).placementIntegrity).toBe(false);
+    }
+  });
+
+  it("rejects non-finite and out-of-page coordinates", () => {
+    const invalidPlacements = [
+      { ...placement, x: Number.NaN },
+      { ...placement, y: Number.POSITIVE_INFINITY },
+      { ...placement, width: 0 },
+      { ...placement, height: -0.1 },
+      { ...placement, y: 0.9, height: 0.2 },
+    ];
+
+    for (const invalidPlacement of invalidPlacements) {
+      expect(verifyStampEvidenceSnapshot({
+        ...validInput,
+        placements: [invalidPlacement],
+      }).placementIntegrity).toBe(false);
+    }
+  });
+
+  it("rejects snapshots whose declared placement count differs from the evidence", () => {
+    expect(verifyStampEvidenceSnapshot({
+      ...validInput,
+      placementCount: 2,
+      placements: [placement],
+    })).toMatchObject({
+      status: "mismatch",
+      placementIntegrity: false,
+      mismatchCodes: ["placement_snapshot_invalid"],
+    });
+  });
 });
