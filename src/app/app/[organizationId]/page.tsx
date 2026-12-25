@@ -122,12 +122,13 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     .reduce((sum, invoice) => sum + invoice.outstanding, 0n);
   const pulsePipeline = (pulseOpportunities ?? []).filter(item => item.currency_code === pulseCurrency)
     .reduce((sum, item) => sum + BigInt(String(item.amount_minor)) * BigInt(item.probability) / 100n, 0n);
-  const pulseCashScore = pulseAccountIds.size === 0 ? 20 : pulseCash > 0n ? 40 : pulseCash === 0n ? 25 : 0;
+  const pulseCashScore = pulseCash > 0n ? 40 : pulseCash === 0n ? 25 : 0;
   const pulseReceivableScore = pulseReceivables === 0n ? 35
     : Math.max(0, 35 - Number(pulseOverdue * 35n / pulseReceivables));
   const pulsePipelineScore = (pulseOpportunities ?? []).length === 0 ? 10 : pulsePipeline > 0n ? 25 : 15;
-  const pulseScore = Math.max(0, Math.min(100, Math.round(pulseCashScore + pulseReceivableScore + pulsePipelineScore)));
-  const pulseBand = pulseScore >= 75 ? "Stable" : pulseScore >= 50 ? "À surveiller" : "Vigilance";
+  const pulseScore = pulseAccountIds.size === 0 ? null
+    : Math.max(0, Math.min(100, Math.round(pulseCashScore + pulseReceivableScore + pulsePipelineScore)));
+  const pulseBand = pulseScore === null ? "À configurer" : pulseScore >= 75 ? "Stable" : pulseScore >= 50 ? "À surveiller" : "Vigilance";
 
   return (
     <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit} canManageTeam={canViewAudit} canManageFinance={canManageOperations}><main className="workspace-content">
@@ -164,7 +165,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       {canManageOperations && <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
         <div className="workspace-section-heading">
           <div><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2 id="pactora-pulse-score-title">Santé opérationnelle</h2></div>
-          {!pulseError && <div className="pulse-score"><strong>{pulseScore}<small>/100</small></strong><span>{pulseBand}</span></div>}
+          {!pulseError && <div className="pulse-score"><strong>{pulseScore === null ? "—" : <>{pulseScore}<small>/100</small></>}</strong><span>{pulseBand}</span></div>}
         </div>
         {pulseError ? <p className="auth-error">Le Pulse est indisponible : certaines sources financières ne répondent pas. Aucun score incomplet n’est présenté.</p> : <>
           <div className="pulse-signal-grid">
@@ -172,7 +173,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
             <article><span>CRÉANCES OUVERTES</span><strong>{formatMinorAmount(pulseReceivables, pulseCurrency)}</strong><small>{formatMinorAmount(pulseOverdue, pulseCurrency)} en retard</small></article>
             <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulsePipeline, pulseCurrency)}</strong><small>{(pulseOpportunities ?? []).length} opportunité(s) active(s)</small></article>
           </div>
-          <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulseScore} sur 100`}><span style={{ width: pulseScore + "%" }} /></div>
+          {pulseScore !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulseScore} sur 100`}><span style={{ width: pulseScore + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
           <p className="pulse-method-note">Indice bêta indicatif calculé à partir des soldes de trésorerie connus, des créances nettes après paiements/avoirs/remboursements et du pipeline CRM pondéré. Il n’intègre pas encore les dettes fournisseurs, les échéances contractuelles ni les engagements hors trésorerie : ce n’est pas un diagnostic comptable. Devise analysée : {pulseCurrency}.</p>
           <div className="pulse-links"><Link href={`/app/${organizationId}/cash`}>Trésorerie ↗</Link><Link href={`/app/${organizationId}/receivables`}>Créances ↗</Link><Link href={`/app/${organizationId}/crm`}>Pipeline CRM ↗</Link></div>
         </>}
