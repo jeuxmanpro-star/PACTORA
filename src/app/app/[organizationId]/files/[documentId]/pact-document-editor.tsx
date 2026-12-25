@@ -483,7 +483,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
   function endPointer() { drag.current = null; }
 
   async function save(): Promise<boolean> {
-    if (!data || saving || exporting) return false;
+    if (!data || saving) return false;
     setSaving(true); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/organizations/${organizationId}/documents/pact/${documentId}`, {
