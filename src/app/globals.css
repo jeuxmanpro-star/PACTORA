@@ -1767,3 +1767,34 @@ html[data-theme="dark"] .workspace-quick-card:hover { background: rgba(255,255,2
 .document-detail-page .payment-form > .auth-copy, .document-detail-page .payment-form > .auth-error, .document-detail-page .payment-form > .auth-success, .document-detail-page .payment-form > button, .document-detail-page .payment-form > a { grid-column:1/-1; }
 @media (max-width:760px) { .document-detail-page .document-detail-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .document-detail-page .payment-form, .document-detail-page .quote-conversion-form { grid-template-columns:1fr; } .document-detail-page .workspace-section { padding:32px 0; } }
 @media (max-width:420px) { .document-detail-page .document-detail-summary { grid-template-columns:1fr; } .document-detail-page .document-export-actions > a { flex:1 1 100%; text-align:center; } }
+
+
+/* PACTORA command palette — keyboard-first navigation and quick actions */
+.pactora-command-trigger{display:inline-flex;align-items:center;gap:9px;min-height:34px;padding:0 10px;border:1px solid var(--workspace-line);border-radius:9px;background:var(--surface,white);color:var(--muted);font:600 10px/1 "DM Sans",sans-serif;cursor:pointer;transition:border-color .16s,background .16s,color .16s}
+.pactora-command-trigger:hover{border-color:rgba(104,72,216,.4);background:var(--surface-raised,white);color:var(--ink)}
+.pactora-command-trigger svg,.pactora-command-search svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.pactora-command-trigger kbd,.pactora-command-dialog kbd{padding:4px 6px;border:1px solid var(--workspace-line);border-radius:5px;background:var(--surface-raised,rgba(120,120,140,.07));color:var(--muted);font:600 9px/1 "DM Sans",sans-serif}
+.pactora-command-backdrop{position:fixed;z-index:1500;inset:0;display:flex;justify-content:center;align-items:flex-start;padding: min(16vh,130px) 18px 24px;background:rgba(13,16,25,.48);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);animation:pactora-command-fade .14s ease-out}
+.pactora-command-dialog{width:min(620px,100%);max-height:min(72vh,680px);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--workspace-line);border-radius:17px;background:var(--surface,#fff);color:var(--ink);box-shadow:0 28px 90px rgba(8,12,24,.28);animation:pactora-command-enter .18s cubic-bezier(.2,.8,.2,1)}
+.pactora-command-search{display:flex;align-items:center;gap:12px;padding:17px 18px;border-bottom:1px solid var(--workspace-line);color:var(--muted)}
+.pactora-command-search svg{flex:0 0 19px;width:19px;height:19px}
+.pactora-command-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:500 14px/1.5 "DM Sans",sans-serif}
+.pactora-command-search input::placeholder{color:var(--muted)}
+.pactora-command-results{overflow-y:auto;padding:9px 10px 13px;overscroll-behavior:contain}
+.pactora-command-group{margin:0 0 9px}
+.pactora-command-group>p{margin:8px 9px 6px;color:var(--muted);font:800 8px/1.4 "DM Sans",sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.pactora-command-item{display:flex;width:100%;align-items:center;gap:11px;min-height:49px;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.pactora-command-item:hover,.pactora-command-item.is-active{background:rgba(104,72,216,.085)}
+.pactora-command-item-mark{display:grid;flex:0 0 30px;width:30px;height:30px;place-items:center;border:1px solid var(--workspace-line);border-radius:9px;color:#6848d8;font-size:15px}
+.pactora-command-item-copy{display:grid;flex:1;min-width:0;gap:3px}
+.pactora-command-item-copy strong{font-size:11px;font-weight:750}
+.pactora-command-item-copy small{overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.pactora-command-empty{padding:25px 12px;color:var(--muted);font-size:11px;text-align:center}
+.pactora-command-footer{display:flex;flex-wrap:wrap;gap:14px;justify-content:flex-end;padding:10px 15px;border-top:1px solid var(--workspace-line);color:var(--muted);font-size:9px}
+.pactora-command-footer span{display:inline-flex;align-items:center;gap:4px}
+@keyframes pactora-command-fade{from{opacity:0}to{opacity:1}}
+@keyframes pactora-command-enter{from{opacity:0;transform:translateY(-8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+html[data-theme="dark"] .pactora-command-dialog{background:#1b1e28;border-color:rgba(255,255,255,.1)}
+html[data-theme="dark"] .pactora-command-trigger{background:#1b1e28;border-color:rgba(255,255,255,.12)}
+@media(max-width:760px){.pactora-command-trigger{width:35px;min-width:35px;justify-content:center;padding:0}.pactora-command-trigger>span,.pactora-command-trigger>kbd{display:none}.pactora-command-backdrop{padding:8vh 10px 15px}.pactora-command-dialog{max-height:82vh}.pactora-command-footer{justify-content:space-between;gap:6px}}
+@media(prefers-reduced-motion:reduce){.pactora-command-backdrop,.pactora-command-dialog{animation:none}}
