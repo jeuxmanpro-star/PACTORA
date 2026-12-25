@@ -9,6 +9,9 @@ declare
   v_owner uuid;
   v_timezone text;
   v_task uuid;
+  v_parent_task uuid;
+  v_child_task uuid;
+  v_cycle_rejected boolean := false;
   v_unassigned_task uuid;
   v_comment uuid;
   v_due timestamptz := now() + interval '3 days';
@@ -55,6 +58,28 @@ begin
   where organization_id=v_org and action='task.comment_added' and entity_id=v_task
     and metadata->>'comment_id'=v_comment::text;
   if v_count <> 1 then raise exception 'Task comment audit event missing: %',v_count; end if;
+
+  -- Parent/child task hierarchy persists and rejects circular references.
+  insert into public.organization_tasks(
+    organization_id,title,priority,status,created_by,updated_by
+  ) values (v_org,'Hierarchy parent fixture','normal','open',v_owner,v_owner)
+  returning id into v_parent_task;
+
+  insert into public.organization_tasks(
+    organization_id,title,priority,status,parent_task_id,created_by,updated_by
+  ) values (v_org,'Hierarchy child fixture','normal','open',v_parent_task,v_owner,v_owner)
+  returning id into v_child_task;
+
+  select count(*) into v_count from public.organization_tasks
+  where id=v_child_task and organization_id=v_org and parent_task_id=v_parent_task;
+  if v_count <> 1 then raise exception 'Task parent/child relationship failed: %',v_count; end if;
+
+  begin
+    update public.organization_tasks set parent_task_id=v_child_task where id=v_parent_task;
+  exception when check_violation then
+    v_cycle_rejected := true;
+  end;
+  if not v_cycle_rejected then raise exception 'Task hierarchy cycle was not rejected'; end if;
 
   v_first := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);
   v_second := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);
