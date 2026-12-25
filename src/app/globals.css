@@ -1798,3 +1798,24 @@ html[data-theme="dark"] .pactora-command-dialog{background:#1b1e28;border-color:
 html[data-theme="dark"] .pactora-command-trigger{background:#1b1e28;border-color:rgba(255,255,255,.12)}
 @media(max-width:760px){.pactora-command-trigger{width:35px;min-width:35px;justify-content:center;padding:0}.pactora-command-trigger>span,.pactora-command-trigger>kbd{display:none}.pactora-command-backdrop{padding:8vh 10px 15px}.pactora-command-dialog{max-height:82vh}.pactora-command-footer{justify-content:space-between;gap:6px}}
 @media(prefers-reduced-motion:reduce){.pactora-command-backdrop,.pactora-command-dialog{animation:none}}
+
+
+/* PACTORA PULSE — organization health indicator */
+.pactora-pulse-card{display:grid;gap:17px;border:1px solid var(--workspace-line);border-radius:18px;padding:20px;background:var(--surface,white)}
+.pulse-score{display:grid;justify-items:end;gap:3px}
+.pulse-score>strong{font-size:clamp(25px,3vw,36px);line-height:1;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.pulse-score>strong small{font-size:12px;color:var(--muted);letter-spacing:0}
+.pulse-score>span{font-size:10px;color:var(--muted);font-weight:700}
+.pulse-signal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pulse-signal-grid article{display:grid;gap:8px;min-width:0;padding:15px;border:1px solid var(--workspace-line);border-radius:12px;background:var(--surface-raised,rgba(120,120,140,.035))}
+.pulse-signal-grid article>span{font-size:9px;font-weight:800;letter-spacing:.09em;color:var(--muted)}
+.pulse-signal-grid article>strong{font-size:clamp(16px,2vw,23px);letter-spacing:-.035em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pulse-signal-grid article>small{font-size:10px;line-height:1.5;color:var(--muted)}
+.pulse-score-track{height:7px;overflow:hidden;border-radius:99px;background:var(--surface-muted,#eeedf0)}
+.pulse-score-track>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#c18a48,#4b9b78);transition:width .3s ease}
+.pulse-method-note{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+.pulse-links{display:flex;flex-wrap:wrap;gap:8px}
+.pulse-links a{padding:8px 11px;border:1px solid var(--workspace-line);border-radius:999px;color:var(--foreground);font-size:10px;font-weight:700;text-decoration:none}
+.pulse-links a:hover{border-color:var(--accent,#98784e)}
+@media(max-width:680px){.pactora-pulse-card{padding:15px}.pulse-signal-grid{grid-template-columns:1fr}.pulse-signal-grid article{grid-template-columns:1fr auto;align-items:center}.pulse-signal-grid article>span,.pulse-signal-grid article>small{grid-column:1}.pulse-signal-grid article>strong{grid-column:2;grid-row:1/3;text-align:right}}
+@media(prefers-reduced-motion:reduce){.pulse-score-track>span{transition:none}}
