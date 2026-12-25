@@ -73,9 +73,9 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   const margin = 42;
   const ink = rgb(0.12, 0.15, 0.21);
   const muted = rgb(0.39, 0.43, 0.49);
-  const hex = data.template?.accent ?? "#5C40C7";
+  const hex = data.template?.accent ?? "#8A6A3E";
   const accent = rgb(Number.parseInt(hex.slice(1, 3), 16) / 255, Number.parseInt(hex.slice(3, 5), 16) / 255, Number.parseInt(hex.slice(5, 7), 16) / 255);
-  const mutedHex = data.template?.muted ?? "#646B78";
+  const mutedHex = data.template?.muted ?? "#776B5A";
   const templateMuted = rgb(Number.parseInt(mutedHex.slice(1, 3), 16) / 255, Number.parseInt(mutedHex.slice(3, 5), 16) / 255, Number.parseInt(mutedHex.slice(5, 7), 16) / 255);
   const paperHex = data.template?.paper ?? "#FFFFFF";
   const paperColor = rgb(Number.parseInt(paperHex.slice(1, 3), 16) / 255, Number.parseInt(paperHex.slice(3, 5), 16) / 255, Number.parseInt(paperHex.slice(5, 7), 16) / 255);
