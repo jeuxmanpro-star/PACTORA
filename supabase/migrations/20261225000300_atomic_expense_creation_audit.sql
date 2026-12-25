@@ -1,3 +1,8 @@
+-- Expense creation is audited explicitly in create_expense_with_lines().
+-- Remove the insert trigger so the event is emitted exactly once.
+drop trigger if exists expenses_audit_created on public.expenses;
+drop trigger if exists expenses_audit_change on public.expenses;
+
 -- Guarantee the expense creation audit event within the creation transaction.
 -- The explicit insert makes the event atomic with the business operation.
 create or replace function public.create_expense_with_lines(
