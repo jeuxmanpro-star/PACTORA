@@ -1598,6 +1598,16 @@ select public.create_expense_with_lines(
 -- The owner created this expense; the separate manager approves it.
 reset role;
 set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'manager',
+  'active'
+);
+reset role;
+set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 select public.approve_expense(
