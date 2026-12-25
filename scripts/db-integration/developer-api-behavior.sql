@@ -92,6 +92,43 @@ begin
 end;
 $test$;
 
+-- A still-leased request must remain in progress and must not create a second contact.
+select encode(public.digest('integration-processing-key', 'sha256'), 'hex') as api_processing_key_hash \gset
+select encode(public.digest('integration-processing-payload', 'sha256'), 'hex') as api_processing_request_hash \gset
+insert into public.organization_api_idempotency(
+  api_key_id, organization_id, operation, idempotency_key_hash, request_hash,
+  state, lease_until, expires_at
+)
+select id, organization_id, 'contacts.create', :'api_processing_key_hash',
+  :'api_processing_request_hash', 'processing', now() + interval '2 minutes', now() + interval '24 hours'
+from public.organization_api_keys where secret_hash = :'api_test_secret_hash';
+
+create temporary table api_contact_in_progress as
+select * from public.api_v1_create_business_contact_idempotent(
+  current_setting('pactora.test.api_secret_hash'),
+  :'api_processing_key_hash',
+  :'api_processing_request_hash',
+  'customer',
+  'Must not be duplicated while processing',
+  'processing@example.test',
+  null,
+  null,
+  'Test address'
+);
+
+do $test$
+begin
+  if (select state from api_contact_in_progress) <> 'processing' then
+    raise exception 'An active idempotency lease was not reported as processing';
+  end if;
+  if (select count(*) from public.business_contacts
+      where organization_id = current_setting('pactora.test.api_org_id')::uuid
+        and display_name = 'Must not be duplicated while processing') <> 0 then
+    raise exception 'A second contact was created while the original request was processing';
+  end if;
+end;
+$test$;
+
 create temporary table api_rate_first as
 select * from public.consume_organization_api_rate_limit(current_setting('pactora.test.api_secret_hash'), 2, 60);
 create temporary table api_rate_second as

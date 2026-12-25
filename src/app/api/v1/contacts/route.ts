@@ -141,6 +141,12 @@ export async function POST(request: Request) {
 
   const result = Array.isArray(data) ? data[0] : data;
   if (result?.state === "conflict") return errorResponse(422, "idempotency_key_reused", "Cette clé Idempotency-Key a déjà été utilisée avec un contenu différent.");
+  if (result?.state === "processing") {
+    return NextResponse.json(
+      { error: { code: "idempotency_in_progress", message: "Une requête identique est déjà en cours. Réessayez avec la même clé." } },
+      { status: 409, headers: { "Cache-Control": "no-store", "X-API-Version": "1", "Retry-After": "2" } },
+    );
+  }
   if (!result?.response_body || ![201].includes(Number(result.response_status))) return errorResponse(500, "api_error", "Réponse de création invalide.");
 
   return NextResponse.json(result.response_body, {
