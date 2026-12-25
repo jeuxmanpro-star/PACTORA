@@ -868,7 +868,7 @@ select public.approve_expense(
 );
 
 select 1 / case when count(*) = 1 and min(status) = 'approved'
-  and min(approved_by::text) = '10000000-0000-4000-8000-000000000001'
+  and min(approved_by::text) = '20000000-0000-4000-8000-000000000002'
   then 1 else 0 end
 from public.expenses where id = :'expense_id';
 
