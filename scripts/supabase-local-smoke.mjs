@@ -103,7 +103,28 @@ const { data: acceptedOrganizationId, error: acceptError } = await invitee.rpc("
   provided_token_hash: invitationTokenHash,
 });
 if (acceptError) throw new Error(`Invitation acceptance failed: ${acceptError.message}`);
+
 assert(acceptedOrganizationId === organizationId, "Invitation accepted into the wrong organization.");
+
+const independentManager = createUserClient();
+const independentManagerEmail = `pactora-manager-${suffix}@example.test`;
+await signUp(independentManager, "manager", independentManagerEmail);
+const managerInvitationHash = createHash("sha256")
+  .update(`pactora-local-manager-invitation-${randomUUID()}`)
+  .digest("hex");
+const { error: managerInvitationError } = await owner.rpc("create_org_invitation", {
+  target_organization_id: organizationId,
+  target_email: independentManagerEmail,
+  target_role: "manager",
+  target_token_hash: managerInvitationHash,
+});
+if (managerInvitationError) throw new Error(`Manager invitation creation failed: ${managerInvitationError.message}`);
+const { data: managerOrganizationId, error: managerAcceptError } = await independentManager.rpc("accept_org_invitation", {
+  provided_token_hash: managerInvitationHash,
+});
+if (managerAcceptError) throw new Error(`Manager invitation acceptance failed: ${managerAcceptError.message}`);
+assert(managerOrganizationId === organizationId, "Independent manager joined the wrong organization.");
+
 
 const { data: viewerOrganization, error: viewerReadError } = await invitee
   .from("organizations")
@@ -528,7 +549,13 @@ const { error: viewerOutgoingPaymentError } = await invitee.rpc("record_expense_
 });
 assert(viewerOutgoingPaymentError, "A viewer unexpectedly recorded an outgoing payment.");
 
-const { error: approveExpenseError } = await owner.rpc("approve_expense", {
+const { error: creatorApproveError } = await owner.rpc("approve_expense", {
+  target_organization_id: organizationId,
+  target_expense_id: expenseId,
+});
+assert(creatorApproveError, "The expense creator unexpectedly approved their own expense.");
+
+const { error: approveExpenseError } = await independentManager.rpc("approve_expense", {
   target_organization_id: organizationId,
   target_expense_id: expenseId,
 });
