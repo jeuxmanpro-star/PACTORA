@@ -55,10 +55,19 @@ export function ImageTextReader() {
     setImageUrl(nextUrl);
     setBoxes([]);
     setSelected([]);
+    setImageSize({ width: 0, height: 0 });
     setError("");
     setMessage("Image chargée. Choisissez la langue puis lancez la lecture.");
     const image = new Image();
-    image.onload = () => setImageSize({ width: image.naturalWidth, height: image.naturalHeight });
+    image.onload = () => {
+      if (image.naturalWidth * image.naturalHeight > 18_000_000) {
+        setFile(null);
+        setImageUrl(null);
+        setError("Image trop grande pour une lecture fluide. Réduisez-la à 18 mégapixels maximum.");
+        return;
+      }
+      setImageSize({ width: image.naturalWidth, height: image.naturalHeight });
+    };
     image.onerror = () => setError("Impossible de lire cette image.");
     image.src = nextUrl;
   }
@@ -145,7 +154,7 @@ export function ImageTextReader() {
             <option value="fra+eng">Français + anglais</option>
           </select>
         </label>
-        <button className="button-primary" type="button" disabled={!file || busy} onClick={recognize}>
+        <button className="button-primary" type="button" disabled={!file || !imageSize.width || busy} onClick={recognize}>
           {busy ? "Lecture en cours…" : "Lire le texte"}
         </button>
       </div>
@@ -169,7 +178,7 @@ export function ImageTextReader() {
                   aria-label={`Ligne ${box.id + 1} : ${box.text}`}
                   aria-pressed={selected.includes(box.id)}
                   onClick={() => toggleBox(box.id)}
-                  title={box.text}
+                  title={`Ligne ${box.id + 1} · confiance ${box.confidence}% · ${box.text}`}
                   style={{
                     position: "absolute",
                     left: `${(box.x0 / imageSize.width) * 100}%`,
