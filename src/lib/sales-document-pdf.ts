@@ -40,10 +40,23 @@ function wrapText(value: string, font: PDFFont, size: number, maxWidth: number):
   let line = "";
   for (const word of words) {
     const candidate = line ? line + " " + word : word;
-    if (line && font.widthOfTextAtSize(candidate, size) > maxWidth) {
-      result.push(line);
-      line = word;
-    } else line = candidate;
+    if (font.widthOfTextAtSize(candidate, size) <= maxWidth) {
+      line = candidate;
+      continue;
+    }
+    if (line) result.push(line);
+    line = "";
+    let segment = "";
+    for (const character of Array.from(word)) {
+      const next = segment + character;
+      if (segment && font.widthOfTextAtSize(next, size) > maxWidth) {
+        result.push(segment);
+        segment = character;
+      } else {
+        segment = next;
+      }
+    }
+    line = segment;
   }
   if (line) result.push(line);
   return result.length ? result : [""];
@@ -96,8 +109,9 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   const ensure = (height: number) => { if (y - height < 62) newPage(); };
   const drawWrapped = (value: string, x: number, size: number, font: PDFFont, maxWidth: number, color = ink, lineHeight = size + 4) => {
     const rows = wrapText(value, font, size, maxWidth);
-    ensure(rows.length * lineHeight);
     for (const row of rows) {
+      // Paginate per line: a long note must never be drawn below the printable page area.
+      ensure(lineHeight);
       page.drawText(row, { x, y, size, font, color, maxWidth });
       y -= lineHeight;
     }
