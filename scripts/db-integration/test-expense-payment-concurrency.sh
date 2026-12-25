@@ -37,11 +37,37 @@ if [[ -z "$expense_id" ]]; then
   exit 1
 fi
 
+# Promote a separate organization member; the expense creator must never self-approve.
 psql -v ON_ERROR_STOP=1 -q <<SQL
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false) as claim_sub \\gset
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false) as claims \\gset
+select public.update_org_member(
+  '$organization_id',
+  '20000000-0000-4000-8000-000000000002',
+  'manager',
+  'active'
+);
+SQL
+
+psql -v ON_ERROR_STOP=1 -q <<SQL
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false) as claim_sub \\gset
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false) as claims \\gset
 select public.approve_expense('$organization_id', '$expense_id');
+SQL
+
+# Restore the member fixture after approval; payment concurrency is tested as owner.
+psql -v ON_ERROR_STOP=1 -q <<SQL
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false) as claim_sub \\gset
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false) as claims \\gset
+select public.update_org_member(
+  '$organization_id',
+  '20000000-0000-4000-8000-000000000002',
+  'member',
+  'active'
+);
 SQL
 
 record_outgoing_payment() {
