@@ -945,7 +945,9 @@ from public.expense_payments where expense_id = :'expense_id';
 
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs
-where action = 'expense.created' and entity_id = :'expense_id';
+where action = 'expense.created'
+  and entity_type = 'expense'
+  and entity_id = :'expense_id';
 
 select 1 / case when count(*) = 2 then 1 else 0 end
 from public.audit_logs
