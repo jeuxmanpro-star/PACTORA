@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const rows = data ?? [];
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
   const total = rows.length ? Number(rows[0].total_count) : 0;
   return NextResponse.json(
     { data: rows.map(({ total_count: _total, ...item }) => item), pagination: { limit, offset, total, has_more: offset + rows.length < total } },
