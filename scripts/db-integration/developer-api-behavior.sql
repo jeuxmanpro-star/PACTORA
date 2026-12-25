@@ -18,7 +18,7 @@ insert into public.organization_api_keys(
   organization_id, name, key_prefix, secret_hash, permissions, created_by
 ) values (
   :'api_test_org_id', 'API integration test', 'pact_live_test',
-  :'api_test_secret_hash', array['contacts:read','contacts:write'],
+  :'api_test_secret_hash', array['contacts:read','contacts:write','forms:read','forms:write'],
   '10000000-0000-4000-8000-000000000001'
 );
 
@@ -126,6 +126,66 @@ begin
         and display_name = 'Must not be duplicated while processing') <> 0 then
     raise exception 'A second contact was created while the original request was processing';
   end if;
+end;
+$test$;
+
+
+-- Published-form submission: validate, create once, replay safely, reject changed payload.
+insert into public.organization_forms(
+  id, organization_id, title, description, form_schema, status, public_slug,
+  created_by, updated_by, published_at
+) values (
+  '20000000-0000-4000-8000-000000000001',
+  :'api_test_org_id',
+  'API integration form', 'Form fixture',
+  '{"version":1,"fields":[{"id":"email","type":"email","label":"Email","required":true}]}'::jsonb,
+  'published', 'api-integration-form',
+  '10000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001',
+  now()
+);
+
+select encode(public.digest('integration-form-submit-key', 'sha256'), 'hex') as api_form_idempotency_hash \gset
+select encode(public.digest('{"email":"form@example.test"}', 'sha256'), 'hex') as api_form_request_hash \gset
+select encode(public.digest('{"email":"different@example.test"}', 'sha256'), 'hex') as api_form_other_request_hash \gset
+
+create temporary table api_form_submission_first as
+select * from public.api_v1_submit_organization_form(
+  current_setting('pactora.test.api_secret_hash'),
+  '20000000-0000-4000-8000-000000000001',
+  :'api_form_idempotency_hash',
+  :'api_form_request_hash',
+  '{"email":"form@example.test"}'::jsonb
+);
+create temporary table api_form_submission_replay as
+select * from public.api_v1_submit_organization_form(
+  current_setting('pactora.test.api_secret_hash'),
+  '20000000-0000-4000-8000-000000000001',
+  :'api_form_idempotency_hash',
+  :'api_form_request_hash',
+  '{"email":"form@example.test"}'::jsonb
+);
+create temporary table api_form_submission_conflict as
+select * from public.api_v1_submit_organization_form(
+  current_setting('pactora.test.api_secret_hash'),
+  '20000000-0000-4000-8000-000000000001',
+  :'api_form_idempotency_hash',
+  :'api_form_other_request_hash',
+  '{"email":"different@example.test"}'::jsonb
+);
+
+do $test$
+declare first_state text; replay_state text; conflict_state text; first_id text; replay_id text; submission_count integer;
+begin
+  select state, response_body -> 'data' ->> 'id' into first_state, first_id from api_form_submission_first;
+  select state, response_body -> 'data' ->> 'id' into replay_state, replay_id from api_form_submission_replay;
+  select state into conflict_state from api_form_submission_conflict;
+  select count(*) into submission_count from public.organization_form_submissions
+    where form_id = '20000000-0000-4000-8000-000000000001';
+  if first_state <> 'created' then raise exception 'API form submission was not created'; end if;
+  if replay_state <> 'replay' or replay_id is distinct from first_id then raise exception 'API form submission did not replay'; end if;
+  if conflict_state <> 'conflict' then raise exception 'API form submission key conflict was not rejected'; end if;
+  if submission_count <> 1 then raise exception 'API form retries created % submissions instead of one', submission_count; end if;
 end;
 $test$;
 
