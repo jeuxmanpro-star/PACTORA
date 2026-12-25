@@ -37,7 +37,8 @@ export async function POST(request: Request, { params }: Context) {
   const { endpointId } = await params;
   if (!uuid.test(endpointId)) return NextResponse.json({ error: "Webhook introuvable." }, { status: 404 });
   const contentType = request.headers.get("content-type") ?? "";
-  if (!/^application\/(?:json|[a-z0-9.+-]+\\+json)(?:\\s*;|$)/i.test(contentType)) {
+  const mediaType = contentType.split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json" && !/^application\/[a-z0-9.+-]+\+json$/.test(mediaType)) {
     return NextResponse.json({ error: "Type de contenu non pris en charge." }, { status: 415 });
   }
   const rawBody = await readLimitedBody(request);

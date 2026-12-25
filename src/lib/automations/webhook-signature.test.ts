@@ -32,7 +32,8 @@ describe("PACTORA inbound webhook security", () => {
     const secret = generateWebhookSecret();
     const timestamp = "1798156800";
     const body = "{\"event\":\"invoice.paid\"}";
-    const signature = "v1=" + signWebhookPayload(secret, timestamp, body);
+    const idempotencyKey = "evt-invoice-paid-0002";
+    const signature = "v1=" + signWebhookPayload(secret, timestamp, idempotencyKey, body);
     expect(verifyWebhookSignature(secret, timestamp, idempotencyKey, body + " ", signature)).toBe(false);
     expect(verifyWebhookSignature(secret, timestamp, idempotencyKey + "-forged", body, signature)).toBe(false);
     expect(verifyWebhookSignature(secret, "1798156801", idempotencyKey, body, signature)).toBe(false);

@@ -99,7 +99,7 @@ export async function POST(request: Request, { params }: Context) {
     signing: {
       algorithm: "HMAC-SHA256",
       key: "secret brut (chiffré au repos dans PACTORA)",
-      message: "timestamp + \".\" + rawBody",
+      message: "timestamp + \".\" + idempotencyKey + \".\" + rawBody",
       headers: { timestamp: "X-Pactora-Timestamp", signature: "X-Pactora-Signature: v1=<hex>", idempotency: "Idempotency-Key" },
     },
     warning: "Secret affiché une seule fois. Copiez-le maintenant ; une rotation invalidera immédiatement l’ancien secret.",
