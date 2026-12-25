@@ -943,6 +943,13 @@ select 1 / case when count(*) = 2 and sum(amount_minor) = 15000
   then 1 else 0 end
 from public.expense_payments where expense_id = :'expense_id';
 
+-- Audit-log visibility is intentionally restricted to organization admins.
+-- Switch from the finance manager to the organization owner before asserting events.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.audit_logs
 where action = 'expense.created'
