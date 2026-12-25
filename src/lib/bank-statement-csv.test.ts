@@ -30,7 +30,7 @@ describe("bank statement CSV parser", () => {
 
   it("recognizes common bank value-date and booking-date headers with UTF-8 BOM", () => {
     const valueDate = parseBankStatementCsv(
-      '\uFEFFValue Date;Description;Debit;Credit;Reference\\n2026-12-18;Supplier transfer;1250;;BANK-01',
+      '\uFEFFValue Date;Description;Debit;Credit;Reference\n2026-12-18;Supplier transfer;1250;;BANK-01',
       "XOF",
     );
     expect(valueDate.errors).toEqual([]);
@@ -43,7 +43,7 @@ describe("bank statement CSV parser", () => {
     });
 
     const bookingDate = parseBankStatementCsv(
-      "Booking Date,Description,Direction,Amount\\n2026-12-19,Customer receipt,in,2500",
+      "Booking Date,Description,Direction,Amount\n2026-12-19,Customer receipt,in,2500",
       "XOF",
     );
     expect(bookingDate.errors).toEqual([]);
