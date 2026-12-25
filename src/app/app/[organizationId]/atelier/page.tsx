@@ -69,7 +69,7 @@ export default async function AtelierPage({ params }: { params: Promise<{ organi
       title: "Atelier de tampons",
       description: "Composez des cachets circulaires, ovales ou rectangulaires. Ajoutez textes, ornements et images, gérez les calques, exportez en PNG/SVG et apposez le résultat sur vos PDF.",
       href: `/app/${organizationId}/stamps`,
-      tag: "CACHÉTS · PDF",
+      tag: "CACHETS · PDF",
       accent: "var(--brand-strong, var(--text))",
     },
     {
@@ -122,10 +122,18 @@ export default async function AtelierPage({ params }: { params: Promise<{ organi
     },
     {
       number: "08",
-      title: "QR codes & codes-barres",
-      description: "Générez des éléments scannables pour identifier, partager ou référencer vos ressources.",
+      title: "Studio QR Code",
+      description: "Créez et exportez des QR codes pour partager des liens, des informations et des ressources.",
       href: `/app/${organizationId}/qr-studio`,
       tag: "QR · IDENTIFICATION",
+      accent: "var(--text)",
+    },
+    {
+      number: "09",
+      title: "Studio code-barres",
+      description: "Générez des codes-barres pour vos produits, références et opérations de suivi.",
+      href: `/app/${organizationId}/barcode-studio`,
+      tag: "EAN · CODE 128",
       accent: "var(--text)",
     },
   ];
