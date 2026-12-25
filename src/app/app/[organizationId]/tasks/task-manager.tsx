@@ -256,7 +256,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
             </details>
           </article>;
         })}
-      </div> : filtered.length ? <div className="space-y-3">{/* list content is rendered above */}</div> : <div className="workspace-empty"><h3>{tasks.length ? "Aucune tâche dans ce filtre." : "Aucune tâche pour le moment."}</h3><p>{tasks.length ? "Changez le filtre ou la recherche." : "Créez une tâche ou ajoutez une action « Créer une tâche » à une automatisation."}</p></div>}
+      </div> : <div className="workspace-empty"><h3>{tasks.length ? "Aucune tâche dans ce filtre." : "Aucune tâche pour le moment."}</h3><p>{tasks.length ? "Changez le filtre ou la recherche." : "Créez une tâche ou ajoutez une action « Créer une tâche » à une automatisation."}</p></div>}
     </section>
   </div>;
 }
