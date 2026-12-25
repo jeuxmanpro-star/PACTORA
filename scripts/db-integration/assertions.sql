@@ -1250,6 +1250,14 @@ insert into public.sales_refunds (
 
 -- A supplier payment uses the account-aware RPC; the legacy RPC remains available
 -- for historical or not-yet-attributed cash movements.
+-- The treasury approval test needs a manager; the budget security test above
+-- intentionally restored this fixture user to the regular member role.
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'manager',
+  'active'
+);
 select public.create_expense_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'expense_supplier_id',
@@ -1275,6 +1283,18 @@ select public.record_expense_payment_with_account(
   :'treasury_expense_id', 2000, current_date, 'bank_transfer',
   :'cash_account_main_id', 'TREASURY-EXP-001', null
 ) as treasury_expense_payment_id \gset
+
+-- Restore the regular-member fixture before the following RLS checks.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+select public.update_org_member(
+  (select id from public.organizations where slug = 'pactora-test-org'),
+  '20000000-0000-4000-8000-000000000002',
+  'member',
+  'active'
+);
 
 select public.create_cash_transfer(
   (select id from public.organizations where slug = 'pactora-test-org'),
