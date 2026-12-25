@@ -9,7 +9,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "personalFinance" | "signatureStudio" | "sign" | "atelier";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -61,7 +61,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Atelier créatif", href: `${base}/atelier`, key: "atelier", icon: "files" as const },
         { label: "Marketplace", href: `${base}/marketplace`, key: "marketplace", icon: "files" as const },
         { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
-        { label: "Lecture OCR", href: `${base}/pdf-tools/ocr`, key: "pdf", icon: "files" as const },
+        { label: "Lecture OCR", href: `${base}/pdf-tools/ocr`, key: "pdfOcr", icon: "files" as const },
         ...(canManageFinance ? [{ label: "Pactora Sign", href: `${base}/sign`, key: "sign", icon: "files" as const }] : []),
         { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
         { label: "Studio de logos", href: `${base}/logo-studio`, key: "logoStudio", icon: "files" as const },
