@@ -1305,6 +1305,12 @@ select 1 / case when count(*) = 1
 from public.cash_account_movements
 where account_id = :'cash_account_mobile_id';
 
+-- Audit history is visible to organization admins, not finance managers.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
+
 select 1 / case when count(*) = 2 then 1 else 0 end
 from public.audit_logs
 where action = 'cash_account.created'
