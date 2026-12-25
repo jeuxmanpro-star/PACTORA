@@ -42,7 +42,7 @@ export async function GET(_request: Request, { params }: Context) {
 
   const [{ data: tasks, error }, { data: memberships }, { data: events }, { data: comments, error: commentsError }] = await Promise.all([
     access.supabase.from("organization_tasks")
-      .select("id,title,description,priority,status,due_at,created_at,updated_at,completed_at,created_by,assigned_to,source_workflow_id")
+      .select("id,title,description,priority,status,due_at,created_at,updated_at,completed_at,created_by,assigned_to,source_workflow_id,parent_task_id")
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(200),
     access.supabase.from("organization_memberships")
       .select("user_id,role").eq("organization_id", organizationId).eq("status", "active"),
@@ -85,6 +85,13 @@ export async function POST(request: Request, { params }: Context) {
   const priority = body.priority ?? "normal";
   const assignedTo = body.assignedTo === "" || body.assignedTo === undefined ? null : body.assignedTo;
   const dueAt = validDueAt(body.dueDate);
+  const parentTaskId = body.parentTaskId === "" || body.parentTaskId === undefined || body.parentTaskId === null ? null : body.parentTaskId;
+  if (parentTaskId !== null && (typeof parentTaskId !== "string" || !uuid.test(parentTaskId) || parentTaskId === undefined)) {
+    return NextResponse.json({ error: "Tâche parente invalide." }, { status: 422 });
+  }
+  if (parentTaskId && !(await access.supabase.from("organization_tasks").select("id").eq("id", parentTaskId).eq("organization_id", organizationId).maybeSingle()).data) {
+    return NextResponse.json({ error: "La tâche parente doit appartenir à cette organisation." }, { status: 422 });
+  }
   if (title.length < 2 || title.length > 180 || description.length > 2000
     || !priorities.includes(priority as typeof priorities[number])
     || (assignedTo !== null && (typeof assignedTo !== "string" || !uuid.test(assignedTo)))
@@ -97,7 +104,7 @@ export async function POST(request: Request, { params }: Context) {
 
   const { data, error } = await access.supabase.from("organization_tasks").insert({
     organization_id: organizationId, title, description: description || null,
-    priority, status: "open", due_at: dueAt, assigned_to: assignedTo,
+    priority, status: "open", due_at: dueAt, assigned_to: assignedTo, parent_task_id: parentTaskId,
     created_by: access.user.id, updated_by: access.user.id,
   }).select("id,title,description,priority,status,due_at,created_at,updated_at,completed_at,created_by,assigned_to,source_workflow_id").single();
   if (error || !data) return NextResponse.json({ error: "La création de la tâche a échoué." }, { status: 500 });
@@ -139,6 +146,16 @@ export async function PATCH(request: Request, { params }: Context) {
     const dueAt = validDueAt(body.dueDate);
     if (dueAt === undefined) return NextResponse.json({ error: "Date d’échéance invalide." }, { status: 422 });
     update.due_at = dueAt;
+  }
+  if ("parentTaskId" in body) {
+    const parentTaskId = body.parentTaskId === "" || body.parentTaskId === null ? null : body.parentTaskId;
+    if (parentTaskId !== null && (typeof parentTaskId !== "string" || !uuid.test(parentTaskId) || parentTaskId === taskId)) {
+      return NextResponse.json({ error: "Tâche parente invalide." }, { status: 422 });
+    }
+    if (parentTaskId && !(await access.supabase.from("organization_tasks").select("id").eq("id", parentTaskId).eq("organization_id", organizationId).maybeSingle()).data) {
+      return NextResponse.json({ error: "La tâche parente doit appartenir à cette organisation." }, { status: 422 });
+    }
+    update.parent_task_id = parentTaskId;
   }
   if ("assignedTo" in body) {
     const assignedTo = body.assignedTo === "" ? null : body.assignedTo;

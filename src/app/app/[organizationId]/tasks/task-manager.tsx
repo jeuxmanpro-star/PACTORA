@@ -7,7 +7,7 @@ type Task = {
   priority: "low" | "normal" | "high";
   status: "open" | "in_progress" | "completed" | "cancelled";
   due_at: string | null; created_at: string; updated_at: string; completed_at: string | null;
-  created_by: string | null; assigned_to: string | null; source_workflow_id: string | null;
+  created_by: string | null; assigned_to: string | null; source_workflow_id: string | null; parent_task_id: string | null;
 };
 type Member = { userId: string; role: string; name: string };
 type Event = { id: string; task_id: string; actor_user_id: string | null; event_type: string; old_values: Record<string, unknown>; new_values: Record<string, unknown>; created_at: string };
@@ -35,8 +35,8 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
   const [editingId, setEditingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [draft, setDraft] = useState({ title: "", description: "", priority: "normal" as Task["priority"], dueDate: "", assignedTo: "" });
-  const [edits, setEdits] = useState<Record<string, { title: string; description: string; priority: Task["priority"]; dueDate: string; assignedTo: string }>>({});
+  const [draft, setDraft] = useState({ title: "", description: "", priority: "normal" as Task["priority"], dueDate: "", assignedTo: "", parentTaskId: "" });
+  const [edits, setEdits] = useState<Record<string, { title: string; description: string; priority: Task["priority"]; dueDate: string; assignedTo: string; parentTaskId: string }>>({});
 
   const filtered = useMemo(() => tasks.filter(task =>
     (filter === "all" || (filter === "overdue"
@@ -71,7 +71,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
     try {
       const data = await request("/api/organizations/" + organizationId + "/tasks", "POST", draft);
       setTasks(current => [data.task as Task, ...current]);
-      setDraft({ title: "", description: "", priority: "normal", dueDate: "", assignedTo: "" });
+      setDraft({ title: "", description: "", priority: "normal", dueDate: "", assignedTo: "", parentTaskId: "" });
       setNotice("Tâche créée et ajoutée au suivi.");
       void refreshEvents();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Création impossible."); }
@@ -100,7 +100,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
     setEditingId(task.id);
     setEdits(current => ({ ...current, [task.id]: {
       title: task.title, description: task.description ?? "", priority: task.priority,
-      dueDate: dateValue(task.due_at), assignedTo: task.assigned_to ?? "",
+      dueDate: dateValue(task.due_at), assignedTo: task.assigned_to ?? "", parentTaskId: task.parent_task_id ?? "",
     }}));
   }
 
@@ -129,6 +129,11 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
         </label>
         <label className="grid gap-1 text-sm md:col-span-2">Description
           <textarea rows={2} maxLength={2000} value={draft.description} onChange={e => setDraft(v => ({ ...v, description: e.target.value }))} placeholder="Précisions, livrable attendu, contexte…" />
+        </label>
+        <label className="grid gap-1 text-sm">Sous-tâche de (facultatif)
+          <select value={draft.parentTaskId} onChange={e => setDraft(v => ({ ...v, parentTaskId: e.target.value }))}>
+            <option value="">Tâche principale</option>{tasks.map(task => <option key={task.id} value={task.id}>{task.title}</option>)}
+          </select>
         </label>
         <label className="grid gap-1 text-sm">Responsable
           <select value={draft.assignedTo} onChange={e => setDraft(v => ({ ...v, assignedTo: e.target.value }))}>
@@ -198,6 +203,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
                   <span className="shrink-0 rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px]">{priorityLabels[task.priority]}</span>
                 </div>
                 {task.description ? <p className="line-clamp-3 text-xs text-[var(--muted)]">{task.description}</p> : null}
+                {task.parent_task_id ? <p className="text-xs text-[var(--muted)]">↳ Sous-tâche de : {tasks.find(parent => parent.id === task.parent_task_id)?.title ?? "Tâche parente"}</p> : null}
                 <p className="text-xs text-[var(--muted)]">Responsable : {memberName(task.assigned_to)}</p>
                 <div className="flex items-center justify-between gap-2 border-t border-[var(--line)] pt-2">
                   <span className="text-xs text-[var(--muted)]">{dueLabel(task.due_at)}</span>
@@ -228,6 +234,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
               {canEdit ? <button type="button" className="quiet-button" onClick={() => editingId === task.id ? setEditingId("") : beginEdit(task)}>{editingId === task.id ? "Fermer" : "Modifier"}</button> : null}
             </div>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--muted)]">
+              {task.parent_task_id ? <span>Sous-tâche de : <strong>{tasks.find(parent => parent.id === task.parent_task_id)?.title ?? "Tâche parente"}</strong></span> : null}
               <span>Responsable : <strong>{memberName(task.assigned_to)}</strong></span>
               <span>Échéance : <strong className={isOverdue ? "text-[var(--danger)]" : ""}>{dueLabel(task.due_at)}</strong></span>
               <span>Créée le {new Date(task.created_at).toLocaleDateString("fr-FR")}</span>
@@ -248,6 +255,11 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
               </label>
               <label className="grid gap-1 text-sm md:col-span-2">Description
                 <textarea rows={2} maxLength={2000} value={edit.description} onChange={e => setEdits(v => ({ ...v, [task.id]: { ...edit, description: e.target.value } }))} />
+              </label>
+              <label className="grid gap-1 text-sm">Tâche parente
+                <select value={edit.parentTaskId} onChange={e => setEdits(v => ({ ...v, [task.id]: { ...edit, parentTaskId: e.target.value } }))}>
+                  <option value="">Aucune (tâche principale)</option>{tasks.filter(candidate => candidate.id !== task.id).map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.title}</option>)}
+                </select>
               </label>
               <label className="grid gap-1 text-sm">Responsable
                 <select value={edit.assignedTo} onChange={e => setEdits(v => ({ ...v, [task.id]: { ...edit, assignedTo: e.target.value } }))}>
