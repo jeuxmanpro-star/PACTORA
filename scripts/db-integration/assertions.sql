@@ -1045,6 +1045,11 @@ select public.create_expense_with_lines(
   null,
   '[{"description":"Packaging materials","quantity":1,"unit_price_minor":10000,"tax_rate":0}]'::jsonb
 ) as budget_partial_expense_id \gset
+-- The owner created this expense; the separate manager approves it.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 select public.approve_expense(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'budget_partial_expense_id'
@@ -1244,6 +1249,11 @@ select public.create_expense_with_lines(
   null,
   '[{"description":"Treasury test supply","quantity":1,"unit_price_minor":2000,"tax_rate":0}]'::jsonb
 ) as treasury_expense_id \gset
+-- The owner created this expense; the separate manager approves it.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 select public.approve_expense(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'treasury_expense_id'
@@ -1541,6 +1551,11 @@ select public.create_expense_with_lines(
   current_date, current_date + 7, 'XOF', null,
   '[{"description":"Attempted overdraft","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
 ) as no_liquidity_expense_id \gset
+-- The owner created this expense; the separate manager approves it.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
 select public.approve_expense(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'no_liquidity_expense_id'
