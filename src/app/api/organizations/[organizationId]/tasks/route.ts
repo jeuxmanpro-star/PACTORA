@@ -51,7 +51,7 @@ export async function GET(_request: Request, { params }: Context) {
       .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(300),
     access.supabase.from("organization_task_comments")
       .select("id,task_id,author_user_id,body,created_at")
-      .eq("organization_id", organizationId).order("created_at", { ascending: true }).limit(500),
+      .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(500),
   ]);
   if (error) return NextResponse.json({ error: "Impossible de charger les tâches." }, { status: 500 });
 
@@ -65,7 +65,7 @@ export async function GET(_request: Request, { params }: Context) {
     userId: member.user_id, role: member.role, name: names.get(member.user_id) || "Membre de l’organisation",
   }));
   const commentNames = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.display_name]));
-  const taskComments = (comments ?? []).map((comment) => ({ ...comment, author_name: commentNames.get(comment.author_user_id) || "Membre de l’organisation" }));
+  const taskComments = [...(comments ?? [])].reverse().map((comment) => ({ ...comment, author_name: commentNames.get(comment.author_user_id) || "Membre de l’organisation" }));
   return NextResponse.json({ tasks: tasks ?? [], members, events: events ?? [], comments: taskComments }, {
     headers: { "Cache-Control": "private, no-store" },
   });

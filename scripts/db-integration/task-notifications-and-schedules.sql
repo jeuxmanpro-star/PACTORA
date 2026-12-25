@@ -10,6 +10,7 @@ declare
   v_timezone text;
   v_task uuid;
   v_unassigned_task uuid;
+  v_comment uuid;
   v_due timestamptz := now() + interval '3 days';
   v_count integer;
   v_first jsonb;
@@ -42,6 +43,18 @@ begin
   where user_id=v_owner and notification_type='task_assigned'
     and metadata->>'task_id'=v_task::text;
   if v_count <> 1 then raise exception 'Task assignment notification failed: %',v_count; end if;
+
+  insert into public.organization_task_comments(organization_id,task_id,author_user_id,body)
+  values(v_org,v_task,v_owner,'Task comment integration fixture')
+  returning id into v_comment;
+  select count(*) into v_count from public.organization_task_comments
+  where id=v_comment and organization_id=v_org and task_id=v_task and author_user_id=v_owner
+    and body='Task comment integration fixture';
+  if v_count <> 1 then raise exception 'Task comment persistence failed: %',v_count; end if;
+  select count(*) into v_count from public.audit_logs
+  where organization_id=v_org and action='task.comment_added' and entity_id=v_task
+    and metadata->>'comment_id'=v_comment::text;
+  if v_count <> 1 then raise exception 'Task comment audit event missing: %',v_count; end if;
 
   v_first := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);
   v_second := public.process_organization_task_reminders((v_due at time zone v_timezone)::date - 3);

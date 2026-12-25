@@ -28,7 +28,8 @@ create policy organization_task_comments_insert_editors
     and author_user_id = (select auth.uid())
     and exists (
       select 1 from public.organization_tasks t
-      where t.id = task_id and t.organization_id = organization_id
+      where t.id = organization_task_comments.task_id
+        and t.organization_id = organization_task_comments.organization_id
     )
   );
 
