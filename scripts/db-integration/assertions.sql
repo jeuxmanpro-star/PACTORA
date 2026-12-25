@@ -1258,6 +1258,12 @@ select public.update_org_member(
   'manager',
   'active'
 );
+select 1 / case when exists (
+  select 1 from public.organization_memberships
+  where organization_id = (select id from public.organizations where slug = 'pactora-test-org')
+    and user_id = '20000000-0000-4000-8000-000000000002'
+    and role = 'manager' and status = 'active'
+) then 1 else 0 end as treasury_manager_fixture_verified;
 select public.create_expense_with_lines(
   (select id from public.organizations where slug = 'pactora-test-org'),
   :'expense_supplier_id',
