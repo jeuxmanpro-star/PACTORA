@@ -4,6 +4,7 @@ import { signOutAction } from "@/app/auth/actions";
 import { PactoraMark } from "@/app/pactora-mark";
 import { ThemeSwitch } from "./theme-switch";
 import { NotificationCenter } from "./notification-center";
+import { CommandPalette } from "./command-palette";
 
 type WorkspaceShellProps = {
   children: ReactNode;
@@ -114,6 +115,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         <header className="workspace-globalbar">
           <div className="workspace-breadcrumb"><span>PACTORA</span><span>/</span><strong>{organizationName ?? "Mes espaces"}</strong></div>
           <div className="workspace-global-actions">
+            {organizationId ? <CommandPalette organizationId={organizationId} canManageFinance={canManageFinance} canManageTeam={canManageTeam} canViewAudit={canViewAudit}/> : null}
             {organizationId ? <NotificationCenter organizationId={organizationId}/> : null}
             <ThemeSwitch />
             <span className="workspace-secure-label"><i /> Espace sécurisé</span>
