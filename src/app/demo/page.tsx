@@ -55,6 +55,7 @@ export default function DemoPage() {
         </nav>
         <div className="demo-sidebar-bottom">
           <div className="demo-plan"><span>PACTORA</span><strong>Un espace. Toutes vos opérations.</strong><small>Environnement de démonstration</small></div>
+          <Link href="/demo/atelier-commercial" className="demo-back-link">Atelier commercial ↗</Link>
           <Link href="/" className="demo-back-link">← Retour au site</Link>
         </div>
       </aside>
