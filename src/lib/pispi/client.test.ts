@@ -84,6 +84,34 @@ describe("PI-SPI sandbox client", () => {
     await expect(client.listAccounts()).rejects.toThrow("Réponse PI-SPI invalide : date d'ouverture.");
   });
 
+
+  it("lists outgoing payments with server-side filters and exact amount strings", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "access-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ data: [{
+        txId: "PAY-2026-0001", statut: "IRREVOCABLE", endToEndId: "E2E-0001",
+        montant: "900719925474099312345", beneficiaireAlias: "merchant-alias",
+        dateEnvoi: "2026-12-26T10:00:00Z", motif: "Règlement fournisseur",
+      }], meta: { total: 1, page: 1, size: 20 } }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.listPayments({ status: "IRREVOCABLE", page: 1, size: 20, sentDate: "2026-12-26" })).resolves.toEqual([{
+      transactionId: "PAY-2026-0001", status: "IRREVOCABLE", endToEndId: "E2E-0001",
+      amountMinor: "900719925474099312345", beneficiaryAlias: "merchant-alias",
+      sentAt: "2026-12-26T10:00:00Z", reason: "Règlement fournisseur",
+    }]);
+    expect(String(fetchImpl.mock.calls[1][0])).toContain("/paiements?statut=IRREVOCABLE");
+    expect(String(fetchImpl.mock.calls[1][0])).toContain("dateEnvoi=2026-12-26");
+  });
+
+  it("rejects invalid payment pagination and calendar filters before network access", async () => {
+    const fetchImpl = vi.fn();
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.listPayments({ page: 0 })).rejects.toThrow("Numéro de page PI-SPI invalide.");
+    await expect(client.listPayments({ size: 101 })).rejects.toThrow("Taille de page PI-SPI invalide.");
+    await expect(client.listPayments({ sentDate: "2026-02-31" })).rejects.toThrow("Date de filtre PI-SPI invalide.");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("rejects incomplete credentials", () => {
     expect(() => new PispiSandboxClient({ ...credentials, apiKey: "" })).toThrow(PispiError);
   });
