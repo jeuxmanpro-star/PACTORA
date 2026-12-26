@@ -37,7 +37,7 @@ function decodeXml(value: string): string {
     .replace(/&#(\d+);/g, (_match, code: string) => {
       const n = Number(code); return n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : "";
     })
-    .replace(/&#x([0-9a-f]+);/gi, (m, code: string) => {
+    .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => {
       const n = parseInt(code, 16); return n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : "";
     })
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
