@@ -56,7 +56,7 @@ export default async function AccountingPage({params,searchParams}:{params:Promi
   const pending=postingRows.filter(p=>p.status==="pending_configuration");
   const totalDebit=balanceRows.reduce((sum,row)=>sum+BigInt(String(row.debit_total_minor??0)),0n);
   const totalCredit=balanceRows.reduce((sum,row)=>sum+BigInt(String(row.credit_total_minor??0)),0n);
-  const fmt=(value:string|number,currency=organization.currency_code)=>formatMinorAmount(String(value),currency);
+  const fmt=(value:string|number|bigint,currency=organization.currency_code)=>formatMinorAmount(String(value),currency);
   const mappingOrder=["customer_receivable","sales_revenue","output_tax","cash","bank","mobile_money","card_clearing"];
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="accounting" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={canManage}>
