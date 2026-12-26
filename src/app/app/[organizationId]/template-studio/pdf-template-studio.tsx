@@ -77,7 +77,7 @@ export function PdfTemplateStudio({ organizationId }: { organizationId: string }
       instance = new Designer({
         domContainer: containerRef.current,
         template: activeTemplate,
-        options: { zoomLevel: 0.85, sidebarOpen: true, lang: "en" },
+        options: { zoomLevel: 0.85, sidebarOpen: true, lang: "fr", theme: { token: { colorPrimary: "#C9343A", colorPrimaryBg: "#FCEBED", colorWhite: "#FFFFFF" } } },
       }) as DesignerInstance;
       designerRef.current = instance;
       setNotice("Éditeur prêt. Les champs sont modifiables directement sur la page.");
