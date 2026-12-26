@@ -541,12 +541,12 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
                   <button type="button" className={styles.dangerButton} onClick={() => decidePaymentRequest(item.transactionId, false)} disabled={busyRequest}>Annuler</button>
                 </div>
               ) : null}
-              {item.status === "ENVOYE" ? (
+              {["ENVOYE", "IRREVOCABLE"].includes(item.status) ? (
                 <div className={styles.actions}>
                   <button type="button" className={styles.secondaryButton}
                     onClick={() => verifyPaymentRequest(item.transactionId)}
                     disabled={verifyingPaymentFor !== null || busyRequest}>
-                    {verifyingPaymentFor === item.transactionId ? "Vérification PI-SPI…" : "Vérifier le paiement reçu"}
+                    {verifyingPaymentFor === item.transactionId ? "Vérification PI-SPI…" : item.status === "IRREVOCABLE" ? "Rapprocher le paiement confirmé" : "Vérifier le paiement reçu"}
                   </button>
                   <small>Contrôle du statut final auprès de PI-SPI. Un statut en attente ne marque pas la facture comme payée.</small>
                 </div>
