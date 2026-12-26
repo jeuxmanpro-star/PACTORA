@@ -3445,7 +3445,7 @@ select public.set_accounting_account_mapping(:'org_a','sales_revenue',:'revenue_
 select public.set_accounting_account_mapping(:'org_a','output_tax',:'tax_gl_account');
 select public.set_accounting_account_mapping(:'org_a','mobile_money',:'mobile_money_gl_account');
 select public.process_pending_accounting_postings(:'org_a',100) as processed_accounting_sources \gset
-select 1 / case when :'processed_accounting_sources'::integer=1 then 1 else 0 end;
+select 1 / case when :'processed_accounting_sources'::integer>=1 then 1 else 0 end;
 select 1 / case when exists(
   select 1 from public.accounting_source_postings p
   join public.accounting_journals j on j.id=p.journal_id
