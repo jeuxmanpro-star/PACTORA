@@ -397,6 +397,34 @@ export class PispiSandboxClient {
     return response.data.map(value => this.parsePaymentRequest(value));
   }
 
+  async getPaymentRequest(transactionId: string): Promise<PispiPaymentRequest> {
+    if (!/^[A-Za-z0-9._:-]{1,64}$/.test(transactionId)) throw new PispiError("Référence de demande PI-SPI invalide.");
+    const token = await this.accessToken("piz/demande_paiement.read");
+    const response = await this.requestJson<Record<string, unknown>>(
+      SANDBOX_API_URL + "/demandes-paiements/" + encodeURIComponent(transactionId),
+      { method: "GET", headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, accept: "application/json" } },
+    );
+    const payload = response.data && typeof response.data === "object" ? response.data : response;
+    const request = this.parsePaymentRequest(payload, transactionId);
+    if (request.transactionId !== transactionId) throw new PispiError("La demande PI-SPI retournée ne correspond pas à la référence recherchée.");
+    return request;
+  }
+
+  async verifyReceivedPayment(endToEndId: string): Promise<{ endToEndId: string; status: string }> {
+    if (!/^[A-Za-z0-9._:-]{8,128}$/.test(endToEndId)) throw new PispiError("Identifiant de bout en bout PI-SPI invalide.");
+    const token = await this.accessToken("piz/paiement.read");
+    const response = await this.requestJson<Record<string, unknown>>(
+      SANDBOX_API_URL + "/paiements/" + encodeURIComponent(endToEndId) + "/statuts",
+      { method: "GET", headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, accept: "application/json" } },
+    );
+    const payload = response.data && typeof response.data === "object" ? response.data as Record<string, unknown> : response;
+    const status = requiredString(payload.statut ?? payload.status, "statut de paiement vérifié");
+    if (!["INITIE", "ENVOYE", "IRREVOCABLE", "REJETE", "ANNULE"].includes(status)) {
+      throw new PispiError("Réponse PI-SPI invalide : statut de paiement inconnu.");
+    }
+    return { endToEndId, status };
+  }
+
   async createInvoicePaymentRequest(input: {
     transactionId: string;
     payerAlias: string;
@@ -474,6 +502,9 @@ export class PispiSandboxClient {
       ...(typeof row.dateLimitePaiement === "string" ? { dueDate: row.dateLimitePaiement } : {}),
       ...(typeof row.dateDemande === "string" ? { createdAt: row.dateDemande } : {}),
       ...(typeof row.motif === "string" ? { reason: row.motif } : {}),
+      ...(typeof row.refDocNumero === "string" ? { documentNumber: row.refDocNumero } : {}),
+      ...(typeof row.end2endId === "string" ? { endToEndId: row.end2endId } : {}),
+      ...(typeof row.endToEndId === "string" ? { endToEndId: row.endToEndId } : {}),
     };
   }
 
