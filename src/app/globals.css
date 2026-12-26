@@ -1850,3 +1850,9 @@ html[data-theme="dark"] .pactora-command-trigger{background:#1b1e28;border-color
 .locus-capture-button:disabled{opacity:.55;cursor:not-allowed}
 .locus-capture-button:focus-visible,.locus-consent input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent,#829982) 35%,transparent);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.locus-capture-button{transition:none}}
+
+
+/* RELAY — explicit one-time signature delegation consent. */
+.relay-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:var(--text-secondary,#657064);font-size:13px;line-height:1.55}
+.relay-consent input{width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent,#617c62)}
+.relay-consent input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent,#829982) 35%,transparent);outline-offset:2px}
