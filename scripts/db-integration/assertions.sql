@@ -3612,10 +3612,12 @@ select 1 / case when :'supplier_expense_replay_id'::uuid=:'supplier_expense_jour
   then 1 else 0 end;
 
 -- A posted supplier expense cannot be voided before its accounting journal is reversed.
+select set_config('pactora.test.posted_expense_id', :'expense_id', false);
 do $test$
 begin
   begin
-    update public.expenses set status='void' where id=:'expense_id'::uuid;
+    update public.expenses set status='void'
+    where id=current_setting('pactora.test.posted_expense_id')::uuid;
     raise exception 'A posted supplier expense was voided without a reversal';
   exception when check_violation then null;
   end;
