@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { getDocumentTemplate } from "@/lib/document-template-catalog";
+import { validateCustomPdfTemplate } from "@/lib/pdf-template-validation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 const categories = ["invoice","receipt","quote","purchase_order","deposit_slip","voucher","coupon","administrative","delivery_note"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CUSTOM_TEMPLATE_MAX_BYTES = 256 * 1024;
-const CUSTOM_TEMPLATE_MAX_FIELDS = 300;
 
 async function contextFor(organizationId: string) {
   if (!uuid.test(organizationId)) return { response: NextResponse.json({ error: "Organisation introuvable." }, { status: 404 }) };
@@ -64,7 +63,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ orga
   if (typeof input.category !== "string" || !categories.includes(input.category))
     return NextResponse.json({ error: "Catégorie de document invalide." }, { status: 400 });
 
-  const custom = input.customTemplate === undefined ? null : validateCustomTemplate(input.customTemplate);
+  const custom = input.customTemplate === undefined ? null : validateCustomPdfTemplate(input.customTemplate);
   if (custom && !custom.valid) return NextResponse.json({ error: custom.message }, { status: 400 });
   const templateName = input.templateName;
   if (custom && (typeof templateName !== "string" || templateName.trim().length < 3 || templateName.trim().length > 100))
