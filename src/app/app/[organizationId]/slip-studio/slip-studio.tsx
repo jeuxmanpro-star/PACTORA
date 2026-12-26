@@ -225,9 +225,9 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     if (printer) await disconnectThermalPrinter(printer).catch(() => undefined);
   }
 
-  async function renderThermalPage(svg: SVGSVGElement, targetWidth: number): Promise<Uint8Array> {
+  async function renderPageCanvas(svg: SVGSVGElement, targetWidth: number): Promise<HTMLCanvasElement> {
     const viewBox = svg.viewBox.baseVal;
-    if (!viewBox.width || !viewBox.height) throw new Error("Aperçu du ticket introuvable.");
+    if (!viewBox.width || !viewBox.height) throw new Error("Aperçu du document introuvable.");
     const targetHeight = Math.max(1, Math.round(targetWidth * viewBox.height / viewBox.width));
     const clone = svg.cloneNode(true) as SVGSVGElement;
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
@@ -239,13 +239,36 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     canvas.width = targetWidth;
     canvas.height = targetHeight;
     const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context) { bitmap.close(); throw new Error("Impossible de préparer l’image pour l’imprimante."); }
+    if (!context) { bitmap.close(); throw new Error("Impossible de préparer l’image du document."); }
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, targetWidth, targetHeight);
     context.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
     bitmap.close();
-    const pixels = context.getImageData(0, 0, targetWidth, targetHeight);
-    return encodeThermalRaster({ width: targetWidth, height: targetHeight, data: pixels.data });
+    return canvas;
+  }
+
+  async function renderThermalPage(svg: SVGSVGElement, targetWidth: number): Promise<Uint8Array> {
+    const canvas = await renderPageCanvas(svg, targetWidth);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Impossible de lire l’image préparée.");
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    return encodeThermalRaster({ width: canvas.width, height: canvas.height, data: pixels.data });
+  }
+
+  const exportDigitalImage = () => run("png", async () => {
+    const page = previewRef.current?.querySelector<SVGSVGElement>("[data-slip-page]");
+    if (!page) throw new Error("Aucun aperçu disponible.");
+    const canvas = await renderPageCanvas(page, 1400);
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("L’export PNG a échoué.")), "image/png"));
+    downloadBlob(blob, `${safeFilename(doc)}.png`);
+    return "Image PNG haute résolution exportée. Pour un document multipage, utilisez le PDF.";
+  });
+
+  function generateVoucherCode() {
+    const bytes = new Uint8Array(5);
+    crypto.getRandomValues(bytes);
+    const code = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("").toUpperCase();
+    update({ code: `PACT-${code}`, showBarcode: true });
   }
 
   async function printDirectly() {
@@ -436,7 +459,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
                 </> : <Field label="Valeur du bon"><input inputMode="decimal" maxLength={24} {...text("amount")} /></Field>}
                 <Field label="Achat minimum"><input inputMode="decimal" maxLength={24} {...text("minimumPurchase")} /></Field>
                 <Field label={doc.kind === "gift_voucher" ? "Message" : "Accroche"} wide><textarea rows={2} maxLength={600} {...text("purpose")} /></Field>
-                <Field label="Code"><input maxLength={40} {...text("code")} /></Field>
+                <div className={styles.codeField}><Field label="Code"><input maxLength={40} {...text("code")} /></Field><button type="button" className={styles.ghost} onClick={generateVoucherCode}>Générer un code</button></div>
                 <label className={styles.check}><input type="checkbox" checked={doc.showBarcode} onChange={(event) => update({ showBarcode: event.target.checked })} />Afficher le code-barres</label>
                 <Field label="Valable à partir du"><input type="date" {...text("validFrom")} /></Field>
                 <Field label="Valable jusqu’au"><input type="date" {...text("validUntil")} /></Field>
@@ -536,6 +559,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
       <div className={styles.work}>
         <div className={styles.toolbar}>
           <button type="button" className={styles.primary} disabled={blocked} onClick={downloadPdf}>{busy === "pdf" ? "Création…" : "Télécharger le PDF"}</button>
+          <button type="button" className={styles.ghost} disabled={blocked} onClick={exportDigitalImage}>{busy === "png" ? "Création…" : "Exporter en PNG"}</button>
           <button type="button" className={styles.ghost} disabled={blocked} onClick={printPdf}>Imprimer</button>
           {canSave && <button type="button" className={styles.ghost} disabled={blocked} onClick={saveToFiles}>{busy === "save" ? "Enregistrement…" : "Enregistrer dans mes fichiers"}</button>}
           <span className={styles.spacer} />
