@@ -134,7 +134,15 @@ async function hydrateDraft<TPayload extends Record<string, unknown>>(row: Offli
       [payloadJson, row.id, row.organization_id, row.user_id, row.local_revision],
     );
   }
-  const payload = JSON.parse(await decryptOfflineDraftText(payloadJson, encryptionKey)) as TPayload;
+  const parsedPayload: unknown = JSON.parse(await decryptOfflineDraftText(payloadJson, encryptionKey));
+  if (!parsedPayload || typeof parsedPayload !== "object" || Array.isArray(parsedPayload)) {
+    throw new Error("Le contenu local du brouillon est invalide.");
+  }
+  const payload = JSON.parse(serializeOfflineDraftPayload(parsedPayload)) as TPayload;
+  const allowedKinds: OfflineDraftKind[] = ["invoice", "quote", "proforma", "purchase_order", "delivery_note", "expense", "contract"];
+  if (!allowedKinds.includes(row.draft_type as OfflineDraftKind) || !row.title || row.title.length > 180) {
+    throw new Error("Les métadonnées du brouillon local sont invalides.");
+  }
   return {
     id: row.id,
     organization_id: row.organization_id,
