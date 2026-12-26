@@ -124,6 +124,107 @@ describe("PI-SPI sandbox client", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
+  it("lists account aliases with the dedicated read scope", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "alias-read-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ data: [
+        { cle: "550e8400-e29b-41d4-a716-446655440000", type: "SHID", compte: "CIC2344256727788288822", dateCreation: "2026-12-26T10:00:00Z" },
+      ] }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.listAliases("CIC2344256727788288822", { page: 1, size: 10 })).resolves.toEqual([
+      { key: "550e8400-e29b-41d4-a716-446655440000", type: "SHID", account: "CIC2344256727788288822", createdAt: "2026-12-26T10:00:00Z" },
+    ]);
+    expect(String(fetchImpl.mock.calls[0][1]?.body)).toContain("scope=piz%2Falias.read");
+    expect(String(fetchImpl.mock.calls[1][0])).toContain("/comptes/CIC2344256727788288822/alias?page=1&size=10");
+  });
+
+  it("creates and permanently deletes an alias using separate least-privilege scopes", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "alias-write-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ cle: "550e8400-e29b-41d4-a716-446655440000", type: "SHID", compte: "CIC2344256727788288822" }))
+      .mockResolvedValueOnce(jsonResponse({ access_token: "alias-delete-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.createAlias("CIC2344256727788288822", "SHID")).resolves.toMatchObject({
+      key: "550e8400-e29b-41d4-a716-446655440000", type: "SHID",
+    });
+    await expect(client.deleteAlias("CIC2344256727788288822", "550e8400-e29b-41d4-a716-446655440000")).resolves.toBeUndefined();
+    expect(String(fetchImpl.mock.calls[0][1]?.body)).toContain("scope=piz%2Falias.write");
+    expect(String(fetchImpl.mock.calls[1][1]?.body)).toBe(JSON.stringify({ type: "SHID" }));
+    expect(String(fetchImpl.mock.calls[2][1]?.body)).toContain("scope=piz%2Falias.delete");
+    expect(fetchImpl.mock.calls[3][1]?.method).toBe("DELETE");
+  });
+
+  it("looks up an alias and returns the payee identity for explicit verification", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "alias-lookup-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({
+        client: { nom: "Entreprise Démo", paysResidence: "BF", ville: "Ouagadougou", categorie: "B" },
+        alias: { cle: "550e8400-e29b-41d4-a716-446655440000" },
+      }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.lookupAlias("550e8400-e29b-41d4-a716-446655440000")).resolves.toEqual({
+      key: "550e8400-e29b-41d4-a716-446655440000", clientName: "Entreprise Démo", country: "BF", city: "Ouagadougou", category: "B",
+    });
+    expect(String(fetchImpl.mock.calls[0][1]?.body)).toContain("scope=piz%2Fenrolement_alias.read");
+  });
+
+  it("creates invoice payment requests with mandatory two-step confirmation", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "rtp-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({
+        txId: "PACTORA-INV-0001", statut: "INITIE",
+        payeurAlias: "550e8400-e29b-41d4-a716-446655440001",
+        payeAlias: "550e8400-e29b-41d4-a716-446655440000",
+        montant: 125000, payeurNom: "Client Démo", payeurPays: "BF",
+        categorie: 401, dateLimitePaiement: "2027-01-15", confirmation: true,
+      }))
+      .mockResolvedValueOnce(jsonResponse({ statut: "ENVOYE" }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.createInvoicePaymentRequest({
+      transactionId: "PACTORA-INV-0001",
+      payerAlias: "550e8400-e29b-41d4-a716-446655440001",
+      payeeAlias: "550e8400-e29b-41d4-a716-446655440000",
+      amountMinor: 125000,
+      dueDate: "2027-01-15",
+      reason: "Facture FAC-0001",
+      documentNumber: "FAC-0001",
+    })).resolves.toMatchObject({ transactionId: "PACTORA-INV-0001", status: "INITIE", payerName: "Client Démo" });
+    const body = JSON.parse(String(fetchImpl.mock.calls[1][1]?.body));
+    expect(body.confirmation).toBe(true);
+    expect(body.categorie).toBe("401");
+    expect(body.refDocType).toBe("FACT");
+    await expect(client.confirmPaymentRequest("PACTORA-INV-0001", true)).resolves.toMatchObject({
+      transactionId: "PACTORA-INV-0001", status: "ENVOYE",
+    });
+    expect(JSON.parse(String(fetchImpl.mock.calls[2][1]?.body))).toEqual({ decision: true });
+  });
+
+  it("rejects invalid aliases, amount and invoice due date before sending a payment request", async () => {
+    const fetchImpl = vi.fn();
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.lookupAlias("not-an-alias")).rejects.toThrow("Alias PI-SPI invalide.");
+    await expect(client.createInvoicePaymentRequest({
+      transactionId: "PACTORA-INV-0002",
+      payerAlias: "not-an-alias",
+      payeeAlias: "550e8400-e29b-41d4-a716-446655440000",
+      amountMinor: 1,
+      dueDate: "2027-01-15",
+      reason: "Facture",
+      documentNumber: "FAC-0002",
+    })).rejects.toThrow("Les alias payeur et bénéficiaire doivent être des UUID PI-SPI valides.");
+    await expect(client.createInvoicePaymentRequest({
+      transactionId: "PACTORA-INV-0002",
+      payerAlias: "550e8400-e29b-41d4-a716-446655440001",
+      payeeAlias: "550e8400-e29b-41d4-a716-446655440000",
+      amountMinor: Number.MAX_SAFE_INTEGER + 1,
+      dueDate: "2027-01-15",
+      reason: "Facture",
+      documentNumber: "FAC-0002",
+    })).rejects.toThrow("Le montant de la demande doit être un entier positif sûr.");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("rejects incomplete credentials", () => {
     expect(() => new PispiSandboxClient({ ...credentials, apiKey: "" })).toThrow(PispiError);
   });
