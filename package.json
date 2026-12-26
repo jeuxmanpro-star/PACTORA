@@ -49,7 +49,9 @@
     "@pdfme/common": "6.2.8",
     "@pdfme/generator": "6.2.8",
     "@pdfme/ui": "6.2.8",
-    "@pdfme/schemas": "6.2.8"
+    "@pdfme/schemas": "6.2.8",
+    "@extend-ai/react-xlsx": "^0.26.1",
+    "@extend-ai/react-pptx": "^0.8.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
