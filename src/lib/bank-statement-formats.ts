@@ -153,7 +153,7 @@ export function parseBankStatementFile(source: string, filename: string, currenc
   if (text.length > 2_000_000) return empty("Fichier trop volumineux (maximum 2 Mo).", "Format non identifié");
   if (!text.trim()) return empty("Le fichier " + filename + " est vide.", "Format non identifié");
   if (/<OFX\b|<STMTTRN\b/i.test(text)) return parseOfx(text, currency);
-  if (/<(?:[\w.-]+:)?Ntry\b/i.test(text) || /camt\.053|BkToCstmrStmt/i.test(text)) return parseCamt053(text, currency);
+  if (/<(?:[\w.-]+:)?Ntry\b/i.test(text) || /<\?xml\b|<(?:[\w.-]+:)?Document\b|camt\.053|BkToCstmrStmt/i.test(text)) return parseCamt053(text, currency);
   if (/^:20:|^:25:|^:60[FM]:|^:61:/m.test(text)) return parseMt940(text, currency);
   return parseBankStatementCsv(text, currency);
 }
