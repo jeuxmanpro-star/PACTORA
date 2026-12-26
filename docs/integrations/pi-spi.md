@@ -19,8 +19,10 @@ L'API interne est `/api/organizations/{organizationId}/bank-connections/pi-spi` 
 - `GET` : renvoie uniquement le statut, le fournisseur, l'environnement et les dates.
 - `POST` : vérifie les identifiants auprès de la sandbox, puis les enregistre chiffrés.
 - `DELETE` : supprime la connexion et les secrets associés.
+- `GET /accounts` : relit les comptes auprès du participant avec les identifiants déchiffrés uniquement en mémoire serveur.
+- `GET /payments` : relit les paiements émis, avec filtres de statut, date et pagination.
 
-Seuls les membres actifs ayant le rôle `owner` ou `admin` peuvent gérer cette connexion. Les données sensibles sont chiffrées côté serveur en AES-256-GCM avec IV aléatoire de 96 bits et données associées liées à l'organisation. Le chiffrement authentifié détecte toute modification du ciphertext et empêche de déplacer un blob chiffré vers une autre organisation. La table de coffre a RLS activé et des politiques limitées aux propriétaires et administrateurs actifs. Les privilèges SQL de lecture sont accordés uniquement sur les colonnes de métadonnées ; le ciphertext, l'IV et le tag d'authentification ne sont pas sélectionnables par les clients. Les certificats, clés privées, secrets client et API keys ne sont jamais retournés au navigateur.
+Seuls les membres actifs ayant le rôle `owner` ou `admin` peuvent gérer cette connexion. Les données sensibles sont chiffrées côté serveur en AES-256-GCM avec IV aléatoire de 96 bits et données associées liées à l'organisation. Le chiffrement authentifié détecte toute modification du ciphertext et empêche de déplacer un blob chiffré vers une autre organisation. La table de coffre a RLS activé et des politiques limitées aux propriétaires et administrateurs actifs. Les privilèges SQL de lecture sont accordés uniquement sur les colonnes de métadonnées ; le ciphertext, l'IV et le tag d'authentification ne sont pas sélectionnables par les clients. Un RPC authentifié réservé aux propriétaires et administrateurs renvoie uniquement le ciphertext au serveur applicatif ; le navigateur ne reçoit jamais ce ciphertext. Les certificats, clés privées, secrets client et API keys ne sont jamais retournés au navigateur.
 
 ## Configuration Vercel obligatoire
 
