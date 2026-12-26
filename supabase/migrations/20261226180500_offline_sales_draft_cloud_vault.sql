@@ -61,22 +61,28 @@ begin
     raise exception 'Invalid offline sales draft payload' using errcode = '22023';
   end if;
 
-  insert into public.offline_sales_drafts (
-    id, organization_id, user_id, draft_type, title, payload, revision
-  )
-  select target_id, target_organization_id, actor_id, target_draft_type,
-    btrim(target_title), target_payload, 1
-  where target_expected_revision = 0
-  on conflict (id) do update set
-    draft_type = excluded.draft_type,
-    title = excluded.title,
-    payload = excluded.payload,
-    revision = public.offline_sales_drafts.revision + 1,
-    updated_at = now()
-  where public.offline_sales_drafts.organization_id = target_organization_id
-    and public.offline_sales_drafts.user_id = actor_id
-    and public.offline_sales_drafts.revision = target_expected_revision
-  returning revision into saved_revision;
+  if target_expected_revision = 0 then
+    insert into public.offline_sales_drafts (
+      id, organization_id, user_id, draft_type, title, payload, revision
+    ) values (
+      target_id, target_organization_id, actor_id, target_draft_type,
+      btrim(target_title), target_payload, 1
+    )
+    on conflict (id) do nothing
+    returning revision into saved_revision;
+  else
+    update public.offline_sales_drafts
+    set draft_type = target_draft_type,
+        title = btrim(target_title),
+        payload = target_payload,
+        revision = revision + 1,
+        updated_at = now()
+    where id = target_id
+      and organization_id = target_organization_id
+      and user_id = actor_id
+      and revision = target_expected_revision
+    returning revision into saved_revision;
+  end if;
 
   if saved_revision is null then
     raise exception 'Offline draft revision conflict; reload the cloud copy before syncing'
