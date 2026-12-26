@@ -68,3 +68,82 @@ export async function createSalesDocumentAction(_previous: SalesDocumentActionSt
   revalidatePath(`/app/${parsed.data.organizationId}`);
   return { success: "Document enregistré. Les totaux ont été calculés et contrôlés par la base de données.", documentId: data };
 }
+
+
+const offlineSalesDraftPayloadSchema = z.object({
+  contactId: z.string().max(36),
+  documentType: z.enum(["invoice", "quote", "proforma", "purchase_order", "delivery_note"]),
+  issueDate: z.string().max(10),
+  dueDate: z.string().max(10),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  notes: z.string().max(10000),
+  lines: z.array(z.object({
+    description: z.string().max(500),
+    quantity: z.string().max(32),
+    unitPrice: z.string().max(32),
+    taxRate: z.string().max(16),
+  })).max(100),
+}).strict();
+
+const offlineSalesDraftSyncSchema = z.object({
+  id: z.string().uuid(),
+  organizationId: z.string().uuid(),
+  kind: z.enum(["invoice", "quote", "proforma", "purchase_order", "delivery_note"]),
+  title: z.string().trim().min(1).max(180),
+  payload: offlineSalesDraftPayloadSchema,
+  expectedCloudRevision: z.number().int().min(0),
+}).strict();
+
+export type CloudOfflineSalesDraft = {
+  id: string;
+  draft_type: "invoice" | "quote" | "proforma" | "purchase_order" | "delivery_note";
+  title: string;
+  payload: Record<string, unknown>;
+  revision: number;
+  updated_at: string;
+};
+
+export async function syncOfflineSalesDraftAction(input: unknown): Promise<
+  { success: true; revision: number } | { error: string }
+> {
+  const parsed = offlineSalesDraftSyncSchema.safeParse(input);
+  if (!parsed.success) return { error: "Le brouillon local contient des données invalides." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) return { error: "Votre session a expiré. Reconnectez-vous." };
+
+  const { data, error } = await supabase.rpc("sync_offline_sales_draft", {
+    target_id: parsed.data.id,
+    target_organization_id: parsed.data.organizationId,
+    target_draft_type: parsed.data.kind,
+    target_title: parsed.data.title,
+    target_payload: parsed.data.payload,
+    target_expected_revision: parsed.data.expectedCloudRevision,
+  });
+  if (error) {
+    if (error.code === "40001") return { error: "Conflit de synchronisation : la copie cloud a changé. Rechargez-la avant de réessayer." };
+    if (error.code === "42501") return { error: "Vous n'avez pas les droits nécessaires dans cette organisation." };
+    if (error.code === "22023") return { error: "Le brouillon dépasse les limites autorisées ou son format est invalide." };
+    return { error: "Le brouillon n'a pas pu être synchronisé. Réessayez lorsque la connexion sera stable." };
+  }
+  return { success: true, revision: Number(data) };
+}
+
+export async function listCloudOfflineSalesDraftsAction(organizationId: string): Promise<
+  { drafts: CloudOfflineSalesDraft[] } | { error: string }
+> {
+  if (!z.string().uuid().safeParse(organizationId).success) return { error: "Organisation invalide." };
+  const supabase = await createSupabaseServerClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) return { error: "Votre session a expiré. Reconnectez-vous." };
+
+  const { data, error } = await supabase.from("offline_sales_drafts")
+    .select("id,draft_type,title,payload,revision,updated_at")
+    .eq("organization_id", organizationId)
+    .eq("user_id", authData.user.id)
+    .order("updated_at", { ascending: false })
+    .limit(50);
+  if (error) return { error: "Les brouillons cloud ne sont pas accessibles pour le moment." };
+  return { drafts: (data ?? []) as CloudOfflineSalesDraft[] };
+}
