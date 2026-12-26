@@ -3317,3 +3317,38 @@ begin
   end;
 end;
 $test$;
+
+
+-- Personal finance journal changes are captured in a private append-only audit trail.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+insert into public.personal_financial_entries(
+  user_id,entry_type,amount_minor,currency_code,category,description,payment_method,occurred_on
+) values (
+  auth.uid(),'expense',1250,'XOF','Test audit','Avant modification','cash',current_date
+) returning id as personal_audit_entry_id \gset
+update public.personal_financial_entries
+set amount_minor=1500, description='Après modification'
+where id=:'personal_audit_entry_id' and user_id=auth.uid();
+delete from public.personal_financial_entries
+where id=:'personal_audit_entry_id' and user_id=auth.uid();
+select 1 / case when (
+  select count(*)=3
+    and count(*) filter (where event_type='created' and before_data is null and after_data->>'amount_minor'='1250')=1
+    and count(*) filter (where event_type='updated' and before_data->>'amount_minor'='1250' and after_data->>'amount_minor'='1500')=1
+    and count(*) filter (where event_type='deleted' and before_data->>'amount_minor'='1500' and after_data is null)=1
+  from public.personal_financial_entry_events
+  where entry_id=:'personal_audit_entry_id' and user_id=auth.uid()
+) then 1 else 0 end;
+do $test$
+begin
+  if has_table_privilege('authenticated','public.personal_financial_entry_events','INSERT')
+    or has_table_privilege('authenticated','public.personal_financial_entry_events','UPDATE')
+    or has_table_privilege('authenticated','public.personal_financial_entry_events','DELETE') then
+    raise exception 'Authenticated users can mutate personal finance audit events';
+  end if;
+end;
+$test$;
+reset role;
