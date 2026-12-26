@@ -1,4 +1,5 @@
 import type { PowerSyncDatabase } from "@powersync/web";
+import { decryptOfflineDraftText, encryptOfflineDraftText, getOfflineDraftEncryptionKey } from "./crypto";
 
 export type OfflineDraftKind = "invoice" | "quote" | "proforma" | "purchase_order" | "delivery_note" | "expense" | "contract";
 
@@ -121,14 +122,26 @@ async function getDatabase(scope: OfflineDraftScope): Promise<PowerSyncDatabaseI
   }
 }
 
-function hydrateDraft<TPayload extends Record<string, unknown>>(row: OfflineDraftRow): OfflineDraft<TPayload> {
+async function hydrateDraft<TPayload extends Record<string, unknown>>(row: OfflineDraftRow, db: PowerSyncDatabaseInstance): Promise<OfflineDraft<TPayload>> {
+  const scope = { organizationId: row.organization_id, userId: row.user_id };
+  const encryptionKey = await getOfflineDraftEncryptionKey(scope);
+  let payloadJson = row.payload_json;
+  if (!payloadJson.startsWith("pactora:enc:v1:")) {
+    // Migrate existing plaintext drafts in place when they are first opened.
+    payloadJson = await encryptOfflineDraftText(payloadJson, encryptionKey);
+    await db.execute(
+      "UPDATE offline_drafts SET payload_json = ? WHERE id = ? AND organization_id = ? AND user_id = ? AND local_revision = ?",
+      [payloadJson, row.id, row.organization_id, row.user_id, row.local_revision],
+    );
+  }
+  const payload = JSON.parse(await decryptOfflineDraftText(payloadJson, encryptionKey)) as TPayload;
   return {
     id: row.id,
     organization_id: row.organization_id,
     user_id: row.user_id,
     draft_type: row.draft_type as OfflineDraftKind,
     title: row.title,
-    payload: JSON.parse(row.payload_json) as TPayload,
+    payload,
     local_revision: row.local_revision,
     cloud_revision: row.cloud_revision ?? 0,
     created_at: row.created_at,
@@ -146,7 +159,9 @@ export async function saveOfflineDraft<TPayload extends Record<string, unknown>>
 }): Promise<OfflineDraft<TPayload>> {
   const title = input.title.trim();
   if (!title || title.length > 180) throw new Error("Le titre doit contenir entre 1 et 180 caractères.");
-  const payloadJson = serializeOfflineDraftPayload(input.payload);
+  const serializedPayload = serializeOfflineDraftPayload(input.payload);
+  const encryptionKey = await getOfflineDraftEncryptionKey(input.scope);
+  const payloadJson = await encryptOfflineDraftText(serializedPayload, encryptionKey);
   const db = await getDatabase(input.scope);
   const id = input.id ?? crypto.randomUUID();
   if (!UUID_PATTERN.test(id)) throw new Error("Identifiant de brouillon invalide.");
@@ -185,7 +200,7 @@ export async function saveOfflineDraft<TPayload extends Record<string, unknown>>
     [id, input.scope.organizationId, input.scope.userId],
   );
   if (!saved) throw new Error("Le brouillon n’a pas pu être relu après son enregistrement.");
-  return hydrateDraft<TPayload>(saved);
+  return hydrateDraft<TPayload>(saved, db);
 }
 
 export async function listOfflineDrafts(scope: OfflineDraftScope, limit = 50): Promise<OfflineDraft[]> {
@@ -197,7 +212,7 @@ export async function listOfflineDrafts(scope: OfflineDraftScope, limit = 50): P
      ORDER BY updated_at DESC LIMIT ?`,
     [scope.organizationId, scope.userId, safeLimit],
   );
-  return rows.map((row) => hydrateDraft(row));
+  return Promise.all(rows.map((row) => hydrateDraft(row, db)));
 }
 
 export async function getOfflineDraft<TPayload extends Record<string, unknown>>(
@@ -210,7 +225,7 @@ export async function getOfflineDraft<TPayload extends Record<string, unknown>>(
     "SELECT * FROM offline_drafts WHERE id = ? AND organization_id = ? AND user_id = ?",
     [id, scope.organizationId, scope.userId],
   );
-  return row ? hydrateDraft<TPayload>(row) : null;
+  return row ? hydrateDraft<TPayload>(row, db) : null;
 }
 
 export async function deleteOfflineDraft(scope: OfflineDraftScope, id: string): Promise<boolean> {
