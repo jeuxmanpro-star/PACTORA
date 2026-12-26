@@ -8,22 +8,49 @@ type ConnectionState = {
   connection?: { environment: string; status: string; last_verified_at: string } | null;
 };
 type Account = { number: string; type: string; status: string };
+type Alias = { key: string; type: string; account: string; createdAt?: string };
+type AliasIdentity = { key: string; clientName: string; country: string; city?: string; category: string };
 type Payment = { transactionId: string; status: string; amountMinor: string; sentAt?: string; reason?: string };
+type PaymentRequest = {
+  transactionId: string; status: string; payerAlias?: string; payeeAlias?: string; amountMinor?: string;
+  payerName?: string; payerCountry?: string; dueDate?: string; createdAt?: string; reason?: string;
+};
 
 export function PispiConnectionPanel({ organizationId }: { organizationId: string }) {
   const endpoint = `/api/organizations/${organizationId}/bank-connections/pi-spi`;
   const [state, setState] = useState<ConnectionState | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [selectedAccount, setSelectedAccount] = useState("");
+  const [aliases, setAliases] = useState<Alias[]>([]);
+  const [payeeAlias, setPayeeAlias] = useState("");
+  const [payerAlias, setPayerAlias] = useState("");
+  const [payerIdentity, setPayerIdentity] = useState<AliasIdentity | null>(null);
+  const [aliasType, setAliasType] = useState<"SHID" | "MCOD">("SHID");
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
+  const [amount, setAmount] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [documentNumber, setDocumentNumber] = useState("");
+  const [reason, setReason] = useState("");
   const [loadingPayments, setLoadingPayments] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [busyAlias, setBusyAlias] = useState(false);
+  const [busyLookup, setBusyLookup] = useState(false);
+  const [busyRequest, setBusyRequest] = useState(false);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [certificatePem, setCertificatePem] = useState("");
   const [privateKeyPem, setPrivateKeyPem] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  async function api<T>(path: string, init?: RequestInit): Promise<T> {
+    const response = await fetch(endpoint + path, { ...init, cache: "no-store" });
+    const payload = response.status === 204 ? null : await response.json();
+    if (!response.ok) throw new Error(payload?.error || "La requête PI-SPI a échoué.");
+    return payload as T;
+  }
 
   useEffect(() => {
     let active = true;
@@ -35,10 +62,19 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
         if (!active) return;
         setState(payload);
         if (payload.connected) {
-          const accountResponse = await fetch(endpoint + "/accounts", { cache: "no-store" });
+          const [accountResponse, requestResponse] = await Promise.all([
+            fetch(endpoint + "/accounts", { cache: "no-store" }),
+            fetch(endpoint + "/payment-requests?page=1&size=20", { cache: "no-store" }),
+          ]);
           const accountPayload = await accountResponse.json();
+          const requestPayload = await requestResponse.json();
           if (!accountResponse.ok) throw new Error(accountPayload.error || "Impossible de recharger les comptes.");
-          if (active) setAccounts(Array.isArray(accountPayload.accounts) ? accountPayload.accounts : []);
+          if (active) {
+            const nextAccounts = Array.isArray(accountPayload.accounts) ? accountPayload.accounts : [];
+            setAccounts(nextAccounts);
+            setSelectedAccount(current => current || nextAccounts[0]?.number || "");
+            if (requestResponse.ok) setPaymentRequests(Array.isArray(requestPayload.requests) ? requestPayload.requests : []);
+          }
         }
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : "Impossible de lire la connexion.");
@@ -55,6 +91,8 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     setMessage("");
     setAccounts([]);
     setPayments([]);
+    setAliases([]);
+    setPaymentRequests([]);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -63,8 +101,10 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "La connexion PI-SPI a échoué.");
+      const nextAccounts = Array.isArray(payload.accounts) ? payload.accounts : [];
       setState({ connected: true, connection: { environment: payload.environment, status: "connected", last_verified_at: new Date().toISOString() } });
-      setAccounts(Array.isArray(payload.accounts) ? payload.accounts : []);
+      setAccounts(nextAccounts);
+      setSelectedAccount(nextAccounts[0]?.number || "");
       setClientSecret("");
       setApiKey("");
       setCertificatePem("");
@@ -81,14 +121,128 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     }
   }
 
+  async function loadAliases(accountNumber = selectedAccount) {
+    if (!accountNumber) return;
+    setBusyAlias(true);
+    setError("");
+    try {
+      const payload = await api<{ aliases: Alias[] }>(`/accounts/${encodeURIComponent(accountNumber)}/aliases`);
+      setAliases(payload.aliases);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible de charger les alias.");
+    } finally {
+      setBusyAlias(false);
+    }
+  }
+
+  async function createAlias() {
+    if (!selectedAccount) return;
+    setBusyAlias(true);
+    setError("");
+    setMessage("");
+    try {
+      const payload = await api<{ alias: Alias }>(`/accounts/${encodeURIComponent(selectedAccount)}/aliases`, {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: aliasType }),
+      });
+      setAliases(current => [payload.alias, ...current.filter(item => item.key !== payload.alias.key)]);
+      setPayeeAlias(payload.alias.key);
+      setMessage(`Alias ${payload.alias.type} créé et associé au compte sélectionné.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Création de l'alias impossible.");
+    } finally {
+      setBusyAlias(false);
+    }
+  }
+
+  async function deleteAlias(alias: Alias) {
+    if (!window.confirm("La suppression d'un alias PI-SPI est définitive. Continuer ?")) return;
+    setBusyAlias(true);
+    setError("");
+    try {
+      await api(`/accounts/${encodeURIComponent(alias.account)}/aliases/${encodeURIComponent(alias.key)}`, { method: "DELETE" });
+      setAliases(current => current.filter(item => item.key !== alias.key));
+      if (payeeAlias === alias.key) setPayeeAlias("");
+      setMessage("Alias supprimé du compte PI-SPI.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Suppression de l'alias impossible.");
+    } finally {
+      setBusyAlias(false);
+    }
+  }
+
+  async function lookupPayer() {
+    setBusyLookup(true);
+    setError("");
+    setPayerIdentity(null);
+    try {
+      const payload = await api<{ identity: AliasIdentity }>("/aliases/lookup", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ aliasKey: payerAlias.trim() }),
+      });
+      setPayerIdentity(payload.identity);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Recherche de l'alias impossible.");
+    } finally {
+      setBusyLookup(false);
+    }
+  }
+
+  async function createPaymentRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!payerIdentity || payerIdentity.key !== payerAlias.trim() || !payeeAlias) {
+      setError("Vérifiez d'abord l'identité de l'alias payeur et sélectionnez votre alias bénéficiaire.");
+      return;
+    }
+    setBusyRequest(true);
+    setError("");
+    setMessage("");
+    try {
+      const payload = await api<{ request: PaymentRequest; warning: string }>("/payment-requests", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          payerAlias: payerAlias.trim(), payeeAlias, amountMinor: Number(amount),
+          dueDate, reason, documentNumber,
+        }),
+      });
+      setPaymentRequests(current => [payload.request, ...current.filter(item => item.transactionId !== payload.request.transactionId)]);
+      setMessage(payload.warning);
+      setPayerIdentity(null);
+      setPayerAlias("");
+      setAmount("");
+      setDueDate("");
+      setDocumentNumber("");
+      setReason("");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Création de la demande de paiement impossible.");
+    } finally {
+      setBusyRequest(false);
+    }
+  }
+
+  async function decidePaymentRequest(transactionId: string, decision: boolean) {
+    const action = decision ? "Envoyer cette demande au payeur" : "Annuler définitivement cette demande";
+    if (!window.confirm(action + " ? Cette décision ne pourra plus être inversée.")) return;
+    setBusyRequest(true);
+    setError("");
+    try {
+      const payload = await api<{ request: PaymentRequest }>(`/payment-requests/${encodeURIComponent(transactionId)}/confirmations`, {
+        method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision }),
+      });
+      setPaymentRequests(current => current.map(item => item.transactionId === transactionId ? { ...item, ...payload.request } : item));
+      setMessage(decision ? "Demande transmise au payeur." : "Demande annulée avant son envoi.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "La décision PI-SPI a échoué.");
+    } finally {
+      setBusyRequest(false);
+    }
+  }
+
   async function loadPayments() {
     setLoadingPayments(true);
     setError("");
     try {
-      const response = await fetch(endpoint + "/payments?page=1&size=20", { cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Impossible de charger les paiements.");
-      setPayments(Array.isArray(payload.payments) ? payload.payments : []);
+      const payload = await api<{ payments: Payment[] }>("/payments?page=1&size=20");
+      setPayments(payload.payments);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Impossible de charger les paiements.");
     } finally {
@@ -102,12 +256,13 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     setError("");
     setMessage("");
     try {
-      const response = await fetch(endpoint, { method: "DELETE" });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "La déconnexion a échoué.");
+      await api("", { method: "DELETE" });
       setState({ connected: false, connection: null });
       setAccounts([]);
+      setAliases([]);
       setPayments([]);
+      setPaymentRequests([]);
+      setSelectedAccount("");
       setMessage("Connexion supprimée. Les identifiants chiffrés ont été effacés.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "La déconnexion a échoué.");
@@ -138,7 +293,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           </div>
           <div className={styles.actions}>
             <button type="button" className={styles.secondaryButton} onClick={loadPayments} disabled={busy || loadingPayments}>
-              {loadingPayments ? "Chargement…" : "Charger les paiements"}
+              {loadingPayments ? "Chargement…" : "Paiements sortants"}
             </button>
             <button type="button" className={styles.secondaryButton} onClick={disconnect} disabled={busy}>
               {busy ? "Traitement…" : "Déconnecter"}
@@ -176,14 +331,119 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           <strong>Comptes accessibles dans la sandbox ({accounts.length})</strong>
           {accounts.map(account => (
             <div className={styles.account} key={account.number}>
-              <span>{account.number}</span><small>{account.type} · {account.status}</small>
+              <span>{account.number}<small>{account.type} · {account.status}</small></span>
+              <button type="button" className={styles.linkButton} onClick={() => { setSelectedAccount(account.number); void loadAliases(account.number); }} disabled={busyAlias}>
+                Gérer les alias
+              </button>
             </div>
           ))}
         </div>
       ) : null}
+
+      {state?.connected ? (
+        <div className={styles.moduleBlock}>
+          <div className={styles.moduleHeading}>
+            <div><strong>Alias de paiement</strong><p>Créez un SHID pour recevoir des paiements ou gérez les alias du compte.</p></div>
+            <span>{selectedAccount || "Aucun compte sélectionné"}</span>
+          </div>
+          <div className={styles.actions}>
+            <select className={styles.select} value={selectedAccount} onChange={event => { setSelectedAccount(event.target.value); void loadAliases(event.target.value); }}>
+              <option value="">Choisir un compte</option>
+              {accounts.map(account => <option key={account.number} value={account.number}>{account.number}</option>)}
+            </select>
+            <select className={styles.select} value={aliasType} onChange={event => setAliasType(event.target.value as "SHID" | "MCOD")}>
+              <option value="SHID">SHID (recommandé)</option>
+              <option value="MCOD">MCOD</option>
+            </select>
+            <button type="button" className={styles.primaryButton} onClick={createAlias} disabled={!selectedAccount || busyAlias}>
+              {busyAlias ? "Traitement…" : "Créer un alias"}
+            </button>
+            <button type="button" className={styles.secondaryButton} onClick={() => loadAliases()} disabled={!selectedAccount || busyAlias}>
+              Actualiser
+            </button>
+          </div>
+          {aliases.length ? aliases.map(alias => (
+            <div className={styles.account} key={alias.key}>
+              <span>{alias.key}<small>{alias.type} · {alias.account}</small></span>
+              <button type="button" className={styles.linkButton} onClick={() => setPayeeAlias(alias.key)}>Utiliser</button>
+              <button type="button" className={styles.dangerButton} onClick={() => deleteAlias(alias)} disabled={busyAlias}>Supprimer</button>
+            </div>
+          )) : <p className={styles.notice}>Aucun alias chargé. Sélectionnez un compte puis cliquez sur « Actualiser ».</p>}
+        </div>
+      ) : null}
+
+      {state?.connected ? (
+        <div className={styles.moduleBlock}>
+          <div className={styles.moduleHeading}>
+            <div><strong>Demande de paiement de facture</strong><p>Le client est identifié avant l'envoi. PACTORA impose une validation en deux étapes : aucune demande n'est envoyée sans confirmation explicite.</p></div>
+          </div>
+          <form className={styles.form} onSubmit={createPaymentRequest}>
+            <div className={styles.fields}>
+              <label className={styles.field}>Alias du payeur
+                <input value={payerAlias} onChange={event => { setPayerAlias(event.target.value); setPayerIdentity(null); }} placeholder="UUID SHID du client" required />
+              </label>
+              <div className={styles.field}>
+                <span>Vérification du payeur</span>
+                <button type="button" className={styles.secondaryButton} onClick={lookupPayer} disabled={!payerAlias.trim() || busyLookup}>
+                  {busyLookup ? "Recherche…" : "Vérifier l'alias"}
+                </button>
+              </div>
+              <label className={styles.field}>Votre alias bénéficiaire
+                <select value={payeeAlias} onChange={event => setPayeeAlias(event.target.value)} required>
+                  <option value="">Choisir un alias de réception</option>
+                  {aliases.map(alias => <option key={alias.key} value={alias.key}>{alias.type} · {alias.key}</option>)}
+                </select>
+              </label>
+              <label className={styles.field}>Montant (XOF)
+                <input type="number" min="1" step="1" value={amount} onChange={event => setAmount(event.target.value)} required />
+              </label>
+              <label className={styles.field}>Date limite de paiement
+                <input type="date" value={dueDate} onChange={event => setDueDate(event.target.value)} required />
+              </label>
+              <label className={styles.field}>Numéro de facture
+                <input value={documentNumber} onChange={event => setDocumentNumber(event.target.value)} maxLength={100} required />
+              </label>
+              <label className={styles.field}>Motif
+                <input value={reason} onChange={event => setReason(event.target.value)} maxLength={250} required />
+              </label>
+            </div>
+            {payerIdentity ? (
+              <div className={styles.identityCard}>
+                <strong>Identité trouvée — vérifiez avant de créer la demande</strong>
+                <span>{payerIdentity.clientName} · {payerIdentity.country}{payerIdentity.city ? " · " + payerIdentity.city : ""}</span>
+                <small>Catégorie : {payerIdentity.category}</small>
+              </div>
+            ) : null}
+            <button type="submit" className={styles.primaryButton} disabled={busyRequest || !payerIdentity || !payeeAlias}>
+              {busyRequest ? "Création…" : "Créer une demande à confirmer"}
+            </button>
+          </form>
+        </div>
+      ) : null}
+
+      {paymentRequests.length ? (
+        <div className={styles.moduleBlock}>
+          <div className={styles.moduleHeading}>
+            <div><strong>Demandes de paiement PI-SPI</strong><p>Les demandes en attente ne partent au client qu'après votre décision.</p></div>
+          </div>
+          {paymentRequests.map(item => (
+            <div className={styles.requestCard} key={item.transactionId}>
+              <div><strong>{item.transactionId}</strong><span>{item.payerName || item.payerAlias || "Payeur"} · {item.payerCountry || "Pays non communiqué"}</span><small>{item.reason || "Demande de paiement"} · {item.dueDate || "Sans échéance"}</small></div>
+              <div className={styles.requestStatus}><strong>{item.amountMinor ? Number(item.amountMinor).toLocaleString("fr-FR") + " XOF" : ""}</strong><span>{item.status}</span></div>
+              {item.status === "INITIE" ? (
+                <div className={styles.actions}>
+                  <button type="button" className={styles.primaryButton} onClick={() => decidePaymentRequest(item.transactionId, true)} disabled={busyRequest}>Confirmer l'envoi</button>
+                  <button type="button" className={styles.dangerButton} onClick={() => decidePaymentRequest(item.transactionId, false)} disabled={busyRequest}>Annuler</button>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
       {payments.length ? (
         <div className={styles.accounts}>
-          <strong>Derniers paiements émis ({payments.length})</strong>
+          <strong>Derniers paiements sortants ({payments.length})</strong>
           {payments.map(payment => (
             <div className={styles.account} key={payment.transactionId}>
               <span>{payment.transactionId}<small>{payment.reason || payment.sentAt || "Paiement PI-SPI"}</small></span>
