@@ -302,7 +302,7 @@ select public.create_signature_envelope(
     'token_hash',encode(digest('locusatomictokenlocusatomictokenlocusatomictoken','sha256'),'hex')
   ))
 ) as locus_atomic_envelope_id \gset
-select public.send_signature_envelope(:'locus_atomic_envelope_id');
+select public.send_signature_envelope(:'org_a', :'locus_atomic_envelope_id');
 do $test$
 begin
   begin
