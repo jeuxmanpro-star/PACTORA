@@ -34,7 +34,7 @@ function magnitude(rawValue: string, currency: string, comma = false): string | 
 }
 function decodeXml(value: string): string {
   return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&#(\d+);/g, (m, code: string) => {
+    .replace(/&#(\d+);/g, (_match, code: string) => {
       const n = Number(code); return n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff) ? String.fromCodePoint(n) : "";
     })
     .replace(/&#x([0-9a-f]+);/gi, (m, code: string) => {
@@ -151,9 +151,9 @@ function parseCamt053(source: string, currency: string): BankStatementCsvParseRe
 export function parseBankStatementFile(source: string, filename: string, currency: string): BankStatementCsvParseResult {
   const text = source.replace(/^\uFEFF/, "");
   if (text.length > 2_000_000) return empty("Fichier trop volumineux (maximum 2 Mo).", "Format non identifié");
-  const name = filename.toLowerCase();
-  if (/<OFX\b|<STMTTRN\b/i.test(text) || /\.(ofx|qfx)$/.test(name)) return parseOfx(text, currency);
-  if (/<(?:[\w.-]+:)?Ntry\b/i.test(text) || /camt\.053|BkToCstmrStmt/i.test(text) || /\.xml$/.test(name)) return parseCamt053(text, currency);
-  if (/^:20:|^:25:|^:60[FM]:|^:61:/m.test(text) || /\.(sta|mt940|940)$/.test(name)) return parseMt940(text, currency);
+  if (!text.trim()) return empty("Le fichier " + filename + " est vide.", "Format non identifié");
+  if (/<OFX\b|<STMTTRN\b/i.test(text)) return parseOfx(text, currency);
+  if (/<(?:[\w.-]+:)?Ntry\b/i.test(text) || /camt\.053|BkToCstmrStmt/i.test(text)) return parseCamt053(text, currency);
+  if (/^:20:|^:25:|^:60[FM]:|^:61:/m.test(text)) return parseMt940(text, currency);
   return parseBankStatementCsv(text, currency);
 }

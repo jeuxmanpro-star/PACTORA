@@ -46,4 +46,9 @@ describe("bank statement multi-format parser", () => {
     expect(result.rows).toEqual([]);
     expect(result.errors[0]).toContain("EUR");
   });
+  it("detects a statement by content rather than trusting a misleading extension", () => {
+    const result = parseBankStatementFile("date,description,direction,amount\\n2026-12-18,Receipt,in,100", "statement.ofx", "XOF");
+    expect(result.errors).toEqual([]);
+    expect(result.rows[0]?.description).toBe("Receipt");
+  });
 });
