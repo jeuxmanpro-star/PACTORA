@@ -1171,9 +1171,11 @@ const pgcryptoCompatibility = readFileSync(join(directory, "20261226180936_pgcry
 for (const signature of ["public.digest(data bytea, type text)", "public.digest(data text, type text)"]) {
   if (!pgcryptoCompatibility.includes(signature)) errors.push("PGCrypto compatibility: missing " + signature + ".");
 }
-if (!pgcryptoCompatibility.includes("revoke all on function public.digest(bytea, text) from public, anon, authenticated, service_role")
-  || !pgcryptoCompatibility.includes("revoke all on function public.digest(text, text) from public, anon, authenticated, service_role")) {
-  errors.push("PGCrypto compatibility: public digest wrappers must not be directly executable by client roles.");
+if (!pgcryptoCompatibility.includes("revoke all on function public.digest(bytea, text) from public, anon")
+  || !pgcryptoCompatibility.includes("revoke all on function public.digest(text, text) from public, anon")
+  || !pgcryptoCompatibility.includes("grant execute on function public.digest(bytea, text) to authenticated, service_role")
+  || !pgcryptoCompatibility.includes("grant execute on function public.digest(text, text) to authenticated, service_role")) {
+  errors.push("PGCrypto compatibility: digest wrappers must be callable by authenticated RPCs but not by anon/public.");
 }
 const pispiSupabaseServer = readFileSync(join(process.cwd(), "src", "lib", "supabase", "server.ts"), "utf8");
 if (!pispiSupabaseServer.includes("PI_SPI_RPC_SERVER_PROOF") || !pispiSupabaseServer.includes("x-pactora-server-proof")) {
