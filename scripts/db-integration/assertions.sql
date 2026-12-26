@@ -3400,6 +3400,8 @@ select public.post_accounting_journal(
 select 1 / case when :'replayed_gl_journal_id'::uuid=:'test_gl_journal_id'::uuid then 1 else 0 end;
 
 -- Unbalanced journals are rejected atomically.
+select set_config('pactora.test.gl_cash',:'cash_gl_account',false);
+select set_config('pactora.test.gl_revenue',:'revenue_gl_account',false);
 do $test$
 begin
   begin
@@ -3415,8 +3417,6 @@ begin
   end;
 end;
 $test$;
-select set_config('pactora.test.gl_cash',:'cash_gl_account',false);
-select set_config('pactora.test.gl_revenue',:'revenue_gl_account',false);
 
 select public.reverse_accounting_journal(:'org_a',:'test_gl_journal_id',current_date,'Correction du test') as test_gl_reversal_id \gset
 select 1 / case when exists(
