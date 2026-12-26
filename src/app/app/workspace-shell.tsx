@@ -10,7 +10,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText" | "slipStudio";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -67,6 +67,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
         { label: "Lecture de texte sur image", href: `${base}/image-text-reader`, key: "imageText", icon: "files" as const },
         { label: "Studio de logos", href: `${base}/logo-studio`, key: "logoStudio", icon: "files" as const },
+        { label: "Reçus, tickets & bons", href: `${base}/slip-studio`, key: "slipStudio", icon: "files" as const },
         { label: "Suppression d’arrière-plan", href: `${base}/background-removal`, key: "backgroundRemoval", icon: "files" as const },
         { label: "Studio de signature", href: `${base}/signature-studio`, key: "signatureStudio", icon: "files" as const },
                 { label: "Studio QR Code", href: `${base}/qr-studio`, key: "qrStudio", icon: "files" as const },
