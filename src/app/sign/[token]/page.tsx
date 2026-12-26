@@ -60,7 +60,7 @@ export default async function PublicSignPage({ params }: { params: Promise<{ tok
             <PublicSignatureForm token={token} signerName={request.signer_name} canSign={request.can_sign && Boolean(previewUrl)} />
           </>
         )}
-        <p className="auth-back">Signature électronique simple · nom déclaré et consentement explicite.</p>
+        <p className="auth-back">Signature électronique simple · nom déclaré et consentement explicite. LOCUS est facultatif : les coordonnées proviennent du navigateur et ne constituent pas une vérification de présence ou d’identité.</p>
       </section>
     </main>
   );

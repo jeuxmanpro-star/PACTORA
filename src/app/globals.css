@@ -1840,3 +1840,13 @@ html[data-theme="dark"] .pactora-command-trigger{background:#1b1e28;border-color
 .demo-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}
 .demo-modal-actions>button:first-child{min-height:41px;padding:0 14px;border:1px solid #e6eae4;border-radius:6px;background:#fff;color:#687668;font:inherit;font-size:11px;cursor:pointer}
 @media(max-width:700px){.demo-modal{padding:18px}}
+
+
+/* LOCUS — optional, consent-first location evidence in the public signing flow. */
+.locus-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:var(--text-secondary,#657064);font-size:13px;line-height:1.55}
+.locus-consent input{width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent,#617c62)}
+.locus-capture-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid var(--border,#dfe5dc);border-radius:8px;background:var(--surface,#fff);color:var(--text,#354036);font:inherit;font-size:13px;font-weight:650;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.locus-capture-button:hover:not(:disabled){border-color:var(--accent,#829982);background:var(--surface-muted,#f5f7f3)}
+.locus-capture-button:disabled{opacity:.55;cursor:not-allowed}
+.locus-capture-button:focus-visible,.locus-consent input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent,#829982) 35%,transparent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.locus-capture-button{transition:none}}
