@@ -66,6 +66,8 @@ export type PispiPaymentRequest = {
   dueDate?: string;
   createdAt?: string;
   reason?: string;
+  documentNumber?: string;
+  endToEndId?: string;
 };
 
 type AccountDetailsResponse = {
