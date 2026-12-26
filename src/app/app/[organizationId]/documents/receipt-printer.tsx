@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import styles from "./receipt-printer.module.css";
+import { DocumentOutputCenter } from "@/components/document-output-center";
 
 export type ReceiptPrinterLine = { label: string; amount: string; quantity?: string };
 
@@ -75,6 +76,24 @@ export function ReceiptPrinter({
         <button type="button" className={styles.secondary} onClick={() => setTorn(true)} disabled={torn || printing}>Détacher le reçu</button>
         {torn && <button type="button" className={styles.secondary} onClick={() => setTorn(false)}>Réafficher le reçu</button>}
       </div>
+      <DocumentOutputCenter
+        title={title}
+        documentNumber={documentNumber}
+        formatLabel="Ticket thermique · 80 mm"
+        description="Prévisualisez votre reçu puis lancez l’impression ou enregistrez-le en PDF."
+        preview={
+          <article className={styles.paper}>
+            <header className={styles.receiptHeader}><strong>{title}</strong><span>{subtitle}</span><span>DOCUMENT {documentNumber}</span><span>{issueDate}</span></header>
+            <div className={styles.rule}/>
+            <div className={styles.items}>{items.map((item,index)=><div className={styles.item} key={index}><span>{item.quantity ? item.quantity + " × " : ""}{item.label}</span><strong>{item.amount}</strong></div>)}</div>
+            <div className={styles.rule}/>
+            <div className={styles.totalRow}><span>Sous-total</span><span>{subtotal}</span></div>
+            <div className={styles.totalRow}><span>Taxes</span><span>{tax}</span></div>
+            <div className={styles.grandTotal}><span>TOTAL</span><strong>{total}</strong></div>
+            <footer>{footer}</footer>
+          </article>
+        }
+      />
       <p className={styles.hint}>Aperçu thermique interactif · l’impression réelle utilise la boîte de dialogue du navigateur.</p>
     </section>
   );
