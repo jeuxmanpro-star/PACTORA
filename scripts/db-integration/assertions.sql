@@ -3352,3 +3352,102 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- SYSCOHADA double-entry journal: balanced posting, trial balance, idempotency and reversal.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.install_syscohada_chart(:'org_a') as installed_syscohada_accounts \gset
+select 1 / case when :'installed_syscohada_accounts'::integer >= 60 then 1 else 0 end;
+select id as cash_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='57' \gset
+select id as revenue_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='70' \gset
+select public.post_accounting_journal(
+  :'org_a',current_date,'XOF','Vente comptant de test',
+  jsonb_build_array(
+    jsonb_build_object('account_id',:'cash_gl_account','side','debit','amount_minor',10000,'memo','Encaissement'),
+    jsonb_build_object('account_id',:'revenue_gl_account','side','credit','amount_minor',10000,'memo','Vente')
+  ),
+  'syscohada-test-sale-0001','integration_test',null
+) as test_gl_journal_id \gset
+select 1 / case when exists(
+  select 1 from public.accounting_journals
+  where id=:'test_gl_journal_id' and organization_id=:'org_a'
+    and status='posted' and posted_by=auth.uid()
+) then 1 else 0 end;
+select 1 / case when (
+  select debit_total_minor=10000 and credit_total_minor=10000
+  from public.accounting_trial_balance
+  where organization_id=:'org_a' and account_id=:'cash_gl_account'
+) then 1 else 0 end;
+select 1 / case when (
+  select count(*)=2 from public.accounting_general_ledger
+  where organization_id=:'org_a' and journal_id=:'test_gl_journal_id'
+) then 1 else 0 end;
+
+-- A replay with the same idempotency key returns the original journal.
+select public.post_accounting_journal(
+  :'org_a',current_date,'XOF','Replay must not duplicate',
+  jsonb_build_array(
+    jsonb_build_object('account_id',:'cash_gl_account','side','debit','amount_minor',10000),
+    jsonb_build_object('account_id',:'revenue_gl_account','side','credit','amount_minor',10000)
+  ),
+  'syscohada-test-sale-0001','integration_test',null
+) as replayed_gl_journal_id \gset
+select 1 / case when :'replayed_gl_journal_id'::uuid=:'test_gl_journal_id'::uuid then 1 else 0 end;
+
+-- Unbalanced journals are rejected atomically.
+do $test$
+begin
+  begin
+    perform public.post_accounting_journal(
+      current_setting('pactora.test.org_a')::uuid,current_date,'XOF','Écriture déséquilibrée',
+      jsonb_build_array(
+        jsonb_build_object('account_id',current_setting('pactora.test.gl_cash')::uuid,'side','debit','amount_minor',10000),
+        jsonb_build_object('account_id',current_setting('pactora.test.gl_revenue')::uuid,'side','credit','amount_minor',9000)
+      ),'syscohada-unbalanced-0001',null,null
+    );
+    raise exception 'Unbalanced journal was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select set_config('pactora.test.gl_cash',:'cash_gl_account',false);
+select set_config('pactora.test.gl_revenue',:'revenue_gl_account',false);
+
+select public.reverse_accounting_journal(:'org_a',:'test_gl_journal_id',current_date,'Correction du test') as test_gl_reversal_id \gset
+select 1 / case when exists(
+  select 1 from public.accounting_journals
+  where id=:'test_gl_journal_id' and status='reversed'
+) and exists(
+  select 1 from public.accounting_journals
+  where id=:'test_gl_reversal_id' and reversal_of=:'test_gl_journal_id'::uuid and status='posted'
+) then 1 else 0 end;
+select 1 / case when (
+  select debit_total_minor=10000 and credit_total_minor=10000
+  from public.accounting_trial_balance
+  where organization_id=:'org_a' and account_id=:'cash_gl_account'
+) then 1 else 0 end;
+
+-- A non-manager member cannot post journals.
+select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','member','active');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+do $test$
+begin
+  begin
+    perform public.post_accounting_journal(
+      current_setting('pactora.test.org_a')::uuid,current_date,'XOF','Unauthorized journal',
+      '[]'::jsonb,'syscohada-denied-0001',null,null
+    );
+    raise exception 'Non-manager unexpectedly posted a journal';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
