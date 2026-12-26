@@ -44,7 +44,8 @@
     "@embedpdf/viewer-react": "^3.6.0",
     "ipaddr.js": "^2.2.0",
     "undici": "^6.21.3",
-    "workflow": "^5.13.2"
+    "workflow": "^5.13.2",
+    "@powersync/web": "^2.7.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
