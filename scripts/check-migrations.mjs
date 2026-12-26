@@ -1160,7 +1160,7 @@ else {
     ["organization_bank_connections_manager_delete", "server-only delete policy"],
   ]) if (!source.includes(contract)) errors.push(pispiServerAccessMigration + ": missing " + label + ".");
 }
-const pgcryptoCompatibility = readFileSync(join(directory, "20261226182000_pgcrypto_legacy_digest_compatibility.sql"), "utf8").toLowerCase();
+const pgcryptoCompatibility = readFileSync(join(directory, "20261226180936_pgcrypto_legacy_digest_compatibility.sql"), "utf8").toLowerCase();
 for (const signature of ["public.digest(data bytea, type text)", "public.digest(data text, type text)"]) {
   if (!pgcryptoCompatibility.includes(signature)) errors.push("PGCrypto compatibility: missing " + signature + ".");
 }
