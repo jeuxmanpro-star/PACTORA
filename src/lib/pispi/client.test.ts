@@ -225,6 +225,43 @@ describe("PI-SPI sandbox client", () => {
     expect(String(fetchImpl.mock.calls[0][1]?.body)).toContain("scope=piz%2Fdemande_paiement.read");
   });
 
+  it("resolves an invoice request server-side and verifies its end-to-end payment status", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "request-read-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ data: {
+        txId: "PACTORA-INV-0042", statut: "ENVOYE",
+        montant: "125000", refDocNumero: "FAC-0042",
+        end2endId: "E2E-PACTORA-0042",
+      } }))
+      .mockResolvedValueOnce(jsonResponse({ access_token: "payment-read-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ data: { statut: "IRREVOCABLE" } }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+
+    const request = await client.getPaymentRequest("PACTORA-INV-0042");
+    expect(request).toMatchObject({
+      transactionId: "PACTORA-INV-0042",
+      status: "ENVOYE",
+      documentNumber: "FAC-0042",
+      endToEndId: "E2E-PACTORA-0042",
+    });
+    await expect(client.verifyReceivedPayment(request.endToEndId!)).resolves.toEqual({
+      endToEndId: "E2E-PACTORA-0042",
+      status: "IRREVOCABLE",
+    });
+    expect(String(fetchImpl.mock.calls[0][1]?.body)).toContain("scope=piz%2Fdemande_paiement.read");
+    expect(String(fetchImpl.mock.calls[1][0])).toContain("/demandes-paiements/PACTORA-INV-0042");
+    expect(String(fetchImpl.mock.calls[2][1]?.body)).toContain("scope=piz%2Fpaiement.read");
+    expect(String(fetchImpl.mock.calls[3][0])).toContain("/paiements/E2E-PACTORA-0042/statuts");
+  });
+
+  it("rejects malformed transaction and end-to-end references before network access", async () => {
+    const fetchImpl = vi.fn();
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.getPaymentRequest("../../secret")).rejects.toThrow("Référence de demande PI-SPI invalide.");
+    await expect(client.verifyReceivedPayment("bad")).rejects.toThrow("Identifiant de bout en bout PI-SPI invalide.");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid aliases, amount and invoice due date before sending a payment request", async () => {
     const fetchImpl = vi.fn();
     client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
