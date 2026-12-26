@@ -74,6 +74,7 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
       const saved = await saveOfflineDraft({ scope, id: offlineDraftId, expectedRevision: offlineRevision, kind, title: `${documentType} · ${payload.issueDate}`, payload });
       setOfflineDraftId(saved.id);
       setOfflineRevision(saved.local_revision);
+      lastAutoSavedVersion.current = draftChangeVersion;
       setOfflineDrafts(await listOfflineDrafts(scope) as OfflineDraft<SalesDraftPayload>[]);
       setOfflineMessage(`Brouillon conservé sur cet appareil · révision ${saved.local_revision}.`);
     } catch (error) {
