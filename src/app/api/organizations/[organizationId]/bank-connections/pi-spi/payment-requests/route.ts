@@ -127,9 +127,9 @@ export async function POST(request: Request, { params }: Context) {
         target_provider_status: "ANNULE",
         target_end_to_end_id: null,
       });
-      return NextResponse.json({ error: error.message + " La réservation de la facture a été libérée ; corrigez la cause avant de réessayer." }, {
-        status: error.status === 401 || error.status === 403 ? 422 : 422,
-      });
+      return NextResponse.json({
+        error: error.message + " La réservation de la facture a été libérée ; corrigez la cause avant de réessayer.",
+      }, { status: 422 });
     }
     if (registeredTransactionId) {
       return NextResponse.json({
