@@ -326,6 +326,8 @@ select public.approve_expense(
   current_setting('pactora.test.acct_org')::uuid,
   current_setting('pactora.test.acc_expense_void')::uuid
 );
+select 1 / case when not has_table_privilege('authenticated','public.expenses','UPDATE') then 1 else 0 end;
+reset role;
 do $test$
 begin
   begin
