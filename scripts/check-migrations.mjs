@@ -1044,14 +1044,15 @@ const pispiDocs = readFileSync(join(process.cwd(), "docs", "integrations", "pi-s
 for (const [source, contract, label] of [
   [pispiClientFile, 'import "server-only"', "server-only PI-SPI client boundary"],
   [pispiClientFile, "rejectUnauthorized: true", "strict TLS certificate validation"],
-  [pispiClientFile, "piz/compte.read piz/paiement.read", "least-privilege read scopes"],
+  [pispiClientFile, 'accessToken("piz/compte.read")', "least-privilege account read scope"],
+  [pispiClientFile, 'accessToken("piz/paiement.read")', "least-privilege payment read scope"],
   [pispiClientFile, '"/comptes"', "participant account listing endpoint"],
   [pispiClientFile, '"/paiements"', "outgoing payment history endpoint"],
   [pispiClientFile, "MAX_RESPONSE_BYTES", "bounded provider response size"],
   [pispiClientFile, "Number.isSafeInteger", "unsafe numeric balance and payment rejection"],
   [pispiClientTests, "rejects unsafe numeric provider balances", "PI-SPI amount precision regression test"],
   [pispiClientTests, "lists outgoing payments with server-side filters", "PI-SPI payment history regression test"],
-  [pispiDocs, "ne sont pas un relevé exhaustif", "explicit non-completeness boundary for bank transactions"],
+  [pispiDocs, "ne constituent pas un relevé bancaire exhaustif", "explicit non-completeness boundary for bank transactions"],
   [pispiDocs, "Aucun endpoint de production n'est deviné", "no guessed production API endpoint"],
 ]) {
   if (!source.includes(contract)) errors.push(`PI-SPI integration: missing ${label}.`);
