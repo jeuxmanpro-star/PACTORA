@@ -22,17 +22,17 @@ L'API interne est `/api/organizations/{organizationId}/bank-connections/pi-spi` 
 - `GET /accounts` : relit les comptes auprès du participant avec les identifiants déchiffrés uniquement en mémoire serveur.
 - `GET /payments` : relit les paiements émis, avec filtres de statut, date et pagination.
 
-Seuls les membres actifs ayant le rôle `owner` ou `admin` peuvent gérer cette connexion. Les données sensibles sont chiffrées côté serveur en AES-256-GCM avec IV aléatoire de 96 bits et données associées liées à l'organisation. Le chiffrement authentifié détecte toute modification du ciphertext et empêche de déplacer un blob chiffré vers une autre organisation. La table de coffre a RLS activé et des politiques limitées aux propriétaires et administrateurs actifs. Les privilèges SQL de lecture sont accordés uniquement sur les colonnes de métadonnées ; le ciphertext, l'IV et le tag d'authentification ne sont pas sélectionnables par les clients. Un RPC authentifié réservé aux propriétaires et administrateurs renvoie uniquement le ciphertext au serveur applicatif ; le navigateur ne reçoit jamais ce ciphertext. Les certificats, clés privées, secrets client et API keys ne sont jamais retournés au navigateur.
+Seuls les membres actifs ayant le rôle `owner` ou `admin` peuvent gérer cette connexion. Les données sensibles sont chiffrées côté serveur en AES-256-GCM avec IV aléatoire de 96 bits et données associées liées à l'organisation. Le chiffrement authentifié détecte toute modification du ciphertext et empêche de déplacer un blob chiffré vers une autre organisation. La table de coffre a RLS activé et des politiques limitées aux propriétaires et administrateurs actifs. Les privilèges SQL de lecture sont accordés uniquement sur les colonnes de métadonnées ; le ciphertext, l'IV et le tag d'authentification ne sont pas sélectionnables par les clients. Le serveur applicatif lit le ciphertext au moyen de son client Supabase server-only, qui ajoute un en-tête secret absent du navigateur. Les politiques RLS exigent cet en-tête et un rôle owner/admin actif ; les appels directs depuis le navigateur ne peuvent ni lire ni modifier la table. Les certificats, clés privées, secrets client et API keys ne sont jamais retournés au navigateur.
 
 ## Configuration Vercel obligatoire
 
-Créer une variable serveur `PI_SPI_CREDENTIALS_ENCRYPTION_KEY` dans les environnements Vercel qui exécutent cette API. Elle doit contenir 32 octets aléatoires encodés en Base64 (44 caractères avec remplissage standard). Génération locale :
+Créer deux variables serveur secrètes dans les environnements Vercel qui exécutent cette API : `PI_SPI_CREDENTIALS_ENCRYPTION_KEY`, qui contient 32 octets aléatoires encodés en Base64 (44 caractères avec remplissage standard), et `PI_SPI_RPC_SERVER_PROOF`, qui contient un jeton aléatoire Base64URL (43 caractères). Génération locale :
 
 ```bash
 openssl rand -base64 32
 ```
 
-Ne jamais utiliser de variable `NEXT_PUBLIC_*`, ne pas committer cette clé et ne pas la partager dans un message. Si elle est absente ou invalide, l'API refuse d'enregistrer les identifiants.
+Ne jamais utiliser de variable `NEXT_PUBLIC_*`, ne pas committer ces secrets et ne pas les partager dans un message. Si la clé de chiffrement est absente, l'API refuse d'enregistrer les identifiants. Si le proof serveur est absent, les politiques RLS bloquent toute lecture ou modification du coffre.
 
 ## Paramètres et prérequis du participant
 
