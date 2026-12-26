@@ -1,3 +1,5 @@
+import { vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PispiError, PispiSandboxClient, type PispiSandboxCredentials } from "./client";
 
@@ -57,6 +59,17 @@ describe("PI-SPI sandbox client", () => {
     expect(account.preConfirmation).toBe(false);
     await client.listAccounts();
     expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects unsafe numeric provider balances instead of silently rounding them", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "access-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({
+        numero: "CIC2344256727788288822", type: "CACC", dateOuverture: "2023-02-21",
+        solde: 9007199254740992, statut: "OUVERT",
+      }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.getAccount("CIC2344256727788288822")).rejects.toThrow("Réponse PI-SPI invalide : solde.");
   });
 
   it("rejects malformed account numbers before any network request", async () => {
