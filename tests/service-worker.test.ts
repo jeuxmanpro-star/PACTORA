@@ -3,13 +3,19 @@ import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 
+type WorkerEvent = {
+  request?: { method: string; mode: string; url: string };
+  respondWith?: (response: Promise<unknown>) => void;
+  waitUntil?: (promise: Promise<unknown>) => void;
+};
+
 const workerSource = readFileSync(
   fileURLToPath(new URL("../public/sw.js", import.meta.url)),
   "utf8",
 );
 
 function createWorker(fetchImpl = vi.fn()) {
-  const listeners = new Map<string, (event: any) => void>();
+  const listeners = new Map<string, (event: WorkerEvent) => void>();
   const cache = {
     add: vi.fn(async () => undefined),
     put: vi.fn(async () => undefined),
@@ -22,7 +28,7 @@ function createWorker(fetchImpl = vi.fn()) {
   };
   const self = {
     location: { origin: "https://pactora.test" },
-    addEventListener: vi.fn((type: string, callback: (event: any) => void) => listeners.set(type, callback)),
+    addEventListener: vi.fn((type: string, callback: (event: WorkerEvent) => void) => listeners.set(type, callback)),
     skipWaiting: vi.fn(async () => undefined),
     clients: { claim: vi.fn(async () => undefined) },
   };
@@ -46,7 +52,7 @@ function fetchEvent(url: string, options: { method?: string; mode?: string } = {
       mode: options.mode ?? "cors",
       url,
     },
-    respondWith: vi.fn((_response: Promise<unknown>) => undefined),
+    respondWith: vi.fn() as (response: Promise<unknown>) => void,
   };
 }
 
@@ -93,13 +99,13 @@ describe("PACTORA service worker privacy boundary", () => {
 
   it("installs the offline fallback and removes only obsolete PACTORA shell caches", async () => {
     const worker = createWorker();
-    const installEvent = { waitUntil: vi.fn((_promise: Promise<unknown>) => undefined) };
+    const installEvent = { waitUntil: vi.fn() as (promise: Promise<unknown>) => void };
     worker.listeners.get("install")?.(installEvent);
     await installEvent.waitUntil.mock.calls[0][0];
     expect(worker.cache.add).toHaveBeenCalledWith("/offline.html");
     expect(worker.self.skipWaiting).toHaveBeenCalledOnce();
 
-    const activateEvent = { waitUntil: vi.fn((_promise: Promise<unknown>) => undefined) };
+    const activateEvent = { waitUntil: vi.fn() as (promise: Promise<unknown>) => void };
     worker.listeners.get("activate")?.(activateEvent);
     await activateEvent.waitUntil.mock.calls[0][0];
     expect(worker.cacheStorage.delete).toHaveBeenCalledTimes(1);
