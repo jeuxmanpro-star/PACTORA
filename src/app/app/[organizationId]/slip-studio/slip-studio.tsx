@@ -5,7 +5,7 @@ import { uploadDocumentAction } from "../files/actions";
 import { decryptOfflineDraftText, encryptOfflineDraftText, getOfflineDraftEncryptionKey } from "@/lib/offline/crypto";
 import { formatMinorAmount } from "@/lib/money";
 import {
-  changeSlipKind, createSlipDocument, getSlipFormat, getSlipKind, getSlipTemplates, layoutSlip, parseSlipDocument,
+  changeSlipKind, createSlipDocument, getNextSlipKindIndex, getSlipFormat, getSlipKind, getSlipTemplates, layoutSlip, parseSlipDocument,
   slipFormats, slipKinds, suggestSlipNumber, validateSlip,
   type SlipDocument, type SlipFontKey, type SlipImage, type SlipKindId, type SlipMeasure, type SlipOp, type SlipOverrides, type SlipPage,
 } from "@/lib/slip-document";
@@ -449,13 +449,8 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
       {slipKinds.map((item, index) => {
         const selected = item.id === doc.kind;
         const moveKindFocus = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-          const nextIndex = event.key === "ArrowRight" || event.key === "ArrowDown"
-            ? (index + 1) % slipKinds.length
-            : event.key === "ArrowLeft" || event.key === "ArrowUp"
-              ? (index - 1 + slipKinds.length) % slipKinds.length
-              : event.key === "Home" ? 0
-                : event.key === "End" ? slipKinds.length - 1 : -1;
-          if (nextIndex < 0) return;
+          const nextIndex = getNextSlipKindIndex(index, event.key);
+          if (nextIndex === null) return;
           event.preventDefault();
           const nextKind = slipKinds[nextIndex];
           setDoc((current) => current ? changeSlipKind(current, nextKind.id) : current);
