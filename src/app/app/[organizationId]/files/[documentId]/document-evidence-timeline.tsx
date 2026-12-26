@@ -14,6 +14,7 @@ function eventLabel(type: string) {
   if (type === "contract.evidence_added") return "CONTRAT";
   if (type === "sales_document.file_linked") return "PIÈCE COMMERCIALE";
   if (type === "document.archived") return "ARCHIVAGE";
+  if (type === "signature.location_captured") return "LOCUS";
   if (type === "document.updated") return "MODIFICATION";
   return "ÉVÉNEMENT";
 }
