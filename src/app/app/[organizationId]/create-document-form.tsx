@@ -19,6 +19,9 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
   const [offlineDraftId, setOfflineDraftId] = useState<string | undefined>();
   const [offlineRevision, setOfflineRevision] = useState<number | undefined>();
   const [offlineMessage, setOfflineMessage] = useState<string>("Initialisation du coffre local…");
+  const [draftChangeVersion, setDraftChangeVersion] = useState(0);
+  const lastAutoSavedVersion = useRef(0);
+  const autoSaveInFlight = useRef(false);
   const scope = useMemo(() => ({ organizationId, userId }), [organizationId, userId]);
 
   useEffect(() => {
@@ -77,6 +80,49 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
       setOfflineMessage(error instanceof Error ? error.message : "La sauvegarde locale a échoué.");
     }
   }
+
+  useEffect(() => {
+    if (draftChangeVersion === 0 || draftChangeVersion <= lastAutoSavedVersion.current) return;
+    const versionToSave = draftChangeVersion;
+    const timer = window.setTimeout(async () => {
+      if (autoSaveInFlight.current) {
+        setDraftChangeVersion((version) => version + 1);
+        return;
+      }
+      const form = formRef.current;
+      if (!form) return;
+      autoSaveInFlight.current = true;
+      try {
+        const data = new FormData(form);
+        const documentType = String(data.get("documentType") ?? "invoice");
+        const kind: OfflineDraftKind = documentType === "quote" ? "quote" : documentType === "purchase_order" ? "purchase_order" : documentType === "delivery_note" ? "delivery_note" : documentType === "proforma" ? "proforma" : "invoice";
+        const payload: SalesDraftPayload = {
+          contactId: String(data.get("contactId") ?? ""),
+          documentType,
+          issueDate: String(data.get("issueDate") ?? today),
+          dueDate: String(data.get("dueDate") ?? ""),
+          currency: String(data.get("currency") ?? currencyCode),
+          notes: String(data.get("notes") ?? ""),
+          lines,
+        };
+        const saved = await saveOfflineDraft({
+          scope, id: offlineDraftId, expectedRevision: offlineRevision, kind,
+          title: `${documentType} · ${payload.issueDate}`, payload,
+        });
+        lastAutoSavedVersion.current = versionToSave;
+        setOfflineDraftId(saved.id);
+        setOfflineRevision(saved.local_revision);
+        setOfflineDrafts(await listOfflineDrafts(scope) as OfflineDraft<SalesDraftPayload>[]);
+        setOfflineMessage(`Brouillon sauvegardé automatiquement · révision locale ${saved.local_revision}.`);
+      } catch (error) {
+        setOfflineMessage(error instanceof Error ? error.message : "La sauvegarde automatique a échoué.");
+      } finally {
+        autoSaveInFlight.current = false;
+        if (draftChangeVersion > versionToSave) setDraftChangeVersion((version) => version + 1);
+      }
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [draftChangeVersion, lines, scope, offlineDraftId, offlineRevision, today, currencyCode]);
 
   async function syncOffline(id: string) {
     try {
@@ -190,7 +236,7 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
   }
 
   return (
-    <form ref={formRef} className="sales-form" onSubmit={(event) => event.preventDefault()}>
+    <form ref={formRef} className="sales-form" onChange={() => setDraftChangeVersion((version) => version + 1)} onSubmit={(event) => event.preventDefault()}>
       <input type="hidden" name="organizationId" value={organizationId} />
       <input type="hidden" name="lines" value={linesPayload} />
       <div className="sales-form-grid">
