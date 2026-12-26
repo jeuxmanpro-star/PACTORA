@@ -38,6 +38,20 @@ Ne jamais utiliser de variable `NEXT_PUBLIC_*`, ne pas committer cette clé et n
 
 Le participant homologué fournit `clientId`, `clientSecret`, `apiKey`, certificat client PEM et clé privée PEM correspondante. La connexion vérifie d'abord l'accès aux comptes de la sandbox. Les identifiants de test ne doivent pas être réutilisés en production.
 
+## Alias et encaissement de factures
+
+L'adaptateur demande les scopes OAuth2 au cas par cas afin qu'un accès lecture des comptes ne dépende pas des droits d'écriture :
+
+- Alias : `piz/alias.read`, `piz/alias.write`, `piz/alias.delete`.
+- Recherche d'identité : `piz/enrolement_alias.read`.
+- Demandes de paiement : `piz/demande_paiement.read`, `piz/demande_paiement.write`.
+
+PACTORA permet de lister les alias d'un compte, créer un SHID ou MCOD, supprimer un alias et rechercher un alias SHID pour afficher le nom et le pays du titulaire. La suppression d'un SHID est définitive ; l'interface exige une confirmation explicite.
+
+Pour encaisser une facture à distance, PACTORA crée une demande de paiement PI-SPI de catégorie `401` avec référence de document `CINV`, montant en XOF, alias du payeur, alias du bénéficiaire et date limite de paiement. Le champ `confirmation` est toujours fixé à `true` : le participant recherche d'abord l'identité du payeur et retourne un état `INITIE`. PACTORA affiche alors le nom et le pays, puis exige une décision explicite du responsable avant d'envoyer la demande au payeur. La décision de confirmer ou d'annuler est définitive ; le délai de confirmation est de 24 heures. Aucune demande n'est envoyée directement sans cette seconde action.
+
+Les demandes créées et les paiements sortants peuvent être consultés via l'API Business. Les montants PI-SPI sont traités comme des montants XOF entiers ; aucune conversion en sous-unité n'est appliquée.
+
 ## Limites explicites
 
 La liste des comptes et leur solde ne constituent pas un relevé bancaire exhaustif. La liste `GET /paiements` couvre les paiements émis par le client business et ne doit pas être présentée comme l'historique complet des crédits entrants ou de tous les mouvements. Les relevés complets restent importés par les flux CSV, OFX/QFX, MT940, CAMT.053 ou PDF déjà présents dans la trésorerie. Aucun paiement ne doit être comptabilisé avant confirmation de son statut final, déduplication idempotente et rapprochement avec la source.
