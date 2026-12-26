@@ -3531,3 +3531,96 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Supplier expense posting: approval creates the liability/cost journal,
+-- and each outgoing payment settles the supplier payable through its treasury account.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+select id as supplier_payable_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='40' \gset
+select id as expense_cost_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='60' \gset
+select id as bank_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='52' \gset
+select id as cash_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='57' \gset
+
+select public.set_accounting_account_mapping(:'org_a','supplier_payable',:'supplier_payable_gl_account');
+select public.set_accounting_account_mapping(:'org_a','expense_cost',:'expense_cost_gl_account');
+select public.set_accounting_account_mapping(:'org_a','bank',:'bank_gl_account');
+select public.set_accounting_account_mapping(:'org_a','cash',:'cash_gl_account');
+
+select public.process_pending_accounting_postings(:'org_a',200) as processed_supplier_accounting_sources \gset
+select 1 / case when :'processed_supplier_accounting_sources'::integer >= 3 then 1 else 0 end;
+
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p
+  join public.accounting_journals j on j.id=p.journal_id
+  where p.organization_id=:'org_a' and p.source_type='supplier_expense'
+    and p.source_id=:'expense_id'::uuid and p.status='posted'
+    and j.status='posted' and j.currency='XOF'
+    and exists(select 1 from public.accounting_journal_lines l
+      where l.journal_id=j.id and l.account_id=:'expense_cost_gl_account'::uuid
+        and l.side='debit' and l.amount_minor=15000)
+    and exists(select 1 from public.accounting_journal_lines l
+      where l.journal_id=j.id and l.account_id=:'supplier_payable_gl_account'::uuid
+        and l.side='credit' and l.amount_minor=15000)
+) then 1 else 0 end;
+
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p
+  join public.accounting_journals j on j.id=p.journal_id
+  join public.accounting_journal_lines debit_line on debit_line.journal_id=j.id
+  join public.accounting_journal_lines credit_line on credit_line.journal_id=j.id
+  where p.organization_id=:'org_a' and p.source_type='expense_payment'
+    and p.source_id=:'expense_payment_one'::uuid and p.status='posted'
+    and j.status='posted'
+    and debit_line.account_id=:'supplier_payable_gl_account'::uuid
+    and debit_line.side='debit' and debit_line.amount_minor=5000
+    and credit_line.account_id=:'mobile_money_gl_account'::uuid
+    and credit_line.side='credit' and credit_line.amount_minor=5000
+) then 1 else 0 end;
+
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p
+  join public.accounting_journals j on j.id=p.journal_id
+  join public.accounting_journal_lines debit_line on debit_line.journal_id=j.id
+  join public.accounting_journal_lines credit_line on credit_line.journal_id=j.id
+  where p.organization_id=:'org_a' and p.source_type='expense_payment'
+    and p.source_id=:'expense_payment_two'::uuid and p.status='posted'
+    and j.status='posted'
+    and debit_line.account_id=:'supplier_payable_gl_account'::uuid
+    and debit_line.side='debit' and debit_line.amount_minor=10000
+    and credit_line.account_id=:'bank_gl_account'::uuid
+    and credit_line.side='credit' and credit_line.amount_minor=10000
+) then 1 else 0 end;
+
+-- Reprocessing an already-posted supplier expense is idempotent.
+select journal_id as supplier_expense_journal_id
+from public.accounting_source_postings
+where organization_id=:'org_a' and source_type='supplier_expense'
+  and source_id=:'expense_id'::uuid \gset
+select public.process_accounting_source_posting(:'org_a','supplier_expense',:'expense_id') as supplier_expense_replay_id \gset
+select 1 / case when :'supplier_expense_replay_id'::uuid=:'supplier_expense_journal_id'::uuid
+  and (select count(*) from public.accounting_journals
+    where organization_id=:'org_a' and source_type='supplier_expense'
+      and source_id=:'expense_id'::uuid)=1
+  then 1 else 0 end;
+
+-- A posted supplier expense cannot be voided before its accounting journal is reversed.
+select set_config('pactora.test.posted_expense_id', :'expense_id', false);
+do $test$
+begin
+  begin
+    update public.expenses set status='void'
+    where id=current_setting('pactora.test.posted_expense_id')::uuid;
+    raise exception 'A posted supplier expense was voided without a reversal';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
