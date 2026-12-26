@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { OrganizationSettingsForm } from "../organization-settings-form";
+import { PispiConnectionPanel } from "../pi-spi-connection-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,9 @@ export default async function OrganizationSettingsPage({
             organizationId={organizationId}
             initial={organization}
           />
+        </section>
+        <section className="workspace-section">
+          <PispiConnectionPanel organizationId={organizationId} />
         </section>
       </main>
     </WorkspaceShell>
