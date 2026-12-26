@@ -60,7 +60,7 @@ export async function POST(request: Request, { params }: Context) {
   try {
     const accounts = await client.listAccounts();
     const aliasesByAccount = await Promise.all(accounts.map(account => client.listAliases(account.number, { page: 1, size: 100 })));
-    const payeeAliasIsOwned = aliasesByAccount.some(aliases => aliases.some(alias => alias.key === input.payeeAlias));
+    const payeeAliasIsOwned = aliasesByAccount.some(aliases => aliases.some(alias => alias.key === input.payeeAlias && alias.type === "SHID"));
     if (!payeeAliasIsOwned) {
       return NextResponse.json({ error: "L'alias bénéficiaire doit appartenir à un compte relié à cette organisation." }, { status: 422 });
     }
