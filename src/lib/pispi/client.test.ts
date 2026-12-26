@@ -1,0 +1,90 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PispiError, PispiSandboxClient, type PispiSandboxCredentials } from "./client";
+
+const credentials: PispiSandboxCredentials = {
+  clientId: "sandbox-client",
+  clientSecret: "sandbox-secret",
+  apiKey: "sandbox-api-key",
+  certificatePem: "-----BEGIN CERTIFICATE-----\nfake\n-----END CERTIFICATE-----",
+  privateKeyPem: "-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----",
+};
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+describe("PI-SPI sandbox client", () => {
+  let client: PispiSandboxClient | null = null;
+  afterEach(async () => {
+    if (client) await client.close();
+    client = null;
+    vi.restoreAllMocks();
+  });
+
+  it("authenticates with OAuth2 and mTLS, then lists participant accounts", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "access-token", expires_in: 3600, token_type: "Bearer" }))
+      .mockResolvedValueOnce(jsonResponse({ data: [
+        { numero: "CIC2344256727788288822", type: "CACC", dateOuverture: "2023-02-21", statut: "OUVERT" },
+        { numero: "CIC2344256727788288833", type: "SVGS", dateOuverture: "2023-03-15", statut: "BLOQUE" },
+      ], meta: { total: 2 } }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.listAccounts()).resolves.toEqual([
+      { number: "CIC2344256727788288822", type: "CACC", openedAt: "2023-02-21", status: "OUVERT" },
+      { number: "CIC2344256727788288833", type: "SVGS", openedAt: "2023-03-15", status: "BLOQUE" },
+    ]);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const tokenCall = fetchImpl.mock.calls[0];
+    expect(String(tokenCall[0])).toContain("/oauth2/token");
+    expect(String(tokenCall[1]?.body)).toContain("grant_type=client_credentials");
+    const accountCall = fetchImpl.mock.calls[1];
+    expect(String(accountCall[0])).toBe("https://sandbox.api.pi-bceao.com/piz/v1/comptes");
+    expect((accountCall[1]?.headers as Record<string, string>).authorization).toBe("Bearer access-token");
+    expect((accountCall[1]?.headers as Record<string, string>)["x-api-key"]).toBe("sandbox-api-key");
+  });
+
+  it("reuses an unexpired token and preserves the account balance as a string", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "access-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({
+        numero: "CIC2344256727788288822", type: "CACC", dateOuverture: "2023-02-21",
+        solde: "900719925474099312345", statut: "OUVERT", preConfirmation: false,
+      }))
+      .mockResolvedValueOnce(jsonResponse({ data: [] }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    const account = await client.getAccount("CIC2344256727788288822");
+    expect(account.balance).toBe("900719925474099312345");
+    expect(account.preConfirmation).toBe(false);
+    await client.listAccounts();
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects malformed account numbers before any network request", async () => {
+    const fetchImpl = vi.fn();
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.getAccount("../../secret")).rejects.toThrow("Numéro de compte PI-SPI invalide.");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("maps authorization errors to safe messages without exposing response bodies", async () => {
+    const fetchImpl = vi.fn().mockResolvedValueOnce(jsonResponse({ access_token: "access-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(new Response("private provider diagnostics", { status: 403 }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.listAccounts()).rejects.toMatchObject({
+      message: "L'accès PI-SPI ne dispose pas du droit requis.",
+      status: 403,
+    });
+  });
+
+  it("rejects malformed provider account payloads", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "access-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ data: [{ numero: "123", type: "CACC", dateOuverture: "2023-02-31", statut: "OUVERT" }] }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.listAccounts()).rejects.toThrow("Réponse PI-SPI invalide : date d'ouverture.");
+  });
+
+  it("rejects incomplete credentials", () => {
+    expect(() => new PispiSandboxClient({ ...credentials, apiKey: "" })).toThrow(PispiError);
+  });
+});
