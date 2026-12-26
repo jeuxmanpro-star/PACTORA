@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PispiError, PispiSandboxClient } from "@/lib/pispi/client";
 import { encryptPispiCredentials, validatePispiCredentials } from "@/lib/pispi/vault";
@@ -29,8 +28,7 @@ export async function GET(_request: Request, { params }: Context) {
   const { organizationId } = await params;
   const access = await authorize(organizationId);
   if ("response" in access) return access.response;
-  const admin = createSupabaseAdminClient();
-  const { data, error } = await admin.from("organization_bank_connections")
+  const { data, error } = await access.supabase.from("organization_bank_connections")
     .select("provider,environment,status,last_verified_at,created_at,updated_at")
     .eq("organization_id", organizationId).eq("provider", "pi_spi").maybeSingle();
   if (error) return NextResponse.json({ error: "Impossible de charger la connexion bancaire." }, { status: 500 });
@@ -82,8 +80,7 @@ export async function POST(request: Request, { params }: Context) {
     await client.close();
   }
 
-  const admin = createSupabaseAdminClient();
-  const { error } = await admin.from("organization_bank_connections").upsert({
+  const { error } = await access.supabase.from("organization_bank_connections").upsert({
     organization_id: organizationId,
     provider: "pi_spi",
     environment: "sandbox",
