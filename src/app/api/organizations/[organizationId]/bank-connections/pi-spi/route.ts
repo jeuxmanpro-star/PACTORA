@@ -21,7 +21,7 @@ async function authorize(organizationId: string) {
   if (membership?.status !== "active" || !["owner", "admin"].includes(membership.role)) {
     return { response: NextResponse.json({ error: "Réservé aux propriétaires et administrateurs." }, { status: 403 }) };
   }
-  return { user: auth.user, organizationId };
+  return { user: auth.user, organizationId, supabase };
 }
 
 export async function GET(_request: Request, { params }: Context) {
