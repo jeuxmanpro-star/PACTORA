@@ -195,7 +195,7 @@ describe("PI-SPI sandbox client", () => {
     expect(body.confirmation).toBe(true);
     expect(body.categorie).toBe("401");
     expect(body.refDocType).toBe("CINV");
-    expect(body.payeAlias).toBe("merchant-123@BF");
+    expect(body.payeAlias).toBe("550e8400-e29b-41d4-a716-446655440000");
     await expect(client.confirmPaymentRequest("PACTORA-INV-0001", true)).resolves.toMatchObject({
       transactionId: "PACTORA-INV-0001", status: "ENVOYE",
     });
@@ -229,9 +229,18 @@ describe("PI-SPI sandbox client", () => {
       payerAlias: "550e8400-e29b-41d4-a716-446655440001",
       payeeAlias: "merchant-123@BF",
       amountXof: 1,
-      dueDate: new Date().toISOString().slice(0, 10),
+      dueDate: "2027-01-15",
       reason: "Facture",
       documentNumber: "FAC-0003",
+    })).rejects.toThrow("Les alias payeur et bénéficiaire doivent être des UUID PI-SPI valides.");
+    await expect(client.createInvoicePaymentRequest({
+      transactionId: "PACTORA-INV-0004",
+      payerAlias: "550e8400-e29b-41d4-a716-446655440001",
+      payeeAlias: "550e8400-e29b-41d4-a716-446655440000",
+      amountXof: 1,
+      dueDate: new Date().toISOString().slice(0, 10),
+      reason: "Facture",
+      documentNumber: "FAC-0004",
     })).rejects.toThrow("La date limite de paiement doit être future.");
     expect(fetchImpl).not.toHaveBeenCalled();
   });
