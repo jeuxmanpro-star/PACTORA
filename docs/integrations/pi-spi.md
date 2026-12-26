@@ -2,35 +2,46 @@
 
 ## Périmètre implémenté
 
-Le premier adaptateur est volontairement limité à l'environnement sandbox officiel de la BCEAO :
+Le premier adaptateur cible exclusivement l'environnement sandbox officiel de la BCEAO :
 
 - OAuth 2.0 client credentials avec les scopes de lecture `piz/compte.read` et `piz/paiement.read`.
-- Authentification TLS mutuelle avec certificat client et clé privée.
-- En-tête `X-API-Key` pour l'identification et la limitation de débit.
-- Liste des comptes `GET /piz/v1/comptes`.
-- Détail et solde `GET /piz/v1/comptes/{numero}`.
-- Liste paginée des paiements émis `GET /piz/v1/paiements`, filtrable par statut, date, page et taille de page.
-- Cache du jeton OAuth2 en mémoire de processus, avec renouvellement anticipé.
-- Délais d'attente, limite de taille des réponses, validation stricte des données et erreurs assainies.
-- Les soldes du fournisseur restent des chaînes : aucune conversion monétaire flottante.
+- Authentification TLS mutuelle avec certificat client et clé privée, validation TLS toujours activée.
+- En-tête `X-API-Key` fourni par le participant.
+- Liste des comptes `GET /piz/v1/comptes`, détail et solde `GET /piz/v1/comptes/{numero}`.
+- Liste paginée des paiements émis `GET /piz/v1/paiements`, filtrable par statut, date, page et taille.
+- Cache du jeton OAuth2 en mémoire de processus, délais d'attente, réponses bornées et erreurs assainies.
+- Validation stricte des dates et identifiants ; les montants restent des chaînes pour préserver la précision.
 
-## Paramètres requis
+## Connexion par organisation
 
-Les identifiants sont fournis par le participant financier homologué et ne doivent jamais être intégrés au code source ou au navigateur :
+L'API interne est `/api/organizations/{organizationId}/bank-connections/pi-spi` :
 
-- `clientId`, `clientSecret`
-- `apiKey`
-- certificat client PEM
-- clé privée PEM correspondante
+- `GET` : renvoie uniquement le statut, le fournisseur, l'environnement et les dates.
+- `POST` : vérifie les identifiants auprès de la sandbox, puis les enregistre chiffrés.
+- `DELETE` : supprime la connexion et les secrets associés.
 
-Le client ne désactive jamais la validation TLS. Les credentials et certificats sandbox ne doivent pas être réutilisés en production.
+Seuls les membres actifs ayant le rôle `owner` ou `admin` peuvent gérer cette connexion. Les données sensibles sont chiffrées côté serveur en AES-256-GCM avec IV aléatoire de 96 bits et données associées liées à l'organisation. Le chiffrement authentifié détecte toute modification du ciphertext et empêche de déplacer un blob chiffré vers une autre organisation. La table de coffre a RLS activé et n'accorde aucun accès à `anon` ou `authenticated` ; seul `service_role` y accède depuis le serveur. Les certificats, clés privées, secrets client et API keys ne sont jamais retournés au navigateur.
+
+## Configuration Vercel obligatoire
+
+Créer une variable serveur `PI_SPI_CREDENTIALS_ENCRYPTION_KEY` dans les environnements Vercel qui exécutent cette API. Elle doit contenir 32 octets aléatoires encodés en Base64 (44 caractères avec remplissage standard). Génération locale :
+
+```bash
+openssl rand -base64 32
+```
+
+Ne jamais utiliser de variable `NEXT_PUBLIC_*`, ne pas committer cette clé et ne pas la partager dans un message. Si elle est absente ou invalide, l'API refuse d'enregistrer les identifiants.
+
+## Paramètres et prérequis du participant
+
+Le participant homologué fournit `clientId`, `clientSecret`, `apiKey`, certificat client PEM et clé privée PEM correspondante. La connexion vérifie d'abord l'accès aux comptes de la sandbox. Les identifiants de test ne doivent pas être réutilisés en production.
 
 ## Limites explicites
 
-La liste et le solde des comptes ne sont pas un relevé exhaustif des mouvements. La liste `GET /paiements` est documentée comme la liste des paiements émis par le client business ; elle ne doit pas être présentée comme l'historique complet des crédits entrants ou du compte. Les transferts intra-comptes et demandes de paiement sont des flux distincts, accessibles selon les scopes accordés par le participant. PACTORA ne doit importer aucun paiement ou mouvement en comptabilité sans récupérer son statut final, appliquer l'idempotence et le rapprocher de la source.
+La liste des comptes et leur solde ne constituent pas un relevé bancaire exhaustif. La liste `GET /paiements` couvre les paiements émis par le client business et ne doit pas être présentée comme l'historique complet des crédits entrants ou de tous les mouvements. Les relevés complets restent importés par les flux CSV, OFX/QFX, MT940, CAMT.053 ou PDF déjà présents dans la trésorerie. Aucun paiement ne doit être comptabilisé avant confirmation de son statut final, déduplication idempotente et rapprochement avec la source.
 
-Le QR code PI-SPI est réservé aux paiements au point de présence physique. Pour les paiements à distance, la documentation PI-SPI impose le parcours de demande de paiement (RTP).
+Le QR code PI-SPI est réservé aux paiements au point de présence physique ; les paiements à distance utilisent le parcours de demande de paiement (RTP).
 
 ## Mise en production
 
-La documentation BCEAO indique que les entreprises doivent obtenir les credentials et certificats auprès d'un participant homologué. La sandbox utilise de l'argent fictif. Le passage en production exige les paramètres de production fournis par le participant, les certificats appropriés, les autorisations de scopes et la validation de conformité requise. Aucun endpoint de production n'est deviné ou activé par ce premier client.
+La documentation BCEAO indique que les entreprises doivent obtenir les credentials et certificats auprès d'un participant homologué. La sandbox utilise de l'argent fictif. Le passage en production exige les paramètres de production, certificats, autorisations de scopes et validations propres au participant. Aucun endpoint de production n'est deviné ou activé par ce premier client.
