@@ -3541,20 +3541,20 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
 
 select id as supplier_payable_gl_account from public.accounting_accounts
-where organization_id=:'org_a' and account_code='40' \\gset
+where organization_id=:'org_a' and account_code='40' \gset
 select id as expense_cost_gl_account from public.accounting_accounts
-where organization_id=:'org_a' and account_code='60' \\gset
+where organization_id=:'org_a' and account_code='60' \gset
 select id as bank_gl_account from public.accounting_accounts
-where organization_id=:'org_a' and account_code='52' \\gset
+where organization_id=:'org_a' and account_code='52' \gset
 select id as cash_gl_account from public.accounting_accounts
-where organization_id=:'org_a' and account_code='57' \\gset
+where organization_id=:'org_a' and account_code='57' \gset
 
 select public.set_accounting_account_mapping(:'org_a','supplier_payable',:'supplier_payable_gl_account');
 select public.set_accounting_account_mapping(:'org_a','expense_cost',:'expense_cost_gl_account');
 select public.set_accounting_account_mapping(:'org_a','bank',:'bank_gl_account');
 select public.set_accounting_account_mapping(:'org_a','cash',:'cash_gl_account');
 
-select public.process_pending_accounting_postings(:'org_a',200) as processed_supplier_accounting_sources \\gset
+select public.process_pending_accounting_postings(:'org_a',200) as processed_supplier_accounting_sources \gset
 select 1 / case when :'processed_supplier_accounting_sources'::integer >= 3 then 1 else 0 end;
 
 select 1 / case when exists(
@@ -3603,8 +3603,8 @@ select 1 / case when exists(
 select journal_id as supplier_expense_journal_id
 from public.accounting_source_postings
 where organization_id=:'org_a' and source_type='supplier_expense'
-  and source_id=:'expense_id'::uuid \\gset
-select public.process_accounting_source_posting(:'org_a','supplier_expense',:'expense_id') as supplier_expense_replay_id \\gset
+  and source_id=:'expense_id'::uuid \gset
+select public.process_accounting_source_posting(:'org_a','supplier_expense',:'expense_id') as supplier_expense_replay_id \gset
 select 1 / case when :'supplier_expense_replay_id'::uuid=:'supplier_expense_journal_id'::uuid
   and (select count(*) from public.accounting_journals
     where organization_id=:'org_a' and source_type='supplier_expense'
