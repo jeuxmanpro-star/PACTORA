@@ -1160,6 +1160,14 @@ else {
     ["organization_bank_connections_manager_delete", "server-only delete policy"],
   ]) if (!source.includes(contract)) errors.push(pispiServerAccessMigration + ": missing " + label + ".");
 }
+const pgcryptoCompatibility = readFileSync(join(directory, "20261226182000_pgcrypto_legacy_digest_compatibility.sql"), "utf8").toLowerCase();
+for (const signature of ["public.digest(data bytea, type text)", "public.digest(data text, type text)"]) {
+  if (!pgcryptoCompatibility.includes(signature)) errors.push("PGCrypto compatibility: missing " + signature + ".");
+}
+if (!pgcryptoCompatibility.includes("revoke all on function public.digest(bytea, text) from public, anon, authenticated, service_role")
+  || !pgcryptoCompatibility.includes("revoke all on function public.digest(text, text) from public, anon, authenticated, service_role")) {
+  errors.push("PGCrypto compatibility: public digest wrappers must not be directly executable by client roles.");
+}
 const pispiSupabaseServer = readFileSync(join(process.cwd(), "src", "lib", "supabase", "server.ts"), "utf8");
 if (!pispiSupabaseServer.includes("PI_SPI_RPC_SERVER_PROOF") || !pispiSupabaseServer.includes("x-pactora-server-proof")) {
   errors.push("PI-SPI vault: server Supabase client must attach the private proof header.");
