@@ -12,6 +12,7 @@ export function PersonalFinanceStudio({initialEntries}:{initialEntries:Entry[]})
  const [type,setType]=useState<"income"|"expense">("expense");const [amount,setAmount]=useState("");const [category,setCategory]=useState("Alimentation");
  const [description,setDescription]=useState("");const [merchant,setMerchant]=useState("");const [method,setMethod]=useState("cash");
  const [date,setDate]=useState(new Date().toLocaleDateString("en-CA"));const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [notice,setNotice]=useState("");
+ const [editingId,setEditingId]=useState<string|null>(null);const [savingEdit,setSavingEdit]=useState(false);const [editDraft,setEditDraft]=useState({entry_type:"expense" as "income"|"expense",amount:"",category:"",description:"",merchant:"",payment_method:"cash",occurred_on:new Date().toLocaleDateString("en-CA")});
  const visible=useMemo(()=>entries.filter(e=>e.currency_code===currency),[entries,currency]);
  const income=visible.filter(e=>e.entry_type==="income").reduce((s,e)=>s+Number(e.amount_minor),0);
  const expense=visible.filter(e=>e.entry_type==="expense").reduce((s,e)=>s+Number(e.amount_minor),0);
@@ -23,6 +24,23 @@ export function PersonalFinanceStudio({initialEntries}:{initialEntries:Entry[]})
   if(!Number.isFinite(numeric)||numeric<=0||!Number.isSafeInteger(minor)){setError("Saisissez un montant positif et valide.");setBusy(false);return;}
   try{const r=await fetch("/api/personal-finance/entries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({entry_type:type,amount_minor:String(minor),currency_code:currency,category,description,merchant,payment_method:method,occurred_on:date})});const d=await r.json();if(!r.ok)throw new Error(d.error);setEntries(old=>[d.entry,...old]);setAmount("");setDescription("");setMerchant("");setNotice("Opération enregistrée.");}
   catch(e){setError(e instanceof Error?e.message:"Enregistrement impossible.");}finally{setBusy(false);}
+ }
+ function startEdit(entry:Entry){
+  const precision=digits(entry.currency_code);
+  setEditingId(entry.id);setError("");setNotice("");
+  setEditDraft({entry_type:entry.entry_type,amount:(Number(entry.amount_minor)/10**precision).toFixed(precision),category:entry.category,description:entry.description,merchant:entry.merchant??"",payment_method:entry.payment_method,occurred_on:entry.occurred_on});
+ }
+ async function saveEdit(id:string,currencyCode:string){
+  const numeric=Number(editDraft.amount);const precision=digits(currencyCode);const minor=Math.round(numeric*10**precision);
+  if(!Number.isFinite(numeric)||numeric<=0||!Number.isSafeInteger(minor)){setError("Saisissez un montant positif et valide.");return;}
+  if(!editDraft.category.trim()||editDraft.category.trim().length>80){setError("La catégorie doit contenir entre 1 et 80 caractères.");return;}
+  setSavingEdit(true);setError("");setNotice("");
+  try{
+   const r=await fetch("/api/personal-finance/entries/"+id,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({entry_type:editDraft.entry_type,amount_minor:String(minor),currency_code:currencyCode,category:editDraft.category,description:editDraft.description,merchant:editDraft.merchant,payment_method:editDraft.payment_method,occurred_on:editDraft.occurred_on})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"Modification impossible.");
+   setEntries(old=>old.map(entry=>entry.id===id?d.entry:entry));setEditingId(null);setNotice("Opération modifiée.");
+  }catch(e){setError(e instanceof Error?e.message:"Modification impossible.");}
+  finally{setSavingEdit(false);}
  }
  async function remove(id:string){if(!window.confirm("Supprimer définitivement cette opération ?"))return;try{const r=await fetch("/api/personal-finance/entries/"+id,{method:"DELETE"});const d=await r.json();if(!r.ok)throw new Error(d.error);setEntries(old=>old.filter(e=>e.id!==id));}catch(e){setError(e instanceof Error?e.message:"Suppression impossible.");}}
  function exportCsv(){const rows=[["Date","Type","Montant mineur","Devise","Catégorie","Description","Commerçant","Paiement"],...visible.map(e=>[e.occurred_on,e.entry_type,e.amount_minor,e.currency_code,e.category,e.description,e.merchant??"",e.payment_method])];const blob=new Blob(["\uFEFF"+rows.map(row=>row.map(csv).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="pactora-finances-personnelles.csv";a.click();URL.revokeObjectURL(url);}
@@ -43,7 +61,16 @@ export function PersonalFinanceStudio({initialEntries}:{initialEntries:Entry[]})
   </section>
   <section className="pf-card"><div className="pf-card-head"><div><p className="eyebrow">TENDANCE SUR SIX MOIS</p><h2>Entrées et sorties</h2></div></div><div className="pf-legend"><span><i className="income"/>Revenus</span><span><i className="expense"/>Dépenses</span></div><div className="pf-chart">{months.map(m=><div className="pf-month" key={m.key}><div className="pf-bars"><i className="income" style={{height:Math.max(2,m.income/max*100)+"%"}} title={money(m.income,currency)}/><i className="expense" style={{height:Math.max(2,m.expense/max*100)+"%"}} title={money(m.expense,currency)}/></div><small>{m.label}</small></div>)}</div><div className="pf-chart-note">Les montants sont comparés uniquement dans la devise sélectionnée. Ce journal ne constitue pas un relevé bancaire.</div></section></div>
   <section className="pf-card pf-history"><div className="pf-card-head"><div><p className="eyebrow">JOURNAL PERSONNEL</p><h2>Mes dernières opérations</h2><small>{visible.length} opération(s) en {currency}</small></div><button type="button" className="pf-export" onClick={exportCsv}>Exporter CSV ↓</button></div>
-   {visible.length?<div className="pf-entry-list">{visible.slice(0,250).map(e=><article className="pf-entry" key={e.id}><span className={"pf-entry-icon "+e.entry_type}>{e.entry_type==="income"?"＋":"−"}</span><div className="pf-entry-main"><strong>{e.category}</strong><small>{e.merchant||e.description||methods.find(m=>m.value===e.payment_method)?.label} · {e.occurred_on}</small></div><b className={e.entry_type==="income"?"pf-positive":"pf-negative"}>{e.entry_type==="income"?"+":"−"}{money(Number(e.amount_minor),currency)}</b><button type="button" className="pf-delete" aria-label="Supprimer l’opération" onClick={()=>void remove(e.id)}>×</button></article>)}</div>:<div className="workspace-empty"><h3>Aucune opération enregistrée.</h3><p>Ajoutez vos premiers revenus et dépenses pour commencer à suivre votre budget personnel.</p></div>}
+   {visible.length?<div className="pf-entry-list">{visible.slice(0,250).map(e=>editingId===e.id?<article className="pf-entry pf-entry-edit" key={e.id}><form className="pf-edit-form" onSubmit={event=>{event.preventDefault();void saveEdit(e.id,e.currency_code);}}>
+    <label>Type<select value={editDraft.entry_type} onChange={event=>setEditDraft(d=>({...d,entry_type:event.target.value as "income"|"expense"}))}><option value="expense">Dépense</option><option value="income">Revenu</option></select></label>
+    <label>Montant ({e.currency_code})<input required type="number" min="0.01" step={digits(e.currency_code)===0?"1":"0.01"} value={editDraft.amount} onChange={event=>setEditDraft(d=>({...d,amount:event.target.value}))}/></label>
+    <label>Catégorie<input required maxLength={80} value={editDraft.category} onChange={event=>setEditDraft(d=>({...d,category:event.target.value}))}/></label>
+    <label>Date<input required type="date" value={editDraft.occurred_on} onChange={event=>setEditDraft(d=>({...d,occurred_on:event.target.value}))}/></label>
+    <label>Mode de paiement<select value={editDraft.payment_method} onChange={event=>setEditDraft(d=>({...d,payment_method:event.target.value}))}>{methods.map(m=><option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+    <label>Commerçant<input maxLength={160} value={editDraft.merchant} onChange={event=>setEditDraft(d=>({...d,merchant:event.target.value}))}/></label>
+    <label>Note<textarea rows={2} maxLength={500} value={editDraft.description} onChange={event=>setEditDraft(d=>({...d,description:event.target.value}))}/></label>
+    <div className="pf-edit-actions"><button type="submit" disabled={savingEdit}>{savingEdit?"Enregistrement…":"Enregistrer"}</button><button type="button" onClick={()=>setEditingId(null)} disabled={savingEdit}>Annuler</button></div>
+   </form></article>:<article className="pf-entry" key={e.id}><span className={"pf-entry-icon "+e.entry_type}>{e.entry_type==="income"?"＋":"−"}</span><div className="pf-entry-main"><strong>{e.category}</strong><small>{e.merchant||e.description||methods.find(m=>m.value===e.payment_method)?.label} · {e.occurred_on}</small></div><b className={e.entry_type==="income"?"pf-positive":"pf-negative"}>{e.entry_type==="income"?"+":"−"}{money(Number(e.amount_minor),currency)}</b><button type="button" className="pf-edit" aria-label="Modifier l’opération" title="Modifier" onClick={()=>startEdit(e)}>✎</button><button type="button" className="pf-delete" aria-label="Supprimer l’opération" onClick={()=>void remove(e.id)}>×</button></article>)}</div>:<div className="workspace-empty"><h3>Aucune opération enregistrée.</h3><p>Ajoutez vos premiers revenus et dépenses pour commencer à suivre votre budget personnel.</p></div>}
    {visible.length>250&&<p className="pf-chart-note">Les 250 opérations les plus récentes sont affichées. L’export CSV inclut toutes les opérations chargées.</p>}
   </section>
   <p className="pf-privacy">Journal privé : seul votre compte peut consulter, modifier ou supprimer ces opérations. Les données personnelles ne sont pas partagées avec vos organisations.</p>

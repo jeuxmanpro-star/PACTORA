@@ -28,9 +28,9 @@ export async function PUT(request:Request,{params}:Context){
  const merchant=typeof body.merchant==="string"?body.merchant.trim():"";
  const method=body.payment_method;
  const date=typeof body.occurred_on==="string"?body.occurred_on:"";
- const parsedDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(date)?new Date(date+"T00:00:00.000Z"):null;
+ const parsedDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?new Date(date+"T00:00:00.000Z"):null;
  const validDate=!!parsedDate&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date;
- if(!["income","expense"].includes(String(type))||!/^\\d{1,16}$/.test(amount)||BigInt(amount)<=0n||BigInt(amount)>1000000000000000n)
+ if(!["income","expense"].includes(String(type))||!/^\d{1,16}$/.test(amount)||BigInt(amount)<=0n||BigInt(amount)>1000000000000000n)
   return NextResponse.json({error:"Type ou montant invalide."},{status:400});
  if(!/^[A-Z]{3}$/.test(currency)||category.length<1||category.length>80||description.length>500||merchant.length>160)
   return NextResponse.json({error:"Devise, catégorie ou description invalide."},{status:400});
