@@ -67,7 +67,7 @@ function checkDuplicates(rows: ImportedStatementRow[], errors: string[]): void {
 }
 function parseOfx(source: string, currency: string): BankStatementCsvParseResult {
   const errors: string[] = [], rows: ImportedStatementRow[] = [];
-  const currencyMatch = source.match(/<CURDEF\\s*>([^<\\r\\n]*)/i);
+  const currencyMatch = source.match(/<CURDEF>([^<]*)/i);
   if (currencyMatch && currencyMatch[1].trim().toUpperCase() !== currency) return empty("La devise OFX (" + currencyMatch[1].trim().toUpperCase() + ") diffère de celle du compte (" + currency + ").", "OFX / QFX");
   const blocks = [...source.matchAll(/<STMTTRN\b[^>]*>([\s\S]*?)(?=<\/STMTTRN\s*>|<STMTTRN\b|<\/BANKTRANLIST\s*>)/gi)];
   if (!blocks.length) return empty("Aucune transaction OFX (STMTTRN) reconnue.", "OFX / QFX");
