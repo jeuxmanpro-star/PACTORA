@@ -43,3 +43,51 @@
 .accounting-chart-install{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 6px;padding:13px;border:1px dashed var(--line);border-radius:12px}
 .accounting-chart-install button{border:0;border-radius:9px;background:var(--ink);color:var(--surface,white);padding:10px 13px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
 .accounting-chart-install small{font-size:11px;color:var(--muted)}
+
+.accounting-page .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.accounting-button{border:0;border-radius:10px;background:var(--ink);color:var(--surface,#fff);padding:11px 15px;min-height:44px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.accounting-button:disabled,.accounting-button-secondary:disabled{opacity:.45;cursor:not-allowed}
+.accounting-button-secondary{border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);padding:10px 13px;min-height:44px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.accounting-button:focus-visible,.accounting-button-secondary:focus-visible,.accounting-disclosure>summary:focus-visible,.accounting-chip:focus-visible{outline:3px solid var(--accent-strong,var(--accent,#3f5bd8));outline-offset:3px}
+.accounting-disclosure{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:0;background:var(--surface-muted,rgba(120,120,120,.03))}
+.accounting-disclosure>summary{list-style:none;cursor:pointer;padding:13px 15px;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:750;color:var(--ink)}
+.accounting-disclosure>summary::-webkit-details-marker{display:none}
+.accounting-disclosure>summary::after{content:"+";font-size:18px;font-weight:500;color:var(--muted)}
+.accounting-disclosure[open]>summary::after{content:"−"}
+.accounting-disclosure>form,.accounting-disclosure>p{padding:0 15px 15px;margin-top:0}
+.accounting-create-form,.accounting-reverse-form,.accounting-manual-form{display:grid;gap:14px}
+.accounting-field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.accounting-field-wide{grid-column:span 2}
+.accounting-field{display:grid;gap:6px;min-width:0}
+.accounting-field>span{font-size:12px;font-weight:700;color:var(--ink)}
+.accounting-field input,.accounting-field select{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--surface,#fff);color:var(--ink);font:inherit;font-size:13px}
+.accounting-filter-bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.accounting-chip{display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);font-size:12px;font-weight:700;text-decoration:none}
+.accounting-chip.is-active{background:var(--ink);border-color:var(--ink);color:var(--surface,#fff)}
+.accounting-pending-box{margin-top:18px;padding:15px;border-radius:14px;border:1px solid var(--line);background:var(--surface-muted,rgba(180,120,40,.06))}
+.accounting-pending-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.accounting-pending-heading strong{font-size:13px;color:var(--ink)}
+.accounting-pending-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.accounting-pending-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);font-size:12px}
+.accounting-pending-list small{color:var(--muted);font-size:11px}
+.accounting-pending-list a{color:var(--accent-strong,var(--ink));font-weight:700;text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
+.accounting-line-editor{display:grid;gap:10px}
+.accounting-line-row{display:grid;grid-template-columns:28px minmax(180px,2fr) minmax(100px,.7fr) minmax(120px,1fr) minmax(140px,1.3fr) auto;gap:9px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px}
+.accounting-line-index{font-size:12px;font-weight:800;color:var(--muted);padding-bottom:13px;text-align:center}
+.accounting-line-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:6px}
+.accounting-line-totals{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);align-items:center}
+.accounting-line-totals strong{color:var(--ink)}
+.accounting-journal-list{gap:14px;margin-top:14px}
+.accounting-journal-list .accounting-journal-card{display:block;padding:16px;border:1px solid var(--line);border-radius:15px;background:var(--surface,#fff)}
+.accounting-journal-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.accounting-journal-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.accounting-journal-card-head p{margin:0 0 5px;font-size:13px;font-weight:700;color:var(--ink)}
+.accounting-journal-card-head span{font-size:11px;line-height:1.5;color:var(--muted)}
+.accounting-journal-amount{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.accounting-badge{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:750;border:1px solid var(--line)}
+.accounting-badge.status-posted{color:#24784d;background:rgba(37,125,79,.08)}
+.accounting-badge.status-reversed{color:#9c5a24;background:rgba(180,110,40,.09)}
+.accounting-lines-details table{min-width:620px}
+.accounting-reverse-details{margin-top:10px}
+@media(max-width:960px){.accounting-line-row{grid-template-columns:24px 1fr 1fr}.accounting-line-row>label:nth-of-type(1){grid-column:span 2}.accounting-field-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.accounting-field-grid,.accounting-line-row{grid-template-columns:1fr}.accounting-field-wide{grid-column:auto}.accounting-line-row>label:nth-of-type(1){grid-column:auto}.accounting-line-index{display:none}.accounting-journal-card-head{flex-direction:column}.accounting-line-actions{align-items:stretch}.accounting-line-actions .accounting-button,.accounting-line-actions .accounting-button-secondary{width:100%}}

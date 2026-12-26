@@ -6,7 +6,7 @@
 - A Supabase project for authentication, PostgreSQL and private Storage
 
 ## Start the application
-1. Clone the repository and check out `foundation/pactora-platform-foundation`.
+1. Clone the repository and create a dedicated branch from an up-to-date `main` (see `AGENTS.md`; do not commit directly to `main`).
 2. Install dependencies with `npm install --legacy-peer-deps`.
 3. Copy `.env.example` to `.env.local`.
 4. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_APP_URL`.
@@ -21,18 +21,16 @@ The application is available at `http://localhost:3000`.
 - The service-role key is not used by the application flows. Never expose it in a `NEXT_PUBLIC_*` variable.
 
 ## Database and Storage migrations
-Review and apply the migrations to a fresh, isolated Supabase project in filename order:
-1. `20261213000100_initial_workspace_foundation.sql`
-2. `20261213000200_documents_private_storage.sql`
-3. `20261213000300_commercial_core.sql`
+Review and apply every file in `supabase/migrations/` to a fresh, isolated Supabase project in strict filename (14-digit timestamp) order. The schema spans many ordered migrations (175+), not only the initial three foundation files. For integration testing, `npm run test:db` applies the complete ordered set against a disposable PostgreSQL instance after `scripts/db-integration/bootstrap.sql`.
 
-These migrations have not been applied to a live project by this branch. Do not run them against a shared or production database without a reviewed backup and migration plan. Verify the Storage policies, RLS matrix and RPC behavior with at least two test users and two organizations.
+These migrations have not been applied to a live project by the repository files themselves. Do not run them against a shared or production database without a reviewed backup and migration plan. Verify the Storage policies, RLS matrix and RPC behavior with at least two test users and two organizations.
 
 ## Quality checks
 - `node scripts/check-migrations.mjs`
 - `npm run typecheck`
 - `npm run lint`
 - `npm test`
+- `npm run test:db` (against a disposable PostgreSQL instance with `PGHOST`/`PGPORT`/`PGUSER`/`PGPASSWORD`/`PGDATABASE`)
 - `npm run build`
 
 ## Secrets and data
