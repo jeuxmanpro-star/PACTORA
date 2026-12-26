@@ -26,7 +26,7 @@ type PowerSyncDatabaseInstance = PowerSyncDatabase;
 
 const databases = new Map<string, Promise<PowerSyncDatabaseInstance>>();
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SENSITIVE_FIELD = /^(password|passphrase|token|access_token|refresh_token|secret|authorization|api[_-]?key)$/i;
+const SENSITIVE_FIELD = /^(?:password|passphrase|token|access[_-]?token|refresh[_-]?token|id[_-]?token|bearer[_-]?token|session[_-]?token|secret|client[_-]?secret|webhook[_-]?secret|authorization|api[_-]?key|supabase[_-]?key|service[_-]?role(?:[_-]?key)?|private[_-]?key|certificate(?:[_-]?pem)?|credentials?)$/i;
 const MAX_PAYLOAD_BYTES = 512 * 1024;
 
 export class OfflineDraftConflictError extends Error {

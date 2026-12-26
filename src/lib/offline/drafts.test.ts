@@ -40,6 +40,12 @@ describe("offline draft vault boundaries", () => {
     })).toThrow(/secrets/i);
   });
 
+  it("rejects camelCase API credentials, certificates and private keys", () => {
+    for (const field of ["clientSecret", "privateKey", "certificatePem", "serviceRoleKey", "supabaseKey", "webhookSecret"]) {
+      expect(() => serializeOfflineDraftPayload({ integration: { [field]: "sensitive-value" } })).toThrow(/secrets/i);
+    }
+  });
+
   it("rejects non-object payloads and oversized drafts", () => {
     expect(() => serializeOfflineDraftPayload(null)).toThrow();
     expect(() => serializeOfflineDraftPayload(["not", "an", "object"])).toThrow();
