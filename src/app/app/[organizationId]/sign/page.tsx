@@ -23,6 +23,9 @@ export default async function OrganizationSignPage({ params }: { params: Promise
   const { data: artifacts } = await supabase.from("signature_artifacts")
     .select("id,envelope_id,checksum_sha256,generated_at")
     .eq("organization_id", organizationId).eq("artifact_type", "evidence_certificate");
+  const { data: locusEvidence } = await supabase.from("signature_location_evidence")
+    .select("id,envelope_id,participant_id,latitude,longitude,accuracy_meters,captured_at,recorded_at")
+    .eq("organization_id", organizationId).order("recorded_at", { ascending: false }).limit(20);
   const artifactByEnvelope = new Map((artifacts ?? []).map((artifact) => [artifact.envelope_id, artifact]));
   return (
     <WorkspaceShell organizationId={organizationId} active="sign" canManageFinance>
@@ -30,6 +33,20 @@ export default async function OrganizationSignPage({ params }: { params: Promise
       <header className="workspace-page-header"><p className="eyebrow">PACTORA SIGN</p><h1>Circuits de signature</h1><p>Préparez un circuit rattaché à une version documentaire précise et partagez les liens individuels.</p></header>
       <section className="workspace-panel"><h2>Nouveau circuit</h2><CreateSignatureEnvelopeForm organizationId={organizationId} /></section>
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES CIRCUITS</p><h2>Signatures et certificats</h2></div></div>{envelopes?.length ? <div className="file-list">{envelopes.map((envelope) => { const artifact = artifactByEnvelope.get(envelope.id); return <article className="file-card" key={envelope.id}><div><h3>{envelope.title}</h3><p>État : {envelope.status} · Circuit {envelope.id.slice(0, 8)}</p>{envelope.completed_at && <p>Terminé le {new Date(envelope.completed_at).toLocaleString("fr-FR")}</p>}{artifact ? <><p className="file-checksum">Certificat SHA-256 · <code>{artifact.checksum_sha256}</code></p><Link className="file-open" href={"/app/" + organizationId + "/sign/" + envelope.id + "/certificate"}>Télécharger le certificat ↗</Link></> : envelope.status === "completed" ? <GenerateSignatureCertificateForm organizationId={organizationId} envelopeId={envelope.id} /> : <p className="auth-copy">En attente de toutes les signatures.</p>}</div></article>; })}</div> : <div className="workspace-empty"><p>Aucun circuit enregistré.</p></div>}</section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading"><div><p className="eyebrow">LOCUS · PREUVES DE LIEU</p><h2>Captures consenties</h2></div></div>
+        <p className="auth-copy">Ces coordonnées ont été partagées volontairement par le signataire depuis son navigateur. Elles ne prouvent ni son identité ni sa présence physique.</p>
+        {locusEvidence?.length ? <div className="file-list">{locusEvidence.map((evidence) => (
+          <article className="file-card" key={evidence.id}>
+            <div>
+              <h3>Circuit {evidence.envelope_id.slice(0, 8)} · participant {evidence.participant_id.slice(0, 8)}</h3>
+              <p>Latitude {Number(evidence.latitude).toFixed(6)} · longitude {Number(evidence.longitude).toFixed(6)}</p>
+              <p>Précision annoncée ±{Math.round(Number(evidence.accuracy_meters))} m · capturé le {new Date(evidence.captured_at).toLocaleString("fr-FR")}</p>
+              <p className="auth-copy">Enregistré côté serveur le {new Date(evidence.recorded_at).toLocaleString("fr-FR")}</p>
+            </div>
+          </article>
+        ))}</div> : <div className="workspace-empty"><p>Aucune preuve LOCUS consentie n’a été enregistrée.</p></div>}
+      </section>
       <p className="auth-copy">Les invitations sont actuellement à transmettre manuellement. Le certificat technique conserve les empreintes et événements ; il ne constitue pas une signature qualifiée.</p>
       <Link href={`/app/${organizationId}/files`}>Retour au coffre documentaire</Link>
     </main>

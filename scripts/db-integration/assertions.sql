@@ -219,6 +219,142 @@ insert into public.document_versions (
   'document.pdf', 'application/pdf', 1024, repeat('a', 64), auth.uid()
 );
 
+-- LOCUS stores one optional, consented browser-location snapshot per signer.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_signature_envelope(
+  :'org_a', :'document_id', :'version_id',
+  'LOCUS integration test', null, now() + interval '1 day', 'parallel',
+  jsonb_build_array(jsonb_build_object(
+    'email','owner@example.test',
+    'name','LOCUS Test Signer',
+    'order',1,
+    'token_hash',encode(digest('locustesttokenlocustesttokenlocustesttokenx','sha256'),'hex')
+  ))
+) as locus_test_envelope_id \gset
+select public.send_signature_envelope(:'org_a', :'locus_test_envelope_id');
+select public.record_public_signature_location(
+  'locustesttokenlocustesttokenlocustesttokenx',
+  'Je consens explicitement à partager la position de mon terminal pour cette signature.',
+  12.345678, -1.234567, 25, now()
+) as locus_test_evidence_id \gset
+select 1 / case when exists (
+  select 1 from public.signature_location_evidence
+  where id=:'locus_test_evidence_id'
+    and organization_id=:'org_a'
+    and envelope_id=:'locus_test_envelope_id'
+    and latitude=12.345678 and longitude=-1.234567
+    and accuracy_meters=25
+    and consent_version='locus-v1'
+) then 1 else 0 end;
+
+-- A retry returns the original immutable capture and never overwrites its coordinates.
+select public.record_public_signature_location(
+  'locustesttokenlocustesttokenlocustesttokenx',
+  'Je consens explicitement à partager la position de mon terminal pour cette signature.',
+  45.000000, 3.000000, 40, now()
+) as locus_retry_evidence_id \gset
+select 1 / case when
+  :'locus_retry_evidence_id'::uuid=:'locus_test_evidence_id'::uuid
+  and (select count(*)=1 from public.signature_location_evidence
+    where participant_id=(select id from public.signature_participants
+      where envelope_id=:'locus_test_envelope_id'))
+  and (select latitude=12.345678 and longitude=-1.234567
+    from public.signature_location_evidence where id=:'locus_test_evidence_id')
+then 1 else 0 end;
+
+-- Invalid coordinates and missing consent are rejected before evidence is stored.
+select set_config('pactora.test.locus_envelope_id', :'locus_test_envelope_id', false);
+do $test$
+begin
+  begin
+    perform public.record_public_signature_location(
+      'locustesttokenlocustesttokenlocustesttokenx',
+      'Je consens explicitement à partager la position de mon terminal pour cette signature.',
+      91, 0, 20, now()
+    );
+    raise exception 'LOCUS accepted an out-of-range latitude';
+  exception when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.record_public_signature_location(
+      'locustesttokenlocustesttokenlocustesttokenx',
+      '',
+      12, 0, 20, now()
+    );
+    raise exception 'LOCUS accepted missing consent';
+  exception when sqlstate '22023' then null;
+  end;
+end;
+$test$;
+
+
+-- LOCUS + signature are one atomic operation: a rejected signature rolls back location evidence.
+select public.create_signature_envelope(
+  :'org_a', :'document_id', :'version_id',
+  'LOCUS atomicity integration test', null, now() + interval '1 day', 'parallel',
+  jsonb_build_array(jsonb_build_object(
+    'email','owner@example.test',
+    'name','LOCUS Atomic Signer',
+    'order',1,
+    'token_hash',encode(digest('locusatomictokenlocusatomictokenlocusatomictoken','sha256'),'hex')
+  ))
+) as locus_atomic_envelope_id \gset
+select public.send_signature_envelope(:'org_a', :'locus_atomic_envelope_id');
+
+-- The public signing gate requires the frozen PDF preview to be recorded first.
+reset role;
+set role service_role;
+select count(*) from public.get_public_signature_preview(
+  'locusatomictokenlocusatomictokenlocusatomictoken'
+);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+do $test$
+begin
+  begin
+    perform public.record_public_signature_with_optional_location(
+      'locusatomictokenlocusatomictokenlocusatomictoken',
+      'LOCUS Atomic Signer',
+      '',
+      'Je consens explicitement à partager la position de mon terminal pour cette signature.',
+      12.345678,-1.234567,25,now()
+    );
+    raise exception 'An invalid signature unexpectedly succeeded';
+  exception when sqlstate '22023' then null;
+  end;
+end;
+$test$;
+select 1 / case when not exists (
+  select 1 from public.signature_location_evidence e
+  join public.signature_participants p on p.id=e.participant_id
+  where p.envelope_id=:'locus_atomic_envelope_id'
+) and exists (
+  select 1 from public.signature_participants
+  where envelope_id=:'locus_atomic_envelope_id' and status='pending'
+) then 1 else 0 end;
+
+-- A valid signature stores both records together.
+select public.record_public_signature_with_optional_location(
+  'locusatomictokenlocusatomictokenlocusatomictoken',
+  'LOCUS Atomic Signer',
+  'Je confirme avoir lu le document et accepte la signature électronique.',
+  'Je consens explicitement à partager la position de mon terminal pour cette signature.',
+  12.345678,-1.234567,25,now()
+) as locus_atomic_signed_envelope_id \gset
+select 1 / case when :'locus_atomic_signed_envelope_id'::uuid=:'locus_atomic_envelope_id'::uuid
+  and exists(select 1 from public.signature_location_evidence e
+    join public.signature_participants p on p.id=e.participant_id
+    where p.envelope_id=:'locus_atomic_envelope_id' and p.status='signed')
+  and exists(select 1 from public.signature_events
+    where envelope_id=:'locus_atomic_envelope_id' and event_type='signed')
+then 1 else 0 end;
+
 -- Run as the migration-test database owner so trigger behavior is tested independently of API grants.
 reset role;
 do $test$
