@@ -28,3 +28,23 @@
 .error{border:1px solid rgba(180,35,43,.2);background:rgba(180,35,43,.06);color:#b4232b}
 .success{border:1px solid rgba(22,115,71,.2);background:rgba(22,115,71,.06);color:#167347}
 @media(max-width:680px){.panel{padding:17px}.heading,.connectedInfo{align-items:stretch;flex-direction:column}.fields{grid-template-columns:1fr}.primaryButton,.secondaryButton{width:100%}}
+
+.moduleBlock{display:grid;gap:13px;padding-top:17px;border-top:1px solid var(--workspace-line)}
+.moduleHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.moduleHeading>div{display:grid;gap:5px}
+.moduleHeading strong{color:var(--workspace-ink);font-size:11px}
+.moduleHeading p{margin:0;color:var(--workspace-muted);font-size:10px;line-height:1.6}
+.moduleHeading>span{color:var(--workspace-muted);font-size:9px}
+.select,.field select{min-height:38px;padding:8px 10px;border:1px solid var(--workspace-line);border-radius:8px;background:var(--workspace-panel);color:var(--workspace-ink);font:inherit;font-size:10px}
+.linkButton,.dangerButton{padding:7px 10px;border:1px solid var(--workspace-line);border-radius:7px;background:transparent;color:var(--workspace-ink);font:inherit;font-size:9px;font-weight:700;cursor:pointer}
+.dangerButton{border-color:rgba(180,35,43,.22);color:#b4232b}
+.linkButton:disabled,.dangerButton:disabled{opacity:.5;cursor:wait}
+.identityCard{display:grid;gap:5px;padding:12px;border:1px solid rgba(22,115,71,.22);border-radius:9px;background:rgba(22,115,71,.05);color:var(--workspace-ink);font-size:10px}
+.identityCard span,.identityCard small{color:var(--workspace-muted)}
+.requestCard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:13px;border:1px solid var(--workspace-line);border-radius:9px}
+.requestCard>div:first-child{display:grid;gap:5px;min-width:0}
+.requestCard strong{overflow-wrap:anywhere;color:var(--workspace-ink);font-size:10px}
+.requestCard span,.requestCard small{color:var(--workspace-muted);font-size:9px}
+.requestStatus{display:grid;justify-items:end;align-content:start;gap:5px}
+.requestCard>.actions{grid-column:1/-1}
+@media(max-width:680px){.moduleHeading{flex-direction:column}.requestCard{grid-template-columns:1fr}.requestStatus{justify-items:start}.requestCard>.actions{grid-column:auto}}
