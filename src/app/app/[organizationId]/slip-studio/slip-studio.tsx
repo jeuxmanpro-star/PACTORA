@@ -107,6 +107,47 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const [printerBusy, setPrinterBusy] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [printFinished, setPrintFinished] = useState(false);
+  const printDialogRef = useRef<HTMLElement>(null);
+  const printCloseRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!printOpen) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = printDialogRef.current;
+    printCloseRef.current?.focus();
+
+    function handleDialogKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPrintOpen(false);
+        return;
+      }
+      if (event.key !== "Tab" || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter((element) => element.getAttribute("aria-hidden") !== "true");
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [printOpen]);
 
   useEffect(() => {
     const handleAfterPrint = () => setPrintFinished(true);
@@ -597,10 +638,10 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
       </div>
       {printOpen && <div className={styles.printOverlay} role="dialog" aria-modal="true" aria-labelledby="native-print-title">
         <button type="button" className={styles.printBackdrop} aria-label="Fermer l’atelier de sortie" onClick={() => setPrintOpen(false)} />
-        <section className={styles.printStudio}>
+        <section ref={printDialogRef} className={styles.printStudio} tabIndex={-1}>
           <header className={styles.printHeader}>
             <div><span className={styles.printEyebrow}>PACTORA · DOCUMENT OUTPUT</span><h2 id="native-print-title">Centre de sortie</h2><p>Votre document est prêt. Vérifiez son rendu avant de le télécharger ou de l’imprimer.</p></div>
-            <button type="button" className={styles.printClose} onClick={() => setPrintOpen(false)} aria-label="Fermer">×</button>
+            <button ref={printCloseRef} type="button" className={styles.printClose} onClick={() => setPrintOpen(false)} aria-label="Fermer le centre de sortie">×</button>
           </header>
           <div className={styles.printBody}>
             <div className={styles.virtualPrinter}>
@@ -618,7 +659,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
               <div className={styles.printerBase}><span className={styles.printerStatusDot}/><span>{printFinished ? "Sortie lancée" : "Document prêt à produire"}</span><span className={styles.printerModel}>{format.thermal ? "THERMAL" : "SHEET"}</span></div>
             </div>
             <aside className={styles.printDetails}>
-              <div className={styles.printReady}><span className={styles.printReadyDot}/><div><strong>{printFinished ? "Impression lancée" : "Document prêt"}</strong><small>{printFinished ? "La boîte d’impression a été utilisée ou fermée." : "Vérification du document terminée côté PACTORA."}</small></div></div>
+              <div className={styles.printReady} role="status" aria-live="polite"><span className={styles.printReadyDot}/><div><strong>{printFinished ? "Impression lancée" : "Document prêt"}</strong><small>{printFinished ? "La boîte d’impression a été utilisée ou fermée." : "Vérification du document terminée côté PACTORA."}</small></div></div>
               <dl className={styles.printSpecs}>
                 <div><dt>Type</dt><dd>{kind.title}</dd></div>
                 <div><dt>Support</dt><dd>{format.label}</dd></div>
