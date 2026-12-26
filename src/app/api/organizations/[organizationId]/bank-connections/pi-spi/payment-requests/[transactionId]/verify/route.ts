@@ -36,11 +36,18 @@ export async function POST(_request: Request, { params }: Context) {
   if (linkReadError) return NextResponse.json({ error: "Registre de rapprochement indisponible." }, { status: 503 });
   if (!link) return NextResponse.json({ error: "Cette demande PI-SPI n'est pas liée à une facture PACTORA. Seules les demandes créées depuis une facture peuvent être rapprochées automatiquement." }, { status: 404 });
   if (link.sales_payment_id) {
+    const { data: receipt } = await access.supabase.from("payment_receipts")
+      .select("id,receipt_number")
+      .eq("organization_id", organizationId)
+      .eq("sales_payment_id", link.sales_payment_id)
+      .maybeSingle();
     return NextResponse.json({
       transactionId,
       status: "IRREVOCABLE",
       alreadyRecorded: true,
       salesPaymentId: link.sales_payment_id,
+      receiptId: receipt?.id ?? null,
+      receiptNumber: receipt?.receipt_number ?? null,
     }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
@@ -116,12 +123,18 @@ export async function POST(_request: Request, { params }: Context) {
       }
       salesPaymentId = recordedId as string;
     }
+    const { data: receipt } = salesPaymentId
+      ? await access.supabase.from("payment_receipts").select("id,receipt_number")
+        .eq("organization_id", organizationId).eq("sales_payment_id", salesPaymentId).maybeSingle()
+      : { data: null };
     return NextResponse.json({
       transactionId,
       endToEndId: verification.endToEndId,
       status: verification.status,
       requestStatus: paymentRequest.status,
       salesPaymentId,
+      receiptId: receipt?.id ?? null,
+      receiptNumber: receipt?.receipt_number ?? null,
       alreadyRecorded: false,
       verifiedAt: new Date().toISOString(),
     }, { headers: { "Cache-Control": "private, no-store" } });
