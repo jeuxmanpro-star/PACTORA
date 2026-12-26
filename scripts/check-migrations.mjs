@@ -1229,6 +1229,36 @@ for (const [source, contract, label] of [
 ]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI payment verification: missing " + label + ".");
 
 
+const pispiInvoiceReconciliationMigration = files.find((file) => file.startsWith("20261226210000_pispi_invoice_payment_reconciliation"));
+if (!pispiInvoiceReconciliationMigration) errors.push("Missing PI-SPI invoice reconciliation migration (20261226210000).");
+else {
+  const source = readFileSync(join(directory, pispiInvoiceReconciliationMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.pispi_invoice_payment_requests", "invoice-linked PI-SPI request ledger"],
+    ["unique (organization_id, transaction_id)", "organization-scoped transaction idempotency"],
+    ["unique (organization_id, end_to_end_id)", "end-to-end transaction uniqueness"],
+    ["public.register_pispi_invoice_payment_request", "atomic invoice and outstanding-balance reservation"],
+    ["reserved_total", "pending PI-SPI request reservation against over-collection"],
+    ["public.update_pispi_invoice_payment_request", "provider request state persistence"],
+    ["public.record_pispi_invoice_payment", "atomic irreversible payment posting"],
+    ["target_verified_status <> 'irrevocable'", "only final PI-SPI payments can post"],
+    ["'pi-spi:' || request_row.end_to_end_id", "end-to-end payment reference on the sales ledger"],
+    ["extensions.digest", "private server-proof validation"],
+    ["revoke all on public.pispi_invoice_payment_requests from anon, authenticated", "no direct client writes to the PI-SPI reconciliation ledger"],
+    ["sales_payment_id uuid unique", "one sales ledger payment per PI-SPI request"],
+  ]) if (!source.includes(contract)) errors.push(pispiInvoiceReconciliationMigration + ": missing " + label + ".");
+}
+for (const [source, contract, label] of [
+  [pispiPaymentRequestRoute, 'rpc("register_pispi_invoice_payment_request"', "PI-SPI invoice request must reserve a real invoice balance"],
+  [pispiPaymentRequestRoute, 'rpc("update_pispi_invoice_payment_request"', "provider request state must be persisted"],
+  [pispiPaymentConfirmationRoute, 'rpc("update_pispi_invoice_payment_request"', "PI-SPI confirmation state must be persisted"],
+  [pispiPaymentVerificationRoute, 'from("pispi_invoice_payment_requests")', "verification must require an invoice-linked PACTORA request"],
+  [pispiPaymentVerificationRoute, 'rpc("record_pispi_invoice_payment"', "irrevocable transfer must post to the sales payment ledger"],
+  [pispiPaymentVerificationRoute, "paymentRequest.amountXof", "provider amount must match the invoice request"],
+  [pispiPaymentVerificationRoute, "paymentRequest.payeeAlias", "provider beneficiary must match the organization alias"],
+]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI invoice reconciliation: missing " + label + ".");
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
