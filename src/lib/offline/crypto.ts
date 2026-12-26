@@ -107,10 +107,13 @@ export async function decryptOfflineDraftText(encoded: string, key: CryptoKey): 
   const decodedIv = fromBase64(parts[3]);
   const iv = new ArrayBuffer(decodedIv.byteLength);
   new Uint8Array(iv).set(decodedIv);
+  const decodedCiphertext = fromBase64(parts[4]);
+  const ciphertext = new ArrayBuffer(decodedCiphertext.byteLength);
+  new Uint8Array(ciphertext).set(decodedCiphertext);
   const plaintext = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv },
     key,
-    fromBase64(parts[4]),
+    ciphertext,
   );
   return new TextDecoder().decode(plaintext);
 }
