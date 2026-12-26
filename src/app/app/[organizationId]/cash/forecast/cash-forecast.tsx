@@ -124,8 +124,8 @@ export function CashForecast({
           {buckets.map(bucket => (
             <div className="forecast-period" key={bucket.key}>
               <div className="forecast-columns">
-                <i className="forecast-in" style={{ height: maxFlow === 0n ? 0 : Math.max(2, ratioPercent(bucket.inflow, 0n, maxFlow)) + "%" }} />
-                <i className="forecast-out" style={{ height: maxFlow === 0n ? 0 : Math.max(2, ratioPercent(bucket.outflow, 0n, maxFlow)) + "%" }} />
+                <i className="forecast-in" style={{ height: bucket.inflow === 0n || maxFlow === 0n ? 0 : Math.max(2, ratioPercent(bucket.inflow, 0n, maxFlow)) + "%" }} />
+                <i className="forecast-out" style={{ height: bucket.outflow === 0n || maxFlow === 0n ? 0 : Math.max(2, ratioPercent(bucket.outflow, 0n, maxFlow)) + "%" }} />
               </div>
               <span>{view === "weekly" ? dateLabel(bucket.start) : bucket.start.toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" })}</span>
               <small>{formatMinorAmount(bucket.balance, currency)}</small>
@@ -148,9 +148,9 @@ export function CashForecast({
           <h2>Testez vos hypothèses</h2>
           <p>Ces réglages modifient uniquement la projection affichée. Rien n’est enregistré dans vos comptes.</p>
         </div>
-        <label>Encaissements attendus <b>{inFactor}%</b><input type="range" min="50" max="120" step="5" value={inFactor} onChange={event => setInFactor(Number(event.target.value))} /></label>
-        <label>Décaissements attendus <b>{outFactor}%</b><input type="range" min="80" max="150" step="5" value={outFactor} onChange={event => setOutFactor(Number(event.target.value))} /></label>
-        <label>Retard client simulé <b>{delay} jours</b><input type="range" min="0" max="30" step="5" value={delay} onChange={event => setDelay(Number(event.target.value))} /></label>
+        <label>Encaissements attendus <b>{inFactor}%</b><input aria-label="Coefficient des encaissements attendus" type="range" min="50" max="120" step="5" value={inFactor} onChange={event => setInFactor(Number(event.target.value))} /></label>
+        <label>Décaissements attendus <b>{outFactor}%</b><input aria-label="Coefficient des décaissements attendus" type="range" min="80" max="150" step="5" value={outFactor} onChange={event => setOutFactor(Number(event.target.value))} /></label>
+        <label>Retard client simulé <b>{delay} jours</b><input aria-label="Retard simulé des encaissements en jours" type="range" min="0" max="30" step="5" value={delay} onChange={event => setDelay(Number(event.target.value))} /></label>
       </section>
 
       <section className="forecast-table-card">
