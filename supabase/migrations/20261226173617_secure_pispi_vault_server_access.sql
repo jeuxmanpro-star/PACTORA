@@ -1,3 +1,8 @@
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+grant usage on schema extensions to authenticated;
+grant execute on function extensions.digest(bytea, text) to authenticated;
+
 drop policy if exists organization_bank_connections_manager_read on public.organization_bank_connections;
 drop policy if exists organization_bank_connections_manager_insert on public.organization_bank_connections;
 drop policy if exists organization_bank_connections_manager_update on public.organization_bank_connections;
