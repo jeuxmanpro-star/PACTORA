@@ -106,6 +106,12 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const [printerName, setPrinterName] = useState("");
   const [printerBusy, setPrinterBusy] = useState(false);
 
+  useEffect(() => () => {
+    const printer = printerRef.current;
+    printerRef.current = null;
+    if (printer) void disconnectThermalPrinter(printer).catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     async function initialize() {
@@ -223,8 +229,11 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     const viewBox = svg.viewBox.baseVal;
     if (!viewBox.width || !viewBox.height) throw new Error("Aperçu du ticket introuvable.");
     const targetHeight = Math.max(1, Math.round(targetWidth * viewBox.height / viewBox.width));
-    const markup = new XMLSerializer().serializeToString(svg.cloneNode(true) as SVGSVGElement)
-      .replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${targetWidth}" height="${targetHeight}" `);
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(targetWidth));
+    clone.setAttribute("height", String(targetHeight));
+    const markup = new XMLSerializer().serializeToString(clone);
     const bitmap = await createImageBitmap(new Blob([markup], { type: "image/svg+xml;charset=utf-8" }));
     const canvas = document.createElement("canvas");
     canvas.width = targetWidth;
