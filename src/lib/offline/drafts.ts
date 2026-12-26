@@ -162,10 +162,10 @@ export async function saveOfflineDraft<TPayload extends Record<string, unknown>>
     }
     const result = await db.execute(
       `UPDATE offline_drafts
-       SET title = ?, payload_json = ?, local_revision = local_revision + 1, updated_at = ?
+       SET draft_type = ?, title = ?, payload_json = ?, local_revision = local_revision + 1, updated_at = ?
        WHERE id = ? AND organization_id = ? AND user_id = ? AND local_revision = ?
        RETURNING id`,
-      [title, payloadJson, now, id, input.scope.organizationId, input.scope.userId, current.local_revision],
+      [input.kind, title, payloadJson, now, id, input.scope.organizationId, input.scope.userId, current.local_revision],
     );
     if ((result.rows?.length ?? 0) === 0) throw new OfflineDraftConflictError();
   } else {
