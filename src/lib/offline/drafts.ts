@@ -46,8 +46,10 @@ export function serializeOfflineDraftPayload(payload: unknown): string {
     throw new Error("Le contenu du brouillon doit être un objet JSON.");
   }
 
+  const visited = new WeakSet<object>();
   const inspect = (value: unknown): void => {
-    if (!value || typeof value !== "object") return;
+    if (!value || typeof value !== "object" || visited.has(value)) return;
+    visited.add(value);
     if (Array.isArray(value)) {
       value.forEach(inspect);
       return;
