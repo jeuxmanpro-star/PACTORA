@@ -3733,3 +3733,73 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Offline sales drafts: owner-scoped cloud backup, revision conflict protection and no direct writes.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.sync_offline_sales_draft(
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, :'org_a',
+  'invoice','Offline test draft',
+  '{"documentType":"invoice","lines":[],"currency":"XOF"}'::jsonb,0
+) as offline_draft_revision \gset
+select 1 / case when :'offline_draft_revision'::integer=1 then 1 else 0 end;
+select public.sync_offline_sales_draft(
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid, :'org_a',
+  'invoice','Offline test draft updated',
+  '{"documentType":"invoice","lines":[{"description":"Updated"}],"currency":"XOF"}'::jsonb,1
+) as offline_draft_revision_2 \gset
+select 1 / case when :'offline_draft_revision_2'::integer=2 then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.sync_offline_sales_draft(
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid,
+      current_setting('pactora.test.org_a')::uuid,
+      'invoice','Stale draft','{"lines":[]}'::jsonb,1
+    );
+    raise exception 'A stale offline draft revision was accepted';
+  exception when serialization_failure then null;
+  end;
+  begin
+    insert into public.offline_sales_drafts(
+      id,organization_id,user_id,draft_type,title,payload
+    ) values (
+      gen_random_uuid(),current_setting('pactora.test.org_a')::uuid,auth.uid(),
+      'invoice','Direct insert','{"lines":[]}'::jsonb
+    );
+    raise exception 'A direct offline draft insert was accepted';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+select 1 / case when exists(
+  select 1 from public.offline_sales_drafts
+  where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+    and organization_id=:'org_a' and user_id=auth.uid() and revision=2
+) then 1 else 0 end;
+reset role;
+
+-- A different organization member cannot read another user's cloud draft or sync outside membership.
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"member@example.test"}',false);
+select 1 / case when not exists(
+  select 1 from public.offline_sales_drafts
+  where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
+) then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.sync_offline_sales_draft(
+      gen_random_uuid(),current_setting('pactora.test.org_b')::uuid,
+      'invoice','Unauthorized draft','{"lines":[]}'::jsonb,0
+    );
+    raise exception 'A user outside the organization synced an offline draft';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
