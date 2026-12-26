@@ -100,7 +100,7 @@ export async function encryptOfflineDraftText(plaintext: string, key: CryptoKey)
 
 export async function decryptOfflineDraftText(encoded: string, key: CryptoKey): Promise<string> {
   const parts = encoded.split(":");
-  if (parts.length !== 6 || parts[0] !== "pactora" || parts[1] !== "enc" || parts[2] !== "v1") {
+  if (parts.length !== 5 || parts[0] !== "pactora" || parts[1] !== "enc" || parts[2] !== "v1") {
     throw new Error("Format de brouillon chiffré non reconnu.");
   }
   const plaintext = await crypto.subtle.decrypt(
