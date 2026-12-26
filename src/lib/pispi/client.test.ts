@@ -1,6 +1,5 @@
-import { vi } from "vitest";
-vi.mock("server-only", () => ({}));
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { PispiError, PispiSandboxClient, type PispiSandboxCredentials } from "./client";
 
 const credentials: PispiSandboxCredentials = {
