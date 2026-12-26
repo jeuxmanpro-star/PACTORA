@@ -3390,14 +3390,91 @@ select 1 / case when (
 
 -- A replay with the same idempotency key returns the original journal.
 select public.post_accounting_journal(
-  :'org_a',current_date,'XOF','Replay must not duplicate',
+  :'org_a',current_date,'XOF','Vente comptant de test',
   jsonb_build_array(
-    jsonb_build_object('account_id',:'cash_gl_account','side','debit','amount_minor',10000),
-    jsonb_build_object('account_id',:'revenue_gl_account','side','credit','amount_minor',10000)
+    jsonb_build_object('account_id',:'cash_gl_account','side','debit','amount_minor',10000,'memo','Encaissement'),
+    jsonb_build_object('account_id',:'revenue_gl_account','side','credit','amount_minor',10000,'memo','Vente')
   ),
   'syscohada-test-sale-0001','integration_test',null
 ) as replayed_gl_journal_id \gset
 select 1 / case when :'replayed_gl_journal_id'::uuid=:'test_gl_journal_id'::uuid then 1 else 0 end;
+
+-- Reusing an idempotency key with different accounting data is rejected.
+do $test$
+begin
+  begin
+    perform public.post_accounting_journal(
+      current_setting('pactora.test.org_a')::uuid,current_date,'XOF','Payload différent',
+      jsonb_build_array(
+        jsonb_build_object('account_id',current_setting('pactora.test.gl_cash')::uuid,'side','debit','amount_minor',10000,'memo','Encaissement'),
+        jsonb_build_object('account_id',current_setting('pactora.test.gl_revenue')::uuid,'side','credit','amount_minor',10000,'memo','Vente')
+      ),'syscohada-test-sale-0001','integration_test',null
+    );
+    raise exception 'A different payload reused an idempotency key';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+
+-- Invoice posting waits for explicit account mapping, then creates the receivable/revenue/tax journal.
+select public.create_sales_document_with_lines(
+  :'org_a',null,'AUTO-GL-'||substr(gen_random_uuid()::text,1,8),'invoice','XOF',
+  current_date,current_date+30,'Facture comptabilisation automatique',
+  jsonb_build_array(jsonb_build_object(
+    'description','Prestation de test','quantity',1,'unit_price_minor',25000,'tax_rate',18
+  ))
+) as auto_gl_invoice_id \gset
+update public.sales_documents set status='sent'
+where id=:'auto_gl_invoice_id' and organization_id=:'org_a';
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings
+  where organization_id=:'org_a' and source_type='sales_invoice'
+    and source_id=:'auto_gl_invoice_id'::uuid and status='pending_configuration'
+) then 1 else 0 end;
+select id as receivable_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='41' \gset
+select id as tax_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='44' \gset
+select id as mobile_money_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='55' \gset
+select public.set_accounting_account_mapping(:'org_a','customer_receivable',:'receivable_gl_account');
+select public.set_accounting_account_mapping(:'org_a','sales_revenue',:'revenue_gl_account');
+select public.set_accounting_account_mapping(:'org_a','output_tax',:'tax_gl_account');
+select public.set_accounting_account_mapping(:'org_a','mobile_money',:'mobile_money_gl_account');
+select public.process_pending_accounting_postings(:'org_a',100) as processed_accounting_sources \gset
+select 1 / case when :'processed_accounting_sources'::integer=1 then 1 else 0 end;
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p
+  join public.accounting_journals j on j.id=p.journal_id
+  where p.organization_id=:'org_a' and p.source_type='sales_invoice'
+    and p.source_id=:'auto_gl_invoice_id'::uuid and p.status='posted'
+    and j.status='posted' and j.currency='XOF'
+    and (select sum(amount_minor) from public.accounting_journal_lines
+      where journal_id=j.id and side='debit')=29500
+    and (select sum(amount_minor) from public.accounting_journal_lines
+      where journal_id=j.id and side='credit')=29500
+    and (select count(*) from public.accounting_journal_lines where journal_id=j.id)=3
+) then 1 else 0 end;
+
+-- Mobile-money receipt debits the e-money account and credits the customer receivable.
+insert into public.sales_payments(
+  organization_id,sales_document_id,amount_minor,currency,payment_date,method,recorded_by
+) values(
+  :'org_a',:'auto_gl_invoice_id',10000,'XOF',current_date,'mobile_money',auth.uid()
+) returning id as auto_gl_payment_id \gset
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p
+  join public.accounting_journals j on j.id=p.journal_id
+  where p.organization_id=:'org_a' and p.source_type='sales_payment'
+    and p.source_id=:'auto_gl_payment_id'::uuid and p.status='posted'
+    and j.status='posted'
+    and exists(select 1 from public.accounting_journal_lines l
+      where l.journal_id=j.id and l.account_id=:'mobile_money_gl_account'::uuid
+        and l.side='debit' and l.amount_minor=10000)
+    and exists(select 1 from public.accounting_journal_lines l
+      where l.journal_id=j.id and l.account_id=:'receivable_gl_account'::uuid
+        and l.side='credit' and l.amount_minor=10000)
+) then 1 else 0 end;
 
 -- Unbalanced journals are rejected atomically.
 select set_config('pactora.test.gl_cash',:'cash_gl_account',false);
