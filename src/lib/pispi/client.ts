@@ -58,9 +58,9 @@ export type PispiAliasLookup = {
 export type PispiPaymentRequest = {
   transactionId: string;
   status: string;
-  payerAlias: string;
-  payeeAlias: string;
-  amountMinor: string;
+  payerAlias?: string;
+  payeeAlias?: string;
+  amountMinor?: string;
   payerName?: string;
   payerCountry?: string;
   dueDate?: string;
@@ -444,22 +444,22 @@ export class PispiSandboxClient {
         body: JSON.stringify({ decision }),
       },
     );
-    return this.parsePaymentRequest(response.data && typeof response.data === "object" ? response.data : response);
+    return this.parsePaymentRequest(response.data && typeof response.data === "object" ? response.data : response, input.transactionId);
   }
 
-  private parsePaymentRequest(value: unknown): PispiPaymentRequest {
+  private parsePaymentRequest(value: unknown, fallbackTransactionId?: string): PispiPaymentRequest {
     if (!value || typeof value !== "object") throw new PispiError("Réponse PI-SPI invalide : demande de paiement.");
     const row = value as Record<string, unknown>;
     const amount = row.montant;
-    if (typeof amount !== "string" && (typeof amount !== "number" || !Number.isSafeInteger(amount))) {
+    if (amount !== undefined && typeof amount !== "string" && (typeof amount !== "number" || !Number.isSafeInteger(amount))) {
       throw new PispiError("Réponse PI-SPI invalide : montant de la demande.");
     }
     return {
-      transactionId: requiredString(row.txId, "identifiant de demande"),
+      transactionId: typeof row.txId === "string" ? row.txId : fallbackTransactionId ?? requiredString(row.txId, "identifiant de demande"),
       status: requiredString(row.statut, "statut de demande"),
-      payerAlias: requiredString(row.payeurAlias, "alias payeur"),
-      payeeAlias: requiredString(row.payeAlias, "alias bénéficiaire"),
-      amountMinor: String(amount),
+      ...(typeof row.payeurAlias === "string" ? { payerAlias: row.payeurAlias } : {}),
+      ...(typeof row.payeAlias === "string" ? { payeeAlias: row.payeAlias } : {}),
+      ...(amount !== undefined ? { amountMinor: String(amount) } : {}),
       ...(typeof row.payeurNom === "string" ? { payerName: row.payeurNom } : {}),
       ...(typeof row.payeurPays === "string" ? { payerCountry: row.payeurPays } : {}),
       ...(typeof row.dateLimitePaiement === "string" ? { dueDate: row.dateLimitePaiement } : {}),
