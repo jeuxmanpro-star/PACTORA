@@ -40,6 +40,34 @@ export type PispiPayment = {
   sentAt?: string;
   reason?: string;
 };
+export type PispiAlias = {
+  key: string;
+  type: "SHID" | "MCOD" | string;
+  account: string;
+  createdAt?: string;
+};
+
+export type PispiAliasLookup = {
+  key: string;
+  clientName: string;
+  country: string;
+  city?: string;
+  category: string;
+};
+
+export type PispiPaymentRequest = {
+  transactionId: string;
+  status: string;
+  payerAlias: string;
+  payeeAlias: string;
+  amountMinor: string;
+  payerName?: string;
+  payerCountry?: string;
+  dueDate?: string;
+  createdAt?: string;
+  reason?: string;
+};
+
 type AccountDetailsResponse = {
   numero?: unknown;
   type?: unknown;
@@ -79,7 +107,7 @@ function parseAccount(value: unknown): PispiAccount {
 export class PispiSandboxClient {
   private readonly dispatcher: Agent;
   private readonly fetchImpl: FetchLike;
-  private token: { value: string; expiresAt: number } | null = null;
+  private readonly tokens = new Map<string, { value: string; expiresAt: number }>();
   private closed = false;
 
   constructor(
@@ -119,6 +147,7 @@ export class PispiSandboxClient {
           : "La requête PI-SPI a été refusée.";
         throw new PispiError(message, response.status);
       }
+      if (response.status === 204) return undefined as T;
       const declaredLength = Number(response.headers.get("content-length") ?? 0);
       if (declaredLength > MAX_RESPONSE_BYTES) throw new PispiError("Réponse PI-SPI trop volumineuse.");
       const reader = response.body?.getReader();
@@ -151,13 +180,17 @@ export class PispiSandboxClient {
     }
   }
 
-  private async accessToken(): Promise<string> {
-    if (this.token && this.token.expiresAt > Date.now() + 60_000) return this.token.value;
+  private async accessToken(scope: string): Promise<string> {
+    if (!/^piz\/[a-z_]+\.(?:read|write|delete)$/.test(scope)) {
+      throw new PispiError("Permission PI-SPI non reconnue.");
+    }
+    const cached = this.tokens.get(scope);
+    if (cached && cached.expiresAt > Date.now() + 60_000) return cached.value;
     const body = new URLSearchParams({
       grant_type: "client_credentials",
       client_id: this.credentials.clientId,
       client_secret: this.credentials.clientSecret,
-      scope: "piz/compte.read piz/paiement.read",
+      scope,
     });
     const result = await this.requestJson<TokenResponse>(SANDBOX_TOKEN_URL, {
       method: "POST",
@@ -169,12 +202,12 @@ export class PispiSandboxClient {
     if (!Number.isFinite(expiresIn) || expiresIn < 60 || expiresIn > 86_400) {
       throw new PispiError("Réponse PI-SPI invalide : durée du jeton.");
     }
-    this.token = { value, expiresAt: Date.now() + expiresIn * 1000 };
+    this.tokens.set(scope, { value, expiresAt: Date.now() + expiresIn * 1000 });
     return value;
   }
 
   async listAccounts(): Promise<PispiAccount[]> {
-    const token = await this.accessToken();
+    const token = await this.accessToken("piz/compte.read");
     const response = await this.requestJson<AccountResponse>(SANDBOX_API_URL + "/comptes", {
       method: "GET",
       headers: {
@@ -237,7 +270,7 @@ export class PispiSandboxClient {
     if (options.sentDate) query.set("dateEnvoi", options.sentDate);
     if (options.page !== undefined) query.set("page", String(options.page));
     if (options.size !== undefined) query.set("size", String(options.size));
-    const token = await this.accessToken();
+    const token = await this.accessToken("piz/paiement.read");
     const response = await this.requestJson<PaymentResponse>(
       SANDBOX_API_URL + "/paiements" + (query.size ? "?" + query.toString() : ""),
       {
@@ -267,10 +300,178 @@ export class PispiSandboxClient {
     });
   }
 
+
+  async listAliases(accountNumber: string, options: { page?: number; size?: number } = {}): Promise<PispiAlias[]> {
+    if (!/^[A-Za-z0-9-]{4,64}$/.test(accountNumber)) throw new PispiError("Numéro de compte PI-SPI invalide.");
+    if (options.page !== undefined && (!Number.isInteger(options.page) || options.page < 1 || options.page > 10_000)) throw new PispiError("Numéro de page PI-SPI invalide.");
+    if (options.size !== undefined && (!Number.isInteger(options.size) || options.size < 1 || options.size > 100)) throw new PispiError("Taille de page PI-SPI invalide.");
+    const query = new URLSearchParams();
+    if (options.page !== undefined) query.set("page", String(options.page));
+    if (options.size !== undefined) query.set("size", String(options.size));
+    const token = await this.accessToken("piz/alias.read");
+    const response = await this.requestJson<AccountResponse>(
+      SANDBOX_API_URL + "/comptes/" + encodeURIComponent(accountNumber) + "/alias" + (query.size ? "?" + query.toString() : ""),
+      { method: "GET", headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, accept: "application/json" } },
+    );
+    if (!Array.isArray(response.data)) throw new PispiError("Réponse PI-SPI invalide : liste des alias.");
+    return response.data.map(value => {
+      if (!value || typeof value !== "object") throw new PispiError("Réponse PI-SPI invalide : alias.");
+      const row = value as Record<string, unknown>;
+      return {
+        key: requiredString(row.cle, "clé d'alias"),
+        type: requiredString(row.type, "type d'alias"),
+        account: requiredString(row.compte, "compte de l'alias"),
+        ...(typeof row.dateCreation === "string" ? { createdAt: row.dateCreation } : {}),
+      };
+    });
+  }
+
+  async createAlias(accountNumber: string, type: "SHID" | "MCOD" = "SHID"): Promise<PispiAlias> {
+    if (!/^[A-Za-z0-9-]{4,64}$/.test(accountNumber)) throw new PispiError("Numéro de compte PI-SPI invalide.");
+    if (type !== "SHID" && type !== "MCOD") throw new PispiError("Type d'alias PI-SPI invalide.");
+    const token = await this.accessToken("piz/alias.write");
+    const response = await this.requestJson<Record<string, unknown>>(
+      SANDBOX_API_URL + "/comptes/" + encodeURIComponent(accountNumber) + "/alias",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ type }),
+      },
+    );
+    const row = response.data && typeof response.data === "object" ? response.data as Record<string, unknown> : response;
+    return {
+      key: requiredString(row.cle, "clé d'alias"),
+      type: requiredString(row.type, "type d'alias"),
+      account: typeof row.compte === "string" ? row.compte : accountNumber,
+      ...(typeof row.dateCreation === "string" ? { createdAt: row.dateCreation } : {}),
+    };
+  }
+
+  async deleteAlias(accountNumber: string, aliasKey: string): Promise<void> {
+    if (!/^[A-Za-z0-9-]{4,64}$/.test(accountNumber)) throw new PispiError("Numéro de compte PI-SPI invalide.");
+    if (!/^[A-Za-z0-9+@._:-]{1,128}$/.test(aliasKey)) throw new PispiError("Clé d'alias PI-SPI invalide.");
+    const token = await this.accessToken("piz/alias.delete");
+    await this.requestJson<undefined>(
+      SANDBOX_API_URL + "/comptes/" + encodeURIComponent(accountNumber) + "/alias/" + encodeURIComponent(aliasKey),
+      { method: "DELETE", headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, accept: "application/json" } },
+    );
+  }
+
+  async lookupAlias(aliasKey: string): Promise<PispiAliasLookup> {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(aliasKey)) {
+      throw new PispiError("Alias PI-SPI invalide.");
+    }
+    const token = await this.accessToken("piz/enrolement_alias.read");
+    const response = await this.requestJson<Record<string, unknown>>(
+      SANDBOX_API_URL + "/alias/" + encodeURIComponent(aliasKey),
+      { method: "GET", headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, accept: "application/json" } },
+    );
+    const client = response.client && typeof response.client === "object" ? response.client as Record<string, unknown> : {};
+    const alias = response.alias && typeof response.alias === "object" ? response.alias as Record<string, unknown> : {};
+    return {
+      key: requiredString(alias.cle, "clé d'alias"),
+      clientName: requiredString(client.nom, "nom du titulaire"),
+      country: requiredString(client.paysResidence, "pays du titulaire"),
+      ...(typeof client.ville === "string" ? { city: client.ville } : {}),
+      category: requiredString(client.categorie, "catégorie du titulaire"),
+    };
+  }
+
+  async listPaymentRequests(options: { status?: string; page?: number; size?: number } = {}): Promise<PispiPaymentRequest[]> {
+    if (options.page !== undefined && (!Number.isInteger(options.page) || options.page < 1 || options.page > 10_000)) throw new PispiError("Numéro de page PI-SPI invalide.");
+    if (options.size !== undefined && (!Number.isInteger(options.size) || options.size < 1 || options.size > 100)) throw new PispiError("Taille de page PI-SPI invalide.");
+    const query = new URLSearchParams();
+    if (options.status) query.set("statut", options.status);
+    if (options.page !== undefined) query.set("page", String(options.page));
+    if (options.size !== undefined) query.set("size", String(options.size));
+    const token = await this.accessToken("piz/demande_paiement.read");
+    const response = await this.requestJson<AccountResponse>(
+      SANDBOX_API_URL + "/demandes-paiements" + (query.size ? "?" + query.toString() : ""),
+      { method: "GET", headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, accept: "application/json" } },
+    );
+    if (!Array.isArray(response.data)) throw new PispiError("Réponse PI-SPI invalide : demandes de paiement.");
+    return response.data.map(value => this.parsePaymentRequest(value));
+  }
+
+  async createInvoicePaymentRequest(input: {
+    transactionId: string;
+    payerAlias: string;
+    payeeAlias: string;
+    amountMinor: number;
+    dueDate: string;
+    reason: string;
+    documentNumber: string;
+  }): Promise<PispiPaymentRequest> {
+    if (!/^[A-Za-z0-9._:-]{1,64}$/.test(input.transactionId)) throw new PispiError("Référence de demande PI-SPI invalide.");
+    const aliasPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!aliasPattern.test(input.payerAlias) || !aliasPattern.test(input.payeeAlias)) throw new PispiError("Les alias payeur et bénéficiaire doivent être des UUID PI-SPI valides.");
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) throw new PispiError("Le montant de la demande doit être un entier positif sûr.");
+    const due = new Date(input.dueDate + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) || Number.isNaN(due.getTime()) || due.toISOString().slice(0, 10) !== input.dueDate) {
+      throw new PispiError("Date limite de paiement PI-SPI invalide.");
+    }
+    if (input.reason.trim().length > 250 || !input.reason.trim() || input.documentNumber.trim().length > 100 || !input.documentNumber.trim()) {
+      throw new PispiError("Motif ou référence de facture invalide.");
+    }
+    const token = await this.accessToken("piz/demande_paiement.write");
+    const response = await this.requestJson<Record<string, unknown>>(SANDBOX_API_URL + "/demandes-paiements", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        txId: input.transactionId,
+        confirmation: true,
+        categorie: "401",
+        payeurAlias: input.payerAlias,
+        payeAlias: input.payeeAlias,
+        montant: input.amountMinor,
+        dateLimitePaiement: input.dueDate,
+        motif: input.reason.trim(),
+        refDocType: "FACT",
+        refDocNumero: input.documentNumber.trim(),
+      }),
+    });
+    return this.parsePaymentRequest(response.data && typeof response.data === "object" ? response.data : response);
+  }
+
+  async confirmPaymentRequest(transactionId: string, decision: boolean): Promise<PispiPaymentRequest> {
+    if (!/^[A-Za-z0-9._:-]{1,64}$/.test(transactionId)) throw new PispiError("Référence de demande PI-SPI invalide.");
+    const token = await this.accessToken("piz/demande_paiement.write");
+    const response = await this.requestJson<Record<string, unknown>>(
+      SANDBOX_API_URL + "/demandes-paiements/" + encodeURIComponent(transactionId) + "/confirmations",
+      {
+        method: "PUT",
+        headers: { authorization: "Bearer " + token, "x-api-key": this.credentials.apiKey, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ decision }),
+      },
+    );
+    return this.parsePaymentRequest(response.data && typeof response.data === "object" ? response.data : response);
+  }
+
+  private parsePaymentRequest(value: unknown): PispiPaymentRequest {
+    if (!value || typeof value !== "object") throw new PispiError("Réponse PI-SPI invalide : demande de paiement.");
+    const row = value as Record<string, unknown>;
+    const amount = row.montant;
+    if (typeof amount !== "string" && (typeof amount !== "number" || !Number.isSafeInteger(amount))) {
+      throw new PispiError("Réponse PI-SPI invalide : montant de la demande.");
+    }
+    return {
+      transactionId: requiredString(row.txId, "identifiant de demande"),
+      status: requiredString(row.statut, "statut de demande"),
+      payerAlias: requiredString(row.payeurAlias, "alias payeur"),
+      payeeAlias: requiredString(row.payeAlias, "alias bénéficiaire"),
+      amountMinor: String(amount),
+      ...(typeof row.payeurNom === "string" ? { payerName: row.payeurNom } : {}),
+      ...(typeof row.payeurPays === "string" ? { payerCountry: row.payeurPays } : {}),
+      ...(typeof row.dateLimitePaiement === "string" ? { dueDate: row.dateLimitePaiement } : {}),
+      ...(typeof row.dateDemande === "string" ? { createdAt: row.dateDemande } : {}),
+      ...(typeof row.motif === "string" ? { reason: row.motif } : {}),
+    };
+  }
+
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
-    this.token = null;
+    this.tokens.clear();
     await this.dispatcher.close();
   }
 }
