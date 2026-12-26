@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { listOfflineDrafts, saveOfflineDraft, getOfflineDraft, setOfflineDraftCloudRevision, type OfflineDraft, type OfflineDraftKind } from "@/lib/offline/drafts";
-import { listCloudOfflineSalesDraftsAction, syncOfflineSalesDraftAction, type CloudOfflineSalesDraft } from "./actions";
+import { listOfflineDrafts, saveOfflineDraft, getOfflineDraft, deleteOfflineDraft, setOfflineDraftCloudRevision, type OfflineDraft, type OfflineDraftKind } from "@/lib/offline/drafts";
+import { listCloudOfflineSalesDraftsAction, syncOfflineSalesDraftAction, deleteCloudOfflineSalesDraftAction, type CloudOfflineSalesDraft } from "./actions";
 import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
 import { createSalesDocumentAction, type SalesDocumentActionState } from "./actions";
 
@@ -107,6 +107,27 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
     }
   }
 
+  async function removeLocalDraft(id: string) {
+    if (!window.confirm("Supprimer définitivement ce brouillon de cet appareil ?")) return;
+    try {
+      await deleteOfflineDraft(scope, id);
+      if (offlineDraftId === id) { setOfflineDraftId(undefined); setOfflineRevision(undefined); }
+      setOfflineDrafts(await listOfflineDrafts(scope) as OfflineDraft<SalesDraftPayload>[]);
+      setOfflineMessage("Brouillon supprimé de cet appareil.");
+    } catch (error) {
+      setOfflineMessage(error instanceof Error ? error.message : "La suppression locale a échoué.");
+    }
+  }
+
+  async function removeCloudDraft(id: string) {
+    if (!window.confirm("Supprimer définitivement la copie cloud de ce brouillon ?")) return;
+    const result = await deleteCloudOfflineSalesDraftAction({ id, organizationId });
+    if ("error" in result) { setOfflineMessage(result.error); return; }
+    const remote = await listCloudOfflineSalesDraftsAction(organizationId);
+    if ("drafts" in remote) setCloudDrafts(remote.drafts);
+    setOfflineMessage("Copie cloud supprimée.");
+  }
+
   async function restoreCloud(id: string) {
     const remote = cloudDrafts.find((draft) => draft.id === id);
     if (!remote) return;
@@ -196,8 +217,8 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
       <section className="offline-draft-panel" aria-label="Brouillons hors ligne">
         <div><p className="eyebrow">COFFRE LOCAL · POWER SYNC SQLITE</p><strong>Continuer même sans connexion</strong><p role="status">{offlineMessage}</p><p className="offline-storage-notice">Les brouillons restent dans le stockage de ce navigateur. Le chiffrement local n’est pas encore activé : évitez d’y conserver des informations particulièrement sensibles sur un appareil partagé.</p></div>
         <button type="button" className="quiet-button" onClick={saveOffline}>Enregistrer sur cet appareil</button>
-        {offlineDrafts.length > 0 && <div className="offline-draft-list"><span>Restaurer un brouillon local</span>{offlineDrafts.slice(0, 5).map((draft) => <span className="offline-draft-entry" key={draft.id}><button type="button" onClick={() => restoreOffline(draft.id)}>{draft.title} · local v{draft.local_revision}</button><button type="button" onClick={() => syncOffline(draft.id)}>{draft.cloud_revision > 0 ? `Resynchroniser · cloud v${draft.cloud_revision}` : "Synchroniser vers le cloud"}</button></span>)}</div>}
-        {cloudDrafts.length > 0 && <div className="offline-draft-list"><span>Brouillons disponibles dans votre espace cloud</span>{cloudDrafts.slice(0, 5).map((draft) => <button type="button" key={draft.id} onClick={() => restoreCloud(draft.id)}>Restaurer {draft.title} · cloud v{draft.revision}</button>)}</div>}
+        {offlineDrafts.length > 0 && <div className="offline-draft-list"><span>Restaurer un brouillon local</span>{offlineDrafts.slice(0, 5).map((draft) => <span className="offline-draft-entry" key={draft.id}><button type="button" onClick={() => restoreOffline(draft.id)}>{draft.title} · local v{draft.local_revision}</button><button type="button" onClick={() => syncOffline(draft.id)}>{draft.cloud_revision > 0 ? `Resynchroniser · cloud v${draft.cloud_revision}` : "Synchroniser vers le cloud"}</button><button type="button" onClick={() => removeLocalDraft(draft.id)} aria-label={`Supprimer ${draft.title} de cet appareil`}>Supprimer local</button></span>)}</div>}
+        {cloudDrafts.length > 0 && <div className="offline-draft-list"><span>Brouillons disponibles dans votre espace cloud</span>{cloudDrafts.slice(0, 5).map((draft) => <span className="offline-draft-entry" key={draft.id}><button type="button" onClick={() => restoreCloud(draft.id)}>Restaurer {draft.title} · cloud v{draft.revision}</button><button type="button" onClick={() => removeCloudDraft(draft.id)}>Supprimer cloud</button></span>)}</div>}
       </section>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {state.success && <div className="auth-success" role="status"><p>{state.success}</p>{state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir le document créé ↗</Link>}</div>}
