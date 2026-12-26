@@ -26,7 +26,7 @@ describe("encodeThermalRaster", () => {
   });
 
   it("rejects invalid image dimensions and incomplete pixel data", () => {
-    expect(() => encodeThermalRaster({ width: 7, height: 1, data: new Uint8ClampedArray(28) })).toThrow();
+    expect(() => encodeThermalRaster({ width: 0, height: 1, data: new Uint8ClampedArray(0) })).toThrow();
     expect(() => encodeThermalRaster({ width: 8, height: 1, data: new Uint8ClampedArray(4) })).toThrow();
   });
 });
