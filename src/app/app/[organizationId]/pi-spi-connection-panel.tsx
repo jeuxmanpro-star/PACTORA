@@ -310,6 +310,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           <span className={styles.kicker}>04 / CONNECTIVITÉ BANCAIRE</span>
           <h2 id="pispi-title">Connexion PI-SPI</h2>
           <p>Reliez un participant homologué au bac à sable PI-SPI. Les identifiants sont vérifiés puis chiffrés côté serveur.</p>
+          <p className={styles.notice}>Au Burkina Faso : ECOBANK, ORABANK, FCPB, KERRY PAYMENTS et BAOBAB sont homologués. Demandez vos identifiants directement à votre établissement.</p>
         </div>
         <span className={state?.connected ? styles.connected : styles.disconnected}>
           {state?.connected ? "Connecté · Sandbox" : state ? "Non connecté" : "Vérification…"}
