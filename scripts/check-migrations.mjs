@@ -1167,6 +1167,30 @@ else {
     ["organization_bank_connections_manager_delete", "server-only delete policy"],
   ]) if (!source.includes(contract)) errors.push(pispiServerAccessMigration + ": missing " + label + ".");
 }
+const offlineDraftVaultMigration = files.find((file) => file.startsWith("20261226182428_offline_sales_draft_cloud_vault"));
+if (!offlineDraftVaultMigration) errors.push("Missing owner-scoped cloud sales draft vault migration (20261226182428).");
+else {
+  const source = readFileSync(join(directory, offlineDraftVaultMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["alter table public.offline_sales_drafts enable row level security", "cloud draft RLS enabled"],
+    ["user_id = (select auth.uid())", "per-user cloud draft read boundary"],
+    ["public.can_edit_org(target_organization_id)", "editable organization role required for sync"],
+    ["revision = revision + 1", "optimistic cloud draft revision"],
+    ["where id = target_id", "id-scoped cloud draft update"],
+    ["and user_id = actor_id", "owner-scoped cloud draft update"],
+    ["grant execute on function public.sync_offline_sales_draft", "authenticated sync RPC"],
+  ]) if (!source.includes(contract)) errors.push(offlineDraftVaultMigration + ": missing " + label + ".");
+}
+const offlineDraftDeleteMigration = files.find((file) => file.startsWith("20261226182435_offline_sales_draft_delete"));
+if (!offlineDraftDeleteMigration) errors.push("Missing owner-scoped cloud sales draft deletion migration (20261226182435).");
+else {
+  const source = readFileSync(join(directory, offlineDraftDeleteMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["user_id = actor_id", "owner-only cloud draft deletion"],
+    ["grant execute on function public.delete_offline_sales_draft(uuid,uuid) to authenticated", "authenticated cloud draft delete RPC"],
+    ["revoke all on function public.delete_offline_sales_draft(uuid,uuid) from public, anon", "anonymous cloud draft deletion revoked"],
+  ]) if (!source.includes(contract)) errors.push(offlineDraftDeleteMigration + ": missing " + label + ".");
+}
 const pgcryptoCompatibility = readFileSync(join(directory, "20261226180936_pgcrypto_legacy_digest_compatibility.sql"), "utf8").toLowerCase();
 for (const signature of ["public.digest(data bytea, type text)", "public.digest(data text, type text)"]) {
   if (!pgcryptoCompatibility.includes(signature)) errors.push("PGCrypto compatibility: missing " + signature + ".");
