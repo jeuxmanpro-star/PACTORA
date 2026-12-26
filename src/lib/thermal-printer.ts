@@ -14,7 +14,7 @@ export interface ThermalPrintOptions {
 /** Convert a rendered page to the ESC/POS GS v 0 monochrome raster command. */
 export function encodeThermalRaster(frame: ThermalRasterFrame, options: ThermalPrintOptions = {}): Uint8Array {
   const { width, height, data } = frame;
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 8 || height < 1 || width > 832 || height > 65535) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 832 || height > 65535) {
     throw new Error("Dimensions d’image incompatibles avec l’impression thermique.");
   }
   if (data.length !== width * height * 4) throw new Error("Données de pixels incomplètes.");
