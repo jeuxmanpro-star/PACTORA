@@ -1241,7 +1241,7 @@ else {
     ["reserved_total", "pending PI-SPI request reservation against over-collection"],
     ["public.update_pispi_invoice_payment_request", "provider request state persistence"],
     ["public.record_pispi_invoice_payment", "atomic irreversible payment posting"],
-    ["target_verified_status <> 'irrevocable'", "only final PI-SPI payments can post"],
+    ["target_verified_status is distinct from 'irrevocable'", "only final PI-SPI payments can post"],
     ["'pi-spi:' || request_row.end_to_end_id", "end-to-end payment reference on the sales ledger"],
     ["extensions.digest", "private server-proof validation"],
     ["revoke all on public.pispi_invoice_payment_requests from anon, authenticated", "no direct client writes to the PI-SPI reconciliation ledger"],
