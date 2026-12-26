@@ -1122,7 +1122,6 @@ for (const [source, contract, label] of [
 
 
 const pispiClientSource = readFileSync(join(process.cwd(), "src", "lib", "pispi", "client.ts"), "utf8");
-const pispiClientTests = readFileSync(join(process.cwd(), "src", "lib", "pispi", "client.test.ts"), "utf8");
 const pispiAliasRoutes = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "accounts", "[accountNumber]", "aliases", "route.ts"), "utf8");
 const pispiPaymentRequestRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payment-requests", "route.ts"), "utf8");
 const pispiPaymentConfirmationRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payment-requests", "[transactionId]", "confirmations", "route.ts"), "utf8");
