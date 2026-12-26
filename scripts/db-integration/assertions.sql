@@ -3388,6 +3388,9 @@ select 1 / case when (
   where organization_id=:'org_a' and journal_id=:'test_gl_journal_id'
 ) then 1 else 0 end;
 
+select set_config('pactora.test.gl_cash',:'cash_gl_account',false);
+select set_config('pactora.test.gl_revenue',:'revenue_gl_account',false);
+
 -- A replay with the same idempotency key returns the original journal.
 select public.post_accounting_journal(
   :'org_a',current_date,'XOF','Vente comptant de test',
