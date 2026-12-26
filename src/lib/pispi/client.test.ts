@@ -202,6 +202,29 @@ describe("PI-SPI sandbox client", () => {
     expect(JSON.parse(String(fetchImpl.mock.calls[2][1]?.body))).toEqual({ decision: true });
   });
 
+  it("lists invoice payment requests with document and end-to-end references", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "rtp-read-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ data: [{
+        txId: "PACTORA-INV-0042", statut: "IRREVOCABLE",
+        payeurAlias: "550e8400-e29b-41d4-a716-446655440001",
+        payeAlias: "550e8400-e29b-41d4-a716-446655440000",
+        montant: "125000", refDocNumero: "FAC-0042",
+        end2endId: "E2E-PACTORA-0042", dateLimitePaiement: "2027-01-15",
+        dateDemande: "2026-12-26T12:00:00.000Z", motif: "Facture FAC-0042",
+      }] }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.listPaymentRequests({ page: 1, size: 20 })).resolves.toMatchObject([{
+      transactionId: "PACTORA-INV-0042",
+      status: "IRREVOCABLE",
+      amountXof: "125000",
+      documentNumber: "FAC-0042",
+      endToEndId: "E2E-PACTORA-0042",
+    }]);
+    expect(fetchImpl.mock.calls[1][0]).toContain("/demandes-paiements?page=1&size=20");
+    expect(String(fetchImpl.mock.calls[0][1]?.body)).toContain("scope=piz%2Fdemande_paiement.read");
+  });
+
   it("rejects invalid aliases, amount and invoice due date before sending a payment request", async () => {
     const fetchImpl = vi.fn();
     client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });

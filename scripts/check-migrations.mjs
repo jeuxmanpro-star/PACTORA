@@ -1137,6 +1137,7 @@ for (const [source, contract, label] of [
   [pispiClientSource, "confirmation: true", "mandatory two-step payment request confirmation"],
   [pispiClientSource, 'refDocType: "CINV"', "invoice reference type"],
   [pispiClientTests, "creates invoice payment requests with mandatory two-step confirmation", "two-step invoice request regression test"],
+  [pispiClientTests, "lists invoice payment requests with document and end-to-end references", "invoice payment final-status and reference regression test"],
   [pispiClientTests, "creates and permanently deletes an alias", "alias lifecycle regression test"],
   [pispiAliasRoutes, "client.createAlias(", "PI-SPI alias creation API"],
   [pispiPaymentRequestRoute, "createInvoicePaymentRequest(", "PI-SPI invoice collection API"],
