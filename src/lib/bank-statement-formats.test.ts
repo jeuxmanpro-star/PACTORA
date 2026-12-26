@@ -41,4 +41,9 @@ describe("bank statement multi-format parser", () => {
     expect(result.errors).toEqual([]);
     expect(result.rows[0]?.amount_minor).toBe("100");
   });
+  it("rejects an OFX statement whose declared currency differs from the selected account", () => {
+    const result = parseBankStatementFile("<OFX><CURDEF>EUR<BANKTRANLIST><STMTTRN><DTPOSTED>20261218000000<FITID>1<TRNAMT>10.00</STMTTRN></BANKTRANLIST></OFX>", "statement.ofx", "XOF");
+    expect(result.rows).toEqual([]);
+    expect(result.errors[0]).toContain("EUR");
+  });
 });
