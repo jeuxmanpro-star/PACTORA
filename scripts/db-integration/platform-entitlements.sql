@@ -16,27 +16,27 @@ from public.create_org_invitation(
   (select id from public.organizations where slug = 'pactora-test-org'),
   'member@example.test',
   'member',
-  encode(public.digest('entitlement-member-invite', 'sha256'), 'hex')
+  '6d6f37931384fca21ffb5747c04f8f42b28195909b983be8e823bf5b82a210ed'
 ) \gset
 select invitation_id
 from public.create_org_invitation(
   (select id from public.organizations where slug = 'pactora-test-org'),
   'entitlement-viewer@example.test',
   'viewer',
-  encode(public.digest('entitlement-viewer-invite', 'sha256'), 'hex')
+  '332663675753183f281e012e18a19f6bd0feb0b0550d8507186a6b94d8df7f39'
 ) \gset
 
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000004', false);
 select set_config('request.jwt.claims', '{"sub":"40000000-0000-4000-8000-000000000004","email":"member@example.test"}', false);
-select public.accept_org_invitation(encode(public.digest('entitlement-member-invite', 'sha256'), 'hex'));
+select public.accept_org_invitation('6d6f37931384fca21ffb5747c04f8f42b28195909b983be8e823bf5b82a210ed');
 
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-000000000005', false);
 select set_config('request.jwt.claims', '{"sub":"50000000-0000-4000-8000-000000000005","email":"entitlement-viewer@example.test"}', false);
-select public.accept_org_invitation(encode(public.digest('entitlement-viewer-invite', 'sha256'), 'hex'));
+select public.accept_org_invitation('332663675753183f281e012e18a19f6bd0feb0b0550d8507186a6b94d8df7f39');
 
 reset role;
 select set_config(
