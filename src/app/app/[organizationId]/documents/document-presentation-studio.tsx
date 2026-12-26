@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
+import Link from "next/link";
+import type { Template } from "@pdfme/common";
 import {
   getDocumentTemplate,
   getDocumentTemplateCategory,
@@ -55,19 +57,71 @@ export function DocumentPresentationStudio({ document, organizationId }: { docum
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [customTemplate, setCustomTemplate] = useState<Template | null>(null);
   useEffect(() => {
     let active = true;
     fetch("/api/organizations/" + organizationId + "/document-templates", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
         if (!active) return;
-        const saved = payload?.templates?.find((item: { category?: string; template_id?: string }) => item.category === category);
-        if (saved && getDocumentTemplate(category, saved.template_id)) setTemplateId(saved.template_id);
+        const saved = payload?.templates?.find((item: { category?: string; template_id?: string; custom_template?: unknown }) => item.category === category);
+        if (saved?.custom_template && typeof saved.custom_template === "object") {
+          setCustomTemplate(saved.custom_template as Template);
+        } else {
+          setCustomTemplate(null);
+          if (saved && getDocumentTemplate(category, saved.template_id)) setTemplateId(saved.template_id);
+        }
       })
       .catch(() => undefined)
       .finally(() => { if (active) setLoaded(true); });
     return () => { active = false; };
   }, [organizationId, category]);
+  const exportCustomPdf = async () => {
+    if (!customTemplate) return;
+    try {
+      const { generate } = await import("@pdfme/generator");
+      const values: Record<string, string> = {
+        organization_name: document.organizationLegalName || document.organizationName,
+        organization_legal_name: document.organizationLegalName || document.organizationName,
+        organization_address: document.organizationAddress || "",
+        organization_email: document.organizationEmail || "",
+        organization_phone: document.organizationPhone || "",
+        document_label: document.documentLabel,
+        document_number: document.documentNumber,
+        status: document.statusLabel,
+        issue_date: formatDocumentDate(document.issueDate),
+        due_date: formatDocumentDate(document.dueDate),
+        contact_name: document.contactName || "",
+        contact_email: document.contactEmail || "",
+        contact_phone: document.contactPhone || "",
+        contact_address: document.contactAddress || "",
+        subtotal: document.subtotal,
+        tax: document.tax,
+        total: document.total,
+        currency: document.currency,
+        document_lines: document.lines.map((line) => `${line.description} · ${line.quantity} × ${line.unitPrice} · ${line.total}`).join("\n"),
+        notes: document.notes || "",
+      };
+      for (const page of customTemplate.schemas) {
+        for (const field of page) {
+          const name = String(field.name);
+          if (!(name in values)) values[name] = typeof field.content === "string" ? field.content : "";
+        }
+      }
+      const bytes = await generate({ template: customTemplate, inputs: [values] });
+      const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const anchor = window.document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${document.documentNumber}-PACTORA.pdf`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage("PDF généré avec le modèle personnalisé de votre organisation.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "La génération du PDF personnalisé a échoué.");
+    }
+  };
+
   const saveTemplate = async () => {
     setSaving(true);
     setMessage("");
@@ -110,6 +164,8 @@ export function DocumentPresentationStudio({ document, organizationId }: { docum
           </label>
           <button type="button" onClick={saveTemplate} disabled={saving || !loaded}>{saving ? "Enregistrement…" : "Enregistrer comme modèle partagé"}</button>
           <button type="button" onClick={() => window.print()}>Imprimer / PDF ↗</button>
+          {customTemplate && <button type="button" onClick={() => void exportCustomPdf()}>Exporter mon modèle PDF</button>}
+          <Link href={`/app/${organizationId}/template-studio`}>Créer un modèle PDF personnalisé ↗</Link>
         </div>
       </div>
 
