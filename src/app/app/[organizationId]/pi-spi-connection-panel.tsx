@@ -9,11 +9,14 @@ type ConnectionState = {
 };
 
 type Account = { number: string; type: string; status: string };
+type Payment = { transactionId: string; status: string; amountMinor: string; sentAt?: string; reason?: string };
 
 export function PispiConnectionPanel({ organizationId }: { organizationId: string }) {
   const endpoint = `/api/organizations/${organizationId}/bank-connections/pi-spi`;
   const [state, setState] = useState<ConnectionState | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [loadingPayments, setLoadingPayments] = useState(false);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -29,7 +32,15 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
       .then(async response => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "Impossible de lire la connexion.");
-        if (active) setState(payload);
+        if (active) {
+          setState(payload);
+          if (payload.connected) {
+            const accountResponse = await fetch(endpoint + "/accounts", { cache: "no-store" });
+            const accountPayload = await accountResponse.json();
+            if (!accountResponse.ok) throw new Error(accountPayload.error || "Impossible de recharger les comptes.");
+            if (active) setAccounts(Array.isArray(accountPayload.accounts) ? accountPayload.accounts : []);
+          }
+        }
       })
       .catch(reason => {
         if (active) setError(reason instanceof Error ? reason.message : "Impossible de lire la connexion.");
@@ -52,7 +63,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "La connexion PI-SPI a échoué.");
       setState({ connected: true, connection: { environment: payload.environment, status: "connected", last_verified_at: new Date().toISOString() } });
-      setAccounts(Array.isArray(payload.accounts) ? payload.accounts : []);
+      setAccounts(Array.isArray(payload.accounts) ? payload.accounts : []);\n      setPayments([]);
       setClientSecret("");
       setApiKey("");
       setCertificatePem("");
@@ -148,7 +159,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           ))}
         </div>
       ) : null}
-      {error ? <p className={styles.error} role="alert">{error}</p> : null}
+      {payments.length ? (\n        <div className={styles.accounts}>\n          <strong>Derniers paiements émis ({payments.length})</strong>\n          {payments.map(payment => (\n            <div className={styles.account} key={payment.transactionId}>\n              <span>{payment.transactionId}<small>{payment.reason || payment.sentAt || "Paiement PI-SPI"}</small></span>\n              <small>{payment.status} · {payment.amountMinor} unités mineures</small>\n            </div>\n          ))}\n        </div>\n      ) : null}\n      {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {message ? <p className={styles.success} role="status">{message}</p> : null}
     </section>
   );
