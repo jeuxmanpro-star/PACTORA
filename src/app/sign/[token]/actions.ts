@@ -17,10 +17,52 @@ export async function submitPublicSignatureAction(
   let supabase;
   try { supabase = await createSupabaseServerClient(); }
   catch { return { error: "Le service de signature est momentanément indisponible." }; }
-  const { data, error } = await supabase.rpc("record_public_signature", {
+
+  const locationConsent = formData.get("locationConsent") === "on";
+  const latitudeRaw = String(formData.get("locationLatitude") ?? "");
+  const longitudeRaw = String(formData.get("locationLongitude") ?? "");
+  const accuracyRaw = String(formData.get("locationAccuracy") ?? "");
+  const capturedAtRaw = String(formData.get("locationCapturedAt") ?? "");
+  const hasLocationPayload = Boolean(latitudeRaw || longitudeRaw || accuracyRaw || capturedAtRaw);
+
+  let locationPayload: {
+    provided_location_consent: string | null;
+    provided_latitude: number | null;
+    provided_longitude: number | null;
+    provided_accuracy_meters: number | null;
+    provided_captured_at: string | null;
+  } = {
+    provided_location_consent: null,
+    provided_latitude: null,
+    provided_longitude: null,
+    provided_accuracy_meters: null,
+    provided_captured_at: null,
+  };
+
+  if (locationConsent && hasLocationPayload) {
+    const latitude = Number(latitudeRaw);
+    const longitude = Number(longitudeRaw);
+    const accuracy = Number(accuracyRaw);
+    const capturedAt = new Date(capturedAtRaw);
+    if (!latitudeRaw || !longitudeRaw || !accuracyRaw || !capturedAtRaw
+      || !Number.isFinite(latitude) || !Number.isFinite(longitude)
+      || !Number.isFinite(accuracy) || Number.isNaN(capturedAt.getTime())) {
+      return { error: "La preuve LOCUS est incomplète. Reprenez la capture ou décochez l’option facultative." };
+    }
+    locationPayload = {
+      provided_location_consent: "Je consens explicitement à transmettre la position de mon terminal pour joindre une preuve LOCUS facultative à ce circuit de signature.",
+      provided_latitude: latitude,
+      provided_longitude: longitude,
+      provided_accuracy_meters: accuracy,
+      provided_captured_at: capturedAt.toISOString(),
+    };
+  }
+
+  const { data, error } = await supabase.rpc("record_public_signature_with_optional_location", {
     provided_token: token,
     provided_name: name,
-    provided_consent: consent,
+    provided_signature_consent: consent,
+    ...locationPayload,
   });
   if (error) {
     if (error.code === "42501") return { error: "Cette demande de signature est invalide ou a déjà été utilisée." };
