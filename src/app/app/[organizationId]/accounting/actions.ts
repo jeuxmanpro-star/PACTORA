@@ -52,3 +52,15 @@ export async function processPendingAccounting(formData: FormData) {
   revalidatePath(`/app/${organizationId}/accounting`);
   redirect(`/app/${organizationId}/accounting?processed=1`);
 }
+
+export async function installSyscohadaChart(formData: FormData) {
+  const organizationId = String(formData.get("organizationId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(organizationId)) redirect("/app");
+  const supabase = await authorizeManager(organizationId);
+  const { error } = await supabase.rpc("install_syscohada_chart", {
+    target_organization_id: organizationId,
+  });
+  if (error) redirect(`/app/${organizationId}/accounting?error=chart`);
+  revalidatePath(`/app/${organizationId}/accounting`);
+  redirect(`/app/${organizationId}/accounting?installed=1`);
+}
