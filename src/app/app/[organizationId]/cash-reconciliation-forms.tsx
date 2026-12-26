@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 import { currencyFractionDigits } from "@/lib/money";
-import { parseBankStatementCsv, type ImportedStatementRow } from "@/lib/bank-statement-csv";
+import { parseBankStatementFile } from "@/lib/bank-statement-formats";
+import type { ImportedStatementRow } from "@/lib/bank-statement-csv";
 import {
   addReconciliationLineAction, attachReconciliationDocumentAction, closeReconciliationAction, importReconciliationCsvAction, matchReconciliationLineAction,
   openReconciliationDiscrepancyAction, resolveReconciliationDiscrepancyAction,
@@ -92,7 +93,7 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
     setRows([]); setErrors([]); setFilename(file?.name??""); setDelimiter(""); setParsedProfile("");
     if(!file) return;
     if(file.size>2_000_000){setErrors(["Fichier trop volumineux (maximum 2 Mo)."]);return;}
-    const parsed=parseBankStatementCsv(await file.text(),currency);
+    const parsed=parseBankStatementFile(await file.text(),file.name,currency);
     setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\t"?"tabulation":parsed.delimiter); setParsedProfile(parsed.detectedProfile);
   }
   const ready=rows.length>0&&errors.length===0;
@@ -100,8 +101,8 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="reconciliationId" value={reconciliationId}/>
     <input type="hidden" name="rowsJson" value={JSON.stringify(rows)}/>
-    <label>Importer un relevé CSV<input type="file" accept=".csv,text/csv" onChange={event=>void readFile(event.target.files?.[0])}/></label>
-    <p className="cash-form-note">Profils de colonnes reconnus : Wave / FCFA, MTN MoMo, Mobile Money réception/envoi, débit/crédit et CSV bancaire générique. Le lecteur détecte aussi les en-têtes décalés dans les 10 premières lignes, les dates ISO avec heure, les montants signés et les formats de milliers usuels. La devise utilisée reste celle du compte sélectionné ; elle n’est jamais devinée.</p>
+    <label>Importer un relevé bancaire<input type="file" accept=".csv,.ofx,.qfx,.sta,.mt940,.940,.xml,text/csv,application/xml,text/xml" onChange={event=>void readFile(event.target.files?.[0])}/></label>
+    <p className="cash-form-note">Formats reconnus par contenu : CSV (dont Wave / FCFA, MTN MoMo et Mobile Money), OFX / QFX, SWIFT MT940 et ISO 20022 CAMT.053. Les lignes sont prévisualisées et validées avant import ; la devise reste celle du compte sélectionné et n’est jamais devinée.</p>
     {filename&&<p className="cash-form-note">{filename}{delimiter?` · séparateur : ${delimiter}`:""}{parsedProfile?` · profil : ${parsedProfile}`:""}</p>}
     {rows.length>0&&<div className="cash-total-strip"><article><small>LIGNES PRÊTES</small><strong>{rows.length}</strong></article><article><small>DEVISE</small><strong>{currency}</strong></article><article><small>ERREURS</small><strong>{errors.length}</strong></article></div>}
     {errors.length>0&&<div className="auth-error" role="alert"><strong>Import bloqué — corrigez le fichier :</strong><ul>{errors.slice(0,8).map((error,index)=><li key={index}>{error}</li>)}</ul>{errors.length>8&&<p>{errors.length-8} autre(s) erreur(s).</p>}</div>}
