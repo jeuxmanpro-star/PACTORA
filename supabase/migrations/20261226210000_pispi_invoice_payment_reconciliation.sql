@@ -135,6 +135,7 @@ as $$
 declare
   actor_id uuid := auth.uid();
   next_status text;
+  request_row public.pispi_invoice_payment_requests%rowtype;
 begin
   if actor_id is null or not public.can_manage_org(target_organization_id) then
     raise exception 'A manager role is required to update a PI-SPI invoice request' using errcode = '42501';
@@ -155,17 +156,16 @@ begin
     when target_provider_status in ('ENVOYE', 'IRREVOCABLE') then 'created'
     else 'registered'
   end;
-  if exists (
-    select 1 from public.pispi_invoice_payment_requests q
-    where q.organization_id = target_organization_id
-      and q.transaction_id = target_transaction_id
-      and (
-        q.status = 'settled'
-        or (q.status in ('rejected', 'cancelled') and q.status <> next_status)
-        or (q.end_to_end_id is not null and target_end_to_end_id is not null
-          and q.end_to_end_id <> target_end_to_end_id)
-      )
-  ) then
+  select * into request_row
+  from public.pispi_invoice_payment_requests q
+  where q.organization_id = target_organization_id
+    and q.transaction_id = target_transaction_id
+  for update;
+  if not found then raise exception 'PI-SPI invoice request link not found' using errcode = 'P0002'; end if;
+  if request_row.status = 'settled'
+     or (request_row.status in ('rejected', 'cancelled') and request_row.status <> next_status)
+     or (request_row.end_to_end_id is not null and target_end_to_end_id is not null
+       and request_row.end_to_end_id <> target_end_to_end_id) then
     raise exception 'A terminal PI-SPI invoice request cannot be changed' using errcode = '23514';
   end if;
   update public.pispi_invoice_payment_requests
@@ -173,9 +173,7 @@ begin
       end_to_end_id = coalesce(target_end_to_end_id, end_to_end_id),
       status = next_status,
       updated_at = now()
-  where organization_id = target_organization_id
-    and transaction_id = target_transaction_id;
-  if not found then raise exception 'PI-SPI invoice request link not found' using errcode = 'P0002'; end if;
+  where id = request_row.id;
 end;
 $$;
 revoke all on function public.update_pispi_invoice_payment_request(uuid,text,text,text) from public, anon, authenticated;
