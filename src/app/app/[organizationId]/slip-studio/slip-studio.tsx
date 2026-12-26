@@ -1,0 +1,430 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { uploadDocumentAction } from "../files/actions";
+import { formatMinorAmount } from "@/lib/money";
+import {
+  changeSlipKind, createSlipDocument, getSlipFormat, getSlipKind, getSlipTemplates, layoutSlip, parseSlipDocument,
+  slipFormats, slipKinds, suggestSlipNumber, validateSlip,
+  type SlipDocument, type SlipFontKey, type SlipImage, type SlipKindId, type SlipMeasure, type SlipOp, type SlipOverrides, type SlipPage,
+} from "@/lib/slip-document";
+import { createSlipMeasurer, renderSlipPdf } from "@/lib/slip-document-pdf";
+import styles from "./slip-studio.module.css";
+
+const currencies = ["XOF", "XAF", "EUR", "USD", "CAD", "GBP", "CHF", "MAD", "GNF", "NGN", "GHS", "CDF"];
+const paymentMethods = ["Espèces", "Mobile Money", "Carte bancaire", "Virement", "Chèque"];
+const fontFamilies: Record<SlipFontKey, { family: string; weight: number }> = {
+  sans: { family: "Helvetica, Arial, sans-serif", weight: 400 },
+  sansBold: { family: "Helvetica, Arial, sans-serif", weight: 700 },
+  serif: { family: "'Times New Roman', Times, serif", weight: 400 },
+  serifBold: { family: "'Times New Roman', Times, serif", weight: 700 },
+  mono: { family: "'Courier New', Courier, monospace", weight: 400 },
+  monoBold: { family: "'Courier New', Courier, monospace", weight: 700 },
+};
+const tabs = [["content", "Contenu"], ["style", "Style"], ["paper", "Papier"], ["stamp", "Logo & tampon"]] as const;
+type TabId = (typeof tabs)[number][0];
+
+function today(): { date: string; time: string } {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return { date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, time: `${pad(now.getHours())}:${pad(now.getMinutes())}` };
+}
+
+/** Re-encodes any accepted picture as a size-capped PNG so the PDF engine and the saved model stay small and safe. */
+async function readImageAsPng(file: File, maxSide: number): Promise<SlipImage> {
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("Choisissez une image PNG, JPEG ou WebP.");
+  if (file.size > 8 * 1024 * 1024) throw new Error("L’image dépasse 8 Mo.");
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error("Cette image est illisible."); });
+  const ratio = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * ratio));
+  const height = Math.max(1, Math.round(bitmap.height * ratio));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Cette image est illisible.");
+  context.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  return { dataUrl: canvas.toDataURL("image/png"), width, height };
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+function safeFilename(doc: SlipDocument): string {
+  const base = (doc.number.trim() || getSlipKind(doc.kind).label).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "");
+  return base || "document";
+}
+
+function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  return <label className={wide ? styles.fieldWide : styles.field}><span>{label}</span>{children}</label>;
+}
+
+function PagePreview({ page, paper, measure, label, onStampDown }: { page: SlipPage; paper: string; measure: SlipMeasure; label: string; onStampDown?: (event: ReactPointerEvent<SVGImageElement>) => void }) {
+  return <svg className={styles.page} viewBox={`0 0 ${page.width} ${page.height}`} role="img" aria-label={label} style={{ background: paper, aspectRatio: `${page.width} / ${page.height}` }} data-slip-page>
+    {page.ops.map((op: SlipOp, index) => {
+      if (op.type === "text") {
+        const font = fontFamilies[op.font];
+        const width = measure(op.text, op.font, op.size);
+        return <text key={index} x={op.x} y={op.y} fontSize={op.size} fontFamily={font.family} fontWeight={font.weight} fill={op.color} textLength={width > 0.5 ? width : undefined} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">{op.text}</text>;
+      }
+      if (op.type === "line") return <line key={index} x1={op.x1} y1={op.y1} x2={op.x2} y2={op.y2} stroke={op.color} strokeWidth={op.width} strokeDasharray={op.dash?.join(" ")} />;
+      if (op.type === "rect") return <rect key={index} x={op.x} y={op.y} width={op.w} height={op.h} fill={op.fill ?? "none"} stroke={op.stroke} strokeWidth={op.stroke ? op.strokeWidth ?? 1 : undefined} strokeDasharray={op.dash?.join(" ")} />;
+      const stamp = op.role === "stamp";
+      return <image key={index} href={op.src} x={op.x} y={op.y} width={op.w} height={op.h} opacity={op.opacity} preserveAspectRatio="none"
+        transform={op.rotation ? `rotate(${op.rotation} ${op.x + op.w / 2} ${op.y + op.h / 2})` : undefined}
+        className={stamp ? styles.stampImage : undefined} data-slip-stamp={stamp ? "" : undefined} onPointerDown={stamp ? onStampDown : undefined} />;
+    })}
+  </svg>;
+}
+
+export function SlipStudio({ organizationId, organizationName, canSave }: { organizationId: string; organizationName: string; canSave: boolean }) {
+  const draftKey = `pactora:slip-studio:${organizationId}`;
+  const [doc, setDoc] = useState<SlipDocument | null>(null);
+  const [measure, setMeasure] = useState<SlipMeasure | null>(null);
+  const [tab, setTab] = useState<TabId>("content");
+  const [zoom, setZoom] = useState(1);
+  const [busy, setBusy] = useState("");
+  const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const importRef = useRef<HTMLInputElement>(null);
+  const dragRef = useRef<{ pointerId: number; svg: SVGSVGElement; dx: number; dy: number } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    createSlipMeasurer().then((measurer) => {
+      if (cancelled) return;
+      let restored: SlipDocument | null = null;
+      try { restored = parseSlipDocument(JSON.parse(window.localStorage.getItem(draftKey) ?? "null")); } catch { restored = null; }
+      setMeasure(() => measurer);
+      setDoc(restored ?? createSlipDocument({ kind: "sales_receipt", issuerName: organizationName, currency: "XOF", ...today() }));
+    }).catch(() => { if (!cancelled) setNotice({ kind: "error", text: "L’atelier n’a pas pu démarrer. Rechargez la page." }); });
+    return () => { cancelled = true; };
+  }, [draftKey, organizationName]);
+
+  useEffect(() => {
+    if (!doc) return;
+    const timer = window.setTimeout(() => {
+      try { window.localStorage.setItem(draftKey, JSON.stringify(doc)); } catch { /* Draft too large for this device: the document stays usable. */ }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [doc, draftKey]);
+
+  const update = useCallback((patch: Partial<SlipDocument>) => setDoc((current) => (current ? { ...current, ...patch } : current)), []);
+  const layout = useMemo(() => (doc && measure ? layoutSlip(doc, measure) : null), [doc, measure]);
+  const errors = useMemo(() => (doc ? validateSlip(doc) : []), [doc]);
+
+  if (!doc || !measure || !layout) {
+    return <section className="workspace-section"><p role="status">{notice?.text ?? "Préparation de l’atelier…"}</p></section>;
+  }
+
+  const kind = getSlipKind(doc.kind);
+  const format = getSlipFormat(doc.format);
+  const templates = getSlipTemplates(doc.kind);
+  const totals = layout.totals;
+  const money = (value: bigint) => formatMinorAmount(value, doc.currency);
+  const text = (key: "title" | "number" | "cashier" | "fromName" | "discount" | "taxRate" | "paymentMethod" | "amountTendered" | "amount" | "totalDue" | "purpose" | "discountValue" | "code" | "validFrom" | "validUntil" | "minimumPurchase" | "conditions" | "footer") =>
+    ({ value: doc[key], onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => update({ [key]: event.target.value }) });
+  const issuer = (key: keyof SlipDocument["issuer"]) => ({ value: doc.issuer[key], onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => update({ issuer: { ...doc.issuer, [key]: event.target.value } }) });
+  const party = (key: keyof SlipDocument["party"]) => ({ value: doc.party[key], onChange: (event: ChangeEvent<HTMLInputElement>) => update({ party: { ...doc.party, [key]: event.target.value } }) });
+  const override = (patch: SlipOverrides) => update({ overrides: { ...doc.overrides, ...patch } });
+  const setLine = (index: number, patch: Partial<SlipDocument["lines"][number]>) => update({ lines: doc.lines.map((line, position) => (position === index ? { ...line, ...patch } : line)) });
+  const isVoucher = doc.kind === "purchase_voucher" || doc.kind === "gift_voucher" || doc.kind === "discount_coupon";
+  const blocked = errors.length > 0 || busy !== "";
+
+  async function run(name: string, task: () => Promise<string | void>) {
+    setBusy(name);
+    setNotice(null);
+    try {
+      const message = await task();
+      if (message) setNotice({ kind: "ok", text: message });
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error && error.message ? error.message : "L’opération a échoué. Réessayez." });
+    } finally { setBusy(""); }
+  }
+
+  async function pdfBlob(): Promise<Blob> {
+    const { bytes } = await renderSlipPdf(doc!);
+    return new Blob([bytes as BlobPart], { type: "application/pdf" });
+  }
+
+  const downloadPdf = () => run("pdf", async () => { downloadBlob(await pdfBlob(), `${safeFilename(doc)}.pdf`); return "PDF téléchargé."; });
+
+  const printPdf = () => run("print", async () => {
+    const url = URL.createObjectURL(await pdfBlob());
+    const frame = document.createElement("iframe");
+    frame.className = styles.printFrame;
+    frame.title = "Impression";
+    frame.src = url;
+    frame.onload = () => {
+      try { frame.contentWindow?.focus(); frame.contentWindow?.print(); } catch { window.open(url, "_blank", "noopener"); }
+    };
+    document.body.append(frame);
+    window.setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120_000);
+    return `Fenêtre d’impression ouverte. ${format.tip}`;
+  });
+
+  const saveToFiles = () => run("save", async () => {
+    const form = new FormData();
+    form.set("organizationId", organizationId);
+    form.set("title", `${doc.title.trim() || kind.title} ${doc.number.trim()}`.trim().slice(0, 200));
+    form.set("documentType", ["sales_receipt", "payment_receipt", "deposit_receipt"].includes(doc.kind) ? "receipt" : "other");
+    form.set("file", new File([await pdfBlob()], `${safeFilename(doc)}.pdf`, { type: "application/pdf" }));
+    const result = await uploadDocumentAction({}, form);
+    if (result.error) throw new Error(result.error);
+    return "PDF enregistré dans vos fichiers.";
+  });
+
+  const exportModel = () => downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }), `${safeFilename(doc)}.modele.json`);
+
+  const importModel = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    run("import", async () => {
+      if (file.size > 8 * 1024 * 1024) throw new Error("Ce fichier est trop volumineux pour être un modèle.");
+      let parsed: SlipDocument | null = null;
+      try { parsed = parseSlipDocument(JSON.parse(await file.text())); } catch { parsed = null; }
+      if (!parsed) throw new Error("Ce fichier n’est pas un modèle de reçu ou de bon valide.");
+      setDoc(parsed);
+      return "Modèle chargé.";
+    });
+  };
+
+  const restart = () => {
+    if (!window.confirm("Effacer cette pièce et repartir d’une page vierge ?")) return;
+    const fresh = createSlipDocument({ kind: doc.kind, issuerName: organizationName, currency: doc.currency, ...today() });
+    setDoc({ ...fresh, issuer: doc.issuer, logo: doc.logo, templateId: doc.templateId, overrides: doc.overrides, format: doc.format });
+    setNotice(null);
+  };
+
+  const pickImage = (role: "logo" | "stamp") => (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    run("image", async () => {
+      const image = await readImageAsPng(file, role === "logo" ? 480 : 900);
+      if (role === "logo") update({ logo: image });
+      else update({ stamp: { ...image, cx: 0.72, cy: 0.8, widthRatio: format.thermal ? 0.4 : 0.26, rotation: -8, opacity: 0.85 } });
+    });
+  };
+
+  const stampDown = (event: ReactPointerEvent<SVGImageElement>) => {
+    const svg = event.currentTarget.ownerSVGElement;
+    if (!svg || !doc.stamp) return;
+    const box = svg.getBoundingClientRect();
+    dragRef.current = { pointerId: event.pointerId, svg, dx: (event.clientX - box.left) / box.width - doc.stamp.cx, dy: (event.clientY - box.top) / box.height - doc.stamp.cy };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  };
+  const stampMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const box = drag.svg.getBoundingClientRect();
+    const clamp = (value: number) => Math.min(1, Math.max(0, value));
+    const cx = clamp((event.clientX - box.left) / box.width - drag.dx);
+    const cy = clamp((event.clientY - box.top) / box.height - drag.dy);
+    setDoc((current) => (current?.stamp ? { ...current, stamp: { ...current.stamp, cx, cy } } : current));
+  };
+  const stampUp = () => { dragRef.current = null; };
+  const stampRange = (key: "cx" | "cy" | "widthRatio" | "rotation" | "opacity", label: string, min: number, max: number, step: number, show: (value: number) => string) => doc.stamp && (
+    <div className={styles.fieldWide}>
+      <label htmlFor={`slip-stamp-${key}`}>{label} <span className={styles.value} aria-hidden="true">{show(doc.stamp[key])}</span></label>
+      <input id={`slip-stamp-${key}`} type="range" min={min} max={max} step={step} value={doc.stamp[key]} aria-valuetext={show(doc.stamp[key])} onChange={(event) => update({ stamp: { ...doc.stamp!, [key]: Number(event.target.value) } })} />
+    </div>
+  );
+
+  return <section className={styles.studio} aria-label="Atelier de reçus, tickets et bons">
+    <div className={styles.kinds} role="radiogroup" aria-label="Type de pièce">
+      {slipKinds.map((item) => <button key={item.id} type="button" role="radio" aria-checked={item.id === doc.kind} className={item.id === doc.kind ? styles.kindActive : styles.kind} onClick={() => setDoc(changeSlipKind(doc, item.id as SlipKindId))}>
+        <strong>{item.label}</strong><small>{item.description}</small>
+      </button>)}
+    </div>
+
+    <div className={styles.columns}>
+      <div className={styles.panel}>
+        <div className={styles.tabs} role="tablist" aria-label="Réglages">
+          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`slip-tab-${id}`} aria-selected={tab === id} aria-controls="slip-tabpanel" className={tab === id ? styles.tabActive : styles.tab} onClick={() => setTab(id)}>{label}</button>)}
+        </div>
+        <div className={styles.panelBody} role="tabpanel" id="slip-tabpanel" aria-labelledby={`slip-tab-${tab}`}>
+          {tab === "content" && <>
+            <h3 className={styles.heading}>Émetteur</h3>
+            <div className={styles.grid}>
+              <Field label="Nom ou raison sociale" wide><input maxLength={160} {...issuer("name")} /></Field>
+              <Field label="Activité ou slogan" wide><input maxLength={160} {...issuer("tagline")} /></Field>
+              <Field label="Adresse" wide><textarea rows={2} maxLength={300} {...issuer("address")} /></Field>
+              <Field label="Téléphone"><input maxLength={60} inputMode="tel" {...issuer("phone")} /></Field>
+              <Field label="E-mail"><input maxLength={160} inputMode="email" {...issuer("email")} /></Field>
+              <Field label="Identifiant fiscal (IFU, RCCM…)" wide><input maxLength={160} {...issuer("taxId")} /></Field>
+            </div>
+
+            <h3 className={styles.heading}>Pièce</h3>
+            <div className={styles.grid}>
+              <Field label="Titre"><input maxLength={60} {...text("title")} /></Field>
+              <Field label="Numéro"><input maxLength={40} {...text("number")} /></Field>
+              <Field label="Date"><input type="date" value={doc.date} onChange={(event) => update({ date: event.target.value, number: doc.number === suggestSlipNumber(doc.kind, doc.date, doc.time) ? suggestSlipNumber(doc.kind, event.target.value, doc.time) : doc.number })} /></Field>
+              <Field label="Heure"><input type="time" value={doc.time} onChange={(event) => update({ time: event.target.value })} /></Field>
+              <Field label="Devise"><select value={doc.currency} onChange={(event) => update({ currency: event.target.value })}>{[...new Set([...currencies, doc.currency])].map((code) => <option key={code}>{code}</option>)}</select></Field>
+              <Field label={doc.kind === "sales_receipt" ? "Caissier" : "Émis par"}><input maxLength={160} {...text("cashier")} /></Field>
+              <Field label={kind.partyLabel}><input maxLength={160} {...party("name")} /></Field>
+              <Field label="Téléphone"><input maxLength={60} inputMode="tel" {...party("phone")} /></Field>
+              {doc.kind === "gift_voucher" && <Field label="De la part de" wide><input maxLength={160} {...text("fromName")} /></Field>}
+            </div>
+
+            {doc.kind === "sales_receipt" && <>
+              <h3 className={styles.heading}>Articles</h3>
+              <ul className={styles.lines}>
+                {doc.lines.map((line, index) => <li key={index} className={styles.line}>
+                  <input aria-label={`Désignation de l’article ${index + 1}`} placeholder="Désignation" maxLength={200} value={line.label} onChange={(event) => setLine(index, { label: event.target.value })} />
+                  <input aria-label={`Quantité de l’article ${index + 1}`} placeholder="Qté" inputMode="decimal" maxLength={20} value={line.quantity} onChange={(event) => setLine(index, { quantity: event.target.value })} />
+                  <input aria-label={`Prix unitaire de l’article ${index + 1}`} placeholder="Prix" inputMode="decimal" maxLength={24} value={line.unitPrice} onChange={(event) => setLine(index, { unitPrice: event.target.value })} />
+                  <output aria-label={`Total de l’article ${index + 1}`}>{totals.lineTotals[index] === null || totals.lineTotals[index] === undefined ? "—" : money(totals.lineTotals[index]!)}</output>
+                  <button type="button" className={styles.remove} aria-label={`Retirer l’article ${index + 1}`} disabled={doc.lines.length === 1} onClick={() => update({ lines: doc.lines.filter((_, position) => position !== index) })}>×</button>
+                </li>)}
+              </ul>
+              <button type="button" className={styles.ghost} disabled={doc.lines.length >= 200} onClick={() => update({ lines: [...doc.lines, { label: "", quantity: "1", unitPrice: "" }] })}>+ Ajouter un article</button>
+              <div className={styles.grid}>
+                <Field label="Remise (montant)"><input inputMode="decimal" maxLength={24} {...text("discount")} /></Field>
+                <Field label="Taxe (%)"><input inputMode="decimal" maxLength={10} placeholder="18" {...text("taxRate")} /></Field>
+                <label className={styles.check}><input type="checkbox" checked={doc.taxIncluded} onChange={(event) => update({ taxIncluded: event.target.checked })} />Les prix incluent la taxe</label>
+                <Field label="Mode de paiement"><input list="slip-payment-methods" maxLength={60} {...text("paymentMethod")} /></Field>
+                <Field label="Montant reçu"><input inputMode="decimal" maxLength={24} {...text("amountTendered")} /></Field>
+                <Field label="Note" wide><textarea rows={2} maxLength={600} {...text("purpose")} /></Field>
+              </div>
+              <dl className={styles.totals}>
+                <div><dt>Sous-total</dt><dd>{money(totals.subtotal)}</dd></div>
+                {totals.discount > 0n && <div><dt>Remise</dt><dd>- {money(totals.discount)}</dd></div>}
+                {totals.tax > 0n && <div><dt>{doc.taxIncluded ? "Dont taxe" : "Taxe"}</dt><dd>{money(totals.tax)}</dd></div>}
+                <div className={styles.grand}><dt>Total</dt><dd>{money(totals.total)}</dd></div>
+                {totals.change !== null && <div><dt>Monnaie à rendre</dt><dd>{money(totals.change)}</dd></div>}
+              </dl>
+            </>}
+
+            {(doc.kind === "payment_receipt" || doc.kind === "deposit_receipt") && <>
+              <h3 className={styles.heading}>Montant</h3>
+              <div className={styles.grid}>
+                <Field label={doc.kind === "deposit_receipt" ? "Montant déposé" : "Montant reçu"}><input inputMode="decimal" maxLength={24} {...text("amount")} /></Field>
+                <Field label="Mode de paiement"><input list="slip-payment-methods" maxLength={60} {...text("paymentMethod")} /></Field>
+                {doc.kind === "deposit_receipt" && <Field label="Montant total dû"><input inputMode="decimal" maxLength={24} {...text("totalDue")} /></Field>}
+                {doc.kind === "deposit_receipt" && totals.remaining !== null && <p className={styles.hint}>Reste à payer : <strong>{money(totals.remaining)}</strong></p>}
+                <Field label="Motif" wide><textarea rows={2} maxLength={600} {...text("purpose")} /></Field>
+              </div>
+            </>}
+
+            {isVoucher && <>
+              <h3 className={styles.heading}>{doc.kind === "discount_coupon" ? "Réduction" : "Valeur"}</h3>
+              <div className={styles.grid}>
+                {doc.kind === "discount_coupon" ? <>
+                  <Field label="Type de réduction"><select value={doc.discountType} onChange={(event) => update({ discountType: event.target.value as SlipDocument["discountType"] })}><option value="percent">Pourcentage</option><option value="amount">Montant</option></select></Field>
+                  <Field label={doc.discountType === "percent" ? "Réduction (%)" : "Réduction (montant)"}><input inputMode="decimal" maxLength={24} {...text("discountValue")} /></Field>
+                </> : <Field label="Valeur du bon"><input inputMode="decimal" maxLength={24} {...text("amount")} /></Field>}
+                <Field label="Achat minimum"><input inputMode="decimal" maxLength={24} {...text("minimumPurchase")} /></Field>
+                <Field label={doc.kind === "gift_voucher" ? "Message" : "Accroche"} wide><textarea rows={2} maxLength={600} {...text("purpose")} /></Field>
+                <Field label="Code"><input maxLength={40} {...text("code")} /></Field>
+                <label className={styles.check}><input type="checkbox" checked={doc.showBarcode} onChange={(event) => update({ showBarcode: event.target.checked })} />Afficher le code-barres</label>
+                <Field label="Valable à partir du"><input type="date" {...text("validFrom")} /></Field>
+                <Field label="Valable jusqu’au"><input type="date" {...text("validUntil")} /></Field>
+                <Field label="Conditions d’utilisation" wide><textarea rows={3} maxLength={1200} {...text("conditions")} /></Field>
+              </div>
+            </>}
+
+            <h3 className={styles.heading}>Bas de page</h3>
+            <div className={styles.grid}>
+              <Field label="Message de fin" wide><textarea rows={2} maxLength={400} {...text("footer")} /></Field>
+              {doc.kind !== "sales_receipt" && doc.kind !== "discount_coupon" && doc.kind !== "gift_voucher" && <label className={styles.check}><input type="checkbox" checked={doc.showAmountInWords} onChange={(event) => update({ showAmountInWords: event.target.checked })} />Montant en toutes lettres</label>}
+              <label className={styles.check}><input type="checkbox" checked={doc.showSignature} onChange={(event) => update({ showSignature: event.target.checked })} />Zone de signature</label>
+            </div>
+            <datalist id="slip-payment-methods">{paymentMethods.map((method) => <option key={method} value={method} />)}</datalist>
+          </>}
+
+          {tab === "style" && <>
+            <h3 className={styles.heading}>{templates.length} styles</h3>
+            <div className={styles.templates} role="radiogroup" aria-label="Style">
+              {templates.map((template) => <button key={template.id} type="button" role="radio" aria-checked={template.id === doc.templateId} title={template.description} className={template.id === doc.templateId ? styles.templateActive : styles.template} onClick={() => update({ templateId: template.id, overrides: {} })}>
+                <span className={styles.swatch} style={{ background: template.accent }} aria-hidden="true" />{template.name}
+              </button>)}
+            </div>
+            <h3 className={styles.heading}>Ajuster ce style</h3>
+            <div className={styles.grid}>
+              <Field label="Couleur principale"><input type="color" value={doc.overrides.accent ?? layout.style.accent} disabled={format.thermal} onChange={(event) => override({ accent: event.target.value })} /></Field>
+              <Field label="Couleur du papier"><input type="color" value={doc.overrides.paper ?? layout.style.paper} disabled={format.thermal} onChange={(event) => override({ paper: event.target.value })} /></Field>
+              <Field label="En-tête"><select value={layout.style.header} onChange={(event) => override({ header: event.target.value as SlipOverrides["header"] })}><option value="split">Deux colonnes</option><option value="centered">Centré</option><option value="band">Bandeau</option><option value="minimal">Discret</option></select></Field>
+              <Field label="Cadre"><select value={layout.style.border} disabled={format.thermal} onChange={(event) => override({ border: event.target.value as SlipOverrides["border"] })}><option value="solid">Trait simple</option><option value="double">Double trait</option><option value="dashed">Pointillés</option><option value="none">Sans cadre</option></select></Field>
+              <Field label="Police"><select value={layout.style.typography} onChange={(event) => override({ typography: event.target.value as SlipOverrides["typography"] })}><option value="modern">Moderne</option><option value="editorial">Éditoriale</option><option value="classic">Classique</option><option value="mono">Machine à écrire</option></select></Field>
+              <Field label="Espacement"><select value={layout.style.density} onChange={(event) => override({ density: event.target.value as SlipOverrides["density"] })}><option value="airy">Aéré</option><option value="balanced">Équilibré</option><option value="compact">Compact</option></select></Field>
+            </div>
+            {format.thermal && <p className={styles.hint}>Sur un ticket thermique, l’impression se fait en noir : les couleurs et le cadre ne s’appliquent pas.</p>}
+            {Object.keys(doc.overrides).length > 0 && <button type="button" className={styles.ghost} onClick={() => update({ overrides: {} })}>Revenir au style d’origine</button>}
+          </>}
+
+          {tab === "paper" && <>
+            <h3 className={styles.heading}>Format du papier</h3>
+            <div className={styles.formats} role="radiogroup" aria-label="Format du papier">
+              {slipFormats.map((item) => <button key={item.id} type="button" role="radio" aria-checked={item.id === doc.format} className={item.id === doc.format ? styles.formatActive : styles.format} onClick={() => update({ format: item.id })}>{item.label}</button>)}
+            </div>
+            <dl className={styles.advice}>
+              <div><dt>Imprimante</dt><dd>{format.printer}</dd></div>
+              <div><dt>Papier</dt><dd>{format.paper}</dd></div>
+              <div><dt>Conseil</dt><dd>{format.tip}</dd></div>
+              <div><dt>Résultat</dt><dd>{layout.pages.length > 1 ? `${layout.pages.length} pages` : format.heightMm === null ? `1 ticket de ${Math.round((layout.pages[0].height * 25.4) / 72)} mm de long` : "1 page"}</dd></div>
+            </dl>
+          </>}
+
+          {tab === "stamp" && <>
+            <h3 className={styles.heading}>Logo</h3>
+            <div className={styles.row}>
+              <label className={styles.upload}>{doc.logo ? "Changer le logo" : "Ajouter un logo"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickImage("logo")} /></label>
+              {doc.logo && <button type="button" className={styles.ghost} onClick={() => update({ logo: null })}>Retirer le logo</button>}
+            </div>
+            <h3 className={styles.heading}>Tampon ou cachet</h3>
+            <p className={styles.hint}>Utilisez un PNG à fond transparent, par exemple celui exporté depuis l’atelier de tampons. Faites-le glisser sur l’aperçu pour le placer.</p>
+            <div className={styles.row}>
+              <label className={styles.upload}>{doc.stamp ? "Changer le tampon" : "Ajouter un tampon"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={pickImage("stamp")} /></label>
+              {doc.stamp && <button type="button" className={styles.ghost} onClick={() => update({ stamp: null })}>Retirer le tampon</button>}
+            </div>
+            {doc.stamp && <div className={styles.grid}>
+              {stampRange("cx", "Position horizontale", 0, 1, 0.01, (value) => `${Math.round(value * 100)} %`)}
+              {stampRange("cy", "Position verticale", 0, 1, 0.01, (value) => `${Math.round(value * 100)} %`)}
+              {stampRange("widthRatio", "Taille", 0.05, 1, 0.01, (value) => `${Math.round(value * 100)} %`)}
+              {stampRange("rotation", "Rotation", -180, 180, 1, (value) => `${value}°`)}
+              {stampRange("opacity", "Opacité", 0.1, 1, 0.05, (value) => `${Math.round(value * 100)} %`)}
+            </div>}
+          </>}
+        </div>
+      </div>
+
+      <div className={styles.work}>
+        <div className={styles.toolbar}>
+          <button type="button" className={styles.primary} disabled={blocked} onClick={downloadPdf}>{busy === "pdf" ? "Création…" : "Télécharger le PDF"}</button>
+          <button type="button" className={styles.ghost} disabled={blocked} onClick={printPdf}>Imprimer</button>
+          {canSave && <button type="button" className={styles.ghost} disabled={blocked} onClick={saveToFiles}>{busy === "save" ? "Enregistrement…" : "Enregistrer dans mes fichiers"}</button>}
+          <span className={styles.spacer} />
+          <button type="button" className={styles.ghost} onClick={exportModel}>Exporter le modèle</button>
+          <button type="button" className={styles.ghost} onClick={() => importRef.current?.click()}>Importer un modèle</button>
+          <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importModel} />
+          <button type="button" className={styles.ghost} onClick={restart}>Nouvelle pièce</button>
+        </div>
+        {notice && <p className={notice.kind === "ok" ? styles.ok : styles.error} role={notice.kind === "ok" ? "status" : "alert"}>{notice.text}</p>}
+        {errors.length > 0 && <div className={styles.problems} role="status"><strong>À compléter avant d’imprimer</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
+        <div className={styles.zoom}>
+          <button type="button" className={styles.ghost} aria-label="Réduire l’aperçu" disabled={zoom <= 0.5} onClick={() => setZoom((value) => Math.max(0.5, Math.round((value - 0.25) * 100) / 100))}>−</button>
+          <output aria-label="Taille de l’aperçu">{Math.round(zoom * 100)} %</output>
+          <button type="button" className={styles.ghost} aria-label="Agrandir l’aperçu" disabled={zoom >= 2.5} onClick={() => setZoom((value) => Math.min(2.5, Math.round((value + 0.25) * 100) / 100))}>+</button>
+          <span className={styles.hint}>{format.label} · {layout.style.templateName}</span>
+        </div>
+        <div className={styles.preview} onPointerMove={stampMove} onPointerUp={stampUp} onPointerCancel={stampUp}>
+          {layout.pages.map((page, index) => <div key={index} className={styles.sheet} style={{ width: `${page.width * 1.3333 * zoom}px` }}>
+            <PagePreview page={page} paper={layout.style.paper} measure={measure} label={`Aperçu de la page ${index + 1} sur ${layout.pages.length}`} onStampDown={index === layout.pages.length - 1 ? stampDown : undefined} />
+          </div>)}
+        </div>
+      </div>
+    </div>
+  </section>;
+}
