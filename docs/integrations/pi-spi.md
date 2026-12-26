@@ -38,6 +38,8 @@ Ne jamais utiliser de variable `NEXT_PUBLIC_*`, ne pas committer ces secrets et 
 
 Le participant homologué fournit `clientId`, `clientSecret`, `apiKey`, certificat client PEM et clé privée PEM correspondante. La connexion vérifie d'abord l'accès aux comptes de la sandbox. Les identifiants de test ne doivent pas être réutilisés en production.
 
+Au Burkina Faso, la liste BCEAO mise à jour le 15 décembre 2026 cite cinq API Business homologuées : ECOBANK, ORABANK, FCPB, KERRY PAYMENTS et BAOBAB. L'entreprise doit demander l'accès et les identifiants directement à son établissement participant ; la BCEAO ne distribue pas directement les credentials aux entreprises.
+
 ## Alias et encaissement de factures
 
 L'adaptateur demande les scopes OAuth2 au cas par cas afin qu'un accès lecture des comptes ne dépende pas des droits d'écriture :
