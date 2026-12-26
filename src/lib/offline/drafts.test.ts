@@ -3,6 +3,7 @@ import {
   offlineDraftDatabaseName,
   serializeOfflineDraftPayload,
 } from "./drafts";
+import { decryptOfflineDraftText, encryptOfflineDraftText } from "./crypto";
 
 const scope = {
   organizationId: "11111111-1111-4111-8111-111111111111",
@@ -43,6 +44,16 @@ describe("offline draft vault boundaries", () => {
     expect(() => serializeOfflineDraftPayload(null)).toThrow();
     expect(() => serializeOfflineDraftPayload(["not", "an", "object"])).toThrow();
     expect(() => serializeOfflineDraftPayload({ content: "x".repeat(513 * 1024) })).toThrow(/512 Ko/);
+  });
+
+  it("encrypts draft text with authenticated AES-GCM and rejects tampering", async () => {
+    const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    const original = JSON.stringify({ customer: "Confidentiel", amount: 42000 });
+    const encrypted = await encryptOfflineDraftText(original, key);
+    expect(encrypted).not.toContain("Confidentiel");
+    expect(await decryptOfflineDraftText(encrypted, key)).toBe(original);
+    const tampered = encrypted.slice(0, -2) + "AA";
+    await expect(decryptOfflineDraftText(tampered, key)).rejects.toThrow();
   });
 
   it("handles circular input without recursing indefinitely", () => {
