@@ -74,7 +74,7 @@ function parseOfx(source: string, currency: string): BankStatementCsvParseResult
   blocks.forEach((item, index) => {
     const block = item[1], date = isoDate(val(block, "DTPOSTED")), raw = val(block, "TRNAMT");
     const amount = magnitude(raw.replace(/^[+-]/, ""), currency);
-    const sign = raw.startsWith("-") ? -1 : raw.startsWith("+") ? 1 : 0;
+    const sign = raw.startsWith("-") ? -1 : 1;
     const fitId = val(block, "FITID"), name = val(block, "NAME"), memo = val(block, "MEMO");
     const description = [name, memo].filter(Boolean).join(" · ").slice(0, 500);
     if (!date || !amount || !sign || !description) { errors.push("Transaction OFX " + (index + 1) + " : date, montant signé ou libellé invalide."); return; }
