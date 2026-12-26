@@ -1856,3 +1856,15 @@ html[data-theme="dark"] .pactora-command-trigger{background:#1b1e28;border-color
 .relay-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0;color:var(--text-secondary,#657064);font-size:13px;line-height:1.55}
 .relay-consent input{width:17px;height:17px;flex:0 0 auto;margin:2px 0 0;accent-color:var(--accent,#617c62)}
 .relay-consent input:focus-visible{outline:3px solid color-mix(in srgb,var(--accent,#829982) 35%,transparent);outline-offset:2px}
+
+
+/* Local-first sales draft controls */
+.offline-draft-panel{display:grid;gap:12px;margin:18px 0;padding:16px 18px;border:1px solid var(--border-subtle,rgba(130,130,160,.24));border-radius:16px;background:rgba(120,120,150,.055)}
+.offline-draft-panel>div:first-child{display:grid;gap:5px}
+.offline-draft-panel>div:first-child strong{font-size:14px}
+.offline-draft-panel>div:first-child p:last-child{margin:0;color:var(--muted-foreground,#777);font-size:12px}
+.offline-draft-panel>.quiet-button{justify-self:start}
+.offline-draft-list{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.offline-draft-list>span{width:100%;font-size:12px;color:var(--muted-foreground,#777)}
+.offline-draft-list button{border:1px solid var(--border-subtle,rgba(130,130,160,.24));border-radius:999px;padding:7px 11px;background:transparent;font-size:12px;cursor:pointer}
+.offline-draft-list button:hover{background:rgba(120,120,150,.12)}
