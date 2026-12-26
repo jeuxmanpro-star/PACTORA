@@ -222,7 +222,7 @@ export class PispiSandboxClient {
 
   async getAccount(number: string): Promise<PispiAccountDetails> {
     if (!/^[A-Za-z0-9-]{4,64}$/.test(number)) throw new PispiError("Numéro de compte PI-SPI invalide.");
-    const token = await this.accessToken();
+    const token = await this.accessToken("piz/compte.read");
     const response = await this.requestJson<AccountDetailsResponse>(
       SANDBOX_API_URL + "/comptes/" + encodeURIComponent(number),
       {
@@ -412,10 +412,10 @@ export class PispiSandboxClient {
     const due = new Date(input.dueDate + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) || Number.isNaN(due.getTime()) || due.toISOString().slice(0, 10) !== input.dueDate) {
       throw new PispiError("Date limite de paiement PI-SPI invalide.");
+    }
     const today = new Date();
     today.setUTCHours(0, 0, 0, 0);
     if (due <= today) throw new PispiError("La date limite de paiement doit être future.");
-    }
     if (input.reason.trim().length > 250 || !input.reason.trim() || input.documentNumber.trim().length > 100 || !input.documentNumber.trim()) {
       throw new PispiError("Motif ou référence de facture invalide.");
     }
