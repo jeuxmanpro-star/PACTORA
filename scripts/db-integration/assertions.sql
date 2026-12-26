@@ -3379,7 +3379,7 @@ select 1 / case when exists(
     and status='posted' and posted_by=auth.uid()
 ) then 1 else 0 end;
 select 1 / case when (
-  select debit_total_minor=10000 and credit_total_minor=10000
+  select debit_total_minor=10000 and credit_total_minor=0 and net_balance_minor=10000
   from public.accounting_trial_balance
   where organization_id=:'org_a' and account_id=:'cash_gl_account'
 ) then 1 else 0 end;
