@@ -58,6 +58,12 @@ export async function POST(request: Request, { params }: Context) {
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
   try {
+    const accounts = await client.listAccounts();
+    const aliasesByAccount = await Promise.all(accounts.map(account => client.listAliases(account.number, { page: 1, size: 100 })));
+    const payeeAliasIsOwned = aliasesByAccount.some(aliases => aliases.some(alias => alias.key === input.payeeAlias));
+    if (!payeeAliasIsOwned) {
+      return NextResponse.json({ error: "L'alias bénéficiaire doit appartenir à un compte relié à cette organisation." }, { status: 422 });
+    }
     const requestResult = await client.createInvoicePaymentRequest({
       transactionId: "PACTORA-" + randomUUID(),
       payerAlias: input.payerAlias,
@@ -69,8 +75,10 @@ export async function POST(request: Request, { params }: Context) {
     });
     return NextResponse.json({
       request: requestResult,
-      confirmationRequired: true,
-      warning: "La demande n'est pas encore envoyée au payeur. Vérifiez son identité puis confirmez explicitement.",
+      confirmationRequired: requestResult.status === "INITIE",
+      warning: requestResult.status === "INITIE"
+        ? "La demande n'est pas encore envoyée au payeur. Vérifiez son identité puis confirmez explicitement."
+        : "Le participant n'a pas placé cette demande en attente de confirmation.",
     }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const status = error instanceof PispiError && error.status ? (error.status === 401 || error.status === 403 ? 422 : 502) : 422;
