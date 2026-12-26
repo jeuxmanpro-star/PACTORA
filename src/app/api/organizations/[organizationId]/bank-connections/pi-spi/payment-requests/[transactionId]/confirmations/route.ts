@@ -31,6 +31,18 @@ export async function PUT(request: Request, { params }: Context) {
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
   try {
     const result = await client.confirmPaymentRequest(transactionId, decision);
+    const { error: linkError } = await access.supabase.rpc("update_pispi_invoice_payment_request", {
+      target_organization_id: organizationId,
+      target_transaction_id: transactionId,
+      target_provider_status: result.status,
+      target_end_to_end_id: result.endToEndId ?? null,
+    });
+    if (linkError) {
+      return NextResponse.json({
+        error: "PI-SPI a traité la décision, mais PACTORA n'a pas pu actualiser le registre de rapprochement. Actualisez la demande avant toute nouvelle action.",
+        request: result,
+      }, { status: 502, headers: { "Cache-Control": "private, no-store" } });
+    }
     return NextResponse.json({ request: result, decision }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const status = error instanceof PispiError && error.status ? (error.status === 401 || error.status === 403 ? 422 : 502) : 422;
