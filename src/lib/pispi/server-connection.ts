@@ -10,12 +10,13 @@ export async function createOrganizationPispiClient(
   supabase: ServerClient,
   organizationId: string,
 ): Promise<PispiSandboxClient> {
-  const { data, error } = await supabase.rpc("read_organization_pispi_credentials", {
-    target_organization_id: organizationId,
-  });
+  const { data, error } = await supabase.from("organization_bank_connections")
+    .select("credentials_ciphertext,encryption_iv,encryption_tag,encryption_version")
+    .eq("organization_id", organizationId)
+    .eq("provider", "pi_spi")
+    .maybeSingle();
   if (error) throw new PispiError("Impossible de récupérer les identifiants PI-SPI.");
-  const row = Array.isArray(data) ? data[0] : null;
-  if (!row) throw new PispiError("Aucune connexion PI-SPI n'est enregistrée pour cette organisation.");
-  const credentials = decryptPispiCredentials(organizationId, row);
+  if (!data) throw new PispiError("Aucune connexion PI-SPI n'est enregistrée pour cette organisation.");
+  const credentials = decryptPispiCredentials(organizationId, data);
   return new PispiSandboxClient(credentials);
 }
