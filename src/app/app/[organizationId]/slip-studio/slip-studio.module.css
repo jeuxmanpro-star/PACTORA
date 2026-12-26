@@ -93,3 +93,51 @@
 .sheet{position:relative;isolation:isolate}
 .sheet:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(30,35,45,.055)}
 @media (max-width:480px){.codeField{grid-template-columns:1fr}.codeField>button{width:100%}}
+
+/* PACTORA virtual output center: original in-product printer visualization. */
+.printOverlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px}
+.printBackdrop{position:absolute;inset:0;border:0;background:rgba(9,14,28,.72);backdrop-filter:blur(12px);cursor:default}
+.printStudio{position:relative;z-index:1;width:min(1080px,100%);max-height:min(92vh,900px);overflow:auto;border:1px solid rgba(255,255,255,.13);border-radius:26px;background:#101827;color:#f5f7fb;box-shadow:0 34px 100px rgba(0,0,0,.42);animation:printStudioEnter .42s cubic-bezier(.2,.8,.2,1) both}
+.printHeader{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding:24px 28px;border-bottom:1px solid rgba(255,255,255,.09)}
+.printEyebrow{font-size:9px;letter-spacing:.2em;font-weight:900;color:#9caed0}
+.printHeader h2{margin:7px 0 4px;font-size:25px;letter-spacing:-.04em}
+.printHeader p{margin:0;color:#aab5c8;font-size:12px;line-height:1.5}
+.printClose{width:38px;height:38px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.06);color:#fff;font-size:24px;cursor:pointer}
+.printBody{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:26px;padding:24px 28px 28px}
+.virtualPrinter{position:relative;display:grid;justify-items:center;align-content:start;min-height:470px;padding:22px 22px 0;border:1px solid rgba(255,255,255,.09);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,rgba(91,114,157,.23),transparent 56%),linear-gradient(145deg,#1c2a40,#111a29 68%);perspective:900px}
+.printerTop{position:relative;z-index:2;width:min(390px,92%);height:72px;display:flex;align-items:center;gap:7px;padding:0 18px;border:1px solid #4b5a72;border-bottom:0;border-radius:19px 19px 8px 8px;background:linear-gradient(160deg,#65758d,#26364c 65%,#1c2b3f);box-shadow:inset 0 2px 3px rgba(255,255,255,.32),0 15px 28px rgba(0,0,0,.3)}
+.printerTop>span{width:7px;height:7px;border-radius:50%;background:#b5c1d2;box-shadow:0 0 7px rgba(220,235,255,.3)}
+.printerTop b{margin-left:8px;font-size:10px;letter-spacing:.19em;color:#edf3ff}
+.printerTop i{margin-left:auto;width:28px;height:5px;border-radius:8px;background:#172335;box-shadow:inset 0 1px 3px #080e18}
+.printerSlot{position:relative;z-index:3;width:min(410px,100%);height:18px;border:1px solid #53627a;border-radius:5px;background:linear-gradient(#101827,#35465e 48%,#111a29);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.printerSlot span{position:absolute;left:8%;right:8%;top:6px;height:2px;background:rgba(0,0,0,.8);box-shadow:0 1px 2px rgba(255,255,255,.2)}
+.paperStage{position:relative;z-index:1;width:min(350px,84%);height:300px;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;margin-top:-2px}
+.paperRoll{width:100%;min-height:390px;padding:13px 16px 22px;background:repeating-linear-gradient(0deg,#f6f4ed 0,#f6f4ed 2px,#f1efe8 3px,#f1efe8 4px);color:#222;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translateY(-205px);animation:paperFeed 1.65s .15s cubic-bezier(.2,.65,.25,1) forwards}
+.paperPerforation{height:5px;margin:-7px -10px 12px;border-bottom:1px dashed #a9a59b}
+.paperBrand{text-align:center;font-size:9px;font-weight:900;letter-spacing:.22em}
+.paperKind{text-align:center;margin-top:7px;font-size:13px;font-weight:900;letter-spacing:.07em;text-transform:uppercase}
+.paperMeta{text-align:center;margin:5px 0 10px;font-size:8px;color:#6b6b67}
+.paperPreview{width:100%;max-height:210px;overflow:hidden;display:flex;justify-content:center;border-top:1px dashed #aaa69d;padding-top:8px}
+.paperPreview>svg{width:100%;height:auto;max-height:205px;object-fit:contain}
+.paperPages{text-align:center;margin-top:8px;font-size:8px;color:#666}
+.printerBase{z-index:2;width:min(430px,100%);height:48px;display:flex;align-items:center;gap:9px;padding:0 18px;border:1px solid #53627a;border-radius:8px 8px 18px 18px;background:linear-gradient(165deg,#34465f,#1b2b40);box-shadow:inset 0 1px 2px rgba(255,255,255,.2),0 15px 25px rgba(0,0,0,.25);font-size:9px;color:#cbd6e6;letter-spacing:.04em}
+.printerStatusDot,.printReadyDot{width:8px;height:8px;flex:none;border-radius:50%;background:#4ad59a;box-shadow:0 0 0 4px rgba(74,213,154,.12),0 0 12px rgba(74,213,154,.65)}
+.printerModel{margin-left:auto;color:#92a4bd;font-weight:900;letter-spacing:.15em}
+.printDetails{display:grid;align-content:start;gap:15px}
+.printReady{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid rgba(74,213,154,.22);border-radius:15px;background:rgba(74,213,154,.07)}
+.printReady>div{display:grid;gap:4px}
+.printReady strong{font-size:13px}
+.printReady small{font-size:10px;line-height:1.45;color:#aebbd0}
+.printSpecs{margin:0;display:grid;gap:0;border:1px solid rgba(255,255,255,.09);border-radius:15px;overflow:hidden}
+.printSpecs div{display:flex;justify-content:space-between;gap:15px;padding:11px 13px;border-bottom:1px solid rgba(255,255,255,.07);font-size:11px}
+.printSpecs div:last-child{border-bottom:0}
+.printSpecs dt{color:#9eacc1}
+.printSpecs dd{margin:0;max-width:65%;text-align:right;font-weight:700;overflow-wrap:anywhere}
+.printActions{display:grid;gap:8px}
+.printActions .primary{min-height:46px;background:#dce8ff;border-color:#dce8ff;color:#15233c}
+.printActions .ghost{min-height:43px;background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.14);color:#f5f7fb}
+.printFootnote{margin:0;color:#91a0b7;font-size:10px;line-height:1.55}
+@keyframes printStudioEnter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes paperFeed{0%{transform:translateY(-205px)}65%{transform:translateY(0)}82%{transform:translateY(-7px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.printStudio,.paperRoll{animation:none;transform:none}}
+@media (max-width:760px){.printOverlay{padding:8px}.printStudio{max-height:96vh;border-radius:20px}.printHeader{padding:19px 18px}.printBody{grid-template-columns:1fr;padding:16px;gap:18px}.virtualPrinter{min-height:405px}.paperStage{height:255px}.paperPreview{max-height:175px}.paperPreview>svg{max-height:170px}.printHeader h2{font-size:21px}}
