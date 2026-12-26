@@ -1118,6 +1118,29 @@ for (const [source, contract, label] of [
   [pispiPaymentsRoute, "cache-control", "no-store payment history response"],
 ]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI read API: missing " + label + ".");
 
+
+const pispiClientSource = readFileSync(join(process.cwd(), "src", "lib", "pispi", "client.ts"), "utf8");
+const pispiClientTests = readFileSync(join(process.cwd(), "src", "lib", "pispi", "client.test.ts"), "utf8");
+const pispiAliasRoutes = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "accounts", "[accountNumber]", "aliases", "route.ts"), "utf8");
+const pispiPaymentRequestRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payment-requests", "route.ts"), "utf8");
+const pispiPaymentConfirmationRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payment-requests", "[transactionId]", "confirmations", "route.ts"), "utf8");
+for (const [source, contract, label] of [
+  [pispiClientSource, 'accessToken("piz/alias.read")', "least-privilege alias read scope"],
+  [pispiClientSource, 'accessToken("piz/alias.write")', "least-privilege alias write scope"],
+  [pispiClientSource, 'accessToken("piz/alias.delete")', "least-privilege alias delete scope"],
+  [pispiClientSource, 'accessToken("piz/enrolement_alias.read")', "alias identity lookup scope"],
+  [pispiClientSource, 'accessToken("piz/demande_paiement.write")', "invoice payment request write scope"],
+  [pispiClientSource, "confirmation: true", "mandatory two-step payment request confirmation"],
+  [pispiClientSource, 'refDocType: "CINV"', "invoice reference type"],
+  [pispiClientTests, "creates invoice payment requests with mandatory two-step confirmation", "two-step invoice request regression test"],
+  [pispiClientTests, "creates and permanently deletes an alias", "alias lifecycle regression test"],
+  [pispiAliasRoutes, "client.createAlias(", "PI-SPI alias creation API"],
+  [pispiPaymentRequestRoute, "createInvoicePaymentRequest(", "PI-SPI invoice collection API"],
+  [pispiPaymentConfirmationRoute, "confirmPaymentRequest(", "explicit PI-SPI confirmation API"],
+  [pispiConnectionPanel, "confirmer l'envoi", "human-confirmed invoice collection UI"],
+  [pispiConnectionPanel, "vérifier l'alias", "payee identity verification UI"],
+]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI collection: missing " + label + ".");
+
 if (!JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).dependencies?.undici) {
   errors.push("PI-SPI integration: undici must remain an explicit runtime dependency.");
 }
