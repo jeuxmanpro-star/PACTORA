@@ -67,6 +67,8 @@ function checkDuplicates(rows: ImportedStatementRow[], errors: string[]): void {
 }
 function parseOfx(source: string, currency: string): BankStatementCsvParseResult {
   const errors: string[] = [], rows: ImportedStatementRow[] = [];
+  const currencyMatch = source.match(/<CURDEF\\s*>([^<\\r\\n]*)/i);
+  if (currencyMatch && currencyMatch[1].trim().toUpperCase() !== currency) return empty("La devise OFX (" + currencyMatch[1].trim().toUpperCase() + ") diffère de celle du compte (" + currency + ").", "OFX / QFX");
   const blocks = [...source.matchAll(/<STMTTRN\b[^>]*>([\s\S]*?)(?=<\/STMTTRN\s*>|<STMTTRN\b|<\/BANKTRANLIST\s*>)/gi)];
   if (!blocks.length) return empty("Aucune transaction OFX (STMTTRN) reconnue.", "OFX / QFX");
   if (blocks.length > 2000) return empty("Le fichier dépasse la limite de 2 000 lignes.", "OFX / QFX");
@@ -76,9 +78,9 @@ function parseOfx(source: string, currency: string): BankStatementCsvParseResult
     const amount = magnitude(raw.replace(/^[+-]/, ""), currency);
     const sign = raw.startsWith("-") ? -1 : 1;
     const fitId = val(block, "FITID"), name = val(block, "NAME"), memo = val(block, "MEMO");
-    const description = [name, memo].filter(Boolean).join(" · ").slice(0, 500);
+    const description = ([name, memo].filter(Boolean).join(" · ") || fitId || "Opération bancaire").slice(0, 500);
     if (!date || !amount || !sign || !description) { errors.push("Transaction OFX " + (index + 1) + " : date, montant signé ou libellé invalide."); return; }
-    rows.push({ transaction_date: date, description, external_reference: fitId || null,
+    rows.push({ transaction_date: date, description, external_reference: fitId ? fitId.slice(0, 160) : null,
       direction: sign > 0 ? "in" : "out", amount_minor: amount, currency,
       source_line_key: ("ofx-" + (fitId || (index + 1) + "-" + date + "-" + amount)).slice(0, 160) });
   });
@@ -133,7 +135,7 @@ function parseCamt053(source: string, currency: string): BankStatementCsvParseRe
     const dateRaw = xmlTag(dateBlock, "Dt") || xmlTag(dateBlock, "DtTm");
     const date = validDate(dateRaw.slice(0, 10)), amount = raw ? magnitude(raw, currency) : null;
     const reference = xmlTag(block, "NtryRef") || xmlTag(block, "AcctSvcrRef") || xmlTag(block, "EndToEndId");
-    const description = xmlTag(block, "AddtlNtryInf") || xmlTag(xmlBlock(block, "RmtInf"), "Ustrd") || xmlTag(xmlBlock(block, "RltdPties"), "Nm");
+    const description = xmlTag(block, "AddtlNtryInf") || xmlTag(xmlBlock(block, "RmtInf"), "Ustrd") || xmlTag(xmlBlock(block, "RltdPties"), "Nm") || reference || "Opération bancaire";
     if (!date || !amount || (direction !== "CRDT" && direction !== "DBIT") || !description.trim()) {
       errors.push("Entrée CAMT.053 " + (index + 1) + " : date, montant, sens ou libellé invalide."); return;
     }

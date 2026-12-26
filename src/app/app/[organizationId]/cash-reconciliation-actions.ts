@@ -106,9 +106,9 @@ export async function importReconciliationCsvAction(_previous: ReconciliationAct
     reconciliationId: z.string().uuid(),
     rowsJson: z.string().min(2).max(2_000_000),
   }).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: "Fichier CSV invalide ou trop volumineux." };
+  if (!parsed.success) return { error: "Fichier de relevé invalide ou trop volumineux." };
   let rows: unknown;
-  try { rows = JSON.parse(parsed.data.rowsJson); } catch { return { error: "Le contenu CSV n’a pas pu être interprété." }; }
+  try { rows = JSON.parse(parsed.data.rowsJson); } catch { return { error: "Le contenu du relevé n’a pas pu être interprété." }; }
   const validated = z.array(z.object({
     transaction_date: z.iso.date(),
     description: z.string().trim().min(1).max(500),
@@ -118,7 +118,7 @@ export async function importReconciliationCsvAction(_previous: ReconciliationAct
     currency: z.string().regex(/^[A-Z]{3}$/),
     source_line_key: z.string().min(1).max(160),
   })).min(1).max(2000).safeParse(rows);
-  if (!validated.success) return { error: "Certaines lignes du CSV sont invalides. Corrigez l’aperçu avant l’import." };
+  if (!validated.success) return { error: "Certaines lignes du relevé sont invalides. Corrigez l’aperçu avant l’import." };
   let supabase;
   try { supabase = await context(parsed.data.organizationId); } catch { return { error: "Service indisponible." }; }
   if (!supabase) return { error: "Accès responsable requis." };
