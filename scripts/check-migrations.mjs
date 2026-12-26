@@ -1272,6 +1272,21 @@ if (!databaseTestRunner.includes("pispi-invoice-reconciliation-security.sql")) {
 }
 
 
+const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+const webhookSchedule = vercelConfig.schedules?.["webhook-deliveries"];
+const webhookWorkerRoute = readFileSync(join(process.cwd(), "src", "app", "api", "cron", "webhook-deliveries", "route.ts"), "utf8");
+if (!webhookSchedule
+  || webhookSchedule.path !== "/api/cron/webhook-deliveries"
+  || webhookSchedule.schedule !== "*/15 * * * *"
+  || webhookSchedule.requestMethod !== "GET") {
+  errors.push("Webhook delivery engine: durable worker must be scheduled every 15 minutes with GET.");
+}
+if (!webhookWorkerRoute.includes("export const maxDuration = 300;")
+  || !webhookWorkerRoute.includes("timingSafeEqual")) {
+  errors.push("Webhook delivery engine: worker must have a bounded long-running duration and constant-time cron authorization.");
+}
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
