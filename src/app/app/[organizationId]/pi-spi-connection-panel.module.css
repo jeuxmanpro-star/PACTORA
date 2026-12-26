@@ -16,6 +16,7 @@
 .primaryButton,.secondaryButton{min-height:40px;padding:9px 14px;border:1px solid var(--workspace-accent);border-radius:8px;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
 .primaryButton{justify-self:start;background:var(--workspace-accent);color:#fff}
 .secondaryButton{background:transparent;color:var(--workspace-ink)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .primaryButton:disabled,.secondaryButton:disabled{opacity:.55;cursor:wait}
 .connectedInfo{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px;border:1px solid var(--workspace-line);border-radius:10px}
 .connectedInfo>div{display:grid;gap:5px;color:var(--workspace-ink);font-size:11px}
