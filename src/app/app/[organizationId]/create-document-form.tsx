@@ -49,7 +49,6 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
   async function saveOffline() {
     const form = formRef.current;
     if (!form) return;
-    if (!form.reportValidity()) { setOfflineMessage("Vérifiez les champs obligatoires avant la sauvegarde locale."); return; }
     const data = new FormData(form);
     const documentType = String(data.get("documentType") ?? "invoice");
     const kind: OfflineDraftKind = documentType === "quote" ? "quote" : documentType === "purchase_order" ? "purchase_order" : documentType === "delivery_note" ? "delivery_note" : documentType === "proforma" ? "proforma" : "invoice";
