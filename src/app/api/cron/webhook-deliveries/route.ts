@@ -5,6 +5,8 @@ import { deliverWebhook } from "@/lib/webhooks/delivery";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// A full batch can include ten outbound HTTPS calls, each bounded to 12 seconds.
+export const maxDuration = 300;
 
 function authorized(request: Request, secret: string): boolean {
   const supplied = Buffer.from(request.headers.get("authorization") || "");
