@@ -27,6 +27,8 @@ const mappingLabels: Record<string, string> = {
   card_clearing: "Compensation cartes",
   cheque_clearing: "Compensation chèques",
   other_treasury: "Autres comptes de trésorerie",
+  supplier_payable: "Fournisseurs · 40",
+  expense_cost: "Achats et charges · 60",
 };
 const statusLabels: Record<string, string> = {
   posted: "Comptabilisée",
@@ -38,6 +40,8 @@ const sourceLabels: Record<string, string> = {
   sales_payment: "Encaissement client",
   sales_credit_note: "Avoir client",
   sales_refund: "Remboursement client",
+  supplier_expense: "Dépense fournisseur",
+  expense_payment: "Décaissement fournisseur",
   manual: "Écriture manuelle",
   reversal: "Contre-passation",
 };

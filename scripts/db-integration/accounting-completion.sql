@@ -238,3 +238,116 @@ select 1 / case when exists (
   where c.oid='public.accounting_general_ledger'::regclass
     and coalesce(array_to_string(c.reloptions,','),'') like '%security_invoker=true%'
 ) then 1 else 0 end;
+
+
+-- Supplier expenses: four-eyes approval, immutable posting and outgoing payment.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select id as acc_40 from public.accounting_accounts where organization_id=current_setting('pactora.test.acct_org')::uuid and account_code='40' \\gset
+select id as acc_60 from public.accounting_accounts where organization_id=current_setting('pactora.test.acct_org')::uuid and account_code='60' \\gset
+select set_config('pactora.test.acc_40', :'acc_40', false);
+select set_config('pactora.test.acc_60', :'acc_60', false);
+select set_config('pactora.test.acc_52', :'acc_52', false);
+select public.set_accounting_account_mapping(current_setting('pactora.test.acct_org')::uuid,'supplier_payable',:'acc_40');
+select public.set_accounting_account_mapping(current_setting('pactora.test.acct_org')::uuid,'expense_cost',:'acc_60');
+
+select public.create_expense_with_lines(
+  current_setting('pactora.test.acct_org')::uuid,null,'supplies','Fournitures de bureau',
+  current_date,current_date+15,'XOF','Achat test comptable',
+  jsonb_build_array(jsonb_build_object('description','Papeterie','quantity',1,'unit_price_minor',10000,'tax_rate',18))
+) as acc_expense \\gset
+select set_config('pactora.test.acc_expense', :'acc_expense', false);
+
+reset role;
+insert into public.organization_memberships(organization_id,user_id,role,status,invited_by)
+values(
+  current_setting('pactora.test.acct_org')::uuid,
+  '20000000-0000-4000-8000-000000000002',
+  'manager','active','10000000-0000-4000-8000-000000000001'
+)
+on conflict(organization_id,user_id) do update set role='manager',status='active';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"manager@example.test"}',false);
+select public.approve_expense(
+  current_setting('pactora.test.acct_org')::uuid,
+  current_setting('pactora.test.acc_expense')::uuid
+);
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p
+  join public.accounting_journals j on j.id=p.journal_id and j.status='posted'
+  where p.organization_id=current_setting('pactora.test.acct_org')::uuid
+    and p.source_type='supplier_expense'
+    and p.source_id=current_setting('pactora.test.acc_expense')::uuid
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id and l.account_id=current_setting('pactora.test.acc_60')::uuid and l.side='debit' and l.amount_minor=11800)
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id and l.account_id=current_setting('pactora.test.acc_40')::uuid and l.side='credit' and l.amount_minor=11800)
+) then 1 else 0 end;
+
+select public.create_cash_account(
+  current_setting('pactora.test.acct_org')::uuid,'Banque de test fournisseur','bank','XOF',100000,current_date
+) as acc_expense_cash \\gset
+select public.record_expense_payment_with_account(
+  current_setting('pactora.test.acct_org')::uuid,
+  current_setting('pactora.test.acc_expense')::uuid,
+  11800,current_date,'bank_transfer',:'acc_expense_cash',null,'Paiement fournisseur test'
+) as acc_expense_payment \\gset
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p
+  join public.accounting_journals j on j.id=p.journal_id and j.status='posted'
+  where p.organization_id=current_setting('pactora.test.acct_org')::uuid
+    and p.source_type='expense_payment'
+    and p.source_id=:'acc_expense_payment'::uuid
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id and l.account_id=current_setting('pactora.test.acc_40')::uuid and l.side='debit' and l.amount_minor=11800)
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id and l.account_id=current_setting('pactora.test.acc_52')::uuid and l.side='credit' and l.amount_minor=11800)
+) then 1 else 0 end;
+select 1 / case when (
+  select status='paid' from public.expenses where id=current_setting('pactora.test.acc_expense')::uuid
+) then 1 else 0 end;
+
+-- A posted expense cannot be voided directly; reverse its journal first.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_expense_with_lines(
+  current_setting('pactora.test.acct_org')::uuid,null,'supplies','Achat à annuler après contre-passation',
+  current_date,current_date+15,'XOF','Test garde annulation',
+  jsonb_build_array(jsonb_build_object('description','Consommables','quantity',1,'unit_price_minor',2000,'tax_rate',0))
+) as acc_expense_void \\gset
+select set_config('pactora.test.acc_expense_void', :'acc_expense_void', false);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"manager@example.test"}',false);
+select public.approve_expense(
+  current_setting('pactora.test.acct_org')::uuid,
+  current_setting('pactora.test.acc_expense_void')::uuid
+);
+do $test$
+begin
+  begin
+    update public.expenses set status='void'
+    where id=current_setting('pactora.test.acc_expense_void')::uuid;
+    raise exception 'A posted supplier expense was voided without reversal';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select journal_id as acc_expense_void_journal
+from public.accounting_source_postings
+where organization_id=current_setting('pactora.test.acct_org')::uuid
+  and source_type='supplier_expense'
+  and source_id=current_setting('pactora.test.acc_expense_void')::uuid \\gset
+select public.reverse_accounting_journal(
+  current_setting('pactora.test.acct_org')::uuid,
+  :'acc_expense_void_journal'::uuid,
+  current_date,'Annulation contrôlée de la dépense'
+);
+update public.expenses set status='void'
+where id=current_setting('pactora.test.acc_expense_void')::uuid;
+select 1 / case when (
+  select status='void' from public.expenses where id=current_setting('pactora.test.acc_expense_void')::uuid
+) then 1 else 0 end;

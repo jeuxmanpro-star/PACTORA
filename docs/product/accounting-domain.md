@@ -28,6 +28,8 @@ Les neuf clés de `accounting_account_mappings` sont configurables uniquement pa
 | `card_clearing` | Compensation cartes | Classe 5, `asset` |
 | `cheque_clearing` | Compensation chèques | Classe 5, `asset` |
 | `other_treasury` | Autres modes de trésorerie | Classe 5, `asset` |
+| `supplier_payable` | Dettes fournisseurs (40) | Classe 4, `liability` |
+| `expense_cost` | Achats et charges (60) | Classe 6, `expense` |
 
 `install_syscohada_chart` installe les comptes principaux des classes 1 à 8 sans écraser un code déjà présent. `create_accounting_account` permet de créer des subdivisions numériques de 2 à 12 chiffres (imputables par défaut depuis l’UI).
 
@@ -41,8 +43,10 @@ Le pont est idempotent grâce à la contrainte `(organization_id, source_type, s
 | `sales_payment` (encaissement) | Insertion dans `sales_payments` | Débit du compte de trésorerie de la méthode ; crédit `customer_receivable` du montant encaissé |
 | `sales_credit_note` (avoir émis) | Passage de l’avoir `draft` → `sent` | Débit `sales_revenue` du HT ; débit `output_tax` de la taxe (si > 0) ; crédit `customer_receivable` du TTC de l’avoir |
 | `sales_refund` (remboursement client) | Insertion dans `sales_refunds` | Débit `customer_receivable` du remboursement ; crédit du compte de trésorerie de la méthode du remboursement |
+| `supplier_expense` (dépense approuvée) | Passage de `draft` à `approved` (ou statut payé ultérieur) | Débit `expense_cost` du TTC ; crédit `supplier_payable` du TTC |
+| `expense_payment` (décaissement fournisseur) | Insertion dans `expense_payments` | Débit `supplier_payable` ; crédit du compte de trésorerie correspondant à la méthode de paiement |
 
-Les méthodes `cash`, `bank_transfer`, `mobile_money`, `card`, `cheque` et `other` disposent désormais toutes d’une clé de correspondance explicite (`cheque_clearing` et `other_treasury` étant ajoutées par la migration `20261226000400`). Les anciennes pièces en attente ne sont jamais comptabilisées rétroactivement en doublon : leur ligne de pont conserve son identité et la RPC `process_pending_accounting_postings` rejoue uniquement les lignes `pending_configuration`.
+Les méthodes `cash`, `bank_transfer`, `mobile_money`, `card`, `cheque` et `other` disposent désormais toutes d’une clé de correspondance explicite (`cheque_clearing` et `other_treasury` étant ajoutées par la migration `20261226000400`). Les dépenses sont comptabilisées après approbation indépendante (règle des quatre yeux) ; les paiements restent des mouvements séparés. Tant que le modèle ne distingue pas explicitement la TVA déductible de la TVA non déductible, le montant TTC est imputé au compte de charge 60 : aucune récupération fiscale n’est supposée. Les anciennes pièces en attente ne sont jamais comptabilisées rétroactivement en doublon : leur ligne de pont conserve son identité et la RPC `process_pending_accounting_postings` rejoue uniquement les lignes `pending_configuration`.
 
 ### Cohérence du solde client
 
@@ -76,7 +80,7 @@ Exemple testé : facture 11 800, paiement 5 000, avoir 2 360, remboursement 1 00
 
 ## Limites restantes et prochaines tranches
 
-1. **Dépenses fournisseurs** : achats, taxes déductibles, comptes fournisseurs (40) et décaissements ne sont pas encore comptabilisés automatiquement dans ce pont. C’est la prochaine tranche verticale logique (journal d’achat séparé de la trésorerie).
+1. **Fiscalité des achats** : les dépenses approuvées et leurs décaissements sont maintenant comptabilisés. La ventilation TVA déductible/non déductible nécessite un champ explicite de qualification fiscale avant d’alimenter un compte 445 ; aucune déductibilité n’est présumée.
 2. **Change** : pas de table de taux, de conversion en devise fonctionnelle, de réévaluation de fin de période ni de compte de pertes/gains de change. La séparation par devise empêche l’erreur d’addition, mais ne remplace pas une conversion SYSCOHADA complète.
 3. **Clôture et états de synthèse** : pas encore de journaux de clôture/à-nouveaux, compte de résultat ou balance âgée générée depuis le grand livre. La balance affiche les soldes comptables bruts.
 4. **Validation** : migrations et scénarios PostgreSQL/RLS testés sur base jetable ; tests unitaires et actions couverts. Le parcours UI avec une vraie session Supabase hébergée et l’application en production restent des étapes de recette et de déploiement approuvées par le propriétaire.

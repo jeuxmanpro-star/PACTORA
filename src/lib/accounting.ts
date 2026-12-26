@@ -10,6 +10,8 @@ export const ACCOUNTING_MAPPING_KEYS = [
   "card_clearing",
   "cheque_clearing",
   "other_treasury",
+  "supplier_payable",
+  "expense_cost",
 ] as const;
 
 export type AccountingMappingKey = (typeof ACCOUNTING_MAPPING_KEYS)[number];
