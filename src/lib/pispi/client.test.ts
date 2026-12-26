@@ -108,7 +108,7 @@ describe("PI-SPI sandbox client", () => {
     client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
     await expect(client.listPayments({ status: "IRREVOCABLE", page: 1, size: 20, sentDate: "2026-12-26" })).resolves.toEqual([{
       transactionId: "PAY-2026-0001", status: "IRREVOCABLE", endToEndId: "E2E-0001",
-      amountMinor: "900719925474099312345", beneficiaryAlias: "merchant-alias",
+      amountXof: "900719925474099312345", beneficiaryAlias: "merchant-alias",
       sentAt: "2026-12-26T10:00:00Z", reason: "Règlement fournisseur",
     }]);
     expect(String(fetchImpl.mock.calls[1][0])).toContain("/paiements?statut=IRREVOCABLE");
@@ -185,7 +185,7 @@ describe("PI-SPI sandbox client", () => {
       transactionId: "PACTORA-INV-0001",
       payerAlias: "550e8400-e29b-41d4-a716-446655440001",
       payeeAlias: "550e8400-e29b-41d4-a716-446655440000",
-      amountMinor: 125000,
+      amountXof: 125000,
       dueDate: "2027-01-15",
       reason: "Facture FAC-0001",
       documentNumber: "FAC-0001",
@@ -193,7 +193,7 @@ describe("PI-SPI sandbox client", () => {
     const body = JSON.parse(String(fetchImpl.mock.calls[1][1]?.body));
     expect(body.confirmation).toBe(true);
     expect(body.categorie).toBe("401");
-    expect(body.refDocType).toBe("FACT");
+    expect(body.refDocType).toBe("CINV");
     await expect(client.confirmPaymentRequest("PACTORA-INV-0001", true)).resolves.toMatchObject({
       transactionId: "PACTORA-INV-0001", status: "ENVOYE",
     });
@@ -208,7 +208,7 @@ describe("PI-SPI sandbox client", () => {
       transactionId: "PACTORA-INV-0002",
       payerAlias: "not-an-alias",
       payeeAlias: "550e8400-e29b-41d4-a716-446655440000",
-      amountMinor: 1,
+      amountXof: 1,
       dueDate: "2027-01-15",
       reason: "Facture",
       documentNumber: "FAC-0002",
@@ -217,7 +217,7 @@ describe("PI-SPI sandbox client", () => {
       transactionId: "PACTORA-INV-0002",
       payerAlias: "550e8400-e29b-41d4-a716-446655440001",
       payeeAlias: "550e8400-e29b-41d4-a716-446655440000",
-      amountMinor: Number.MAX_SAFE_INTEGER + 1,
+      amountXof: Number.MAX_SAFE_INTEGER + 1,
       dueDate: "2027-01-15",
       reason: "Facture",
       documentNumber: "FAC-0002",
