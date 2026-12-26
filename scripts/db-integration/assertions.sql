@@ -303,6 +303,18 @@ select public.create_signature_envelope(
   ))
 ) as locus_atomic_envelope_id \gset
 select public.send_signature_envelope(:'org_a', :'locus_atomic_envelope_id');
+
+-- The public signing gate requires the frozen PDF preview to be recorded first.
+reset role;
+set role service_role;
+select count(*) from public.get_public_signature_preview(
+  'locusatomictokenlocusatomictokenlocusatomictoken'
+);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
 do $test$
 begin
   begin
