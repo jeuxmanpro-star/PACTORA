@@ -214,7 +214,7 @@ describe("PI-SPI sandbox client", () => {
       dueDate: "2027-01-15",
       reason: "Facture",
       documentNumber: "FAC-0002",
-    })).rejects.toThrow("Alias payeur SHID ou alias bénéficiaire PI-SPI invalide.");
+    })).rejects.toThrow("Les alias payeur et bénéficiaire doivent être des UUID PI-SPI valides.");
     await expect(client.createInvoicePaymentRequest({
       transactionId: "PACTORA-INV-0002",
       payerAlias: "550e8400-e29b-41d4-a716-446655440001",
