@@ -1870,3 +1870,5 @@ html[data-theme="dark"] .pactora-command-trigger{background:#1b1e28;border-color
 .offline-draft-list button:hover{background:rgba(120,120,150,.12)}
 .offline-draft-entry{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .offline-draft-entry button{font-size:11px}
+
+.offline-storage-notice{margin:0;font-size:11px;line-height:1.5;color:var(--muted-foreground,#777);max-width:760px}
