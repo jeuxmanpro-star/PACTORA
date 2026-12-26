@@ -6,14 +6,21 @@
       "main": true
     }
   },
-  "crons": [
-    {
+  "schedules": {
+    "contract-reminders": {
       "path": "/api/cron/contract-reminders",
-      "schedule": "17 0 * * *"
+      "schedule": "17 0 * * *",
+      "requestMethod": "GET"
     },
-    {
+    "link-preview-cleanup": {
       "path": "/api/cron/link-preview-cleanup",
-      "schedule": "31 2 * * *"
+      "schedule": "31 2 * * *",
+      "requestMethod": "GET"
+    },
+    "webhook-deliveries": {
+      "path": "/api/cron/webhook-deliveries",
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
     }
-  ]
+  }
 }
