@@ -1,0 +1,91 @@
+# PACTORA — audit produit et dépôt (26 décembre 2026)
+
+## Périmètre et méthode
+
+Audit de l'arborescence GitHub complète de `main`, des scripts, des migrations, des tests, de la documentation, des workflows CI et d'un échantillon ciblé de PR ouvertes. Cet audit statique ne remplace pas une recette manuelle de chaque parcours dans un environnement Supabase isolé.
+
+Snapshot de code avant l'ajout de ce rapport : `124239871c2f27d98f58fb9317c0a554a2b3ae32`.
+
+## Inventaire vérifié
+
+- 748 fichiers suivis dans le dépôt.
+- 335 fichiers sous `src/app/`.
+- 120 fichiers sous `src/lib/`.
+- 188 migrations sous `supabase/migrations/`.
+- 63 fichiers de tests unitaires, d'intégration ou navigateur avec suffixe `.test.*` / `.spec.*`.
+- Le dépôt est un monolithe modulaire Next.js 15 / React 19 / TypeScript avec Supabase/PostgreSQL, RLS, Storage privé et RPC SQL.
+- Les domaines repérés incluent identité/workspaces, CRM, commerce, comptabilité, trésorerie, achats, contrats, documents, signatures, tâches, notifications, automatisations, analytics, finances personnelles et ateliers créatifs.
+
+Le nombre de fichiers, de migrations ou de tests décrit la taille du dépôt, pas son taux de finition.
+
+## Estimation d'avancement produit
+
+**Estimation actuelle : 62 % (moyenne de 18 domaines, pondération égale).**
+
+Chaque domaine reçoit une note indicative de 0 à 100 selon la présence sur `main`, la connexion du parcours UI → serveur → persistance, les tests présents et les limites connues. Cette grille est une estimation d'ingénierie et non une mesure automatique. La moyenne arithmétique des notes ci-dessous est 62,22 %, arrondie à 62 %.
+
+| Domaine produit | Estimation |
+| --- | ---: |
+| Identité, authentification et organisations | 75 % |
+| CRM et contacts | 75 % |
+| Devis, factures et cycle commercial | 80 % |
+| Paiements, remboursements et reçus | 70 % |
+| Comptabilité SYSCOHADA | 60 % |
+| Trésorerie et rapprochements | 70 % |
+| Achats et approvisionnement | 60 % |
+| Coffre documentaire et fichiers privés | 75 % |
+| Signatures et preuves | 70 % |
+| Tâches, notifications et activité | 65 % |
+| Automatisations | 60 % |
+| Espace personnel et finances | 65 % |
+| Ateliers créatifs et documents | 70 % |
+| Analytics et exports | 65 % |
+| Direction artistique, responsive et accessibilité | 45 % |
+| Mode hors ligne et reprise | 50 % |
+| Intégrations, API et marketplace | 45 % |
+| Exploitation, sauvegardes et lancement | 20 % |
+
+Cette estimation ne signifie pas que 62 % des tests passent ou que le produit est prêt à commercialiser. Les parcours comptables, les autorisations, les interfaces, les intégrations et les opérations de production ont encore des validations manuelles à effectuer.
+
+## Travaux présents sur main lors de l'audit
+
+- Cycle commercial, détail des documents, reçus de paiement et parcours de trésorerie déjà présents dans l'application.
+- LOCUS : capture facultative de localisation du signataire avec consentement, associée à la preuve de signature.
+- RELAY : délégation contrôlée à usage unique d'une demande de signature.
+- OFFLINE : écran de secours Service Worker qui exclut volontairement les routes privées et les réponses API du cache.
+- Coffre de brouillons commerciaux basé sur PowerSync SQLite local-only, avec payload AES-GCM, clé de navigateur non exportable, contrôle de révision, sauvegarde automatique après inactivité, restauration, suppression et synchronisation cloud explicite via Supabase RPC.
+- Aperçu d'imprimante thermique intégré au détail des documents commerciaux. Il utilise l'impression du navigateur ; aucune connexion ESC/POS directe à une imprimante physique n'est implémentée.
+- README et guide de démarrage actualisés pour travailler depuis `main` et appliquer toute la suite des migrations locales.
+
+## Limites techniques à ne pas masquer
+
+- Le chiffrement AES-GCM est appliqué au champ payload des brouillons ; les métadonnées SQLite ne sont pas chiffrées par ce code.
+- La clé locale est stockée dans IndexedDB. La suppression des données du site ou du trousseau peut rendre les copies locales chiffrées irrécupérables.
+- Le coffre PowerSync est local-only. Aucun PowerSync Service ni Sync Streams n'est configuré ; les copies cloud sont synchronisées explicitement via des actions Supabase.
+- Le Service Worker ne rend pas le workspace privé navigable hors ligne.
+- L'aperçu thermique n'est pas une intégration matérielle ESC/POS.
+- Le contrôle des tests sur le dernier commit doit être lu sur le workflow CI de ce SHA exact ; les pushes successifs ont annulé plusieurs exécutions intermédiaires.
+- La présence de migrations ne prouve pas qu'elles ont été appliquées à une base de production.
+- Aucun déploiement de production ni exercice de restauration de sauvegarde n'est affirmé dans cet audit.
+
+## CI au moment de l'audit
+
+Le workflow CI #5659, déclenché sur le commit `124239871c2f27d98f58fb9317c0a554a2b3ae32`, était en attente. Plusieurs runs précédents avaient été annulés par des pushes ultérieurs ; le run #5642 avait échoué avant les corrections qui ont suivi. Ne pas annoncer une CI verte avant de vérifier le résultat du run correspondant au SHA courant.
+
+## État des branches et PR
+
+La requête GitHub a renvoyé la première page plafonnée à 100 PR ouvertes et la première page plafonnée à 100 branches : il existe donc un important arriéré de branches/PR, dont beaucoup sont empilées et en brouillon. Plusieurs PR #160–#162 portent des travaux déjà recopiés directement dans `main`. Les anciennes branches empilées ne doivent pas être fusionnées automatiquement : comparer leur diff à `main`, vérifier les migrations et les tests, puis fermer ou archiver uniquement après confirmation qu'elles sont obsolètes. Aucune PR n'a été fusionnée pendant cet audit.
+
+## Priorités restantes
+
+1. Exécuter la CI complète sur un SHA stable et corriger les erreurs à leur source.
+2. Faire une recette E2E des parcours commerciaux, paiements, comptabilité, achats, documents et signatures avec deux organisations et plusieurs rôles.
+3. Finir la reprise hors ligne : tests de concurrence, sauvegarde/restauration de clé, politique de récupération et chiffrement des métadonnées si requis.
+4. Compléter les tests d'accessibilité, responsive et multi-navigateurs, puis terminer l'identité visuelle de la connexion et du workspace.
+5. Finaliser les intégrations externes et les workflows d'envoi réels (courriels, matériel d'impression si nécessaire).
+6. Mettre en place staging isolé, surveillance, alertes, sauvegardes vérifiées et procédure de restauration.
+7. Faire les revues juridiques/fiscales locales des documents, signatures et règles comptables avant commercialisation.
+
+## Définition de terminé
+
+Un domaine n'est déclaré terminé qu'après un parcours utilisateur complet depuis l'interface jusqu'à la persistance, les contrôles d'accès et les retours d'erreur, avec tests ciblés verts sur le SHA courant. Le lancement global exige en plus une recette staging, une restauration testée, une revue sécurité et une validation juridique/fiscale.
