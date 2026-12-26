@@ -403,8 +403,11 @@ export class PispiSandboxClient {
     documentNumber: string;
   }): Promise<PispiPaymentRequest> {
     if (!/^[A-Za-z0-9._:-]{1,64}$/.test(input.transactionId)) throw new PispiError("Référence de demande PI-SPI invalide.");
-    const aliasPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!aliasPattern.test(input.payerAlias) || !aliasPattern.test(input.payeeAlias)) throw new PispiError("Les alias payeur et bénéficiaire doivent être des UUID PI-SPI valides.");
+    const payerAliasPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const payeeAliasPattern = /^[A-Za-z0-9+@._:-]{1,128}$/;
+    if (!payerAliasPattern.test(input.payerAlias) || !payeeAliasPattern.test(input.payeeAlias)) {
+      throw new PispiError("Alias payeur SHID ou alias bénéficiaire PI-SPI invalide.");
+    }
     if (!Number.isSafeInteger(input.amountXof) || input.amountXof <= 0) throw new PispiError("Le montant de la demande doit être un entier positif sûr.");
     const due = new Date(input.dueDate + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) || Number.isNaN(due.getTime()) || due.toISOString().slice(0, 10) !== input.dueDate) {
