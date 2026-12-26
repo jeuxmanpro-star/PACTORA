@@ -205,6 +205,53 @@ begin
   if target_verified_status is distinct from 'IRREVOCABLE' then
     raise exception 'Only an irrevocable PI-SPI payment can be posted' using errcode = '23514';
   end if;
+  if target_end_to_end_id is null or target_end_to_end_id !~ '^[A-Za-z0-9._:-]{8,128}
+  select * into request_row
+  from public.pispi_invoice_payment_requests q
+  where q.organization_id = target_organization_id
+    and q.transaction_id = target_transaction_id;
+  if not found then raise exception 'PI-SPI invoice request link not found' using errcode = 'P0002'; end if;
+  if request_row.sales_payment_id is not null then return request_row.sales_payment_id; end if;
+
+  perform 1 from public.sales_documents d
+  where d.id = request_row.sales_document_id
+    and d.organization_id = target_organization_id
+  for update;
+  if not found then raise exception 'Linked invoice not found' using errcode = 'P0002'; end if;
+
+  select * into request_row
+  from public.pispi_invoice_payment_requests q
+  where q.organization_id = target_organization_id
+    and q.transaction_id = target_transaction_id
+  for update;
+  if request_row.sales_payment_id is not null then return request_row.sales_payment_id; end if;
+  if request_row.status <> 'created'
+     or request_row.end_to_end_id is distinct from target_end_to_end_id then
+    raise exception 'PI-SPI payment does not match the registered invoice request' using errcode = '23514';
+  end if;
+
+  insert into public.sales_payments (
+    organization_id, sales_document_id, amount_minor, currency, payment_date,
+    method, reference, notes, recorded_by
+  ) values (
+    target_organization_id, request_row.sales_document_id, request_row.requested_amount_minor,
+    request_row.currency, current_date, 'bank_transfer',
+    'PI-SPI:' || request_row.end_to_end_id,
+    'Paiement irrévocable vérifié auprès de PI-SPI', actor_id
+  ) returning id into payment_id;
+
+  update public.pispi_invoice_payment_requests
+  set status = 'settled', provider_status = 'IRREVOCABLE',
+      sales_payment_id = payment_id, updated_at = now()
+  where id = request_row.id;
+  return payment_id;
+end;
+$$;
+revoke all on function public.record_pispi_invoice_payment(uuid,text,text,text) from public, anon, authenticated;
+grant execute on function public.record_pispi_invoice_payment(uuid,text,text,text) to authenticated;
+ then
+    raise exception 'A valid PI-SPI end-to-end identifier is required' using errcode = '22023';
+  end if;
 
   -- Keep the global financial lock order: invoice row first, then request link.
   select * into request_row
