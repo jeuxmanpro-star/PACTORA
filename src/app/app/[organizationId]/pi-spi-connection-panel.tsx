@@ -59,6 +59,10 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
       setPrivateKeyPem("");
       setMessage("Connexion vérifiée et identifiants enregistrés dans le coffre sécurisé.");
     } catch (reason) {
+      setClientSecret("");
+      setApiKey("");
+      setCertificatePem("");
+      setPrivateKeyPem("");
       setError(reason instanceof Error ? reason.message : "La connexion PI-SPI a échoué.");
     } finally {
       setBusy(false);
