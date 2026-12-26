@@ -304,7 +304,11 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     frame.title = "Impression";
     frame.src = url;
     frame.onload = () => {
-      try { frame.contentWindow?.focus(); frame.contentWindow?.print(); } catch { window.open(url, "_blank", "noopener"); }
+      try {
+        frame.contentWindow?.addEventListener("afterprint", () => setPrintFinished(true), { once: true });
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+      } catch { window.open(url, "_blank", "noopener"); }
     };
     document.body.append(frame);
     window.setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120_000);
@@ -603,7 +607,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
               <div className={styles.printerTop}><span/><span/><span/><b>PACTORA PRINT</b><i/></div>
               <div className={styles.printerSlot}><span/></div>
               <div className={styles.paperStage}>
-                <div className={styles.paperRoll}><div className={styles.paperPerforation}/><div className={styles.paperContent}>
+                <div className={`${styles.paperRoll} ${format.thermal ? styles.paperThermal : isVoucher ? styles.paperVoucher : styles.paperSheet}`}><div className={styles.paperPerforation}/><div className={styles.paperContent}>
                   <div className={styles.paperBrand}>PACTORA</div>
                   <div className={styles.paperKind}>{kind.title}</div>
                   <div className={styles.paperMeta}>{doc.number || "Document sans numéro"} · {format.label}</div>
