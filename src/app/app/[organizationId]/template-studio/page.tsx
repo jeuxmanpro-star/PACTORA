@@ -24,13 +24,14 @@ export default async function PdfTemplateStudioPage({
       .eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
   ]);
   if (!organization || membership?.status !== "active") notFound();
+  const canManageTemplates = ["owner", "admin", "manager"].includes(membership.role);
 
   return (
     <WorkspaceShell
       organizationId={organizationId}
       organizationName={organization.name}
       active="templateStudio"
-      canManageFinance={["owner", "admin", "manager"].includes(membership.role)}
+      canManageFinance={canManageTemplates}
     >
       <main className="workspace-content">
         <nav className="document-detail-breadcrumb" aria-label="Fil d’Ariane">
@@ -43,7 +44,7 @@ export default async function PdfTemplateStudioPage({
           <h1>Studio de modèles PDF</h1>
           <p>Concevez des modèles réutilisables pour vos factures, devis, reçus et documents professionnels.</p>
         </section>
-        <PdfTemplateStudio organizationId={organizationId} />
+        <PdfTemplateStudio organizationId={organizationId} canManageTemplates={canManageTemplates} />
       </main>
     </WorkspaceShell>
   );
