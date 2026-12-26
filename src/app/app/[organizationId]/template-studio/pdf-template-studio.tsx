@@ -60,7 +60,7 @@ export function PdfTemplateStudio({ organizationId }: { organizationId: string }
         } else {
           setActiveTemplate(createStarterTemplate());
           setTemplateName(`Modèle ${categories.find((item) => item.id === category)?.label.toLowerCase() ?? "personnalisé"}`);
-          setNotice("Modèle vierge prêt. Déplacez les champs, ajoutez du texte et ajustez leur présentation.");
+          setNotice("Modèle vierge prêt. Déplacez les champs, ajoutez des textes, images, signatures, QR codes et tableaux.");
         }
       })
       .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Chargement impossible."); })
@@ -72,15 +72,17 @@ export function PdfTemplateStudio({ organizationId }: { organizationId: string }
     if (!containerRef.current || loading) return;
     let cancelled = false;
     let instance: DesignerInstance | null = null;
-    void import("@pdfme/ui").then(({ Designer }) => {
+    void Promise.all([import("@pdfme/ui"), import("@pdfme/schemas")]).then(([ui, schemas]) => {
       if (cancelled || !containerRef.current) return;
-      instance = new Designer({
+      const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table };
+      instance = new ui.Designer({
         domContainer: containerRef.current,
         template: activeTemplate,
+        plugins,
         options: { zoomLevel: 0.85, sidebarOpen: true, lang: "fr", theme: { token: { colorPrimary: "#C9343A", colorPrimaryBg: "#FCEBED", colorWhite: "#FFFFFF" } } },
       }) as DesignerInstance;
       designerRef.current = instance;
-      setNotice("Éditeur prêt. Les champs sont modifiables directement sur la page.");
+      setNotice("Éditeur prêt : textes, images, signatures, QR codes et tableaux sont disponibles.");
     }).catch(() => setNotice("Le moteur de conception PDF n’a pas pu démarrer. Rechargez la page."));
     return () => {
       cancelled = true;
@@ -116,7 +118,8 @@ export function PdfTemplateStudio({ organizationId }: { organizationId: string }
     const template = designerRef.current?.getTemplate();
     if (!template) return;
     try {
-      const { generate } = await import("@pdfme/generator");
+      const [{ generate }, schemas] = await Promise.all([import("@pdfme/generator"), import("@pdfme/schemas")]);
+      const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table };
       const values: Record<string, string> = {};
       for (const page of template.schemas) {
         for (const field of page) {
@@ -124,7 +127,7 @@ export function PdfTemplateStudio({ organizationId }: { organizationId: string }
           values[name] = typeof field.content === "string" ? field.content : "";
         }
       }
-      const bytes = await generate({ template, inputs: [values] });
+      const bytes = await generate({ template, inputs: [values], plugins });
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
