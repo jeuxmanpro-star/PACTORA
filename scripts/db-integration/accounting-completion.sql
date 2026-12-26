@@ -353,3 +353,14 @@ where id=current_setting('pactora.test.acc_expense_void')::uuid;
 select 1 / case when (
   select status='void' from public.expenses where id=current_setting('pactora.test.acc_expense_void')::uuid
 ) then 1 else 0 end;
+
+-- Internal accounting source processing is not directly callable through PostgREST.
+select 1 / case when not has_function_privilege(
+  'anon','public.process_accounting_source_posting(uuid,text,uuid)','EXECUTE'
+) then 1 else 0 end;
+select 1 / case when not has_function_privilege(
+  'authenticated','public.process_accounting_source_posting(uuid,text,uuid)','EXECUTE'
+) then 1 else 0 end;
+select 1 / case when has_function_privilege(
+  'authenticated','public.process_pending_accounting_postings(uuid,integer)','EXECUTE'
+) then 1 else 0 end;
