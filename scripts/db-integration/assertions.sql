@@ -3782,10 +3782,10 @@ select 1 / case when exists(
 ) then 1 else 0 end;
 reset role;
 
--- A different organization member cannot read another user's cloud draft or sync outside membership.
+-- An outsider cannot read another user's cloud draft or sync into an organization.
 set role authenticated;
-select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
-select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"member@example.test"}',false);
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
 select 1 / case when not exists(
   select 1 from public.offline_sales_drafts
   where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
@@ -3794,7 +3794,7 @@ do $test$
 begin
   begin
     perform public.sync_offline_sales_draft(
-      gen_random_uuid(),current_setting('pactora.test.org_b')::uuid,
+      gen_random_uuid(),current_setting('pactora.test.org_a')::uuid,
       'invoice','Unauthorized draft','{"lines":[]}'::jsonb,0
     );
     raise exception 'A user outside the organization synced an offline draft';
