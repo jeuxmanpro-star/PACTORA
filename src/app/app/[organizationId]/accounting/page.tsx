@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { ACCOUNTING_MAPPING_KEYS, buildTrialBalanceRows, parseAccountingFilters } from "@/lib/accounting";
+import { ACCOUNTING_MAPPING_KEYS, buildTrialBalanceRows, isEligibleAccountingMappingAccount, parseAccountingFilters } from "@/lib/accounting";
 import {
   createCustomAccountingAccount,
   installSyscohadaChart,
@@ -254,11 +254,8 @@ export default async function AccountingPage({
               <div className="accounting-mapping-grid">
                 {ACCOUNTING_MAPPING_KEYS.map((key) => {
                   const selected = mappingByKey.get(key) ?? "";
-                  const eligible = postableAccounts.filter((a) => (
-                    key === "customer_receivable" ? a.account_class === 4 && a.account_type === "asset"
-                      : key === "sales_revenue" ? a.account_class === 7 && a.account_type === "income"
-                        : key === "output_tax" ? a.account_class === 4 && a.account_type === "liability"
-                          : a.account_class === 5 && a.account_type === "asset"
+                  const eligible = postableAccounts.filter((account) => (
+                    isEligibleAccountingMappingAccount(key, account)
                   ));
                   return (
                     <form action={saveAccountingMapping} className="accounting-mapping-card" key={key}>
