@@ -231,7 +231,7 @@ select public.create_signature_envelope(
     'email','owner@example.test',
     'name','Original Signer',
     'order',1,
-    'token_hash',encode(digest('relaytesttokenrelaytesttokenrelaytesttokenx','sha256'),'hex')
+    'token_hash',encode(extensions.digest('relaytesttokenrelaytesttokenrelaytesttokenx','sha256'),'hex')
   ))
 ) as relay_test_envelope_id \gset
 select public.send_signature_envelope(:'org_a', :'relay_test_envelope_id');
@@ -241,7 +241,7 @@ select public.delegate_public_signature(
   'delegate@example.test',
   'Original signer is unavailable for this signing window.',
   'I explicitly authorize delegation of this signature request to the named delegate.',
-  encode(digest(repeat('n',43),'sha256'),'hex')
+  encode(extensions.digest(repeat('n',43),'sha256'),'hex')
 ) as relay_test_delegation_id \gset
 
 select 1 / case when exists (
@@ -257,7 +257,7 @@ select 1 / case when exists (
   where envelope_id=:'relay_test_envelope_id'
     and display_name='Authorized Delegate'
     and email='delegate@example.test'
-    and token_hash=encode(digest(repeat('n',43),'sha256'),'hex')
+    and token_hash=encode(extensions.digest(repeat('n',43),'sha256'),'hex')
     and status='pending'
 ) then 1 else 0 end;
 
@@ -277,7 +277,7 @@ begin
       repeat('n',43),'Second Delegate','second@example.test',
       'Second delegation attempt is intentionally blocked.',
       'I explicitly authorize this second delegation attempt.',
-      encode(digest(repeat('z',43),'sha256'),'hex')
+      encode(extensions.digest(repeat('z',43),'sha256'),'hex')
     );
     raise exception 'A delegated signature was delegated a second time';
   exception when check_violation then null;
@@ -297,7 +297,7 @@ select public.create_signature_envelope(
     'email','owner@example.test',
     'name','LOCUS Test Signer',
     'order',1,
-    'token_hash',encode(digest('locustesttokenlocustesttokenlocustesttokenx','sha256'),'hex')
+    'token_hash',encode(extensions.digest('locustesttokenlocustesttokenlocustesttokenx','sha256'),'hex')
   ))
 ) as locus_test_envelope_id \gset
 select public.send_signature_envelope(:'org_a', :'locus_test_envelope_id');
@@ -365,7 +365,7 @@ select public.create_signature_envelope(
     'email','owner@example.test',
     'name','LOCUS Atomic Signer',
     'order',1,
-    'token_hash',encode(digest('locusatomictokenlocusatomictokenlocusatomictoken','sha256'),'hex')
+    'token_hash',encode(extensions.digest('locusatomictokenlocusatomictokenlocusatomictoken','sha256'),'hex')
   ))
 ) as locus_atomic_envelope_id \gset
 select public.send_signature_envelope(:'org_a', :'locus_atomic_envelope_id');
