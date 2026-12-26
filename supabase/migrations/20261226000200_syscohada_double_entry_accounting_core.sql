@@ -142,23 +142,55 @@ begin
     raise exception 'Journal headers cannot be deleted; post a reversal instead' using errcode='23514';
   end if;
   if tg_op='UPDATE' then
-    if old.status<>'draft' then
+    if old.status='draft' then
+      if new.organization_id is distinct from old.organization_id
+        or new.entry_date is distinct from old.entry_date
+        or new.currency is distinct from old.currency
+        or new.description is distinct from old.description
+        or new.source_type is distinct from old.source_type
+        or new.source_id is distinct from old.source_id
+        or new.idempotency_key is distinct from old.idempotency_key
+        or new.created_by is distinct from old.created_by
+        or new.created_at is distinct from old.created_at
+        or new.reversal_of is distinct from old.reversal_of then
+        raise exception 'Journal content is immutable after creation' using errcode='23514';
+      end if;
+      if new.status<>'posted' or new.posted_by is distinct from auth.uid() or new.posted_at is null then
+        raise exception 'A draft can only be posted by its authorized posting function' using errcode='42501';
+      end if;
+    elsif old.status='posted' and new.status='reversed' then
+      if new.organization_id is distinct from old.organization_id
+        or new.entry_date is distinct from old.entry_date
+        or new.currency is distinct from old.currency
+        or new.description is distinct from old.description
+        or new.source_type is distinct from old.source_type
+        or new.source_id is distinct from old.source_id
+        or new.idempotency_key is distinct from old.idempotency_key
+        or new.created_by is distinct from old.created_by
+        or new.created_at is distinct from old.created_at
+        or new.posted_by is distinct from old.posted_by
+        or new.posted_at is distinct from old.posted_at
+        or new.reversal_of is distinct from old.reversal_of
+        or not public.can_manage_org(old.organization_id) then
+        raise exception 'Invalid journal reversal state transition' using errcode='23514';
+      end if;
+    elsif old.status='posted' and new.status='posted' and old.reversal_of is null and new.reversal_of is not null then
+      if new.organization_id is distinct from old.organization_id
+        or new.entry_date is distinct from old.entry_date
+        or new.currency is distinct from old.currency
+        or new.description is distinct from old.description
+        or new.source_type is distinct from old.source_type
+        or new.source_id is distinct from old.source_id
+        or new.idempotency_key is distinct from old.idempotency_key
+        or new.created_by is distinct from old.created_by
+        or new.created_at is distinct from old.created_at
+        or new.posted_by is distinct from old.posted_by
+        or new.posted_at is distinct from old.posted_at
+        or not public.can_manage_org(old.organization_id) then
+        raise exception 'Invalid journal reversal link' using errcode='23514';
+      end if;
+    else
       raise exception 'Posted journal headers are immutable' using errcode='23514';
-    end if;
-    if new.organization_id is distinct from old.organization_id
-      or new.entry_date is distinct from old.entry_date
-      or new.currency is distinct from old.currency
-      or new.description is distinct from old.description
-      or new.source_type is distinct from old.source_type
-      or new.source_id is distinct from old.source_id
-      or new.idempotency_key is distinct from old.idempotency_key
-      or new.created_by is distinct from old.created_by
-      or new.created_at is distinct from old.created_at
-      or new.reversal_of is distinct from old.reversal_of then
-      raise exception 'Journal content is immutable after creation' using errcode='23514';
-    end if;
-    if new.status not in ('posted','reversed') or new.posted_by is distinct from auth.uid() or new.posted_at is null then
-      raise exception 'A draft can only be posted by its authorized posting function' using errcode='42501';
     end if;
   end if;
   return new;
@@ -219,8 +251,14 @@ revoke all on function public.assert_accounting_journal_balanced(uuid) from publ
 
 create or replace function public.check_accounting_journal_balance_trigger()
 returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
+declare target_id uuid;
 begin
-  perform public.assert_accounting_journal_balanced(coalesce(new.journal_id,new.id,old.journal_id,old.id));
+  if tg_table_name='accounting_journals' then
+    target_id:=coalesce(new.id,old.id);
+  else
+    target_id:=coalesce(new.journal_id,old.journal_id);
+  end if;
+  perform public.assert_accounting_journal_balanced(target_id);
   return null;
 end;
 $$;
@@ -426,11 +464,11 @@ create or replace view public.accounting_trial_balance
 with (security_barrier=true) as
 select a.organization_id,a.id as account_id,a.account_code,a.account_name,a.account_class,
   a.account_type,a.normal_side,
-  coalesce(sum(l.amount_minor) filter(where l.side='debit'),0)::numeric as debit_total_minor,
-  coalesce(sum(l.amount_minor) filter(where l.side='credit'),0)::numeric as credit_total_minor,
+  coalesce(sum(l.amount_minor) filter(where j.id is not null and l.side='debit'),0)::numeric as debit_total_minor,
+  coalesce(sum(l.amount_minor) filter(where j.id is not null and l.side='credit'),0)::numeric as credit_total_minor,
   case when a.normal_side='debit'
-    then coalesce(sum(case when l.side='debit' then l.amount_minor else -l.amount_minor end),0)
-    else coalesce(sum(case when l.side='credit' then l.amount_minor else -l.amount_minor end),0)
+    then coalesce(sum(case when j.id is not null and l.side='debit' then l.amount_minor when j.id is not null then -l.amount_minor else 0 end),0)
+    else coalesce(sum(case when j.id is not null and l.side='credit' then l.amount_minor when j.id is not null then -l.amount_minor else 0 end),0)
   end::numeric as net_balance_minor
 from public.accounting_accounts a
 left join public.accounting_journal_lines l on l.account_id=a.id and l.organization_id=a.organization_id
