@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { uploadDocumentAction } from "../files/actions";
 import { decryptOfflineDraftText, encryptOfflineDraftText, getOfflineDraftEncryptionKey } from "@/lib/offline/crypto";
 import { formatMinorAmount } from "@/lib/money";
@@ -70,7 +70,7 @@ function Field({ label, children, wide }: { label: string; children: ReactNode; 
   return <label className={wide ? styles.fieldWide : styles.field}><span>{label}</span>{children}</label>;
 }
 
-function PagePreview({ page, paper, measure, label, onStampDown }: { page: SlipPage; paper: string; measure: SlipMeasure; label: string; onStampDown?: (event: ReactPointerEvent<SVGImageElement>) => void }) {
+function PagePreview({ page, paper, measure, label, onStampDown, onStampKeyDown }: { page: SlipPage; paper: string; measure: SlipMeasure; label: string; onStampDown?: (event: ReactPointerEvent<SVGImageElement>) => void; onStampKeyDown?: (event: ReactKeyboardEvent<SVGImageElement>) => void }) {
   return <svg className={styles.page} viewBox={`0 0 ${page.width} ${page.height}`} role="img" aria-label={label} style={{ background: paper, aspectRatio: `${page.width} / ${page.height}` }} data-slip-page>
     {page.ops.map((op: SlipOp, index) => {
       if (op.type === "text") {
@@ -83,7 +83,7 @@ function PagePreview({ page, paper, measure, label, onStampDown }: { page: SlipP
       const stamp = op.role === "stamp";
       return <image key={index} href={op.src} x={op.x} y={op.y} width={op.w} height={op.h} opacity={op.opacity} preserveAspectRatio="none"
         transform={op.rotation ? `rotate(${op.rotation} ${op.x + op.w / 2} ${op.y + op.h / 2})` : undefined}
-        className={stamp ? styles.stampImage : undefined} data-slip-stamp={stamp ? "" : undefined} onPointerDown={stamp ? onStampDown : undefined} />;
+        className={stamp ? styles.stampImage : undefined} data-slip-stamp={stamp ? "" : undefined} tabIndex={stamp ? 0 : undefined} role={stamp ? "button" : undefined} aria-label={stamp ? "Tampon. Utilisez les flèches pour le déplacer." : undefined} onPointerDown={stamp ? onStampDown : undefined} onKeyDown={stamp ? onStampKeyDown : undefined} />;
     })}
   </svg>;
 }
@@ -419,6 +419,24 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     setDoc((current) => (current?.stamp ? { ...current, stamp: { ...current.stamp, cx, cy } } : current));
   };
   const stampUp = () => { dragRef.current = null; };
+  const stampKeyDown = (event: ReactKeyboardEvent<SVGImageElement>) => {
+    if (!doc.stamp) return;
+    const step = event.shiftKey ? 0.05 : 0.01;
+    const movement: Record<string, { x: number; y: number }> = {
+      ArrowLeft: { x: -step, y: 0 },
+      ArrowRight: { x: step, y: 0 },
+      ArrowUp: { x: 0, y: -step },
+      ArrowDown: { x: 0, y: step },
+    };
+    const delta = movement[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    update({ stamp: {
+      ...doc.stamp,
+      cx: Math.min(1, Math.max(0, doc.stamp.cx + delta.x)),
+      cy: Math.min(1, Math.max(0, doc.stamp.cy + delta.y)),
+    } });
+  };
   const stampRange = (key: "cx" | "cy" | "widthRatio" | "rotation" | "opacity", label: string, min: number, max: number, step: number, show: (value: number) => string) => doc.stamp && (
     <div className={styles.fieldWide}>
       <label htmlFor={`slip-stamp-${key}`}>{label} <span className={styles.value} aria-hidden="true">{show(doc.stamp[key])}</span></label>
@@ -436,7 +454,14 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     <div className={styles.columns}>
       <div className={styles.panel}>
         <div className={styles.tabs} role="tablist" aria-label="Réglages">
-          {tabs.map(([id, label]) => <button key={id} type="button" role="tab" id={`slip-tab-${id}`} aria-selected={tab === id} aria-controls="slip-tabpanel" className={tab === id ? styles.tabActive : styles.tab} onClick={() => setTab(id)}>{label}</button>)}
+          {tabs.map(([id, label], index) => <button key={id} type="button" role="tab" id={`slip-tab-${id}`} tabIndex={tab === id ? 0 : -1} aria-selected={tab === id} aria-controls="slip-tabpanel" className={tab === id ? styles.tabActive : styles.tab} onClick={() => setTab(id)} onKeyDown={(event) => {
+            const nextIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+            if (nextIndex < 0) return;
+            event.preventDefault();
+            const nextTab = tabs[nextIndex][0];
+            setTab(nextTab);
+            document.getElementById(`slip-tab-${nextTab}`)?.focus();
+          }}>{label}</button>)}
         </div>
         <div className={styles.panelBody} role="tabpanel" id="slip-tabpanel" aria-labelledby={`slip-tab-${tab}`}>
           {tab === "content" && <>
@@ -632,7 +657,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
         </div>
         <div ref={previewRef} className={styles.preview} data-medium={format.thermal ? "thermal" : isVoucher ? "voucher" : "paper"} onPointerMove={stampMove} onPointerUp={stampUp} onPointerCancel={stampUp}>
           {layout.pages.map((page, index) => <div key={index} className={styles.sheet} style={{ width: `${page.width * 1.3333 * zoom}px` }}>
-            <PagePreview page={page} paper={layout.style.paper} measure={measure} label={`Aperçu de la page ${index + 1} sur ${layout.pages.length}`} onStampDown={index === layout.pages.length - 1 ? stampDown : undefined} />
+            <PagePreview page={page} paper={layout.style.paper} measure={measure} label={`Aperçu de la page ${index + 1} sur ${layout.pages.length}`} onStampDown={index === layout.pages.length - 1 ? stampDown : undefined} onStampKeyDown={index === layout.pages.length - 1 ? stampKeyDown : undefined} />
           </div>)}
         </div>
       </div>
