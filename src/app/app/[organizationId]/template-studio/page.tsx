@@ -29,7 +29,7 @@ export default async function PdfTemplateStudioPage({
     <WorkspaceShell
       organizationId={organizationId}
       organizationName={organization.name}
-      active="files"
+      active="templateStudio"
       canManageFinance={["owner", "admin", "manager"].includes(membership.role)}
     >
       <main className="workspace-content">
