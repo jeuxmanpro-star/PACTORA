@@ -107,8 +107,7 @@ export async function DELETE(_request: Request, { params }: Context) {
   const { organizationId } = await params;
   const access = await authorize(organizationId);
   if ("response" in access) return access.response;
-  const admin = createSupabaseAdminClient();
-  const { error } = await admin.from("organization_bank_connections")
+  const { error } = await access.supabase.from("organization_bank_connections")
     .delete().eq("organization_id", organizationId).eq("provider", "pi_spi");
   if (error) return NextResponse.json({ error: "La déconnexion PI-SPI a échoué." }, { status: 500 });
   return NextResponse.json({ connected: false }, { headers: { "Cache-Control": "no-store" } });
