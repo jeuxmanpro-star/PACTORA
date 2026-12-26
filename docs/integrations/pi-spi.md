@@ -54,6 +54,17 @@ Pour encaisser une facture à distance, PACTORA crée une demande de paiement PI
 
 Les demandes créées et les paiements sortants peuvent être consultés via l'API Business. Les montants PI-SPI sont traités comme des montants XOF entiers ; aucune conversion en sous-unité n'est appliquée.
 
+## Vérification manuelle d'un paiement reçu
+
+Quand le payeur affirme avoir payé mais que la notification n'est pas arrivée, PACTORA peut vérifier le statut par l'API Business :
+
+1. Le serveur recharge la demande avec `GET /demandes-paiements/{txId}` et le scope `piz/demande_paiement.read`.
+2. Il extrait lui-même le `end2endId` retourné par PI-SPI. Le navigateur ne peut pas imposer un identifiant de transaction arbitraire.
+3. Le serveur appelle `GET /paiements/{end2endId}/statuts` avec le scope `piz/paiement.read`.
+4. L'interface affiche le statut confirmé : `IRREVOCABLE` signifie paiement final, `REJETE` signifie échec ; `INITIE` et `ENVOYE` restent des états d'attente.
+
+La route interne est `POST /payment-requests/{txId}/verify`, protégée par l'authentification et le rôle owner/admin de l'organisation. Les réponses sont privées et non mises en cache. Si PI-SPI n'a pas encore communiqué l'identifiant de bout en bout, l'interface demande de réessayer plus tard. Cette vérification ne marque pas automatiquement la facture comme payée : le rapprochement comptable reste une étape distincte, avec contrôle du montant, de la référence et de l'organisation.
+
 ## Limites explicites
 
 La liste des comptes et leur solde ne constituent pas un relevé bancaire exhaustif. La liste `GET /paiements` couvre les paiements émis par le client business et ne doit pas être présentée comme l'historique complet des crédits entrants ou de tous les mouvements. Les relevés complets restent importés par les flux CSV, OFX/QFX, MT940, CAMT.053 ou PDF déjà présents dans la trésorerie. Aucun paiement ne doit être comptabilisé avant confirmation de son statut final, déduplication idempotente et rapprochement avec la source.
