@@ -230,10 +230,14 @@ for (const [contract, label] of [
 }
 
 const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
-if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/contract-reminders" && cron.schedule === "17 0 * * *")) {
+if (vercelConfig.schedules?.["contract-reminders"]?.path !== "/api/cron/contract-reminders"
+  || vercelConfig.schedules["contract-reminders"]?.schedule !== "17 0 * * *"
+  || vercelConfig.schedules["contract-reminders"]?.requestMethod !== "GET") {
   errors.push("Vercel daily contract reminder schedule is missing or has changed.");
 }
-if (!vercelConfig.crons?.some((cron) => cron.path === "/api/cron/link-preview-cleanup" && cron.schedule === "31 2 * * *")) {
+if (vercelConfig.schedules?.["link-preview-cleanup"]?.path !== "/api/cron/link-preview-cleanup"
+  || vercelConfig.schedules["link-preview-cleanup"]?.schedule !== "31 2 * * *"
+  || vercelConfig.schedules["link-preview-cleanup"]?.requestMethod !== "GET") {
   errors.push("Vercel daily link preview cleanup schedule is missing or has changed.");
 }
 
@@ -1272,7 +1276,6 @@ if (!databaseTestRunner.includes("pispi-invoice-reconciliation-security.sql")) {
 }
 
 
-const vercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
 const webhookSchedule = vercelConfig.schedules?.["webhook-deliveries"];
 const webhookWorkerRoute = readFileSync(join(process.cwd(), "src", "app", "api", "cron", "webhook-deliveries", "route.ts"), "utf8");
 if (!webhookSchedule
