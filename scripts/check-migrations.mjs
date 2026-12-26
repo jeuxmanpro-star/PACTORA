@@ -1263,7 +1263,7 @@ const pispiReconciliationSecurityTest = readFileSync(join(process.cwd(), "script
 const databaseTestRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
 for (const [contract, label] of [
   ["has_table_privilege('authenticated', 'public.pispi_invoice_payment_requests', 'insert')", "PI-SPI reconciliation ledger direct insert privilege regression test"],
-  ["trusted server context required", "PI-SPI private server proof denial regression test"],
+  ["without server proof", "PI-SPI private server proof denial regression test"],
   ["direct pispi reconciliation ledger insert unexpectedly succeeded", "PI-SPI direct-write denial regression test"],
 ]) if (!pispiReconciliationSecurityTest.includes(contract)) errors.push("PI-SPI reconciliation database test: missing " + label + ".");
 if (!databaseTestRunner.includes("pispi-invoice-reconciliation-security.sql")) {
