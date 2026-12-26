@@ -446,9 +446,28 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
 
   return <section className={styles.studio} aria-label="Atelier de reçus, tickets et bons">
     <div className={styles.kinds} role="radiogroup" aria-label="Type de pièce">
-      {slipKinds.map((item) => <button key={item.id} type="button" role="radio" aria-checked={item.id === doc.kind} className={item.id === doc.kind ? styles.kindActive : styles.kind} onClick={() => setDoc(changeSlipKind(doc, item.id as SlipKindId))}>
-        <strong>{item.label}</strong><small>{item.description}</small>
-      </button>)}
+      {slipKinds.map((item, index) => {
+        const selected = item.id === doc.kind;
+        const moveKindFocus = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+          const nextIndex = event.key === "ArrowRight" || event.key === "ArrowDown"
+            ? (index + 1) % slipKinds.length
+            : event.key === "ArrowLeft" || event.key === "ArrowUp"
+              ? (index - 1 + slipKinds.length) % slipKinds.length
+              : event.key === "Home" ? 0
+                : event.key === "End" ? slipKinds.length - 1 : -1;
+          if (nextIndex < 0) return;
+          event.preventDefault();
+          const nextKind = slipKinds[nextIndex];
+          setDoc((current) => current ? changeSlipKind(current, nextKind.id) : current);
+          document.getElementById(`slip-kind-${nextKind.id}`)?.focus();
+        };
+        return <button key={item.id} id={`slip-kind-${item.id}`} type="button" role="radio" aria-checked={selected}
+          tabIndex={selected ? 0 : -1} className={selected ? styles.kindActive : styles.kind}
+          onClick={() => setDoc((current) => current ? changeSlipKind(current, item.id) : current)}
+          onKeyDown={moveKindFocus}>
+          <strong>{item.label}</strong><small>{item.description}</small>
+        </button>;
+      })}
     </div>
 
     <div className={styles.columns}>
