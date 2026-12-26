@@ -10,6 +10,7 @@ import {
   type SlipDocument, type SlipFontKey, type SlipImage, type SlipKindId, type SlipMeasure, type SlipOp, type SlipOverrides, type SlipPage,
 } from "@/lib/slip-document";
 import { createSlipMeasurer, renderSlipPdf } from "@/lib/slip-document-pdf";
+import { disconnectThermalPrinter, encodeThermalRaster, requestThermalUsbPrinter, sendThermalBytes, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
 import styles from "./slip-studio.module.css";
 
 const currencies = ["XOF", "XAF", "EUR", "USD", "CAD", "GBP", "CHF", "MAD", "GNF", "NGN", "GHS", "CDF"];
@@ -22,7 +23,7 @@ const fontFamilies: Record<SlipFontKey, { family: string; weight: number }> = {
   mono: { family: "'Courier New', Courier, monospace", weight: 400 },
   monoBold: { family: "'Courier New', Courier, monospace", weight: 700 },
 };
-const tabs = [["content", "Contenu"], ["style", "Style"], ["paper", "Papier"], ["stamp", "Logo & tampon"]] as const;
+const tabs = [["content", "Contenu"], ["style", "Style"], ["paper", "Papier"], ["stamp", "Logo & tampon"], ["print", "Sortie"]] as const;
 type TabId = (typeof tabs)[number][0];
 
 function today(): { date: string; time: string } {
@@ -100,6 +101,10 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<{ pointerId: number; svg: SVGSVGElement; dx: number; dy: number } | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const printerRef = useRef<ConnectedThermalPrinter | null>(null);
+  const [printerName, setPrinterName] = useState("");
+  const [printerBusy, setPrinterBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -174,7 +179,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const override = (patch: SlipOverrides) => update({ overrides: { ...doc.overrides, ...patch } });
   const setLine = (index: number, patch: Partial<SlipDocument["lines"][number]>) => update({ lines: doc.lines.map((line, position) => (position === index ? { ...line, ...patch } : line)) });
   const isVoucher = doc.kind === "purchase_voucher" || doc.kind === "gift_voucher" || doc.kind === "discount_coupon";
-  const blocked = errors.length > 0 || busy !== "";
+  const blocked = errors.length > 0 || busy !== "" || printerBusy;
 
   async function run(name: string, task: () => Promise<string | void>) {
     setBusy(name);
@@ -193,6 +198,64 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   }
 
   const downloadPdf = () => run("pdf", async () => { downloadBlob(await pdfBlob(), `${safeFilename(doc)}.pdf`); return "PDF téléchargé."; });
+
+  async function connectThermalPrinter() {
+    setPrinterBusy(true);
+    setNotice(null);
+    try {
+      const printer = await requestThermalUsbPrinter();
+      printerRef.current = printer;
+      setPrinterName(printer.name);
+      setNotice({ kind: "ok", text: `${printer.name} est connectée. Vous pouvez lancer une impression thermique directe.` });
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "Connexion à l’imprimante impossible." });
+    } finally { setPrinterBusy(false); }
+  }
+
+  async function disconnectPrinter() {
+    const printer = printerRef.current;
+    printerRef.current = null;
+    setPrinterName("");
+    if (printer) await disconnectThermalPrinter(printer).catch(() => undefined);
+  }
+
+  async function renderThermalPage(svg: SVGSVGElement, targetWidth: number): Promise<Uint8Array> {
+    const viewBox = svg.viewBox.baseVal;
+    if (!viewBox.width || !viewBox.height) throw new Error("Aperçu du ticket introuvable.");
+    const targetHeight = Math.max(1, Math.round(targetWidth * viewBox.height / viewBox.width));
+    const markup = new XMLSerializer().serializeToString(svg.cloneNode(true) as SVGSVGElement)
+      .replace("<svg ", `<svg xmlns="http://www.w3.org/2000/svg" width="${targetWidth}" height="${targetHeight}" `);
+    const bitmap = await createImageBitmap(new Blob([markup], { type: "image/svg+xml;charset=utf-8" }));
+    const canvas = document.createElement("canvas");
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) { bitmap.close(); throw new Error("Impossible de préparer l’image pour l’imprimante."); }
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, targetWidth, targetHeight);
+    context.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
+    bitmap.close();
+    const pixels = context.getImageData(0, 0, targetWidth, targetHeight);
+    return encodeThermalRaster({ width: targetWidth, height: targetHeight, data: pixels.data });
+  }
+
+  async function printDirectly() {
+    const printer = printerRef.current;
+    if (!printer) throw new Error("Connectez d’abord une imprimante USB.");
+    if (!format.thermal) throw new Error("L’impression directe ESC/POS est réservée aux formats de tickets thermiques 58 et 80 mm.");
+    const pages = Array.from(previewRef.current?.querySelectorAll<SVGSVGElement>("[data-slip-page]") ?? []);
+    if (!pages.length) throw new Error("Aucune page à imprimer.");
+    const width = doc.format === "thermal58" ? 384 : 576;
+    setPrinterBusy(true);
+    setNotice(null);
+    try {
+      for (const page of pages) await sendThermalBytes(printer, await renderThermalPage(page, width));
+      setNotice({ kind: "ok", text: `${pages.length} ticket(s) envoyé(s) à ${printer.name}.` });
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "L’impression thermique a échoué." });
+    } finally { setPrinterBusy(false); }
+  }
+
 
   const printPdf = () => run("print", async () => {
     const url = URL.createObjectURL(await pdfBlob());
@@ -414,6 +477,30 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
             </dl>
           </>}
 
+          {tab === "print" && <>
+            <h3 className={styles.heading}>Impression physique directe</h3>
+            <p className={styles.hint}>PACTORA peut envoyer le ticket en commandes ESC/POS à une imprimante USB compatible. La connexion est locale au navigateur : aucune facture ni donnée du ticket n’est envoyée à un service d’impression distant.</p>
+            <div className={styles.printerCard}>
+              <span className={printerName ? styles.printerOnline : styles.printerOffline} aria-hidden="true" />
+              <div><strong>{printerName || "Aucune imprimante connectée"}</strong><small>{printerName ? "Connexion USB active dans cet onglet" : "Choisissez une imprimante USB compatible"}</small></div>
+            </div>
+            <div className={styles.row}>
+              {!printerName
+                ? <button type="button" className={styles.primary} disabled={printerBusy} onClick={() => void connectThermalPrinter()}>{printerBusy ? "Connexion…" : "Connecter une imprimante USB"}</button>
+                : <button type="button" className={styles.ghost} disabled={printerBusy} onClick={() => void disconnectPrinter()}>Déconnecter</button>}
+              <button type="button" className={styles.primary} disabled={!printerName || printerBusy || !format.thermal || errors.length > 0} onClick={() => void printDirectly()}>{printerBusy ? "Transmission…" : "Imprimer le ticket maintenant"}</button>
+            </div>
+            {!format.thermal && <p className={styles.hint}>Sélectionnez un rouleau thermique 58 ou 80 mm dans l’onglet Papier pour activer l’envoi direct.</p>}
+            <div className={styles.printerNotes}>
+              <strong>Compatibilité et limites</strong>
+              <ul>
+                <li>Chrome ou Edge sur ordinateur, depuis HTTPS ou localhost.</li>
+                <li>Imprimante USB présentant une interface de classe imprimante avec sortie bulk ESC/POS.</li>
+                <li>Certains pilotes Windows monopolisent le port USB : dans ce cas, utilisez l’impression système PDF.</li>
+                <li>Le modèle et le protocole exacts de l’imprimante déterminent la compatibilité, la coupe et les caractères disponibles.</li>
+              </ul>
+            </div>
+          </>}
           {tab === "stamp" && <>
             <h3 className={styles.heading}>Logo</h3>
             <div className={styles.row}>
@@ -457,7 +544,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
           <button type="button" className={styles.ghost} aria-label="Agrandir l’aperçu" disabled={zoom >= 2.5} onClick={() => setZoom((value) => Math.min(2.5, Math.round((value + 0.25) * 100) / 100))}>+</button>
           <span className={styles.hint}>{format.label} · {layout.style.templateName}</span>
         </div>
-        <div className={styles.preview} onPointerMove={stampMove} onPointerUp={stampUp} onPointerCancel={stampUp}>
+        <div ref={previewRef} className={styles.preview} onPointerMove={stampMove} onPointerUp={stampUp} onPointerCancel={stampUp}>
           {layout.pages.map((page, index) => <div key={index} className={styles.sheet} style={{ width: `${page.width * 1.3333 * zoom}px` }}>
             <PagePreview page={page} paper={layout.style.paper} measure={measure} label={`Aperçu de la page ${index + 1} sur ${layout.pages.length}`} onStampDown={index === layout.pages.length - 1 ? stampDown : undefined} />
           </div>)}
