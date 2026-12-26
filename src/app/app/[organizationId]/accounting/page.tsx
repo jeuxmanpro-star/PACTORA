@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { processPendingAccounting, saveAccountingMapping } from "./actions";
+import { installSyscohadaChart, processPendingAccounting, saveAccountingMapping } from "./actions";
 import "./accounting.css";
 
 export const dynamic = "force-dynamic";
@@ -69,8 +69,8 @@ export default async function AccountingPage({params,searchParams}:{params:Promi
       </section>
 
       {query.saved&&<p className="accounting-notice">Correspondance comptable enregistrée.</p>}
-      {query.processed&&<p className="accounting-notice">Traitement des écritures en attente terminé. Actualisez les indicateurs ci-dessous.</p>}
-      {query.error&&<p className="accounting-error">{query.error==="mapping"?"La correspondance n’a pas été enregistrée. Vérifiez le compte choisi et vos droits.":query.error==="process"?"Le traitement des écritures en attente a échoué. Vérifiez les comptes configurés.":"Les données envoyées sont invalides."}</p>}
+      {query.processed&&<p className="accounting-notice">Traitement des écritures en attente terminé. Actualisez les indicateurs ci-dessous.</p>}{query.installed&&<p className="accounting-notice">Le plan de comptes SYSCOHADA de base a été installé ou complété.</p>}
+      {query.error&&<p className="accounting-error">{query.error==="mapping"?"La correspondance n’a pas été enregistrée. Vérifiez le compte choisi et vos droits.":query.error==="process"?"Le traitement des écritures en attente a échoué. Vérifiez les comptes configurés.":query.error==="chart"?"Le plan de comptes n’a pas pu être installé. Vérifiez vos droits.":"Les données envoyées sont invalides."}</p>}
 
       {loadError?<section className="accounting-panel"><p className="accounting-error">Le module comptable n’est pas encore accessible. Vérifiez que les migrations de comptabilité sont appliquées et que votre rôle dispose des droits nécessaires.</p></section>:<>
         <section className="accounting-metrics" aria-label="Indicateurs comptables">
@@ -83,6 +83,7 @@ export default async function AccountingPage({params,searchParams}:{params:Promi
         <section className="workspace-section accounting-panel">
           <div className="workspace-section-heading"><div><p className="eyebrow">PARAMÉTRAGE INITIAL</p><h2>Correspondance des comptes</h2></div><span>Réservé aux responsables</span></div>
           <p className="accounting-help">Associez chaque opération au compte de votre plan. PACTORA ne choisit jamais un compte de trésorerie ou de taxe à votre place. Les factures et encaissements sans correspondance restent en attente, sans écriture approximative.</p>
+          {canManage&&<form action={installSyscohadaChart} className="accounting-chart-install"><input type="hidden" name="organizationId" value={organizationId}/><button type="submit">Installer / compléter le plan SYSCOHADA de base</button><small>Comptes principaux des classes 1 à 8. Les subdivisions détaillées restent personnalisables.</small></form>}
           <div className="accounting-mapping-grid">
             {mappingOrder.map(key=>{
               const selected=mappingByKey.get(key)??"";
