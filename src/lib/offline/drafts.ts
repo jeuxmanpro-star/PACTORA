@@ -1,6 +1,6 @@
 import type { PowerSyncDatabase } from "@powersync/web";
 
-export type OfflineDraftKind = "invoice" | "quote" | "purchase_order" | "expense" | "contract";
+export type OfflineDraftKind = "invoice" | "quote" | "proforma" | "purchase_order" | "delivery_note" | "expense" | "contract";
 
 export type OfflineDraftScope = {
   organizationId: string;
