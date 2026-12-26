@@ -173,15 +173,18 @@ begin
 end;
 $test$;
 
--- A non-manager member of org_a cannot reverse a journal or create an account there.
+-- A non-manager member of the reference org cannot reverse a journal or create an account there.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
-select public.install_syscohada_chart(current_setting('pactora.test.org_a')::uuid);
-select id as org_a_57 from public.accounting_accounts where organization_id=current_setting('pactora.test.org_a')::uuid and account_code='57' \gset
-select id as org_a_70 from public.accounting_accounts where organization_id=current_setting('pactora.test.org_a')::uuid and account_code='70' \gset
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select id as acct_other_org from public.organizations where slug='pactora-test-org' \gset
+select set_config('pactora.test.acct_other_org', :'acct_other_org', false);
+select public.install_syscohada_chart(current_setting('pactora.test.acct_other_org')::uuid);
+select id as org_a_57 from public.accounting_accounts where organization_id=current_setting('pactora.test.acct_other_org')::uuid and account_code='57' \gset
+select id as org_a_70 from public.accounting_accounts where organization_id=current_setting('pactora.test.acct_other_org')::uuid and account_code='70' \gset
 select public.post_accounting_journal(
-  current_setting('pactora.test.org_a')::uuid,current_date,'XOF','Journal à protéger en contre-passation',
+  current_setting('pactora.test.acct_other_org')::uuid,current_date,'XOF','Journal à protéger en contre-passation',
   jsonb_build_array(
     jsonb_build_object('account_id',:'org_a_57','side','debit','amount_minor',321),
     jsonb_build_object('account_id',:'org_a_70','side','credit','amount_minor',321)
@@ -196,12 +199,12 @@ select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-00000000
 do $test$
 begin
   begin
-    perform public.reverse_accounting_journal(current_setting('pactora.test.org_a')::uuid,current_setting('pactora.test.protected_journal')::uuid,current_date,'Tentative refusée');
+    perform public.reverse_accounting_journal(current_setting('pactora.test.acct_other_org')::uuid,current_setting('pactora.test.protected_journal')::uuid,current_date,'Tentative refusée');
     raise exception 'Non-manager reversed a journal';
   exception when insufficient_privilege then null;
   end;
   begin
-    perform public.create_accounting_account(current_setting('pactora.test.org_a')::uuid,'599999','Compte non autorisé',5::smallint,'asset','debit',null,true);
+    perform public.create_accounting_account(current_setting('pactora.test.acct_other_org')::uuid,'599999','Compte non autorisé',5::smallint,'asset','debit',null,true);
     raise exception 'Non-manager created an account';
   exception when insufficient_privilege then null;
   end;
