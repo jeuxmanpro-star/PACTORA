@@ -35,7 +35,7 @@ export type PispiPayment = {
   transactionId: string;
   status: string;
   endToEndId?: string;
-  amountMinor: string;
+  amountXof: string;
   beneficiaryAlias?: string;
   sentAt?: string;
   reason?: string;
@@ -60,7 +60,7 @@ export type PispiPaymentRequest = {
   status: string;
   payerAlias?: string;
   payeeAlias?: string;
-  amountMinor?: string;
+  amountXof?: string;
   payerName?: string;
   payerCountry?: string;
   dueDate?: string;
@@ -292,7 +292,7 @@ export class PispiSandboxClient {
         transactionId: requiredString(row.txId, "identifiant de paiement"),
         status: requiredString(row.statut, "statut de paiement"),
         ...(typeof row.endToEndId === "string" ? { endToEndId: row.endToEndId } : {}),
-        amountMinor: String(amount),
+        amountXof: String(amount),
         ...(typeof row.beneficiaireAlias === "string" ? { beneficiaryAlias: row.beneficiaireAlias } : {}),
         ...(typeof row.dateEnvoi === "string" ? { sentAt: row.dateEnvoi } : {}),
         ...(typeof row.motif === "string" ? { reason: row.motif } : {}),
@@ -397,7 +397,7 @@ export class PispiSandboxClient {
     transactionId: string;
     payerAlias: string;
     payeeAlias: string;
-    amountMinor: number;
+    amountXof: number;
     dueDate: string;
     reason: string;
     documentNumber: string;
@@ -405,10 +405,13 @@ export class PispiSandboxClient {
     if (!/^[A-Za-z0-9._:-]{1,64}$/.test(input.transactionId)) throw new PispiError("Référence de demande PI-SPI invalide.");
     const aliasPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!aliasPattern.test(input.payerAlias) || !aliasPattern.test(input.payeeAlias)) throw new PispiError("Les alias payeur et bénéficiaire doivent être des UUID PI-SPI valides.");
-    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0) throw new PispiError("Le montant de la demande doit être un entier positif sûr.");
+    if (!Number.isSafeInteger(input.amountXof) || input.amountXof <= 0) throw new PispiError("Le montant de la demande doit être un entier positif sûr.");
     const due = new Date(input.dueDate + "T00:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) || Number.isNaN(due.getTime()) || due.toISOString().slice(0, 10) !== input.dueDate) {
       throw new PispiError("Date limite de paiement PI-SPI invalide.");
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    if (due <= today) throw new PispiError("La date limite de paiement doit être future.");
     }
     if (input.reason.trim().length > 250 || !input.reason.trim() || input.documentNumber.trim().length > 100 || !input.documentNumber.trim()) {
       throw new PispiError("Motif ou référence de facture invalide.");
@@ -423,10 +426,10 @@ export class PispiSandboxClient {
         categorie: "401",
         payeurAlias: input.payerAlias,
         payeAlias: input.payeeAlias,
-        montant: input.amountMinor,
+        montant: input.amountXof,
         dateLimitePaiement: input.dueDate,
         motif: input.reason.trim(),
-        refDocType: "FACT",
+        refDocType: "CINV",
         refDocNumero: input.documentNumber.trim(),
       }),
     });
@@ -459,7 +462,7 @@ export class PispiSandboxClient {
       status: requiredString(row.statut, "statut de demande"),
       ...(typeof row.payeurAlias === "string" ? { payerAlias: row.payeurAlias } : {}),
       ...(typeof row.payeAlias === "string" ? { payeeAlias: row.payeAlias } : {}),
-      ...(amount !== undefined ? { amountMinor: String(amount) } : {}),
+      ...(amount !== undefined ? { amountXof: String(amount) } : {}),
       ...(typeof row.payeurNom === "string" ? { payerName: row.payeurNom } : {}),
       ...(typeof row.payeurPays === "string" ? { payerCountry: row.payeurPays } : {}),
       ...(typeof row.dateLimitePaiement === "string" ? { dueDate: row.dateLimitePaiement } : {}),
