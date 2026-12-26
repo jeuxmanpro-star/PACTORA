@@ -7,14 +7,16 @@ type ConnectionState = {
   connected: boolean;
   connection?: { environment: string; status: string; last_verified_at: string } | null;
 };
-type Account = { number: string; type: string; status: string; balance?: string };
+type Account = { number: string; type: string; status: string; balance?: string | null };
 type Alias = { key: string; type: string; account: string; createdAt?: string };
 type AliasIdentity = { key: string; clientName: string; country: string; city?: string; category: string };
 type Payment = { transactionId: string; status: string; amountXof: string; sentAt?: string; reason?: string };
 function formatXof(value: string): string {
-  const negative = value.startsWith("-");
-  const digits = negative ? value.slice(1) : value;
-  return (negative ? "-" : "") + digits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, " ");
+  try {
+    return new Intl.NumberFormat("fr-FR").format(BigInt(value));
+  } catch {
+    return value;
+  }
 }
 
 type PaymentRequest = {
@@ -65,9 +67,9 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     try {
       const payload = await api<{ account: Account }>(`/accounts/${encodeURIComponent(accountNumber)}`);
       setAccounts(current => current.map(account => account.number === accountNumber
-        ? { ...account, balance: payload.account.balance }
+        ? { ...account, balance: payload.account.balance ?? undefined }
         : account));
-      setMessage(payload.account.balance === undefined
+      setMessage(payload.account.balance == null
         ? "Le participant n'a pas communiqué de solde pour ce compte."
         : `Solde PI-SPI actualisé : ${formatXof(payload.account.balance)} XOF.`);
     } catch (reason) {
@@ -356,7 +358,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           <strong>Comptes accessibles dans la sandbox ({accounts.length})</strong>
           {accounts.map(account => (
             <div className={styles.account} key={account.number}>
-              <span>{account.number}<small>{account.type} · {account.status}{account.balance !== undefined ? ` · Solde : ${formatXof(account.balance)} XOF` : ""}</small></span>
+              <span>{account.number}<small>{account.type} · {account.status}{account.balance != null ? ` · Solde : ${formatXof(account.balance)} XOF` : ""}</small></span>
               <div className={styles.actions}>
                 <button type="button" className={styles.linkButton} onClick={() => void loadBalance(account.number)} disabled={loadingBalanceFor === account.number}>
                   {loadingBalanceFor === account.number ? "Lecture…" : account.balance === undefined ? "Voir le solde" : "Actualiser le solde"}
