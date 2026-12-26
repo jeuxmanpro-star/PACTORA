@@ -732,6 +732,8 @@ const bankCsvParser = readFileSync(join(process.cwd(), "src", "lib", "bank-state
 const bankCsvParserTests = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-csv.test.ts"), "utf8");
 const bankStatementFormatsParser = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-formats.ts"), "utf8");
 const bankStatementFormatsTests = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-formats.test.ts"), "utf8");
+const bankStatementPdfParser = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-pdf.ts"), "utf8");
+const bankStatementPdfTests = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-pdf.test.ts"), "utf8");
 for (const [source, contract, label] of [
   [bankReconciliationPage, 'from "../../cash-reconciliation-forms"', "reconciliation page form import"],
   [bankReconciliationPage, "cash_reconciliations", "session list"],
@@ -774,6 +776,12 @@ for (const [source, contract, label] of [
   [bankCsvParser, "Le fichier contient un guillemet non fermé", "quoted CSV validation"],
   [bankReconciliationForms, "ImportStatementCsvForm", "CSV import form"],
   [bankReconciliationForms, "parseBankStatementFile", "multi-format parser integrated into preview form"],
+  [bankStatementPdfParser, "export function parseBankStatementPdfText", "conservative PDF statement parser"],
+  [bankStatementPdfParser, "ambigus", "ambiguous PDF debit/credit rejection"],
+  [bankStatementPdfTests, 'describe("bank statement PDF parser"', "PDF statement parser regression tests"],
+  [bankReconciliationForms, "pdfjs-dist/legacy/build/pdf.mjs", "PDF.js extraction integrated into statement preview"],
+  [bankReconciliationForms, 'import("tesseract.js")', "local French/English OCR fallback for scanned PDF pages"],
+  [bankReconciliationForms, "Le PDF contient", "PDF page-count safety limit"],
   [bankStatementFormatsParser, "function parseOfx", "OFX/QFX parser"],
   [bankStatementFormatsParser, "function parseMt940", "SWIFT MT940 parser"],
   [bankStatementFormatsParser, "function parseCamt053", "ISO 20022 CAMT.053 parser"],

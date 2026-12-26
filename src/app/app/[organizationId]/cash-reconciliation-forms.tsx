@@ -89,26 +89,99 @@ export function ImportStatementCsvForm({organizationId,reconciliationId,currency
   const [filename,setFilename]=useState("");
   const [delimiter,setDelimiter]=useState("");
   const [parsedProfile,setParsedProfile]=useState("");
+  const [pdfBusy,setPdfBusy]=useState(false);
+  const [pdfProgress,setPdfProgress]=useState("");
+
+  async function readPdf(file:File) {
+    setPdfBusy(true);
+    setPdfProgress("Lecture du PDF dans le navigateur…");
+    let destroyPdf:(()=>Promise<void>)|null=null;
+    let terminateOcr:(()=>Promise<unknown>)|null=null;
+    let recognize:( (canvas:HTMLCanvasElement)=>Promise<string>)|null=null;
+    try {
+      if(file.size>30*1024*1024) throw new Error("Le PDF dépasse la limite de 30 Mo.");
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      if(new TextDecoder().decode(bytes.slice(0,5))!=="%PDF-") throw new Error("Le fichier sélectionné n’est pas un PDF valide.");
+      const {extractPdfText,shouldUsePdfText}=await import("@/lib/pdf-text-extraction");
+      const pdfjs=await import("pdfjs-dist/legacy/build/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc=new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs",import.meta.url).toString();
+      const pdf=await pdfjs.getDocument({data:bytes}).promise;
+      destroyPdf=()=>pdf.destroy();
+      if(pdf.numPages<1) throw new Error("Le PDF ne contient aucune page.");
+      if(pdf.numPages>20) throw new Error("Le PDF contient "+pdf.numPages+" pages. La limite est de 20 pages.");
+      const pageTexts:string[]=[];
+      let nativePages=0,ocrPages=0;
+      for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++) {
+        setPdfProgress("Analyse de la page "+pageNumber+" sur "+pdf.numPages+"…");
+        const page=await pdf.getPage(pageNumber);
+        try {
+          const content=await page.getTextContent();
+          let text=extractPdfText(content.items as Array<{str?:string;transform?:number[];width?:number;height?:number;hasEOL?:boolean}>);
+          if(shouldUsePdfText(text)) nativePages++;
+          else {
+            if(!recognize) {
+              setPdfProgress("Chargement du moteur OCR français/anglais…");
+              const {createWorker}=await import("tesseract.js");
+              const worker=await createWorker("fra+eng",1,{logger:(event:{status?:string;progress?:number})=>{
+                if(event.status) setPdfProgress("OCR : "+event.status+(typeof event.progress==="number"?" "+Math.round(event.progress*100)+" %":""));
+              }});
+              recognize=async canvas=>(await worker.recognize(canvas)).data.text.trim();
+              terminateOcr=()=>worker.terminate();
+            }
+            setPdfProgress("Reconnaissance OCR de la page "+pageNumber+"…");
+            const initial=page.getViewport({scale:1});
+            const scale=Math.min(2,2400/Math.max(initial.width,initial.height));
+            const viewport=page.getViewport({scale});
+            const canvas=window.document.createElement("canvas");
+            canvas.width=Math.max(1,Math.floor(viewport.width));
+            canvas.height=Math.max(1,Math.floor(viewport.height));
+            const context=canvas.getContext("2d",{willReadFrequently:true});
+            if(!context) throw new Error("Impossible de préparer l’image de la page PDF.");
+            await page.render({canvasContext:context,viewport}).promise;
+            text=await recognize(canvas);
+            canvas.width=0;canvas.height=0;
+            ocrPages++;
+          }
+          pageTexts.push(text);
+        } finally { page.cleanup(); }
+      }
+      const {parseBankStatementPdfText}=await import("@/lib/bank-statement-pdf");
+      const parsed=parseBankStatementPdfText(pageTexts.join("\n"),currency);
+      setRows(parsed.rows);setErrors(parsed.errors);setDelimiter("");setParsedProfile(parsed.detectedProfile);
+      setPdfProgress("PDF analysé : "+nativePages+" page(s) avec texte natif, "+ocrPages+" page(s) OCR. Vérifiez chaque ligne avant import.");
+    } catch(cause) {
+      setRows([]);
+      setErrors([cause instanceof Error?cause.message:"Impossible de lire ce relevé PDF."]);
+      setPdfProgress("");
+    } finally {
+      if(terminateOcr) await terminateOcr().catch(()=>undefined);
+      if(destroyPdf) await destroyPdf().catch(()=>undefined);
+      setPdfBusy(false);
+    }
+  }
+
   async function readFile(file?:File) {
-    setRows([]); setErrors([]); setFilename(file?.name??""); setDelimiter(""); setParsedProfile("");
+    setRows([]);setErrors([]);setFilename(file?.name??"");setDelimiter("");setParsedProfile("");setPdfProgress("");
     if(!file) return;
+    if(file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf")) { await readPdf(file);return; }
     if(file.size>2_000_000){setErrors(["Fichier trop volumineux (maximum 2 Mo)."]);return;}
     const parsed=parseBankStatementFile(await file.text(),file.name,currency);
-    setRows(parsed.rows); setErrors(parsed.errors); setDelimiter(parsed.delimiter==="\t"?"tabulation":parsed.delimiter); setParsedProfile(parsed.detectedProfile);
+    setRows(parsed.rows);setErrors(parsed.errors);setDelimiter(parsed.delimiter==="\t"?"tabulation":parsed.delimiter);setParsedProfile(parsed.detectedProfile);
   }
   const ready=rows.length>0&&errors.length===0;
   return <form action={action} className="cash-form">
     <input type="hidden" name="organizationId" value={organizationId}/>
     <input type="hidden" name="reconciliationId" value={reconciliationId}/>
     <input type="hidden" name="rowsJson" value={JSON.stringify(rows)}/>
-    <label>Importer un relevé bancaire<input type="file" accept=".csv,.ofx,.qfx,.sta,.mt940,.940,.xml,text/csv,application/xml,text/xml" onChange={event=>void readFile(event.target.files?.[0])}/></label>
-    <p className="cash-form-note">Formats reconnus par contenu : CSV (dont Wave / FCFA, MTN MoMo et Mobile Money), OFX / QFX, SWIFT MT940 et ISO 20022 CAMT.053. Les lignes sont prévisualisées et validées avant import ; la devise reste celle du compte sélectionné et n’est jamais devinée.</p>
-    {filename&&<p className="cash-form-note">{filename}{delimiter?` · séparateur : ${delimiter}`:""}{parsedProfile?` · profil : ${parsedProfile}`:""}</p>}
+    <label>Importer un relevé bancaire<input type="file" accept=".csv,.ofx,.qfx,.sta,.mt940,.940,.xml,.pdf,text/csv,application/xml,text/xml,application/pdf" onChange={event=>void readFile(event.target.files?.[0])}/></label>
+    <p className="cash-form-note">Formats reconnus : CSV (Wave / FCFA, MTN MoMo et Mobile Money), OFX / QFX, SWIFT MT940, ISO 20022 CAMT.053 et PDF. Les PDF numériques sont extraits directement ; les pages scannées passent par OCR français/anglais. L’analyse PDF reste dans votre navigateur (30 Mo et 20 pages maximum). Les lignes ambiguës sont refusées plutôt que devinées. Vérifiez l’aperçu avant l’import ; aucun mouvement de trésorerie n’est créé.</p>
+    {filename&&<p className="cash-form-note">{filename}{delimiter?" · séparateur : "+delimiter:""}{parsedProfile?" · profil : "+parsedProfile:""}</p>}
+    {pdfProgress&&<p className="cash-form-note" role="status" aria-live="polite">{pdfProgress}</p>}
     {rows.length>0&&<div className="cash-total-strip"><article><small>LIGNES PRÊTES</small><strong>{rows.length}</strong></article><article><small>DEVISE</small><strong>{currency}</strong></article><article><small>ERREURS</small><strong>{errors.length}</strong></article></div>}
     {errors.length>0&&<div className="auth-error" role="alert"><strong>Import bloqué — corrigez le fichier :</strong><ul>{errors.slice(0,8).map((error,index)=><li key={index}>{error}</li>)}</ul>{errors.length>8&&<p>{errors.length-8} autre(s) erreur(s).</p>}</div>}
-    {rows.length>0&&<div className="cash-reconciliation-lines"><h4>Aperçu des premières lignes</h4>{rows.slice(0,6).map((item,index)=><p key={item.source_line_key}>{item.transaction_date} · {item.description} · {item.direction==="in"?"Entrée":"Sortie"} · {item.amount_minor} unités mineures {currency}</p>)}</div>}
+    {rows.length>0&&<div className="cash-reconciliation-lines"><h4>Aperçu des premières lignes</h4>{rows.slice(0,8).map((item,index)=><p key={item.source_line_key}>{item.transaction_date} · {item.description} · {item.direction==="in"?"Entrée":"Sortie"} · {item.amount_minor} unités mineures {currency}</p>)}</div>}
     <Feedback state={state}/>
-    <button className="quiet-button" type="submit" disabled={pending||!ready}>{pending?"Import atomique…":`Importer ${rows.length} ligne(s)`}</button>
+    <button className="quiet-button" type="submit" disabled={pending||pdfBusy||!ready}>{pending?"Import atomique…":pdfBusy?"Analyse PDF…":"Importer "+rows.length+" ligne(s)"}</button>
   </form>;
 }
 
