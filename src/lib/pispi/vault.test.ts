@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { decryptPispiCredentials, encryptPispiCredentials } from "./vault";
 
 const originalKey = process.env.PI_SPI_CREDENTIALS_ENCRYPTION_KEY;
