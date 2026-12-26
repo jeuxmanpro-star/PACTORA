@@ -20,7 +20,7 @@ L'API interne est `/api/organizations/{organizationId}/bank-connections/pi-spi` 
 - `POST` : vérifie les identifiants auprès de la sandbox, puis les enregistre chiffrés.
 - `DELETE` : supprime la connexion et les secrets associés.
 
-Seuls les membres actifs ayant le rôle `owner` ou `admin` peuvent gérer cette connexion. Les données sensibles sont chiffrées côté serveur en AES-256-GCM avec IV aléatoire de 96 bits et données associées liées à l'organisation. Le chiffrement authentifié détecte toute modification du ciphertext et empêche de déplacer un blob chiffré vers une autre organisation. La table de coffre a RLS activé et n'accorde aucun accès à `anon` ou `authenticated` ; seul `service_role` y accède depuis le serveur. Les certificats, clés privées, secrets client et API keys ne sont jamais retournés au navigateur.
+Seuls les membres actifs ayant le rôle `owner` ou `admin` peuvent gérer cette connexion. Les données sensibles sont chiffrées côté serveur en AES-256-GCM avec IV aléatoire de 96 bits et données associées liées à l'organisation. Le chiffrement authentifié détecte toute modification du ciphertext et empêche de déplacer un blob chiffré vers une autre organisation. La table de coffre a RLS activé et des politiques limitées aux propriétaires et administrateurs actifs. Les privilèges SQL de lecture sont accordés uniquement sur les colonnes de métadonnées ; le ciphertext, l'IV et le tag d'authentification ne sont pas sélectionnables par les clients. Les certificats, clés privées, secrets client et API keys ne sont jamais retournés au navigateur.
 
 ## Configuration Vercel obligatoire
 
