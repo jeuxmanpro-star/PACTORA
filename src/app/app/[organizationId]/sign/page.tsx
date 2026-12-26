@@ -26,6 +26,9 @@ export default async function OrganizationSignPage({ params }: { params: Promise
   const { data: locusEvidence } = await supabase.from("signature_location_evidence")
     .select("id,envelope_id,participant_id,latitude,longitude,accuracy_meters,captured_at,recorded_at")
     .eq("organization_id", organizationId).order("recorded_at", { ascending: false }).limit(20);
+  const { data: delegations } = await supabase.from("signature_delegations")
+    .select("id,envelope_id,delegator_name,delegator_email,delegate_name,delegate_email,reason,delegated_at")
+    .eq("organization_id", organizationId).order("delegated_at", { ascending: false }).limit(30);
   const artifactByEnvelope = new Map((artifacts ?? []).map((artifact) => [artifact.envelope_id, artifact]));
   return (
     <WorkspaceShell organizationId={organizationId} active="sign" canManageFinance>
@@ -46,6 +49,20 @@ export default async function OrganizationSignPage({ params }: { params: Promise
             </div>
           </article>
         ))}</div> : <div className="workspace-empty"><p>Aucune preuve LOCUS consentie n’a été enregistrée.</p></div>}
+      </section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading"><div><p className="eyebrow">RELAY · DÉLÉGATIONS</p><h2>Historique des transferts</h2></div></div>
+        {delegations?.length ? <div className="file-list">{delegations.map((delegation) => (
+          <article className="file-card" key={delegation.id}>
+            <div>
+              <h3>{delegation.delegator_name} → {delegation.delegate_name}</h3>
+              <p>{delegation.delegator_email} → {delegation.delegate_email}</p>
+              <p>Motif : {delegation.reason}</p>
+              <p className="auth-copy">Circuit {delegation.envelope_id.slice(0, 8)} · {new Date(delegation.delegated_at).toLocaleString("fr-FR")}</p>
+            </div>
+          </article>
+        ))}</div> : <div className="workspace-empty"><p>Aucune délégation enregistrée.</p></div>}
+        <p className="auth-copy">Le nom et l’adresse du délégataire sont déclarés par le détenteur du lien initial ; aucune vérification d’identité ni validation e-mail automatique n’est effectuée.</p>
       </section>
       <p className="auth-copy">Les invitations sont actuellement à transmettre manuellement. Le certificat technique conserve les empreintes et événements ; il ne constitue pas une signature qualifiée.</p>
       <Link href={`/app/${organizationId}/files`}>Retour au coffre documentaire</Link>
