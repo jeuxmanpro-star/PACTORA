@@ -20,6 +20,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/accounting-completion.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/developer-api-security.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/developer-api-behavior.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/payment-receipts.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/pispi-invoice-reconciliation-security.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/payment-receipt-sharing.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-billing.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-entitlements.sql
