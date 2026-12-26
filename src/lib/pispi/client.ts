@@ -419,7 +419,7 @@ export class PispiSandboxClient {
     );
     const payload = response.data && typeof response.data === "object" ? response.data as Record<string, unknown> : response;
     const status = requiredString(payload.statut ?? payload.status, "statut de paiement vérifié");
-    if (!["INITIE", "ENVOYE", "IRREVOCABLE", "REJETE", "ANNULE"].includes(status)) {
+    if (!["IRREVOCABLE", "REJETE"].includes(status)) {
       throw new PispiError("Réponse PI-SPI invalide : statut de paiement inconnu.");
     }
     return { endToEndId, status };
