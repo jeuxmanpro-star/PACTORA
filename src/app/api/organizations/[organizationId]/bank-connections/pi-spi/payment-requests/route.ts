@@ -54,6 +54,18 @@ export async function POST(request: Request, { params }: Context) {
     || typeof input.reason !== "string" || typeof input.documentNumber !== "string") {
     return NextResponse.json({ error: "Les informations de la demande de paiement sont incomplètes." }, { status: 422 });
   }
+  const aliasPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const due = new Date(input.dueDate + "T00:00:00Z");
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  if (!Number.isSafeInteger(input.amountXof) || input.amountXof <= 0
+    || !aliasPattern.test(input.payerAlias) || !aliasPattern.test(input.payeeAlias)
+    || !/^\\d{4}-\\d{2}-\\d{2}$/.test(input.dueDate)
+    || Number.isNaN(due.getTime()) || due.toISOString().slice(0, 10) !== input.dueDate || due <= today
+    || !input.reason.trim() || input.reason.trim().length > 250
+    || !input.documentNumber.trim() || input.documentNumber.trim().length > 80) {
+    return NextResponse.json({ error: "Montant, alias, échéance, motif ou référence de facture invalide." }, { status: 422 });
+  }
   let client;
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
@@ -65,9 +77,6 @@ export async function POST(request: Request, { params }: Context) {
     const payeeAliasIsOwned = aliasesByAccount.some(aliases => aliases.some(alias => alias.key === input.payeeAlias && alias.type === "SHID"));
     if (!payeeAliasIsOwned) {
       return NextResponse.json({ error: "L'alias bénéficiaire doit être un SHID d'un compte ouvert relié à cette organisation." }, { status: 422 });
-    }
-    if (!Number.isSafeInteger(input.amountXof) || input.amountXof <= 0) {
-      return NextResponse.json({ error: "Le montant doit être un entier XOF positif et sûr." }, { status: 422 });
     }
     const transactionId = "PACTORA-" + randomUUID();
     registeredTransactionId = transactionId;
