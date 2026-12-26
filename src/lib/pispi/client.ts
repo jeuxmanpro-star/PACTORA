@@ -296,6 +296,8 @@ export class PispiSandboxClient {
         ...(typeof row.beneficiaireAlias === "string" ? { beneficiaryAlias: row.beneficiaireAlias } : {}),
         ...(typeof row.dateEnvoi === "string" ? { sentAt: row.dateEnvoi } : {}),
         ...(typeof row.motif === "string" ? { reason: row.motif } : {}),
+      ...(typeof row.refDocNumero === "string" ? { documentNumber: row.refDocNumero } : {}),
+      ...(typeof row.end2endId === "string" ? { endToEndId: row.end2endId } : {}),
       };
     });
   }

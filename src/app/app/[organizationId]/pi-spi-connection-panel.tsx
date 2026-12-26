@@ -22,7 +22,20 @@ function formatXof(value: string): string {
 type PaymentRequest = {
   transactionId: string; status: string; payerAlias?: string; payeeAlias?: string; amountXof?: string;
   payerName?: string; payerCountry?: string; dueDate?: string; createdAt?: string; reason?: string;
+  documentNumber?: string; endToEndId?: string;
 };
+
+function paymentRequestStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    INITIE: "À confirmer par l'organisation",
+    ENVOYE: "Envoyée · en attente du payeur",
+    IRREVOCABLE: "Payée · paiement irrévocable",
+    REJETE: "Rejetée par le payeur ou le participant",
+    ANNULE: "Annulée",
+    EXPIREE: "Expirée",
+  };
+  return labels[status] ?? status;
+}
 
 export function PispiConnectionPanel({ organizationId }: { organizationId: string }) {
   const endpoint = `/api/organizations/${organizationId}/bank-connections/pi-spi`;
@@ -266,6 +279,20 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     }
   }
 
+  async function loadPaymentRequests() {
+    setLoadingPayments(true);
+    setError("");
+    try {
+      const payload = await api<{ requests: PaymentRequest[] }>("/payment-requests?page=1&size=20");
+      setPaymentRequests(payload.requests);
+      setMessage("Demandes de paiement actualisées depuis PI-SPI.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Impossible d'actualiser les demandes de paiement.");
+    } finally {
+      setLoadingPayments(false);
+    }
+  }
+
   async function loadPayments() {
     setLoadingPayments(true);
     setError("");
@@ -460,15 +487,26 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
         </div>
       ) : null}
 
-      {paymentRequests.length ? (
+      {state?.connected ? (
         <div className={styles.moduleBlock}>
           <div className={styles.moduleHeading}>
-            <div><strong>Demandes de paiement PI-SPI</strong><p>Les demandes en attente ne partent au client qu'après votre décision.</p></div>
+            <div><strong>Demandes de paiement PI-SPI</strong><p>Suivez la réponse du payeur. Seul le statut irrévocable confirme le règlement ; le rapprochement de la facture reste une étape distincte.</p></div>
+            <button type="button" className={styles.secondaryButton} onClick={loadPaymentRequests} disabled={loadingPayments || busyRequest}>
+              {loadingPayments ? "Actualisation…" : "Actualiser les demandes"}
+            </button>
           </div>
-          {paymentRequests.map(item => (
+          {paymentRequests.length ? paymentRequests.map(item => (
             <div className={styles.requestCard} key={item.transactionId}>
-              <div><strong>{item.transactionId}</strong><span>{item.payerName || item.payerAlias || "Payeur"} · {item.payerCountry || "Pays non communiqué"}</span><small>{item.reason || "Demande de paiement"} · {item.dueDate || "Sans échéance"}</small></div>
-              <div className={styles.requestStatus}><strong>{item.amountXof ? Number(item.amountXof).toLocaleString("fr-FR") + " XOF" : ""}</strong><span>{item.status}</span></div>
+              <div>
+                <strong>{item.documentNumber ? `Facture ${item.documentNumber}` : item.transactionId}</strong>
+                <span>{item.payerName || item.payerAlias || "Payeur"} · {item.payerCountry || "Pays non communiqué"}</span>
+                <small>{item.reason || "Demande de paiement"} · Échéance : {item.dueDate || "non communiquée"}</small>
+                {item.endToEndId ? <small>EndToEndId : {item.endToEndId}</small> : null}
+              </div>
+              <div className={styles.requestStatus}>
+                <strong>{item.amountXof ? formatXof(item.amountXof) + " XOF" : ""}</strong>
+                <span>{paymentRequestStatusLabel(item.status)}</span>
+              </div>
               {item.status === "INITIE" ? (
                 <div className={styles.actions}>
                   <button type="button" className={styles.primaryButton} onClick={() => decidePaymentRequest(item.transactionId, true)} disabled={busyRequest}>Confirmer l'envoi</button>
@@ -476,7 +514,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
                 </div>
               ) : null}
             </div>
-          ))}
+          )) : <p className={styles.notice}>Aucune demande de paiement récente. Utilisez « Actualiser les demandes » après avoir créé une demande ou pour vérifier la réponse d'un payeur.</p>}
         </div>
       ) : null}
 
