@@ -320,8 +320,8 @@ begin
   begin
     perform public.record_public_signature_with_optional_location(
       'locusatomictokenlocusatomictokenlocusatomictoken',
+      'LOCUS Atomic Signer',
       '',
-      'Je confirme avoir lu le document et accepte la signature électronique.',
       'Je consens explicitement à partager la position de mon terminal pour cette signature.',
       12.345678,-1.234567,25,now()
     );
