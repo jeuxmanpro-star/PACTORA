@@ -147,3 +147,25 @@ export async function listCloudOfflineSalesDraftsAction(organizationId: string):
   if (error) return { error: "Les brouillons cloud ne sont pas accessibles pour le moment." };
   return { drafts: (data ?? []) as CloudOfflineSalesDraft[] };
 }
+
+
+export async function deleteCloudOfflineSalesDraftAction(input: {
+  id: string;
+  organizationId: string;
+}): Promise<{ success: true } | { error: string }> {
+  const parsed = z.object({ id: z.string().uuid(), organizationId: z.string().uuid() }).safeParse(input);
+  if (!parsed.success) return { error: "Identifiants du brouillon invalides." };
+  const supabase = await createSupabaseServerClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) return { error: "Votre session a expiré. Reconnectez-vous." };
+  const { data, error } = await supabase.rpc("delete_offline_sales_draft", {
+    target_id: parsed.data.id,
+    target_organization_id: parsed.data.organizationId,
+  });
+  if (error) {
+    if (error.code === "42501") return { error: "Vous n'êtes plus membre de cette organisation." };
+    return { error: "La suppression du brouillon cloud a échoué." };
+  }
+  if (!data) return { error: "Ce brouillon n'existe plus ou ne vous appartient pas." };
+  return { success: true };
+}
