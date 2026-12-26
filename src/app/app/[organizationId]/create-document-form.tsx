@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { listOfflineDrafts, saveOfflineDraft, getOfflineDraft, type OfflineDraft, type OfflineDraftKind } from "@/lib/offline/drafts";
+import { listOfflineDrafts, saveOfflineDraft, getOfflineDraft, setOfflineDraftCloudRevision, type OfflineDraft, type OfflineDraftKind } from "@/lib/offline/drafts";
+import { listCloudOfflineSalesDraftsAction, syncOfflineSalesDraftAction, type CloudOfflineSalesDraft } from "./actions";
 import { GlassActionButton } from "@/components/liquid-glass/glass-action-button";
 import { createSalesDocumentAction, type SalesDocumentActionState } from "./actions";
 
@@ -14,6 +15,7 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
   const formRef = useRef<HTMLFormElement>(null);
   const [state, setState] = useState<SalesDocumentActionState>(initialState);
   const [offlineDrafts, setOfflineDrafts] = useState<OfflineDraft<SalesDraftPayload>[]>([]);
+  const [cloudDrafts, setCloudDrafts] = useState<CloudOfflineSalesDraft[]>([]);
   const [offlineDraftId, setOfflineDraftId] = useState<string | undefined>();
   const [offlineRevision, setOfflineRevision] = useState<number | undefined>();
   const [offlineMessage, setOfflineMessage] = useState<string>("Initialisation du coffre local…");
@@ -28,8 +30,12 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
     }).catch(() => {
       if (active) setOfflineMessage("Coffre local indisponible dans ce navigateur.");
     });
+    listCloudOfflineSalesDraftsAction(organizationId).then((result) => {
+      if (!active) return;
+      if ("drafts" in result) setCloudDrafts(result.drafts);
+    }).catch(() => undefined);
     return () => { active = false; };
-  }, [scope]);
+  }, [scope, organizationId]);
   const linesPayload = useMemo(() => JSON.stringify(lines.map((line) => ({
     description: line.description,
     quantity: Number(line.quantity),
@@ -69,6 +75,71 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
       setOfflineMessage(`Brouillon conservé sur cet appareil · révision ${saved.local_revision}.`);
     } catch (error) {
       setOfflineMessage(error instanceof Error ? error.message : "La sauvegarde locale a échoué.");
+    }
+  }
+
+  async function syncOffline(id: string) {
+    try {
+      const draft = await getOfflineDraft<SalesDraftPayload>(scope, id);
+      if (!draft) { setOfflineMessage("Ce brouillon local est introuvable."); return; }
+      const result = await syncOfflineSalesDraftAction({
+        id: draft.id,
+        organizationId,
+        kind: draft.draft_type,
+        title: draft.title,
+        payload: draft.payload,
+        expectedCloudRevision: draft.cloud_revision,
+      });
+      if ("error" in result) { setOfflineMessage(result.error); return; }
+      const marked = await setOfflineDraftCloudRevision({
+        scope, id: draft.id, expectedLocalRevision: draft.local_revision, cloudRevision: result.revision,
+      });
+      if (!marked) {
+        setOfflineMessage("Le brouillon a changé pendant la synchronisation. Enregistrez-le à nouveau avant de resynchroniser.");
+        return;
+      }
+      setOfflineDrafts(await listOfflineDrafts(scope) as OfflineDraft<SalesDraftPayload>[]);
+      const remote = await listCloudOfflineSalesDraftsAction(organizationId);
+      if ("drafts" in remote) setCloudDrafts(remote.drafts);
+      setOfflineMessage(`Copie cloud synchronisée · révision serveur ${result.revision}.`);
+    } catch (error) {
+      setOfflineMessage(error instanceof Error ? error.message : "La synchronisation a échoué.");
+    }
+  }
+
+  async function restoreCloud(id: string) {
+    const remote = cloudDrafts.find((draft) => draft.id === id);
+    if (!remote) return;
+    try {
+      const local = await getOfflineDraft<SalesDraftPayload>(scope, id);
+      const saved = await saveOfflineDraft({
+        scope,
+        id,
+        expectedRevision: local?.local_revision ?? 0,
+        kind: remote.draft_type,
+        title: remote.title,
+        payload: remote.payload as SalesDraftPayload,
+      });
+      const marked = await setOfflineDraftCloudRevision({
+        scope, id, expectedLocalRevision: saved.local_revision, cloudRevision: remote.revision,
+      });
+      if (!marked) { setOfflineMessage("La copie locale a changé pendant la restauration."); return; }
+      setOfflineDraftId(saved.id);
+      setOfflineRevision(saved.local_revision);
+      setLines((remote.payload as SalesDraftPayload).lines);
+      const form = formRef.current;
+      if (form) {
+        const payload = remote.payload as SalesDraftPayload;
+        const fields: Record<string, string> = { contactId: payload.contactId, documentType: payload.documentType, issueDate: payload.issueDate, dueDate: payload.dueDate, currency: payload.currency, notes: payload.notes };
+        for (const [name, value] of Object.entries(fields)) {
+          const field = form.elements.namedItem(name);
+          if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) field.value = value;
+        }
+      }
+      setOfflineDrafts(await listOfflineDrafts(scope) as OfflineDraft<SalesDraftPayload>[]);
+      setOfflineMessage(`Brouillon cloud restauré · révision serveur ${remote.revision}.`);
+    } catch (error) {
+      setOfflineMessage(error instanceof Error ? error.message : "La restauration cloud a échoué.");
     }
   }
 
@@ -124,7 +195,8 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
       <section className="offline-draft-panel" aria-label="Brouillons hors ligne">
         <div><p className="eyebrow">COFFRE LOCAL · POWER SYNC SQLITE</p><strong>Continuer même sans connexion</strong><p role="status">{offlineMessage}</p></div>
         <button type="button" className="quiet-button" onClick={saveOffline}>Enregistrer sur cet appareil</button>
-        {offlineDrafts.length > 0 && <div className="offline-draft-list"><span>Restaurer un brouillon local</span>{offlineDrafts.slice(0, 5).map((draft) => <button type="button" key={draft.id} onClick={() => restoreOffline(draft.id)}>{draft.title} · v{draft.local_revision}</button>)}</div>}
+        {offlineDrafts.length > 0 && <div className="offline-draft-list"><span>Restaurer un brouillon local</span>{offlineDrafts.slice(0, 5).map((draft) => <span className="offline-draft-entry" key={draft.id}><button type="button" onClick={() => restoreOffline(draft.id)}>{draft.title} · local v{draft.local_revision}</button><button type="button" onClick={() => syncOffline(draft.id)}>{draft.cloud_revision > 0 ? `Resynchroniser · cloud v${draft.cloud_revision}` : "Synchroniser vers le cloud"}</button></span>)}</div>}
+        {cloudDrafts.length > 0 && <div className="offline-draft-list"><span>Brouillons disponibles dans votre espace cloud</span>{cloudDrafts.slice(0, 5).map((draft) => <button type="button" key={draft.id} onClick={() => restoreCloud(draft.id)}>Restaurer {draft.title} · cloud v{draft.revision}</button>)}</div>}
       </section>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {state.success && <div className="auth-success" role="status"><p>{state.success}</p>{state.documentId && <Link href={`/app/${organizationId}/documents/${state.documentId}`}>Ouvrir le document créé ↗</Link>}</div>}
