@@ -41,6 +41,16 @@ export const slipKinds: SlipKind[] = [
   { id: "discount_coupon", label: "Coupon de réduction", description: "Réduction en pourcentage ou en montant, à découper et à présenter en caisse.", category: "coupon", title: "COUPON DE RÉDUCTION", prefix: "CR", defaultFormat: "a6", partyLabel: "Offert à" },
 ];
 
+/** Returns the next radio option for the WAI-ARIA single-select keyboard pattern. */
+export function getNextSlipKindIndex(currentIndex: number, key: string): number | null {
+  if (!Number.isInteger(currentIndex) || currentIndex < 0 || currentIndex >= slipKinds.length) return null;
+  if (key === "Home") return 0;
+  if (key === "End") return slipKinds.length - 1;
+  if (key === "ArrowRight" || key === "ArrowDown") return (currentIndex + 1) % slipKinds.length;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (currentIndex - 1 + slipKinds.length) % slipKinds.length;
+  return null;
+}
+
 export type SlipFormatId = "thermal80" | "thermal58" | "a4" | "letter" | "a5" | "a6" | "third";
 
 export interface SlipFormat {
