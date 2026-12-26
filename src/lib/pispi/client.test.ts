@@ -55,6 +55,7 @@ describe("PI-SPI sandbox client", () => {
     client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
     const account = await client.getAccount("CIC2344256727788288822");
     expect(account.balance).toBe("900719925474099312345");
+    expect(String(fetchImpl.mock.calls[0][1]?.body)).toContain("scope=piz%2Fcompte.read");
     expect(account.preConfirmation).toBe(false);
     await client.listAccounts();
     expect(fetchImpl).toHaveBeenCalledTimes(3);
@@ -194,6 +195,7 @@ describe("PI-SPI sandbox client", () => {
     expect(body.confirmation).toBe(true);
     expect(body.categorie).toBe("401");
     expect(body.refDocType).toBe("CINV");
+    expect(body.payeAlias).toBe("merchant-123@BF");
     await expect(client.confirmPaymentRequest("PACTORA-INV-0001", true)).resolves.toMatchObject({
       transactionId: "PACTORA-INV-0001", status: "ENVOYE",
     });
@@ -212,7 +214,7 @@ describe("PI-SPI sandbox client", () => {
       dueDate: "2027-01-15",
       reason: "Facture",
       documentNumber: "FAC-0002",
-    })).rejects.toThrow("Les alias payeur et bénéficiaire doivent être des UUID PI-SPI valides.");
+    })).rejects.toThrow("Alias payeur SHID ou alias bénéficiaire PI-SPI invalide.");
     await expect(client.createInvoicePaymentRequest({
       transactionId: "PACTORA-INV-0002",
       payerAlias: "550e8400-e29b-41d4-a716-446655440001",
@@ -222,6 +224,15 @@ describe("PI-SPI sandbox client", () => {
       reason: "Facture",
       documentNumber: "FAC-0002",
     })).rejects.toThrow("Le montant de la demande doit être un entier positif sûr.");
+    await expect(client.createInvoicePaymentRequest({
+      transactionId: "PACTORA-INV-0003",
+      payerAlias: "550e8400-e29b-41d4-a716-446655440001",
+      payeeAlias: "merchant-123@BF",
+      amountXof: 1,
+      dueDate: new Date().toISOString().slice(0, 10),
+      reason: "Facture",
+      documentNumber: "FAC-0003",
+    })).rejects.toThrow("La date limite de paiement doit être future.");
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
