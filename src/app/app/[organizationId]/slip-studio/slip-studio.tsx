@@ -91,7 +91,7 @@ function PagePreview({ page, paper, measure, label, onStampDown, onStampKeyDown 
 export function SlipStudio({ organizationId, userId, organizationName, canSave }: { organizationId: string; userId: string; organizationName: string; canSave: boolean }) {
   const draftKey = `pactora:slip-studio:${userId}:${organizationId}`;
   const draftWriteVersion = useRef(0);
-  const draftScope = { organizationId, userId };
+  const draftScope = useMemo(() => ({ organizationId, userId }), [organizationId, userId]);
   const [doc, setDoc] = useState<SlipDocument | null>(null);
   const [measure, setMeasure] = useState<SlipMeasure | null>(null);
   const [tab, setTab] = useState<TabId>("content");
@@ -190,7 +190,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     }
     initialize().catch(() => { if (!cancelled) setNotice({ kind: "error", text: "L’atelier chiffré n’a pas pu démarrer. Rechargez la page." }); });
     return () => { cancelled = true; };
-  }, [draftKey, organizationName, userId, organizationId]);
+  }, [draftKey, draftScope, organizationName]);
 
   useEffect(() => {
     if (!doc) return;
@@ -212,7 +212,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
       }
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [doc, draftKey, userId, organizationId]);
+  }, [doc, draftKey, draftScope]);
 
   const update = useCallback((patch: Partial<SlipDocument>) => setDoc((current) => (current ? { ...current, ...patch } : current)), []);
   const layout = useMemo(() => (doc && measure ? layoutSlip(doc, measure) : null), [doc, measure]);
