@@ -2,7 +2,7 @@
 
 - Project: https://github.com/pdfme/pdfme
 - Website and documentation: https://pdfme.com/
-- Packages used: `@pdfme/common`, `@pdfme/generator`, `@pdfme/ui`
+- Packages used: `@pdfme/common`, `@pdfme/generator`, `@pdfme/schemas`, `@pdfme/ui`
 - Version: `6.2.8`
 - License: MIT
 - Purpose in PACTORA: visual PDF template design, template schema persistence, and client-side PDF generation.
