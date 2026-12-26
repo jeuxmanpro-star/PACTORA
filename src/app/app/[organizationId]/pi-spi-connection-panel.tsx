@@ -61,6 +61,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
   const [busyAlias, setBusyAlias] = useState(false);
   const [busyLookup, setBusyLookup] = useState(false);
   const [busyRequest, setBusyRequest] = useState(false);
+  const [verifyingPaymentFor, setVerifyingPaymentFor] = useState<string | null>(null);
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -276,6 +277,30 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
       setError(reason instanceof Error ? reason.message : "La décision PI-SPI a échoué.");
     } finally {
       setBusyRequest(false);
+    }
+  }
+
+  async function verifyPaymentRequest(transactionId: string) {
+    setVerifyingPaymentFor(transactionId);
+    setError("");
+    setMessage("");
+    try {
+      const payload = await api<{ transactionId: string; endToEndId: string; status: string; verifiedAt: string }>(
+        `/payment-requests/${encodeURIComponent(transactionId)}/verify`,
+        { method: "POST" },
+      );
+      setPaymentRequests(current => current.map(item => item.transactionId === transactionId
+        ? { ...item, status: payload.status, endToEndId: payload.endToEndId }
+        : item));
+      setMessage(payload.status === "IRREVOCABLE"
+        ? "Paiement confirmé par PI-SPI : statut irrévocable. Vous pouvez maintenant lancer le rapprochement de la facture."
+        : payload.status === "REJETE"
+          ? "PI-SPI confirme le rejet du paiement. La facture n'est pas réglée."
+          : `Statut PI-SPI vérifié : ${paymentRequestStatusLabel(payload.status)}. Aucun règlement n'est confirmé pour le moment.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Vérification du paiement impossible.");
+    } finally {
+      setVerifyingPaymentFor(null);
     }
   }
 
@@ -511,6 +536,16 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
                 <div className={styles.actions}>
                   <button type="button" className={styles.primaryButton} onClick={() => decidePaymentRequest(item.transactionId, true)} disabled={busyRequest}>Confirmer l'envoi</button>
                   <button type="button" className={styles.dangerButton} onClick={() => decidePaymentRequest(item.transactionId, false)} disabled={busyRequest}>Annuler</button>
+                </div>
+              ) : null}
+              {item.endToEndId && !["IRREVOCABLE", "REJETE", "ANNULE"].includes(item.status) ? (
+                <div className={styles.actions}>
+                  <button type="button" className={styles.secondaryButton}
+                    onClick={() => verifyPaymentRequest(item.transactionId)}
+                    disabled={verifyingPaymentFor !== null || busyRequest}>
+                    {verifyingPaymentFor === item.transactionId ? "Vérification PI-SPI…" : "Vérifier le paiement reçu"}
+                  </button>
+                  <small>Contrôle du statut final auprès de PI-SPI. Un statut en attente ne marque pas la facture comme payée.</small>
                 </div>
               ) : null}
             </div>
