@@ -20,9 +20,9 @@ Le nombre de fichiers, de migrations ou de tests décrit la taille du dépôt, p
 
 ## Estimation d'avancement produit
 
-**Estimation actuelle : 62 % (moyenne de 18 domaines, pondération égale).**
+**Estimation actuelle : 63 % (moyenne de 18 domaines, pondération égale).**
 
-Chaque domaine reçoit une note indicative de 0 à 100 selon la présence sur `main`, la connexion du parcours UI → serveur → persistance, les tests présents et les limites connues. Cette grille est une estimation d'ingénierie et non une mesure automatique. La moyenne arithmétique des notes ci-dessous est 62,22 %, arrondie à 62 %.
+Chaque domaine reçoit une note indicative de 0 à 100 selon la présence sur `main`, la connexion du parcours UI → serveur → persistance, les tests présents et les limites connues. Cette grille est une estimation d'ingénierie et non une mesure automatique. Après l'intégration du Studio de reçus & bons et l'amélioration de son retour de sauvegarde et de son aperçu fixe, la moyenne indicative est passée à 62,5 %, arrondie à 63 %.
 
 | Domaine produit | Estimation |
 | --- | ---: |
@@ -38,9 +38,9 @@ Chaque domaine reçoit une note indicative de 0 à 100 selon la présence sur `m
 | Tâches, notifications et activité | 65 % |
 | Automatisations | 60 % |
 | Espace personnel et finances | 65 % |
-| Ateliers créatifs et documents | 70 % |
+| Ateliers créatifs et documents | 75 % |
 | Analytics et exports | 65 % |
-| Direction artistique, responsive et accessibilité | 45 % |
+| Direction artistique, responsive et accessibilité | 47 % |
 | Mode hors ligne et reprise | 50 % |
 | Intégrations, API et marketplace | 45 % |
 | Exploitation, sauvegardes et lancement | 20 % |
@@ -55,6 +55,7 @@ Cette estimation ne signifie pas que 62 % des tests passent ou que le produit es
 - OFFLINE : écran de secours Service Worker qui exclut volontairement les routes privées et les réponses API du cache.
 - Coffre de brouillons commerciaux basé sur PowerSync SQLite local-only, avec payload AES-GCM, clé de navigateur non exportable, contrôle de révision, sauvegarde automatique après inactivité, restauration, suppression et synchronisation cloud explicite via Supabase RPC.
 - Aperçu d'imprimante thermique intégré au détail des documents commerciaux. Il utilise l'impression du navigateur ; aucune connexion ESC/POS directe à une imprimante physique n'est implémentée.
+- Studio de reçus et bons enrichi : indicateur visible de sauvegarde locale chiffrée, aperçu conservé dans le champ de vision pendant l'édition, et séparation utilisateur/organisation des brouillons.
 - README et guide de démarrage actualisés pour travailler depuis `main` et appliquer toute la suite des migrations locales.
 
 ## Limites techniques à ne pas masquer
@@ -89,3 +90,14 @@ La requête GitHub a renvoyé la première page plafonnée à 100 PR ouvertes et
 ## Définition de terminé
 
 Un domaine n'est déclaré terminé qu'après un parcours utilisateur complet depuis l'interface jusqu'à la persistance, les contrôles d'accès et les retours d'erreur, avec tests ciblés verts sur le SHA courant. Le lancement global exige en plus une recette staging, une restauration testée, une revue sécurité et une validation juridique/fiscale.
+
+## Recherche externe et choix d'architecture du Studio (26 décembre 2026)
+
+La capture fournie par l'utilisateur a été comparée à Receipt Baker et à des projets open source existants.
+
+- Receipt Baker documente un éditeur organisé par sections (logo, en-tête, date/heure, informations, articles, totaux, paiement, message, QR/code-barres), avec aperçu en direct, et dans son changelog un aperçu fixe, zoom, undo/redo et navigation en cliquant une section du reçu. Ces comportements servent de référence UX, sans recopier son code propriétaire.
+- `pdfme/pdfme` est un projet TypeScript avec générateur PDF et interface de création de modèles, publié sous licence MIT. Il est candidat pour de futurs modèles PDF structurés, mais le Studio existant utilise déjà `pdf-lib` et son moteur de mise en page dédié ; remplacer ce moteur immédiatement créerait un risque sans bénéfice démontré.
+- `RaisNafis/struk-designer-editor` décrit un éditeur thermique drag-and-drop avec export multi-cible, mais sa licence n'a pas été confirmée pendant cette vérification. Aucun code de ce dépôt n'a donc été copié dans PACTORA.
+- `Receipt Baker` est une référence produit, pas une source de code à copier. Aucune extraction de code propriétaire n'a été effectuée.
+
+Les derniers ajustements PACTORA ajoutent un statut de sauvegarde locale chiffrée et maintiennent l'aperçu visible sur grand écran. La CI du SHA `84cd6db2f3432acb2ce2fa609680d261253a793b` est encore en attente au moment de la mise à jour de ce rapport.
