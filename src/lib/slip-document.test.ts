@@ -2,7 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   amountInWords, changeSlipKind, computeSlipTotals, createSlipDocument, encodeCode39, frenchNumberWords,
-  getSlipTemplates, layoutSlip, parseSlipDocument, slipFormats, slipKinds, toPrintableText, validateSlip,
+  getNextSlipKindIndex, getSlipTemplates, layoutSlip, parseSlipDocument, slipFormats, slipKinds, toPrintableText, validateSlip,
   type SlipDocument, type SlipMeasure,
 } from "./slip-document";
 import { createSlipMeasurer, renderSlipPdf } from "./slip-document-pdf";
@@ -88,6 +88,23 @@ describe("code 39", () => {
     expect(encodeCode39("NOËL")).toBeNull();
     expect(encodeCode39("A*B")).toBeNull();
     expect(encodeCode39("")).toBeNull();
+  });
+});
+
+describe("slip type selector keyboard navigation", () => {
+  it("moves through options in both directions and wraps at either end", () => {
+    expect(getNextSlipKindIndex(0, "ArrowLeft")).toBe(slipKinds.length - 1);
+    expect(getNextSlipKindIndex(slipKinds.length - 1, "ArrowRight")).toBe(0);
+    expect(getNextSlipKindIndex(2, "ArrowDown")).toBe(3);
+    expect(getNextSlipKindIndex(2, "ArrowUp")).toBe(1);
+  });
+
+  it("supports Home and End and ignores unsupported keys or invalid indices", () => {
+    expect(getNextSlipKindIndex(3, "Home")).toBe(0);
+    expect(getNextSlipKindIndex(1, "End")).toBe(slipKinds.length - 1);
+    expect(getNextSlipKindIndex(1, "Enter")).toBeNull();
+    expect(getNextSlipKindIndex(-1, "ArrowRight")).toBeNull();
+    expect(getNextSlipKindIndex(slipKinds.length, "ArrowLeft")).toBeNull();
   });
 });
 
