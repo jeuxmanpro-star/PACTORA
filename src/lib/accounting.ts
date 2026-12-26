@@ -15,6 +15,36 @@ export const ACCOUNTING_MAPPING_KEYS = [
 ] as const;
 
 export type AccountingMappingKey = (typeof ACCOUNTING_MAPPING_KEYS)[number];
+export type AccountingMappingAccount = {
+  account_class: number;
+  account_type: string;
+};
+
+export function isEligibleAccountingMappingAccount(
+  mappingKey: AccountingMappingKey,
+  account: AccountingMappingAccount,
+): boolean {
+  switch (mappingKey) {
+    case "customer_receivable":
+      return account.account_class === 4 && account.account_type === "asset";
+    case "sales_revenue":
+      return account.account_class === 7 && account.account_type === "income";
+    case "output_tax":
+      return account.account_class === 4 && account.account_type === "liability";
+    case "supplier_payable":
+      return account.account_class === 4 && account.account_type === "liability";
+    case "expense_cost":
+      return account.account_class === 6 && account.account_type === "expense";
+    case "cash":
+    case "bank":
+    case "mobile_money":
+    case "card_clearing":
+    case "cheque_clearing":
+    case "other_treasury":
+      return account.account_class === 5 && account.account_type === "asset";
+  }
+}
+
 export type AccountingStatusFilter = "all" | "posted" | "reversed";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
