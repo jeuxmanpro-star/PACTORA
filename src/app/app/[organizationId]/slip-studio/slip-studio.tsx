@@ -96,6 +96,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const [tab, setTab] = useState<TabId>("content");
   const [zoom, setZoom] = useState(1);
   const [busy, setBusy] = useState("");
+  const [draftStatus, setDraftStatus] = useState<"saving" | "saved" | "error">("saving");
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<{ pointerId: number; svg: SVGSVGElement; dx: number; dy: number } | null>(null);
@@ -134,13 +135,20 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   useEffect(() => {
     if (!doc) return;
     const version = ++draftWriteVersion.current;
+    setDraftStatus("saving");
     const timer = window.setTimeout(async () => {
       try {
         const key = await getOfflineDraftEncryptionKey(draftScope);
         const encrypted = await encryptOfflineDraftText(JSON.stringify(doc), key);
-        if (version === draftWriteVersion.current) window.localStorage.setItem(draftKey, encrypted);
+        if (version === draftWriteVersion.current) {
+          window.localStorage.setItem(draftKey, encrypted);
+          setDraftStatus("saved");
+        }
       } catch {
-        if (version === draftWriteVersion.current) setNotice({ kind: "error", text: "La sauvegarde chiffrée locale est indisponible sur cet appareil." });
+        if (version === draftWriteVersion.current) {
+          setDraftStatus("error");
+          setNotice({ kind: "error", text: "La sauvegarde chiffrée locale est indisponible sur cet appareil." });
+        }
       }
     }, 500);
     return () => window.clearTimeout(timer);
@@ -443,6 +451,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
         {notice && <p className={notice.kind === "ok" ? styles.ok : styles.error} role={notice.kind === "ok" ? "status" : "alert"}>{notice.text}</p>}
         {errors.length > 0 && <div className={styles.problems} role="status"><strong>À compléter avant d’imprimer</strong><ul>{errors.map((error) => <li key={error}>{error}</li>)}</ul></div>}
         <div className={styles.zoom}>
+          <span className={draftStatus === "error" ? styles.draftError : styles.draftStatus} role="status" aria-live="polite">{draftStatus === "saving" ? "Sauvegarde locale…" : draftStatus === "saved" ? "Brouillon sauvegardé sur cet appareil" : "Sauvegarde locale indisponible"}</span>
           <button type="button" className={styles.ghost} aria-label="Réduire l’aperçu" disabled={zoom <= 0.5} onClick={() => setZoom((value) => Math.max(0.5, Math.round((value - 0.25) * 100) / 100))}>−</button>
           <output aria-label="Taille de l’aperçu">{Math.round(zoom * 100)} %</output>
           <button type="button" className={styles.ghost} aria-label="Agrandir l’aperçu" disabled={zoom >= 2.5} onClick={() => setZoom((value) => Math.min(2.5, Math.round((value + 0.25) * 100) / 100))}>+</button>
