@@ -145,7 +145,7 @@ begin
   ) <> decode('f41b896990ae53b38e1f86995638f6b1d5cfe6a7e85df2a7dc2c11f5adcca65b', 'hex') then
     raise exception 'Trusted server context required' using errcode = '42501';
   end if;
-  if target_provider_status not in ('INITIE', 'ENVOYE', 'IRREVOCABLE', 'REJETE', 'ANNULE')
+  if target_provider_status is null or target_provider_status not in ('INITIE', 'ENVOYE', 'IRREVOCABLE', 'REJETE', 'ANNULE')
      or (target_end_to_end_id is not null and target_end_to_end_id !~ '^[A-Za-z0-9._:-]{8,128}$') then
     raise exception 'Invalid PI-SPI provider status or end-to-end identifier' using errcode = '22023';
   end if;
@@ -156,7 +156,7 @@ begin
     else 'registered'
   end;
   update public.pispi_invoice_payment_requests
-  set provider_status = target_provider_status,
+  set provider_status = case when status = 'settled' then provider_status else target_provider_status end,
       end_to_end_id = coalesce(target_end_to_end_id, end_to_end_id),
       status = case when status = 'settled' then status else next_status end,
       updated_at = now()
@@ -191,16 +191,29 @@ begin
   ) <> decode('f41b896990ae53b38e1f86995638f6b1d5cfe6a7e85df2a7dc2c11f5adcca65b', 'hex') then
     raise exception 'Trusted server context required' using errcode = '42501';
   end if;
-  if target_verified_status <> 'IRREVOCABLE' then
+  if target_verified_status is distinct from 'IRREVOCABLE' then
     raise exception 'Only an irrevocable PI-SPI payment can be posted' using errcode = '23514';
   end if;
+
+  -- Keep the global financial lock order: invoice row first, then request link.
+  select * into request_row
+  from public.pispi_invoice_payment_requests q
+  where q.organization_id = target_organization_id
+    and q.transaction_id = target_transaction_id;
+  if not found then raise exception 'PI-SPI invoice request link not found' using errcode = 'P0002'; end if;
+  if request_row.sales_payment_id is not null then return request_row.sales_payment_id; end if;
+
+  perform 1 from public.sales_documents d
+  where d.id = request_row.sales_document_id
+    and d.organization_id = target_organization_id
+  for update;
+  if not found then raise exception 'Linked invoice not found' using errcode = 'P0002'; end if;
 
   select * into request_row
   from public.pispi_invoice_payment_requests q
   where q.organization_id = target_organization_id
     and q.transaction_id = target_transaction_id
   for update;
-  if not found then raise exception 'PI-SPI invoice request link not found' using errcode = 'P0002'; end if;
   if request_row.sales_payment_id is not null then return request_row.sales_payment_id; end if;
   if request_row.status <> 'created'
      or request_row.end_to_end_id is distinct from target_end_to_end_id then
