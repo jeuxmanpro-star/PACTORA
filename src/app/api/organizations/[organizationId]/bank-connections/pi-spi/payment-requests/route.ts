@@ -50,7 +50,7 @@ export async function POST(request: Request, { params }: Context) {
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
   const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
   if (typeof input.payerAlias !== "string" || typeof input.payeeAlias !== "string"
-    || typeof input.amountMinor !== "number" || typeof input.dueDate !== "string"
+    || typeof input.amountXof !== "number" || typeof input.dueDate !== "string"
     || typeof input.reason !== "string" || typeof input.documentNumber !== "string") {
     return NextResponse.json({ error: "Les informations de la demande de paiement sont incomplètes." }, { status: 422 });
   }
@@ -62,7 +62,7 @@ export async function POST(request: Request, { params }: Context) {
       transactionId: "PACTORA-" + randomUUID(),
       payerAlias: input.payerAlias,
       payeeAlias: input.payeeAlias,
-      amountMinor: input.amountMinor,
+      amountXof: input.amountXof,
       dueDate: input.dueDate,
       reason: input.reason,
       documentNumber: input.documentNumber,
