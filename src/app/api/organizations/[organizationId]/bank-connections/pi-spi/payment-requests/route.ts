@@ -57,6 +57,7 @@ export async function POST(request: Request, { params }: Context) {
   let client;
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
+  let registeredTransactionId: string | null = null;
   try {
     const accounts = await client.listAccounts();
     const activeAccounts = accounts.filter(account => account.status === "OUVERT");
@@ -69,6 +70,7 @@ export async function POST(request: Request, { params }: Context) {
       return NextResponse.json({ error: "Le montant doit être un entier XOF positif et sûr." }, { status: 422 });
     }
     const transactionId = "PACTORA-" + randomUUID();
+    registeredTransactionId = transactionId;
     const { data: linkId, error: linkError } = await access.supabase.rpc("register_pispi_invoice_payment_request", {
       target_organization_id: organizationId,
       target_transaction_id: transactionId,
@@ -109,6 +111,23 @@ export async function POST(request: Request, { params }: Context) {
         : "Le participant n'a pas placé cette demande en attente de confirmation.",
     }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    if (registeredTransactionId && error instanceof PispiError && error.status && error.status >= 400 && error.status < 500) {
+      await access.supabase.rpc("update_pispi_invoice_payment_request", {
+        target_organization_id: organizationId,
+        target_transaction_id: registeredTransactionId,
+        target_provider_status: "ANNULE",
+        target_end_to_end_id: null,
+      });
+      return NextResponse.json({ error: error.message + " La réservation de la facture a été libérée ; corrigez la cause avant de réessayer." }, {
+        status: error.status === 401 || error.status === 403 ? 422 : 422,
+      });
+    }
+    if (registeredTransactionId) {
+      return NextResponse.json({
+        error: "La réponse du participant est incertaine. La réservation de la facture est conservée pour éviter une double demande ; actualisez les demandes PI-SPI avant toute nouvelle tentative.",
+        transactionId: registeredTransactionId,
+      }, { status: 502, headers: { "Cache-Control": "no-store" } });
+    }
     const status = error instanceof PispiError && error.status ? (error.status === 401 || error.status === 403 ? 422 : 502) : 422;
     return NextResponse.json({ error: error instanceof PispiError ? error.message : "Création de la demande de paiement impossible." }, { status });
   } finally { await client.close(); }
