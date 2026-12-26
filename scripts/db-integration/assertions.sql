@@ -219,6 +219,72 @@ insert into public.document_versions (
   'document.pdf', 'application/pdf', 1024, repeat('a', 64), auth.uid()
 );
 
+-- RELAY: the original signer can delegate once; the original token is invalidated.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_signature_envelope(
+  :'org_a', :'document_id', :'version_id',
+  'RELAY integration test', null, now() + interval '1 day', 'parallel',
+  jsonb_build_array(jsonb_build_object(
+    'email','owner@example.test',
+    'name','Original Signer',
+    'order',1,
+    'token_hash',encode(digest('relaytesttokenrelaytesttokenrelaytesttokenx','sha256'),'hex')
+  ))
+) as relay_test_envelope_id \gset
+select public.send_signature_envelope(:'org_a', :'relay_test_envelope_id');
+select public.delegate_public_signature(
+  'relaytesttokenrelaytesttokenrelaytesttokenx',
+  'Authorized Delegate',
+  'delegate@example.test',
+  'Original signer is unavailable for this signing window.',
+  'I explicitly authorize delegation of this signature request to the named delegate.',
+  encode(digest(repeat('n',43),'sha256'),'hex')
+) as relay_test_delegation_id \gset
+
+select 1 / case when exists (
+  select 1 from public.signature_delegations
+  where id=:'relay_test_delegation_id'
+    and organization_id=:'org_a'
+    and envelope_id=:'relay_test_envelope_id'
+    and delegator_name='Original Signer'
+    and delegate_name='Authorized Delegate'
+    and delegate_email='delegate@example.test'
+) and exists (
+  select 1 from public.signature_participants
+  where envelope_id=:'relay_test_envelope_id'
+    and display_name='Authorized Delegate'
+    and email='delegate@example.test'
+    and token_hash=encode(digest(repeat('n',43),'sha256'),'hex')
+    and status='pending'
+) then 1 else 0 end;
+
+-- Only the replacement token can retrieve the signing request after delegation.
+select 1 / case when
+  (select count(*)=0 from public.get_public_signature_request('relaytesttokenrelaytesttokenrelaytesttokenx'))
+  and
+  (select count(*)=1 from public.get_public_signature_request(repeat('n',43))
+    where signer_name='Authorized Delegate' and signer_email='delegate@example.test')
+then 1 else 0 end;
+
+-- Delegation is one-hop only; a delegate cannot pass the same signature onward.
+do $test$
+begin
+  begin
+    perform public.delegate_public_signature(
+      repeat('n',43),'Second Delegate','second@example.test',
+      'Second delegation attempt is intentionally blocked.',
+      'I explicitly authorize this second delegation attempt.',
+      encode(digest(repeat('z',43),'sha256'),'hex')
+    );
+    raise exception 'A delegated signature was delegated a second time';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
 -- LOCUS stores one optional, consented browser-location snapshot per signer.
 reset role;
 set role authenticated;
