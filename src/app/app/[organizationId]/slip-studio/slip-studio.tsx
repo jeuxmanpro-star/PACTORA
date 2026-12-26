@@ -105,6 +105,14 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const printerRef = useRef<ConnectedThermalPrinter | null>(null);
   const [printerName, setPrinterName] = useState("");
   const [printerBusy, setPrinterBusy] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
+  const [printFinished, setPrintFinished] = useState(false);
+
+  useEffect(() => {
+    const handleAfterPrint = () => setPrintFinished(true);
+    window.addEventListener("afterprint", handleAfterPrint);
+    return () => window.removeEventListener("afterprint", handleAfterPrint);
+  }, []);
 
   useEffect(() => () => {
     const printer = printerRef.current;
@@ -558,9 +566,9 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
 
       <div className={styles.work}>
         <div className={styles.toolbar}>
-          <button type="button" className={styles.primary} disabled={blocked} onClick={downloadPdf}>{busy === "pdf" ? "Création…" : "Télécharger le PDF"}</button>
+          <button type="button" className={styles.primary} disabled={blocked} onClick={() => { setPrintFinished(false); setPrintOpen(true); }}>Préparer la sortie</button>
           <button type="button" className={styles.ghost} disabled={blocked} onClick={exportDigitalImage}>{busy === "png" ? "Création…" : "Exporter en PNG"}</button>
-          <button type="button" className={styles.ghost} disabled={blocked} onClick={printPdf}>Imprimer</button>
+          <button type="button" className={styles.ghost} disabled={blocked} onClick={() => { setPrintFinished(false); setPrintOpen(true); }}>Imprimer</button>
           {canSave && <button type="button" className={styles.ghost} disabled={blocked} onClick={saveToFiles}>{busy === "save" ? "Enregistrement…" : "Enregistrer dans mes fichiers"}</button>}
           <span className={styles.spacer} />
           <button type="button" className={styles.ghost} onClick={exportModel}>Exporter le modèle</button>
@@ -583,6 +591,47 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
           </div>)}
         </div>
       </div>
+      {printOpen && <div className={styles.printOverlay} role="dialog" aria-modal="true" aria-labelledby="native-print-title">
+        <button type="button" className={styles.printBackdrop} aria-label="Fermer l’atelier de sortie" onClick={() => setPrintOpen(false)} />
+        <section className={styles.printStudio}>
+          <header className={styles.printHeader}>
+            <div><span className={styles.printEyebrow}>PACTORA · DOCUMENT OUTPUT</span><h2 id="native-print-title">Centre de sortie</h2><p>Votre document est prêt. Vérifiez son rendu avant de le télécharger ou de l’imprimer.</p></div>
+            <button type="button" className={styles.printClose} onClick={() => setPrintOpen(false)} aria-label="Fermer">×</button>
+          </header>
+          <div className={styles.printBody}>
+            <div className={styles.virtualPrinter}>
+              <div className={styles.printerTop}><span/><span/><span/><b>PACTORA PRINT</b><i/></div>
+              <div className={styles.printerSlot}><span/></div>
+              <div className={styles.paperStage}>
+                <div className={styles.paperRoll}><div className={styles.paperPerforation}/><div className={styles.paperContent}>
+                  <div className={styles.paperBrand}>PACTORA</div>
+                  <div className={styles.paperKind}>{kind.title}</div>
+                  <div className={styles.paperMeta}>{doc.number || "Document sans numéro"} · {format.label}</div>
+                  <div className={styles.paperPreview}><PagePreview page={layout.pages[0]} paper={layout.style.paper} measure={measure} label="Aperçu du document dans l’imprimante virtuelle" /></div>
+                  {layout.pages.length > 1 && <div className={styles.paperPages}>+ {layout.pages.length - 1} page(s) supplémentaire(s)</div>}
+                </div></div>
+              </div>
+              <div className={styles.printerBase}><span className={styles.printerStatusDot}/><span>{printFinished ? "Sortie lancée" : "Document prêt à produire"}</span><span className={styles.printerModel}>{format.thermal ? "THERMAL" : "SHEET"}</span></div>
+            </div>
+            <aside className={styles.printDetails}>
+              <div className={styles.printReady}><span className={styles.printReadyDot}/><div><strong>{printFinished ? "Impression lancée" : "Document prêt"}</strong><small>{printFinished ? "La boîte d’impression a été utilisée ou fermée." : "Vérification du document terminée côté PACTORA."}</small></div></div>
+              <dl className={styles.printSpecs}>
+                <div><dt>Type</dt><dd>{kind.title}</dd></div>
+                <div><dt>Support</dt><dd>{format.label}</dd></div>
+                <div><dt>Pages</dt><dd>{layout.pages.length}</dd></div>
+                <div><dt>Numéro</dt><dd>{doc.number || "—"}</dd></div>
+                <div><dt>Fichier</dt><dd>{safeFilename(doc)}.pdf</dd></div>
+              </dl>
+              <div className={styles.printActions}>
+                <button type="button" className={styles.primary} disabled={blocked} onClick={() => void downloadPdf()}>{busy === "pdf" ? "Préparation du PDF…" : "Télécharger le PDF"}</button>
+                <button type="button" className={styles.ghost} disabled={blocked} onClick={() => void printPdf()}>{busy === "print" ? "Ouverture…" : "Lancer l’impression"}</button>
+                <button type="button" className={styles.ghost} disabled={blocked} onClick={() => void exportDigitalImage()}>{busy === "png" ? "Préparation…" : "Exporter une image PNG"}</button>
+              </div>
+              <p className={styles.printFootnote}>L’imprimante virtuelle PACTORA anime et prévisualise la sortie. L’impression physique est ensuite confiée au système d’impression de votre appareil ; PACTORA ne prétend pas contrôler le matériel ni détecter si le papier est réellement sorti.</p>
+            </aside>
+          </div>
+        </section>
+      </div>}
     </div>
   </section>;
 }
