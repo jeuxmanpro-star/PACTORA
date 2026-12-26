@@ -285,7 +285,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     if (!format.thermal) throw new Error("L’impression directe ESC/POS est réservée aux formats de tickets thermiques 58 et 80 mm.");
     const pages = Array.from(previewRef.current?.querySelectorAll<SVGSVGElement>("[data-slip-page]") ?? []);
     if (!pages.length) throw new Error("Aucune page à imprimer.");
-    const width = doc.format === "thermal58" ? 384 : 576;
+    const width = doc!.format === "thermal58" ? 384 : 576;
     setPrinterBusy(true);
     setNotice(null);
     try {
