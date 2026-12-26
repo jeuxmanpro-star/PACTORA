@@ -1211,6 +1211,24 @@ if (!JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).depen
   errors.push("PI-SPI integration: undici must remain an explicit runtime dependency.");
 }
 
+
+const pispiPaymentVerificationRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payment-requests", "[transactionId]", "verify", "route.ts"), "utf8");
+for (const [source, contract, label] of [
+  [pispiClientFile, 'accessToken("piz/demande_paiement.read")', "least-privilege payment request lookup scope"],
+  [pispiClientFile, 'accessToken("piz/paiement.read")', "least-privilege end-to-end status verification scope"],
+  [pispiClientFile, "verifyReceivedPayment(endToEndId", "PI-SPI end-to-end status verifier"],
+  [pispiClientFile, '"/statuts"', "official end-to-end status endpoint"],
+  [pispiClientFile, '"/demandes-paiements/"', "server-side payment request lookup endpoint"],
+  [pispiClientTests, "resolves an invoice request server-side and verifies its end-to-end payment status", "manual incoming payment verification regression test"],
+  [pispiClientTests, "rejects malformed transaction and end-to-end references", "payment verification input validation test"],
+  [pispiPaymentVerificationRoute, "client.getPaymentRequest(transactionId)", "server-side lookup of the organization's payment request"],
+  [pispiPaymentVerificationRoute, "client.verifyReceivedPayment(paymentRequest.endToEndId)", "server-side end-to-end verification"],
+  [pispiPaymentVerificationRoute, '["owner", "admin"]', "owner/admin-only payment verification"],
+  [pispiPaymentVerificationRoute, "cache-control", "private no-store payment verification response"],
+  [pispiConnectionPanel, "verifyPaymentRequest(item.transactionId)", "manual payment verification UI"],
+]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI payment verification: missing " + label + ".");
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
