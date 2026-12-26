@@ -444,7 +444,7 @@ export class PispiSandboxClient {
         body: JSON.stringify({ decision }),
       },
     );
-    return this.parsePaymentRequest(response.data && typeof response.data === "object" ? response.data : response, input.transactionId);
+    return this.parsePaymentRequest(response.data && typeof response.data === "object" ? response.data : response, transactionId);
   }
 
   private parsePaymentRequest(value: unknown, fallbackTransactionId?: string): PispiPaymentRequest {
