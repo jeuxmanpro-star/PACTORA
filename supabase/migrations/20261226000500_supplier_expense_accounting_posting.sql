@@ -217,7 +217,7 @@ begin
     posting_date:=payment.payment_date;
     currency_code:=payment.currency;
     description_text:='Encaissement facture client';
-  else
+  elsif target_source_type='sales_refund' then
     select * into refund from public.sales_refunds r
     where r.id=target_source_id and r.organization_id=target_organization_id;
     if not found then
