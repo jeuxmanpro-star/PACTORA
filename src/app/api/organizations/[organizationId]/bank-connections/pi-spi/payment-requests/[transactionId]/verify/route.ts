@@ -51,6 +51,24 @@ export async function POST(_request: Request, { params }: Context) {
   try {
     // Resolve the provider request server-side and compare it to the immutable invoice link.
     const paymentRequest = await client.getPaymentRequest(transactionId);
+    if (paymentRequest.status === "REJETE" || paymentRequest.status === "ANNULE") {
+      const { error: finalRequestError } = await access.supabase.rpc("update_pispi_invoice_payment_request", {
+        target_organization_id: organizationId,
+        target_transaction_id: transactionId,
+        target_provider_status: paymentRequest.status,
+        target_end_to_end_id: paymentRequest.endToEndId ?? null,
+      });
+      if (finalRequestError) return NextResponse.json({ error: "Le statut final de la demande n'a pas pu être enregistré." }, { status: 502 });
+      return NextResponse.json({ transactionId, status: paymentRequest.status, requestStatus: paymentRequest.status, salesPaymentId: null }, {
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+    if (!["ENVOYE", "IRREVOCABLE"].includes(paymentRequest.status)) {
+      return NextResponse.json({
+        error: "La demande PI-SPI n'a pas encore été envoyée au payeur. Confirmez-la avant de vérifier un règlement.",
+        requestStatus: paymentRequest.status,
+      }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
     const { data: invoice } = await access.supabase.from("sales_documents")
       .select("document_number,document_type,currency")
       .eq("id", link.sales_document_id)
