@@ -155,10 +155,23 @@ begin
     when target_provider_status in ('ENVOYE', 'IRREVOCABLE') then 'created'
     else 'registered'
   end;
+  if exists (
+    select 1 from public.pispi_invoice_payment_requests q
+    where q.organization_id = target_organization_id
+      and q.transaction_id = target_transaction_id
+      and (
+        q.status = 'settled'
+        or (q.status in ('rejected', 'cancelled') and q.status <> next_status)
+        or (q.end_to_end_id is not null and target_end_to_end_id is not null
+          and q.end_to_end_id <> target_end_to_end_id)
+      )
+  ) then
+    raise exception 'A terminal PI-SPI invoice request cannot be changed' using errcode = '23514';
+  end if;
   update public.pispi_invoice_payment_requests
-  set provider_status = case when status = 'settled' then provider_status else target_provider_status end,
+  set provider_status = target_provider_status,
       end_to_end_id = coalesce(target_end_to_end_id, end_to_end_id),
-      status = case when status = 'settled' then status else next_status end,
+      status = next_status,
       updated_at = now()
   where organization_id = target_organization_id
     and transaction_id = target_transaction_id;
