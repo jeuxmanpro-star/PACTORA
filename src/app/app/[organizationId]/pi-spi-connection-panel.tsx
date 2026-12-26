@@ -353,7 +353,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
             </select>
             <select className={styles.select} value={aliasType} onChange={event => setAliasType(event.target.value as "SHID" | "MCOD")}>
               <option value="SHID">SHID (recommandé)</option>
-              <option value="MCOD">MCOD</option>
+              <option value="MCOD">MCOD (personnes morales uniquement)</option>
             </select>
             <button type="button" className={styles.primaryButton} onClick={createAlias} disabled={!selectedAccount || busyAlias}>
               {busyAlias ? "Traitement…" : "Créer un alias"}
