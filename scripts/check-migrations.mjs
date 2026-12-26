@@ -730,6 +730,8 @@ const bankReconciliationActions = readFileSync(join(process.cwd(), "src", "app",
 const bankReconciliationForms = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "cash-reconciliation-forms.tsx"), "utf8");
 const bankCsvParser = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-csv.ts"), "utf8");
 const bankCsvParserTests = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-csv.test.ts"), "utf8");
+const bankStatementFormatsParser = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-formats.ts"), "utf8");
+const bankStatementFormatsTests = readFileSync(join(process.cwd(), "src", "lib", "bank-statement-formats.test.ts"), "utf8");
 for (const [source, contract, label] of [
   [bankReconciliationPage, 'from "../../cash-reconciliation-forms"', "reconciliation page form import"],
   [bankReconciliationPage, "cash_reconciliations", "session list"],
@@ -771,7 +773,13 @@ for (const [source, contract, label] of [
   [bankCsvParser, "export function parseBankStatementCsv", "isolated CSV parser"],
   [bankCsvParser, "Le fichier contient un guillemet non fermé", "quoted CSV validation"],
   [bankReconciliationForms, "ImportStatementCsvForm", "CSV import form"],
-  [bankReconciliationForms, "parseBankStatementCsv", "CSV parser integrated into preview form"],
+  [bankReconciliationForms, "parseBankStatementFile", "multi-format parser integrated into preview form"],
+  [bankStatementFormatsParser, "function parseOfx", "OFX/QFX parser"],
+  [bankStatementFormatsParser, "function parseMt940", "SWIFT MT940 parser"],
+  [bankStatementFormatsParser, "function parseCamt053", "ISO 20022 CAMT.053 parser"],
+  [bankStatementFormatsParser, "DOCTYPE|<!ENTITY", "XML entity declaration rejection"],
+  [bankStatementFormatsTests, 'describe("bank statement multi-format parser"', "multi-format parser regression tests"],
+  [bankStatementFormatsTests, "statement.ofx", "content-based format detection regression test"],
   [bankCsvParserTests, 'describe("bank statement CSV parser"', "CSV parser edge-case unit tests"],
   [bankReconciliationPage, "ImportStatementCsvForm", "CSV import mounted on open sessions"],
   [supplierCreditAssertions, "CSV statement import created a cash ledger movement", "CSV import does not create cash movements integration assertion"],
