@@ -10,9 +10,9 @@ type ConnectionState = {
 type Account = { number: string; type: string; status: string };
 type Alias = { key: string; type: string; account: string; createdAt?: string };
 type AliasIdentity = { key: string; clientName: string; country: string; city?: string; category: string };
-type Payment = { transactionId: string; status: string; amountMinor: string; sentAt?: string; reason?: string };
+type Payment = { transactionId: string; status: string; amountXof: string; sentAt?: string; reason?: string };
 type PaymentRequest = {
-  transactionId: string; status: string; payerAlias?: string; payeeAlias?: string; amountMinor?: string;
+  transactionId: string; status: string; payerAlias?: string; payeeAlias?: string; amountXof?: string;
   payerName?: string; payerCountry?: string; dueDate?: string; createdAt?: string; reason?: string;
 };
 
@@ -200,7 +200,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          payerAlias: payerAlias.trim(), payeeAlias, amountMinor: Number(amount),
+          payerAlias: payerAlias.trim(), payeeAlias, amountXof: Number(amount),
           dueDate, reason, documentNumber,
         }),
       });
@@ -429,7 +429,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           {paymentRequests.map(item => (
             <div className={styles.requestCard} key={item.transactionId}>
               <div><strong>{item.transactionId}</strong><span>{item.payerName || item.payerAlias || "Payeur"} · {item.payerCountry || "Pays non communiqué"}</span><small>{item.reason || "Demande de paiement"} · {item.dueDate || "Sans échéance"}</small></div>
-              <div className={styles.requestStatus}><strong>{item.amountMinor ? Number(item.amountMinor).toLocaleString("fr-FR") + " XOF" : ""}</strong><span>{item.status}</span></div>
+              <div className={styles.requestStatus}><strong>{item.amountXof ? Number(item.amountXof).toLocaleString("fr-FR") + " XOF" : ""}</strong><span>{item.status}</span></div>
               {item.status === "INITIE" ? (
                 <div className={styles.actions}>
                   <button type="button" className={styles.primaryButton} onClick={() => decidePaymentRequest(item.transactionId, true)} disabled={busyRequest}>Confirmer l'envoi</button>
@@ -447,7 +447,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           {payments.map(payment => (
             <div className={styles.account} key={payment.transactionId}>
               <span>{payment.transactionId}<small>{payment.reason || payment.sentAt || "Paiement PI-SPI"}</small></span>
-              <small>{payment.status} · {payment.amountMinor} unités mineures</small>
+              <small>{payment.status} · {payment.amountXof} XOF</small>
             </div>
           ))}
         </div>
