@@ -1259,6 +1259,18 @@ for (const [source, contract, label] of [
 ]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI invoice reconciliation: missing " + label + ".");
 
 
+const pispiReconciliationSecurityTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "pispi-invoice-reconciliation-security.sql"), "utf8").toLowerCase();
+const databaseTestRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
+for (const [contract, label] of [
+  ["has_table_privilege('authenticated', 'public.pispi_invoice_payment_requests', 'insert')", "PI-SPI reconciliation ledger direct insert privilege regression test"],
+  ["trusted server context required", "PI-SPI private server proof denial regression test"],
+  ["direct pispi reconciliation ledger insert unexpectedly succeeded", "PI-SPI direct-write denial regression test"],
+]) if (!pispiReconciliationSecurityTest.includes(contract)) errors.push("PI-SPI reconciliation database test: missing " + label + ".");
+if (!databaseTestRunner.includes("pispi-invoice-reconciliation-security.sql")) {
+  errors.push("Database test runner: PI-SPI reconciliation security test is not executed.");
+}
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
