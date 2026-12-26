@@ -57,7 +57,7 @@ export default async function PublicSignPage({ params }: { params: Promise<{ tok
             <p className="invite-current-email">Signataire : <strong>{request.signer_name}</strong> · {request.signer_email}</p>
             <p className="auth-copy">Échéance : {new Date(request.expires_at).toLocaleString("fr-FR")}</p>
             {previewUrl ? <section className="workspace-panel" aria-label="Aperçu du document à signer"><h2>Document à examiner</h2><iframe title="Aperçu du document PDF à signer" src={previewUrl} width="100%" height="640" referrerPolicy="no-referrer" style={{ border: "1px solid var(--border, #d7dbe5)", borderRadius: 12, background: "#fff" }} /><p className="auth-copy">Cet aperçu correspond à la version PDF figée dans le circuit. Le lien temporaire expire automatiquement.</p></section> : previewError ? <p className="auth-error" role="alert">{previewError}</p> : null}
-            <PublicSignatureForm token={token} signerName={request.signer_name} canSign={request.can_sign && Boolean(previewUrl)} />
+            <PublicSignatureForm token={token} signerName={request.signer_name} canSign={request.can_sign && Boolean(previewUrl)} canDelegate={request.can_sign} />
           </>
         )}
         <p className="auth-back">Signature électronique simple · nom déclaré et consentement explicite. LOCUS est facultatif : les coordonnées proviennent du navigateur et ne constituent pas une vérification de présence ou d’identité.</p>
