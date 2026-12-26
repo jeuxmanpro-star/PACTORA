@@ -69,6 +69,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
   const [privateKeyPem, setPrivateKeyPem] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [lastReceipt, setLastReceipt] = useState<{ id: string; number: string } | null>(null);
 
   async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const response = await fetch(endpoint + path, { ...init, cache: "no-store" });
@@ -284,14 +285,16 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     setVerifyingPaymentFor(transactionId);
     setError("");
     setMessage("");
+    setLastReceipt(null);
     try {
-      const payload = await api<{ transactionId: string; endToEndId: string; status: string; verifiedAt: string }>(
+      const payload = await api<{ transactionId: string; endToEndId?: string; status: string; verifiedAt?: string; receiptId?: string | null; receiptNumber?: string | null }>(
         `/payment-requests/${encodeURIComponent(transactionId)}/verify`,
         { method: "POST" },
       );
       setPaymentRequests(current => current.map(item => item.transactionId === transactionId
         ? { ...item, status: payload.status, endToEndId: payload.endToEndId }
         : item));
+      if (payload.receiptId && payload.receiptNumber) setLastReceipt({ id: payload.receiptId, number: payload.receiptNumber });
       setMessage(payload.status === "IRREVOCABLE"
         ? "Paiement irrévocable confirmé et rapproché de la facture. Le reçu de paiement a été généré automatiquement."
         : payload.status === "REJETE"
@@ -591,6 +594,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
       ) : null}
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       {message ? <p className={styles.success} role="status">{message}</p> : null}
+      {lastReceipt ? <a className={styles.secondaryButton} href={`/app/${organizationId}/receipts/${lastReceipt.id}`}>Ouvrir le reçu {lastReceipt.number}</a> : null}
     </section>
   );
 }
