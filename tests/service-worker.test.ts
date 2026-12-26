@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 
 type WorkerEvent = {
   request?: { method: string; mode: string; url: string };
-  respondWith?: (response: Promise<unknown>) => void;
-  waitUntil?: (promise: Promise<unknown>) => void;
+  respondWith?: ReturnType<typeof vi.fn>;
+  waitUntil?: ReturnType<typeof vi.fn>;
 };
 
 const workerSource = readFileSync(
@@ -52,7 +52,7 @@ function fetchEvent(url: string, options: { method?: string; mode?: string } = {
       mode: options.mode ?? "cors",
       url,
     },
-    respondWith: vi.fn() as (response: Promise<unknown>) => void,
+    respondWith: vi.fn(),
   };
 }
 
@@ -99,7 +99,7 @@ describe("PACTORA service worker privacy boundary", () => {
 
   it("installs the offline fallback and removes only obsolete PACTORA shell caches", async () => {
     const worker = createWorker();
-    const installEvent = { waitUntil: vi.fn() as (promise: Promise<unknown>) => void };
+    const installEvent = { waitUntil: vi.fn() };
     worker.listeners.get("install")?.(installEvent);
     await installEvent.waitUntil.mock.calls[0][0];
     expect(worker.cache.add).toHaveBeenCalledWith("/offline.html");
