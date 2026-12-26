@@ -1057,8 +1057,8 @@ for (const [source, contract, label] of [
   if (!source.includes(contract)) errors.push(`PI-SPI integration: missing ${label}.`);
 }
 
-const pispiVaultMigrationFile = files.find((file) => file.startsWith("20261226172200_organization_pispi_credential_vault"));
-if (!pispiVaultMigrationFile) errors.push("Missing organization PI-SPI credential vault migration (20261226172200).");
+const pispiVaultMigrationFile = files.find((file) => file.startsWith("20261226172544_organization_pispi_credential_vault"));
+if (!pispiVaultMigrationFile) errors.push("Missing organization PI-SPI credential vault migration (20261226172544).");
 else {
   const source = readFileSync(join(directory, pispiVaultMigrationFile), "utf8").toLowerCase();
   for (const [contract, label] of [
@@ -1095,8 +1095,8 @@ for (const [source, contract, label] of [
 if (pispiConnectionRoute.includes("createSupabaseAdminClient")) errors.push("PI-SPI vault: do not use a shared service-role client for tenant credential access.");
 
 
-const pispiCredentialReadFile = files.find((file) => file.startsWith("20261226173000_read_organization_pispi_credentials_rpc"));
-if (!pispiCredentialReadFile) errors.push("Missing tenant-checked PI-SPI ciphertext read RPC migration (20261226173000).");
+const pispiCredentialReadFile = files.find((file) => file.startsWith("20261226172824_read_organization_pispi_credentials_rpc"));
+if (!pispiCredentialReadFile) errors.push("Missing tenant-checked PI-SPI ciphertext read RPC migration (20261226172824).");
 else {
   const source = readFileSync(join(directory, pispiCredentialReadFile), "utf8").toLowerCase();
   for (const [contract, label] of [
