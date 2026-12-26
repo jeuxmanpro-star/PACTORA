@@ -26,7 +26,7 @@ type Balance = { account_id:string; account_code:string; account_name:string; ac
 type Journal = { id:string; journal_number:number|string; entry_date:string; description:string; currency:string; status:string; source_type:string|null; posted_at:string|null };
 type Posting = { id:string; source_type:string; source_id:string; status:string; created_at:string };
 
-export default async function AccountingPage({params,searchParams}:{params:Promise<{organizationId:string}>;searchParams:Promise<{saved?:string;processed?:string;error?:string}>}) {
+export default async function AccountingPage({params,searchParams}:{params:Promise<{organizationId:string}>;searchParams:Promise<{saved?:string;processed?:string;installed?:string;error?:string}>}) {
   const {organizationId}=await params;
   const query=await searchParams;
   let supabase; try { supabase=await createSupabaseServerClient(); } catch { redirect("/auth/sign-in"); }
