@@ -79,7 +79,8 @@ export function DocumentPresentationStudio({ document, organizationId }: { docum
   const exportCustomPdf = async () => {
     if (!customTemplate) return;
     try {
-      const { generate } = await import("@pdfme/generator");
+      const [{ generate }, schemas] = await Promise.all([import("@pdfme/generator"), import("@pdfme/schemas")]);
+      const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table };
       const values: Record<string, string> = {
         organization_name: document.organizationLegalName || document.organizationName,
         organization_legal_name: document.organizationLegalName || document.organizationName,
@@ -105,10 +106,14 @@ export function DocumentPresentationStudio({ document, organizationId }: { docum
       for (const page of customTemplate.schemas) {
         for (const field of page) {
           const name = String(field.name);
-          if (!(name in values)) values[name] = typeof field.content === "string" ? field.content : "";
+          if (field.type === "table" && name === "document_lines") {
+            values[name] = JSON.stringify(document.lines.map((line) => [line.description, line.quantity, line.unitPrice, line.taxRate, line.total]));
+          } else if (!(name in values)) {
+            values[name] = typeof field.content === "string" ? field.content : "";
+          }
         }
       }
-      const bytes = await generate({ template: customTemplate, inputs: [values] });
+      const bytes = await generate({ template: customTemplate, inputs: [values], plugins });
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
