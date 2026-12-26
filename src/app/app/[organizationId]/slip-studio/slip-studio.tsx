@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { uploadDocumentAction } from "../files/actions";
+import { decryptOfflineDraftText, encryptOfflineDraftText, getOfflineDraftEncryptionKey } from "@/lib/offline/crypto";
 import { formatMinorAmount } from "@/lib/money";
 import {
   changeSlipKind, createSlipDocument, getSlipFormat, getSlipKind, getSlipTemplates, layoutSlip, parseSlipDocument,
@@ -86,8 +87,10 @@ function PagePreview({ page, paper, measure, label, onStampDown }: { page: SlipP
   </svg>;
 }
 
-export function SlipStudio({ organizationId, organizationName, canSave }: { organizationId: string; organizationName: string; canSave: boolean }) {
-  const draftKey = `pactora:slip-studio:${organizationId}`;
+export function SlipStudio({ organizationId, userId, organizationName, canSave }: { organizationId: string; userId: string; organizationName: string; canSave: boolean }) {
+  const draftKey = `pactora:slip-studio:${userId}:${organizationId}`;
+  const draftWriteVersion = useRef(0);
+  const draftScope = { organizationId, userId };
   const [doc, setDoc] = useState<SlipDocument | null>(null);
   const [measure, setMeasure] = useState<SlipMeasure | null>(null);
   const [tab, setTab] = useState<TabId>("content");
@@ -99,23 +102,49 @@ export function SlipStudio({ organizationId, organizationName, canSave }: { orga
 
   useEffect(() => {
     let cancelled = false;
-    createSlipMeasurer().then((measurer) => {
+    async function initialize() {
+      const [measurer, key] = await Promise.all([createSlipMeasurer(), getOfflineDraftEncryptionKey(draftScope)]);
       if (cancelled) return;
       let restored: SlipDocument | null = null;
-      try { restored = parseSlipDocument(JSON.parse(window.localStorage.getItem(draftKey) ?? "null")); } catch { restored = null; }
+      try {
+        const stored = window.localStorage.getItem(draftKey);
+        if (stored) {
+          const plaintext = stored.startsWith("pactora:enc:v1:")
+            ? await decryptOfflineDraftText(stored, key)
+            : stored;
+          restored = parseSlipDocument(JSON.parse(plaintext));
+          // Migrate existing plaintext local drafts to the encrypted format in place.
+          if (restored && !stored.startsWith("pactora:enc:v1:")) {
+            const encrypted = await encryptOfflineDraftText(JSON.stringify(restored), key);
+            if (!cancelled) window.localStorage.setItem(draftKey, encrypted);
+          }
+        }
+      } catch {
+        restored = null;
+        if (!cancelled) setNotice({ kind: "error", text: "Le brouillon local n’a pas pu être déchiffré. Un nouveau document vierge est disponible." });
+      }
+      if (cancelled) return;
       setMeasure(() => measurer);
       setDoc(restored ?? createSlipDocument({ kind: "sales_receipt", issuerName: organizationName, currency: "XOF", ...today() }));
-    }).catch(() => { if (!cancelled) setNotice({ kind: "error", text: "L’atelier n’a pas pu démarrer. Rechargez la page." }); });
+    }
+    initialize().catch(() => { if (!cancelled) setNotice({ kind: "error", text: "L’atelier chiffré n’a pas pu démarrer. Rechargez la page." }); });
     return () => { cancelled = true; };
-  }, [draftKey, organizationName]);
+  }, [draftKey, organizationName, userId, organizationId]);
 
   useEffect(() => {
     if (!doc) return;
-    const timer = window.setTimeout(() => {
-      try { window.localStorage.setItem(draftKey, JSON.stringify(doc)); } catch { /* Draft too large for this device: the document stays usable. */ }
+    const version = ++draftWriteVersion.current;
+    const timer = window.setTimeout(async () => {
+      try {
+        const key = await getOfflineDraftEncryptionKey(draftScope);
+        const encrypted = await encryptOfflineDraftText(JSON.stringify(doc), key);
+        if (version === draftWriteVersion.current) window.localStorage.setItem(draftKey, encrypted);
+      } catch {
+        if (version === draftWriteVersion.current) setNotice({ kind: "error", text: "La sauvegarde chiffrée locale est indisponible sur cet appareil." });
+      }
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [doc, draftKey]);
+  }, [doc, draftKey, userId, organizationId]);
 
   const update = useCallback((patch: Partial<SlipDocument>) => setDoc((current) => (current ? { ...current, ...patch } : current)), []);
   const layout = useMemo(() => (doc && measure ? layoutSlip(doc, measure) : null), [doc, measure]);
