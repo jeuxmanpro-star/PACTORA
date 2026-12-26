@@ -59,10 +59,11 @@ export async function POST(request: Request, { params }: Context) {
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
   try {
     const accounts = await client.listAccounts();
-    const aliasesByAccount = await Promise.all(accounts.map(account => client.listAliases(account.number, { page: 1, size: 100 })));
+    const activeAccounts = accounts.filter(account => account.status === "OUVERT");
+    const aliasesByAccount = await Promise.all(activeAccounts.map(account => client.listAliases(account.number, { page: 1, size: 100 })));
     const payeeAliasIsOwned = aliasesByAccount.some(aliases => aliases.some(alias => alias.key === input.payeeAlias && alias.type === "SHID"));
     if (!payeeAliasIsOwned) {
-      return NextResponse.json({ error: "L'alias bénéficiaire doit appartenir à un compte relié à cette organisation." }, { status: 422 });
+      return NextResponse.json({ error: "L'alias bénéficiaire doit être un SHID d'un compte ouvert relié à cette organisation." }, { status: 422 });
     }
     const requestResult = await client.createInvoicePaymentRequest({
       transactionId: "PACTORA-" + randomUUID(),

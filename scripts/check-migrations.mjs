@@ -1111,11 +1111,14 @@ else {
 const pispiServerConnection = readFileSync(join(process.cwd(), "src", "lib", "pispi", "server-connection.ts"), "utf8");
 const pispiAccountsRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "accounts", "route.ts"), "utf8");
 const pispiPaymentsRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payments", "route.ts"), "utf8");
+const pispiAccountDetailRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "accounts", "[accountNumber]", "route.ts"), "utf8");
 for (const [source, contract, label] of [
   [pispiServerConnection, 'from("organization_bank_connections")', "server-side encrypted credential retrieval"],
   [pispiServerConnection, "credentials_ciphertext,encryption_iv,encryption_tag,encryption_version", "server-side ciphertext-only selection"],
   [pispiServerConnection, "decryptPispiCredentials", "server-side credential decryption"],
   [pispiAccountsRoute, "client.listAccounts()", "account refresh route"],
+  [pispiAccountDetailRoute, "client.getAccount(accountNumber)", "account detail and live balance route"],
+  [pispiAccountDetailRoute, "cache-control", "no-store account balance response"],
   [pispiPaymentsRoute, "client.listPayments(", "outgoing payment history route"],
   [pispiPaymentsRoute, "cache-control", "no-store payment history response"],
 ]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI read API: missing " + label + ".");
@@ -1137,6 +1140,10 @@ for (const [source, contract, label] of [
   [pispiClientTests, "creates and permanently deletes an alias", "alias lifecycle regression test"],
   [pispiAliasRoutes, "client.createAlias(", "PI-SPI alias creation API"],
   [pispiPaymentRequestRoute, "createInvoicePaymentRequest(", "PI-SPI invoice collection API"],
+  [pispiPaymentRequestRoute, "activeAccounts", "open-account restriction for invoice collection"],
+  [pispiConnectionPanel, "loadingBalanceFor", "live account balance loading state"],
+  [pispiConnectionPanel, "formatXof", "exact XOF balance formatting"],
+  [pispiConnectionPanel, 'alias.type === "SHID"', "SHID-only invoice beneficiary selection"],
   [pispiPaymentConfirmationRoute, "confirmPaymentRequest(", "explicit PI-SPI confirmation API"],
   [pispiConnectionPanel, "confirmer l'envoi", "human-confirmed invoice collection UI"],
   [pispiConnectionPanel, "vérifier l'alias", "payee identity verification UI"],

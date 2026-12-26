@@ -7,10 +7,16 @@ type ConnectionState = {
   connected: boolean;
   connection?: { environment: string; status: string; last_verified_at: string } | null;
 };
-type Account = { number: string; type: string; status: string };
+type Account = { number: string; type: string; status: string; balance?: string };
 type Alias = { key: string; type: string; account: string; createdAt?: string };
 type AliasIdentity = { key: string; clientName: string; country: string; city?: string; category: string };
 type Payment = { transactionId: string; status: string; amountXof: string; sentAt?: string; reason?: string };
+function formatXof(value: string): string {
+  const negative = value.startsWith("-");
+  const digits = negative ? value.slice(1) : value;
+  return (negative ? "-" : "") + digits.replace(/\\B(?=(\\d{3})+(?!\\d))/g, " ");
+}
+
 type PaymentRequest = {
   transactionId: string; status: string; payerAlias?: string; payeeAlias?: string; amountXof?: string;
   payerName?: string; payerCountry?: string; dueDate?: string; createdAt?: string; reason?: string;
@@ -33,6 +39,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
   const [documentNumber, setDocumentNumber] = useState("");
   const [reason, setReason] = useState("");
   const [loadingPayments, setLoadingPayments] = useState(false);
+  const [loadingBalanceFor, setLoadingBalanceFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyAlias, setBusyAlias] = useState(false);
   const [busyLookup, setBusyLookup] = useState(false);
@@ -50,6 +57,24 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     const payload = response.status === 204 ? null : await response.json();
     if (!response.ok) throw new Error(payload?.error || "La requête PI-SPI a échoué.");
     return payload as T;
+  }
+
+  async function loadBalance(accountNumber: string) {
+    setLoadingBalanceFor(accountNumber);
+    setError("");
+    try {
+      const payload = await api<{ account: Account }>(`/accounts/${encodeURIComponent(accountNumber)}`);
+      setAccounts(current => current.map(account => account.number === accountNumber
+        ? { ...account, balance: payload.account.balance }
+        : account));
+      setMessage(payload.account.balance === undefined
+        ? "Le participant n'a pas communiqué de solde pour ce compte."
+        : `Solde PI-SPI actualisé : ${formatXof(payload.account.balance)} XOF.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Lecture du solde PI-SPI impossible.");
+    } finally {
+      setLoadingBalanceFor(null);
+    }
   }
 
   useEffect(() => {
@@ -72,7 +97,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           if (active) {
             const nextAccounts = Array.isArray(accountPayload.accounts) ? accountPayload.accounts : [];
             setAccounts(nextAccounts);
-            setSelectedAccount(current => current || nextAccounts[0]?.number || "");
+            setSelectedAccount(current => current || nextAccounts.find((account: Account) => account.status === "OUVERT")?.number || "");
             if (requestResponse.ok) setPaymentRequests(Array.isArray(requestPayload.requests) ? requestPayload.requests : []);
           }
         }
@@ -104,7 +129,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
       const nextAccounts = Array.isArray(payload.accounts) ? payload.accounts : [];
       setState({ connected: true, connection: { environment: payload.environment, status: "connected", last_verified_at: new Date().toISOString() } });
       setAccounts(nextAccounts);
-      setSelectedAccount(nextAccounts[0]?.number || "");
+      setSelectedAccount(nextAccounts.find((account: Account) => account.status === "OUVERT")?.number || "");
       setClientSecret("");
       setApiKey("");
       setCertificatePem("");
@@ -331,10 +356,15 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           <strong>Comptes accessibles dans la sandbox ({accounts.length})</strong>
           {accounts.map(account => (
             <div className={styles.account} key={account.number}>
-              <span>{account.number}<small>{account.type} · {account.status}</small></span>
-              <button type="button" className={styles.linkButton} onClick={() => { setSelectedAccount(account.number); void loadAliases(account.number); }} disabled={busyAlias}>
-                Gérer les alias
-              </button>
+              <span>{account.number}<small>{account.type} · {account.status}{account.balance !== undefined ? ` · Solde : ${formatXof(account.balance)} XOF` : ""}</small></span>
+              <div className={styles.actions}>
+                <button type="button" className={styles.linkButton} onClick={() => void loadBalance(account.number)} disabled={loadingBalanceFor === account.number}>
+                  {loadingBalanceFor === account.number ? "Lecture…" : account.balance === undefined ? "Voir le solde" : "Actualiser le solde"}
+                </button>
+                <button type="button" className={styles.linkButton} onClick={() => { setSelectedAccount(account.number); void loadAliases(account.number); }} disabled={busyAlias || account.status !== "OUVERT"}>
+                  Gérer les alias
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -349,13 +379,13 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           <div className={styles.actions}>
             <select className={styles.select} value={selectedAccount} onChange={event => { setSelectedAccount(event.target.value); void loadAliases(event.target.value); }}>
               <option value="">Choisir un compte</option>
-              {accounts.map(account => <option key={account.number} value={account.number}>{account.number}</option>)}
+              {accounts.filter(account => account.status === "OUVERT").map(account => <option key={account.number} value={account.number}>{account.number}</option>)}
             </select>
             <select className={styles.select} value={aliasType} onChange={event => setAliasType(event.target.value as "SHID" | "MCOD")}>
               <option value="SHID">SHID (recommandé)</option>
               <option value="MCOD">MCOD (personnes morales uniquement)</option>
             </select>
-            <button type="button" className={styles.primaryButton} onClick={createAlias} disabled={!selectedAccount || busyAlias}>
+            <button type="button" className={styles.primaryButton} onClick={createAlias} disabled={!selectedAccount || busyAlias || !accounts.some(account => account.number === selectedAccount && account.status === "OUVERT")}>
               {busyAlias ? "Traitement…" : "Créer un alias"}
             </button>
             <button type="button" className={styles.secondaryButton} onClick={() => loadAliases()} disabled={!selectedAccount || busyAlias}>
@@ -365,7 +395,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
           {aliases.length ? aliases.map(alias => (
             <div className={styles.account} key={alias.key}>
               <span>{alias.key}<small>{alias.type} · {alias.account}</small></span>
-              <button type="button" className={styles.linkButton} onClick={() => setPayeeAlias(alias.key)}>Utiliser</button>
+              {alias.type === "SHID" ? <button type="button" className={styles.linkButton} onClick={() => setPayeeAlias(alias.key)}>Utiliser pour une facture</button> : <small>MCOD · hors RTP facture</small>}
               <button type="button" className={styles.dangerButton} onClick={() => deleteAlias(alias)} disabled={busyAlias}>Supprimer</button>
             </div>
           )) : <p className={styles.notice}>Aucun alias chargé. Sélectionnez un compte puis cliquez sur « Actualiser ».</p>}
