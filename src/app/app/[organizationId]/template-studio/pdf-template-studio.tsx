@@ -35,7 +35,7 @@ function createStarterTemplate(): Template {
   };
 }
 
-export function PdfTemplateStudio({ organizationId }: { organizationId: string }) {
+export function PdfTemplateStudio({ organizationId, canManageTemplates }: { organizationId: string; canManageTemplates: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const designerRef = useRef<DesignerInstance | null>(null);
   const [category, setCategory] = useState<Category>("invoice");
@@ -165,7 +165,7 @@ export function PdfTemplateStudio({ organizationId }: { organizationId: string }
         <div className={styles.actions}>
           <button type="button" onClick={() => void exportPdf()} disabled={loading}>Exporter un aperçu PDF</button>
           <button type="button" onClick={exportJson} disabled={loading}>Exporter JSON</button>
-          <button type="button" className={styles.primary} onClick={() => void saveTemplate()} disabled={loading || saving}>{saving ? "Enregistrement…" : "Enregistrer le modèle"}</button>
+          <button type="button" className={styles.primary} onClick={() => void saveTemplate()} disabled={loading || saving || !canManageTemplates}>{saving ? "Enregistrement…" : "Enregistrer le modèle"}</button>
         </div>
       </header>
 
@@ -189,7 +189,7 @@ export function PdfTemplateStudio({ organizationId }: { organizationId: string }
         <div ref={containerRef} className={styles.editor} aria-label="Éditeur visuel de modèle PDF" />
       </div>
       <p className={styles.notice} role="status" aria-live="polite">{notice}</p>
-      <p className={styles.footnote}>Les modèles sont enregistrés au niveau de l’organisation. Seuls les propriétaires, administrateurs et gestionnaires peuvent publier un modèle partagé. L’export PDF ci-dessus utilise des valeurs d’exemple, pas les données d’un client réel.</p>
+      <p className={styles.footnote}>{canManageTemplates ? "Les modèles sont enregistrés au niveau de l’organisation et partagés avec ses membres." : "Vous pouvez concevoir et exporter des modèles. La publication partagée est réservée aux propriétaires, administrateurs et gestionnaires."} L’export PDF ci-dessus utilise des valeurs d’exemple, pas les données d’un client réel.</p>
     </section>
   );
 }
