@@ -14,6 +14,7 @@ import "./pactora-glass.css";
 import "./pactora-motion.css";
 import "./image-editor-vendor.css";
 import { PactoraMotionProvider } from "@/components/motion";
+import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 
 function resolveMetadataBase(): URL | undefined {
   const candidate = process.env.NEXT_PUBLIC_APP_URL
@@ -62,7 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           }}
         />
       </head>
-      <body><PactoraMotionProvider>{children}</PactoraMotionProvider></body>
+      <body><ServiceWorkerRegistration /><PactoraMotionProvider>{children}</PactoraMotionProvider></body>
     </html>
   );
 }
