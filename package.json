@@ -48,7 +48,8 @@
     "@powersync/web": "^2.7.2",
     "@pdfme/common": "6.2.8",
     "@pdfme/generator": "6.2.8",
-    "@pdfme/ui": "6.2.8"
+    "@pdfme/ui": "6.2.8",
+    "@pdfme/schemas": "6.2.8"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
