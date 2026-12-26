@@ -28,7 +28,18 @@ export type PispiAccountDetails = PispiAccount & {
 };
 
 type TokenResponse = { access_token?: unknown; expires_in?: unknown; token_type?: unknown };
-type AccountResponse = { data?: unknown; meta?: unknown };\ntype PaymentResponse = { data?: unknown; meta?: unknown };\n\nexport type PispiPayment = {\n  transactionId: string;\n  status: string;\n  endToEndId?: string;\n  amountMinor: string;\n  beneficiaryAlias?: string;\n  sentAt?: string;\n  reason?: string;\n};
+type AccountResponse = { data?: unknown; meta?: unknown };
+type PaymentResponse = { data?: unknown; meta?: unknown };
+
+export type PispiPayment = {
+  transactionId: string;
+  status: string;
+  endToEndId?: string;
+  amountMinor: string;
+  beneficiaryAlias?: string;
+  sentAt?: string;
+  reason?: string;
+};
 type AccountDetailsResponse = {
   numero?: unknown;
   type?: unknown;
@@ -58,7 +69,8 @@ function parseAccount(value: unknown): PispiAccount {
   const number = requiredString(row.numero, "numéro de compte");
   const type = requiredString(row.type, "type de compte");
   const openedAt = requiredString(row.dateOuverture, "date d'ouverture");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(openedAt) || Number.isNaN(Date.parse(openedAt + "T00:00:00Z"))) {
+  const parsedDate = new Date(openedAt + "T00:00:00Z");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(openedAt) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== openedAt) {
     throw new PispiError("Réponse PI-SPI invalide : date d'ouverture.");
   }
   return { number, type, openedAt, status: requiredString(row.statut, "statut") };
@@ -238,7 +250,8 @@ export class PispiSandboxClient {
       };
     });
   }
-\n  async close(): Promise<void> {
+
+  async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
     this.token = null;
