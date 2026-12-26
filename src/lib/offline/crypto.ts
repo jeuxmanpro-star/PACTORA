@@ -89,13 +89,14 @@ function fromBase64(value: string): Uint8Array {
 }
 
 export async function encryptOfflineDraftText(plaintext: string, key: CryptoKey): Promise<string> {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iv = new ArrayBuffer(12);
+  crypto.getRandomValues(new Uint8Array(iv));
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
     key,
     new TextEncoder().encode(plaintext),
   );
-  return `pactora:enc:v1:${toBase64(iv)}:${toBase64(new Uint8Array(ciphertext))}`;
+  return `pactora:enc:v1:${toBase64(new Uint8Array(iv))}:${toBase64(new Uint8Array(ciphertext))}`;
 }
 
 export async function decryptOfflineDraftText(encoded: string, key: CryptoKey): Promise<string> {
@@ -103,8 +104,11 @@ export async function decryptOfflineDraftText(encoded: string, key: CryptoKey): 
   if (parts.length !== 5 || parts[0] !== "pactora" || parts[1] !== "enc" || parts[2] !== "v1") {
     throw new Error("Format de brouillon chiffré non reconnu.");
   }
+  const decodedIv = fromBase64(parts[3]);
+  const iv = new ArrayBuffer(decodedIv.byteLength);
+  new Uint8Array(iv).set(decodedIv);
   const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64(parts[3]) },
+    { name: "AES-GCM", iv },
     key,
     fromBase64(parts[4]),
   );
