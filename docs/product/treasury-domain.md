@@ -105,3 +105,19 @@ Le suivi budgétaire sépare désormais trois réalités : les dépenses fournis
 Les engagements de commande sont ventilés par catégorie à partir de la catégorie de l'article du catalogue ; les lignes sans catégorie exploitable sont classées dans « autres ». La devise et la date d'émission du bon déterminent le budget auquel il est comparé. Le tableau de performance expose le total engagé, la part provenant des commandes et les paiements réellement effectués. Le détail par commande montre le montant commandé, le montant facturé et le reliquat estimé.
 
 Les vues `expense_budget_performance` et `expense_budget_purchase_order_detail` utilisent `security_invoker` et s'appuient sur les politiques RLS des tables sources. Les budgets restent des plafonds de planification et de contrôle ; ils ne constituent ni une réservation de trésorerie ni une écriture comptable.
+
+
+
+## Prévisions de trésorerie
+
+La page de prévision est une projection distincte du journal des mouvements et des soldes bancaires. Elle utilise le solde des comptes actifs comme point de départ, les créances ouvertes issues des factures et les dépenses approuvées restant à payer. Les échéances absentes sont signalées et ne sont pas positionnées arbitrairement. Les échéances dépassées sont ramenées à la date du jour pour la projection, sans modifier les documents sources.
+
+Les scénarios permettent de moduler les encaissements et décaissements attendus et de simuler un retard client. Ces paramètres sont locaux à l'affichage et ne sont ni enregistrés comme opérations, ni comptabilisés. Les vues hebdomadaire et mensuelle présentent les flux par période, le solde cumulé, le point bas projeté et l'export CSV. Les montants sont calculés en unités monétaires mineures avec des entiers exacts ; les conversions flottantes ne sont utilisées que pour les proportions graphiques bornées. L'export présente les montants formatés dans la devise du compte.
+
+La projection reste indicative : une facture émise ne garantit pas son encaissement, une dépense approuvée n'est pas encore un décaissement, et un solde projeté ne constitue jamais un solde bancaire constaté. Les transferts entre comptes ne modifient pas la trésorerie consolidée et ne doivent pas être comptés comme flux externes.
+
+## Synchronisation des banques et portefeuilles
+
+Aucune connexion bancaire directe n'est déclarée active à ce stade. La synchronisation exige un agrégateur qui couvre explicitement le pays et l'établissement concernés, une autorisation révocable par l'utilisateur, une gestion sécurisée des jetons, un curseur de synchronisation idempotent et une procédure de rapprochement avant attribution au grand livre. L'import de relevés reste la méthode prise en charge tant que cette couverture n'est pas vérifiée.
+
+Les API de paiement et de transfert Mobile Money ne sont pas des API d'agrégation de comptes bancaires : recevoir un webhook de paiement ne permet pas de lire l'historique complet d'un compte bancaire ou d'un portefeuille. Toute intégration future devra distinguer les paiements initiés par PACTORA, les règlements confirmés par le prestataire et les mouvements de relevé effectivement synchronisés.
