@@ -112,6 +112,7 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
     if (!remote) return;
     try {
       const local = await getOfflineDraft<SalesDraftPayload>(scope, id);
+      if (local && !window.confirm("Une copie locale existe déjà. Restaurer la version cloud remplacera son contenu local. Continuer ?")) return;
       const saved = await saveOfflineDraft({
         scope,
         id,
@@ -193,7 +194,7 @@ export function CreateSalesDocumentForm({ organizationId, userId, contacts, curr
       </div>
       <label className="sales-notes-label">Notes<textarea name="notes" rows={3} maxLength={10000} placeholder="Conditions, précisions ou modalités…" /></label>
       <section className="offline-draft-panel" aria-label="Brouillons hors ligne">
-        <div><p className="eyebrow">COFFRE LOCAL · POWER SYNC SQLITE</p><strong>Continuer même sans connexion</strong><p role="status">{offlineMessage}</p></div>
+        <div><p className="eyebrow">COFFRE LOCAL · POWER SYNC SQLITE</p><strong>Continuer même sans connexion</strong><p role="status">{offlineMessage}</p><p className="offline-storage-notice">Les brouillons restent dans le stockage de ce navigateur. Le chiffrement local n’est pas encore activé : évitez d’y conserver des informations particulièrement sensibles sur un appareil partagé.</p></div>
         <button type="button" className="quiet-button" onClick={saveOffline}>Enregistrer sur cet appareil</button>
         {offlineDrafts.length > 0 && <div className="offline-draft-list"><span>Restaurer un brouillon local</span>{offlineDrafts.slice(0, 5).map((draft) => <span className="offline-draft-entry" key={draft.id}><button type="button" onClick={() => restoreOffline(draft.id)}>{draft.title} · local v{draft.local_revision}</button><button type="button" onClick={() => syncOffline(draft.id)}>{draft.cloud_revision > 0 ? `Resynchroniser · cloud v${draft.cloud_revision}` : "Synchroniser vers le cloud"}</button></span>)}</div>}
         {cloudDrafts.length > 0 && <div className="offline-draft-list"><span>Brouillons disponibles dans votre espace cloud</span>{cloudDrafts.slice(0, 5).map((draft) => <button type="button" key={draft.id} onClick={() => restoreCloud(draft.id)}>Restaurer {draft.title} · cloud v{draft.revision}</button>)}</div>}
