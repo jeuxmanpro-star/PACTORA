@@ -27,25 +27,84 @@ export async function POST(_request: Request, { params }: Context) {
     return NextResponse.json({ error: "Référence de demande PI-SPI invalide." }, { status: 422 });
   }
 
+  const { data: link, error: linkReadError } = await access.supabase
+    .from("pispi_invoice_payment_requests")
+    .select("transaction_id,sales_document_id,requested_amount_minor,currency,payer_alias,payee_alias,end_to_end_id,status,provider_status,sales_payment_id")
+    .eq("organization_id", organizationId)
+    .eq("transaction_id", transactionId)
+    .maybeSingle();
+  if (linkReadError) return NextResponse.json({ error: "Registre de rapprochement indisponible." }, { status: 503 });
+  if (!link) return NextResponse.json({ error: "Cette demande PI-SPI n'est pas liée à une facture PACTORA. Seules les demandes créées depuis une facture peuvent être rapprochées automatiquement." }, { status: 404 });
+  if (link.sales_payment_id) {
+    return NextResponse.json({
+      transactionId,
+      status: "IRREVOCABLE",
+      alreadyRecorded: true,
+      salesPaymentId: link.sales_payment_id,
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
   let client;
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
 
   try {
-    // Never accept end2endId from the browser: resolve it from this organization's PI-SPI request.
+    // Resolve the provider request server-side and compare it to the immutable invoice link.
     const paymentRequest = await client.getPaymentRequest(transactionId);
+    const { data: invoice } = await access.supabase.from("sales_documents")
+      .select("document_number,document_type,currency")
+      .eq("id", link.sales_document_id)
+      .eq("organization_id", organizationId)
+      .maybeSingle();
+    if (!invoice || invoice.document_type !== "invoice" || invoice.currency !== link.currency
+      || paymentRequest.documentNumber !== invoice.document_number
+      || paymentRequest.amountXof !== String(link.requested_amount_minor)
+      || paymentRequest.payerAlias !== link.payer_alias
+      || paymentRequest.payeeAlias !== link.payee_alias) {
+      return NextResponse.json({ error: "Les données de la demande PI-SPI ne correspondent pas à la facture enregistrée. Aucun paiement n'a été comptabilisé." }, { status: 409 });
+    }
     if (!paymentRequest.endToEndId) {
       return NextResponse.json({
         error: "PI-SPI n'a pas encore communiqué l'identifiant de bout en bout. Actualisez la demande plus tard.",
         requestStatus: paymentRequest.status,
       }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
     }
+    if (link.end_to_end_id && link.end_to_end_id !== paymentRequest.endToEndId) {
+      return NextResponse.json({ error: "L'identifiant de bout en bout diffère du registre PACTORA. Aucun paiement n'a été comptabilisé." }, { status: 409 });
+    }
+
     const verification = await client.verifyReceivedPayment(paymentRequest.endToEndId);
+    const { error: stateError } = await access.supabase.rpc("update_pispi_invoice_payment_request", {
+      target_organization_id: organizationId,
+      target_transaction_id: transactionId,
+      target_provider_status: verification.status,
+      target_end_to_end_id: verification.endToEndId,
+    });
+    if (stateError) return NextResponse.json({ error: "Statut vérifié, mais son enregistrement dans PACTORA a échoué. Réessayez la vérification." }, { status: 502 });
+
+    let salesPaymentId: string | null = null;
+    if (verification.status === "IRREVOCABLE") {
+      const { data: recordedId, error: recordError } = await access.supabase.rpc("record_pispi_invoice_payment", {
+        target_organization_id: organizationId,
+        target_transaction_id: transactionId,
+        target_end_to_end_id: verification.endToEndId,
+        target_verified_status: verification.status,
+      });
+      if (recordError || !recordedId) {
+        return NextResponse.json({
+          error: "Le paiement est irrévocable chez PI-SPI, mais PACTORA n'a pas pu le rapprocher. La facture n'a pas été déclarée réglée ; vérifiez le solde et réessayez.",
+          status: verification.status,
+        }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+      }
+      salesPaymentId = recordedId as string;
+    }
     return NextResponse.json({
       transactionId,
       endToEndId: verification.endToEndId,
       status: verification.status,
       requestStatus: paymentRequest.status,
+      salesPaymentId,
+      alreadyRecorded: false,
       verifiedAt: new Date().toISOString(),
     }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
