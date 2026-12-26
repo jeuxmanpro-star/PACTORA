@@ -52,6 +52,7 @@ begin
       using errcode = '42501';
   end if;
   if target_id is null
+     or target_draft_type is null
      or target_draft_type not in ('invoice','quote','proforma','purchase_order','delivery_note')
      or target_title is null or char_length(btrim(target_title)) not between 1 and 180
      or target_payload is null or jsonb_typeof(target_payload) <> 'object'
