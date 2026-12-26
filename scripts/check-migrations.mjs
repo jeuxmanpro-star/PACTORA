@@ -1148,6 +1148,9 @@ if (!pispiServerAccessMigration) errors.push("Missing server-only PI-SPI vault R
 else {
   const source = readFileSync(join(directory, pispiServerAccessMigration), "utf8").toLowerCase();
   for (const [contract, label] of [
+    ["create schema if not exists extensions", "extensions schema for pgcrypto"],
+    ["create extension if not exists pgcrypto with schema extensions", "pgcrypto digest implementation"],
+    ["grant execute on function extensions.digest(bytea, text) to authenticated", "RLS proof digest execution grant"],
     ["x-pactora-server-proof", "server-only proof header"],
     ["extensions.digest", "hashed proof validation"],
     ["drop function if exists public.read_organization_pispi_credentials(uuid)", "browser-callable ciphertext RPC removed"],
