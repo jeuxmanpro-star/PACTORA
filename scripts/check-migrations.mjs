@@ -1090,7 +1090,7 @@ for (const [source, contract, label] of [
   [pispiConnectionRoute, "client.listaccounts()", "provider verification before credential persistence"],
   [pispiConnectionRoute, "cache-control", "no-store response headers for connection metadata"],
   [pispiConnectionPanel, "vérifier et connecter", "organization settings connection UI"],
-  [pispiConnectionPanel, "setprivatekeypem("")", "private key cleared from the form after submission"],
+  [pispiConnectionPanel, 'setprivatekeypem("")', "private key cleared from the form after submission"],
 ]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI vault: missing " + label + ".");
 if (pispiConnectionRoute.includes("createSupabaseAdminClient")) errors.push("PI-SPI vault: do not use a shared service-role client for tenant credential access.");
 
