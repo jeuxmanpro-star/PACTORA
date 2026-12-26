@@ -63,7 +63,13 @@ Quand le payeur affirme avoir payé mais que la notification n'est pas arrivée,
 3. Le serveur appelle `GET /paiements/{end2endId}/statuts` avec le scope `piz/paiement.read`.
 4. L'interface affiche le statut confirmé : `IRREVOCABLE` signifie paiement final, `REJETE` signifie échec ; `INITIE` et `ENVOYE` restent des états d'attente.
 
-La route interne est `POST /payment-requests/{txId}/verify`, protégée par l'authentification et le rôle owner/admin de l'organisation. Les réponses sont privées et non mises en cache. Si PI-SPI n'a pas encore communiqué l'identifiant de bout en bout, l'interface demande de réessayer plus tard. Cette vérification ne marque pas automatiquement la facture comme payée : le rapprochement comptable reste une étape distincte, avec contrôle du montant, de la référence et de l'organisation.
+La route interne est `POST /payment-requests/{txId}/verify`, protégée par l'authentification et le rôle owner/admin de l'organisation. Les réponses sont privées et non mises en cache. Si PI-SPI n'a pas encore communiqué l'identifiant de bout en bout, l'interface demande de réessayer plus tard. Pour les demandes créées depuis une facture PACTORA, la vérification est reliée au registre commercial :
+- Avant l'appel PI-SPI, PACTORA réserve le montant demandé sur une facture XOF réellement émise et vérifie le solde disponible après avoirs, encaissements, remboursements et autres demandes en attente.
+- Le lien persiste l'organisation, la facture, le montant, les alias et le txId PI-SPI.
+- Avant comptabilisation, le serveur compare la référence de facture, le montant, l'alias payeur et l'alias bénéficiaire retournés par PI-SPI au lien enregistré.
+- Seul le statut final `IRREVOCABLE` déclenche la RPC serveur qui crée un `sales_payment`. L'insertion génère dans la même transaction le reçu immuable et l'écriture comptable automatique. Une clé unique lie chaque demande à au plus un encaissement ; les vérifications répétées sont idempotentes.
+- Les demandes rejetées ou annulées libèrent leur réservation. Les demandes en attente continuent à réserver le montant afin d'éviter plusieurs demandes concurrentes dépassant la créance.
+- Les fonctions de rapprochement exigent le même en-tête de preuve serveur privé que le coffre PI-SPI ; aucun droit d'écriture direct n'est accordé au navigateur.
 
 ## Limites explicites
 
