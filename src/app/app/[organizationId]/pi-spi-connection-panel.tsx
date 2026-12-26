@@ -293,7 +293,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
         ? { ...item, status: payload.status, endToEndId: payload.endToEndId }
         : item));
       setMessage(payload.status === "IRREVOCABLE"
-        ? "Paiement confirmé par PI-SPI : statut irrévocable. Vous pouvez maintenant lancer le rapprochement de la facture."
+        ? "Paiement irrévocable confirmé et rapproché de la facture. Le reçu de paiement a été généré automatiquement."
         : payload.status === "REJETE"
           ? "PI-SPI confirme le rejet du paiement. La facture n'est pas réglée."
           : `Statut PI-SPI vérifié : ${paymentRequestStatusLabel(payload.status)}. Aucun règlement n'est confirmé pour le moment.`);
