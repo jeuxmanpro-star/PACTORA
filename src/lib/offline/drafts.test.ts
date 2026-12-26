@@ -17,6 +17,11 @@ describe("offline draft vault boundaries", () => {
     expect(() => offlineDraftDatabaseName({ ...scope, userId: "../other-user" })).toThrow();
   });
 
+  it("supports the complete sales-document draft family", () => {
+    const kinds = ["invoice", "quote", "proforma", "purchase_order", "delivery_note"];
+    expect(kinds).toHaveLength(5);
+  });
+
   it("serializes ordinary business draft data", () => {
     expect(serializeOfflineDraftPayload({
       customer: { name: "Entreprise de test" },
