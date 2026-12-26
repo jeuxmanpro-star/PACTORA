@@ -35,6 +35,8 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
   const [payerIdentity, setPayerIdentity] = useState<AliasIdentity | null>(null);
   const [aliasType, setAliasType] = useState<"SHID" | "MCOD">("SHID");
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState("");
+  const [paymentDateFilter, setPaymentDateFilter] = useState("");
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequest[]>([]);
   const [amount, setAmount] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -268,7 +270,10 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
     setLoadingPayments(true);
     setError("");
     try {
-      const payload = await api<{ payments: Payment[] }>("/payments?page=1&size=20");
+      const query = new URLSearchParams({ page: "1", size: "20" });
+      if (paymentStatusFilter) query.set("status", paymentStatusFilter);
+      if (paymentDateFilter) query.set("sentDate", paymentDateFilter);
+      const payload = await api<{ payments: Payment[] }>(`/payments?${query.toString()}`);
       setPayments(payload.payments);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Impossible de charger les paiements.");
@@ -474,13 +479,38 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
         </div>
       ) : null}
 
+      {state?.connected ? (
+        <div className={styles.moduleBlock}>
+          <div className={styles.moduleHeading}>
+            <div><strong>Historique des paiements sortants</strong><p>Filtrez les paiements émis par statut ou date. Cet historique ne représente pas tous les mouvements du compte.</p></div>
+          </div>
+          <div className={styles.actions}>
+            <label className={styles.field}>Statut
+              <select className={styles.select} value={paymentStatusFilter} onChange={event => setPaymentStatusFilter(event.target.value)}>
+                <option value="">Tous les statuts</option>
+                <option value="INITIE">Initiés</option>
+                <option value="ANNULE">Annulés</option>
+                <option value="ENVOYE">Envoyés</option>
+                <option value="IRREVOCABLE">Irrévocables</option>
+                <option value="REJETE">Rejetés</option>
+              </select>
+            </label>
+            <label className={styles.field}>Date d’envoi
+              <input className={styles.select} type="date" value={paymentDateFilter} onChange={event => setPaymentDateFilter(event.target.value)} />
+            </label>
+            <button type="button" className={styles.primaryButton} onClick={loadPayments} disabled={busy || loadingPayments}>
+              {loadingPayments ? "Chargement…" : "Appliquer les filtres"}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {payments.length ? (
         <div className={styles.accounts}>
           <strong>Derniers paiements sortants ({payments.length})</strong>
           {payments.map(payment => (
             <div className={styles.account} key={payment.transactionId}>
-              <span>{payment.transactionId}<small>{payment.reason || payment.sentAt || "Paiement PI-SPI"}</small></span>
-              <small>{payment.status} · {payment.amountXof} XOF</small>
+              <span>{payment.transactionId}<small>{payment.reason || "Paiement PI-SPI"}{payment.sentAt ? ` · ${new Date(payment.sentAt).toLocaleString("fr-FR")}` : ""}</small></span>
+              <small>{payment.status} · {formatXof(payment.amountXof)} XOF</small>
             </div>
           ))}
         </div>
