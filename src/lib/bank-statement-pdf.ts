@@ -53,7 +53,7 @@ function extractDate(line: string): { date: string; rest: string } | null {
   const match = line.match(/^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b|^\s*(\d{1,2})[/. -](\d{1,2})[/. -](\d{2}|\d{4})\b/);
   if (!match) return null;
   let date: string | null;
-  let length = match[0].length;
+  const length = match[0].length;
   if (match[1]) date = validDate(Number(match[1]), Number(match[2]), Number(match[3]));
   else {
     const rawYear = Number(match[6]);
