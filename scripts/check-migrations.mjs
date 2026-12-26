@@ -1111,7 +1111,8 @@ const pispiServerConnection = readFileSync(join(process.cwd(), "src", "lib", "pi
 const pispiAccountsRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "accounts", "route.ts"), "utf8");
 const pispiPaymentsRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payments", "route.ts"), "utf8");
 for (const [source, contract, label] of [
-  [pispiServerConnection, 'rpc("read_organization_pispi_credentials"', "tenant-scoped encrypted credential retrieval"],
+  [pispiServerConnection, 'from("organization_bank_connections")', "server-side encrypted credential retrieval"],
+  [pispiServerConnection, "credentials_ciphertext,encryption_iv,encryption_tag,encryption_version", "server-side ciphertext-only selection"],
   [pispiServerConnection, "decryptPispiCredentials", "server-side credential decryption"],
   [pispiAccountsRoute, "client.listAccounts()", "account refresh route"],
   [pispiPaymentsRoute, "client.listPayments(", "outgoing payment history route"],
@@ -1140,6 +1141,26 @@ for (const [source, contract, label] of [
   [pispiConnectionPanel, "confirmer l'envoi", "human-confirmed invoice collection UI"],
   [pispiConnectionPanel, "vérifier l'alias", "payee identity verification UI"],
 ]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI collection: missing " + label + ".");
+
+
+const pispiServerAccessMigration = files.find((file) => file.startsWith("20261226173617_secure_pispi_vault_server_access"));
+if (!pispiServerAccessMigration) errors.push("Missing server-only PI-SPI vault RLS migration (20261226173617).");
+else {
+  const source = readFileSync(join(directory, pispiServerAccessMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["x-pactora-server-proof", "server-only proof header"],
+    ["extensions.digest", "hashed proof validation"],
+    ["drop function if exists public.read_organization_pispi_credentials(uuid)", "browser-callable ciphertext RPC removed"],
+    ["organization_bank_connections_manager_read", "server-only read policy"],
+    ["organization_bank_connections_manager_insert", "server-only insert policy"],
+    ["organization_bank_connections_manager_update", "server-only update policy"],
+    ["organization_bank_connections_manager_delete", "server-only delete policy"],
+  ]) if (!source.includes(contract)) errors.push(pispiServerAccessMigration + ": missing " + label + ".");
+}
+const pispiSupabaseServer = readFileSync(join(process.cwd(), "src", "lib", "supabase", "server.ts"), "utf8");
+if (!pispiSupabaseServer.includes("PI_SPI_RPC_SERVER_PROOF") || !pispiSupabaseServer.includes("x-pactora-server-proof")) {
+  errors.push("PI-SPI vault: server Supabase client must attach the private proof header.");
+}
 
 if (!JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).dependencies?.undici) {
   errors.push("PI-SPI integration: undici must remain an explicit runtime dependency.");
