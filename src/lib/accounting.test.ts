@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildTrialBalanceRows,
+  isEligibleAccountingMappingAccount,
   parseAccountingFilters,
   parseCustomAccountForm,
   parseManualJournalForm,
@@ -161,5 +162,25 @@ describe("parseAccountingFilters and buildTrialBalanceRows", () => {
     expect(eur.totalDebit).toBe(900n);
     expect(eur.totalCredit).toBe(100n);
     expect(eur.rows[0].net_balance_minor).toBe("800");
+  });
+});
+
+
+describe("isEligibleAccountingMappingAccount", () => {
+  const account = (account_class: number, account_type: string) => ({ account_class, account_type });
+
+  it("requires class 4 liability for supplier payables and class 6 expense for supplier costs", () => {
+    expect(isEligibleAccountingMappingAccount("supplier_payable", account(4, "liability"))).toBe(true);
+    expect(isEligibleAccountingMappingAccount("supplier_payable", account(5, "asset"))).toBe(false);
+    expect(isEligibleAccountingMappingAccount("expense_cost", account(6, "expense"))).toBe(true);
+    expect(isEligibleAccountingMappingAccount("expense_cost", account(5, "asset"))).toBe(false);
+  });
+
+  it("keeps sales, tax and treasury mappings constrained to their accounting classes", () => {
+    expect(isEligibleAccountingMappingAccount("customer_receivable", account(4, "asset"))).toBe(true);
+    expect(isEligibleAccountingMappingAccount("sales_revenue", account(7, "income"))).toBe(true);
+    expect(isEligibleAccountingMappingAccount("output_tax", account(4, "liability"))).toBe(true);
+    expect(isEligibleAccountingMappingAccount("bank", account(5, "asset"))).toBe(true);
+    expect(isEligibleAccountingMappingAccount("bank", account(6, "expense"))).toBe(false);
   });
 });
