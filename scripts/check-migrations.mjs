@@ -1094,6 +1094,30 @@ for (const [source, contract, label] of [
 ]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI vault: missing " + label + ".");
 if (pispiConnectionRoute.includes("createSupabaseAdminClient")) errors.push("PI-SPI vault: do not use a shared service-role client for tenant credential access.");
 
+
+const pispiCredentialReadFile = files.find((file) => file.startsWith("20261226173000_read_organization_pispi_credentials_rpc"));
+if (!pispiCredentialReadFile) errors.push("Missing tenant-checked PI-SPI ciphertext read RPC migration (20261226173000).");
+else {
+  const source = readFileSync(join(directory, pispiCredentialReadFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.read_organization_pispi_credentials", "server ciphertext read RPC"],
+    ["security definer", "controlled privileged read boundary"],
+    ["m.role in ('owner', 'admin')", "owner/admin membership enforcement"],
+    ["revoke all on function public.read_organization_pispi_credentials(uuid) from public, anon, authenticated", "public and anonymous RPC execution revoked"],
+    ["grant execute on function public.read_organization_pispi_credentials(uuid) to authenticated", "authenticated RPC grant"],
+  ]) if (!source.includes(contract)) errors.push(pispiCredentialReadFile + ": missing " + label + ".");
+}
+const pispiServerConnection = readFileSync(join(process.cwd(), "src", "lib", "pispi", "server-connection.ts"), "utf8");
+const pispiAccountsRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "accounts", "route.ts"), "utf8");
+const pispiPaymentsRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "payments", "route.ts"), "utf8");
+for (const [source, contract, label] of [
+  [pispiServerConnection, 'rpc("read_organization_pispi_credentials"', "tenant-scoped encrypted credential retrieval"],
+  [pispiServerConnection, "decryptPispiCredentials", "server-side credential decryption"],
+  [pispiAccountsRoute, "client.listAccounts()", "account refresh route"],
+  [pispiPaymentsRoute, "client.listPayments(", "outgoing payment history route"],
+  [pispiPaymentsRoute, "cache-control", "no-store payment history response"],
+]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI read API: missing " + label + ".");
+
 if (!JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).dependencies?.undici) {
   errors.push("PI-SPI integration: undici must remain an explicit runtime dependency.");
 }
