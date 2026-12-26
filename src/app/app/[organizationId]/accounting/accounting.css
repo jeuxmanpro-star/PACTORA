@@ -39,3 +39,7 @@
 .accounting-footnote{margin:0 0 20px}
 @media(max-width:900px){.accounting-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.accounting-metrics,.accounting-mapping-grid{grid-template-columns:1fr}.accounting-panel{padding:15px}.accounting-journal-list article{grid-template-columns:1fr;gap:5px}.accounting-process-form{align-items:stretch}.accounting-process-form button{width:100%}}
+
+.accounting-chart-install{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 6px;padding:13px;border:1px dashed var(--line);border-radius:12px}
+.accounting-chart-install button{border:0;border-radius:9px;background:var(--ink);color:var(--surface,white);padding:10px 13px;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.accounting-chart-install small{font-size:11px;color:var(--muted)}
