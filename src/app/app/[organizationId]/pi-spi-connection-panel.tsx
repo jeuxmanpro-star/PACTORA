@@ -391,8 +391,9 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
               <label className={styles.field}>Votre alias bénéficiaire
                 <select value={payeeAlias} onChange={event => setPayeeAlias(event.target.value)} required>
                   <option value="">Choisir un alias de réception</option>
-                  {aliases.map(alias => <option key={alias.key} value={alias.key}>{alias.type} · {alias.key}</option>)}
+                  {aliases.filter(alias => alias.type === "SHID").map(alias => <option key={alias.key} value={alias.key}>{alias.type} · {alias.key}</option>)}
                 </select>
+                <small>Les demandes de paiement de facture utilisent votre alias SHID. Le code marchand MCOD reste disponible pour les parcours compatibles.</small>
               </label>
               <label className={styles.field}>Montant (XOF)
                 <input type="number" min="1" step="1" value={amount} onChange={event => setAmount(event.target.value)} required />
