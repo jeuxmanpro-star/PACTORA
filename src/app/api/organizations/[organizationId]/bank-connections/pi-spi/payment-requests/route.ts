@@ -65,8 +65,23 @@ export async function POST(request: Request, { params }: Context) {
     if (!payeeAliasIsOwned) {
       return NextResponse.json({ error: "L'alias bénéficiaire doit être un SHID d'un compte ouvert relié à cette organisation." }, { status: 422 });
     }
+    if (!Number.isSafeInteger(input.amountXof) || input.amountXof <= 0) {
+      return NextResponse.json({ error: "Le montant doit être un entier XOF positif et sûr." }, { status: 422 });
+    }
+    const transactionId = "PACTORA-" + randomUUID();
+    const { data: linkId, error: linkError } = await access.supabase.rpc("register_pispi_invoice_payment_request", {
+      target_organization_id: organizationId,
+      target_transaction_id: transactionId,
+      target_document_number: input.documentNumber,
+      target_amount_minor: input.amountXof,
+      target_payer_alias: input.payerAlias,
+      target_payee_alias: input.payeeAlias,
+    });
+    if (linkError || !linkId) {
+      return NextResponse.json({ error: "La demande ne correspond pas à une facture XOF émise avec un solde disponible, ou son montant dépasse le solde restant." }, { status: 422 });
+    }
     const requestResult = await client.createInvoicePaymentRequest({
-      transactionId: "PACTORA-" + randomUUID(),
+      transactionId,
       payerAlias: input.payerAlias,
       payeeAlias: input.payeeAlias,
       amountXof: input.amountXof,
@@ -74,6 +89,18 @@ export async function POST(request: Request, { params }: Context) {
       reason: input.reason,
       documentNumber: input.documentNumber,
     });
+    const { error: linkUpdateError } = await access.supabase.rpc("update_pispi_invoice_payment_request", {
+      target_organization_id: organizationId,
+      target_transaction_id: transactionId,
+      target_provider_status: requestResult.status,
+      target_end_to_end_id: requestResult.endToEndId ?? null,
+    });
+    if (linkUpdateError) {
+      return NextResponse.json({
+        error: "PI-SPI a reçu la demande, mais PACTORA n'a pas pu actualiser son registre de rapprochement. Ne recréez pas la demande ; actualisez la liste.",
+        transactionId,
+      }, { status: 502, headers: { "Cache-Control": "no-store" } });
+    }
     return NextResponse.json({
       request: requestResult,
       confirmationRequired: requestResult.status === "INITIE",
