@@ -1,0 +1,117 @@
+export interface ThermalRasterFrame {
+  width: number;
+  height: number;
+  /** RGBA pixels, row-major, four bytes per pixel. */
+  data: Uint8ClampedArray;
+}
+
+export interface ThermalPrintOptions {
+  cut?: boolean;
+  feedLines?: number;
+  threshold?: number;
+}
+
+/** Convert a rendered page to the ESC/POS GS v 0 monochrome raster command. */
+export function encodeThermalRaster(frame: ThermalRasterFrame, options: ThermalPrintOptions = {}): Uint8Array {
+  const { width, height, data } = frame;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 8 || height < 1 || width > 832 || height > 65535) {
+    throw new Error("Dimensions d’image incompatibles avec l’impression thermique.");
+  }
+  if (data.length !== width * height * 4) throw new Error("Données de pixels incomplètes.");
+  const widthBytes = Math.ceil(width / 8);
+  const raster = new Uint8Array(widthBytes * height);
+  const threshold = options.threshold ?? 170;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4;
+      const alpha = data[offset + 3] / 255;
+      const luminance = (data[offset] * 0.299 + data[offset + 1] * 0.587 + data[offset + 2] * 0.114) * alpha + 255 * (1 - alpha);
+      if (luminance < threshold) raster[y * widthBytes + Math.floor(x / 8)] |= 0x80 >> (x % 8);
+    }
+  }
+  const header = new Uint8Array([
+    0x1b, 0x40, // ESC @: initialise printer
+    0x1d, 0x76, 0x30, 0x00, // GS v 0: raster bit image
+    widthBytes & 0xff, (widthBytes >> 8) & 0xff,
+    height & 0xff, (height >> 8) & 0xff,
+  ]);
+  const feed = new Uint8Array([0x1b, 0x64, Math.min(10, Math.max(0, options.feedLines ?? 3))]);
+  const cut = options.cut === false ? new Uint8Array() : new Uint8Array([0x1d, 0x56, 0x42, 0x00]);
+  const result = new Uint8Array(header.length + raster.length + feed.length + cut.length);
+  result.set(header, 0);
+  result.set(raster, header.length);
+  result.set(feed, header.length + raster.length);
+  result.set(cut, header.length + raster.length + feed.length);
+  return result;
+}
+
+interface UsbEndpointLike { endpointNumber: number; direction: string; type: string }
+interface UsbAlternateLike { interfaceClass: number; endpoints: UsbEndpointLike[] }
+interface UsbInterfaceLike { interfaceNumber: number; alternates: UsbAlternateLike[] }
+interface UsbConfigurationLike { interfaces: UsbInterfaceLike[] }
+
+export interface ThermalUsbDevice {
+  productName?: string;
+  manufacturerName?: string;
+  opened: boolean;
+  configuration?: UsbConfigurationLike;
+  open(): Promise<void>;
+  selectConfiguration(configurationValue: number): Promise<void>;
+  claimInterface(interfaceNumber: number): Promise<void>;
+  releaseInterface(interfaceNumber: number): Promise<void>;
+  close(): Promise<void>;
+  transferOut(endpointNumber: number, data: BufferSource): Promise<{ status: string }>;
+}
+
+interface UsbApiLike {
+  requestDevice(options: { filters: Array<{ classCode: number }> }): Promise<ThermalUsbDevice>;
+}
+
+export interface ConnectedThermalPrinter {
+  device: ThermalUsbDevice;
+  interfaceNumber: number;
+  endpointNumber: number;
+  name: string;
+}
+
+/** Pair a class-7 USB printer after an explicit click; WebUSB requires HTTPS and Chromium. */
+export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinter> {
+  const usb = (navigator as Navigator & { usb?: UsbApiLike }).usb;
+  if (!usb) throw new Error("Cette connexion directe nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression PDF sur les autres navigateurs.");
+  const device = await usb.requestDevice({ filters: [{ classCode: 7 }] });
+  if (!device.opened) await device.open();
+  if (!device.configuration) await device.selectConfiguration(1);
+  const interfaces = device.configuration?.interfaces ?? [];
+  const candidate = interfaces.map((item) => ({
+    item,
+    alternate: item.alternates.find((alternate) => alternate.interfaceClass === 7) ?? item.alternates[0],
+  })).find(({ alternate }) => alternate?.endpoints.some((endpoint) => endpoint.direction === "out" && endpoint.type === "bulk"));
+  if (!candidate?.alternate) {
+    await device.close().catch(() => undefined);
+    throw new Error("Cette imprimante n’expose pas de sortie USB bulk compatible. Essayez l’impression système ou un port série pris en charge.");
+  }
+  const endpoint = candidate.alternate.endpoints.find((item) => item.direction === "out" && item.type === "bulk");
+  if (!endpoint) throw new Error("Aucun canal USB d’impression compatible n’a été trouvé.");
+  await device.claimInterface(candidate.item.interfaceNumber);
+  return {
+    device,
+    interfaceNumber: candidate.item.interfaceNumber,
+    endpointNumber: endpoint.endpointNumber,
+    name: [device.manufacturerName, device.productName].filter(Boolean).join(" ") || "Imprimante USB",
+  };
+}
+
+export async function sendThermalBytes(printer: ConnectedThermalPrinter, bytes: Uint8Array): Promise<void> {
+  const chunkSize = 16 * 1024;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    const chunk = bytes.slice(offset, Math.min(bytes.length, offset + chunkSize));
+    const result = await printer.device.transferOut(printer.endpointNumber, chunk);
+    if (result.status !== "ok") throw new Error("L’imprimante a interrompu le transfert USB. Vérifiez le papier et la connexion.");
+  }
+}
+
+export async function disconnectThermalPrinter(printer: ConnectedThermalPrinter): Promise<void> {
+  try { await printer.device.releaseInterface(printer.interfaceNumber); } finally {
+    if (printer.device.opened) await printer.device.close();
+  }
+}
