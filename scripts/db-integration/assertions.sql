@@ -3611,7 +3611,9 @@ select 1 / case when :'supplier_expense_replay_id'::uuid=:'supplier_expense_jour
       and source_id=:'expense_id'::uuid)=1
   then 1 else 0 end;
 
--- A posted supplier expense cannot be voided before its accounting journal is reversed.
+-- Run this guard assertion as the database owner so table ACLs do not mask the trigger.
+-- The UPDATE must reach guard_posted_expense_void() and fail with check_violation.
+reset role;
 select set_config('pactora.test.posted_expense_id', :'expense_id', false);
 do $test$
 begin
