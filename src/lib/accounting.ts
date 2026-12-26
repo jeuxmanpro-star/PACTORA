@@ -43,6 +43,7 @@ export function isEligibleAccountingMappingAccount(
     case "other_treasury":
       return account.account_class === 5 && account.account_type === "asset";
   }
+  return false;
 }
 
 export type AccountingStatusFilter = "all" | "posted" | "reversed";
