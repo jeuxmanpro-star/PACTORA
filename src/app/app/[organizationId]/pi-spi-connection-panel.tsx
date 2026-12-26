@@ -541,7 +541,7 @@ export function PispiConnectionPanel({ organizationId }: { organizationId: strin
                   <button type="button" className={styles.dangerButton} onClick={() => decidePaymentRequest(item.transactionId, false)} disabled={busyRequest}>Annuler</button>
                 </div>
               ) : null}
-              {["ENVOYE", "IRREVOCABLE"].includes(item.status) ? (
+              {item.transactionId.startsWith("PACTORA-") && ["ENVOYE", "IRREVOCABLE"].includes(item.status) ? (
                 <div className={styles.actions}>
                   <button type="button" className={styles.secondaryButton}
                     onClick={() => verifyPaymentRequest(item.transactionId)}
