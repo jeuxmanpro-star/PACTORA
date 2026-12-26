@@ -110,8 +110,6 @@ export class PispiSandboxClient {
         signal: controller.signal,
         dispatcher: this.dispatcher,
       });
-      const text = await response.text();
-      if (text.length > MAX_RESPONSE_BYTES) throw new PispiError("Réponse PI-SPI trop volumineuse.");
       if (!response.ok) {
         const message = response.status === 401 ? "Accès PI-SPI refusé : vérifiez les autorisations et certificats."
           : response.status === 403 ? "L'accès PI-SPI ne dispose pas du droit requis."
@@ -121,6 +119,24 @@ export class PispiSandboxClient {
           : "La requête PI-SPI a été refusée.";
         throw new PispiError(message, response.status);
       }
+      const declaredLength = Number(response.headers.get("content-length") ?? 0);
+      if (declaredLength > MAX_RESPONSE_BYTES) throw new PispiError("Réponse PI-SPI trop volumineuse.");
+      const reader = response.body?.getReader();
+      if (!reader) throw new PispiError("Réponse PI-SPI vide.");
+      const decoder = new TextDecoder();
+      let text = "";
+      let received = 0;
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        received += chunk.value.byteLength;
+        if (received > MAX_RESPONSE_BYTES) {
+          await reader.cancel();
+          throw new PispiError("Réponse PI-SPI trop volumineuse.");
+        }
+        text += decoder.decode(chunk.value, { stream: true });
+      }
+      text += decoder.decode();
       try {
         return JSON.parse(text) as T;
       } catch {
@@ -187,7 +203,7 @@ export class PispiSandboxClient {
     );
     const account = parseAccount(response);
     const balance = response.solde;
-    if (balance !== undefined && typeof balance !== "string" && typeof balance !== "number") {
+    if (balance !== undefined && typeof balance !== "string" && (typeof balance !== "number" || !Number.isSafeInteger(balance))) {
       throw new PispiError("Réponse PI-SPI invalide : solde.");
     }
     return {
@@ -238,7 +254,7 @@ export class PispiSandboxClient {
       if (!value || typeof value !== "object") throw new PispiError("Réponse PI-SPI invalide : paiement.");
       const row = value as Record<string, unknown>;
       const amount = row.montant;
-      if (typeof amount !== "string" && typeof amount !== "number") throw new PispiError("Réponse PI-SPI invalide : montant du paiement.");
+      if (typeof amount !== "string" && (typeof amount !== "number" || !Number.isSafeInteger(amount))) throw new PispiError("Réponse PI-SPI invalide : montant du paiement.");
       return {
         transactionId: requiredString(row.txId, "identifiant de paiement"),
         status: requiredString(row.statut, "statut de paiement"),
