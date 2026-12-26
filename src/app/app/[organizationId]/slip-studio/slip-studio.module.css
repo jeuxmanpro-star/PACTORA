@@ -141,3 +141,7 @@
 @keyframes paperFeed{0%{transform:translateY(-205px)}65%{transform:translateY(0)}82%{transform:translateY(-7px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.printStudio,.paperRoll{animation:none;transform:none}}
 @media (max-width:760px){.printOverlay{padding:8px}.printStudio{max-height:96vh;border-radius:20px}.printHeader{padding:19px 18px}.printBody{grid-template-columns:1fr;padding:16px;gap:18px}.virtualPrinter{min-height:405px}.paperStage{height:255px}.paperPreview{max-height:175px}.paperPreview>svg{max-height:170px}.printHeader h2{font-size:21px}}
+
+.paperThermal{width:min(100%,290px);background:repeating-linear-gradient(0deg,#fff 0,#fff 2px,#f6f5f0 3px,#f6f5f0 4px)}
+.paperSheet{width:min(100%,350px);padding:18px 22px 26px;background:linear-gradient(135deg,#fff,#f4f5f6 70%,#eceef1)}
+.paperVoucher{width:min(100%,350px);padding:18px 20px 26px;background:radial-gradient(circle at 8px 8px,rgba(120,96,48,.08) .6px,transparent .8px),linear-gradient(135deg,#fffdf6,#f4eedf);background-size:8px 8px,100% 100%;border:1px solid #c6b98f}
