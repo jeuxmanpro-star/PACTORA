@@ -577,7 +577,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
           <button type="button" className={styles.ghost} aria-label="Agrandir l’aperçu" disabled={zoom >= 2.5} onClick={() => setZoom((value) => Math.min(2.5, Math.round((value + 0.25) * 100) / 100))}>+</button>
           <span className={styles.hint}>{format.label} · {layout.style.templateName}</span>
         </div>
-        <div ref={previewRef} className={styles.preview} onPointerMove={stampMove} onPointerUp={stampUp} onPointerCancel={stampUp}>
+        <div ref={previewRef} className={styles.preview} data-medium={format.thermal ? "thermal" : isVoucher ? "voucher" : "paper"} onPointerMove={stampMove} onPointerUp={stampUp} onPointerCancel={stampUp}>
           {layout.pages.map((page, index) => <div key={index} className={styles.sheet} style={{ width: `${page.width * 1.3333 * zoom}px` }}>
             <PagePreview page={page} paper={layout.style.paper} measure={measure} label={`Aperçu de la page ${index + 1} sur ${layout.pages.length}`} onStampDown={index === layout.pages.length - 1 ? stampDown : undefined} />
           </div>)}
