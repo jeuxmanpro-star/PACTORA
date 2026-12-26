@@ -13,6 +13,7 @@ import {
   RejectQuoteForm,
 } from "../document-actions";
 import { DocumentPresentationStudio } from "../document-presentation-studio";
+import { ReceiptPrinter } from "../receipt-printer";
 import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
 
 export default async function SalesDocumentDetailPage({ params }: { params: Promise<{ organizationId: string; documentId: string }> }) {
@@ -139,6 +140,25 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
           ? `${document.document_type === "credit_note" ? "Avoir rattaché à la facture" : "Document issu de"} ${sourceDocument.document_number}`
           : null,
       }} />
+      <section className="workspace-section receipt-preview-section" aria-label="Aperçu du reçu thermique">
+        <p className="eyebrow">IMPRESSION THERMIQUE</p>
+        <h2 className="detail-section-title">Aperçu du reçu</h2>
+        <ReceiptPrinter
+          title={organization?.legal_name || organization?.name || "PACTORA"}
+          subtitle={getDocumentTypeLabel(document.document_type)}
+          documentNumber={document.document_number}
+          issueDate={document.issue_date}
+          items={(lines ?? []).map((line) => ({
+            label: line.description,
+            quantity: String(line.quantity),
+            amount: formatMinorAmount(BigInt(String(line.line_total_minor)), document.currency),
+          }))}
+          subtotal={formatMinorAmount(BigInt(String(document.subtotal_minor)), document.currency)}
+          tax={formatMinorAmount(BigInt(String(document.tax_minor)), document.currency)}
+          total={formatMinorAmount(total, document.currency)}
+          footer={organization?.contact_email || "Merci pour votre confiance."}
+        />
+      </section>
       {document.status === "draft" && canManageOperations && <div className="workspace-create"><p className="eyebrow">VALIDATION</p><h3>{document.document_type === "credit_note" ? "Émettre cet avoir ?" : "Prêt à émettre ?"}</h3><p className="auth-copy">L&apos;émission verrouille les lignes du document. Cette action ne transmet pas encore de courriel au client.</p><IssueDocumentForm organizationId={organizationId} documentId={documentId} /></div>}
     </section>
     {document.status === "draft" && !canManageOperations && <p className="team-governance-note">Votre rôle permet de préparer des documents, mais leur émission est réservée aux gestionnaires et administrateurs.</p>}
