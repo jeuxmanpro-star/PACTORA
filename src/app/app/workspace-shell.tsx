@@ -10,7 +10,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "accounting" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "slipStudio" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "accounting" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "slipStudio" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText" | "templateStudio";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -64,6 +64,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Marketplace", href: `${base}/marketplace`, key: "marketplace", icon: "files" as const },
         { label: "Atelier PDF", href: `${base}/pdf-tools`, key: "pdf", icon: "files" as const },
         { label: "Studio de reçus & bons", href: `${base}/slip-studio`, key: "slipStudio", icon: "stamps" as const },
+        { label: "Studio de modèles PDF", href: `${base}/template-studio`, key: "templateStudio", icon: "files" as const },
         { label: "Lecture OCR", href: `${base}/pdf-tools/ocr`, key: "pdfOcr", icon: "files" as const },
         ...(canManageFinance ? [{ label: "Pactora Sign", href: `${base}/sign`, key: "sign", icon: "files" as const }] : []),
         { label: "Atelier image", href: `${base}/image-studio`, key: "imageStudio", icon: "files" as const },
