@@ -7,6 +7,7 @@ import {
   getDocumentTemplates,
 } from "@/lib/document-template-catalog";
 import styles from "./document-presentation-studio.module.css";
+import { DocumentOutputCenter } from "@/components/document-output-center";
 
 export interface PresentationLine {
   id: string;
@@ -178,6 +179,26 @@ export function DocumentPresentationStudio({ document, organizationId }: { docum
           <span>{document.documentNumber} · {document.currency}</span>
         </footer>
       </article>
+      <div className={styles.actions}>
+        <DocumentOutputCenter
+          title={document.documentLabel}
+          documentNumber={document.documentNumber}
+          formatLabel="A4 · PDF"
+          description="Le document commercial est prêt pour l’impression ou l’enregistrement PDF."
+          preview={
+            <article className={styles.paper} data-template-id={template.id} data-density={template.density} data-header={template.header} data-border={template.border} data-typography={template.typography} style={paperStyle}>
+              <header className={styles.paperHeader}>
+                <div className={styles.brandBlock}><span className={styles.brandMark}>P</span><div><strong>{document.organizationLegalName || document.organizationName}</strong><span>DOCUMENT COMMERCIAL</span>{document.organizationAddress && <small>{document.organizationAddress}</small>}</div></div>
+                <div className={styles.documentHeading}><span>{document.documentLabel}</span><h3>{document.documentNumber}</h3><small>{document.statusLabel}</small></div>
+              </header>
+              <div className={styles.metaGrid}><div><span>DATE D’ÉMISSION</span><strong>{formatDocumentDate(document.issueDate)}</strong></div><div><span>ÉCHÉANCE</span><strong>{formatDocumentDate(document.dueDate)}</strong></div><div className={styles.recipient}><span>CLIENT / FOURNISSEUR</span><strong>{document.contactName ?? "Client non renseigné"}</strong></div></div>
+              <div className={styles.tableWrap}><table className={styles.lines}><thead><tr><th>Désignation</th><th>Qté</th><th>Prix unitaire</th><th>Taxe</th><th>Total</th></tr></thead><tbody>{document.lines.map((line) => <tr key={line.id}><td>{line.description}</td><td>{line.quantity}</td><td>{line.unitPrice}</td><td>{line.taxRate}</td><td>{line.total}</td></tr>)}</tbody></table></div>
+              <div className={styles.bottomGrid}><div className={styles.notes}><span>INFORMATIONS</span><p>{document.notes || document.sourceLabel || "Merci pour votre confiance."}</p></div><div className={styles.totals}><p><span>Sous-total</span><strong>{document.subtotal}</strong></p><p><span>Taxes</span><strong>{document.tax}</strong></p><p className={styles.grandTotal}><span>Total à payer</span><strong>{document.total}</strong></p><small>Montants exprimés en {document.currency}.</small></div></div>
+              <footer className={styles.paperFooter}><span>{document.organizationName}</span><span>{document.documentNumber} · {document.currency}</span></footer>
+            </article>
+          }
+        />
+      </div>
       <p className={styles.disclaimer} role="status">{message || "Le modèle partagé s’applique aux documents de cette catégorie dans votre organisation."} Le modèle ne change ni les montants, ni le statut, ni l’historique.</p>
     </section>
   );
