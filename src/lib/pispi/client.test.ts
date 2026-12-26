@@ -254,6 +254,15 @@ describe("PI-SPI sandbox client", () => {
     expect(String(fetchImpl.mock.calls[3][0])).toContain("/paiements/E2E-PACTORA-0042/statuts");
   });
 
+  it("rejects non-final statuses from the PI-SPI payment verification endpoint", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: "payment-read-token", expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ data: { statut: "ENVOYE" } }));
+    client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
+    await expect(client.verifyReceivedPayment("E2E-PACTORA-0042"))
+      .rejects.toThrow("Réponse PI-SPI invalide : statut de paiement inconnu.");
+  });
+
   it("rejects malformed transaction and end-to-end references before network access", async () => {
     const fetchImpl = vi.fn();
     client = new PispiSandboxClient(credentials, { fetchImpl: fetchImpl as never });
