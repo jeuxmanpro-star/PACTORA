@@ -2,6 +2,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PDFViewer } from "@embedpdf/viewer-react";
 import { DocxEditorViewer, useDocxEditor } from "@extend-ai/react-docx";
+import { XlsxViewer } from "@extend-ai/react-xlsx";
+import { ReactPptxViewer } from "@extend-ai/react-pptx";
+import "@extend-ai/react-pptx/styles.css";
 import styles from "./document-file-preview.module.css";
 
 type Props = { organizationId: string; documentId: string; versionId: string; filename: string; mimeType: string; byteSize: number };
@@ -29,10 +32,10 @@ function WordPreview({url,filename}:{url:string;filename:string}){
  return <div className={styles.word}><DocxEditorViewer editor={editor} mode="read-only"/></div>;
 }
 export function DocumentFilePreview({organizationId,documentId,versionId,filename,mimeType,byteSize}:Props){
- const [expanded,setExpanded]=useState(false);const [objectUrl,setObjectUrl]=useState("");const [text,setText]=useState("");const [state,setState]=useState<"idle"|"loading"|"ready"|"error"|"large">("idle");
+ const [expanded,setExpanded]=useState(false);const [objectUrl,setObjectUrl]=useState("");const [text,setText]=useState("");const [binary,setBinary]=useState<ArrayBuffer|null>(null);const [state,setState]=useState<"idle"|"loading"|"ready"|"error"|"large">("idle");
  const kind=useMemo(()=>getKind(mimeType,filename),[mimeType,filename]);
  const url=`/app/${organizationId}/files/${documentId}/versions/${versionId}`;
- const load=useCallback(async()=>{setExpanded(true);if(state!=="idle")return;setState("loading");try{if(kind==="image"||kind==="video"||kind==="audio"||kind==="text"){if(kind==="text"&&byteSize>MAX_TEXT_PREVIEW){setState("large");return;}const response=await fetch(url,{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw new Error("Fichier inaccessible");if(kind==="text")setText(await response.text());else{const blob=await response.blob();setObjectUrl(URL.createObjectURL(blob));}setState("ready");return;}setState("ready");}catch{setState("error")}},[state,kind,byteSize,url]);
+ const load=useCallback(async()=>{setExpanded(true);if(state!=="idle")return;setState("loading");try{if(kind==="spreadsheet"||kind==="presentation"){const response=await fetch(url,{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw new Error("Fichier inaccessible");setBinary(await response.arrayBuffer());setState("ready");return;}if(kind==="image"||kind==="video"||kind==="audio"||kind==="text"){if(kind==="text"&&byteSize>MAX_TEXT_PREVIEW){setState("large");return;}const response=await fetch(url,{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw new Error("Fichier inaccessible");if(kind==="text")setText(await response.text());else{const blob=await response.blob();setObjectUrl(URL.createObjectURL(blob));}setState("ready");return;}setState("ready");}catch{setState("error")}},[state,kind,byteSize,url]);
  useEffect(()=>()=>{if(objectUrl)URL.revokeObjectURL(objectUrl)},[objectUrl]);
  const label:Record<Kind,string>={pdf:"PDF · document paginé",image:"IMAGE · aperçu haute fidélité",docx:"WORD · document mis en page",text:"TEXTE · contenu lisible",video:"VIDÉO · lecture intégrée",audio:"AUDIO · lecteur intégré",spreadsheet:"TABLEUR · fichier Excel",presentation:"PRÉSENTATION · fichier PowerPoint",native:"PACT · document natif PACTORA",unsupported:"FORMAT · aperçu non disponible"};
  return <section className={styles.panel} aria-label="Prévisualisation du fichier">
@@ -47,7 +50,7 @@ export function DocumentFilePreview({organizationId,documentId,versionId,filenam
    {state==="ready"&&kind==="video"&&<div className={styles.mediaStage}><video src={objectUrl} controls playsInline preload="metadata"/></div>}
    {state==="ready"&&kind==="audio"&&<div className={styles.audioStage}><div className={styles.audioDisc} aria-hidden="true">♫</div><strong>{filename}</strong><audio src={objectUrl} controls preload="metadata"/></div>}
    {state==="ready"&&kind==="text"&&<pre className={styles.text}>{text}</pre>}
-   {state==="ready"&&(kind==="spreadsheet"||kind==="presentation")&&<div className={styles.message}><strong>{kind==="spreadsheet"?"Aperçu Excel en préparation":"Aperçu PowerPoint en préparation"}</strong><p>Le fichier est conservé dans son format original. Le lecteur spécialisé sera activé après validation du moteur Office correspondant.</p></div>}
+   {state==="ready"&&kind==="spreadsheet"&&binary&&<div className={styles.office}><XlsxViewer file={binary} fileName={filename} height={650} readOnly locale="fr-FR" showDefaultToolbar/></div>}{state==="ready"&&kind==="presentation"&&binary&&<div className={styles.office}><ReactPptxViewer source={binary} mode="continuous" defaultZoom="fit-width" showThumbnails showToolbar/></div>}
    {state==="ready"&&kind==="native"&&<div className={styles.message}>Ce document utilise le format natif PACTORA. Son éditeur dédié est disponible dans l’espace documentaire.</div>}
    {state==="ready"&&kind==="unsupported"&&<div className={styles.message}>Ce format n’est pas encore pris en charge par le lecteur PACTORA. Le fichier original reste intact.</div>}
   </div>}
