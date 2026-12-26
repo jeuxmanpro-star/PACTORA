@@ -1056,6 +1056,44 @@ for (const [source, contract, label] of [
 ]) {
   if (!source.includes(contract)) errors.push(`PI-SPI integration: missing ${label}.`);
 }
+
+const pispiVaultMigrationFile = files.find((file) => file.startsWith("20261226172200_organization_pispi_credential_vault"));
+if (!pispiVaultMigrationFile) errors.push("Missing organization PI-SPI credential vault migration (20261226172200).");
+else {
+  const source = readFileSync(join(directory, pispiVaultMigrationFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table if not exists public.organization_bank_connections", "organization-scoped credential vault"],
+    ["alter table public.organization_bank_connections enable row level security", "credential vault RLS"],
+    ["revoke all on table public.organization_bank_connections from anon, authenticated, service_role", "default vault privileges revoked"],
+    ["grant select (organization_id, provider, environment, status, last_verified_at, created_at, updated_at)", "metadata-only read grant"],
+    ["grant insert (organization_id, provider, environment, credentials_ciphertext", "encrypted credential insert grant"],
+    ["grant update (environment, credentials_ciphertext", "encrypted credential update grant"],
+    ["organization_bank_connections_manager_read", "manager-only metadata read policy"],
+    ["organization_bank_connections_manager_insert", "manager-only insert policy"],
+    ["organization_bank_connections_manager_update", "manager-only update policy"],
+    ["organization_bank_connections_manager_delete", "manager-only delete policy"],
+  ]) if (!source.includes(contract)) errors.push(pispiVaultMigrationFile + ": missing " + label + ".");
+}
+const pispiVaultSource = readFileSync(join(process.cwd(), "src", "lib", "pispi", "vault.ts"), "utf8");
+const pispiVaultTests = readFileSync(join(process.cwd(), "src", "lib", "pispi", "vault.test.ts"), "utf8");
+const pispiConnectionRoute = readFileSync(join(process.cwd(), "src", "app", "api", "organizations", "[organizationId]", "bank-connections", "pi-spi", "route.ts"), "utf8");
+const pispiConnectionPanel = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "pi-spi-connection-panel.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [pispiVaultSource, '"aes-256-gcm"', "authenticated credential encryption"],
+  [pispiVaultSource, "cipher.setaad", "organization-bound encryption context"],
+  [pispiVaultSource, "cipher.getauthtag", "GCM authentication tag storage"],
+  [pispiVaultSource, "decipher.setauthtag", "GCM authentication tag verification"],
+  [pispiVaultSource, "PI_SPI_CREDENTIALS_ENCRYPTION_KEY", "dedicated server-side encryption key"],
+  [pispiVaultTests, "decrypts them only for the bound organization", "cross-organization ciphertext isolation test"],
+  [pispiVaultTests, "rejects ciphertext modified after storage", "ciphertext tamper detection test"],
+  [pispiConnectionRoute, '["owner", "admin"]', "owner/admin connection authorization"],
+  [pispiConnectionRoute, "client.listaccounts()", "provider verification before credential persistence"],
+  [pispiConnectionRoute, "cache-control", "no-store response headers for connection metadata"],
+  [pispiConnectionPanel, "vérifier et connecter", "organization settings connection UI"],
+  [pispiConnectionPanel, "setprivatekeypem("")", "private key cleared from the form after submission"],
+]) if (!source.toLowerCase().includes(contract.toLowerCase())) errors.push("PI-SPI vault: missing " + label + ".");
+if (pispiConnectionRoute.includes("createSupabaseAdminClient")) errors.push("PI-SPI vault: do not use a shared service-role client for tenant credential access.");
+
 if (!JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")).dependencies?.undici) {
   errors.push("PI-SPI integration: undici must remain an explicit runtime dependency.");
 }
