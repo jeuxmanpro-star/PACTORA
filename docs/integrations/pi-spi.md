@@ -61,7 +61,7 @@ Quand le payeur affirme avoir payé mais que la notification n'est pas arrivée,
 1. Le serveur recharge la demande avec `GET /demandes-paiements/{txId}` et le scope `piz/demande_paiement.read`.
 2. Il extrait lui-même le `end2endId` retourné par PI-SPI. Le navigateur ne peut pas imposer un identifiant de transaction arbitraire.
 3. Le serveur appelle `GET /paiements/{end2endId}/statuts` avec le scope `piz/paiement.read`.
-4. L'interface affiche le statut confirmé : `IRREVOCABLE` signifie paiement final, `REJETE` signifie échec ; `INITIE` et `ENVOYE` restent des états d'attente.
+4. L'interface affiche le statut confirmé : `IRREVOCABLE` signifie paiement final, `REJETE` signifie échec ; `INITIE` et `ENVOYE` restent des états d'attente. La documentation PI-SPI précise que le résultat de cette vérification doit être final (`IRREVOCABLE` ou `REJETE`), que les transferts de plus de 90 jours ne doivent pas être vérifiés par ce parcours et que la réponse est garantie à partir de 20 secondes après l'envoi.
 
 La route interne est `POST /payment-requests/{txId}/verify`, protégée par l'authentification et le rôle owner/admin de l'organisation. Les réponses sont privées et non mises en cache. Si PI-SPI n'a pas encore communiqué l'identifiant de bout en bout, l'interface demande de réessayer plus tard. Pour les demandes créées depuis une facture PACTORA, la vérification est reliée au registre commercial :
 - Avant l'appel PI-SPI, PACTORA réserve le montant demandé sur une facture XOF réellement émise et vérifie le solde disponible après avoirs, encaissements, remboursements et autres demandes en attente.
