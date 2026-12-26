@@ -14,7 +14,7 @@ select public.create_organization('PACTORA Test Org', 'pactora-test-org') as org
 select invitation_id as invite_id
 from public.create_org_invitation(
   :'org_a', 'viewer@example.test', 'viewer',
-  encode(public.digest('integration-test-invite', 'sha256'), 'hex')
+  encode(extensions.digest('integration-test-invite', 'sha256'), 'hex')
 ) \gset
 
 -- Invitee accepts using the exact invited email; the role is viewer.
@@ -22,7 +22,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
-select public.accept_org_invitation(encode(public.digest('integration-test-invite', 'sha256'), 'hex'));
+select public.accept_org_invitation(encode(extensions.digest('integration-test-invite', 'sha256'), 'hex'));
 select public.create_organization('Second Test Org', 'second-test-org') as org_b \gset
 
 -- A viewer cannot change organization settings or create documents.
