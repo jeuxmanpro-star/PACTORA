@@ -4,11 +4,12 @@
 
 Le premier adaptateur est volontairement limité à l'environnement sandbox officiel de la BCEAO :
 
-- OAuth 2.0 client credentials avec scope minimal `piz/compte.read`.
+- OAuth 2.0 client credentials avec les scopes de lecture `piz/compte.read` et `piz/paiement.read`.
 - Authentification TLS mutuelle avec certificat client et clé privée.
 - En-tête `X-API-Key` pour l'identification et la limitation de débit.
 - Liste des comptes `GET /piz/v1/comptes`.
 - Détail et solde `GET /piz/v1/comptes/{numero}`.
+- Liste paginée des paiements émis `GET /piz/v1/paiements`, filtrable par statut, date, page et taille de page.
 - Cache du jeton OAuth2 en mémoire de processus, avec renouvellement anticipé.
 - Délais d'attente, limite de taille des réponses, validation stricte des données et erreurs assainies.
 - Les soldes du fournisseur restent des chaînes : aucune conversion monétaire flottante.
@@ -26,7 +27,7 @@ Le client ne désactive jamais la validation TLS. Les credentials et certificats
 
 ## Limites explicites
 
-La liste et le solde des comptes ne sont pas un relevé exhaustif des mouvements. L'API Business PI-SPI expose des opérations et notifications spécifiques (paiements, transferts intra-comptes, demandes de paiement, webhooks) selon les scopes accordés par le participant. PACTORA ne doit importer aucun paiement ou mouvement en comptabilité sans récupérer son statut final, appliquer l'idempotence et le rapprocher de la source.
+La liste et le solde des comptes ne sont pas un relevé exhaustif des mouvements. La liste `GET /paiements` est documentée comme la liste des paiements émis par le client business ; elle ne doit pas être présentée comme l'historique complet des crédits entrants ou du compte. Les transferts intra-comptes et demandes de paiement sont des flux distincts, accessibles selon les scopes accordés par le participant. PACTORA ne doit importer aucun paiement ou mouvement en comptabilité sans récupérer son statut final, appliquer l'idempotence et le rapprocher de la source.
 
 Le QR code PI-SPI est réservé aux paiements au point de présence physique. Pour les paiements à distance, la documentation PI-SPI impose le parcours de demande de paiement (RTP).
 
