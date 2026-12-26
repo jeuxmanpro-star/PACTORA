@@ -74,3 +74,13 @@
 .draftError{color:#a52d2d}
 @media (max-width:980px){.work{position:static}.preview{max-height:70vh}}
 @media (max-width:480px){.preview{min-height:260px;max-height:65vh}}
+
+.printerCard{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line,#dfe3e9);border-radius:14px;background:var(--surface-soft,#f6f6f7)}
+.printerCard>div{display:grid;gap:3px;min-width:0}
+.printerCard strong{font-size:13px;overflow-wrap:anywhere}
+.printerCard small{font-size:11px;color:var(--muted,#667085)}
+.printerOnline,.printerOffline{width:11px;height:11px;flex:none;border-radius:50%;background:#16a36a;box-shadow:0 0 0 4px rgba(22,163,106,.12)}
+.printerOffline{background:#98a2b3;box-shadow:0 0 0 4px rgba(152,162,179,.14)}
+.printerNotes{padding:13px 14px;border-radius:14px;background:var(--surface-soft,#f6f6f7);font-size:11.5px;line-height:1.55;color:var(--text,#182033)}
+.printerNotes ul{margin:7px 0 0;padding-left:18px;color:var(--muted,#667085)}
+.printerNotes li+li{margin-top:4px}
