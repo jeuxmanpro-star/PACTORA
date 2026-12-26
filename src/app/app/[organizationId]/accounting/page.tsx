@@ -25,6 +25,7 @@ type Mapping = { mapping_key:string; account_id:string };
 type Balance = { account_id:string; account_code:string; account_name:string; account_class:number; debit_total_minor:string|number; credit_total_minor:string|number; net_balance_minor:string|number };
 type Journal = { id:string; journal_number:number|string; entry_date:string; description:string; currency:string; status:string; source_type:string|null; posted_at:string|null };
 type Posting = { id:string; source_type:string; source_id:string; status:string; created_at:string };
+type AccountingQuery = PromiseLike<unknown> & { eq(column:string,value:string):AccountingQuery; order(column:string,options?:{ascending?:boolean}):AccountingQuery; in(column:string,values:string[]):AccountingQuery; limit(count:number):AccountingQuery };
 
 export default async function AccountingPage({params,searchParams}:{params:Promise<{organizationId:string}>;searchParams:Promise<{saved?:string;processed?:string;installed?:string;error?:string}>}) {
   const {organizationId}=await params;
@@ -38,13 +39,14 @@ export default async function AccountingPage({params,searchParams}:{params:Promi
   const {data:organization,error:orgError}=await supabase.from("organizations").select("id,name,currency_code").eq("id",organizationId).maybeSingle();
   if(orgError||!organization) notFound();
 
-  const db=supabase as any;
+  const db=supabase as unknown as { from(table:string):{ select(columns:string):AccountingQuery } };
+  const read=<T,>(query:AccountingQuery)=>query as unknown as Promise<{data:T[]|null;error:{message:string}|null}>;
   const [{data:accounts,error:accountsError},{data:mappings,error:mappingsError},{data:balances,error:balancesError},{data:journals,error:journalsError},{data:postings,error:postingsError}] = await Promise.all([
-    db.from("accounting_accounts").select("id,account_code,account_name,account_class,account_type,is_active,is_postable").eq("organization_id",organizationId).order("account_code"),
-    db.from("accounting_account_mappings").select("mapping_key,account_id").eq("organization_id",organizationId),
-    db.from("accounting_trial_balance").select("account_id,account_code,account_name,account_class,debit_total_minor,credit_total_minor,net_balance_minor").eq("organization_id",organizationId).order("account_code"),
-    db.from("accounting_journals").select("id,journal_number,entry_date,description,currency,status,source_type,posted_at").eq("organization_id",organizationId).in("status",["posted","reversed"]).order("entry_date",{ascending:false}).order("journal_number",{ascending:false}).limit(30),
-    db.from("accounting_source_postings").select("id,source_type,source_id,status,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100),
+    read<Account>(db.from("accounting_accounts").select("id,account_code,account_name,account_class,account_type,is_active,is_postable").eq("organization_id",organizationId).order("account_code")),
+    read<Mapping>(db.from("accounting_account_mappings").select("mapping_key,account_id").eq("organization_id",organizationId)),
+    read<Balance>(db.from("accounting_trial_balance").select("account_id,account_code,account_name,account_class,debit_total_minor,credit_total_minor,net_balance_minor").eq("organization_id",organizationId).order("account_code")),
+    read<Journal>(db.from("accounting_journals").select("id,journal_number,entry_date,description,currency,status,source_type,posted_at").eq("organization_id",organizationId).in("status",["posted","reversed"]).order("entry_date",{ascending:false}).order("journal_number",{ascending:false}).limit(30)),
+    read<Posting>(db.from("accounting_source_postings").select("id,source_type,source_id,status,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(100)),
   ]);
   const loadError=accountsError||mappingsError||balancesError||journalsError||postingsError;
   const accountRows=(accounts??[]) as Account[];
