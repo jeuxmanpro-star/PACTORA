@@ -15,6 +15,7 @@ export type OfflineDraft<TPayload extends Record<string, unknown> = Record<strin
   title: string;
   payload: TPayload;
   local_revision: number;
+  cloud_revision: number;
   created_at: string;
   updated_at: string;
 };
@@ -94,6 +95,7 @@ async function getDatabase(scope: OfflineDraftScope): Promise<PowerSyncDatabaseI
         title: column.text,
         payload_json: column.text,
         local_revision: column.integer,
+        cloud_revision: column.integer,
         created_at: column.text,
         updated_at: column.text,
       },
@@ -128,6 +130,7 @@ function hydrateDraft<TPayload extends Record<string, unknown>>(row: OfflineDraf
     title: row.title,
     payload: JSON.parse(row.payload_json) as TPayload,
     local_revision: row.local_revision,
+    cloud_revision: row.cloud_revision ?? 0,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -171,8 +174,8 @@ export async function saveOfflineDraft<TPayload extends Record<string, unknown>>
     }
     await db.execute(
       `INSERT INTO offline_drafts
-       (id, organization_id, user_id, draft_type, title, payload_json, local_revision, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+       (id, organization_id, user_id, draft_type, title, payload_json, local_revision, cloud_revision, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?, ?)`,
       [id, input.scope.organizationId, input.scope.userId, input.kind, title, payloadJson, now, now],
     );
   }
@@ -226,4 +229,23 @@ export async function clearOfflineDrafts(scope: OfflineDraftScope): Promise<void
     "DELETE FROM offline_drafts WHERE organization_id = ? AND user_id = ?",
     [scope.organizationId, scope.userId],
   );
+}
+
+
+/** Store the server revision only if the local draft has not changed during upload. */
+export async function setOfflineDraftCloudRevision(input: {
+  scope: OfflineDraftScope;
+  id: string;
+  expectedLocalRevision: number;
+  cloudRevision: number;
+}): Promise<boolean> {
+  if (!UUID_PATTERN.test(input.id) || !Number.isInteger(input.cloudRevision) || input.cloudRevision < 1) return false;
+  const db = await getDatabase(input.scope);
+  const result = await db.execute(
+    `UPDATE offline_drafts SET cloud_revision = ?
+     WHERE id = ? AND organization_id = ? AND user_id = ? AND local_revision = ?
+     RETURNING id`,
+    [input.cloudRevision, input.id, input.scope.organizationId, input.scope.userId, input.expectedLocalRevision],
+  );
+  return (result.rows?.length ?? 0) > 0;
 }
