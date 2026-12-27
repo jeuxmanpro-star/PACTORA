@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash, randomUUID } from "node:crypto";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateSalesDocumentPdf } from "@/lib/sales-document-pdf";
 import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
@@ -64,6 +65,52 @@ export async function GET(_request: Request, { params }: {
   if (error || !document) return NextResponse.json({ error: "Document introuvable." }, { status: 404 });
 
   const category = getDocumentTemplateCategory(document.document_type);
+  const url = new URL(_request.url);
+  if (url.searchParams.get("history") === "1") {
+    const { data: generations, error: historyError } = await supabase
+      .from("organization_generated_documents")
+      .select("id,document_number,template_category,template_id,template_updated_at,filename,size_bytes,sha256,created_at,generated_by")
+      .eq("organization_id", organizationId)
+      .eq("sales_document_id", documentId)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (historyError) return NextResponse.json({ error: "Impossible de charger l’historique des PDF." }, { status: 500 });
+    return NextResponse.json({ generations: generations ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
+  const generationId = url.searchParams.get("generationId");
+  if (generationId !== null) {
+    if (!UUID.test(generationId)) return NextResponse.json({ error: "Version PDF introuvable." }, { status: 404 });
+    const { data: generation, error: generationError } = await supabase
+      .from("organization_generated_documents")
+      .select("storage_path,filename,sha256,size_bytes")
+      .eq("id", generationId)
+      .eq("organization_id", organizationId)
+      .eq("sales_document_id", documentId)
+      .maybeSingle();
+    if (generationError || !generation) return NextResponse.json({ error: "Version PDF introuvable." }, { status: 404 });
+    const { data: archivedFile, error: downloadError } = await supabase.storage
+      .from("organization-generated-documents").download(generation.storage_path);
+    if (downloadError || !archivedFile) return NextResponse.json({ error: "Le fichier archivé est indisponible." }, { status: 404 });
+    const archivedBytes = Buffer.from(await archivedFile.arrayBuffer());
+    const archivedHash = createHash("sha256").update(archivedBytes).digest("hex");
+    if (archivedBytes.byteLength !== Number(generation.size_bytes) || archivedHash !== generation.sha256) {
+      return NextResponse.json({ error: "L’intégrité du PDF archivé n’a pas pu être vérifiée." }, { status: 409 });
+    }
+    return new Response(archivedBytes, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${generation.filename.replace(/[^A-Za-z0-9_.-]/g, "_")}"`,
+        "Content-Length": String(archivedBytes.byteLength),
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "X-Pactora-SHA256": archivedHash,
+      },
+    });
+  }
+
   const [{ data: lines, error: linesError }, { data: organization }, { data: contact }, { data: preference }] = await Promise.all([
     supabase.from("sales_document_lines")
       .select("description,quantity,unit_price_minor,tax_rate,line_total_minor")
@@ -149,7 +196,33 @@ export async function GET(_request: Request, { params }: {
       });
     }
     const filename = `${document.document_number.replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`;
-    return new Response(Buffer.from(bytes), {
+    const pdfBytes = Buffer.from(bytes);
+    const generationIdToStore = randomUUID();
+    const storagePath = `${organizationId}/${documentId}/${generationIdToStore}.pdf`;
+    const sha256 = createHash("sha256").update(pdfBytes).digest("hex");
+    const { error: uploadError } = await supabase.storage
+      .from("organization-generated-documents")
+      .upload(storagePath, pdfBytes, { contentType: "application/pdf", upsert: false, cacheControl: "0" });
+    if (uploadError) return NextResponse.json({ error: "Le PDF a été généré, mais son archivage sécurisé a échoué. Réessayez." }, { status: 503 });
+    const { error: archiveError } = await supabase.from("organization_generated_documents").insert({
+      id: generationIdToStore,
+      organization_id: organizationId,
+      sales_document_id: documentId,
+      generated_by: auth.user.id,
+      document_number: document.document_number,
+      template_category: category,
+      template_id: preference?.template_id ?? "default",
+      template_updated_at: preference?.updated_at ?? null,
+      storage_path: storagePath,
+      filename,
+      size_bytes: pdfBytes.byteLength,
+      sha256,
+    });
+    if (archiveError) {
+      await supabase.storage.from("organization-generated-documents").remove([storagePath]);
+      return NextResponse.json({ error: "Le PDF a été généré, mais son entrée d’archive n’a pas pu être enregistrée." }, { status: 503 });
+    }
+    return new Response(pdfBytes, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
@@ -158,6 +231,8 @@ export async function GET(_request: Request, { params }: {
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",
+        "X-Pactora-Generation-Id": generationIdToStore,
+        "X-Pactora-SHA256": sha256,
       },
     });
   } catch {
