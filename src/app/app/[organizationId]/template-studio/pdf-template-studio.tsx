@@ -84,9 +84,9 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
   const professional = [
     imageField("organization_logo", 14, 14, 26, 22),
     textField("organization_name", 46, 15, 78, 12, 18, "Nom de votre organisation"),
-    textField("document_label", 14, 34, 90, 8, 11, "FACTURE"),
-    textField("document_number", 14, 45, 90, 8, 10, "N° FAC-0001"),
-    textField("issue_date", 14, 58, 70, 7, 9, "Date : 26/12/2026"),
+    textField("document_label", 14, 38, 90, 8, 11, "FACTURE"),
+    textField("document_number", 14, 49, 90, 8, 10, "N° FAC-0001"),
+    textField("issue_date", 14, 60, 70, 7, 9, "Date : 26/12/2026"),
     textField("contact_name", 14, 82, 90, 8, 11, "Nom du client"),
     tableField("document_lines", 14, 105, 180, 48),
     textField("total", 125, 170, 70, 12, 16, "TOTAL : 0 XOF"),
@@ -108,7 +108,7 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
   const ledger = [
     imageField("organization_logo", 12, 12, 22, 20),
     textField("organization_name", 40, 12, 82, 10, 15, "Nom de votre organisation"),
-    textField("document_label", 12, 28, 90, 7, 10, "FACTURE / REGISTRE"),
+    textField("document_label", 12, 36, 90, 7, 10, "FACTURE / REGISTRE"),
     textField("document_number", 140, 12, 55, 7, 9, "N° FAC-0001"),
     textField("issue_date", 140, 22, 55, 6, 8, "Date : 26/12/2026"),
     textField("contact_name", 12, 48, 90, 7, 9, "Client / Fournisseur"),
@@ -122,7 +122,7 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
   const editorial = [
     imageField("organization_logo", 14, 14, 26, 22),
     textField("organization_name", 46, 14, 78, 12, 17, "Nom de votre organisation"),
-    textField("organization_address", 14, 29, 90, 6, 8, "Adresse · Ville · Pays"),
+    textField("organization_address", 46, 29, 90, 6, 8, "Adresse · Ville · Pays"),
     textField("document_label", 14, 55, 150, 20, 27, "FACTURE"),
     textField("document_number", 14, 81, 80, 7, 9, "N° FAC-0001"),
     textField("issue_date", 130, 81, 65, 7, 9, "Date : 26/12/2026"),
