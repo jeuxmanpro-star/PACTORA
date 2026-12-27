@@ -26,8 +26,29 @@ describe("validateCustomPdfTemplate", () => {
   it("rejects payloads larger than 256 KiB", () => {
     const oversized = {
       basePdf: {},
-      schemas: [[{ name: "large", type: "text", content: "x".repeat(270 * 1024) }]],
+      schemas: [[{ name: "large", type: "text", position: { x: 10, y: 10 }, width: 80, height: 10, content: "x".repeat(270 * 1024) }]],
     };
     expect(validateCustomPdfTemplate(oversized)).toMatchObject({ valid: false });
   });
+
+  it("rejects invalid base PDFs and malformed field geometry", () => {
+    expect(validateCustomPdfTemplate({ basePdf: null, schemas: [[]] }).valid).toBe(false);
+    expect(validateCustomPdfTemplate({ basePdf: {}, schemas: [[{ name: "x", type: "text" }]] }).valid).toBe(false);
+    expect(validateCustomPdfTemplate({
+      basePdf: {},
+      schemas: [[{ name: "x", type: "text", position: { x: -1, y: 0 }, width: 10, height: 10 }]],
+    }).valid).toBe(false);
+  });
+
+  it("accepts multipage templates with valid positioned fields", () => {
+    const result = validateCustomPdfTemplate({
+      basePdf: { width: 210, height: 297, padding: [10, 10, 10, 10] },
+      schemas: [
+        [{ name: "header", type: "text", position: { x: 10, y: 10 }, width: 80, height: 10 }],
+        [{ name: "footer", type: "text", position: { x: 10, y: 10 }, width: 80, height: 10 }],
+      ],
+    });
+    expect(result.valid).toBe(true);
+  });
+
 });
