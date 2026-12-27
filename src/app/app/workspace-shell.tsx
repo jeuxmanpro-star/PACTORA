@@ -99,18 +99,21 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       <aside className="workspace-sidebar">
         <Link href="/" className="workspace-sidebar-brand"><PactoraMark size={35} /><span>PACTORA</span></Link>
         <div className="workspace-sidebar-label">ESPACE DE TRAVAIL</div>
-        <nav className="workspace-navigation" aria-label="Navigation principale">
-          {navigationGroups.map((group) => (
-            <section className="workspace-nav-group" key={group.label} aria-label={group.label}>
-              <h2>{group.label}</h2>
-              {group.items.map((item) => (
-                <Link key={item.key} href={item.href} className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"} aria-current={active === item.key ? "page" : undefined}>
-                  <span className="workspace-nav-icon"><WorkspaceNavIcon name={item.icon} /></span>{item.label}
-                </Link>
-              ))}
-            </section>
-          ))}
-        </nav>
+        <details className="workspace-nav-disclosure">
+          <summary className="workspace-nav-toggle"><span>Navigation</span><span aria-hidden="true">⌄</span></summary>
+          <nav className="workspace-navigation" aria-label="Navigation principale">
+            {navigationGroups.map((group) => (
+              <section className="workspace-nav-group" key={group.label} aria-label={group.label}>
+                <h2>{group.label}</h2>
+                {group.items.map((item) => (
+                  <Link key={item.key} href={item.href} className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"} aria-current={active === item.key ? "page" : undefined}>
+                    <span className="workspace-nav-icon"><WorkspaceNavIcon name={item.icon} /></span>{item.label}
+                  </Link>
+                ))}
+              </section>
+            ))}
+          </nav>
+        </details>
         <div className="workspace-sidebar-bottom">
           <div className="workspace-sidebar-context"><span className="workspace-context-dot" /><div><small>ORGANISATION ACTIVE</small><strong>{organizationName ?? "Mes espaces"}</strong></div></div>
           <Link href="/" className="workspace-sidebar-help">← Site PACTORA</Link>
