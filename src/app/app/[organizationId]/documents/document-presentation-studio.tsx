@@ -10,6 +10,7 @@ import {
 } from "@/lib/document-template-catalog";
 import styles from "./document-presentation-studio.module.css";
 import { DocumentOutputCenter } from "@/components/document-output-center";
+import { buildDocumentPdfInputs } from "@/lib/document-pdf-inputs";
 
 export interface PresentationLine {
   id: string;
@@ -81,38 +82,7 @@ export function DocumentPresentationStudio({ document, organizationId }: { docum
     try {
       const [{ generate }, schemas] = await Promise.all([import("@pdfme/generator"), import("@pdfme/schemas")]);
       const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table };
-      const values: Record<string, string> = {
-        organization_name: document.organizationLegalName || document.organizationName,
-        organization_legal_name: document.organizationLegalName || document.organizationName,
-        organization_address: document.organizationAddress || "",
-        organization_email: document.organizationEmail || "",
-        organization_phone: document.organizationPhone || "",
-        document_label: document.documentLabel,
-        document_number: document.documentNumber,
-        status: document.statusLabel,
-        issue_date: formatDocumentDate(document.issueDate),
-        due_date: formatDocumentDate(document.dueDate),
-        contact_name: document.contactName || "",
-        contact_email: document.contactEmail || "",
-        contact_phone: document.contactPhone || "",
-        contact_address: document.contactAddress || "",
-        subtotal: document.subtotal,
-        tax: document.tax,
-        total: document.total,
-        currency: document.currency,
-        document_lines: document.lines.map((line) => `${line.description} · ${line.quantity} × ${line.unitPrice} · ${line.total}`).join("\n"),
-        notes: document.notes || "",
-      };
-      for (const page of customTemplate.schemas) {
-        for (const field of page) {
-          const name = String(field.name);
-          if (field.type === "table" && name === "document_lines") {
-            values[name] = JSON.stringify(document.lines.map((line) => [line.description, line.quantity, line.unitPrice, line.taxRate, line.total]));
-          } else if (!(name in values)) {
-            values[name] = typeof field.content === "string" ? field.content : "";
-          }
-        }
-      }
+      const values = buildDocumentPdfInputs(customTemplate, document);
       const bytes = await generate({ template: customTemplate, inputs: [values], plugins });
       const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
