@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const MAX_LIBRARY_BYTES = 8 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 const ImageEditor = dynamic(
@@ -18,11 +19,12 @@ const ImageEditor = dynamic(
   },
 );
 
-export function ImageStudio() {
+export function ImageStudio({ organizationId }: { organizationId: string }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [message, setMessage] = useState("Importez une image pour ouvrir l’éditeur graphique complet.");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -51,28 +53,44 @@ export function ImageStudio() {
     setImageUrl(nextUrl);
     setFileName(file.name);
     setError("");
-    setMessage("Image chargée localement. Vos retouches restent dans ce navigateur.");
+    setMessage("Image chargée localement. Vos retouches restent dans ce navigateur jusqu’à leur enregistrement.");
   }
 
-  function downloadResult(blob: Blob) {
-    const extensionByMime: Record<string, string> = {
-      "image/jpeg": "jpg",
-      "image/png": "png",
-      "image/webp": "webp",
-      "image/svg+xml": "svg",
-      "application/pdf": "pdf",
-    };
-    const extension = extensionByMime[blob.type] ?? "png";
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `pactora-${fileName.replace(/\.[^.]+$/, "") || "creation"}-retouchee.${extension}`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-    setMessage("Votre création a été exportée. Le fichier original n’a pas été modifié.");
+  async function saveToLibrary(blob: Blob) {
+    if (!SUPPORTED_IMAGE_TYPES.has(blob.type)) {
+      setError("Choisissez PNG, JPEG ou WebP dans les options d’export pour enregistrer cette création.");
+      return;
+    }
+    if (blob.size > MAX_LIBRARY_BYTES) {
+      setError("Le résultat dépasse la limite de 8 Mo de la bibliothèque. Réduisez sa résolution ou sa qualité puis réessayez.");
+      return;
+    }
+
+    setSaving(true);
     setError("");
+    setMessage("Enregistrement sécurisé dans la bibliothèque de ressources…");
+    try {
+      const baseName = fileName.replace(/\.[^.]+$/, "").trim() || "creation";
+      const extension = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
+      const file = new File([blob], `${baseName}-retouchee.${extension}`, { type: blob.type });
+      const form = new FormData();
+      form.set("file", file);
+      form.set("category", "other");
+      form.set("name", `${baseName} — retouchée`.slice(0, 120));
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
+        method: "POST",
+        body: form,
+        credentials: "same-origin",
+      });
+      const result = await response.json() as { error?: string; asset?: { id: string } };
+      if (!response.ok) throw new Error(result.error || "La bibliothèque a refusé cet enregistrement.");
+      setMessage("Création enregistrée dans la bibliothèque privée de l’organisation. Vous pourrez la réutiliser dans vos documents.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer cette création. Réessayez.");
+      setMessage("");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -105,16 +123,16 @@ export function ImageStudio() {
             mode="full"
             width="100%"
             height="min(78vh, 920px)"
-            baseColor="#f6f8fc"
-            accentColor="#2457d6"
+            baseColor="#fbfbfa"
+            accentColor="#c9343a"
             themeMode="light"
-            exportFormats={["png", "jpeg", "webp", "svg", "pdf"]}
+            exportFormats={["png", "jpeg", "webp"]}
             showCommit
-            commitLabel="Télécharger ma création"
+            commitLabel={saving ? "Enregistrement…" : "Enregistrer dans ma bibliothèque"}
             showDownload
-            onSaved={downloadResult}
+            onSaved={saveToLibrary}
             onImageLoaded={() => {
-              setMessage("Image prête. Tous les outils disponibles sont activés.");
+              setMessage("Image prête. Les retouches sont locales ; vous pouvez les exporter ou les enregistrer dans la bibliothèque.");
               setError("");
             }}
             onError={(editorError) => setError(editorError.message)}
@@ -124,11 +142,15 @@ export function ImageStudio() {
         <div className="file-card p-10 text-center">
           <p className="font-semibold">Votre studio de création vous attend</p>
           <p className="mt-2 text-sm">
-            Importez un fichier PNG, JPEG ou WebP de 25 Mo maximum. L’image est ouverte localement :
+            Importez un fichier PNG, JPEG ou WebP de 25 Mo maximum. L’image source est ouverte localement :
             elle n’est pas envoyée au serveur PACTORA.
           </p>
         </div>
       )}
+      <p className="text-xs text-[var(--muted)]">
+        Les créations enregistrées sont stockées dans la bibliothèque privée de l’organisation (8 Mo maximum par fichier).
+        L’export direct reste disponible pour conserver une copie sur votre appareil.
+      </p>
     </section>
   );
 }
