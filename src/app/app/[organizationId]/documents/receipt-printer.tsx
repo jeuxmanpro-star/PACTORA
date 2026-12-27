@@ -80,6 +80,7 @@ export function ReceiptPrinter({
         title={title}
         documentNumber={documentNumber}
         formatLabel="Ticket thermique · 80 mm"
+        defaultOutputFormat="ticket80"
         description="Prévisualisez votre reçu puis lancez l’impression ou enregistrez-le en PDF."
         preview={
           <article className={styles.paper}>
