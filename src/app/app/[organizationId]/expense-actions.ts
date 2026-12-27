@@ -1,6 +1,97 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { createHash, randomUUID } from "node:crypto";
+
+const evidenceMimeExtensions = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+} as const;
+
+function matchesEvidenceSignature(bytes: Uint8Array, mime: keyof typeof evidenceMimeExtensions): boolean {
+  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/png") return bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((value, index) => bytes[index] === value);
+  if (mime === "image/webp") return bytes.length >= 12
+    && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF"
+    && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  if (mime === "application/pdf") return bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
+  return false;
+}
+
+export async function uploadExpenseEvidenceAction(
+  _previous: ExpenseActionState,
+  formData: FormData,
+): Promise<ExpenseActionState> {
+  const parsed = z.object({
+    organizationId: z.string().uuid(),
+    expenseId: z.string().uuid(),
+  }).safeParse({
+    organizationId: formData.get("organizationId"),
+    expenseId: formData.get("expenseId"),
+  });
+  if (!parsed.success) return { error: "Référence de dépense invalide." };
+
+  const file = formData.get("evidence");
+  if (!(file instanceof File) || file.size < 1 || file.size > 12 * 1024 * 1024) {
+    return { error: "Choisissez un fichier JPG, PNG, WebP ou PDF de 12 Mo maximum." };
+  }
+  const mime = file.type as keyof typeof evidenceMimeExtensions;
+  if (!(mime in evidenceMimeExtensions)) {
+    return { error: "Format non accepté. Utilisez JPG, PNG, WebP ou PDF." };
+  }
+
+  let context;
+  try { context = await getAuthenticatedClient(); }
+  catch { return { error: "Service de données momentanément indisponible." }; }
+  if (!context) return { error: "Session expirée. Reconnectez-vous." };
+
+  const { data: expense, error: expenseError } = await context.supabase
+    .from("expenses")
+    .select("id,status")
+    .eq("id", parsed.data.expenseId)
+    .eq("organization_id", parsed.data.organizationId)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (expenseError || !expense || expense.status === "void") {
+    return { error: "Cette dépense est introuvable ou ne peut plus recevoir de justificatif." };
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!matchesEvidenceSignature(bytes, mime)) {
+    return { error: "Le contenu du fichier ne correspond pas à son format déclaré." };
+  }
+  const checksum = createHash("sha256").update(bytes).digest("hex");
+  const extension = evidenceMimeExtensions[mime];
+  const storagePath = parsed.data.organizationId + "/" + parsed.data.expenseId + "/" + randomUUID() + "." + extension;
+  const safeFilename = file.name.replace(/[\\/\\u0000-\\u001f\\u007f]/g, "_").trim().slice(0, 180) || "justificatif." + extension;
+
+  const { error: uploadError } = await context.supabase.storage
+    .from("pactora-expense-evidence")
+    .upload(storagePath, bytes, { contentType: mime, cacheControl: "60", upsert: false });
+  if (uploadError) return { error: "Le justificatif n'a pas pu être téléversé. Vérifiez vos droits et réessayez." };
+
+  const { error: registerError } = await context.supabase.rpc("register_expense_attachment", {
+    target_organization_id: parsed.data.organizationId,
+    target_expense_id: parsed.data.expenseId,
+    target_storage_path: storagePath,
+    target_original_filename: safeFilename,
+    target_mime_type: mime,
+    target_byte_size: file.size,
+    target_checksum_sha256: checksum,
+  });
+  if (registerError) {
+    await context.supabase.storage.from("pactora-expense-evidence").remove([storagePath]).catch(() => undefined);
+    if (registerError.code === "42501") return { error: "Votre rôle ne permet pas d'ajouter un justificatif." };
+    return { error: "Le fichier a été envoyé mais son inscription sécurisée a échoué. L'envoi temporaire a été nettoyé ; réessayez." };
+  }
+
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + parsed.data.expenseId);
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
+  return { success: "Justificatif ajouté. L'original est conservé dans le coffre privé avec son empreinte SHA-256." };
+}
+
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
