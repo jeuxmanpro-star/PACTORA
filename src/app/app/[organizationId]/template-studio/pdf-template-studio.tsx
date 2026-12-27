@@ -400,6 +400,28 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
   }
 
+  function assetIsApplied(asset: DocumentAsset) {
+    const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
+    const basePdf = activeTemplate.basePdf as unknown as Record<string, unknown>;
+    const staticSchema = Array.isArray(basePdf?.staticSchema) ? basePdf.staticSchema as Array<Record<string, unknown>> : [];
+    const pageSchemas = activeTemplate.schemas.flat() as unknown as Array<Record<string, unknown>>;
+    return staticSchema.some((field) => field.name === safeName) || pageSchemas.some((field) => field.name === safeName);
+  }
+
+  function removeAssetFromTemplate(asset: DocumentAsset) {
+    const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
+    const next = structuredClone(designerRef.current?.getTemplate() ?? activeTemplate) as Template;
+    const basePdf = next.basePdf as unknown as Record<string, unknown>;
+    if (Array.isArray(basePdf?.staticSchema)) {
+      basePdf.staticSchema = (basePdf.staticSchema as Array<Record<string, unknown>>).filter((field) => field.name !== safeName);
+    }
+    next.schemas = next.schemas.map((page) =>
+      page.filter((field) => (field as unknown as Record<string, unknown>).name !== safeName),
+    );
+    setActiveTemplate(next);
+    setNotice("Ressource retirée du modèle. Le fichier original reste disponible dans la bibliothèque.");
+  }
+
   async function changeAssetCategory(asset: DocumentAsset, category: AssetCategory) {
     if (category === asset.category) return;
     try {
@@ -573,6 +595,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
                 </div>
                 <div className={styles.assetActions}>
                   {asset.mimeType.startsWith("image/") ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Insérer dans le modèle</button> : asset.mimeType === "application/pdf" ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Appliquer comme fond</button> : null}
+                  {assetIsApplied(asset) ? <button type="button" onClick={() => removeAssetFromTemplate(asset)}>Retirer du modèle</button> : null}
                   {canManageTemplates ? <button type="button" onClick={() => void renameAsset(asset)}>Renommer</button> : null}
                   {canManageTemplates ? <button type="button" onClick={() => void deleteAsset(asset)}>Supprimer</button> : null}
                 </div>
