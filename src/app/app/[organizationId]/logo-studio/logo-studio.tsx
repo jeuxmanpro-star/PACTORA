@@ -20,8 +20,8 @@ type EditablePathPoint = { x: number; y: number };
 
 function getEditablePathPoints(d: string): EditablePathPoint[] | null {
   // Keep the lightweight polyline editor for simple absolute M/L paths.
-  if (/^[\\sML0-9eE+.,-]+$/.test(d) && !/[Zz]/.test(d)) {
-    const tokens = d.match(/[ML]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi);
+  if (/^[\sML0-9eE+.,-]+$/.test(d) && !/[Zz]/.test(d)) {
+    const tokens = d.match(/[ML]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi);
     if (!tokens) return null;
     const points: EditablePathPoint[] = [];
     let cursor = 0;
@@ -39,8 +39,8 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
 
   // Normalize every SVG path command to absolute cubic Bézier anchors. This
   // makes imported Illustrator/Inkscape paths editable with one consistent model.
-  if (d.length > 12000 || !/^[\\s,0-9eE+\\-.AaCcHhLlMmQqSsTtVvZz]+$/.test(d)) return null;
-  const tokens = d.match(/[AaCcHhLlMmQqSsTtVvZz]|[-+]?(?:\\d*\\.?\\d+)(?:[eE][-+]?\\d+)?/g);
+  if (d.length > 12000 || !/^[\s,0-9eE+\-.AaCcHhLlMmQqSsTtVvZz]+$/.test(d)) return null;
+  const tokens = d.match(/[AaCcHhLlMmQqSsTtVvZz]|[-+]?(?:\d*\.?\d+)(?:[eE][-+]?\d+)?/g);
   if (!tokens) return null;
   const points: EditablePathPoint[] = [];
   let cursor = 0;
@@ -165,11 +165,11 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
 }
 
 function isClosedEditablePath(d: string) {
-  return /[Zz]\\s*$/.test(d.trim());
+  return /[Zz]\s*$/.test(d.trim());
 }
 
 function isCubicEditablePath(d: string) {
-  return !/^[\\sML0-9eE+.,-]+$/.test(d) && !!getEditablePathPoints(d);
+  return !/^[\sML0-9eE+.,-]+$/.test(d) && !!getEditablePathPoints(d);
 }
 function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false, closed = false) {
   if (cubic && points.length >= 4 && (points.length - 1) % 3 === 0) {
