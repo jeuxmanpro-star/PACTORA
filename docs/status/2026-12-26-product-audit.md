@@ -132,3 +132,12 @@ Le résultat CI doit être contrôlé sur le SHA courant après exécution du wo
 - Les colonnes SQLite de titre et de type ne conservent qu'une valeur générique ; les identifiants de portée, révisions et horodatages restent visibles pour l'isolation et le contrôle de concurrence.
 - Les anciennes lignes en clair et les premières lignes chiffrées v1 sont migrées au premier accès avec une écriture conditionnelle sur la révision et le contenu d'origine, sans écraser une modification concurrente.
 - La validation de cette évolution dépend de la CI du SHA créé ; aucune réussite n'est annoncée avant son résultat.
+
+
+### Studio d'image — détourage IA local (27 décembre 2026)
+
+Le Studio d'image intègre désormais le moteur open source `@bg0/browser` (projet BG0, licence Apache-2.0 ; licences des poids du modèle à respecter séparément). Le traitement s'effectue dans le navigateur via WebGPU ou WebAssembly, sans téléverser les pixels de l'image. L'interface propose le choix automatique ou le modèle Lite, affiche la progression et permet d'annuler le traitement. Le changement d'image et le démontage du composant annulent aussi le calcul en cours ; un résultat obsolète ne peut plus remplacer l'image courante. La correction du nom de fichier généré conserve correctement le nom de base avant `-sans-fond.png`.
+
+Références techniques : https://bg0.dev/docs/library et https://github.com/opencoredev/bg0
+
+Limites restantes explicites : pas d'ouverture/export PSD ni de sauvegarde d'un projet à calques rééditable ; l'enregistrement dans la bibliothèque reste une image finale aplatie. Le détourage réel dépend des capacités matérielles et du téléchargement initial du modèle.

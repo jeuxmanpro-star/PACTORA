@@ -27,12 +27,18 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
   const [saving, setSaving] = useState(false);
   const [removingBackground, setRemovingBackground] = useState(false);
   const [backgroundProgress, setBackgroundProgress] = useState("");
+  const [modelTier, setModelTier] = useState<"auto" | "lite">("auto");
   const [assetCategory, setAssetCategory] = useState<"other" | "background">("other");
   const sourceFileRef = useRef<File | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const removalControllerRef = useRef<AbortController | null>(null);
+  const removalGenerationRef = useRef(0);
 
   useEffect(() => {
     return () => {
+      removalGenerationRef.current += 1;
+      removalControllerRef.current?.abort();
+      removalControllerRef.current = null;
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
@@ -51,6 +57,12 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       return;
     }
 
+    removalGenerationRef.current += 1;
+    removalControllerRef.current?.abort();
+    removalControllerRef.current = null;
+    setRemovingBackground(false);
+    setBackgroundProgress("");
+
     if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     const nextUrl = URL.createObjectURL(file);
     objectUrlRef.current = nextUrl;
@@ -65,26 +77,39 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
   async function removeBackgroundLocally() {
     const source = sourceFileRef.current;
     if (!source || removingBackground || saving) return;
+
+    const generation = ++removalGenerationRef.current;
+    const controller = new AbortController();
+    removalControllerRef.current?.abort();
+    removalControllerRef.current = controller;
     setRemovingBackground(true);
     setError("");
     setBackgroundProgress("Chargement du moteur IA local…");
     setMessage("Détourage en cours sur cet appareil. L’image source n’est pas envoyée à PACTORA.");
+
     try {
       const { removeBackground } = await import("@bg0/browser");
+      if (controller.signal.aborted || generation !== removalGenerationRef.current) return;
+
       const result = await removeBackground(source, {
         quality: "quality",
+        model: modelTier,
+        signal: controller.signal,
         onProgress: (event) => {
+          if (controller.signal.aborted || generation !== removalGenerationRef.current) return;
           setBackgroundProgress(`${event.message} · ${Math.round(event.progress * 100)} %`);
         },
       });
+      if (controller.signal.aborted || generation !== removalGenerationRef.current) return;
       if (result.blob.type !== "image/png") throw new Error("Le moteur n’a pas produit un PNG transparent valide.");
       if (result.blob.size > MAX_IMAGE_BYTES) throw new Error("Le PNG détouré dépasse la limite de 25 Mo.");
+
       const nextUrl = URL.createObjectURL(result.blob);
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = nextUrl;
       sourceFileRef.current = new File(
         [result.blob],
-        `${source.name.replace(/\\.[^.]+$/, "")}-sans-fond.png`,
+        `${source.name.replace(/\.[^.]+$/, "")}-sans-fond.png`,
         { type: "image/png" },
       );
       setImageUrl(nextUrl);
@@ -92,12 +117,26 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       setBackgroundProgress("");
       setMessage("Détourage IA terminé. Le PNG transparent est maintenant ouvert dans l’éditeur : vous pouvez corriger, ajouter des calques et exporter.");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Le détourage IA a échoué. Réessayez ou utilisez l’atelier de détourage manuel.");
-      setBackgroundProgress("");
-      setMessage("");
+      if (!controller.signal.aborted && generation === removalGenerationRef.current) {
+        setError(cause instanceof Error ? cause.message : "Le détourage IA a échoué. Réessayez ou utilisez l’atelier de détourage manuel.");
+        setBackgroundProgress("");
+        setMessage("");
+      }
     } finally {
-      setRemovingBackground(false);
+      if (removalControllerRef.current === controller) {
+        removalControllerRef.current = null;
+        setRemovingBackground(false);
+      }
     }
+  }
+
+  function cancelBackgroundRemoval() {
+    removalGenerationRef.current += 1;
+    removalControllerRef.current?.abort();
+    removalControllerRef.current = null;
+    setRemovingBackground(false);
+    setBackgroundProgress("");
+    setMessage("Détourage annulé. L’image source est conservée.");
   }
 
   async function saveToLibrary(blob: Blob) {
@@ -147,10 +186,21 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
           </p>
         </div>
         <label className="text-sm">Enregistrer comme ressource<select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={assetCategory} onChange={(event) => setAssetCategory(event.target.value as "other" | "background")}><option value="other">Image réutilisable</option>{canManageAssets ? <option value="background">Fond / filigrane de document</option> : null}</select></label>
+        {imageUrl ? (
+          <label className="text-sm">Moteur IA
+            <select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={modelTier} onChange={(event) => setModelTier(event.target.value as "auto" | "lite")} disabled={removingBackground}>
+              <option value="auto">Automatique · recommandé</option>
+              <option value="lite">Lite · téléchargement réduit</option>
+            </select>
+          </label>
+        ) : null}
         {imageUrl && sourceFileRef.current ? (
           <button type="button" className="button-primary" onClick={removeBackgroundLocally} disabled={removingBackground || saving}>
             {removingBackground ? "Détourage en cours…" : "Détourer le sujet avec l’IA"}
           </button>
+        ) : null}
+        {removingBackground ? (
+          <button type="button" className="button-secondary" onClick={cancelBackgroundRemoval}>Annuler le détourage</button>
         ) : null}
         <label className="button-primary cursor-pointer">
           {imageUrl ? "Changer d’image" : "Importer une image"}
@@ -203,8 +253,8 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
         L’export direct reste disponible pour conserver une copie sur votre appareil.
       </p>
       <p className="text-xs text-[var(--muted)]">
-        Limites actuelles : le détourage IA automatique, l’ouverture/enregistrement PSD et la sauvegarde d’un projet à calques rééditable ne sont pas activés.
-        L’enregistrement dans la bibliothèque produit une image finale aplatie ; l’outil baguette magique reste disponible pour les fonds de couleur uniforme.
+        Le détourage IA est exécuté localement dans votre navigateur, avec moteur automatique ou modèle Lite et annulation possible.
+        L’ouverture/enregistrement PSD et la sauvegarde d’un projet à calques rééditable ne sont pas encore disponibles ; l’enregistrement dans la bibliothèque produit une image finale aplatie.
       </p>
     </section>
   );
