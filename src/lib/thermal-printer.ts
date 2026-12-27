@@ -123,7 +123,7 @@ export interface ThermalUsbDevice {
 }
 
 interface UsbApiLike {
-  requestDevice(options: { filters: Array<{ classCode: number }> }): Promise<ThermalUsbDevice>;
+  requestDevice(options: { filters: Array<{ classCode?: number }> }): Promise<ThermalUsbDevice>;
 }
 
 export interface ConnectedThermalUsbPrinter {
