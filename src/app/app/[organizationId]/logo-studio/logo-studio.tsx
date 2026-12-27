@@ -36,6 +36,16 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300"><rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + '</g></svg>';
   }, [colors, font, initials, mark, name, shape, tagline, vectorPaths]);
 
+  function addVectorShape(shape: "circle" | "rectangle" | "triangle" | "line") {
+    const paths = {
+      circle: "M 450 70 A 80 80 0 1 1 449.9 70",
+      rectangle: "M 350 85 H 550 V 215 H 350 Z",
+      triangle: "M 450 65 L 560 220 H 340 Z",
+      line: "M 340 150 H 560",
+    };
+    setVectorPaths((items) => [...items, { d: paths[shape], color: penColor, width: penWidth }]);
+  }
+
   function pointerPoint(event: PointerEvent<SVGSVGElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     return { x: Math.max(0, Math.min(900, (event.clientX - rect.left) / rect.width * 900)), y: Math.max(0, Math.min(300, (event.clientY - rect.top) / rect.height * 300)) };
@@ -134,7 +144,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-xs">Couleur <input aria-label="Couleur du stylo" type="color" value={penColor} onChange={(event) => setPenColor(event.target.value)} /></label>
           <label className="flex items-center gap-2 text-xs">Épaisseur <input aria-label="Épaisseur du stylo" type="range" min="1" max="24" value={penWidth} onChange={(event) => setPenWidth(Number(event.target.value))} /><span>{penWidth}px</span></label>
-          <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => setVectorPaths((items) => items.slice(0, -1))}>Annuler le tracé</button>
+          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => setVectorPaths((items) => items.slice(0, -1))}>Annuler le tracé</button>
           <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => setVectorPaths([])}>Tout effacer</button>
         </div>
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de dessin vectoriel" className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
