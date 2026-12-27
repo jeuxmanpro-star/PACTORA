@@ -1336,9 +1336,24 @@ if (!documentTemplateVersionsMigration) {
   }
 }
 
-const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
+const documentTemplateSerializationMigration = files.find((file) => file.startsWith("20261227000300_serialize_document_template_history"));
+if (!documentTemplateSerializationMigration) {
+  errors.push("Missing concurrent-safe document template history serialization migration (20261227000300).");
+} else {
+  const source = readFileSync(join(directory, documentTemplateSerializationMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["pg_advisory_xact_lock", "serialized version allocation and restoration"],
+    ["hashtextextended(old.organization_id::text || ':' || old.category, 0)", "organization/category scoped snapshot lock"],
+    ["hashtextextended(p_organization_id::text || ':' || p_category, 0)", "organization/category scoped restore lock"],
+  ]) if (!source.includes(contract)) errors.push(documentTemplateSerializationMigration + ": missing " + label + ".");
+  if (source.split("set search_path = ''").length - 1 !== 2) {
+    errors.push(documentTemplateSerializationMigration + ": both SECURITY DEFINER functions must use an empty search_path.");
+  }
+}
+
+const templateHistoryRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
 const documentTemplateVersionTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "document-template-versions.sql"), "utf8");
-if (!databaseRunner.includes("document-template-versions.sql")) {
+if (!templateHistoryRunner.includes("document-template-versions.sql")) {
   errors.push("Database test runner: document template version integration test is not executed.");
 }
 for (const [contract, label] of [
