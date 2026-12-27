@@ -210,7 +210,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
         </div>
         <StampDesigner
           organizationName={organizationName}
-          draftKey={`pactora:stamp-draft:${organizationId}`}
+          draftKey={editingStamp ? `pactora:stamp-edit:${organizationId}:${editingStamp.id}` : `pactora:stamp-draft:${organizationId}`}
           key={editingStamp?.id ?? "new-stamp"}
           initialDesign={editingStamp?.design ?? null}
           onSaveToLibrary={saveDesignerToLibrary}
