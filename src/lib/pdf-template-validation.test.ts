@@ -101,6 +101,25 @@ describe("validateCustomPdfTemplate", () => {
     }).valid).toBe(false);
   });
 
+
+  it("accepts reusable image assets embedded in a template", () => {
+    const result = validateCustomPdfTemplate({
+      basePdf: { width: 210, height: 297, padding: [12, 12, 12, 12] },
+      schemas: [[{
+        name: "asset_0123456789ab",
+        type: "image",
+        content: "data:image/png;base64,iVBORw0KGgo=",
+        position: { x: 15, y: 250 },
+        width: 35,
+        height: 25,
+        rotate: 0,
+        opacity: 1,
+        objectFit: "contain",
+      }]],
+    });
+    expect(result.valid).toBe(true);
+  });
+
   it("accepts multipage templates with valid positioned fields", () => {
     const result = validateCustomPdfTemplate({
       basePdf: { width: 210, height: 297, padding: [10, 10, 10, 10] },
