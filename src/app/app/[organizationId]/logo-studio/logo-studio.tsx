@@ -133,7 +133,7 @@ function importSvgDocument(source: string): ImportedSvgPath[] {
   function walk(element: Element, inheritedTransform: string, inheritedFill: string, inheritedStroke: string, inheritedWidth: number, inheritedOpacity: number, inheritedFillOpacity: number, inheritedStrokeOpacity: number, inheritedFillRule: "nonzero" | "evenodd") {
     const tag=element.localName.toLowerCase();
     if (tag === "defs" || tag === "title" || tag === "desc" || tag === "metadata") return;
-    const style = new Map((element.getAttribute("style") ?? "").split(";").map((entry) => { const separator = entry.indexOf(":"); return separator < 0 ? ["", ""] : [entry.slice(0, separator).trim().toLowerCase(), entry.slice(separator + 1).trim()]; }).filter(([key, value]) => !!key && !!value));
+    const style = new Map<string, string>((element.getAttribute("style") ?? "").split(";").map((entry): [string, string] => { const separator = entry.indexOf(":"); return separator < 0 ? ["", ""] : [entry.slice(0, separator).trim().toLowerCase(), entry.slice(separator + 1).trim()]; }).filter(([key, value]) => !!key && !!value));
     const property = (name: string) => style.get(name) ?? element.getAttribute(name);
     const localTransform=safeSvgTransform(element.getAttribute("transform") ?? "");
     const transform=[inheritedTransform,localTransform].filter(Boolean).join(" ");
