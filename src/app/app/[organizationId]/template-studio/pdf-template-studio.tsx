@@ -212,6 +212,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   const [historyLoading, setHistoryLoading] = useState(false);
   const [restoringVersionId, setRestoringVersionId] = useState<string | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
+  const historyRequestRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -276,18 +277,20 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   }, [activeTemplate, loading]);
 
   async function loadTemplateHistory() {
+    const requestId = ++historyRequestRef.current;
     setHistoryLoading(true);
     try {
       const response = await fetch(`/api/organizations/${organizationId}/document-templates?history=${category}`, { cache: "no-store" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Historique indisponible.");
+      if (requestId !== historyRequestRef.current) return;
       setVersions(payload.versions as TemplateVersion[]);
       setSelectedVersionId((current) => current && payload.versions.some((item: TemplateVersion) => item.id === current)
         ? current : payload.versions[0]?.id ?? null);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Impossible de charger l’historique.");
+      if (requestId === historyRequestRef.current) setNotice(error instanceof Error ? error.message : "Impossible de charger l’historique.");
     } finally {
-      setHistoryLoading(false);
+      if (requestId === historyRequestRef.current) setHistoryLoading(false);
     }
   }
 
