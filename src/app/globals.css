@@ -2203,3 +2203,73 @@ html { scroll-padding-top: 82px; scroll-padding-bottom: 28px; }
 @media (prefers-reduced-motion: reduce) {
   .workspace-skip-link { transition: none; }
 }
+
+
+/* Workspace navigation finish: bounded scrolling, clear keyboard focus and compact mobile controls. */
+.workspace-sidebar { min-height: 0; }
+.workspace-nav-disclosure { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; }
+.workspace-nav-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 34px; padding: 0 10px; border-radius: 8px;
+  color: var(--workspace-muted); cursor: pointer; font-size: 9px; font-weight: 700;
+  letter-spacing: .08em; list-style: none; user-select: none;
+}
+.workspace-nav-toggle::-webkit-details-marker { display: none; }
+.workspace-nav-toggle::after { content: "⌄"; color: var(--workspace-muted); transition: transform .18s ease; }
+.workspace-nav-disclosure:not([open]) .workspace-nav-toggle::after { transform: rotate(-90deg); }
+.workspace-navigation {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: rgba(117,133,121,.35) transparent;
+  padding: 2px 3px 12px 0;
+}
+.workspace-nav-group { display: grid; gap: 4px; margin: 10px 0 18px; }
+.workspace-nav-group > h2 {
+  margin: 0 10px 5px; color: var(--workspace-muted);
+  font-family: "DM Sans", Arial, sans-serif; font-size: 8px;
+  font-weight: 800; letter-spacing: .13em; text-transform: uppercase;
+}
+.workspace-nav-link { position: relative; min-height: 40px; }
+.workspace-nav-link.is-active::before {
+  position: absolute; top: 9px; bottom: 9px; left: -1px;
+  width: 3px; border-radius: 0 4px 4px 0; background: var(--workspace-accent);
+  content: "";
+}
+.workspace-nav-link:focus-visible,
+.workspace-nav-toggle:focus-visible,
+.workspace-sidebar-help:focus-visible,
+.workspace-signout:focus-visible,
+.workspace-theme-switch:focus-visible {
+  outline: 2px solid var(--workspace-accent); outline-offset: 3px;
+}
+.workspace-globalbar { min-width: 0; }
+.workspace-global-actions { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.workspace-content-anchor { min-width: 0; }
+html[data-theme="dark"] .workspace-nav-toggle,
+html[data-theme="dark"] .workspace-nav-group > h2 { color: var(--workspace-muted); }
+html[data-theme="dark"] .workspace-nav-link { color: #b7b9b0; }
+html[data-theme="dark"] .workspace-nav-link:hover { background: rgba(255,255,255,.06); color: var(--workspace-ink); }
+html[data-theme="dark"] .workspace-nav-link.is-active { border-color: rgba(164,178,165,.2); background: rgba(164,178,165,.12); color: #d5e0d4; }
+html[data-theme="dark"] .workspace-nav-link.is-active > span { color: #c2d2c3; }
+html[data-theme="dark"] .workspace-signout,
+html[data-theme="dark"] .workspace-theme-switch { border-color: var(--workspace-line); background: rgba(255,255,255,.04); color: var(--workspace-ink); }
+@media (max-width: 680px) {
+  .workspace-nav-disclosure { flex: none; }
+  .workspace-nav-toggle { justify-content: flex-start; min-height: 30px; padding: 0 2px; }
+  .workspace-nav-toggle::after { margin-left: auto; }
+  .workspace-navigation { max-height: min(48vh, 360px); margin-top: 5px; padding: 0 0 8px; }
+  .workspace-nav-group { display: flex; flex-wrap: nowrap; gap: 5px; margin: 4px 0 10px; }
+  .workspace-nav-group > h2 { position: sticky; left: 0; flex: 0 0 74px; align-self: center; margin: 0; padding: 0 4px; font-size: 7px; line-height: 1.4; }
+  .workspace-nav-link { min-height: 36px; }
+  .workspace-nav-link.is-active::before { top: auto; right: 9px; bottom: 1px; left: 9px; width: auto; height: 2px; }
+  .workspace-globalbar { gap: 8px; }
+  .workspace-breadcrumb { min-width: 0; gap: 6px; font-size: 8px; }
+  .workspace-global-actions { gap: 6px; }
+}
+@media (max-width: 390px) {
+  .workspace-globalbar { padding-right: 10px; padding-left: 10px; }
+  .workspace-content { padding-right: 12px; padding-left: 12px; }
+  .workspace-secure-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-toggle::after { transition: none; }
+}
