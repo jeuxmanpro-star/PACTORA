@@ -138,3 +138,17 @@ describe("append immutable Word versions", () => {
     expect(upload).not.toHaveBeenCalled();
   });
 });
+
+describe("controlled DOCX restoration input", () => {
+  it("rejects malformed organization, document and version identifiers before storage access", async () => {
+    const formData = new FormData();
+    formData.set("organizationId", "not-a-uuid");
+    formData.set("documentId", doc);
+    formData.set("sourceVersionId", "not-a-version");
+    formData.set("expectedLatestVersionId", "also-invalid");
+    const result = await restoreDocumentVersionAction(formData);
+    expect(result.error).toContain("Informations de restauration invalides");
+    expect(client).not.toHaveBeenCalled();
+    expect(storageFrom).not.toHaveBeenCalled();
+  });
+});
