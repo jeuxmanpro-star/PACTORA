@@ -5385,7 +5385,8 @@ select public.create_expense_with_lines(
 ) as supplier_credit_expense_id \gset
 select set_config('pactora.test.supplier_credit_expense_id', :'supplier_credit_expense_id', false);
 -- The expense creator (organization owner) must not approve their own expense.
--- Switch to the independent manager account for the approval, then return to the owner for settlement.
+-- Promote the second organization member to manager, approve independently, then return to the owner for settlement.
+select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','manager','active');
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}',false);
 select public.approve_expense(:'org_a',:'supplier_credit_expense_id');
