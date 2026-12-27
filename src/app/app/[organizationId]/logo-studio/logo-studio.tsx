@@ -105,6 +105,37 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
 
+  function downloadIconSvg() {
+    const symbol = svg.match(/<g transform="translate\\(42 70\\)">[\\s\\S]*?<\\/g>/)?.[0];
+    if (!symbol) { setError("Impossible de préparer le symbole."); return; }
+    const icon = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="42 58 166 166">' + symbol + '</svg>';
+    const url = URL.createObjectURL(new Blob([icon], { type: "image/svg+xml;charset=utf-8" }));
+    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "logo-symbole.svg"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage("Symbole seul exporté en SVG carré.");
+    setError("");
+  }
+
+  async function downloadAppIcon() {
+    const symbol = svg.match(/<g transform="translate\\(42 70\\)">[\\s\\S]*?<\\/g>/)?.[0];
+    if (!symbol) { setError("Impossible de préparer le symbole."); return; }
+    const icon = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="42 58 166 166">' + symbol + '</svg>';
+    const url = URL.createObjectURL(new Blob([icon], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      const image = new Image(); image.src = url; await image.decode();
+      const canvas = document.createElement("canvas"); canvas.width = 1024; canvas.height = 1024;
+      const context = canvas.getContext("2d"); if (!context) throw new Error("Canvas indisponible.");
+      context.clearRect(0, 0, 1024, 1024); context.drawImage(image, 0, 0, 1024, 1024);
+      const png = await new Promise<Blob>((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(new Error("Export PNG impossible.")), "image/png"));
+      const pngUrl = URL.createObjectURL(png); const anchor = document.createElement("a");
+      anchor.href = pngUrl; anchor.download = "app-icon-1024.png"; anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+      setMessage("Icône d’application carrée exportée en PNG 1024 × 1024, fond transparent.");
+      setError("");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Export de l’icône impossible."); }
+    finally { URL.revokeObjectURL(url); }
+  }
+
   function downloadSvg() {
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "pactora-logo.svg"; anchor.click();
@@ -166,7 +197,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       <label className="block text-sm">Silhouette du symbole<select className="mt-1 w-full" value={shape} onChange={(e) => setShape(e.target.value)}><option value="rounded">Carré arrondi</option><option value="circle">Cercle</option><option value="square">Carré</option></select></label>
       <label className="block text-sm">Typographie<select className="mt-1 w-full" value={font} onChange={(e) => setFont(e.target.value)}><option>Manrope</option><option>Arial</option><option>Georgia</option><option>Trebuchet MS</option></select></label>
       <div><p className="mb-2 text-sm font-medium">Palettes</p><div className="grid grid-cols-2 gap-2">{palettes.map((item, index) => <button key={item.name} type="button" onClick={() => setPalette(index)} className={palette === index ? "rounded-xl border-2 border-[var(--accent)] p-3 text-left" : "rounded-xl border border-[var(--line)] p-3 text-left"}><span className="flex gap-1">{item.colors.map((color) => <i key={color} className="h-5 flex-1 rounded" style={{ backgroundColor: color }} />)}</span><span className="mt-2 block text-xs">{item.name}</span></button>)}</div></div>
-      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter SVG</button><button className="quiet-button" type="button" onClick={exportProject}>Sauvegarder le projet modifiable</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
+      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter logo SVG</button><button className="quiet-button" type="button" onClick={downloadIconSvg}>Symbole seul SVG</button><button className="quiet-button" type="button" onClick={downloadAppIcon}>Icône app PNG 1024</button><button className="quiet-button" type="button" onClick={exportProject}>Sauvegarder le projet modifiable</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
       {message ? <p className="text-sm" role="status" aria-live="polite">{message}</p> : null}
     </div>
