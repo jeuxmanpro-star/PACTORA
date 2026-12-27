@@ -15,6 +15,30 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+async function loadBrandImage(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  organizationId: string,
+  category: "logo" | "stamp",
+): Promise<string | null> {
+  const { data: asset, error } = await supabase
+    .from("organization_document_assets")
+    .select("storage_path,mime_type,size_bytes")
+    .eq("organization_id", organizationId)
+    .eq("category", category)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !asset || !["image/png", "image/jpeg", "image/webp"].includes(asset.mime_type) ||
+      asset.size_bytes > 2 * 1024 * 1024) return null;
+
+  const { data, error: downloadError } = await supabase.storage
+    .from("organization-brand-assets")
+    .download(asset.storage_path);
+  if (downloadError || !data || data.size > 2 * 1024 * 1024) return null;
+  const bytes = Buffer.from(await data.arrayBuffer());
+  return `data:${asset.mime_type};base64,${bytes.toString("base64")}`;
+}
+
 export async function GET(_request: Request, { params }: {
   params: Promise<{ organizationId: string; documentId: string }>;
 }) {
@@ -81,6 +105,8 @@ export async function GET(_request: Request, { params }: {
           unitPrice: formatMinorAmount(BigInt(line.unit_price_minor), document.currency), taxRate: String(line.tax_rate), total: formatMinorAmount(BigInt(line.line_total_minor), document.currency) })),
         subtotal: formatMinorAmount(BigInt(document.subtotal_minor), document.currency), tax: formatMinorAmount(BigInt(document.tax_minor), document.currency), total: formatMinorAmount(BigInt(document.total_minor), document.currency),
         notes: document.notes, sourceLabel,
+        organizationLogoDataUrl: await loadBrandImage(supabase, organizationId, "logo"),
+        organizationStampDataUrl: await loadBrandImage(supabase, organizationId, "stamp"),
       };
       const template = validation.template as unknown as Template;
       bytes = await generate({ template, inputs: [buildDocumentPdfInputs(template, pdfData)],
