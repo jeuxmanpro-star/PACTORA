@@ -21,6 +21,11 @@ const categories: Array<{ id: Category; label: string }> = [
 ];
 
 type StarterPreset = "professional" | "minimal" | "ledger" | "editorial";
+type AssetCategory = "logo" | "signature" | "stamp" | "background" | "other";
+type DocumentAsset = {
+  id: string; name: string; category: AssetCategory; mimeType: string;
+  sizeBytes: number; createdAt: string; url: string | null;
+};
 
 const starterPresets: Array<{ id: StarterPreset; label: string }> = [
   { id: "professional", label: "Professionnel" },
@@ -117,6 +122,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   const containerRef = useRef<HTMLDivElement>(null);
   const designerRef = useRef<DesignerInstance | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const assetInputRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<Category>("invoice");
   const [presetId, setPresetId] = useState<StarterPreset>("professional");
   const [templateName, setTemplateName] = useState("Mon modèle personnalisé");
@@ -124,6 +130,10 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("Préparation de l’éditeur PDF…");
+  const [assets, setAssets] = useState<DocumentAsset[]>([]);
+  const [assetsLoading, setAssetsLoading] = useState(true);
+  const [assetUploading, setAssetUploading] = useState(false);
+  const [assetCategory, setAssetCategory] = useState<AssetCategory>("logo");
 
   useEffect(() => {
     let active = true;
@@ -147,6 +157,21 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [organizationId, category]);
+
+  useEffect(() => {
+    let active = true;
+    setAssetsLoading(true);
+    fetch(`/api/organizations/${organizationId}/document-assets`, { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Bibliothèque indisponible.");
+        return payload.assets as DocumentAsset[];
+      })
+      .then((items) => { if (active) setAssets(items); })
+      .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Impossible de charger la bibliothèque."); })
+      .finally(() => { if (active) setAssetsLoading(false); });
+    return () => { active = false; };
+  }, [organizationId]);
 
   useEffect(() => {
     if (!containerRef.current || loading) return;
@@ -219,6 +244,96 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "La génération PDF a échoué.");
     }
+  }
+
+  async function uploadAsset(file: File | undefined) {
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    form.append("category", assetCategory);
+    setAssetUploading(true);
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { method: "POST", body: form });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Téléversement impossible.");
+      setAssets((current) => [payload.asset as DocumentAsset, ...current]);
+      setNotice("Ressource ajoutée à la bibliothèque privée de l’organisation.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Le téléversement a échoué.");
+    } finally {
+      setAssetUploading(false);
+      if (assetInputRef.current) assetInputRef.current.value = "";
+    }
+  }
+
+  async function insertAsset(asset: DocumentAsset) {
+    if (!asset.url || !asset.mimeType.startsWith("image/")) {
+      setNotice("Les fonds PDF sont conservés dans la bibliothèque. Seules les images peuvent être insérées comme éléments visuels.");
+      return;
+    }
+    try {
+      const response = await fetch(asset.url);
+      if (!response.ok) throw new Error("Impossible de lire cette ressource privée.");
+      const bitmap = await createImageBitmap(await response.blob());
+      const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Conversion d’image indisponible.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const dataUrl = canvas.toDataURL(asset.mimeType === "image/png" ? "image/png" : "image/jpeg", 0.84);
+      if (new TextEncoder().encode(dataUrl).byteLength > 180 * 1024) {
+        throw new Error("Cette image reste trop lourde après optimisation. Réduisez sa taille avant de l’insérer.");
+      }
+      const template = designerRef.current?.getTemplate();
+      if (!template) throw new Error("L’éditeur n’est pas prêt.");
+      const next = structuredClone(template) as Template;
+      const schemas = next.schemas[0] as Array<Record<string, unknown>>;
+      const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
+      if (schemas.some((field) => field.name === safeName)) {
+        setNotice("Cette ressource est déjà insérée dans la première page.");
+        return;
+      }
+      schemas.push({
+        name: safeName,
+        type: "image",
+        content: dataUrl,
+        position: { x: 15, y: 250 },
+        width: 35,
+        height: 25,
+        rotate: 0,
+        opacity: 1,
+        objectFit: "contain",
+        objectPosition: "center center",
+        required: false,
+        readOnly: false,
+      });
+      setActiveTemplate(next);
+      setNotice("Image insérée dans la première page. Déplacez-la et redimensionnez-la dans le Designer, puis enregistrez le modèle.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Insertion impossible.");
+    }
+  }
+
+  async function deleteAsset(asset: DocumentAsset) {
+    if (!window.confirm(`Supprimer « ${asset.name} » de la bibliothèque de l’organisation ?`)) return;
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: asset.id }),
+      });
+      const payload = await response.json();
+      if (!response.ok && response.status !== 202) throw new Error(payload.error || "Suppression impossible.");
+      setAssets((current) => current.filter((item) => item.id !== asset.id));
+      setNotice(payload.error || "Ressource supprimée de la bibliothèque.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Suppression impossible.");
+    }
+  }
+
+  function formatAssetSize(size: number) {
+    return size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} Ko` : `${(size / (1024 * 1024)).toFixed(1)} Mo`;
   }
 
   async function importJson(file: File | undefined) {
@@ -295,6 +410,53 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           <span>organization_name / company_name · document_label · document_number / invoice_number · issue_date / date · due_date · contact_name / client_name / customer_name / supplier_name · contact_email · contact_phone · contact_address · subtotal / subtotal_amount · tax / tax_amount / vat_amount · total / grand_total · currency / currency_code · document_lines / items / line_items · line_count · notes · source_label · status</span>
         </div>
       </div>
+
+      <section className={styles.assetLibrary} aria-labelledby="pactora-assets-title">
+        <div className={styles.assetHeader}>
+          <div>
+            <p className={styles.eyebrow}>RESSOURCES DE L’ORGANISATION</p>
+            <h3 id="pactora-assets-title">Bibliothèque de marque</h3>
+            <p>Logos, signatures, cachets et fonds PDF privés, réutilisables dans vos documents.</p>
+          </div>
+          {canManageTemplates ? (
+            <div className={styles.assetUpload}>
+              <select aria-label="Type de ressource" value={assetCategory} onChange={(event) => setAssetCategory(event.target.value as AssetCategory)}>
+                <option value="logo">Logo</option>
+                <option value="signature">Signature</option>
+                <option value="stamp">Cachet / tampon</option>
+                <option value="background">Fond PDF</option>
+                <option value="other">Autre</option>
+              </select>
+              <input ref={assetInputRef} type="file" hidden accept="image/png,image/jpeg,image/webp,application/pdf" onChange={(event) => void uploadAsset(event.target.files?.[0])} />
+              <button type="button" className={styles.primary} onClick={() => assetInputRef.current?.click()} disabled={assetUploading}>
+                {assetUploading ? "Importation…" : "Ajouter une ressource"}
+              </button>
+            </div>
+          ) : null}
+        </div>
+        <p className={styles.assetHint}>PNG, JPEG, WebP ou PDF · 8 Mo maximum · fichiers privés · SVG refusés pour éviter l’exécution de contenu actif.</p>
+        {assetsLoading ? <p className={styles.assetEmpty}>Chargement de la bibliothèque…</p> : assets.length === 0 ? (
+          <p className={styles.assetEmpty}>Aucune ressource pour le moment. Ajoutez le logo, les signatures et les cachets de votre organisation.</p>
+        ) : (
+          <div className={styles.assetGrid}>
+            {assets.map((asset) => (
+              <article className={styles.assetCard} key={asset.id}>
+                <div className={styles.assetPreview}>
+                  {asset.url && asset.mimeType.startsWith("image/") ? <img src={asset.url} alt={asset.name} /> : <span>PDF</span>}
+                </div>
+                <div className={styles.assetMeta}>
+                  <strong title={asset.name}>{asset.name}</strong>
+                  <span>{asset.category} · {formatAssetSize(asset.sizeBytes)}</span>
+                </div>
+                <div className={styles.assetActions}>
+                  {asset.mimeType.startsWith("image/") ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Insérer dans le modèle</button> : asset.url ? <a href={asset.url} target="_blank" rel="noreferrer">Ouvrir le PDF</a> : null}
+                  {canManageTemplates ? <button type="button" onClick={() => void deleteAsset(asset)}>Supprimer</button> : null}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div className={styles.editorFrame}>
         {loading ? <div className={styles.loading}>Chargement de votre modèle…</div> : null}
