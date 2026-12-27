@@ -2144,3 +2144,42 @@ html[data-theme="dark"] .workspace-nav-link:active { background: rgba(164,178,16
   .workspace-nav-link.is-active { outline: 2px solid Highlight; outline-offset: -2px; }
   .workspace-nav-toggle { border: 1px solid ButtonText; }
 }
+
+/* Workspace accessibility and touch ergonomics */
+html { scroll-padding-top: 82px; scroll-padding-bottom: 28px; }
+.workspace-content-anchor { min-width: 0; scroll-margin-top: 82px; }
+.workspace-skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 10px;
+  left: 10px;
+  transform: translateY(-160%);
+  padding: 11px 15px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 9px;
+  background: var(--workspace-panel);
+  color: var(--workspace-ink);
+  font-size: 12px;
+  font-weight: 750;
+  box-shadow: 0 8px 28px rgba(0,0,0,.14);
+}
+.workspace-skip-link:focus { transform: translateY(0); }
+.workspace-content-anchor:focus { outline: none; }
+.workspace-nav-link:focus-visible,
+.workspace-signout:focus-visible,
+.workspace-theme-switch:focus-visible,
+.workspace-nav-toggle:focus-visible {
+  outline: 3px solid var(--workspace-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 680px) {
+  .workspace-nav-link { min-height: 44px; }
+  .workspace-nav-disclosure[open] > .workspace-navigation { max-height: min(58vh, 440px); }
+  .workspace-content input,
+  .workspace-content select,
+  .workspace-content textarea { font-size: 16px; }
+  .workspace-globalbar { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-skip-link { transition: none; }
+}
