@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Template } from "@pdfme/common";
 import { validateCustomPdfTemplate } from "@/lib/pdf-template-validation";
 import { findFreeDocumentBlockPosition } from "@/lib/document-template-layout";
+import { formatMinorAmount } from "@/lib/money";
 import styles from "./pdf-template-studio.module.css";
 
 type DesignerInstance = { getTemplate(): Template; destroy(): void };
@@ -26,6 +27,15 @@ type AssetCategory = "logo" | "signature" | "stamp" | "background" | "other";
 type DocumentAsset = {
   id: string; name: string; category: AssetCategory; mimeType: string;
   sizeBytes: number; createdAt: string; url: string | null;
+};
+type PreviewDocument = {
+  id: string;
+  document_number: string;
+  document_type: string;
+  status: string;
+  issue_date: string;
+  total_minor: string;
+  currency: string;
 };
 type TemplateVersion = {
   id: string;
@@ -213,7 +223,40 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   const [historyLoading, setHistoryLoading] = useState(false);
   const [restoringVersionId, setRestoringVersionId] = useState<string | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
+  const [previewDocuments, setPreviewDocuments] = useState<PreviewDocument[]>([]);
+  const [previewDocumentsLoading, setPreviewDocumentsLoading] = useState(false);
+  const [previewDocumentId, setPreviewDocumentId] = useState("");
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewFilename, setPreviewFilename] = useState("document-pactora.pdf");
   const historyRequestRef = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    setPreviewDocumentsLoading(true);
+    setPreviewDocuments([]);
+    setPreviewDocumentId("");
+    setPreviewUrl(null);
+    fetch(`/api/organizations/${organizationId}/document-templates?previewDocuments=${category}`, { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Documents récents indisponibles.");
+        return payload.documents as PreviewDocument[];
+      })
+      .then((items) => {
+        if (!active) return;
+        setPreviewDocuments(items);
+        setPreviewDocumentId(items[0]?.id ?? "");
+      })
+      .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Impossible de charger les documents récents."); })
+      .finally(() => { if (active) setPreviewDocumentsLoading(false); });
+    return () => { active = false; };
+  }, [organizationId, category]);
+
+  useEffect(() => {
+    if (!previewUrl) return;
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   useEffect(() => {
     let active = true;
@@ -437,6 +480,31 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       setNotice("Aperçu PDF exporté. Les champs affichent leurs valeurs d’exemple.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "La génération PDF a échoué.");
+    }
+  }
+
+  async function previewRealDocument() {
+    if (!previewDocumentId || previewLoading) return;
+    setPreviewLoading(true);
+    try {
+      const response = await fetch(
+        `/api/organizations/${organizationId}/documents/${previewDocumentId}/pdf`,
+        { cache: "no-store" },
+      );
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error || "La génération du document réel a échoué.");
+      }
+      const blob = await response.blob();
+      if (blob.type !== "application/pdf") throw new Error("Le serveur n’a pas retourné un PDF valide.");
+      const selected = previewDocuments.find((item) => item.id === previewDocumentId);
+      setPreviewFilename(`${(selected?.document_number || "document").replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`);
+      setPreviewUrl(URL.createObjectURL(blob));
+      setNotice("Aperçu généré à partir des données réelles et du modèle actuellement enregistré pour cette catégorie.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Impossible de générer l’aperçu réel.");
+    } finally {
+      setPreviewLoading(false);
     }
   }
 
@@ -775,6 +843,45 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           <span>organization_name / company_name · document_label · document_number / invoice_number · issue_date / date · due_date · contact_name / client_name / customer_name / supplier_name · contact_email · contact_phone · contact_address · subtotal / subtotal_amount · tax / tax_amount / vat_amount · total / grand_total · currency / currency_code · document_lines / items / line_items · line_count · notes · source_label · status</span>
         </div>
       </div>
+
+      <section className={styles.realPreviewPanel} aria-labelledby="pactora-real-preview-title">
+        <div className={styles.realPreviewHeading}>
+          <div>
+            <p className={styles.eyebrow}>RENDU SUR DONNÉES RÉELLES</p>
+            <h3 id="pactora-real-preview-title">Prévisualiser un document de l’organisation</h3>
+            <p>Choisissez une facture, un devis ou un autre document existant. Le PDF est généré avec ses vraies lignes, ses coordonnées et les ressources de marque disponibles.</p>
+          </div>
+          <div className={styles.realPreviewControls}>
+            <label htmlFor="pactora-preview-document">Document à prévisualiser</label>
+            <select
+              id="pactora-preview-document"
+              value={previewDocumentId}
+              onChange={(event) => { setPreviewDocumentId(event.target.value); setPreviewUrl(null); }}
+              disabled={previewDocumentsLoading || previewDocuments.length === 0}
+            >
+              {previewDocuments.length === 0 ? <option value="">{previewDocumentsLoading ? "Chargement…" : "Aucun document disponible"}</option> : null}
+              {previewDocuments.map((document) => (
+                <option key={document.id} value={document.id}>
+                  {document.document_number} · {new Date(document.issue_date).toLocaleDateString("fr-FR")} · {formatMinorAmount(BigInt(document.total_minor), document.currency)}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={() => void previewRealDocument()} disabled={!previewDocumentId || previewLoading || previewDocumentsLoading}>
+              {previewLoading ? "Génération…" : "Générer l’aperçu réel"}
+            </button>
+          </div>
+        </div>
+        <p className={styles.realPreviewHint}>L’aperçu reprend le modèle partagé actuellement enregistré. Si vous venez de modifier la maquette, enregistrez-la d’abord pour voir ces changements dans le PDF.</p>
+        {previewUrl ? (
+          <div className={styles.realPreviewResult}>
+            <div className={styles.realPreviewActions}>
+              <strong>{previewFilename}</strong>
+              <a href={previewUrl} download={previewFilename}>Télécharger le PDF</a>
+            </div>
+            <iframe title="Aperçu PDF du document réel" src={previewUrl} />
+          </div>
+        ) : null}
+      </section>
 
       <section className={styles.blockLibrary} aria-labelledby="pactora-blocks-title">
         <div>
