@@ -126,9 +126,9 @@ export function ReceiptPrinter({
       const frame = context.getImageData(0, 0, width, y + 20);
       const bytes = encodeThermalRaster({ width, height: frame.height, data: frame.data }, { cut: true, feedLines: 4 });
       await sendThermalBytes(usbPrinter, bytes);
-      setUsbMessage("Reçu transmis à l’imprimante USB.");
+      setUsbMessage(`Reçu transmis à l’imprimante via ${usbPrinter.transport === "usb" ? "USB" : "port série"}.`);
     } catch (error) {
-      setUsbMessage(error instanceof Error ? error.message : "Échec de l’impression USB.");
+      setUsbMessage(error instanceof Error ? error.message : "Échec de l’impression directe.");
     } finally {
       setUsbBusy(false);
     }
