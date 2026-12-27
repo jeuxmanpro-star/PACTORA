@@ -213,7 +213,9 @@ describe("controlled DOCX restoration", () => {
   });
 
   it("does not copy a source whose bytes fail the stored SHA-256 check", async () => {
-    const tampered = sourceBytes.slice();\n    tampered[tampered.length - 1] ^= 0x01;\n    download.mockResolvedValue({ data: new Blob([tampered], { type: DOCX_MIME }), error: null });
+    const tampered = sourceBytes.slice();
+    tampered[tampered.length - 1] ^= 0x01;
+    download.mockResolvedValue({ data: new Blob([tampered], { type: DOCX_MIME }), error: null });
     const result = await restoreDocumentVersionAction(restoreForm());
     expect(result.error).toContain("intégrité SHA-256");
     expect(upload).not.toHaveBeenCalled();
