@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Template } from "@pdfme/common";
 import { validateCustomPdfTemplate } from "@/lib/pdf-template-validation";
+import { findFreeDocumentBlockPosition } from "@/lib/document-template-layout";
 import styles from "./pdf-template-studio.module.css";
 
 type DesignerInstance = { getTemplate(): Template; destroy(): void };
@@ -331,25 +332,6 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
   }
 
-  function findFreeBlockPosition(page: Array<Record<string, unknown>>, width: number, height: number) {
-    const occupied = page.map((field) => {
-      const position = field.position as { x?: number; y?: number } | undefined;
-      return {
-        x: Number(position?.x ?? 0), y: Number(position?.y ?? 0),
-        width: Number(field.width ?? 0), height: Number(field.height ?? 0),
-      };
-    });
-    for (let y = 72; y + height <= 270; y += 5) {
-      for (let x = 12; x + width <= 198; x += 5) {
-        const overlaps = occupied.some((item) =>
-          x < item.x + item.width + 2 && x + width + 2 > item.x &&
-          y < item.y + item.height + 2 && y + height + 2 > item.y,
-        );
-        if (!overlaps) return { x, y };
-      }
-    }
-    return null;
-  }
 
   function addReusableBlock(kind: "signature" | "payment" | "legal" | "delivery") {
     if (loading) return;
@@ -358,7 +340,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     const dimensions = { signature: [180, 34], payment: [180, 32], legal: [180, 28], delivery: [180, 34] } as const;
     const [width, height] = dimensions[kind];
     let pageIndex = next.schemas.findIndex((candidate) =>
-      Boolean(findFreeBlockPosition(candidate as unknown as Array<Record<string, unknown>>, width, height)),
+      Boolean(findFreeDocumentBlockPosition(candidate as unknown as Array<Record<string, unknown>>, width, height)),
     );
     let createdPage = false;
     if (pageIndex < 0) {
@@ -367,7 +349,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       createdPage = true;
     }
     const page = next.schemas[pageIndex] as unknown as Array<Record<string, unknown>>;
-    const position = findFreeBlockPosition(page, width, height) ?? { x: 12, y: 16 };
+    const position = findFreeDocumentBlockPosition(page as unknown as Array<Record<string, unknown>>, width, height) ?? { x: 12, y: 16 };
     const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     const { x, y } = position;
     const fields: Record<typeof kind, Array<Record<string, unknown>>> = {
