@@ -32,8 +32,8 @@ insert into public.organization_document_assets (
 );
 
 -- Native Image Studio projects are stored as private JSON assets under the same organization.
-select '90000000-0000-4000-8000-000000000002'::uuid as asset_project_id \\gset
-select :'asset_test_org' || '/' || :'asset_project_id' || '.json' as asset_project_path \\gset
+select '90000000-0000-4000-8000-000000000002'::uuid as asset_project_id \gset
+select :'asset_test_org' || '/' || :'asset_project_id' || '.json' as asset_project_path \gset
 insert into storage.objects (bucket_id, name)
 values ('organization-brand-assets', :'asset_project_path');
 insert into public.organization_document_assets (
