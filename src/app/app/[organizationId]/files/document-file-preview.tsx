@@ -25,7 +25,7 @@ function getKind(mime: string, filename: string): Kind {
 }
 function formatBytes(bytes:number){if(bytes<1024)return bytes+" octets";if(bytes<1024*1024)return (bytes/1024).toFixed(0)+" Ko";return (bytes/1024/1024).toFixed(1)+" Mio";}
 function WordPreview({url,filename}:{url:string;filename:string}){
- const editor=useDocxEditor();const [state,setState]=useState<"loading"|"ready"|"error">("loading");
+ const editor=useDocxEditor({loadExternalImages:false,loadEmbeddedFonts:false});const [state,setState]=useState<"loading"|"ready"|"error">("loading");
  useEffect(()=>{let active=true;fetch(url,{cache:"no-store",credentials:"same-origin"}).then(async response=>{if(!response.ok)throw new Error("Document indisponible");const blob=await response.blob();const file=new File([blob],filename,{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});await editor.importDocxFile(file);if(active)setState("ready")}).catch(()=>{if(active)setState("error")});return()=>{active=false}},[url,filename,editor]);
  if(state==="loading")return <div className={styles.loading}>Ouverture du document Word…</div>;
  if(state==="error")return <div className={styles.message} role="alert">La prévisualisation Word n’a pas pu être chargée. Le fichier original reste disponible au téléchargement.</div>;
@@ -50,7 +50,7 @@ export function DocumentFilePreview({organizationId,documentId,versionId,filenam
    {state==="ready"&&kind==="video"&&<div className={styles.mediaStage}><video src={objectUrl} controls playsInline preload="metadata"/></div>}
    {state==="ready"&&kind==="audio"&&<div className={styles.audioStage}><div className={styles.audioDisc} aria-hidden="true">♫</div><strong>{filename}</strong><audio src={objectUrl} controls preload="metadata"/></div>}
    {state==="ready"&&kind==="text"&&<pre className={styles.text}>{text}</pre>}
-   {state==="ready"&&kind==="spreadsheet"&&binary&&<div className={styles.office}><XlsxViewer file={binary} fileName={filename} height={650} readOnly locale="fr-FR" showDefaultToolbar/></div>}{state==="ready"&&kind==="presentation"&&binary&&<div className={styles.office}><ReactPptxViewer source={binary} mode="continuous" defaultZoom="fit-width" showThumbnails showToolbar/></div>}
+   {state==="ready"&&kind==="spreadsheet"&&binary&&<div className={styles.office}><XlsxViewer file={binary} fileName={filename} height={650} readOnly locale="fr-FR" maxFileSizeBytes={30*1024*1024} readOnlyAboveBytes={10*1024*1024}/></div>}{state==="ready"&&kind==="presentation"&&binary&&<div className={styles.office}><ReactPptxViewer source={binary} defaultZoom="fit-width" showThumbnails showToolbar showDiagnostics onWarning={(warning)=>console.warn("PACTORA PPTX preview:",warning.code,warning.message)}/></div>}
    {state==="ready"&&kind==="native"&&<div className={styles.message}>Ce document utilise le format natif PACTORA. Son éditeur dédié est disponible dans l’espace documentaire.</div>}
    {state==="ready"&&kind==="unsupported"&&<div className={styles.message}>Ce format n’est pas encore pris en charge par le lecteur PACTORA. Le fichier original reste intact.</div>}
   </div>}
