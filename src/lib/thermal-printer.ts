@@ -123,7 +123,7 @@ export interface ThermalUsbDevice {
 }
 
 interface UsbApiLike {
-  requestDevice(options: { filters: Array<{ classCode?: number }> }): Promise<ThermalUsbDevice>;
+  requestDevice(options: { filters?: Array<{ classCode?: number }>; acceptAllDevices?: boolean }): Promise<ThermalUsbDevice>;
 }
 
 export interface ConnectedThermalUsbPrinter {
@@ -158,7 +158,7 @@ export type ConnectedThermalPrinter = ConnectedThermalUsbPrinter | ConnectedTher
 export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinter> {
   const usb = (navigator as Navigator & { usb?: UsbApiLike }).usb;
   if (!usb) throw new Error("Cette connexion directe nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression PDF sur les autres navigateurs.");
-  const device = await usb.requestDevice({ filters: [{ classCode: 7 }, {}] });
+  const device = await usb.requestDevice({ acceptAllDevices: true });
   try {
     if (!device.opened) await device.open();
     if (!device.configuration) await device.selectConfiguration(1);
