@@ -6,6 +6,7 @@ import styles from "./receipt-printer.module.css";
 import { DocumentOutputCenter } from "@/components/document-output-center";
 
 export type ReceiptPrinterLine = { label: string; amount: string; quantity?: string };
+export type ReceiptPrinterSummary = { label: string; value: string; emphasis?: boolean };
 
 export function ReceiptPrinter({
   title,
@@ -16,6 +17,7 @@ export function ReceiptPrinter({
   subtotal,
   tax,
   total,
+  summaryRows,
   footer = "Merci pour votre confiance.",
 }: {
   title: string;
@@ -26,6 +28,7 @@ export function ReceiptPrinter({
   subtotal: string;
   tax: string;
   total: string;
+  summaryRows?: ReceiptPrinterSummary[];
   footer?: string;
 }) {
   const [printing, setPrinting] = useState(false);
@@ -154,7 +157,8 @@ export function ReceiptPrinter({
       const headerRows = [title, subtitle, `DOCUMENT ${documentNumber}`, issueDate].flatMap(value => wrap(value, contentWidth));
       const footerRows = wrap(footer, contentWidth);
       const itemLineCount = itemRows.reduce((total, item) => total + item.labelLines.length, 0);
-      const estimatedHeight = 110 + (headerRows.length + itemLineCount + footerRows.length + 8) * 34;
+      const effectiveSummaryRows = summaryRows ?? [{ label: "Sous-total", value: subtotal }, { label: "Taxes", value: tax }, { label: "TOTAL", value: total, emphasis: true }];
+      const estimatedHeight = 110 + (headerRows.length + itemLineCount + footerRows.length + effectiveSummaryRows.length + 5) * 34;
       if (estimatedHeight > 65535) {
         throw new Error("Ce reçu dépasse la hauteur maximale d’une trame thermique. Réduisez son contenu ou utilisez l’impression PDF multipage.");
       }
@@ -192,10 +196,10 @@ export function ReceiptPrinter({
         });
       }
       y += 8; context.fillRect(padding, y, contentWidth, 2); y += 18;
-      for (const [label, value] of [["Sous-total", subtotal], ["Taxes", tax], ["TOTAL", total]]) {
-        context.font = label === "TOTAL" ? "bold 25px monospace" : "20px monospace";
-        context.fillText(label, padding, y);
-        context.textAlign = "right"; context.fillText(value, width - padding, y); context.textAlign = "left";
+      for (const row of effectiveSummaryRows) {
+        context.font = row.emphasis ? "bold 25px monospace" : "20px monospace";
+        context.fillText(row.label, padding, y);
+        context.textAlign = "right"; context.fillText(row.value, width - padding, y); context.textAlign = "left";
         y += 36;
       }
       y += 14;
@@ -258,9 +262,9 @@ export function ReceiptPrinter({
             ))}
           </div>
           <div className={styles.rule} />
-          <div className={styles.totalRow}><span>Sous-total</span><span>{subtotal}</span></div>
-          <div className={styles.totalRow}><span>Taxes</span><span>{tax}</span></div>
-          <div className={styles.grandTotal}><span>TOTAL</span><strong>{total}</strong></div>
+          {(summaryRows ?? [{ label: "Sous-total", value: subtotal }, { label: "Taxes", value: tax }, { label: "TOTAL", value: total, emphasis: true }]).map((row, index) => row.emphasis
+            ? <div className={styles.grandTotal} key={index}><span>{row.label}</span><strong>{row.value}</strong></div>
+            : <div className={styles.totalRow} key={index}><span>{row.label}</span><span>{row.value}</span></div>)}
           <div className={styles.barcode} aria-label="Code-barres décoratif"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
           <footer>{footer}</footer>
           <div className={styles.paperBottom} />
@@ -328,9 +332,9 @@ export function ReceiptPrinter({
             <div className={styles.rule}/>
             <div className={styles.items}>{items.map((item,index)=><div className={styles.item} key={index}><span>{item.quantity ? item.quantity + " × " : ""}{item.label}</span><strong>{item.amount}</strong></div>)}</div>
             <div className={styles.rule}/>
-            <div className={styles.totalRow}><span>Sous-total</span><span>{subtotal}</span></div>
-            <div className={styles.totalRow}><span>Taxes</span><span>{tax}</span></div>
-            <div className={styles.grandTotal}><span>TOTAL</span><strong>{total}</strong></div>
+            {(summaryRows ?? [{ label: "Sous-total", value: subtotal }, { label: "Taxes", value: tax }, { label: "TOTAL", value: total, emphasis: true }]).map((row,index) => row.emphasis
+              ? <div className={styles.grandTotal} key={index}><span>{row.label}</span><strong>{row.value}</strong></div>
+              : <div className={styles.totalRow} key={index}><span>{row.label}</span><span>{row.value}</span></div>)}
             <footer>{footer}</footer>
           </article>
         }
