@@ -158,7 +158,13 @@ export function ReceiptPrinter({
       const footerRows = wrap(footer, contentWidth);
       const itemLineCount = itemRows.reduce((total, item) => total + item.labelLines.length, 0);
       const effectiveSummaryRows = summaryRows ?? [{ label: "Sous-total", value: subtotal }, { label: "Taxes", value: tax }, { label: "TOTAL", value: total, emphasis: true }];
-      const estimatedHeight = 110 + (headerRows.length + itemLineCount + footerRows.length + effectiveSummaryRows.length + 5) * 34;
+      const summaryLineRows = effectiveSummaryRows.map((row) => ({
+        ...row,
+        labelLines: wrap(row.label, contentWidth * 0.52),
+        valueLines: wrap(row.value, contentWidth * 0.44),
+      }));
+      const summaryLineCount = summaryLineRows.reduce((count, row) => count + Math.max(row.labelLines.length, row.valueLines.length), 0);
+      const estimatedHeight = 110 + (headerRows.length + itemLineCount + footerRows.length + summaryLineCount + 5) * 34;
       if (estimatedHeight > 65535) {
         throw new Error("Ce reçu dépasse la hauteur maximale d’une trame thermique. Réduisez son contenu ou utilisez l’impression PDF multipage.");
       }
@@ -196,11 +202,21 @@ export function ReceiptPrinter({
         });
       }
       y += 8; context.fillRect(padding, y, contentWidth, 2); y += 18;
-      for (const row of effectiveSummaryRows) {
+      for (const row of summaryLineRows) {
         context.font = row.emphasis ? "bold 25px monospace" : "20px monospace";
-        context.fillText(row.label, padding, y);
-        context.textAlign = "right"; context.fillText(row.value, width - padding, y); context.textAlign = "left";
-        y += 36;
+        const lineCount = Math.max(row.labelLines.length, row.valueLines.length);
+        for (let index = 0; index < lineCount; index += 1) {
+          const label = row.labelLines[index];
+          const value = row.valueLines[index];
+          if (label) context.fillText(label, padding, y);
+          if (value) {
+            context.textAlign = "right";
+            context.fillText(value, width - padding, y);
+            context.textAlign = "left";
+          }
+          y += 30;
+        }
+        y += 6;
       }
       y += 14;
       context.font = "18px monospace";
