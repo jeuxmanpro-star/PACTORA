@@ -13,6 +13,8 @@ type InitialVersion = { documentId: string; versionId: string; filename: string 
 
 export function WordStudio({ organizationId, initialVersion, canEdit }: { organizationId: string; initialVersion: InitialVersion; canEdit: boolean }) {
   const editor = useDocxEditor({ useWorker: true, initialFileName: "document-pactora.docx" });
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
@@ -24,7 +26,19 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
   const [initialLoadFailed, setInitialLoadFailed] = useState(false);
 
   useEffect(() => {
-    if (!initialVersion) return;
+    if (!initialVersion) {
+      setEditingDocumentId(null);
+      setEditingVersionId(null);
+      setSavedDocumentId(null);
+      setLoadingInitialVersion(false);
+      setInitialLoadFailed(false);
+      return;
+    }
+    setEditingDocumentId(initialVersion.documentId);
+    setEditingVersionId(initialVersion.versionId);
+    setSavedDocumentId(initialVersion.documentId);
+    setLoadingInitialVersion(true);
+    setInitialLoadFailed(false);
     let active = true;
     async function loadSavedVersion() {
       setNotice("Chargement du document depuis le coffre privé…");
@@ -38,7 +52,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
         if (blob.size === 0 || blob.size > MAX_DOCX_BYTES) {
           throw new Error("Le document est vide ou dépasse la limite de 25 Mo.");
         }
-        await editor.importDocxFile(new File([blob], initialVersion.filename, { type: DOCX_MIME }));
+        await editorRef.current.importDocxFile(new File([blob], initialVersion.filename, { type: DOCX_MIME }));
         if (active) {
           setNotice(`Version ouverte depuis le coffre : ${initialVersion.filename}`);
           setLoadingInitialVersion(false);
@@ -54,7 +68,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
     }
     void loadSavedVersion();
     return () => { active = false; };
-  }, [initialVersion?.versionId, organizationId]);
+  }, [initialVersion?.documentId, initialVersion?.versionId, initialVersion?.filename, organizationId]);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
