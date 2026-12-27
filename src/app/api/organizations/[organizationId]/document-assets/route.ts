@@ -191,7 +191,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ or
     .eq("organization_id", organizationId).eq("id", input.id)
     .select("id,display_name,category,mime_type,size_bytes,storage_path,created_at").maybeSingle();
   if (error || !data) return NextResponse.json({ error: "La modification n’a pas pu être enregistrée." }, { status: 500 });
-  const { data: signed } = await ctx.supabase.storage.from(BUCKET).createSignedUrl(data.storage_path, 600);
+  const { data: signed } = await ctx.supabase.storage.from(BUCKET).createSignedUrl(data.storage_path, 600, data.mime_type === "application/json" ? { download: `${data.display_name}.json` } : {});
   return NextResponse.json({
     asset: {
       id: data.id, name: data.display_name, category: data.category, mimeType: data.mime_type,
