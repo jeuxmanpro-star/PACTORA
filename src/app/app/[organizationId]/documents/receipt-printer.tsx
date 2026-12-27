@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { disconnectThermalPrinter, encodeThermalRaster, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
+import { disconnectThermalPrinter, encodeThermalRaster, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
 import styles from "./receipt-printer.module.css";
 import { DocumentOutputCenter } from "@/components/document-output-center";
 
@@ -48,6 +48,20 @@ export function ReceiptPrinter({
       setUsbMessage(`Connectée : ${connected.name}`);
     } catch (error) {
       setUsbMessage(error instanceof Error ? error.message : "Connexion USB impossible.");
+    } finally {
+      setUsbBusy(false);
+    }
+  }
+
+  async function connectSerialPrinter() {
+    setUsbBusy(true);
+    setUsbMessage("");
+    try {
+      const connected = await requestThermalSerialPrinter();
+      setUsbPrinter(connected);
+      setUsbMessage(`Connectée : ${connected.name}`);
+    } catch (error) {
+      setUsbMessage(error instanceof Error ? error.message : "Connexion série impossible.");
     } finally {
       setUsbBusy(false);
     }
@@ -169,12 +183,15 @@ export function ReceiptPrinter({
         {torn && <button type="button" className={styles.secondary} onClick={() => setTorn(false)}>Réafficher le reçu</button>}
         {!usbPrinter ? (
           <button type="button" className={styles.secondary} onClick={connectUsbPrinter} disabled={usbBusy || printing}>
-            {usbBusy ? "Connexion…" : "Connecter une imprimante USB"}
+            {usbBusy ? "Connexion…" : "Connecter en USB"}
+          </button>
+          <button type="button" className={styles.secondary} onClick={connectSerialPrinter} disabled={usbBusy || printing}>
+            {usbBusy ? "Connexion…" : "Connecter en port série"}
           </button>
         ) : (
           <>
             <button type="button" onClick={printDirectUsb} disabled={usbBusy || printing || torn}>
-              {usbBusy ? "Transmission…" : "Imprimer directement en USB"}
+              {usbBusy ? "Transmission…" : `Imprimer directement · ${usbPrinter.transport === "usb" ? "USB" : "Série"}`}
             </button>
             <button type="button" className={styles.secondary} onClick={() => setUsbPrinter(null)} disabled={usbBusy}>
               Déconnecter {usbPrinter.name}
@@ -203,7 +220,7 @@ export function ReceiptPrinter({
         }
       />
       {usbMessage && <p className={styles.hint} role="status">{usbMessage}</p>}
-      <p className={styles.hint}>Sortie directe USB sur les navigateurs compatibles · impression système disponible en solution universelle.</p>
+      <p className={styles.hint}>Sortie directe USB ou port série sur les navigateurs compatibles · impression système disponible en solution universelle.</p>
     </section>
   );
 }
