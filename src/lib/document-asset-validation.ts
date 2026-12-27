@@ -24,7 +24,7 @@ export function detectDocumentAssetMime(bytes: Uint8Array): DocumentAssetMime | 
 export function isDocumentAssetCategoryCompatible(category: string, mime: string): boolean {
   if (!DOCUMENT_ASSET_CATEGORIES.includes(category as DocumentAssetCategory)) return false;
   if (!DOCUMENT_ASSET_MIME_TYPES.includes(mime as DocumentAssetMime)) return false;
-  return (category === "background") === (mime === "application/pdf");
+  return category === "background" ? true : mime !== "application/pdf";
 }
 
 export function documentAssetExtension(mime: DocumentAssetMime): string {
