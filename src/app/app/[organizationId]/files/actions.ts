@@ -282,6 +282,19 @@ export async function restoreDocumentVersionAction(formData: FormData): Promise<
     if (latestError || !latest || latest.id !== expectedLatestVersionId.data || latest.mime_type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
       return { error: "L’historique a changé depuis son ouverture. Rechargez la page avant de restaurer." };
     }
+    if (source.id === latest.id) {
+      return { error: "Cette version est déjà la version courante. Choisissez une version antérieure dans l’historique." };
+    }
+
+    const canonicalSourcePath = buildDocumentStoragePath({
+      organizationId: organizationId.data,
+      documentId: documentId.data,
+      versionId: source.id,
+      filename: source.original_filename,
+    });
+    if (source.storage_path !== canonicalSourcePath) {
+      return { error: "Le chemin de stockage de cette version ne correspond pas au registre du coffre. Restauration bloquée." };
+    }
 
     const { data: sourceFile, error: downloadError } = await supabase.storage
       .from("pactora-private-documents").download(source.storage_path);
