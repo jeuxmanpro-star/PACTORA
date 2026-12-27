@@ -25,6 +25,7 @@ export function ImageStudio({ organizationId }: { organizationId: string }) {
   const [message, setMessage] = useState("Importez une image pour ouvrir l’éditeur graphique complet.");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [assetCategory, setAssetCategory] = useState<"other" | "background">("other");
   const objectUrlRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export function ImageStudio({ organizationId }: { organizationId: string }) {
       const file = new File([blob], `${baseName}-retouchee.${extension}`, { type: blob.type });
       const form = new FormData();
       form.set("file", file);
-      form.set("category", "other");
+      form.set("category", assetCategory);
       form.set("name", `${baseName} — retouchée`.slice(0, 120));
       const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
         method: "POST",
@@ -102,6 +103,7 @@ export function ImageStudio({ organizationId }: { organizationId: string }) {
             Recadrage, rotation, ajustements, filtres, dessin, texte, formes, calques, groupes, caviardage et export.
           </p>
         </div>
+        <label className="text-sm">Enregistrer comme ressource<select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={assetCategory} onChange={(event) => setAssetCategory(event.target.value as "other" | "background")}><option value="other">Image réutilisable</option><option value="background">Fond / filigrane de document</option></select></label>
         <label className="button-primary cursor-pointer">
           {imageUrl ? "Changer d’image" : "Importer une image"}
           <input
