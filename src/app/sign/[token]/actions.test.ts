@@ -120,6 +120,37 @@ describe("public drawn-signature action", () => {
     expect(remove).toHaveBeenCalledWith([expectedPath]);
   });
 
+  it("returns a controlled error when the admin client cannot be initialized", async () => {
+    createAdminClient.mockImplementation(() => { throw new Error("missing service credentials"); });
+    const result = await submitPublicSignatureAction({}, form());
+    expect(result.error).toContain("indisponible");
+    expect(upload).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("returns a controlled error when private storage throws during upload", async () => {
+    upload.mockRejectedValue(new Error("storage network failure"));
+    const result = await submitPublicSignatureAction({}, form());
+    expect(result.error).toContain("archivée");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("cleans up the staged PNG when the signing RPC throws", async () => {
+    rpc.mockRejectedValue(new Error("database connection lost"));
+    const result = await submitPublicSignatureAction({}, form());
+    expect(result.error).toContain("réessayez");
+    expect(remove).toHaveBeenCalledWith([expectedPath]);
+  });
+
+  it("does not mask the signing error when orphan cleanup also throws", async () => {
+    rpc.mockRejectedValue(new Error("database connection lost"));
+    remove.mockRejectedValue(new Error("storage cleanup unavailable"));
+    const result = await submitPublicSignatureAction({}, form());
+    expect(result.error).toContain("réessayez");
+    expect(remove).toHaveBeenCalledWith([expectedPath]);
+  });
+
   it("uploads private PNG evidence and submits the matching SHA-256 digest", async () => {
     const data = form();
     const encoded = String(data.get("signatureImage")).split(",")[1];
