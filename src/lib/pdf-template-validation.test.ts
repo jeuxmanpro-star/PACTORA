@@ -8,8 +8,7 @@ const validTemplate = {
 
 describe("validateCustomPdfTemplate", () => {
   it("accepts a valid one-page PDF template", () => {
-    const result = validateCustomPdfTemplate(validTemplate);
-    expect(result.valid).toBe(true);
+    expect(validateCustomPdfTemplate(validTemplate).valid).toBe(true);
   });
 
   it("rejects missing pages, non-array schemas and too many pages", () => {
@@ -40,6 +39,53 @@ describe("validateCustomPdfTemplate", () => {
     }).valid).toBe(false);
   });
 
+  it("rejects page dimensions and fields extending beyond the page", () => {
+    expect(validateCustomPdfTemplate({
+      basePdf: { width: 210, height: 297 },
+      schemas: [[{ name: "outside", type: "text", position: { x: 205, y: 10 }, width: 10, height: 5 }]],
+    })).toMatchObject({ valid: false, message: "Un champ dépasse les limites de la page PDF." });
+    expect(validateCustomPdfTemplate({
+      basePdf: { width: 0, height: 297 },
+      schemas: [[]],
+    }).valid).toBe(false);
+    expect(validateCustomPdfTemplate({
+      basePdf: { width: 210, height: 297, padding: [10, -1, 10, 10] },
+      schemas: [[]],
+    }).valid).toBe(false);
+  });
+
+  it("accepts static headers and footers rendered on every generated page", () => {
+    const result = validateCustomPdfTemplate({
+      basePdf: {
+        width: 210,
+        height: 297,
+        padding: [12, 12, 12, 12],
+        staticSchema: [
+          { name: "page_number", type: "text", content: "Page {currentPage} / {totalPages}", position: { x: 150, y: 282 }, width: 45, height: 8 },
+          { name: "footer_note", type: "text", content: "Document généré avec Pactora", position: { x: 12, y: 282 }, width: 120, height: 8 },
+        ],
+      },
+      schemas: [[], []],
+    });
+    expect(result.valid).toBe(true);
+  });
+
+  it("rejects invalid static headers, footers and excessive static elements", () => {
+    expect(validateCustomPdfTemplate({
+      basePdf: {
+        width: 210, height: 297,
+        staticSchema: [{ name: "outside", type: "text", position: { x: 205, y: 10 }, width: 10, height: 5 }],
+      },
+      schemas: [[]],
+    }).valid).toBe(false);
+    expect(validateCustomPdfTemplate({
+      basePdf: { width: 210, height: 297, staticSchema: Array.from({ length: 51 }, (_, i) => ({
+        name: `static_${i}`, type: "text", position: { x: 1, y: 1 }, width: 2, height: 2,
+      })) },
+      schemas: [[]],
+    }).valid).toBe(false);
+  });
+
   it("accepts multipage templates with valid positioned fields", () => {
     const result = validateCustomPdfTemplate({
       basePdf: { width: 210, height: 297, padding: [10, 10, 10, 10] },
@@ -50,5 +96,4 @@ describe("validateCustomPdfTemplate", () => {
     });
     expect(result.valid).toBe(true);
   });
-
 });
