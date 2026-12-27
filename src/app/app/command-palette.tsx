@@ -128,17 +128,13 @@ export function CommandPalette({
     };
   }, [open]);
 
-  useEffect(() => {
-    setActiveIndex((index) => Math.min(index, Math.max(0, visibleCommands.length - 1)));
-  }, [visibleCommands.length]);
-
   const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((index) => filtered.length ? Math.min(index + 1, filtered.length - 1) : 0);
+      setActiveIndex((index) => visibleCommands.length ? Math.min(index + 1, visibleCommands.length - 1) : 0);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((index) => filtered.length ? Math.max(index - 1, 0) : 0);
+      setActiveIndex((index) => visibleCommands.length ? Math.max(index - 1, 0) : 0);
     } else if (event.key === "Enter" && visibleCommands[activeIndex]) {
       event.preventDefault();
       navigate(visibleCommands[activeIndex].href);
@@ -150,6 +146,10 @@ export function CommandPalette({
     return ordered.map((group) => ({ group, items: filtered.filter((item) => item.group === group) })).filter((group) => group.items.length);
   }, [filtered]);
   const visibleCommands = useMemo(() => groups.flatMap(({ items }) => items), [groups]);
+
+  useEffect(() => {
+    setActiveIndex((index) => Math.min(index, Math.max(0, visibleCommands.length - 1)));
+  }, [visibleCommands.length]);
 
   let itemIndex = -1;
 
