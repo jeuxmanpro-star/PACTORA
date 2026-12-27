@@ -33,6 +33,7 @@ export function ReceiptPrinter({
   const [usbPrinter, setUsbPrinter] = useState<ConnectedThermalPrinter | null>(null);
   const [usbBusy, setUsbBusy] = useState(false);
   const [usbMessage, setUsbMessage] = useState("");
+  const [paperWidth, setPaperWidth] = useState<58 | 80>(80);
 
   useEffect(() => () => {
     if (usbPrinter) void disconnectThermalPrinter(usbPrinter).catch(() => undefined);
@@ -57,8 +58,8 @@ export function ReceiptPrinter({
     setUsbBusy(true);
     setUsbMessage("");
     try {
-      const width = 576;
-      const padding = 28;
+      const width = paperWidth === 58 ? 384 : 576;
+      const padding = paperWidth === 58 ? 18 : 28;
       const canvas = document.createElement("canvas");
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) throw new Error("Le rendu graphique du reçu n’est pas disponible.");
@@ -141,7 +142,7 @@ export function ReceiptPrinter({
       <div className={styles.printer}>
         <div className={styles.brand}><span className={styles.light} /> PACTORA PRINT</div>
         <div className={styles.slot}><span /></div>
-        <div className={styles.controls}><span>THERMAL / 80 MM</span><span className={styles.status}>{printing ? "IMPRESSION…" : torn ? "PRÊT" : "EN ATTENTE"}</span></div>
+        <div className={styles.controls}><span>THERMAL / {paperWidth} MM</span><span className={styles.status}>{printing ? "IMPRESSION…" : torn ? "PRÊT" : "EN ATTENTE"}</span></div>
       </div>
       {!torn && (
         <article className={`${styles.paper} ${printing ? styles.printing : ""}`}>
@@ -172,6 +173,8 @@ export function ReceiptPrinter({
       )}
       {torn && <div className={styles.tornMessage}>Reçu détaché. Prêt pour la prochaine impression.</div>}
       <div className={styles.actions}>
+        <button type="button" className={paperWidth === 58 ? "" : styles.secondary} onClick={() => setPaperWidth(58)} disabled={printing || usbBusy}>58 mm</button>
+        <button type="button" className={paperWidth === 80 ? "" : styles.secondary} onClick={() => setPaperWidth(80)} disabled={printing || usbBusy}>80 mm</button>
         <button type="button" onClick={printReceipt} disabled={printing}>{printing ? "Impression en cours…" : "Lancer l’impression"}</button>
         <button type="button" className={styles.secondary} onClick={() => setTorn(true)} disabled={torn || printing}>Détacher le reçu</button>
         {torn && <button type="button" className={styles.secondary} onClick={() => setTorn(false)}>Réafficher le reçu</button>}
@@ -193,9 +196,9 @@ export function ReceiptPrinter({
       <DocumentOutputCenter
         title={title}
         documentNumber={documentNumber}
-        formatLabel="Ticket thermique · 80 mm"
-        defaultOutputFormat="ticket80"
-        description="Prévisualisez votre reçu puis lancez l’impression ou enregistrez-le en PDF."
+        formatLabel={`Ticket thermique · ${paperWidth} mm`}
+        defaultOutputFormat={paperWidth === 58 ? "ticket58" : "ticket80"}
+        description={`Prévisualisez votre reçu au format ${paperWidth} mm puis lancez l’impression ou enregistrez-le en PDF.`}
         preview={
           <article className={styles.paper}>
             <header className={styles.receiptHeader}><strong>{title}</strong><span>{subtitle}</span><span>DOCUMENT {documentNumber}</span><span>{issueDate}</span></header>
