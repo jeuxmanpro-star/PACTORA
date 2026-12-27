@@ -25,7 +25,7 @@ const CURRENCY_PATTERNS: Array<{ pattern: RegExp; currency: string; confidence: 
   { pattern: /\bGBP\b|£/i, currency: "GBP", confidence: 0.94 },
 ];
 
-const TOTAL_LABEL = /\b(total\s*(?:ttc|g[ée]n[ée]ral|d[ûu]|pay[ée])?|net\s*[àa]\s*payer|montant\s*(?:ttc|total)|amount\s*due|grand\s*total|balance\s*due|a\s*payer)\b/i;
+const TOTAL_LABEL = /^(?!.*\b(?:sous[ -]?total|subtotal|total\s*ht|montant\s*ht|net\s*ht)\b).*\b(total\s*(?:ttc|g[ée]n[ée]ral|d[ûu]|pay[ée])?|net\s*[àa]\s*payer|montant\s*(?:ttc|total)|amount\s*due|grand\s*total|balance\s*due|a\s*payer)\b/i;
 const SUBTOTAL_LABEL = /\b(sous[ -]?total|subtotal|montant\s*ht|total\s*ht|net\s*ht)\b/i;
 const TAX_LABEL = /\b(tva|vat|taxe?s?|tax)\b/i;
 const NON_AMOUNT_LINE = /\b(t[ée]l[ée]phone|t[ée]l\.?|mobile|nif|ifu|siret|www\.|https?:|email|fax)\b/i;
