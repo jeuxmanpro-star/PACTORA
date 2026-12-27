@@ -137,6 +137,21 @@ then 1 else 0 end
 from public.organization_document_template_versions
 where organization_id = :'template_test_org' and category = 'administrative';
 
+-- A manager can also restore a version when the active template row was deleted.
+select public.restore_organization_document_template_version(
+  :'template_test_org',
+  'administrative',
+  (select id from public.organization_document_template_versions
+   where organization_id = :'template_test_org'
+     and category = 'administrative' and version = 1)
+);
+select 1 / case when count(*) = 1
+  and min(template_id) = 'classic'
+  and min(template_name) = 'Classic template'
+then 1 else 0 end
+from public.organization_document_templates
+where organization_id = :'template_test_org' and category = 'administrative';
+
 reset role;
 delete from public.organization_document_templates
 where organization_id = :'template_test_org' and category = 'administrative';
