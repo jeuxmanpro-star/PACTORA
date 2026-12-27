@@ -16,6 +16,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select '90000000-0000-4000-8000-000000000001'::uuid as asset_test_id \gset
+select set_config('pactora.test.asset_org', :'asset_test_org', false);
 select set_config('pactora.test.asset_id', :'asset_test_id', false);
 select :'asset_test_org' || '/' || :'asset_test_id' || '.png' as asset_test_path \gset
 
