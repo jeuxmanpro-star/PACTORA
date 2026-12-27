@@ -58,6 +58,16 @@ describe("receipt extraction", () => {
     expect(result.date?.value).toBe("2026-04-03");
   });
 
+  it("never treats an invoice or receipt reference as a payable amount", () => {
+    const result = extractReceiptData([
+      "MAGASIN DU QUARTIER",
+      "FACTURE N°: AB-2026-0042",
+      "Date: 27/12/2026",
+    ], "XOF");
+    expect(result.receiptNumber?.value).toBe("AB-2026-0042");
+    expect(result.totalMinor).toBeNull();
+  });
+
   it("uses the organization currency only as an explicit low-confidence fallback", () => {
     const result = extractReceiptData(["MAGASIN", "TOTAL 2500"], "XOF");
     expect(result.currency).toMatchObject({ value: "XOF", confidence: 0.35 });
