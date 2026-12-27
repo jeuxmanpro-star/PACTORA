@@ -151,6 +151,34 @@ describe("public drawn-signature action", () => {
     expect(remove).toHaveBeenCalledWith([expectedPath]);
   });
 
+  it("recognizes a committed signature when the RPC response is lost", async () => {
+    from.mockReturnValueOnce(query({
+      data: { id: participantId, envelope_id: envelopeId, organization_id: organizationId, status: "viewed" },
+      error: null,
+    })).mockReturnValueOnce(query({
+      data: { status: "signed", signature_image_path: expectedPath,
+        signature_image_sha256: createHash("sha256").update(Buffer.from(
+          String(form().get("signatureImage")).split(",")[1], "base64",
+        )).digest("hex") },
+      error: null,
+    }));
+    rpc.mockRejectedValue(new Error("response lost after commit"));
+    const result = await submitPublicSignatureAction({}, form());
+    expect(result.success).toContain("enregistrée");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("preserves staged evidence when the RPC outcome cannot be verified", async () => {
+    from.mockReturnValueOnce(query({
+      data: { id: participantId, envelope_id: envelopeId, organization_id: organizationId, status: "viewed" },
+      error: null,
+    })).mockReturnValueOnce(query({ data: null, error: { message: "database unavailable" } }));
+    rpc.mockRejectedValue(new Error("response lost"));
+    const result = await submitPublicSignatureAction({}, form());
+    expect(result.error).toContain("incertaine");
+    expect(remove).not.toHaveBeenCalled();
+  });
+
   it("uploads private PNG evidence and submits the matching SHA-256 digest", async () => {
     const data = form();
     const encoded = String(data.get("signatureImage")).split(",")[1];
