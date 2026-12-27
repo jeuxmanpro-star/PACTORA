@@ -77,6 +77,25 @@ if (!webhookEncryptionKey) {
   }
 }
 
+const pispiEncryptionKey = process.env.PI_SPI_CREDENTIALS_ENCRYPTION_KEY?.trim();
+if (!pispiEncryptionKey) {
+  warnings.push("PI_SPI_CREDENTIALS_ENCRYPTION_KEY is unset; organization PI-SPI credentials cannot be encrypted or decrypted.");
+} else {
+  const decodedKey = Buffer.from(pispiEncryptionKey, "base64");
+  if (!/^[A-Za-z0-9+/]{43}=$/.test(pispiEncryptionKey)
+    || decodedKey.length !== 32
+    || decodedKey.toString("base64") !== pispiEncryptionKey) {
+    errors.push("PI_SPI_CREDENTIALS_ENCRYPTION_KEY must be a canonical base64-encoded 32-byte key (openssl rand -base64 32).");
+  }
+}
+
+const pispiServerProof = process.env.PI_SPI_RPC_SERVER_PROOF?.trim();
+if (!pispiServerProof) {
+  warnings.push("PI_SPI_RPC_SERVER_PROOF is unset; PI-SPI credential-vault RPC access will be blocked by RLS.");
+} else if (!/^[A-Za-z0-9_-]{43}$/.test(pispiServerProof)) {
+  errors.push("PI_SPI_RPC_SERVER_PROOF must be a 32-byte unpadded Base64URL token (43 characters).");
+}
+
 if (errors.length) {
   console.error("Supabase environment preflight: FAIL");
   for (const error of errors) console.error(`- ${error}`);

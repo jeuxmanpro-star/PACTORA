@@ -61,6 +61,18 @@ The sales-document form supports local encrypted drafts, idle autosave, manual s
 
 This is not yet a full offline workspace: private application routes and API responses are intentionally excluded from Service Worker caching. The PowerSync client is used for local-only SQLite storage; a PowerSync Service / Sync Streams deployment is not configured.
 
+## Production environment variables
+
+Before a production release, configure the environment in Vercel and run `npm run supabase:preflight`:
+
+- Public client settings: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+- Server-side Supabase operations: `SUPABASE_SERVICE_ROLE_KEY` (server-only; never prefix it with `NEXT_PUBLIC_`).
+- Scheduled jobs: `CRON_SECRET` (at least 32 random characters).
+- Encrypted webhook delivery: `WEBHOOK_ENCRYPTION_KEY` (32 random bytes encoded in Base64).
+- If PI-SPI is enabled: `PI_SPI_CREDENTIALS_ENCRYPTION_KEY` (32 random bytes encoded in Base64) and `PI_SPI_RPC_SERVER_PROOF` (32 random bytes encoded as unpadded Base64URL). See [the PI-SPI integration setup](../integrations/pi-spi.md) for exact generation and access requirements.
+
+Generate independent keys for each purpose. Never reuse the same value across secrets, commit them, or paste them into source code. The preflight reports missing optional service integrations as warnings and rejects malformed keys without printing secret values.
+
 ## Secrets and data
 Do not commit `.env.local`, API keys, service-role credentials, real customer documents or production data. Use synthetic data for development and tests.
 
