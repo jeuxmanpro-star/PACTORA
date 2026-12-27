@@ -132,7 +132,7 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
   };
 
   const staticSchema = (template.basePdf && typeof template.basePdf === "object" && "staticSchema" in template.basePdf && Array.isArray((template.basePdf as { staticSchema?: unknown }).staticSchema))
-    ? (template.basePdf as { staticSchema: Array<{ name?: unknown; type?: unknown; content?: unknown }> }).staticSchema
+    ? (template.basePdf as { staticSchema: Array<{ name?: unknown; type?: unknown; content?: unknown; head?: unknown }> }).staticSchema
     : [];
   const allFields = [...template.schemas.flat(), ...staticSchema];
   for (const field of allFields) {
