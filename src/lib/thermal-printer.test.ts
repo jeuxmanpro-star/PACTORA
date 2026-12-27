@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeThermalRaster, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
+import { encodeThermalRaster, findThermalUsbEndpoint, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
 
 describe("wrapThermalText", () => {
   const measure = (value: string) => Array.from(value).length;
@@ -11,6 +11,30 @@ describe("wrapThermalText", () => {
   });
   it("rejects an invalid printable width", () => {
     expect(() => wrapThermalText("test", 0, measure)).toThrow("Largeur");
+  });
+});
+
+describe("findThermalUsbEndpoint", () => {
+  it("prefers a standard printer-class bulk output endpoint", () => {
+    const result = findThermalUsbEndpoint({ interfaces: [
+      { interfaceNumber: 4, alternates: [{ interfaceClass: 255, endpoints: [{ endpointNumber: 2, direction: "out", type: "bulk" }] }] },
+      { interfaceNumber: 7, alternates: [{ interfaceClass: 7, endpoints: [{ endpointNumber: 5, direction: "out", type: "bulk" }] }] },
+    ] });
+    expect(result).toEqual({ interfaceNumber: 7, endpointNumber: 5 });
+  });
+
+  it("supports vendor-specific printer interfaces when the printer class is absent", () => {
+    const result = findThermalUsbEndpoint({ interfaces: [
+      { interfaceNumber: 3, alternates: [{ interfaceClass: 255, endpoints: [{ endpointNumber: 6, direction: "in", type: "bulk" }, { endpointNumber: 7, direction: "out", type: "bulk" }] }] },
+    ] });
+    expect(result).toEqual({ interfaceNumber: 3, endpointNumber: 7 });
+  });
+
+  it("returns null when no bulk output endpoint is available", () => {
+    expect(findThermalUsbEndpoint({ interfaces: [
+      { interfaceNumber: 1, alternates: [{ interfaceClass: 7, endpoints: [{ endpointNumber: 1, direction: "in", type: "bulk" }] }] },
+    ] })).toBeNull();
+    expect(findThermalUsbEndpoint(undefined)).toBeNull();
   });
 });
 
