@@ -2,23 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createHash, randomUUID } from "node:crypto";
+import { expenseEvidenceExtension, isSupportedExpenseEvidence, sanitizeExpenseEvidenceFilename } from "@/lib/expense-evidence";
 
-const evidenceMimeExtensions = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "application/pdf": "pdf",
-} as const;
-
-function matchesEvidenceSignature(bytes: Uint8Array, mime: keyof typeof evidenceMimeExtensions): boolean {
-  if (mime === "image/jpeg") return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (mime === "image/png") return bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((value, index) => bytes[index] === value);
-  if (mime === "image/webp") return bytes.length >= 12
-    && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF"
-    && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
-  if (mime === "application/pdf") return bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-";
-  return false;
-}
 
 export async function uploadExpenseEvidenceAction(
   _previous: ExpenseActionState,
@@ -37,9 +22,10 @@ export async function uploadExpenseEvidenceAction(
   if (!(file instanceof File) || file.size < 1 || file.size > 6 * 1024 * 1024) {
     return { error: "Choisissez un fichier JPG, PNG, WebP ou PDF de 6 Mo maximum." };
   }
-  const mime = file.type as keyof typeof evidenceMimeExtensions;
-  if (!Object.hasOwn(evidenceMimeExtensions, mime)) {
-    return { error: "Format non accepté. Utilisez JPG, PNG, WebP ou PDF." };
+  const mime = file.type;
+  const validationBytes = new Uint8Array(await file.arrayBuffer());
+  if (!isSupportedExpenseEvidence(mime, validationBytes)) {
+    return { error: "Format non accepté ou contenu de fichier invalide. Utilisez JPG, PNG, WebP ou PDF." };
   }
 
   let context;
@@ -59,13 +45,13 @@ export async function uploadExpenseEvidenceAction(
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!matchesEvidenceSignature(bytes, mime)) {
+  if (!isSupportedExpenseEvidence(mime, bytes)) {
     return { error: "Le contenu du fichier ne correspond pas à son format déclaré." };
   }
   const checksum = createHash("sha256").update(bytes).digest("hex");
-  const extension = evidenceMimeExtensions[mime];
+  const extension = expenseEvidenceExtension(mime);
   const storagePath = parsed.data.organizationId + "/" + parsed.data.expenseId + "/" + randomUUID() + "." + extension;
-  const safeFilename = file.name.replace(/[\\/\\u0000-\\u001f\\u007f]/g, "_").trim().slice(0, 180) || "justificatif." + extension;
+  const safeFilename = sanitizeExpenseEvidenceFilename(file.name, extension);
 
   const { error: uploadError } = await context.supabase.storage
     .from("pactora-expense-evidence")
@@ -143,6 +129,16 @@ export async function createExpenseAction(_previous: ExpenseActionState, formDat
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Vérifiez les informations de la dépense." };
 
+  const sourceEvidenceValue = formData.get("sourceEvidence");
+  const sourceEvidence = sourceEvidenceValue instanceof File && sourceEvidenceValue.size > 0 ? sourceEvidenceValue : null;
+  if (sourceEvidenceValue !== null && !(sourceEvidenceValue instanceof File)) {
+    return { error: "Le justificatif sélectionné est invalide." };
+  }
+  if (sourceEvidence && (sourceEvidence.size > 6 * 1024 * 1024
+    || !isSupportedExpenseEvidence(sourceEvidence.type, new Uint8Array(await sourceEvidence.arrayBuffer())))) {
+    return { error: "Le justificatif doit être un JPG, PNG, WebP ou PDF valide de 6 Mo maximum." };
+  }
+
   let context;
   try { context = await getAuthenticatedClient(); }
   catch { return { error: "Le service de données est momentanément indisponible." }; }
@@ -164,10 +160,41 @@ export async function createExpenseAction(_previous: ExpenseActionState, formDat
     if (error.code === "23514") return { error: "La dépense est invalide. Vérifiez le fournisseur, les montants et les lignes." };
     return { error: "La dépense n'a pas pu être enregistrée." };
   }
+  const expenseId = String(data);
+  let success = "Dépense enregistrée en brouillon.";
+  if (sourceEvidence) {
+    const mime = sourceEvidence.type;
+    const bytes = new Uint8Array(await sourceEvidence.arrayBuffer());
+    const checksum = createHash("sha256").update(bytes).digest("hex");
+    const extension = expenseEvidenceExtension(mime);
+    const storagePath = parsed.data.organizationId + "/" + expenseId + "/" + randomUUID() + "." + extension;
+    const filename = sanitizeExpenseEvidenceFilename(sourceEvidence.name, extension);
+    const { error: uploadError } = await context.supabase.storage.from("pactora-expense-evidence")
+      .upload(storagePath, bytes, { contentType: mime, cacheControl: "60", upsert: false });
+    if (uploadError) {
+      success += " La dépense existe, mais le justificatif n'a pas pu être conservé. Ajoutez-le depuis sa fiche.";
+    } else {
+      const { error: registerError } = await context.supabase.rpc("register_expense_attachment", {
+        target_organization_id: parsed.data.organizationId,
+        target_expense_id: expenseId,
+        target_storage_path: storagePath,
+        target_original_filename: filename,
+        target_mime_type: mime,
+        target_byte_size: sourceEvidence.size,
+        target_checksum_sha256: checksum,
+      });
+      if (registerError) {
+        await context.supabase.storage.from("pactora-expense-evidence").remove([storagePath]).catch(() => undefined);
+        success += " La dépense existe, mais l'inscription sécurisée du justificatif a échoué. Ajoutez-le depuis sa fiche.";
+      } else {
+        success += " Le justificatif original a été conservé dans le coffre privé avec son empreinte SHA-256.";
+      }
+    }
+  }
   revalidatePath("/app/" + parsed.data.organizationId + "/expenses");
-  revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + String(data));
+  revalidatePath("/app/" + parsed.data.organizationId + "/expenses/" + expenseId);
   revalidatePath("/app/" + parsed.data.organizationId);
-  return { success: "Dépense enregistrée en brouillon.", expenseId: String(data) };
+  return { success, expenseId };
 }
 
 export async function approveExpenseAction(_previous: ExpenseActionState, formData: FormData): Promise<ExpenseActionState> {

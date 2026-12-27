@@ -65,8 +65,9 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   }
   async function scanReceipt(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setOcrStatus("Sélectionnez une image de reçu (JPG, PNG, WebP…)."); return; }
-    if (file.size > 12 * 1024 * 1024) { setOcrStatus("Image trop volumineuse : 12 Mo maximum."); return; }
+    if (file.type === "application/pdf") { setOcrStatus("PDF sélectionné : il sera conservé comme justificatif original. La lecture OCR de cette étape fonctionne sur les photos ; utilisez l’outil OCR PDF pour extraire son texte."); setOcrResult(null); return; }
+    if (!file.type.startsWith("image/")) { setOcrStatus("Choisissez un reçu JPG, PNG, WebP ou un PDF."); return; }
+    if (file.size > 6 * 1024 * 1024) { setOcrStatus("Justificatif trop volumineux : 6 Mo maximum pour l’archivage sécurisé."); return; }
     setOcrBusy(true);
     setOcrProgress(0);
     setOcrStatus("Préparation du moteur de reconnaissance…");
@@ -134,7 +135,8 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="currency" value={currency}/><input type="hidden" name="lines" value={serialized}/>
     <section className="expense-receipt-import" aria-label="Lecture automatique d'un reçu">
       <div><small>IMPORT INTELLIGENT</small><h3>Lire un reçu avec l’appareil</h3><p>Choisissez une photo. Le texte est reconnu dans votre navigateur et sert à préremplir les champs ; rien n’est enregistré sans votre validation.</p></div>
-      <label>Photo du reçu<input type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff" disabled={ocrBusy} onChange={event=>{void scanReceipt(event.target.files?.[0]);event.currentTarget.value="";}}/></label>
+      <label>Photo ou PDF du justificatif (facultatif)<input type="file" name="sourceEvidence" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocrBusy||pending} onChange={event=>{void scanReceipt(event.currentTarget.files?.[0]);}}/></label>
+      <small>Le fichier original sera joint automatiquement à la dépense et conservé dans le coffre privé. JPG, PNG, WebP ou PDF · 6 Mo maximum.</small>
       {ocrProgress!==null&&<progress max="100" value={ocrProgress} aria-label="Progression de la lecture"/>}
       {ocrStatus&&<p role={ocrBusy?"status":"status"}>{ocrStatus}</p>}
       {ocrResult&&<div className="expense-receipt-results">
