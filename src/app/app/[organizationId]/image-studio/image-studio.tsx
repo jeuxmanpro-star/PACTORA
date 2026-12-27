@@ -269,7 +269,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       ? "Validation et enregistrement du projet éditable dans le coffre privé…"
       : "Enregistrement sécurisé dans la bibliothèque de ressources…");
     try {
-      const baseName = fileName.replace(/\\.[^.]+$/, "").trim() || "creation";
+      const baseName = fileName.replace(/\.[^.]+$/, "").trim() || "creation";
       const extension = isNativeProject ? "json" : blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
       const suffix = isNativeProject ? "-projet" : "-retouchee";
       const file = new File([blob], `${baseName}${suffix}.${extension}`, { type: blob.type });
