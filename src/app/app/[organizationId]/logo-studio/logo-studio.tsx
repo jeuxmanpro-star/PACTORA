@@ -20,7 +20,7 @@ type EditablePathPoint = { x: number; y: number };
 
 function getEditablePathPoints(d: string): EditablePathPoint[] | null {
   const tokens = d.match(/[ML]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi);
-  if (!tokens || tokens.join("").length === 0) return null;
+  if (!tokens || tokens.length === 0 || /[^ML0-9eE+.,\\-\\s]/i.test(d)) return null;
   const points: EditablePathPoint[] = [];
   let cursor = 0;
   let command: "M" | "L" | null = null;
@@ -235,7 +235,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   type ObjectDrag = {
     pointerId: number;
     kind: "image" | "text" | "path";
-    mode: "move" | "resize";
+    mode: "move" | "resize" | "point";
     index: number;
     startX: number;
     startY: number;
@@ -261,7 +261,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     };
   }
 
-  function beginObjectDrag(event: PointerEvent<SVGGraphicsElement>, kind: "image" | "text", index: number, mode: "move" | "resize" = "move") {
+  function beginObjectDrag(event: PointerEvent<SVGGraphicsElement>, kind: "image" | "text" | "path", index: number, mode: "move" | "resize" = "move") {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
