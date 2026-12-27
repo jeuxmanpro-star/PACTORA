@@ -104,7 +104,7 @@ describe("signature envelope creation and activation recovery", () => {
       tokenHashes = args.target_participants.map((participant) => participant.token_hash);
       throw new Error("connection lost after commit");
     }).mockResolvedValueOnce({ data: null, error: null });
-    adminFrom.mockReturnValue(query(tokenHashes.map((token_hash) => ({ envelope_id: envelopeId, token_hash }))));
+    adminFrom.mockImplementation(() => query(tokenHashes.map((token_hash) => ({ envelope_id: envelopeId, token_hash }))));
 
     const result = await createAndSendSignatureEnvelopeAction({}, form());
 
