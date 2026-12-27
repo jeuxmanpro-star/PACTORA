@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { disconnectThermalPrinter, encodeThermalRaster, requestThermalUsbPrinter, sendThermalBytes, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
+import { disconnectThermalPrinter, encodeThermalRaster, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
 import styles from "./receipt-printer.module.css";
 import { DocumentOutputCenter } from "@/components/document-output-center";
 
@@ -64,18 +64,7 @@ export function ReceiptPrinter({
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (!context) throw new Error("Le rendu graphique du reçu n’est pas disponible.");
       context.font = "22px monospace";
-      const wrap = (value: string, maxWidth: number) => {
-        const words = value.split(/\s+/);
-        const lines: string[] = [];
-        let line = "";
-        for (const word of words) {
-          const candidate = line ? `${line} ${word}` : word;
-          if (line && context.measureText(candidate).width > maxWidth) { lines.push(line); line = word; }
-          else line = candidate;
-        }
-        if (line) lines.push(line);
-        return lines;
-      };
+      const wrap = (value: string, maxWidth: number) => wrapThermalText(value, maxWidth, (text) => context.measureText(text).width);
       const contentWidth = width - padding * 2;
       const rows = items.flatMap(item => wrap(`${item.quantity ? `${item.quantity} × ` : ""}${item.label}  ${item.amount}`, contentWidth));
       const headerRows = [title, subtitle, `DOCUMENT ${documentNumber}`, issueDate].flatMap(value => wrap(value, contentWidth));
