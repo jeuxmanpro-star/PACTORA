@@ -89,8 +89,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   if (typeof category !== "string" || !DOCUMENT_ASSET_CATEGORIES.includes(category as DocumentAssetCategory)) {
     return NextResponse.json({ error: "Type de ressource invalide." }, { status: 400 });
   }
-  if (!canManage(ctx.membership.role) && category !== "signature") {
-    return NextResponse.json({ error: "Seuls les gestionnaires peuvent ajouter des logos, cachets ou fonds. Chaque membre actif peut enregistrer sa propre image de signature." }, { status: 403 });
+  if (!canManage(ctx.membership.role) && !["signature", "other"].includes(category)) {
+    return NextResponse.json({ error: "Seuls les gestionnaires peuvent ajouter des logos, cachets ou fonds. Chaque membre actif peut enregistrer une signature ou une image générique dans le coffre." }, { status: 403 });
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
