@@ -54,7 +54,7 @@ Cette estimation ne signifie pas que 62 % des tests passent ou que le produit es
 - RELAY : délégation contrôlée à usage unique d'une demande de signature.
 - OFFLINE : écran de secours Service Worker qui exclut volontairement les routes privées et les réponses API du cache.
 - Coffre de brouillons commerciaux basé sur PowerSync SQLite local-only, avec payload AES-GCM, clé de navigateur non exportable, contrôle de révision, sauvegarde automatique après inactivité, restauration, suppression et synchronisation cloud explicite via Supabase RPC.
-- Aperçu d'imprimante thermique intégré au détail des documents commerciaux. Il utilise l'impression du navigateur ; aucune connexion ESC/POS directe à une imprimante physique n'est implémentée.
+- Centre de sortie documentaire intégré au détail des factures et aux reçus de paiement : aperçu animé, impression navigateur/PDF, sélection A4/A5/ticket et impression thermique ESC/POS directe depuis le navigateur lorsque le matériel et le navigateur le permettent.
 - Studio de reçus et bons enrichi : indicateur visible de sauvegarde locale chiffrée, aperçu conservé dans le champ de vision pendant l'édition, et séparation utilisateur/organisation des brouillons.
 - README et guide de démarrage actualisés pour travailler depuis `main` et appliquer toute la suite des migrations locales.
 
@@ -101,3 +101,26 @@ La capture fournie par l'utilisateur a été comparée à Receipt Baker et à de
 - `Receipt Baker` est une référence produit, pas une source de code à copier. Aucune extraction de code propriétaire n'a été effectuée.
 
 Les derniers ajustements PACTORA ajoutent un statut de sauvegarde locale chiffrée et maintiennent l'aperçu visible sur grand écran. La CI du SHA `84cd6db2f3432acb2ce2fa609680d261253a793b` est encore en attente au moment de la mise à jour de ce rapport.
+
+
+## Mise à jour technique (27 décembre 2026)
+
+### Impression thermique et reçus
+
+Le parcours de sortie a été étendu après l'audit initial :
+
+- Le Studio de reçus et bons prend en charge l'envoi ESC/POS direct en USB et port série, la rasterisation monochrome, l'envoi par blocs, l'initialisation et la coupe en fin de ticket.
+- Le débit du port série est configurable (9 600 à 115 200 bauds) dans le Studio.
+- Le composant partagé `ReceiptPrinter` sait retrouver les périphériques USB et série déjà autorisés, reconnecter un périphérique et choisir le format 58/80 mm.
+- Le reçu de paiement historique réutilise désormais ce centre de sortie ; il expose le montant réellement encaissé, le payeur, le mode, la référence et la facture source dans l'aperçu et dans le ticket direct.
+- Les récapitulatifs thermiques personnalisés replient les libellés et références longs pour éviter les débordements horizontaux.
+
+**Limites vérifiées :** l'impression directe dépend d'un navigateur compatible WebUSB/Web Serial, d'une page HTTPS ou localhost, d'une imprimante ESC/POS et de son débit/protocole. Le code est couvert par des tests unitaires du transport et de l'encodage, mais aucun test physique sur un modèle d'imprimante réel n'est affirmé. Les autres navigateurs gardent l'impression système/PDF comme solution universelle.
+
+### Correctifs de tests DOCX
+
+Les fixtures des tests de versionnage/restauration DOCX ont été corrigées :
+- La méthode `Blob.arrayBuffer` de la fixture est configurable pour être espionnée dans le test d'autorisation.
+- Le fichier DOCX altéré conserve la taille enregistrée, de sorte que le test atteint bien la vérification SHA-256 au lieu d'échouer prématurément sur la taille.
+
+Le résultat CI doit être contrôlé sur le SHA courant après exécution du workflow ; les exécutions antérieures ont été annulées ou ont échoué sur les anciennes fixtures.
