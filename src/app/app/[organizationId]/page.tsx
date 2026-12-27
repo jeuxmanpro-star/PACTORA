@@ -44,12 +44,21 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   activityStart.setHours(0, 0, 0, 0);
 
   // Independent dashboard reads share one request wave instead of blocking one another.
-  const [contactsResult, monthlyActivityResults, documentsResult, pulseResults] = await Promise.all([
+  const [contactsResult, documentContactsResult, monthlyActivityResults, documentsResult, pulseResults] = await Promise.all([
+    // Keep full contact details only for the small, editable dashboard preview.
+    // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
-      .select("id, display_name, kind, email, phone, tax_identifier, address, notes")
+      .select("id, display_name, kind, email, phone, tax_identifier, address, notes", { count: "exact" })
       .eq("organization_id", organizationId)
       .is("archived_at", null)
-      .order("display_name", { ascending: true }),
+      .order("display_name", { ascending: true })
+      .limit(12),
+    supabase.from("business_contacts")
+      .select("id, display_name, kind")
+      .eq("organization_id", organizationId)
+      .is("archived_at", null)
+      .order("display_name", { ascending: true })
+      .limit(500),
     Promise.all(Array.from({ length: 6 }, async (_, index) => {
       const monthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
       const nextMonthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index + 1, 1);
@@ -82,7 +91,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     ]),
   ]);
 
-  const { data: contacts, error: contactsError } = contactsResult;
+  const { data: contacts, error: contactsError, count: contactsCount } = contactsResult;
+  const { data: documentContacts, error: documentContactsError } = documentContactsResult;
   const { data: documents, error: documentsError } = documentsResult;
   const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
     { data: pulseInvoices, error: pulseInvoicesError }, { data: pulseOpportunities, error: pulseOpportunitiesError }] = pulseResults;
@@ -153,19 +163,22 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         </div>
       </section>
       <section className="workspace-section" id="contacts">
-        <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contacts?.length ?? 0} contact(s) actif(s)</span></div>
-        {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <div className="contact-list">{(contacts ?? []).map((contact) => (
+        <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contactsCount ?? contacts?.length ?? 0} contact(s) actif(s)</span></div>
+        {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <>
+          <div className="contact-list">{(contacts ?? []).map((contact) => (
           <article className="contact-card contact-card-managed" key={contact.id}>
             <span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span>
             <div className="contact-card-summary"><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p><small>{contact.email || contact.phone || "Aucune coordonnée"}</small></div>
             {canManageOperations && <ContactManagementForms organizationId={organizationId} contact={contact} />}
           </article>
-        ))}</div>}
+        ))}</div>
+          {(contactsCount ?? 0) > (contacts?.length ?? 0) && <p className="team-governance-note">Aperçu des {contacts?.length ?? 0} premiers contacts. Le total complet reste disponible dans les sélecteurs de documents.</p>}
+        </>}
         {canEditOperations ? <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation des contacts, mais pas leur création ou leur modification.</p>}
       </section>
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
-        {canEditOperations ? <div className="workspace-create"><CreateSalesDocumentForm organizationId={organizationId} userId={authData.user.id} contacts={contacts ?? []} currencyCode={organization.currency_code} today={today} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
+        {canEditOperations ? <div className="workspace-create">{documentContactsError ? <p className="auth-error">Impossible de charger les contacts du sélecteur de documents.</p> : <CreateSalesDocumentForm organizationId={organizationId} userId={authData.user.id} contacts={documentContacts ?? []} currencyCode={organization.currency_code} today={today} />}</div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
       {canManageOperations && <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
         <div className="workspace-section-heading">
