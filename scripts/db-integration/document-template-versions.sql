@@ -2,6 +2,7 @@
 
 select id as template_test_org from public.organizations
 where slug = 'pactora-test-org' \gset
+select set_config('pactora.test.template_org', :'template_test_org', false);
 
 -- Owner creates the first organization-wide administrative template.
 set role authenticated;
@@ -34,7 +35,10 @@ where organization_id = :'template_test_org' and category = 'administrative';
 
 -- Identical updates do not create redundant history rows.
 update public.organization_document_templates
-set updated_by = auth.uid()
+set template_id = template_id,
+    template_name = template_name,
+    custom_template = custom_template,
+    updated_by = auth.uid()
 where organization_id = :'template_test_org' and category = 'administrative';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.organization_document_template_versions
@@ -135,6 +139,8 @@ where organization_id = :'template_test_org' and category = 'administrative';
 
 reset role;
 delete from public.organization_document_templates
+where organization_id = :'template_test_org' and category = 'administrative';
+delete from public.organization_document_template_versions
 where organization_id = :'template_test_org' and category = 'administrative';
 
 \echo "Document template versioning, restore, RLS and immutability assertions passed."
