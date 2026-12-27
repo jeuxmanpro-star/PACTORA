@@ -31,6 +31,8 @@ export interface PdfDocumentData {
   total: string;
   notes: string | null;
   sourceLabel: string | null;
+  organizationLogoDataUrl?: string | null;
+  organizationStampDataUrl?: string | null;
 }
 
 export function formatPdfDocumentDate(value: string | null): string {
@@ -92,6 +94,12 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
     line_count: String(lines.length),
     notes: document.notes || "",
     source_label: document.sourceLabel || "",
+    organization_logo: document.organizationLogoDataUrl || "",
+    company_logo: document.organizationLogoDataUrl || "",
+    logo: document.organizationLogoDataUrl || "",
+    organization_stamp: document.organizationStampDataUrl || "",
+    company_stamp: document.organizationStampDataUrl || "",
+    stamp: document.organizationStampDataUrl || "",
   };
 
   for (const page of template.schemas) {
