@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
 const { client, getUser, from, storageFrom, upload, remove, rpc, revalidate } = vi.hoisted(() => ({ client: vi.fn(), getUser: vi.fn(), from: vi.fn(), storageFrom: vi.fn(), upload: vi.fn(), remove: vi.fn(), rpc: vi.fn(), revalidate: vi.fn() }));
 vi.mock("../../../../lib/supabase/server", () => ({ createSupabaseServerClient: client }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidate }));
@@ -7,7 +8,7 @@ import { restoreDocumentVersionAction, saveDocumentVersionAction, uploadDocument
 const org = "11111111-1111-4111-8111-111111111111";
 const doc = "22222222-2222-4222-8222-222222222222";
 function builder(result: unknown) {
-  const q: Record<string, ReturnType<typeof vi.fn>> = { select: vi.fn(), eq: vi.fn(), insert: vi.fn(), update: vi.fn(), order: vi.fn(), limit: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() };
+  const q: Record<string, Mock> = { select: vi.fn(), eq: vi.fn(), insert: vi.fn(), update: vi.fn(), order: vi.fn(), limit: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() };
   for (const k of ["select", "eq", "insert", "update", "order", "limit"] as const) q[k].mockReturnValue(q);
   q.single.mockResolvedValue(result); q.maybeSingle.mockResolvedValue(result);
   q.then = vi.fn((resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject));
