@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: "55mb" } },
-  webpack(config) {
+  webpack(config, { isServer }) {
     // pdfme 6.2.8 pulls Node-only converter modules into its browser entry.
     // Those APIs are not used by the Designer canvas; keep the browser build
     // free of Node core modules while preserving the editor and PDF generator.
@@ -26,6 +26,17 @@ const nextConfig: NextConfig = {
       url: false,
       zlib: false,
     };
+    // The PDF Designer uses the converter only for importing an existing PDF
+    // as a page background. PACTORA uses blank, reflowable pages; excluding
+    // this Node-only converter from the browser bundle avoids clawpdf's
+    // node:fs/promises dependency without affecting PDF generation on the server.
+    if (!isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        "@pdfme/converter": false,
+        clawpdf: false,
+      };
+    }
     // The published editor package's export map is inconsistent in the npm
     // artifact. Resolve its declared ESM entry directly to keep the editor usable.
     config.resolve.alias = {
