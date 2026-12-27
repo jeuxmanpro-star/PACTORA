@@ -625,12 +625,13 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const importedImages = Array.isArray(data.imageLayers) ? data.imageLayers.slice(0, 30).map((entry) => {
         if (!entry || typeof entry !== "object") throw new Error("Calque image invalide.");
         const item = entry as Record<string, unknown>;
-        if (typeof item.name !== "string" || item.name.length > 120 || typeof item.dataUrl !== "string" || item.dataUrl.length > 3 * 1024 * 1024 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(item.dataUrl) || ![item.x, item.y, item.width, item.height, item.opacity].every((value) => typeof value === "number" && Number.isFinite(value)) || (item.x as number) < 0 || (item.x as number) > 900 || (item.y as number) < 0 || (item.y as number) > 300 || (item.width as number) < 1 || (item.width as number) > 900 || (item.height as number) < 1 || (item.height as number) > 300 || (item.opacity as number) < 0 || (item.opacity as number) > 1) throw new Error("Calque image non autorisé.");
+        if (typeof item.name !== "string" || item.name.length > 120 || typeof item.dataUrl !== "string" || item.dataUrl.length > 3 * 1024 * 1024 || !/^data:image\/(?:png|jpeg|webp);base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{4})$/i.test(item.dataUrl) || ![item.x, item.y, item.width, item.height, item.opacity].every((value) => typeof value === "number" && Number.isFinite(value)) || (item.x as number) < 0 || (item.x as number) > 900 || (item.y as number) < 0 || (item.y as number) > 300 || (item.width as number) < 1 || (item.width as number) > 900 || (item.height as number) < 1 || (item.height as number) > 300 || (item.opacity as number) < 0 || (item.opacity as number) > 1) throw new Error("Calque image non autorisé.");
         return { name: item.name, dataUrl: item.dataUrl, x: item.x as number, y: item.y as number, width: item.width as number, height: item.height as number, opacity: item.opacity as number };
       }) : [];
       setVectorPaths(importedPaths); setSelectedPathIndices([]); setSelectedPathIndex(null); setSelectedPathPointIndex(null);
       setTextLayers(importedTexts);
       setImageLayers(importedImages);
+      setSelectedImageIndex(null); setSelectedTextIndex(null);
       if (data.gradient && typeof data.gradient === "object") {
         const gradient = data.gradient as Record<string, unknown>;
         if (typeof gradient.enabled === "boolean") setGradientEnabled(gradient.enabled);
@@ -644,7 +645,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       if (typeof data.font === "string" && ["Manrope", "Arial", "Georgia", "Trebuchet MS"].includes(data.font)) setFont(data.font);
       if (typeof data.shape === "string" && ["rounded", "circle", "square"].includes(data.shape)) setShape(data.shape);
       setError(""); setMessage("Projet chargé. Vous pouvez modifier les tracés et continuer la création.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de lire ce projet."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de lire ce projet."); setMessage(""); }
   }
 
   function importProject(event: ChangeEvent<HTMLInputElement>) {
