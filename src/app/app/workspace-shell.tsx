@@ -104,14 +104,14 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
           <summary className="workspace-nav-toggle"><span>Navigation</span><span aria-hidden="true">⌄</span></summary>
           <nav className="workspace-navigation" aria-label="Navigation principale">
             {navigationGroups.map((group) => (
-              <section className="workspace-nav-group" key={group.label} aria-label={group.label}>
-                <h2>{group.label}</h2>
+              <details className="workspace-nav-group" key={group.label} open={group.items.some((item) => active === item.key)}>
+                <summary className="workspace-nav-group-toggle">{group.label}<span aria-hidden="true">⌄</span></summary>
                 {group.items.map((item) => (
                   <Link key={item.key} href={item.href} className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"} aria-current={active === item.key ? "page" : undefined}>
                     <span className="workspace-nav-icon"><WorkspaceNavIcon name={item.icon} /></span>{item.label}
                   </Link>
                 ))}
-              </section>
+              </details>
             ))}
           </nav>
         </details>
