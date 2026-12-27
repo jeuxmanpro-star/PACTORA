@@ -52,7 +52,7 @@ export function isValidImageStudioProject(bytes: Uint8Array): boolean {
       if (!node || typeof node !== "object") return true;
       for (const [key, child] of Object.entries(node)) {
         if (key === "src" && (typeof child !== "string" ||
-            !/^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(child))) return false;
+            !/^data:image\/(?:png|jpeg|webp);base64,(?:[a-z0-9+/]{4})*(?:[a-z0-9+/]{2}==|[a-z0-9+/]{3}=|[a-z0-9+/]{4})$/i.test(child))) return false;
         if (!visit(child, depth + 1)) return false;
       }
       return true;
