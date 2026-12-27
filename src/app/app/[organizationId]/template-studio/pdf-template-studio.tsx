@@ -572,7 +572,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
                   ) : <span>{asset.category}</span>}
                 </div>
                 <div className={styles.assetActions}>
-                  {asset.mimeType.startsWith("image/") ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Insérer dans le modèle</button> : asset.url ? <a href={asset.url} target="_blank" rel="noreferrer">Ouvrir le PDF</a> : null}
+                  {asset.mimeType.startsWith("image/") ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Insérer dans le modèle</button> : asset.mimeType === "application/pdf" ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Appliquer comme fond</button> : null}
                   {canManageTemplates ? <button type="button" onClick={() => void renameAsset(asset)}>Renommer</button> : null}
                   {canManageTemplates ? <button type="button" onClick={() => void deleteAsset(asset)}>Supprimer</button> : null}
                 </div>
