@@ -11,7 +11,7 @@ const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg"]);
 
 type InitialVersion = { documentId: string; versionId: string; filename: string } | null;
 
-export function WordStudio({ organizationId, initialVersion, canEdit }: { organizationId: string; initialVersion: InitialVersion; canEdit: boolean }) {
+export function WordStudio({ organizationId, initialVersion, canEdit, historicalVersion = false }: { organizationId: string; initialVersion: InitialVersion; canEdit: boolean; historicalVersion?: boolean }) {
   const editor = useDocxEditor({ useWorker: true, initialFileName: "document-pactora.docx" });
   const editorRef = useRef(editor);
   editorRef.current = editor;
@@ -236,7 +236,8 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
         <button className="quiet-button" type="button" onClick={editor.toggleShowComments}>Commentaires</button>
       </div>}
 
-      {!canEdit && <p className="team-governance-note">Accès en lecture seule : votre rôle ne permet pas de modifier ou d’enregistrer ce document.</p>}
+      {!canEdit && !historicalVersion && <p className="team-governance-note">Accès en lecture seule : votre rôle ne permet pas de modifier ou d’enregistrer ce document.</p>}
+      {historicalVersion && initialVersion && <p className="team-governance-note">Vous consultez une ancienne version immuable. Pour la modifier, revenez à l’historique du coffre et restaurez-la comme nouvelle version. <Link className="file-open" href={`/app/${organizationId}/files/${initialVersion.documentId}`}>Ouvrir l’historique et restaurer ↗</Link></p>}
       {initialLoadFailed && <p className="auth-error" role="alert">Le document n’a pas été chargé. Rechargez cette page avant de tenter une modification.</p>}
       {editingDocumentId && <p className="team-governance-note">Document lié au coffre · {editingVersionId ? "version chargée : " + editingVersionId.slice(0, 8) : "nouvelle version à créer"}. Chaque enregistrement ajoute une version sans écraser les précédentes.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
