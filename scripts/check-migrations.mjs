@@ -1365,8 +1365,8 @@ if (!generatedDocumentArchiveMigration) {
     ["revoke update, delete on public.organization_generated_documents from authenticated", "append-only generated PDF metadata"],
     ["create policy organization_generated_documents_read_members", "member-only generated PDF history reads"],
     ["create policy organization_generated_documents_insert_members", "member-only generated PDF archive writes"],
-    ["create policy ""members can read private generated organization documents""", "private generated PDF object reads"],
-    ["create policy ""members can archive generated organization documents""", "private generated PDF object writes"],
+    ['create policy "members can read private generated organization documents"', "private generated PDF object reads"],
+    ['create policy "members can archive generated organization documents"', "private generated PDF object writes"],
   ]) if (!source.includes(contract)) errors.push(generatedDocumentArchiveMigration + ": missing generated PDF archive contract: " + label + ".");
 }
 
