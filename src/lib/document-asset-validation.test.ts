@@ -4,7 +4,22 @@ import {
   documentAssetExtension,
   isDocumentAssetCategoryCompatible,
   isDocumentAssetPdfBrandCompatible,
+  isValidImageStudioProject,
 } from "./document-asset-validation";
+
+const encoder = new TextEncoder();
+const validProject = {
+  version: 1,
+  snapshot: {
+    json: { objects: [{ type: "image", src: "data:image/png;base64,aGVsbG8=" }] },
+    rotation: 0,
+    straighten: 0,
+    adjustments: {},
+    looks: [],
+    frame: "none",
+  },
+  artboard: null,
+};
 
 describe("document asset validation", () => {
   it("detects supported formats from their file signatures", () => {
@@ -28,6 +43,18 @@ describe("document asset validation", () => {
     expect(isDocumentAssetCategoryCompatible("logo", "application/pdf")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("stamp", "application/pdf")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("unexpected", "image/png")).toBe(false);
+    expect(isDocumentAssetCategoryCompatible("project", "application/json")).toBe(true);
+    expect(isDocumentAssetCategoryCompatible("other", "application/json")).toBe(false);
+    expect(isDocumentAssetCategoryCompatible("project", "image/png")).toBe(false);
+  });
+
+  it("validates versioned native scenes and rejects external image URLs", () => {
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(validProject)))).toBe(true);
+    const externalImage = structuredClone(validProject);
+    externalImage.snapshot.json.objects[0].src = "https://example.com/image.png";
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(externalImage)))).toBe(false);
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify({ version: 1, snapshot: {} })))).toBe(false);
+    expect(isValidImageStudioProject(encoder.encode("<script>alert(1)</script>"))).toBe(false);
   });
 
   it("limits automatically embedded PDF logos and stamps to small PNG or JPEG assets", () => {
@@ -43,5 +70,6 @@ describe("document asset validation", () => {
     expect(documentAssetExtension("image/jpeg")).toBe("jpg");
     expect(documentAssetExtension("image/webp")).toBe("webp");
     expect(documentAssetExtension("application/pdf")).toBe("pdf");
+    expect(documentAssetExtension("application/json")).toBe("json");
   });
 });
