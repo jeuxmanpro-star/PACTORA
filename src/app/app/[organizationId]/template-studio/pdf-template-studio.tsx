@@ -178,6 +178,20 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
   };
 }
 
+function compareTemplateFields(current: Template | null, archived: Template | null) {
+  const fields = (template: Template | null) => new Map(
+    (template?.schemas ?? []).flatMap((page) => page).map((field) => [String(field.name), JSON.stringify(field)]),
+  );
+  const currentFields = fields(current);
+  const archivedFields = fields(archived);
+  const added = [...currentFields.keys()].filter((name) => !archivedFields.has(name)).length;
+  const removed = [...archivedFields.keys()].filter((name) => !currentFields.has(name)).length;
+  const changed = [...currentFields.keys()].filter((name) =>
+    archivedFields.has(name) && currentFields.get(name) !== archivedFields.get(name),
+  ).length;
+  return { added, removed, changed };
+}
+
 export function PdfTemplateStudio({ organizationId, canManageTemplates }: { organizationId: string; canManageTemplates: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const designerRef = useRef<DesignerInstance | null>(null);
@@ -303,7 +317,9 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
         setActiveTemplate(createStarterTemplate());
         setTemplateName(payload.template.template_name || `Modèle ${payload.template.template_id}`);
       }
-      setNotice(`Version ${version.version} restaurée. La version remplacée est conservée dans l’historique.`);
+      setNotice(payload.template.custom_template
+        ? `Version ${version.version} restaurée. La version remplacée est conservée dans l’historique.`
+        : `Version ${version.version} restaurée dans le moteur documentaire. Il s’agit d’un modèle catalogue : l’éditeur visuel affiche une structure de travail, pas sa maquette catalogue exacte.`);
       await loadTemplateHistory();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Restauration impossible.");
@@ -327,6 +343,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       if (!response.ok) throw new Error(payload.error || "Enregistrement impossible.");
       setActiveTemplate(payload.template.custom_template as Template);
       setNotice("Modèle enregistré et partagé avec les membres de votre organisation.");
+      await loadTemplateHistory();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Enregistrement impossible.");
     } finally {
@@ -630,6 +647,10 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           <div className={styles.historyList}>
             {versions.map((version) => {
               const selected = selectedVersionId === version.id;
+              const currentTemplate = designerRef.current?.getTemplate() ?? activeTemplate;
+              const comparison = version.custom_template
+                ? compareTemplateFields(currentTemplate, version.custom_template)
+                : null;
               return (
                 <article className={`${styles.historyItem} ${selected ? styles.historySelected : ""}`} key={version.id}>
                   <button type="button" className={styles.historySelect} onClick={() => setSelectedVersionId(version.id)} aria-pressed={selected}>
@@ -643,6 +664,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
                   {selected ? (
                     <div className={styles.versionPreview}>
                       <p>{version.custom_template ? `${version.custom_template.schemas?.length ?? 0} page(s) de composition · modèle personnalisé` : "Modèle de catalogue"}</p>
+                      {comparison ? <p>Comparaison avec l’éditeur : {comparison.added} champ(s) ajouté(s), {comparison.removed} supprimé(s), {comparison.changed} modifié(s).</p> : null}
                       <div className={styles.versionActions}>
                         <button type="button" onClick={() => {
                           if (!version.custom_template) {
