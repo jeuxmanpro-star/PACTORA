@@ -227,7 +227,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
             baseColor="#fbfbfa"
             accentColor="#c9343a"
             themeMode="light"
-            exportFormats={["png", "jpeg", "webp"]}
+            exportFormats={["png", "jpeg", "webp", "svg", "pdf", "json"]}
             showCommit
             commitLabel={saving ? "Enregistrement…" : "Enregistrer dans ma bibliothèque"}
             showDownload

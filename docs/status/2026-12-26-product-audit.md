@@ -141,3 +141,5 @@ Le Studio d'image intègre désormais le moteur open source `@bg0/browser` (proj
 Références techniques : https://bg0.dev/docs/library et https://github.com/opencoredev/bg0
 
 Limites restantes explicites : pas d'ouverture/export PSD ni de sauvegarde d'un projet à calques rééditable ; l'enregistrement dans la bibliothèque reste une image finale aplatie. Le détourage réel dépend des capacités matérielles et du téléchargement initial du modèle.
+
+Le menu d'export de l'éditeur expose aussi les formats PNG, JPEG, WebP, SVG, PDF et JSON pris en charge par la bibliothèque React image editor. La sauvegarde dans la bibliothèque PACTORA reste limitée aux formats raster PNG/JPEG/WebP, avec validation de type et de taille côté interface puis contrôle serveur à l'endpoint des ressources documentaires.
