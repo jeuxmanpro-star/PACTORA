@@ -38,7 +38,7 @@ export async function uploadExpenseEvidenceAction(
     return { error: "Choisissez un fichier JPG, PNG, WebP ou PDF de 12 Mo maximum." };
   }
   const mime = file.type as keyof typeof evidenceMimeExtensions;
-  if (!(mime in evidenceMimeExtensions)) {
+  if (!Object.hasOwn(evidenceMimeExtensions, mime)) {
     return { error: "Format non accepté. Utilisez JPG, PNG, WebP ou PDF." };
   }
 
