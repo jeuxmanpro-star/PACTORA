@@ -297,14 +297,15 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   }, [organizationId]);
 
   useEffect(() => {
-    if (!containerRef.current || loading) return;
+    const container = containerRef.current;
+    if (!container || loading) return;
     let cancelled = false;
     let instance: DesignerInstance | null = null;
     void Promise.all([import("@pdfme/ui"), import("@pdfme/schemas")]).then(([ui, schemas]) => {
-      if (cancelled || !containerRef.current) return;
+      if (cancelled) return;
       const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table, line: schemas.line, rectangle: schemas.rectangle, ellipse: schemas.ellipse };
       instance = new ui.Designer({
-        domContainer: containerRef.current,
+        domContainer: container,
         template: activeTemplate,
         plugins,
         options: { zoomLevel: 0.85, sidebarOpen: true, lang: "fr", theme: { token: { colorPrimary: "#C9343A", colorPrimaryBg: "#FCEBED", colorWhite: "#FFFFFF" } } },
@@ -316,7 +317,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       cancelled = true;
       instance?.destroy();
       if (designerRef.current === instance) designerRef.current = null;
-      if (containerRef.current) containerRef.current.replaceChildren();
+      container.replaceChildren();
     };
   }, [activeTemplate, loading]);
 
