@@ -278,8 +278,10 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     let active = true;
     if (!previewDocumentId) {
       setGeneratedPdfs([]);
+      setGeneratedHistoryLoading(false);
       return;
     }
+    setGeneratedPdfs([]);
     setGeneratedHistoryLoading(true);
     fetch(`/api/organizations/${organizationId}/documents/${previewDocumentId}/pdf?history=1`, { cache: "no-store" })
       .then(async (response) => {
