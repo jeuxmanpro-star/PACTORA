@@ -105,6 +105,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const printerRef = useRef<ConnectedThermalPrinter | null>(null);
   const [printerName, setPrinterName] = useState("");
   const [printerBusy, setPrinterBusy] = useState(false);
+  const [serialBaudRate, setSerialBaudRate] = useState(9600);
   const [printOpen, setPrintOpen] = useState(false);
   const [printFinished, setPrintFinished] = useState(false);
   const printDialogRef = useRef<HTMLElement>(null);
@@ -271,7 +272,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     setPrinterBusy(true);
     setNotice(null);
     try {
-      const printer = await requestThermalSerialPrinter(9600);
+      const printer = await requestThermalSerialPrinter(serialBaudRate);
       printerRef.current = printer;
       setPrinterName(printer.name);
       setNotice({ kind: "ok", text: `${printer.name} est connectée par port série. Vous pouvez lancer une impression thermique directe.` });
@@ -617,6 +618,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
           {tab === "print" && <>
             <h3 className={styles.heading}>Impression physique directe</h3>
             <p className={styles.hint}>PACTORA peut envoyer le ticket en commandes ESC/POS à une imprimante thermique compatible par USB ou port série. La connexion est locale au navigateur : aucune facture ni donnée du ticket n’est envoyée à un service d’impression distant.</p>
+            <div className={styles.grid}><Field label="Débit du port série"><select value={serialBaudRate} onChange={event => setSerialBaudRate(Number(event.target.value))}><option value={9600}>9 600 bauds</option><option value={19200}>19 200 bauds</option><option value={38400}>38 400 bauds</option><option value={57600}>57 600 bauds</option><option value={115200}>115 200 bauds</option></select></Field></div>
             <div className={styles.printerCard}>
               <span className={printerName ? styles.printerOnline : styles.printerOffline} aria-hidden="true" />
               <div><strong>{printerName || "Aucune imprimante connectée"}</strong><small>{printerName ? "Connexion USB active dans cet onglet" : "Choisissez une imprimante USB compatible"}</small></div>
@@ -633,7 +635,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
               <strong>Compatibilité et limites</strong>
               <ul>
                 <li>Chrome ou Edge sur ordinateur, depuis HTTPS ou localhost.</li>
-                <li>USB : interface imprimante avec sortie bulk ESC/POS. Port série : imprimante ou adaptateur série configuré à 9 600 bauds.</li>
+                <li>USB : interface imprimante avec sortie bulk ESC/POS. Port série : choisissez le débit configuré sur l’imprimante ou son adaptateur.</li>
                 <li>Certains pilotes Windows monopolisent le port USB : dans ce cas, utilisez l’impression système PDF.</li>
                 <li>Le modèle et le protocole exacts de l’imprimante déterminent la compatibilité, la coupe et les caractères disponibles.</li>
               </ul>
