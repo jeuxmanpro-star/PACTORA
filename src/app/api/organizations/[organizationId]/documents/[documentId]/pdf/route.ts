@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateSalesDocumentPdf } from "@/lib/sales-document-pdf";
 import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
 import { getDocumentTemplate, getDocumentTemplateCategory } from "@/lib/document-template-catalog";
+import { formatMinorAmount } from "@/lib/money";
 import { generate } from "@pdfme/generator";
 import { text, image, signature, table, barcodes } from "@pdfme/schemas";
 import { buildDocumentPdfInputs } from "@/lib/document-pdf-inputs";
@@ -77,8 +78,8 @@ export async function GET(_request: Request, { params }: {
         contactName: contact?.display_name ?? null, contactEmail: contact?.email ?? null,
         contactPhone: contact?.phone ?? null, contactAddress: contact?.address ?? null,
         lines: (lines ?? []).map(line => ({ description: line.description, quantity: String(line.quantity),
-          unitPrice: String(line.unit_price_minor), taxRate: String(line.tax_rate), total: String(line.line_total_minor) })),
-        subtotal: String(document.subtotal_minor), tax: String(document.tax_minor), total: String(document.total_minor),
+          unitPrice: formatMinorAmount(BigInt(line.unit_price_minor), document.currency), taxRate: String(line.tax_rate), total: formatMinorAmount(BigInt(line.line_total_minor), document.currency) })),
+        subtotal: formatMinorAmount(BigInt(document.subtotal_minor), document.currency), tax: formatMinorAmount(BigInt(document.tax_minor), document.currency), total: formatMinorAmount(BigInt(document.total_minor), document.currency),
         notes: document.notes, sourceLabel,
       };
       const template = validation.template as unknown as Template;
