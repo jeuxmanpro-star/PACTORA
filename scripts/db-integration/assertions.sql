@@ -3831,3 +3831,99 @@ select 1 / case when not exists(
   where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'::uuid
 ) then 1 else 0 end;
 reset role;
+
+
+-- Commercial vouchers: secure code storage, preview, partial value redemption,
+-- idempotent retries, coupon usage limits and role boundaries.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+select public.create_commercial_voucher(
+  :'org_a','gift_voucher','PACTORA-GIFT-0001','XOF','stored_value',
+  10000,null,0,current_date,current_date+30,null,
+  'Voucher test recipient',null,'Integration voucher'
+) as test_gift_voucher_id \gset
+
+select 1 / case when exists(
+  select 1 from public.commercial_vouchers_safe
+  where id=:'test_gift_voucher_id' and organization_id=:'org_a'
+    and kind='gift_voucher' and balance_minor=10000 and status='active'
+) then 1 else 0 end;
+select 1 / case when not has_table_privilege('authenticated','public.commercial_vouchers','SELECT')
+  then 1 else 0 end;
+
+select 1 / case when (public.quote_commercial_voucher(
+  :'org_a','PACTORA-GIFT-0001','XOF',4000
+)->>'discount_minor')::bigint=4000 then 1 else 0 end;
+
+select public.redeem_commercial_voucher(
+  :'org_a','PACTORA-GIFT-0001','XOF',4000,'POS-TEST-GIFT-0001'
+) as test_gift_redemption \gset
+select 1 / case when (:'test_gift_redemption'::jsonb->>'discount_minor')::bigint=4000
+  and (:'test_gift_redemption'::jsonb->>'remaining_balance_minor')::bigint=6000
+  and (:'test_gift_redemption'::jsonb->>'idempotent')::boolean=false
+  then 1 else 0 end;
+
+select public.redeem_commercial_voucher(
+  :'org_a','PACTORA-GIFT-0001','XOF',4000,'POS-TEST-GIFT-0001'
+) as test_gift_redemption_retry \gset
+select 1 / case when (:'test_gift_redemption_retry'::jsonb->>'idempotent')::boolean=true
+  and (:'test_gift_redemption_retry'::jsonb->>'discount_minor')::bigint=4000
+  then 1 else 0 end;
+select 1 / case when (select count(*)=1 from public.commercial_voucher_redemptions
+  where voucher_id=:'test_gift_voucher_id') then 1 else 0 end;
+
+select public.redeem_commercial_voucher(
+  :'org_a','PACTORA-GIFT-0001','XOF',7000,'POS-TEST-GIFT-0002'
+) as test_gift_final_redemption \gset
+select 1 / case when (:'test_gift_final_redemption'::jsonb->>'discount_minor')::bigint=6000
+  and (:'test_gift_final_redemption'::jsonb->>'remaining_balance_minor')::bigint=0
+  then 1 else 0 end;
+select 1 / case when exists(
+  select 1 from public.commercial_vouchers_safe
+  where id=:'test_gift_voucher_id' and status='exhausted'
+    and balance_minor=0 and redemption_count=2
+) then 1 else 0 end;
+
+select public.create_commercial_voucher(
+  :'org_a','discount_coupon','PACTORA-COUPON-0001','XOF','percent',
+  0,1500,5000,current_date,current_date+30,1,
+  null,null,'Coupon integration test'
+) as test_discount_coupon_id \gset
+select 1 / case when (public.quote_commercial_voucher(
+  :'org_a','PACTORA-COUPON-0001','XOF',20000
+)->>'discount_minor')::bigint=3000 then 1 else 0 end;
+select public.redeem_commercial_voucher(
+  :'org_a','PACTORA-COUPON-0001','XOF',20000,'POS-TEST-COUPON-0001'
+) as test_coupon_redemption \gset
+select 1 / case when (:'test_coupon_redemption'::jsonb->>'discount_minor')::bigint=3000
+  and exists(select 1 from public.commercial_vouchers_safe
+    where id=:'test_discount_coupon_id' and status='exhausted' and redemption_count=1)
+  then 1 else 0 end;
+
+-- An active member can redeem but cannot issue vouchers.
+select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','member','active');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+do $test$
+begin
+  begin
+    perform public.create_commercial_voucher(
+      current_setting('pactora.test.org_a')::uuid,'gift_voucher','PACTORA-GIFT-0002','XOF',
+      'stored_value',5000,null,0,current_date,current_date+10,null,null,null,null
+    );
+    raise exception 'A non-manager unexpectedly issued a voucher';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+select public.redeem_commercial_voucher(
+  :'org_a','PACTORA-GIFT-0001','XOF',1000,'POS-TEST-GIFT-MEMBER-0001'
+) as test_member_redemption \gset
+select 1 / case when (:'test_member_redemption'::jsonb->>'discount_minor')::bigint=1000
+  then 1 else 0 end;
+reset role;
