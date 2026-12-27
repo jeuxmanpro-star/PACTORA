@@ -10,8 +10,16 @@ describe("contrats de la page d’accueil", () => {
     for (const path of ["/auth/sign-in", "/auth/sign-up", "#plateforme", "#approche"]) expect(page).toContain(`href="${path}"`);
     for (const id of ["plateforme", "approche"]) expect(page).toContain(`id="${id}"`);
   });
-  it("distingue les données d’illustration et les fonctionnalités futures", () => {
-    for (const label of ["Illustration · données fictives", "EN DÉVELOPPEMENT", "EN PROJET"]) expect(page).toContain(label);
+  it("présente les domaines réellement disponibles sans anciens statuts de développement", () => {
+    for (const label of [
+      "Illustration · données fictives",
+      "Comptabilité & trésorerie",
+      "Achats & fournisseurs",
+      "Contrats & signatures",
+      "Pilotage & outils",
+    ]) expect(page).toContain(label);
+    expect(page).not.toContain("EN DÉVELOPPEMENT");
+    expect(page).not.toContain("EN PROJET");
   });
   it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
     for (const feature of ["prefers-reduced-motion", "prefers-reduced-transparency", "prefers-contrast", "forced-colors", "@supports not", "focus-visible", 'data-theme="dark"']) expect(styles).toContain(feature);
