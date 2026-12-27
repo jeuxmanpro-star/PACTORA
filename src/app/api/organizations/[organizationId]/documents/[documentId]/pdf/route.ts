@@ -28,7 +28,7 @@ async function loadBrandImage(
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error || !asset || !["image/png", "image/jpeg", "image/webp"].includes(asset.mime_type) ||
+  if (error || !asset || !["image/png", "image/jpeg"].includes(asset.mime_type) ||
       asset.size_bytes > 2 * 1024 * 1024) return null;
 
   const { data, error: downloadError } = await supabase.storage
