@@ -203,17 +203,49 @@ export async function delegatePublicSignatureAction(
   try { supabase = await createSupabaseServerClient(); }
   catch { return { error: "Le service de signature est momentanément indisponible." }; }
 
-  const { error } = await supabase.rpc("delegate_public_signature", {
-    provided_token: token,
-    provided_delegate_name: delegateName,
-    provided_delegate_email: delegateEmail,
-    provided_reason: reason,
-    provided_consent: "Je consens explicitement à déléguer cette demande de signature au destinataire indiqué.",
-    provided_new_token_hash: replacementTokenHash,
-  });
-  if (error) {
-    if (error.code === "42501") return { error: "Cette demande n’est plus délégable ou son lien est invalide." };
-    if (error.code === "23514") return { error: "Cette signature a déjà été déléguée ou le circuit est fermé." };
+  let delegationError: { code?: string } | null = null;
+  let delegationOutcomeUnknown = false;
+  try {
+    const result = await supabase.rpc("delegate_public_signature", {
+      provided_token: token,
+      provided_delegate_name: delegateName,
+      provided_delegate_email: delegateEmail,
+      provided_reason: reason,
+      provided_consent: "Je consens explicitement à déléguer cette demande de signature au destinataire indiqué.",
+      provided_new_token_hash: replacementTokenHash,
+    });
+    delegationError = result.error;
+  } catch {
+    // The replacement token exists only in this request. Reconcile before losing it.
+    delegationOutcomeUnknown = true;
+  }
+
+  if (delegationError?.code === "42501") {
+    return { error: "Cette demande n’est plus délégable ou son lien est invalide." };
+  }
+  if (delegationError?.code === "23514") {
+    return { error: "Cette signature a déjà été déléguée ou le circuit est fermé." };
+  }
+  if (delegationError || delegationOutcomeUnknown) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const verification = await admin.from("signature_participants")
+        .select("id,status,email")
+        .eq("token_hash", replacementTokenHash)
+        .maybeSingle();
+      if (!verification.error && verification.data?.status === "pending"
+        && verification.data.email === delegateEmail) {
+        return {
+          success: "La délégation est enregistrée. Le lien d’accès du délégataire est affiché ci-dessous ; transmettez-le uniquement à cette personne.",
+          delegateLink: `/sign/${replacementToken}`,
+        };
+      }
+      if (verification.error || delegationOutcomeUnknown) {
+        return { error: "La confirmation de délégation est incertaine. Ne relancez pas la délégation avant d’actualiser la demande." };
+      }
+    } catch {
+      return { error: "La confirmation de délégation est incertaine. Ne relancez pas la délégation avant d’actualiser la demande." };
+    }
     return { error: "La délégation n’a pas pu être enregistrée. Vérifiez le circuit et réessayez." };
   }
 
