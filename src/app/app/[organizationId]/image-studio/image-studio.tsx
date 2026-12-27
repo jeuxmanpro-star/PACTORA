@@ -30,6 +30,8 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
   const [modelTier, setModelTier] = useState<"auto" | "lite">("auto");
   const [assetCategory, setAssetCategory] = useState<"other" | "background">("other");
   const [projects, setProjects] = useState<Array<{ id: string; name: string; sizeBytes: number; createdAt: string; url: string | null }>>([]);
+  const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; mimeType: string; sizeBytes: number; category: string; url: string | null }>>([]);
+  const [openingAssetId, setOpeningAssetId] = useState<string | null>(null);
   const [projectSaving, setProjectSaving] = useState(false);
   const [projectMessage, setProjectMessage] = useState("");
   const sourceFileRef = useRef<File | null>(null);
@@ -44,7 +46,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
         if (!response.ok) throw new Error("La bibliothèque de projets est momentanément indisponible.");
         return response.json() as Promise<{ assets?: Array<{ id: string; name: string; category: string; sizeBytes: number; createdAt: string; url: string | null }> }>;
       })
-      .then((result) => { if (active) setProjects((result.assets ?? []).filter((asset) => asset.category === "project").map((asset) => ({ id: asset.id, name: asset.name, sizeBytes: asset.sizeBytes, createdAt: asset.createdAt, url: asset.url }))); })
+      .then((result) => { if (active) { const assets = result.assets ?? []; setProjects(assets.filter((asset) => asset.category === "project").map((asset) => ({ id: asset.id, name: asset.name, sizeBytes: asset.sizeBytes, createdAt: asset.createdAt, url: asset.url }))); setLibraryAssets(assets.filter((asset) => asset.category !== "project" && ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType)).map((asset) => ({ id: asset.id, name: asset.name, mimeType: asset.mimeType, sizeBytes: asset.sizeBytes, category: asset.category, url: asset.url }))); } })
       .catch(() => { if (active) setProjectMessage("Impossible de charger les projets enregistrés."); });
     return () => {
       active = false;
@@ -54,6 +56,38 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, [organizationId]);
+
+  async function openLibraryAsset(asset: { id: string; name: string; mimeType: string; url: string | null }) {
+    if (!asset.url || openingAssetId) return;
+    setOpeningAssetId(asset.id);
+    setError("");
+    setMessage("Chargement de la ressource privée dans l’atelier…");
+    try {
+      const response = await fetch(asset.url, { credentials: "omit", cache: "no-store" });
+      if (!response.ok) throw new Error("La ressource n’a pas pu être téléchargée depuis le coffre.");
+      const blob = await response.blob();
+      if (!SUPPORTED_IMAGE_TYPES.has(blob.type) || blob.size < 1 || blob.size > MAX_IMAGE_BYTES) {
+        throw new Error("Le fichier du coffre n’est pas une image prise en charge ou dépasse 25 Mo.");
+      }
+      const file = new File([blob], asset.name + (blob.type === "image/jpeg" ? ".jpg" : blob.type === "image/webp" ? ".webp" : ".png"), { type: blob.type });
+      removalGenerationRef.current += 1;
+      removalControllerRef.current?.abort();
+      removalControllerRef.current = null;
+      setRemovingBackground(false);
+      if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
+      const nextUrl = URL.createObjectURL(file);
+      objectUrlRef.current = nextUrl;
+      sourceFileRef.current = file;
+      setImageUrl(nextUrl);
+      setFileName(file.name);
+      setMessage("Ressource chargée depuis le coffre privé. Vous pouvez maintenant la modifier, la détourer ou la réenregistrer.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impossible d’ouvrir cette ressource.");
+      setMessage("");
+    } finally {
+      setOpeningAssetId(null);
+    }
+  }
 
   async function saveEditableProject(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
@@ -255,6 +289,28 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
       <p className="text-sm" role="status" aria-live="polite">{message}</p>
       {backgroundProgress ? <p className="text-xs text-[var(--muted)]" role="status" aria-live="polite">{backgroundProgress}</p> : null}
+
+      <section className="file-card space-y-3 p-4" aria-labelledby="image-resource-vault-title">
+        <div>
+          <h3 id="image-resource-vault-title" className="font-semibold">Ressources déjà enregistrées</h3>
+          <p className="text-sm text-[var(--muted)]">Rouvrez un logo, un cachet, une signature ou une image du coffre pour continuer à la retoucher sans la réimporter depuis votre appareil.</p>
+        </div>
+        {libraryAssets.length ? (
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {libraryAssets.map((asset) => (
+              <li key={asset.id} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--line)] p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{asset.name}</p>
+                  <p className="text-xs text-[var(--muted)]">{asset.category} · {Math.ceil(asset.sizeBytes / 1024)} Ko</p>
+                </div>
+                <button type="button" className="button-secondary shrink-0" onClick={() => void openLibraryAsset(asset)} disabled={!asset.url || openingAssetId !== null}>
+                  {openingAssetId === asset.id ? "Ouverture…" : "Ouvrir"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-[var(--muted)]">Aucune image disponible dans le coffre de cette organisation.</p>}
+      </section>
 
       {canManageAssets ? (
         <section className="file-card space-y-3 p-4" aria-labelledby="image-project-vault-title">
