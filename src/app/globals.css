@@ -2927,3 +2927,42 @@ html[data-theme="dark"] .workspace-route-error {
 }
 .workspace-route-error-actions button { border-color:var(--workspace-ink); background:var(--workspace-ink); color:var(--workspace-panel); }
 .workspace-route-error-actions :is(button,a):focus-visible { outline:3px solid var(--workspace-accent); outline-offset:3px; }
+
+/* PACTORA route-loading skeletons: visible in both themes and quiet for reduced motion. */
+.pm-skeleton {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(
+    100deg,
+    var(--workspace-line, #e7e7e2) 20%,
+    color-mix(in srgb, var(--workspace-line, #e7e7e2) 52%, white) 38%,
+    var(--workspace-line, #e7e7e2) 56%
+  );
+  background-size: 220% 100%;
+  animation: pactora-skeleton-shimmer 1.55s ease-in-out infinite;
+}
+@keyframes pactora-skeleton-shimmer {
+  to { background-position-x: -220%; }
+}
+html[data-theme="dark"] .pm-skeleton {
+  background: linear-gradient(
+    100deg,
+    #343934 20%,
+    #454c45 38%,
+    #343934 56%
+  );
+  background-size: 220% 100%;
+}
+@media (max-width: 640px) {
+  .workspace-route-loading-metrics {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-skeleton {
+    animation: none;
+    background-size: 100% 100%;
+  }
+}
