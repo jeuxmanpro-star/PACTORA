@@ -102,7 +102,8 @@ create index commercial_voucher_redemptions_voucher_idx
 alter table public.commercial_vouchers enable row level security;
 alter table public.commercial_voucher_redemptions enable row level security;
 revoke all on public.commercial_vouchers, public.commercial_voucher_redemptions from public, anon, authenticated;
-grant select on public.commercial_vouchers, public.commercial_voucher_redemptions to authenticated;
+-- Do not grant the base voucher table: it contains the one-way code digest.
+grant select on public.commercial_voucher_redemptions to authenticated;
 create policy commercial_vouchers_select_members on public.commercial_vouchers
   for select to authenticated using (public.is_org_member(organization_id));
 create policy commercial_voucher_redemptions_select_members on public.commercial_voucher_redemptions
@@ -110,13 +111,14 @@ create policy commercial_voucher_redemptions_select_members on public.commercial
 
 -- The read view intentionally omits the one-way code digest.
 create view public.commercial_vouchers_safe
-with (security_invoker = true)
+with (security_barrier = true)
 as
 select id, organization_id, voucher_number, kind, code_hint, currency, value_mode,
        value_minor, percent_basis_points, balance_minor, minimum_purchase_minor,
        valid_from, valid_until, max_redemptions, redemption_count, status,
        recipient_name, recipient_email, terms, created_by, created_at, updated_at, activated_at
-from public.commercial_vouchers;
+from public.commercial_vouchers
+where public.is_org_member(organization_id);
 revoke all on public.commercial_vouchers_safe from public, anon;
 grant select on public.commercial_vouchers_safe to authenticated;
 
