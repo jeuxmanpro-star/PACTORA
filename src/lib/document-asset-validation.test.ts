@@ -95,6 +95,8 @@ describe("document asset validation", () => {
       "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
       "data:text/html;base64,PGgxPk5vPC9oMT4=",
       "data:image/png;base64,not valid base64!",
+      "data:image/png;base64,a===",
+      "data:image/png;base64,",
     ]) {
       const invalid = structuredClone(validProject);
       invalid.snapshot.json.objects[0].src = src;
