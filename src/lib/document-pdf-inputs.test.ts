@@ -69,6 +69,23 @@ describe("document PDF field binding", () => {
     expect(values.custom_note).toBe("Valeur de démonstration");
   });
 
+  it("replaces sample rows in custom-named table schemas with the real document lines", () => {
+    const template = {
+      basePdf: { width: 210, height: 297, padding: [10, 10, 10, 10] },
+      schemas: [[
+        { name: "invoice_items_table", type: "table", content: JSON.stringify([["Sample", "1"]]) },
+        { name: "custom_services_grid", type: "table", content: JSON.stringify([["Demo", "0"]]) },
+      ]],
+    } as unknown as Template;
+    const values = buildDocumentPdfInputs(template, document);
+    const expected = [
+      ["Prestation A", "2", "5 000", "18 %", "10 000"],
+      ["Prestation B", "1", "2 500", "0 %", "2 500"],
+    ];
+    expect(JSON.parse(values.invoice_items_table)).toEqual(expected);
+    expect(JSON.parse(values.custom_services_grid)).toEqual(expected);
+  });
+
   it("injects the latest organization logo and stamp into matching image fields", () => {
     const template = {
       basePdf: { width: 210, height: 297, padding: [10, 10, 10, 10] },
