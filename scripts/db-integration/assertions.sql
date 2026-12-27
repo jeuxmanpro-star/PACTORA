@@ -5705,11 +5705,15 @@ from public.supplier_refunds where claim_id=current_setting('pactora.test.suppli
 
 -- Use a separate approved claim with an outstanding amount so the permission
 -- assertion reaches the authorization guard instead of the amount guard.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
 select public.open_purchase_order_supplier_claim(
   :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,
   'other','normal','refund','Supplier refund authorization test',
   'A separate one-unit claim isolates the member permission check.',
-  null,null,null,null,1,null
+  null,null,null,1,1,null
 ) as supplier_refund_auth_claim_id \gset
 select public.review_purchase_order_supplier_claim(
   :'org_a',:'supplier_refund_auth_claim_id','resolve',
@@ -5717,6 +5721,8 @@ select public.review_purchase_order_supplier_claim(
   'refund_received',null,null
 );
 select set_config('pactora.test.supplier_refund_auth_claim_id', :'supplier_refund_auth_claim_id', false);
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
 
 do $test$
 begin
