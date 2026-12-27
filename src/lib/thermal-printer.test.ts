@@ -54,4 +54,12 @@ describe("sendThermalBytes", () => {
     } as unknown as ConnectedThermalPrinter;
     await expect(sendThermalBytes(printer, new Uint8Array([1, 2, 3]))).rejects.toThrow("interrompu");
   });
+
+  it("rejects a successful USB status when the printer writes only part of a chunk", async () => {
+    const printer = {
+      endpointNumber: 1,
+      device: { transferOut: async () => ({ status: "ok", bytesWritten: 2 }) },
+    } as unknown as ConnectedThermalPrinter;
+    await expect(sendThermalBytes(printer, new Uint8Array([1, 2, 3]))).rejects.toThrow("tronqué");
+  });
 });
