@@ -1,3 +1,50 @@
+
+/** Wrap text to a measured printable width, including identifiers with no spaces. */
+export function wrapThermalText(value: string, maxWidth: number, measureText: (text: string) => number): string[] {
+  if (!Number.isFinite(maxWidth) || maxWidth <= 0) throw new Error("Largeur d’impression invalide.");
+  const lines: string[] = [];
+  let line = "";
+  const pushWord = (word: string) => {
+    let remaining = Array.from(word);
+    while (remaining.length) {
+      let candidate = line ? `${line} ${remaining.join("")}` : remaining.join("");
+      if (measureText(candidate) <= maxWidth) {
+        line = candidate;
+        return;
+      }
+      if (line) {
+        lines.push(line);
+        line = "";
+        continue;
+      }
+      let chunk = "";
+      while (remaining.length) {
+        const next = chunk + remaining[0];
+        if (chunk && measureText(next) > maxWidth) break;
+        chunk = next;
+        remaining = remaining.slice(1);
+      }
+      if (!chunk) chunk = remaining.shift() ?? "";
+      lines.push(chunk);
+    }
+  };
+  for (const word of value.trim().split(/\\s+/).filter(Boolean)) {
+    if (!line) {
+      pushWord(word);
+      continue;
+    }
+    if (measureText(`${line} ${word}`) <= maxWidth) {
+      line = `${line} ${word}`;
+    } else {
+      lines.push(line);
+      line = "";
+      pushWord(word);
+    }
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [""];
+}
+
 export interface ThermalRasterFrame {
   width: number;
   height: number;
