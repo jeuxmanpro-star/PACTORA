@@ -19,7 +19,7 @@ const ImageEditor = dynamic(
   },
 );
 
-export function ImageStudio({ organizationId }: { organizationId: string }) {
+export function ImageStudio({ organizationId, canManageAssets }: { organizationId: string; canManageAssets: boolean }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [message, setMessage] = useState("Importez une image pour ouvrir l’éditeur graphique complet.");
@@ -103,7 +103,7 @@ export function ImageStudio({ organizationId }: { organizationId: string }) {
             Recadrage, rotation, ajustements, filtres, dessin, texte, formes, calques, groupes, caviardage et export.
           </p>
         </div>
-        <label className="text-sm">Enregistrer comme ressource<select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={assetCategory} onChange={(event) => setAssetCategory(event.target.value as "other" | "background")}><option value="other">Image réutilisable</option><option value="background">Fond / filigrane de document</option></select></label>
+        <label className="text-sm">Enregistrer comme ressource<select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={assetCategory} onChange={(event) => setAssetCategory(event.target.value as "other" | "background")}><option value="other">Image réutilisable</option>{canManageAssets ? <option value="background">Fond / filigrane de document</option> : null}</select></label>
         <label className="button-primary cursor-pointer">
           {imageUrl ? "Changer d’image" : "Importer une image"}
           <input
