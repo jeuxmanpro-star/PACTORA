@@ -238,6 +238,37 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     setSelectedPathPointIndex(selectedAfter);
   }
 
+  function convertSelectedPathToCurves() {
+    if (selectedPathIndex === null) return;
+    const item = vectorPaths[selectedPathIndex];
+    const points = item ? getEditablePathPoints(item.d) : null;
+    if (!item || !points || isCubicEditablePath(item.d) || points.length < 2 || points.length > 65) return;
+    const next: EditablePathPoint[] = [points[0]];
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const previous = points[Math.max(0, index - 1)];
+      const start = points[index];
+      const end = points[index + 1];
+      const following = points[Math.min(points.length - 1, index + 2)];
+      next.push(
+        { x: start.x + (end.x - previous.x) / 6, y: start.y + (end.y - previous.y) / 6 },
+        { x: end.x - (following.x - start.x) / 6, y: end.y - (following.y - start.y) / 6 },
+        end,
+      );
+    }
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, true) } : path));
+    setSelectedPathPointIndex(0);
+  }
+
+  function convertSelectedPathToLines() {
+    if (selectedPathIndex === null) return;
+    const item = vectorPaths[selectedPathIndex];
+    const points = item ? getEditablePathPoints(item.d) : null;
+    if (!item || !points || !isCubicEditablePath(item.d)) return;
+    const anchors = points.filter((_, index) => index % 3 === 0);
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(anchors) } : path));
+    setSelectedPathPointIndex(0);
+  }
+
   function removeSelectedPath() {
     if (selectedPathIndex === null) return;
     setVectorPaths((items) => items.filter((_, index) => index !== selectedPathIndex));
@@ -727,6 +758,10 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
                 <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length >= 197 || (isCubicEditablePath(vectorPaths[selectedPathIndex].d) && selectedPathPointIndex % 3 !== 0)} onClick={insertSelectedPathPoint}>Ajouter un point après sélection</button>
                 <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || (isCubicEditablePath(vectorPaths[selectedPathIndex].d) ? selectedPathPointIndex % 3 !== 0 || selectedPathPointIndex === 0 || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 4 : getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 2)} onClick={deleteSelectedPathPoint}>Supprimer le point sélectionné</button>
               </div> : null}
+              <div className="flex flex-wrap gap-1">
+                {!isCubicEditablePath(vectorPaths[selectedPathIndex].d) && getEditablePathPoints(vectorPaths[selectedPathIndex].d) ? <button type="button" className="quiet-button" disabled={(getEditablePathPoints(vectorPaths[selectedPathIndex].d)?.length ?? 0) > 65} onClick={convertSelectedPathToCurves}>Lisser en courbes Bézier</button> : null}
+                {isCubicEditablePath(vectorPaths[selectedPathIndex].d) ? <button type="button" className="quiet-button" onClick={convertSelectedPathToLines}>Convertir en segments droits</button> : null}
+              </div>
               <div className="flex flex-wrap gap-1">
                 <button type="button" className="quiet-button" disabled={selectedPathIndex === 0} onClick={() => moveSelectedPath(-1)}>Monter</button>
                 <button type="button" className="quiet-button" disabled={selectedPathIndex === vectorPaths.length - 1} onClick={() => moveSelectedPath(1)}>Descendre</button>
