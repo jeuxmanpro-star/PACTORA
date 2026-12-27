@@ -25,7 +25,7 @@ export default async function ImageStudioPage({ params }: { params: Promise<{ or
           <h1>Atelier image</h1>
           <p>Retouchez vos visuels avec des outils avancés, sans envoyer vos images au serveur PACTORA.</p>
         </section>
-        <ImageStudio />
+        <ImageStudio organizationId={organizationId} />
       </main>
     </WorkspaceShell>
   );
