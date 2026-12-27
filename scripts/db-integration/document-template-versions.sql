@@ -141,8 +141,8 @@ begin
 end;
 $template_delete_denied$;
 
--- Deleting the active template through the privileged maintenance role archives
--- its final configuration as version 3. This is not an application-facing action.
+-- Deleting the active template archives its final configuration as version 3.
+-- The privileged maintenance role performs this test-only operation; it is not an application action.
 reset role;
 delete from public.organization_document_templates
 where organization_id = :'template_test_org' and category = 'administrative';
