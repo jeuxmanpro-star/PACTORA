@@ -5,6 +5,7 @@ import {
   isDocumentAssetCategoryCompatible,
   isDocumentAssetPdfBrandCompatible,
   isValidImageStudioProject,
+  isValidLogoStudioProject,
 } from "./document-asset-validation";
 
 const encoder = new TextEncoder();
@@ -44,6 +45,7 @@ describe("document asset validation", () => {
     expect(isDocumentAssetCategoryCompatible("stamp", "application/pdf")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("unexpected", "image/png")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("project", "application/json")).toBe(true);
+    expect(isDocumentAssetCategoryCompatible("logo_project", "application/json")).toBe(true);
     expect(isDocumentAssetCategoryCompatible("other", "application/json")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("project", "image/png")).toBe(false);
   });
@@ -102,6 +104,68 @@ describe("document asset validation", () => {
       invalid.snapshot.json.objects[0].src = src;
       expect(isValidImageStudioProject(encoder.encode(JSON.stringify(invalid)))).toBe(false);
     }
+  });
+
+  it("validates native vector-logo projects and rejects unsafe embedded content", () => {
+    const logoProject = {
+      format: "pactora-logo-project",
+      version: 1,
+      name: "PACTORA",
+      tagline: "L’activité, en toute maîtrise.",
+      mark: "orbit",
+      palette: 0,
+      font: "Manrope",
+      shape: "rounded",
+      vectorPaths: [{
+        d: "M 10 10 C 20 20 30 30 40 40",
+        color: "#112233",
+        width: 4,
+        x: 0,
+        y: 0,
+        rotation: 0,
+        scale: 1,
+      }],
+      textLayers: [{
+        text: "PACTORA",
+        x: 100,
+        y: 150,
+        size: 32,
+        color: "#112233",
+        opacity: 1,
+        weight: 700,
+      }],
+      imageLayers: [{
+        name: "Symbole",
+        dataUrl: "data:image/png;base64,aGVsbG8=",
+        x: 10,
+        y: 10,
+        width: 100,
+        height: 80,
+        opacity: 1,
+      }],
+      gradient: { enabled: true, start: "#112233", end: "#aabbcc" },
+    };
+    expect(isValidLogoStudioProject(encoder.encode(JSON.stringify(logoProject)))).toBe(true);
+
+    const invalidPath = structuredClone(logoProject);
+    invalidPath.vectorPaths[0].d = "<script>alert(1)</script>";
+    expect(isValidLogoStudioProject(encoder.encode(JSON.stringify(invalidPath)))).toBe(false);
+
+    const invalidImage = structuredClone(logoProject);
+    invalidImage.imageLayers[0].dataUrl = "https://example.com/logo.png";
+    expect(isValidLogoStudioProject(encoder.encode(JSON.stringify(invalidImage)))).toBe(false);
+
+    const malformedBase64 = structuredClone(logoProject);
+    malformedBase64.imageLayers[0].dataUrl = "data:image/png;base64,a===";
+    expect(isValidLogoStudioProject(encoder.encode(JSON.stringify(malformedBase64)))).toBe(false);
+
+    const tooManyPaths = structuredClone(logoProject);
+    tooManyPaths.vectorPaths = Array(301).fill(logoProject.vectorPaths[0]);
+    expect(isValidLogoStudioProject(encoder.encode(JSON.stringify(tooManyPaths)))).toBe(false);
+
+    const invalidFont = structuredClone(logoProject);
+    invalidFont.font = "url(https://evil.example)";
+    expect(isValidLogoStudioProject(encoder.encode(JSON.stringify(invalidFont)))).toBe(false);
   });
 
   it("limits automatically embedded PDF logos and stamps to small PNG or JPEG assets", () => {
