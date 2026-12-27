@@ -80,7 +80,9 @@ export function DocumentOutputCenter({
       const thermal = outputFormat === "ticket58" || outputFormat === "ticket80";
       if (thermal && page) {
         const widthMm = outputFormat === "ticket58" ? 58 : 80;
-        const measuredHeightMm = Math.ceil(page.getBoundingClientRect().height * 25.4 / 96) + 4;
+        // scrollHeight includes the full receipt even when the animated preview viewport clips it.
+        const measuredHeightPx = Math.max(page.scrollHeight, page.getBoundingClientRect().height);
+        const measuredHeightMm = Math.ceil(measuredHeightPx * 25.4 / 96) + 4;
         let pageStyle = document.getElementById("pactora-output-page-size") as HTMLStyleElement | null;
         if (!pageStyle) {
           pageStyle = document.createElement("style");
