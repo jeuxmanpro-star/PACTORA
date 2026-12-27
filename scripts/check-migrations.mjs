@@ -1291,9 +1291,9 @@ if (!webhookWorkerRoute.includes("export const maxDuration = 300;")
 
 
 
-const documentTemplateVersionsMigration = files.find((file) => file.startsWith("20261227000100_document_template_versions"));
+const documentTemplateVersionsMigration = files.find((file) => file.startsWith("20261227000200_document_template_versions"));
 if (!documentTemplateVersionsMigration) {
-  errors.push("Missing immutable document template history and restore migration (20261227000100).");
+  errors.push("Missing immutable document template history and restore migration (20261227000200).");
 } else {
   const source = readFileSync(join(directory, documentTemplateVersionsMigration), "utf8").toLowerCase();
   if (source.split("set search_path = ''").length - 1 !== 2) {
