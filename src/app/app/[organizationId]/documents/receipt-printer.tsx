@@ -127,7 +127,7 @@ export function ReceiptPrinter({
   }
 
   return (
-    <section className={styles.stage} aria-label="Aperçu du reçu thermique">
+    <section className={styles.stage} style={{ "--receipt-width": `${paperWidth}mm` } as React.CSSProperties} aria-label="Aperçu du reçu thermique">
       <div className={styles.printer}>
         <div className={styles.brand}><span className={styles.light} /> PACTORA PRINT</div>
         <div className={styles.slot}><span /></div>
