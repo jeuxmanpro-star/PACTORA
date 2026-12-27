@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { encodeThermalRaster, findThermalUsbEndpoint, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { encodeThermalRaster, findThermalUsbEndpoint, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("wrapThermalText", () => {
   const measure = (value: string) => Array.from(value).length;
@@ -117,5 +119,44 @@ describe("sendThermalBytes", () => {
       device: { transferOut: async () => ({ status: "ok", bytesWritten: 2 }) },
     } as unknown as ConnectedThermalPrinter;
     await expect(sendThermalBytes(printer, new Uint8Array([1, 2, 3]))).rejects.toThrow("tronqué");
+  });
+});
+
+
+describe("requestThermalUsbPrinter", () => {
+  it("uses the standards-compliant all-devices chooser and claims a writable endpoint", async () => {
+    const device = {
+      opened: false,
+      configuration: {
+        interfaces: [
+          { interfaceNumber: 2, alternates: [{ interfaceClass: 255, endpoints: [{ endpointNumber: 4, direction: "out", type: "bulk" }] }] },
+        ],
+      },
+      manufacturerName: "Generic",
+      productName: "Receipt Printer",
+      open: vi.fn(async () => { device.opened = true; }),
+      selectConfiguration: vi.fn(async () => undefined),
+      claimInterface: vi.fn(async () => undefined),
+      releaseInterface: vi.fn(async () => undefined),
+      close: vi.fn(async () => { device.opened = false; }),
+      transferOut: vi.fn(async () => ({ status: "ok" })),
+    };
+    const requestDevice = vi.fn(async (options: { acceptAllDevices?: boolean }) => {
+      expect(options).toEqual({ acceptAllDevices: true });
+      return device;
+    });
+    vi.stubGlobal("navigator", { usb: { requestDevice } });
+
+    const printer = await requestThermalUsbPrinter();
+
+    expect(requestDevice).toHaveBeenCalledOnce();
+    expect(device.open).toHaveBeenCalledOnce();
+    expect(device.claimInterface).toHaveBeenCalledWith(2);
+    expect(printer).toMatchObject({
+      transport: "usb",
+      interfaceNumber: 2,
+      endpointNumber: 4,
+      name: "Generic Receipt Printer",
+    });
   });
 });
