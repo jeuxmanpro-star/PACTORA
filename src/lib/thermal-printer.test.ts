@@ -60,6 +60,25 @@ describe("sendThermalBytes", () => {
     expect(chunks).toEqual([16_384, 1]);
   });
 
+  it("streams serial receipt bytes in ordered chunks and releases the writer", async () => {
+    const chunks: number[] = [];
+    let released = false;
+    const printer = {
+      transport: "serial",
+      port: {
+        writable: {
+          getWriter: () => ({
+            write: async (data: Uint8Array) => { chunks.push(data.byteLength); },
+            releaseLock: () => { released = true; },
+          }),
+        },
+      },
+    } as unknown as ConnectedThermalPrinter;
+    await sendThermalBytes(printer, new Uint8Array(16_385));
+    expect(chunks).toEqual([16_384, 1]);
+    expect(released).toBe(true);
+  });
+
   it("stops and reports a failed printer transfer", async () => {
     const printer = {
       endpointNumber: 1,
