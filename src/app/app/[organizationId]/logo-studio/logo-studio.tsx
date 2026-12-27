@@ -68,7 +68,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [palette, setPalette] = useState(0);
   const [font, setFont] = useState("Manrope");
   const [shape, setShape] = useState("rounded");
-  const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number; x?: number; y?: number }>>([]);
+  const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number; x?: number; y?: number; rotation?: number; scale?: number }>>([]);
   const [textLayers, setTextLayers] = useState<Array<{ text: string; x: number; y: number; size: number; color: string; opacity: number; weight: number }>>([]);
   const [imageLayers, setImageLayers] = useState<Array<{ name: string; dataUrl: string; x: number; y: number; width: number; height: number; opacity: number }>>([]);
   const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }>>([]);
@@ -97,7 +97,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const [dark, accent, light] = colors;
     const outer = shape === "circle" ? '<circle cx="80" cy="80" r="68" fill="' + dark + '"/>' : shape === "square" ? '<rect x="12" y="12" width="136" height="136" fill="' + dark + '"/>' : '<rect x="12" y="12" width="136" height="136" rx="38" fill="' + dark + '"/>';
     const glyph = mark === "monogram" ? '<text x="80" y="101" text-anchor="middle" font-size="62" font-weight="800" fill="' + light + '">' + escapeXml(initials) + '</text>' : mark === "orbit" ? '<circle cx="80" cy="80" r="39" fill="none" stroke="' + light + '" stroke-width="8"/><ellipse cx="80" cy="80" rx="58" ry="22" transform="rotate(-34 80 80)" fill="none" stroke="' + accent + '" stroke-width="9"/><circle cx="119" cy="47" r="8" fill="' + light + '"/>' : mark === "spark" ? '<path d="M80 24 94 65 136 80 94 95 80 136 66 95 24 80 66 65Z" fill="' + light + '"/><circle cx="119" cy="43" r="8" fill="' + accent + '"/>' : '<path d="M43 48h74v64H43z" fill="none" stroke="' + light + '" stroke-width="9"/><path d="M57 94 77 74l15 14 19-25" fill="none" stroke="' + accent + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
-    const customPaths = vectorPaths.map((item) => '<path d="' + item.d + '" transform="translate(' + (item.x ?? 0) + ' ' + (item.y ?? 0) + ')" fill="none" stroke="' + (gradientEnabled ? "url(#logo-gradient)" : item.color) + '" stroke-width="' + item.width + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
+    const customPaths = vectorPaths.map((item) => '<path d="' + item.d + '" transform="translate(' + (item.x ?? 0) + ' ' + (item.y ?? 0) + ') translate(450 150) rotate(' + (item.rotation ?? 0) + ') scale(' + (item.scale ?? 1) + ') translate(-450 -150)" fill="none" stroke="' + (gradientEnabled ? "url(#logo-gradient)" : item.color) + '" stroke-width="' + item.width + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
     const customImages = imageLayers.map((item) => '<image href="' + item.dataUrl + '" x="' + item.x + '" y="' + item.y + '" width="' + item.width + '" height="' + item.height + '" opacity="' + item.opacity + '" preserveAspectRatio="xMidYMid meet"/>').join("");
     const customTexts = textLayers.map((item) => '<text x="' + item.x + '" y="' + item.y + '" font-family="' + font + ',Arial,sans-serif" font-size="' + item.size + '" font-weight="' + item.weight + '" fill="' + item.color + '" opacity="' + item.opacity + '">' + escapeXml(item.text) + '</text>').join("");
     const gradient = '<defs><linearGradient id="logo-gradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + gradientStart + '"/><stop offset="100%" stop-color="' + gradientEnd + '"/></linearGradient></defs>';
@@ -170,7 +170,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     setVectorPaths((items) => [...items, { d: paths[shape], color: penColor, width: penWidth, x: 0, y: 0 }]);
   }
 
-  function updateSelectedPath(patch: Partial<{ d: string; color: string; width: number; x: number; y: number }>) {
+  function updateSelectedPath(patch: Partial<{ d: string; color: string; width: number; x: number; y: number; rotation: number; scale: number }>) {
     if (selectedPathIndex === null) return;
     setVectorPaths((items) => items.map((item, index) => index === selectedPathIndex ? { ...item, ...patch } : item));
   }
@@ -239,8 +239,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const importedPaths = data.vectorPaths.map((entry) => {
         if (!entry || typeof entry !== "object") throw new Error("Tracé invalide.");
         const item = entry as Record<string, unknown>;
-        if (typeof item.d !== "string" || item.d.length > 12000 || !/^[MmLlHhVvAaCcQqZz0-9.,+\-\s]+$/.test(item.d) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || typeof item.width !== "number" || !Number.isFinite(item.width) || item.width < 1 || item.width > 24 || (item.x !== undefined && (typeof item.x !== "number" || !Number.isFinite(item.x) || Math.abs(item.x) > 900)) || (item.y !== undefined && (typeof item.y !== "number" || !Number.isFinite(item.y) || Math.abs(item.y) > 300))) throw new Error("Un tracé contient des données non autorisées.");
-        return { d: item.d, color: item.color, width: item.width, x: typeof item.x === "number" ? item.x : 0, y: typeof item.y === "number" ? item.y : 0 };
+        if (typeof item.d !== "string" || item.d.length > 12000 || !/^[MmLlHhVvAaCcQqZz0-9.,+\-\s]+$/.test(item.d) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || typeof item.width !== "number" || !Number.isFinite(item.width) || item.width < 1 || item.width > 24 || (item.x !== undefined && (typeof item.x !== "number" || !Number.isFinite(item.x) || Math.abs(item.x) > 900)) || (item.y !== undefined && (typeof item.y !== "number" || !Number.isFinite(item.y) || Math.abs(item.y) > 300)) || (item.rotation !== undefined && (typeof item.rotation !== "number" || !Number.isFinite(item.rotation) || item.rotation < -180 || item.rotation > 180)) || (item.scale !== undefined && (typeof item.scale !== "number" || !Number.isFinite(item.scale) || item.scale < 0.1 || item.scale > 4))) throw new Error("Un tracé contient des données non autorisées.");
+        return { d: item.d, color: item.color, width: item.width, x: typeof item.x === "number" ? item.x : 0, y: typeof item.y === "number" ? item.y : 0, rotation: typeof item.rotation === "number" ? item.rotation : 0, scale: typeof item.scale === "number" ? item.scale : 1 };
       });
       const importedTexts = Array.isArray(data.textLayers) ? data.textLayers.slice(0, 100).map((entry) => {
         if (!entry || typeof entry !== "object") throw new Error("Calque texte invalide.");
@@ -288,6 +288,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     pointIndex?: number;
     originPoints?: EditablePathPoint[];
     originPath?: string;
+    originRotation?: number;
+    originScale?: number;
   };
   const objectDrag = useRef<ObjectDrag | null>(null);
 
@@ -366,6 +368,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       startX: point.x, startY: point.y,
       originX: item.x ?? 0, originY: item.y ?? 0,
       pointIndex, originPoints: points, originPath: item.d,
+      originRotation: item.rotation ?? 0, originScale: item.scale ?? 1,
     };
   }
 
@@ -399,9 +402,16 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         const points = drag.originPoints ?? [];
         const pointIndex = drag.pointIndex;
         if (pointIndex !== undefined && points[pointIndex]) {
+          const dx = point.x - drag.originX - 450;
+          const dy = point.y - drag.originY - 150;
+          const angle = -(drag.originRotation ?? 0) * Math.PI / 180;
+          const rotatedX = dx * Math.cos(angle) - dy * Math.sin(angle);
+          const rotatedY = dx * Math.sin(angle) + dy * Math.cos(angle);
+          const scale = Math.max(0.1, drag.originScale ?? 1);
+          const localPoint = { x: 450 + rotatedX / scale, y: 150 + rotatedY / scale };
           const next = points.map((item, index) => index === pointIndex ? {
-            x: Math.max(0, Math.min(900, point.x - drag.originX)),
-            y: Math.max(0, Math.min(300, point.y - drag.originY)),
+            x: Math.max(0, Math.min(900, localPoint.x)),
+            y: Math.max(0, Math.min(300, localPoint.y)),
           } : item);
           setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next, drag.originPath) } : item));
         }
@@ -607,7 +617,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         </div>
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de création vectorielle. Déplacez les images et les textes directement dans la zone." className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: objectDrag.current ? "grabbing" : "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
           <rect width="900" height="300" fill="transparent" />
-          {vectorPaths.map((item, index) => <g key={index} transform={`translate(${item.x ?? 0} ${item.y ?? 0})`}>
+          {vectorPaths.map((item, index) => <g key={index} transform={`translate(${item.x ?? 0} ${item.y ?? 0}) translate(450 150) rotate(${item.rotation ?? 0}) scale(${item.scale ?? 1}) translate(-450 -150)`}>
             <path d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "path", index)} />
             {selectedPathIndex === index && getEditablePathPoints(item.d)?.length === 4 && /\\bC\\b/i.test(item.d) ? <g pointerEvents="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 4"><line x1={(getEditablePathPoints(item.d) ?? [])[0].x} y1={(getEditablePathPoints(item.d) ?? [])[0].y} x2={(getEditablePathPoints(item.d) ?? [])[1].x} y2={(getEditablePathPoints(item.d) ?? [])[1].y} /><line x1={(getEditablePathPoints(item.d) ?? [])[3].x} y1={(getEditablePathPoints(item.d) ?? [])[3].y} x2={(getEditablePathPoints(item.d) ?? [])[2].x} y2={(getEditablePathPoints(item.d) ?? [])[2].y} /></g> : null}
             {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r={pointIndex === 0 || pointIndex === 3 ? 6 : 5} fill={pointIndex === 0 || pointIndex === 3 ? "#fff" : "#F59E0B"} stroke={pointIndex === 0 || pointIndex === 3 ? "#16A36A" : "#B45309"} strokeWidth="2.5" style={{ cursor: "grab" }} onPointerDown={(event) => beginPathPointDrag(event, index, pointIndex)} />) : null}
@@ -669,6 +679,9 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
                 <label className="text-xs">Décalage Y<input className="mt-1 w-full" type="number" min="-300" max="300" value={vectorPaths[selectedPathIndex].y ?? 0} onChange={(event) => updateSelectedPath({ y: Math.max(-300, Math.min(300, Number(event.target.value) || 0)) })} /></label>
               </div>
               <label className="block text-xs">Épaisseur <input aria-label="Épaisseur du tracé sélectionné" type="range" min="1" max="24" value={vectorPaths[selectedPathIndex].width} onChange={(event) => updateSelectedPath({ width: Number(event.target.value) })} /></label>
+              <label className="block text-xs">Rotation · {(vectorPaths[selectedPathIndex].rotation ?? 0)}° <input aria-label="Rotation du tracé sélectionné" type="range" min="-180" max="180" step="1" value={vectorPaths[selectedPathIndex].rotation ?? 0} onChange={(event) => updateSelectedPath({ rotation: Number(event.target.value) })} /></label>
+              <label className="block text-xs">Échelle · {(vectorPaths[selectedPathIndex].scale ?? 1).toFixed(2)}× <input aria-label="Échelle du tracé sélectionné" type="range" min="0.1" max="4" step="0.05" value={vectorPaths[selectedPathIndex].scale ?? 1} onChange={(event) => updateSelectedPath({ scale: Number(event.target.value) })} /></label>
+              <button type="button" className="quiet-button" onClick={() => updateSelectedPath({ rotation: 0, scale: 1 })}>Réinitialiser rotation et échelle</button>
               {getEditablePathPoints(vectorPaths[selectedPathIndex].d) && !/\bC\b/i.test(vectorPaths[selectedPathIndex].d) ? <div className="flex flex-wrap gap-1">
                 <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length >= 200} onClick={insertSelectedPathPoint}>Ajouter un point après sélection</button>
                 <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 2} onClick={deleteSelectedPathPoint}>Supprimer le point sélectionné</button>
