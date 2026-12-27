@@ -92,7 +92,10 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
         },
       });
       const { data } = await worker.recognize(file);
-      const parsed = extractReceiptData(data.text.split(/\r?\n/), currency, data.confidence);
+      const hasOcrLines = Array.isArray(data.lines) && data.lines.length > 0;
+      const ocrLines = hasOcrLines ? data.lines.map((line) => line.text) : data.text.split(/\r?\n/);
+      const ocrLineConfidences = hasOcrLines ? data.lines.map((line) => line.confidence) : undefined;
+      const parsed = extractReceiptData(ocrLines, currency, data.confidence, ocrLineConfidences);
       setOcrResult(parsed);
       const matchingSupplier = suppliers.find((supplier) =>
         supplier.display_name.trim().toLocaleLowerCase() === parsed.merchant?.value.trim().toLocaleLowerCase()
@@ -176,15 +179,15 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
         <strong>Suggestions détectées — vérification requise</strong>
         <ul>
           <li>Confiance OCR : {ocrResult.ocrConfidence === null ? "Indisponible" : Math.round(ocrResult.ocrConfidence) + " %"}</li>
-          <li>Commerçant : {ocrResult.merchant?.value ?? "Non détecté"}</li>
-          <li>Date : {ocrResult.date?.value ?? "Non détectée"}</li>
-          <li>Référence : {ocrResult.receiptNumber?.value ?? "Non détectée"}</li>
-          <li>Total : {ocrResult.totalMinor ? formatReceiptAmountInput(ocrResult.totalMinor.value,ocrResult.currency.value)+" "+ocrResult.currency.value : "Non détecté"}</li>
+          <li>Commerçant : {ocrResult.merchant ? <>{ocrResult.merchant.value} · ligne {Math.round(ocrResult.merchant.confidence * 100)} %</> : "Non détecté"}</li>
+          <li>Date : {ocrResult.date ? <>{ocrResult.date.value} · ligne {Math.round(ocrResult.date.confidence * 100)} %</> : "Non détectée"}</li>
+          <li>Référence : {ocrResult.receiptNumber ? <>{ocrResult.receiptNumber.value} · ligne {Math.round(ocrResult.receiptNumber.confidence * 100)} %</> : "Non détectée"}</li>
+          <li>Total : {ocrResult.totalMinor ? <>{formatReceiptAmountInput(ocrResult.totalMinor.value,ocrResult.currency.value)} {ocrResult.currency.value} · ligne {Math.round(ocrResult.totalMinor.confidence * 100)} %</> : "Non détecté"}</li>
         </ul>
         {ocrResult.items.length > 0 && <div className="expense-receipt-items">
           <strong>Articles candidats détectés ({ocrResult.items.length})</strong>
           <p>Ces lignes proviennent du texte réel du reçu. Elles restent à confirmer : l’OCR peut confondre une quantité, une référence ou un prix.</p>
-          <ul>{ocrResult.items.map((item, index) => <li key={index}><span>{item.value.description}</span><strong>{formatReceiptAmountInput(item.value.amountMinor, ocrResult.currency.value)} {ocrResult.currency.value}</strong></li>)}</ul>
+          <ul>{ocrResult.items.map((item, index) => <li key={index}><span>{item.value.description}<small>Confiance de la ligne : {Math.round(item.confidence * 100)} %</small></span><strong>{formatReceiptAmountInput(item.value.amountMinor, ocrResult.currency.value)} {ocrResult.currency.value}</strong></li>)}</ul>
           <button type="button" className="quiet-button" disabled={ocrResult.currency.value !== currency || ocrResult.currency.confidence < 0.8} onClick={() => setLines(current => [...current.filter(line => line.description.trim() || line.unitPrice.trim()), ...ocrResult.items.map(item => ({ description: item.value.description, quantity: "1", unitPrice: formatReceiptAmountInput(item.value.amountMinor, currency), taxRate: "0" }))].slice(0, 100))}>Ajouter les articles aux lignes (à vérifier)</button>
           {ocrResult.currency.value !== currency && <small>Devise différente : conversion manuelle requise avant ajout.</small>}
         </div>}
