@@ -129,8 +129,8 @@ export function CommandPalette({
   }, [open]);
 
   useEffect(() => {
-    setActiveIndex((index) => Math.min(index, Math.max(0, filtered.length - 1)));
-  }, [filtered.length]);
+    setActiveIndex((index) => Math.min(index, Math.max(0, visibleCommands.length - 1)));
+  }, [visibleCommands.length]);
 
   const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
@@ -139,9 +139,9 @@ export function CommandPalette({
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActiveIndex((index) => filtered.length ? Math.max(index - 1, 0) : 0);
-    } else if (event.key === "Enter" && filtered[activeIndex]) {
+    } else if (event.key === "Enter" && visibleCommands[activeIndex]) {
       event.preventDefault();
-      navigate(filtered[activeIndex].href);
+      navigate(visibleCommands[activeIndex].href);
     }
   };
 
@@ -149,6 +149,7 @@ export function CommandPalette({
     const ordered = ["Actions rapides", "Navigation", "Finances", "Pilotage", "Outils", "Espace", "Administration"];
     return ordered.map((group) => ({ group, items: filtered.filter((item) => item.group === group) })).filter((group) => group.items.length);
   }, [filtered]);
+  const visibleCommands = useMemo(() => groups.flatMap(({ items }) => items), [groups]);
 
   let itemIndex = -1;
 
@@ -164,7 +165,7 @@ export function CommandPalette({
             <h2 id="pactora-command-title" className="sr-only">Recherche et actions rapides</h2>
             <div className="pactora-command-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-              <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Rechercher un module ou une action…" aria-label="Rechercher une commande" aria-controls="pactora-command-results" aria-activedescendant={filtered[activeIndex] ? `pactora-command-option-${filtered[activeIndex].id}` : undefined} />
+              <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Rechercher un module ou une action…" aria-label="Rechercher une commande" aria-controls="pactora-command-results" aria-activedescendant={visibleCommands[activeIndex] ? `pactora-command-option-${visibleCommands[activeIndex].id}` : undefined} />
               <kbd>ESC</kbd>
             </div>
             <div id="pactora-command-results" className="pactora-command-results" role="listbox" aria-label="Commandes disponibles">
