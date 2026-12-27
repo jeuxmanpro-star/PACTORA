@@ -79,7 +79,36 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
   ];
   const schemas = preset === "minimal" ? minimal : preset === "ledger" ? ledger : preset === "editorial" ? editorial : professional;
   return {
-    basePdf: { width: 210, height: 297, padding: [12, 12, 12, 12] },
+    basePdf: {
+      width: 210,
+      height: 297,
+      padding: [12, 12, 12, 12],
+      staticSchema: [
+        {
+          name: "pactora_footer_label",
+          type: "text",
+          content: "Document émis avec PACTORA",
+          position: { x: 12, y: 282 },
+          width: 125,
+          height: 8,
+          fontSize: 7,
+          fontColor: "#737373",
+          readOnly: true,
+        },
+        {
+          name: "pactora_page_number",
+          type: "text",
+          content: "Page {currentPage} sur {totalPages}",
+          position: { x: 150, y: 282 },
+          width: 48,
+          height: 8,
+          fontSize: 7,
+          fontColor: "#737373",
+          alignment: "right",
+          readOnly: true,
+        },
+      ],
+    },
     schemas: [schemas],
   };
 }
@@ -232,7 +261,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
         <div>
           <p className={styles.eyebrow}>PACTORA · STUDIO PDF VISUEL</p>
           <h2>Créez votre propre modèle documentaire</h2>
-          <p>Placez les champs librement sur une page A4, ajustez les dimensions et enregistrez votre modèle dans l’espace de l’organisation.</p>
+          <p>Placez les champs librement sur une page A4, ajustez les dimensions et enregistrez votre modèle. Les structures de départ ajoutent automatiquement un pied de page et une pagination sur chaque page générée.</p>
         </div>
         <div className={styles.actions}>
           <button type="button" onClick={() => void exportPdf()} disabled={loading}>Exporter un aperçu PDF</button>
