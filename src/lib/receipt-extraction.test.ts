@@ -2,6 +2,17 @@ import { describe, expect, it } from "vitest";
 import { extractReceiptData, formatReceiptAmountInput, getReceiptAmountSuggestion } from "./receipt-extraction";
 
 describe("receipt extraction", () => {
+  it("requires real OCR engine confidence before suggesting an accounting amount", () => {
+    const weak = extractReceiptData(["MARCHAND", "TOTAL TTC 10 000 FCFA"], "XOF", 42);
+    const unknown = extractReceiptData(["MARCHAND", "TOTAL TTC 10 000 FCFA"], "XOF");
+    const strong = extractReceiptData(["MARCHAND", "TOTAL TTC 10 000 FCFA"], "XOF", 91);
+    expect(weak.ocrConfidence).toBe(42);
+    expect(getReceiptAmountSuggestion(weak)).toBeNull();
+    expect(getReceiptAmountSuggestion(unknown)).toBeNull();
+    expect(getReceiptAmountSuggestion(strong)).toEqual({ amountMinor: 10000, taxRate: "0" });
+  });
+
+
   it("extracts a Burkina Faso receipt dynamically from OCR text", () => {
     const result = extractReceiptData([
       "SUPERMARCHE DU CENTRE",
@@ -90,7 +101,7 @@ describe("receipt extraction", () => {
   });
 
   it("uses the organization currency only as an explicit low-confidence fallback", () => {
-    const result = extractReceiptData(["MAGASIN", "TOTAL 2500"], "XOF");
+    const result = extractReceiptData(["MAGASIN", "TOTAL 2500"], "XOF", 92);
     expect(result.currency).toMatchObject({ value: "XOF", confidence: 0.35 });
     expect(result.totalMinor?.value).toBe(2500);
   });
@@ -101,12 +112,12 @@ describe("receipt extraction", () => {
       "SOUS-TOTAL 10 000",
       "TVA 1 800",
       "TOTAL TTC 11 800 FCFA",
-    ], "XOF");
+    ], "XOF", 92);
     expect(getReceiptAmountSuggestion(result)).toEqual({ amountMinor: 10000, taxRate: "18" });
   });
 
   it("does not auto-suggest low-confidence OCR fallback amounts", () => {
-    const result = extractReceiptData(["BOUTIQUE TEST", "ARTICLE 2500"], "XOF");
+    const result = extractReceiptData(["BOUTIQUE TEST", "ARTICLE 2500"], "XOF", 92);
     expect(result.totalMinor?.confidence).toBeLessThan(0.85);
     expect(getReceiptAmountSuggestion(result)).toBeNull();
   });
@@ -123,7 +134,7 @@ describe("receipt extraction", () => {
       "SOUS-TOTAL 10 000",
       "TVA 1 800",
       "TOTAL TTC 12 000 FCFA",
-    ], "XOF");
+    ], "XOF", 92);
     expect(getReceiptAmountSuggestion(result)).toBeNull();
   });
 

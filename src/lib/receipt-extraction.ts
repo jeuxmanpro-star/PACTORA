@@ -18,6 +18,7 @@ export type ReceiptExtraction = {
   taxMinor: ReceiptField<number> | null;
   totalMinor: ReceiptField<number> | null;
   rawText: string;
+  ocrConfidence: number | null;
 };
 
 const CURRENCY_PATTERNS: Array<{ pattern: RegExp; currency: string; confidence: number }> = [
@@ -129,6 +130,7 @@ export type ReceiptAmountSuggestion = { amountMinor: number; taxRate: string };
  * remain visible to the user but never prefill an accounting line.
  */
 export function getReceiptAmountSuggestion(result: ReceiptExtraction): ReceiptAmountSuggestion | null {
+  if (result.ocrConfidence === null || result.ocrConfidence < 65) return null;
   if (result.currency.confidence < 0.8 || !result.totalMinor || result.totalMinor.confidence < 0.85) return null;
 
   if (result.subtotalMinor) {
@@ -162,7 +164,7 @@ export function formatReceiptAmountInput(minor: number, currency: string): strin
  * Extracts receipt candidates from OCR lines. Values are suggestions with evidence,
  * never accounting facts: callers must show them for human review before creating a record.
  */
-export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"): ReceiptExtraction {
+export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF", ocrConfidence: number | null = null): ReceiptExtraction {
   const lines = inputLines.map(normalizeLine).filter(Boolean).slice(0, 500);
   const rawText = lines.join("\n");
   const currencyMatch = lines.map((line) => CURRENCY_PATTERNS.find((item) => item.pattern.test(line)))
@@ -220,5 +222,5 @@ export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"
     if (fallback) totalMinor = { value: fallback.value, confidence: 0.38, evidence: fallback.line };
   }
 
-  return { items, merchant, date, receiptNumber, currency, subtotalMinor: subtotal, taxMinor: tax, totalMinor, rawText };
+  return { items, merchant, date, receiptNumber, currency, subtotalMinor: subtotal, taxMinor: tax, totalMinor, rawText, ocrConfidence: typeof ocrConfidence === "number" && Number.isFinite(ocrConfidence) ? Math.max(0, Math.min(100, ocrConfidence)) : null };
 }
