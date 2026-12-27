@@ -79,7 +79,11 @@ export function ReceiptPrinter({
       const rows = items.flatMap(item => wrap(`${item.quantity ? `${item.quantity} × ` : ""}${item.label}  ${item.amount}`, contentWidth));
       const headerRows = [title, subtitle, `DOCUMENT ${documentNumber}`, issueDate].flatMap(value => wrap(value, contentWidth));
       const footerRows = wrap(footer, contentWidth);
-      const height = Math.min(65535, 110 + (headerRows.length + rows.length + footerRows.length + 8) * 34);
+      const estimatedHeight = 110 + (headerRows.length + rows.length + footerRows.length + 8) * 34;
+      if (estimatedHeight > 65535) {
+        throw new Error("Ce reçu dépasse la hauteur maximale d’une trame thermique. Réduisez son contenu ou utilisez l’impression PDF multipage.");
+      }
+      const height = estimatedHeight;
       canvas.width = width;
       canvas.height = height;
       context.fillStyle = "#fff";
@@ -112,7 +116,10 @@ export function ReceiptPrinter({
       y += 14;
       context.font = "18px monospace";
       for (const line of footerRows) { context.fillText(line, Math.max(padding, (width - context.measureText(line).width) / 2), y); y += 28; }
-      const frame = context.getImageData(0, 0, width, Math.min(canvas.height, y + 20));
+      if (y + 20 > canvas.height) {
+        throw new Error("Le contenu du reçu dépasse la zone préparée. Utilisez l’impression PDF pour éviter toute coupure.");
+      }
+      const frame = context.getImageData(0, 0, width, y + 20);
       const bytes = encodeThermalRaster({ width, height: frame.height, data: frame.data }, { cut: true, feedLines: 4 });
       await sendThermalBytes(usbPrinter, bytes);
       setUsbMessage("Reçu transmis à l’imprimante USB.");
