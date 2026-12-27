@@ -39,6 +39,21 @@ describe("validateCustomPdfTemplate", () => {
     }).valid).toBe(false);
   });
 
+  it("accepts native vector shapes in repeating static headers and footers", () => {
+    const template = {
+      basePdf: {
+        width: 210, height: 297, padding: [10, 10, 10, 10],
+        staticSchema: [
+          { name: "header_rule", type: "line", position: { x: 10, y: 12 }, width: 190, height: 0.2 },
+          { name: "brand_panel", type: "rectangle", position: { x: 10, y: 20 }, width: 30, height: 12 },
+          { name: "seal_outline", type: "ellipse", position: { x: 170, y: 260 }, width: 20, height: 20 },
+        ],
+      },
+      schemas: validTemplate.schemas,
+    };
+    expect(validateCustomPdfTemplate(template)).toMatchObject({ valid: true });
+  });
+
   it("rejects duplicate field names within a page", () => {
     const field = { name: "amount", type: "text", position: { x: 1, y: 1 }, width: 10, height: 10 };
     expect(validateCustomPdfTemplate({ basePdf: {}, schemas: [[field, { ...field, position: { x: 20, y: 1 } }]] }))
