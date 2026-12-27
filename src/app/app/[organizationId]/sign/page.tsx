@@ -52,7 +52,7 @@ export default async function OrganizationSignPage({ params }: { params: Promise
     .select("id,title,status,completed_at,document_id,document_version_id")
     .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(50);
   const { data: artifacts } = await supabase.from("signature_artifacts")
-    .select("id,envelope_id,checksum_sha256,generated_at")
+    .select("id,envelope_id,artifact_type,checksum_sha256,generated_at")
     .eq("organization_id", organizationId);
   const { data: locusEvidence } = await supabase.from("signature_location_evidence")
     .select("id,envelope_id,participant_id,latitude,longitude,accuracy_meters,captured_at,recorded_at")
