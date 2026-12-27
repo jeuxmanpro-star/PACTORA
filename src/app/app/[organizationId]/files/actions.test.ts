@@ -7,10 +7,10 @@ import { saveDocumentVersionAction, uploadDocumentAction } from "./actions";
 const org = "11111111-1111-4111-8111-111111111111";
 const doc = "22222222-2222-4222-8222-222222222222";
 function builder(result: unknown) {
-  const q: any = { select: vi.fn(), eq: vi.fn(), insert: vi.fn(), update: vi.fn(), order: vi.fn(), limit: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() };
+  const q: Record<string, ReturnType<typeof vi.fn>> = { select: vi.fn(), eq: vi.fn(), insert: vi.fn(), update: vi.fn(), order: vi.fn(), limit: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() };
   for (const k of ["select", "eq", "insert", "update", "order", "limit"] as const) q[k].mockReturnValue(q);
   q.single.mockResolvedValue(result); q.maybeSingle.mockResolvedValue(result);
-  q.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject);
+  q.then = vi.fn((resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject));
   return q;
 }
 function input(file = new File(["%PDF-1.7\nhello"], "test.pdf", { type: "application/pdf" })) {
