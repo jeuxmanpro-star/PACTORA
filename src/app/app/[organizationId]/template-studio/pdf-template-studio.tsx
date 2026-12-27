@@ -347,7 +347,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       const result = validateCustomPdfTemplate(parsed);
       if (!result.valid) throw new Error(result.message);
       setActiveTemplate(result.template as unknown as Template);
-      const inferredName = file.name.replace(/\\.json$/i, "").replace(/[-_]+/g, " ").trim();
+      const inferredName = file.name.replace(/\.json$/i, "").replace(/[-_]+/g, " ").trim();
       if (inferredName.length >= 3 && inferredName.length <= 100) setTemplateName(inferredName);
       setNotice("Modèle JSON importé dans l’éditeur. Vérifiez le rendu puis enregistrez-le pour le partager.");
     } catch (error) {
