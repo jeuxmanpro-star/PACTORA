@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
     // the prefix and let the browser-safe fallbacks above exclude Node APIs.
     if (!isServer) {
       config.plugins.push(
-        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource: { request: string }) => {
           resource.request = resource.request.replace(/^node:/, "");
         }) as never,
       );
