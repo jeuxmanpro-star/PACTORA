@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
-const { client, getUser, from, storageFrom, upload, remove, rpc, revalidate } = vi.hoisted(() => ({ client: vi.fn(), getUser: vi.fn(), from: vi.fn(), storageFrom: vi.fn(), upload: vi.fn(), remove: vi.fn(), rpc: vi.fn(), revalidate: vi.fn() }));
+const { client, getUser, from, storageFrom, upload, remove, download, rpc, revalidate } = vi.hoisted(() => ({ client: vi.fn(), getUser: vi.fn(), from: vi.fn(), storageFrom: vi.fn(), upload: vi.fn(), remove: vi.fn(), download: vi.fn(), rpc: vi.fn(), revalidate: vi.fn() }));
 vi.mock("../../../../lib/supabase/server", () => ({ createSupabaseServerClient: client }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidate }));
 import { restoreDocumentVersionAction, saveDocumentVersionAction, uploadDocumentAction } from "./actions";
@@ -22,7 +23,7 @@ describe("private upload action", () => {
     vi.clearAllMocks();
     getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
     from.mockImplementation((table: string) => table === "organization_memberships" ? builder({ data: { role: "member", status: "active" }, error: null }) : table === "documents" ? builder({ data: { id: doc }, error: null }) : builder({ error: null }));
-    upload.mockResolvedValue({ error: null }); remove.mockResolvedValue({ error: null }); storageFrom.mockReturnValue({ upload, remove });
+    upload.mockResolvedValue({ error: null }); remove.mockResolvedValue({ error: null }); storageFrom.mockReturnValue({ upload, remove, download });
     rpc.mockResolvedValue({ data: [{ version_number: 3 }], error: null });
     client.mockResolvedValue({ auth: { getUser }, from, rpc, storage: { from: storageFrom } });
   });
@@ -150,5 +151,71 @@ describe("controlled DOCX restoration input", () => {
     expect(result.error).toContain("Informations de restauration invalides");
     expect(client).not.toHaveBeenCalled();
     expect(storageFrom).not.toHaveBeenCalled();
+  });
+});
+
+describe("controlled DOCX restoration", () => {
+  const sourceVersionId = "33333333-3333-4333-8333-333333333333";
+  const latestVersionId = "44444444-4444-4444-8444-444444444444";
+  const sourceBytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode("[Content_Types].xml word/document.xml")]);
+  const sourceChecksum = createHash("sha256").update(sourceBytes).digest("hex");
+
+  function restoreForm() {
+    const formData = new FormData();
+    formData.set("organizationId", org);
+    formData.set("documentId", doc);
+    formData.set("sourceVersionId", sourceVersionId);
+    formData.set("expectedLatestVersionId", latestVersionId);
+    return formData;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
+    let versionQuery = 0;
+    from.mockImplementation((table: string) => {
+      if (table === "organization_memberships") return builder({ data: { role: "member", status: "active" }, error: null });
+      if (table === "documents") return builder({ data: { id: doc, status: "active", archived_at: null }, error: null });
+      if (table === "document_versions") {
+        versionQuery += 1;
+        return versionQuery === 1
+          ? builder({ data: {
+              id: sourceVersionId,
+              version_number: 1,
+              storage_path: `${org}/${doc}/${sourceVersionId}/historique.docx`,
+              original_filename: "historique.docx",
+              mime_type: DOCX_MIME,
+              byte_size: sourceBytes.byteLength,
+              checksum_sha256: sourceChecksum,
+            }, error: null })
+          : builder({ data: { id: latestVersionId, version_number: 2, mime_type: DOCX_MIME }, error: null });
+      }
+      return builder({ error: null });
+    });
+    download.mockResolvedValue({ data: new Blob([sourceBytes], { type: DOCX_MIME }), error: null });
+    storageFrom.mockReturnValue({ upload, remove, download });
+    rpc.mockResolvedValue({ data: [{ version_number: 3 }], error: null });
+    client.mockResolvedValue({ auth: { getUser }, from, rpc, storage: { from: storageFrom } });
+  });
+
+  it("copies a verified historical DOCX to a new version with source provenance", async () => {
+    const result = await restoreDocumentVersionAction(restoreForm());
+    expect(result.error).toBeUndefined();
+    expect(result.versionNumber).toBe(3);
+    expect(download).toHaveBeenCalledWith(`${org}/${doc}/${sourceVersionId}/historique.docx`);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("register_docx_document_restore_atomic", expect.objectContaining({
+      p_source_version_id: sourceVersionId,
+      p_expected_latest_version_id: latestVersionId,
+      p_checksum_sha256: sourceChecksum,
+    }));
+  });
+
+  it("does not copy a source whose bytes fail the stored SHA-256 check", async () => {
+    download.mockResolvedValue({ data: new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], { type: DOCX_MIME }), error: null });
+    const result = await restoreDocumentVersionAction(restoreForm());
+    expect(result.error).toContain("intégrité SHA-256");
+    expect(upload).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
