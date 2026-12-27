@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Let the current main-branch quality run finish; a newer push must not erase its test result.
+  cancel-in-progress: false
 
 jobs:
   quality:

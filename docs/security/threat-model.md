@@ -15,6 +15,7 @@ This is a starting checklist, not a security certification.
 
 ## Baseline requirements
 
+- Enforce HTTPS with HSTS on deployed hosts; never downgrade authenticated sessions to HTTP.
 - Validate all external input at trust boundaries.
 - Use parameterized database access.
 - Apply CSRF protections where cookie-authenticated mutations require them.
