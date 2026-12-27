@@ -9,6 +9,7 @@ import { StampDesigner } from "./stamp-designer";
 import { applyStampToPdfAction, archiveStampAssetAction, saveStampAssetAction, type ApplyStampToPdfState } from "./actions";
 import { uploadDocumentAction, type UploadDocumentState } from "@/app/app/[organizationId]/files/actions";
 import { stampTemplatePresets } from "@/lib/document-template-catalog";
+import type { StampDesign } from "@/lib/stamp-design";
 
 type Shape = "circle" | "rectangle" | "oval";
 type StampFont = "Arial, sans-serif" | "Georgia, serif" | "Courier New, monospace" | "Trebuchet MS, sans-serif";
@@ -25,12 +26,13 @@ function safeFileName(value: string) {
   return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "pactora-cachet";
 }
 
-export function StampStudio({ organizationId, organizationName, savedStamps, pdfDocuments }: { organizationId: string; organizationName: string; savedStamps: Array<{ id: string; name: string; url: string; mimeType: string; createdAt: string }>; pdfDocuments: Array<{ id: string; title: string; versionId: string; versionNumber: number; filename: string }> }) {
+export function StampStudio({ organizationId, organizationName, savedStamps, pdfDocuments }: { organizationId: string; organizationName: string; savedStamps: Array<{ id: string; name: string; url: string; mimeType: string; createdAt: string; design: StampDesign | null }>; pdfDocuments: Array<{ id: string; title: string; versionId: string; versionNumber: number; filename: string }> }) {
   const router = useRouter();
   const [applyState, applyAction, applyPending] = useActionState<ApplyStampToPdfState, FormData>(applyStampToPdfAction, {});
   const [uploadState, uploadAction, uploadPending] = useActionState<UploadDocumentState, FormData>(uploadDocumentAction, {});
   const svgRef = useRef<SVGSVGElement>(null);
   const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [editingStamp, setEditingStamp] = useState<{ id: string; name: string; design: StampDesign } | null>(null);
   const [shape, setShape] = useState<Shape>("circle");
   const [presetId, setPresetId] = useState<string>(stampTemplatePresets[0].id);
   const [fontFamily, setFontFamily] = useState<StampFont>("Arial, sans-serif");
@@ -49,11 +51,12 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
   const [message, setMessage] = useState("");
   useEffect(() => { if (applyState.success) router.refresh(); }, [applyState.success, router]);
   useEffect(() => { if (uploadState.documentId) router.refresh(); }, [uploadState.documentId, router]);
-  const saveDesignerToLibrary = useCallback(async (file: File, name: string) => {
+  const saveDesignerToLibrary = useCallback(async (file: File, name: string, designJson: string) => {
     const formData = new FormData();
     formData.set("organizationId", organizationId);
     formData.set("name", name.trim().slice(0, 120) || "Tampon sans nom");
     formData.set("file", file);
+    formData.set("designJson", designJson);
     try {
       return await saveStampAssetAction(formData);
     } catch {
@@ -208,6 +211,8 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
         <StampDesigner
           organizationName={organizationName}
           draftKey={`pactora:stamp-draft:${organizationId}`}
+          key={editingStamp?.id ?? "new-stamp"}
+          initialDesign={editingStamp?.design ?? null}
           onSaveToLibrary={saveDesignerToLibrary}
         />
       </section>
@@ -331,7 +336,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
       </section>
       <section className={styles.library} aria-label="Bibliothèque privée de cachets">
         <div className={styles.previewHeader}><div><span className={styles.kicker}>ESPACE ORGANISATION</span><h2>Ma bibliothèque</h2></div><span className={styles.step}>{savedStamps.length} / 50</span></div>
-        {savedStamps.length ? <div className={styles.libraryGrid}>{savedStamps.map((stamp) => <article className={styles.libraryItem} key={stamp.id}><img src={stamp.url} alt={stamp.name} /><div><strong>{stamp.name}</strong><small>Fichier privé de l’organisation</small><button type="button" className={styles.archiveButton} disabled={archivingId !== null} onClick={() => archiveStamp(stamp.id)}>{archivingId === stamp.id ? "Archivage…" : "Archiver"}</button></div></article>)}</div> : <p className={styles.emptyLibrary}>Aucun cachet enregistré. Créez un cachet puis enregistrez-le ici.</p>}
+        {savedStamps.length ? <div className={styles.libraryGrid}>{savedStamps.map((stamp) => <article className={styles.libraryItem} key={stamp.id}><img src={stamp.url} alt={stamp.name} /><div><strong>{stamp.name}</strong><small>{stamp.design ? "Modèle natif modifiable" : "Image importée · non éditable en éléments"}</small>{stamp.design ? <button type="button" className={styles.archiveButton} onClick={() => { setEditingStamp({ id: stamp.id, name: stamp.name, design: stamp.design! }); setMessage(`Copie de « ${stamp.name} » ouverte dans l’atelier.`); }}>Dupliquer et modifier</button> : null}<button type="button" className={styles.archiveButton} disabled={archivingId !== null} onClick={() => archiveStamp(stamp.id)}>{archivingId === stamp.id ? "Archivage…" : "Archiver"}</button></div></article>)}</div> : <p className={styles.emptyLibrary}>Aucun cachet enregistré. Créez un cachet puis enregistrez-le ici.</p>}
       </section>
 
       <section className={styles.applyPanel} aria-label="Application d’un cachet sur un PDF">
