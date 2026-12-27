@@ -2,7 +2,6 @@
 import {useActionState} from "react";
 import {reviewSupplierResponseAction} from "./supplier-portal-actions";
 
-type ReviewState={error?:string;success?:string};
 export function SupplierResponseReview({organizationId,purchaseOrderId,responseId,review}:{organizationId:string;purchaseOrderId:string;responseId:string;review?:{status:string;note:string|null;reviewed_at:string}|null}){
  const [state,action,pending]=useActionState(reviewSupplierResponseAction,{});
  const label=review?.status==="acknowledged"?"Pris en compte":review?.status==="follow_up_required"?"Suivi requis":review?.status==="closed"?"Clôturé":null;

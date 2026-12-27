@@ -8,7 +8,7 @@ import { formatMinorAmount } from "@/lib/money";
 import {
   changeSlipKind, createSlipDocument, getNextSlipKindIndex, getSlipFormat, getSlipKind, getSlipTemplates, layoutSlip, parseSlipDocument,
   slipFormats, slipKinds, suggestSlipNumber, validateSlip,
-  type SlipDocument, type SlipFontKey, type SlipImage, type SlipKindId, type SlipMeasure, type SlipOp, type SlipOverrides, type SlipPage,
+  type SlipDocument, type SlipFontKey, type SlipImage, type SlipMeasure, type SlipOp, type SlipOverrides, type SlipPage,
 } from "@/lib/slip-document";
 import { createSlipMeasurer, renderSlipPdf } from "@/lib/slip-document-pdf";
 import { disconnectThermalPrinter, encodeThermalRaster, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, type ConnectedThermalPrinter } from "@/lib/thermal-printer";

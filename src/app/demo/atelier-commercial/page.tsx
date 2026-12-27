@@ -8,7 +8,6 @@ type Kind = "quote" | "invoice" | "credit";
 type Line = { id: string; description: string; quantity: number; unitPrice: number; taxRate: number };
 type SavedDocument = { id: string; kind: Kind; number: string; client: string; date: string; total: number; currency: string; status: string; lines: Line[] };
 const STORAGE_KEY = "pactora-demo-sales-v1";
-const currencyLabels: Record<string, string> = { XOF: "FCFA", EUR: "€" };
 const makeLine = (): Line => ({ id: Math.random().toString(36).slice(2, 10), description: "", quantity: 1, unitPrice: 0, taxRate: 18 });
 const money = (amount: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: currency === "XOF" ? "XOF" : "EUR", maximumFractionDigits: currency === "XOF" ? 0 : 2 }).format(amount);
 const today = () => new Date().toISOString().slice(0, 10);

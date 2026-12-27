@@ -1,7 +1,7 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";
 type Payout={request_id:string;creator_user_id:string;creator_name:string|null;currency:string;amount_minor:number;status:string;provider_code:string|null;provider_transfer_ref:string|null;admin_note:string|null;requested_at:string};
-export function MarketplacePayoutAdministration({organizationId}:{organizationId:string}){
+export function MarketplacePayoutAdministration(){
  const [rows,setRows]=useState<Payout[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState<string|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[notes,setNotes]=useState<Record<string,string>>({}),[refs,setRefs]=useState<Record<string,string>>({}),[providers,setProviders]=useState<Record<string,string>>({});
  const load=useCallback(async()=>{setLoading(true);setError("");try{const response=await fetch("/api/marketplace/admin/payouts",{credentials:"same-origin",cache:"no-store"});const data=await response.json() as {error?:string;requests?:Payout[]};if(!response.ok)throw Error(data.error??"Chargement impossible.");setRows(data.requests??[]);}catch(cause){setError(cause instanceof Error?cause.message:"Chargement impossible.");}finally{setLoading(false);}},[]);
  useEffect(()=>{void load();},[load]);

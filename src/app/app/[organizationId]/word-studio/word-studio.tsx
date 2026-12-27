@@ -28,8 +28,12 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryError, setLibraryError] = useState("");
 
+  const initialDocumentId = initialVersion?.documentId ?? null;
+  const initialVersionId = initialVersion?.versionId ?? null;
+  const initialFilename = initialVersion?.filename ?? null;
+
   useEffect(() => {
-    if (!initialVersion) {
+    if (!initialDocumentId || !initialVersionId || !initialFilename) {
       setEditingDocumentId(null);
       setEditingVersionId(null);
       setSavedDocumentId(null);
@@ -38,7 +42,11 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
       editorRef.current.newDocument();
       return;
     }
-    const version = initialVersion;
+    const version = {
+      documentId: initialDocumentId,
+      versionId: initialVersionId,
+      filename: initialFilename,
+    };
     setEditingDocumentId(version.documentId);
     setEditingVersionId(version.versionId);
     setSavedDocumentId(version.documentId);
@@ -73,7 +81,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
     }
     void loadSavedVersion();
     return () => { active = false; };
-  }, [initialVersion?.documentId, initialVersion?.versionId, initialVersion?.filename, organizationId]);
+  }, [initialDocumentId, initialVersionId, initialFilename, organizationId]);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
