@@ -20,10 +20,21 @@ async function contextFor(organizationId: string) {
   return { supabase, userId: auth.user.id, membership };
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   const ctx = await contextFor(organizationId);
   if ("response" in ctx) return ctx.response;
+  const url = new URL(request.url);
+  const historyCategory = url.searchParams.get("history");
+  if (historyCategory !== null) {
+    if (!categories.includes(historyCategory)) return NextResponse.json({ error: "Catégorie invalide." }, { status: 400 });
+    const { data, error } = await ctx.supabase.from("organization_document_template_versions")
+      .select("id,category,version,template_id,template_name,custom_template,changed_by,created_at")
+      .eq("organization_id", organizationId).eq("category", historyCategory)
+      .order("version", { ascending: false }).limit(50);
+    if (error) return NextResponse.json({ error: "Impossible de charger l’historique des modèles." }, { status: 500 });
+    return NextResponse.json({ versions: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const { data, error } = await ctx.supabase.from("organization_document_templates")
     .select("category,template_id,template_name,custom_template,updated_at").eq("organization_id", organizationId);
   if (error) return NextResponse.json({ error: "Impossible de charger les modèles." }, { status: 500 });
@@ -65,5 +76,41 @@ export async function PUT(request: Request, { params }: { params: Promise<{ orga
     onConflict: "organization_id,category",
   }).select("category,template_id,template_name,custom_template,updated_at").single();
   if (error) return NextResponse.json({ error: "La sauvegarde du modèle a échoué." }, { status: 500 });
+  return NextResponse.json({ template: data }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
+
+export async function POST(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
+  const { organizationId } = await params;
+  const ctx = await contextFor(organizationId);
+  if ("response" in ctx) return ctx.response;
+  if (!["owner", "admin", "manager"].includes(ctx.membership.role)) {
+    return NextResponse.json({ error: "Seuls les gestionnaires peuvent restaurer un modèle partagé." }, { status: 403 });
+  }
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
+  }
+  const input = body as { action?: unknown; category?: unknown; versionId?: unknown };
+  if (input.action !== "restore" || typeof input.category !== "string" ||
+      !categories.includes(input.category) || typeof input.versionId !== "string" ||
+      !uuid.test(input.versionId)) {
+    return NextResponse.json({ error: "Version de modèle invalide." }, { status: 400 });
+  }
+  const { error } = await ctx.supabase.rpc("restore_organization_document_template_version", {
+    p_organization_id: organizationId,
+    p_category: input.category,
+    p_version_id: input.versionId,
+  });
+  if (error) {
+    const forbidden = error.code === "42501";
+    return NextResponse.json({ error: forbidden ? "Restauration non autorisée." : "La restauration du modèle a échoué." }, { status: forbidden ? 403 : 500 });
+  }
+  const { data, error: readError } = await ctx.supabase.from("organization_document_templates")
+    .select("category,template_id,template_name,custom_template,updated_at")
+    .eq("organization_id", organizationId).eq("category", input.category).single();
+  if (readError) return NextResponse.json({ error: "Le modèle a été restauré, mais sa relecture a échoué." }, { status: 500 });
   return NextResponse.json({ template: data }, { headers: { "Cache-Control": "private, no-store" } });
 }
