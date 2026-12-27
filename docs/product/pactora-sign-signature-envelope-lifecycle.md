@@ -10,6 +10,12 @@ Le noyau de signature repose sur trois registres tenant-scoped :
 
 Une enveloppe référence une version documentaire précise, et non simplement le document mutable. Les clés étrangères composites empêchent de relier une version d'une autre organisation.
 
+## Préparation du circuit dans l’espace de travail
+
+Le formulaire de création utilise maintenant le coffre documentaire de l’organisation : le responsable choisit un document actif puis une version PDF précise. Seules les versions PDF privées disposant d’une empreinte SHA-256 enregistrée sont proposées. Le serveur revalide l’organisation, le document actif, le type MIME, la taille maximale de 50 Mio et le format de l’empreinte avant de créer le circuit.
+
+Les participants sont saisis dans un formulaire structuré (nom et e-mail), avec ajout/retrait de lignes et un ordre calculé automatiquement. La limite de 20 participants, l’unicité des e-mails et des rangs, ainsi que la validation des noms et adresses restent imposées côté serveur et dans la RPC. Les liens de signature sont affichés après création ; si l’activation échoue, ils restent accessibles dans le résultat afin d’éviter de perdre les seuls jetons bruts disponibles.
+
 ## Cycle couvert
 
 1. Un responsable crée un brouillon avec 1 à 20 participants et choisit un circuit parallèle ou séquentiel.
