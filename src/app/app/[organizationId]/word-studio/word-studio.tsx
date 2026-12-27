@@ -140,6 +140,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
         const result = await uploadDocumentAction({}, formData);
         if (result.error) { setNotice(result.error); return; }
         setEditingDocumentId(result.documentId ?? null);
+        setEditingVersionId(result.versionId ?? null);
         setSavedDocumentId(result.documentId ?? null);
         setNotice(result.success ?? "Document enregistré dans le coffre privé.");
       }
