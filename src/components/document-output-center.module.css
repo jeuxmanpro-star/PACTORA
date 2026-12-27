@@ -14,3 +14,10 @@
  :global(body.pactora-printing) .body,:global(body.pactora-printing) .machine,:global(body.pactora-printing) .paperWindow{display:block!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:0!important;margin:0!important;border:0!important;background:#fff!important}
  :global(body.pactora-printing) .outputPrintPage{position:static!important;display:block!important;width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;margin:0!important;background:#fff!important;color:#111!important;box-shadow:none!important;transform:none!important;animation:none!important}
 }
+.formatPicker{display:grid;gap:7px;color:#b9c7d9;font-size:10px;font-weight:750;letter-spacing:.04em}
+.formatPicker select{width:100%;min-height:42px;padding:0 12px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:#1c2a40;color:#f5f7fb;font:inherit;font-size:12px}
+.formatPicker select:focus-visible{outline:2px solid #a9c6f5;outline-offset:2px}
+@media print{
+ :global(body.pactora-printing) .overlay{position:static!important}
+ :global(body.pactora-printing) .formatPicker{display:none!important}
+}
