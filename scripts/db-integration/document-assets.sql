@@ -7,7 +7,7 @@ where slug = 'pactora-test-org' \gset
 select 1 / case when count(*) = 1
   and bool_and(public = false)
   and bool_and(file_size_limit = 8388608)
-  and bool_and(allowed_mime_types @> array['image/png','image/jpeg','image/webp','application/pdf']::text[])
+  and bool_and(allowed_mime_types @> array['image/png','image/jpeg','image/webp','application/pdf','application/json']::text[])
 then 1 else 0 end
 from storage.buckets where id = 'organization-brand-assets';
 
@@ -31,6 +31,19 @@ insert into public.organization_document_assets (
   :'asset_test_path', 'image/png', 4096, auth.uid()
 );
 
+-- Native Image Studio projects are stored as private JSON assets under the same organization.
+select '90000000-0000-4000-8000-000000000002'::uuid as asset_project_id \\gset
+select :'asset_test_org' || '/' || :'asset_project_id' || '.json' as asset_project_path \\gset
+insert into storage.objects (bucket_id, name)
+values ('organization-brand-assets', :'asset_project_path');
+insert into public.organization_document_assets (
+  id, organization_id, display_name, category, storage_path,
+  mime_type, size_bytes, created_by
+) values (
+  :'asset_project_id', :'asset_test_org', 'Projet Image Studio', 'project',
+  :'asset_project_path', 'application/json', 8192, auth.uid()
+);
+
 -- Active members can read metadata and signed-object source rows.
 reset role;
 set role authenticated;
@@ -39,7 +52,11 @@ select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-0000000
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.organization_document_assets where id = :'asset_test_id';
 select 1 / case when count(*) = 1 then 1 else 0 end
+from public.organization_document_assets where id = :'asset_project_id';
+select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_test_path';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_project_path';
 
 -- A regular member cannot upload to the private organization bucket.
 do $asset_storage_insert$
@@ -88,9 +105,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
 select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.organization_document_assets where id = :'asset_test_id';
+from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id');
 select 1 / case when count(*) = 0 then 1 else 0 end
-from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_test_path';
+from storage.objects where bucket_id = 'organization-brand-assets' and name in (:'asset_test_path', :'asset_project_path');
 
 reset role;
 set role authenticated;
@@ -126,11 +143,11 @@ begin
   end;
 end;
 $asset_immutable$;
-delete from public.organization_document_assets where id = :'asset_test_id';
+delete from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id');
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.organization_document_assets where id = :'asset_test_id';
+from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id');
 
 reset role;
-delete from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_test_path';
+delete from storage.objects where bucket_id = 'organization-brand-assets' and name in (:'asset_test_path', :'asset_project_path');
 
 \echo "Organization document asset isolation assertions passed."
