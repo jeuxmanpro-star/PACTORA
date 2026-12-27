@@ -172,10 +172,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ or
     return NextResponse.json({ error: "Nom ou catégorie invalide." }, { status: 400 });
   }
   const { data: existing } = await ctx.supabase.from("organization_document_assets")
-    .select("mime_type").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
+    .select("mime_type,size_bytes").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
   if (!existing) return NextResponse.json({ error: "Ressource introuvable." }, { status: 404 });
   if (!isDocumentAssetCategoryCompatible(input.category, existing.mime_type)) {
     return NextResponse.json({ error: "Les fonds doivent être des PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
+  }
+  if ((input.category === "logo" || input.category === "stamp") &&
+      !isDocumentAssetPdfBrandCompatible(input.category, existing.mime_type, existing.size_bytes)) {
+    return NextResponse.json({
+      error: "Pour l’insertion automatique dans les PDF, le logo et le cachet doivent être en PNG ou JPEG et peser 2 Mo maximum.",
+    }, { status: 400 });
   }
   const { data, error } = await ctx.supabase.from("organization_document_assets")
     .update({ display_name: input.name.trim(), category: input.category })
