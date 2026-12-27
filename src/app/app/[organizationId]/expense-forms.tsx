@@ -91,10 +91,13 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
           }
         },
       });
-      const { data } = await worker.recognize(file);
-      const hasOcrLines = Array.isArray(data.lines) && data.lines.length > 0;
-      const ocrLines = hasOcrLines ? data.lines.map((line) => line.text) : data.text.split(/\r?\n/);
-      const ocrLineConfidences = hasOcrLines ? data.lines.map((line) => line.confidence) : undefined;
+      const { data } = await worker.recognize(file, {}, { blocks: true });
+      const recognizedLines = data.blocks?.flatMap((block) =>
+        block.paragraphs.flatMap((paragraph) => paragraph.lines)
+      ) ?? [];
+      const hasOcrLines = recognizedLines.length > 0;
+      const ocrLines = hasOcrLines ? recognizedLines.map((line) => line.text) : data.text.split(/\r?\n/);
+      const ocrLineConfidences = hasOcrLines ? recognizedLines.map((line) => line.confidence) : undefined;
       const parsed = extractReceiptData(ocrLines, currency, data.confidence, ocrLineConfidences);
       setOcrResult(parsed);
       const matchingSupplier = suppliers.find((supplier) =>
