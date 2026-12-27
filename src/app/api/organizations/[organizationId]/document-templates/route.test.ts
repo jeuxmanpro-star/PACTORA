@@ -10,12 +10,17 @@ const organizationId = "11111111-1111-4111-8111-111111111111";
 const versionId = "33333333-3333-4333-8333-333333333333";
 
 function query(result: unknown) {
-  const builder: Record<string, any> = {};
-  for (const method of ["select", "eq", "order", "limit"]) builder[method] = vi.fn(() => builder);
-  builder.single = vi.fn().mockResolvedValue(result);
-  builder.maybeSingle = vi.fn().mockResolvedValue(result);
-  builder.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
-    Promise.resolve(result).then(resolve, reject);
+  const builder = {
+    select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn(),
+    single: vi.fn().mockResolvedValue(result),
+    maybeSingle: vi.fn().mockResolvedValue(result),
+    then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+      Promise.resolve(result).then(resolve, reject),
+  };
+  builder.select.mockReturnValue(builder);
+  builder.eq.mockReturnValue(builder);
+  builder.order.mockReturnValue(builder);
+  builder.limit.mockReturnValue(builder);
   return builder;
 }
 function setup(role = "owner", userId = "user") {
