@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 
 const MAX_LOGO_ASSET_BYTES = 2 * 1024 * 1024;
 
@@ -32,8 +32,33 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const [dark, accent, light] = colors;
     const outer = shape === "circle" ? '<circle cx="80" cy="80" r="68" fill="' + dark + '"/>' : shape === "square" ? '<rect x="12" y="12" width="136" height="136" fill="' + dark + '"/>' : '<rect x="12" y="12" width="136" height="136" rx="38" fill="' + dark + '"/>';
     const glyph = mark === "monogram" ? '<text x="80" y="101" text-anchor="middle" font-size="62" font-weight="800" fill="' + light + '">' + escapeXml(initials) + '</text>' : mark === "orbit" ? '<circle cx="80" cy="80" r="39" fill="none" stroke="' + light + '" stroke-width="8"/><ellipse cx="80" cy="80" rx="58" ry="22" transform="rotate(-34 80 80)" fill="none" stroke="' + accent + '" stroke-width="9"/><circle cx="119" cy="47" r="8" fill="' + light + '"/>' : mark === "spark" ? '<path d="M80 24 94 65 136 80 94 95 80 136 66 95 24 80 66 65Z" fill="' + light + '"/><circle cx="119" cy="43" r="8" fill="' + accent + '"/>' : '<path d="M43 48h74v64H43z" fill="none" stroke="' + light + '" stroke-width="9"/><path d="M57 94 77 74l15 14 19-25" fill="none" stroke="' + accent + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300"><rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text></svg>';
-  }, [colors, font, initials, mark, name, shape, tagline]);
+    const customPaths = vectorPaths.map((item) => '<path d="' + item.d + '" fill="none" stroke="' + item.color + '" stroke-width="' + item.width + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300"><rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + '</g></svg>';
+  }, [colors, font, initials, mark, name, shape, tagline, vectorPaths]);
+
+  function pointerPoint(event: PointerEvent<SVGSVGElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return { x: Math.max(0, Math.min(900, (event.clientX - rect.left) / rect.width * 900)), y: Math.max(0, Math.min(300, (event.clientY - rect.top) / rect.height * 300)) };
+  }
+  function beginPath(event: PointerEvent<SVGSVGElement>) {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drawingPointer.current = event.pointerId;
+    const point = pointerPoint(event);
+    setActivePath({ d: 'M ' + point.x.toFixed(1) + ' ' + point.y.toFixed(1), color: penColor, width: penWidth });
+  }
+  function extendPath(event: PointerEvent<SVGSVGElement>) {
+    if (drawingPointer.current !== event.pointerId || !activePath) return;
+    const point = pointerPoint(event);
+    setActivePath({ ...activePath, d: activePath.d + ' L ' + point.x.toFixed(1) + ' ' + point.y.toFixed(1) });
+  }
+  function endPath(event: PointerEvent<SVGSVGElement>) {
+    if (drawingPointer.current !== event.pointerId) return;
+    drawingPointer.current = null;
+    if (activePath) setVectorPaths((items) => [...items, activePath]);
+    setActivePath(null);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
 
   function downloadSvg() {
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
@@ -100,6 +125,25 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
       {message ? <p className="text-sm" role="status" aria-live="polite">{message}</p> : null}
     </div>
-    <div className="file-card flex min-h-[420px] flex-col items-center justify-center gap-4 p-5"><p className="eyebrow">APERÇU EN DIRECT</p><div className="w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-white" dangerouslySetInnerHTML={{ __html: svg }} /><p className="text-xs text-[var(--muted)]">Le SVG est vectoriel et reste net à toutes les tailles. Les polices sont référencées par nom et peuvent être substituées selon l’appareil.</p></div>
+    <div className="file-card flex min-h-[420px] flex-col gap-4 p-5">
+      <p className="eyebrow">APERÇU EN DIRECT</p>
+      <div className="w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-white" dangerouslySetInnerHTML={{ __html: svg }} />
+      <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Atelier vectoriel libre">
+        <div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">Dessin vectoriel libre</strong><span className="text-xs text-[var(--muted)]">{vectorPaths.length} tracé(s)</span></div>
+        <p className="text-xs text-[var(--muted)]">Dessinez directement dans la zone. Les tracés seront intégrés aux exports SVG et PNG.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-xs">Couleur <input aria-label="Couleur du stylo" type="color" value={penColor} onChange={(event) => setPenColor(event.target.value)} /></label>
+          <label className="flex items-center gap-2 text-xs">Épaisseur <input aria-label="Épaisseur du stylo" type="range" min="1" max="24" value={penWidth} onChange={(event) => setPenWidth(Number(event.target.value))} /><span>{penWidth}px</span></label>
+          <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => setVectorPaths((items) => items.slice(0, -1))}>Annuler le tracé</button>
+          <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => setVectorPaths([])}>Tout effacer</button>
+        </div>
+        <svg viewBox="0 0 900 300" role="img" aria-label="Zone de dessin vectoriel" className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
+          <rect width="900" height="300" fill="transparent" />
+          {vectorPaths.map((item, index) => <path key={index} d={item.d} fill="none" stroke={item.color} strokeWidth={item.width} strokeLinecap="round" strokeLinejoin="round" />)}
+          {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
+        </svg>
+      </section>
+      <p className="text-xs text-[var(--muted)]">Le SVG reste net à toutes les tailles. Les tracés libres sont conservés dans les exports.</p>
+    </div>
   </section>;
 }
