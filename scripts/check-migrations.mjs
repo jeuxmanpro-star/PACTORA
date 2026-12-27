@@ -1349,6 +1349,45 @@ for (const [contract, label] of [
   ["Deleting the active template archives", "deletion snapshot coverage"],
 ]) if (!documentTemplateVersionTest.includes(contract)) errors.push("Document template version database test: missing " + label + ".");
 
+
+const generatedDocumentArchiveMigration = files.find((file) => file.startsWith("20261227000400_generated_document_archive"));
+if (!generatedDocumentArchiveMigration) {
+  errors.push("Missing private generated PDF archive migration (20261227000400).");
+} else {
+  const source = readFileSync(join(directory, generatedDocumentArchiveMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["organization-generated-documents", "private generated PDF storage bucket"],
+    ["public.organization_generated_documents", "generated PDF metadata ledger"],
+    ["organization_memberships", "organization membership isolation"],
+    ["generated_by = auth.uid()", "generation actor ownership"],
+    ["sha256 ~ '^[0-9a-f]{64}
+  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
+}", "SHA-256 checksum constraint"],
+    ["size_bytes <= 20971520", "bounded PDF archive size"],
+    ["revoke update, delete on public.organization_generated_documents from authenticated", "append-only generated PDF metadata"],
+    ["create policy organization_generated_documents_read_members", "member-only generated PDF history reads"],
+    ["create policy organization_generated_documents_insert_members", "member-only generated PDF archive writes"],
+    ["create policy \"members can read private generated organization documents\"", "private generated PDF object reads"],
+    ["create policy \"members can archive generated organization documents\"", "private generated PDF object writes"],
+  ]) if (!source.includes(contract)) errors.push(generatedDocumentArchiveMigration + ": missing generated PDF archive contract: " + label + ".");
+}
+
+const generatedDocumentArchiveTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "generated-document-archive.sql"), "utf8").toLowerCase();
+const generatedDocumentArchiveRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
+if (!generatedDocumentArchiveRunner.includes("generated-document-archive.sql")) {
+  errors.push("Database test runner: generated document archive integration test is not executed.");
+}
+for (const [contract, label] of [
+  ["has_table_privilege('authenticated','public.organization_generated_documents','update')", "no direct archive metadata update"],
+  ["has_table_privilege('authenticated','public.organization_generated_documents','delete')", "no direct archive metadata deletion"],
+  ["an outsider inserted a generated document archive record", "outsider archive write denial"],
+  ["a malformed generated pdf digest was accepted", "malformed SHA-256 rejection"],
+]) if (!generatedDocumentArchiveTest.includes(contract)) errors.push("Generated PDF archive database test: missing " + label + ".");
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
   process.exitCode = 1;
