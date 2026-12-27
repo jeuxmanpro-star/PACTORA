@@ -46,7 +46,7 @@ test("account recovery remains actionable for missing, invalid and expired links
   await expect(page.locator(".auth-v2-error")).toContainText("pas encore configuré");
 
   await page.goto("/auth/callback?token_hash=invalid&type=recovery");
-  await expect(page).toHaveURL(/\\/auth\\/forgot-password\\?error=link$/);
+  await expect(page).toHaveURL(/\/auth\/forgot-password\?error=link$/);
   await expect(page.getByRole("status")).toContainText("invalide ou a expiré");
 
   await page.goto("/auth/update-password");
