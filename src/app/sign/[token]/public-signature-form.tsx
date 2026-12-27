@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef, useState, type PointerEvent } from "react";
 import {
   delegatePublicSignatureAction,
   submitPublicSignatureAction,
@@ -33,7 +33,7 @@ export function PublicSignatureForm({
   const [signatureImage, setSignatureImage] = useState("");
   const [signatureDrawing, setSignatureDrawing] = useState(false);
 
-  function startSignature(event: React.PointerEvent<HTMLCanvasElement>) {
+  function startSignature(event: PointerEvent<HTMLCanvasElement>) {
     const canvas = signatureCanvasRef.current;
     const context = canvas?.getContext("2d");
     if (!canvas || !context) return;
@@ -41,6 +41,10 @@ export function PublicSignatureForm({
     const x = (event.clientX - rect.left) * (canvas.width / rect.width);
     const y = (event.clientY - rect.top) * (canvas.height / rect.height);
     canvas.setPointerCapture(event.pointerId);
+    context.beginPath();
+    context.arc(x, y, 3.5, 0, Math.PI * 2);
+    context.fillStyle = "#172033";
+    context.fill();
     context.beginPath();
     context.moveTo(x, y);
     context.lineWidth = 7;
