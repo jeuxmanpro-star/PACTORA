@@ -295,6 +295,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [textLayers, setTextLayers] = useState<Array<{ text: string; x: number; y: number; size: number; color: string; opacity: number; weight: number }>>([]);
   const [imageLayers, setImageLayers] = useState<Array<{ name: string; dataUrl: string; x: number; y: number; width: number; height: number; opacity: number }>>([]);
   const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }>>([]);
+  const [logoProjects, setLogoProjects] = useState<Array<{ id: string; name: string; sizeBytes: number; createdAt: string; url: string | null }>>([]);
+  const [logoProjectActionId, setLogoProjectActionId] = useState<string | null>(null);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryError, setLibraryError] = useState("");
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
@@ -333,7 +335,9 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { credentials: "same-origin", cache: "no-store" });
       const result = await response.json() as { error?: string; assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }> };
       if (!response.ok) throw new Error(result.error || "Impossible de charger la bibliothèque.");
-      setLibraryAssets((result.assets ?? []).filter((asset) => ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType) && asset.url));
+      const assets = result.assets ?? [];
+      setLibraryAssets(assets.filter((asset) => ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType) && asset.category !== "logo_project" && asset.url));
+      setLogoProjects(assets.filter((asset) => asset.category === "logo_project" && asset.mimeType === "application/json").map((asset) => ({ id: asset.id, name: asset.name, sizeBytes: asset.sizeBytes, createdAt: asset.createdAt, url: asset.url })));
     } catch (cause) { setLibraryError(cause instanceof Error ? cause.message : "Chargement impossible."); }
     finally { setLibraryLoading(false); }
   }, [organizationId]);
@@ -598,10 +602,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setMessage("Projet vectoriel modifiable exporté. Réimportez ce fichier pour reprendre le travail.");
   }
-  async function importProject(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file) return;
+  async function importProjectFile(file: File) {
     if (file.size > 10 * 1024 * 1024) { setError("Le projet dépasse la limite de 10 Mo."); return; }
     try {
       const parsed: unknown = JSON.parse(await file.text());
@@ -644,6 +645,12 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       if (typeof data.shape === "string" && ["rounded", "circle", "square"].includes(data.shape)) setShape(data.shape);
       setError(""); setMessage("Projet chargé. Vous pouvez modifier les tracés et continuer la création.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de lire ce projet."); }
+  }
+
+  function importProject(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (file) void importProjectFile(file);
   }
 
   async function importSvgFile(event: ChangeEvent<HTMLInputElement>) {
@@ -940,6 +947,44 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     setError("");
   }
 
+  async function saveProjectToVault() {
+    setSaving(true); setError(""); setMessage("Validation et enregistrement du projet vectoriel dans le coffre privé…");
+    try {
+      const project = { format: "pactora-logo-project", version: 1, name, tagline, mark, palette, font, shape, vectorPaths, textLayers, imageLayers, gradient: { enabled: gradientEnabled, start: gradientStart, end: gradientEnd } };
+      const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
+      if (blob.size < 1 || blob.size > 8 * 1024 * 1024) throw new Error("Le projet dépasse la limite de 8 Mo du coffre.");
+      const file = new File([blob], (name.trim() || "logo").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".pactora-logo.json", { type: "application/json" });
+      const form = new FormData();
+      form.set("file", file);
+      form.set("category", "logo_project");
+      form.set("name", ((name.trim() || "Logo") + " — projet vectoriel").slice(0, 120));
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { method: "POST", body: form, credentials: "same-origin" });
+      const result = await response.json() as { error?: string; asset?: { id: string; name: string; sizeBytes: number; createdAt: string; url: string | null } };
+      if (!response.ok || !result.asset) throw new Error(result.error || "Le projet n’a pas pu être enregistré.");
+      setLogoProjects((current) => [{ id: result.asset!.id, name: result.asset!.name, sizeBytes: result.asset!.sizeBytes, createdAt: result.asset!.createdAt, url: result.asset!.url }, ...current.filter((item) => item.id !== result.asset!.id)]);
+      setMessage("Projet vectoriel enregistré dans le coffre privé. Vous pourrez le rouvrir depuis n’importe quel appareil autorisé de cette organisation.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer ce projet.");
+      setMessage("");
+    } finally { setSaving(false); }
+  }
+
+  async function openLogoProject(project: (typeof logoProjects)[number]) {
+    if (!project.url || logoProjectActionId) return;
+    setLogoProjectActionId(project.id); setError(""); setMessage("Téléchargement et validation du projet vectoriel…");
+    try {
+      const response = await fetch(project.url, { credentials: "omit", cache: "no-store" });
+      if (!response.ok) throw new Error("Le projet n’est plus accessible dans le coffre.");
+      const blob = await response.blob();
+      if (blob.type !== "application/json" || blob.size < 1 || blob.size > 8 * 1024 * 1024) throw new Error("Le fichier récupéré n’est pas un projet JSON valide.");
+      const file = new File([blob], project.name + ".json", { type: "application/json" });
+      await importProjectFile(file);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impossible d’ouvrir ce projet.");
+      setMessage("");
+    } finally { setLogoProjectActionId(null); }
+  }
+
   async function saveToLibrary() {
     setSaving(true); setError(""); setMessage("Enregistrement du logo dans la bibliothèque privée…");
     try {
@@ -977,7 +1022,15 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         {libraryAssets.length ? <div className="grid gap-2 sm:grid-cols-2">{libraryAssets.map((asset) => <div key={asset.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--line)] p-2">{asset.url ? <img src={asset.url} alt="" className="h-12 w-12 shrink-0 rounded bg-white object-contain" /> : null}<div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{asset.name}</p><p className="text-[11px] text-[var(--muted)]">{asset.category} · {(asset.sizeBytes / 1024).toFixed(0)} Ko</p></div><button type="button" className="quiet-button" onClick={() => void insertLibraryAsset(asset)}>Insérer</button></div>)}</div> : <p className="text-xs text-[var(--muted)]">Chargez les ressources disponibles pour les insérer comme calques image.</p>}
         {imageLayers.length ? <div className="space-y-2 border-t border-[var(--line)] pt-3"><strong className="text-xs">Calques image · {imageLayers.length}</strong>{imageLayers.map((item, index) => <div key={index} onClick={() => setSelectedImageIndex(index)} className={`grid gap-2 rounded-lg border p-2 sm:grid-cols-[minmax(0,1fr)_65px_65px_65px_65px_100px_auto] ${selectedImageIndex === index ? "border-[var(--accent)] bg-[var(--surface)]" : "border-[var(--line)]"}`}><span className="truncate self-center text-xs">{item.name}</span><label className="text-[11px]">X<input aria-label={`Position X de ${item.name}`} className="mt-1 w-full" type="number" min="0" max="900" value={item.x} onChange={(event) => updateImageLayer(index, { x: Math.max(0, Math.min(900, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Y<input aria-label={`Position Y de ${item.name}`} className="mt-1 w-full" type="number" min="0" max="300" value={item.y} onChange={(event) => updateImageLayer(index, { y: Math.max(0, Math.min(300, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Largeur<input aria-label={`Largeur de ${item.name}`} className="mt-1 w-full" type="number" min="1" max="900" value={item.width} onChange={(event) => updateImageLayer(index, { width: Math.max(1, Math.min(900, Number(event.target.value) || 1)) })} /></label><label className="text-[11px]">Hauteur<input aria-label={`Hauteur de ${item.name}`} className="mt-1 w-full" type="number" min="1" max="300" value={item.height} onChange={(event) => updateImageLayer(index, { height: Math.max(1, Math.min(300, Number(event.target.value) || 1)) })} /></label><label className="text-[11px]">Opacité<input aria-label={`Opacité de ${item.name}`} className="mt-1 w-full" type="range" min="0" max="1" step="0.05" value={item.opacity} onChange={(event) => updateImageLayer(index, { opacity: Number(event.target.value) })} /></label><div className="flex flex-wrap gap-1"><button type="button" className="quiet-button" aria-label="Monter le calque" disabled={index === 0} onClick={() => moveImageLayer(index, -1)}>↑</button><button type="button" className="quiet-button" aria-label="Descendre le calque" disabled={index === imageLayers.length - 1} onClick={() => moveImageLayer(index, 1)}>↓</button><button type="button" className="quiet-button" onClick={() => { setImageLayers((items) => items.filter((_, i) => i !== index)); setSelectedImageIndex(null); }}>Retirer</button></div></div>)}</div> : null}
       </section>
-      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter logo SVG</button><button className="quiet-button" type="button" onClick={downloadIconSvg}>Symbole seul SVG</button><button className="quiet-button" type="button" onClick={downloadAppIcon}>Icône app PNG 1024</button><button className="quiet-button" type="button" onClick={exportProject}>Sauvegarder le projet modifiable</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={downloadPrintPdf}>Exporter PDF impression</button><button className="quiet-button" type="button" onClick={downloadFavicon}>Exporter favicon SVG</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
+
+      <section className="file-card space-y-3 p-4" aria-labelledby="logo-project-vault-title">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h3 id="logo-project-vault-title" className="font-semibold">Projets vectoriels enregistrés</h3><p className="text-xs text-[var(--muted)]">Vos calques, tracés Bézier, textes, images et réglages sont conservés dans le coffre privé.</p></div>
+          <button type="button" className="quiet-button" onClick={loadLibraryAssets} disabled={libraryLoading}>{libraryLoading ? "Chargement…" : "Actualiser"}</button>
+        </div>
+        {logoProjects.length ? <ul className="space-y-2">{logoProjects.map((project) => <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--line)] p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{project.name}</p><p className="text-xs text-[var(--muted)]">{Math.ceil(project.sizeBytes / 1024)} Ko · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(project.createdAt))}</p></div><button type="button" className="button-primary" onClick={() => void openLogoProject(project)} disabled={!project.url || logoProjectActionId !== null}>{logoProjectActionId === project.id ? "Ouverture…" : "Ouvrir le projet"}</button></li>)}</ul> : <p className="text-sm text-[var(--muted)]">Aucun projet vectoriel enregistré. Utilisez « Enregistrer le projet dans le coffre » après votre création.</p>}
+      </section>
+      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter logo SVG</button><button className="quiet-button" type="button" onClick={downloadIconSvg}>Symbole seul SVG</button><button className="quiet-button" type="button" onClick={downloadAppIcon}>Icône app PNG 1024</button><button className="quiet-button" type="button" onClick={exportProject}>Exporter le projet modifiable</button><button className="quiet-button" type="button" onClick={saveProjectToVault} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer le projet dans le coffre"}</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={downloadPrintPdf}>Exporter PDF impression</button><button className="quiet-button" type="button" onClick={downloadFavicon}>Exporter favicon SVG</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
       {message ? <p className="text-sm" role="status" aria-live="polite">{message}</p> : null}
     </div>
