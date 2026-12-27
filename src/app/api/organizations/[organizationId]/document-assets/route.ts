@@ -1,12 +1,17 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  DOCUMENT_ASSET_CATEGORIES,
+  DOCUMENT_ASSET_MAX_BYTES,
+  detectDocumentAssetMime,
+  documentAssetExtension,
+  isDocumentAssetCategoryCompatible,
+  type DocumentAssetCategory,
+} from "@/lib/document-asset-validation";
 
 export const dynamic = "force-dynamic";
 const BUCKET = "organization-brand-assets";
-const MAX_BYTES = 8 * 1024 * 1024;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const categories = ["logo", "signature", "stamp", "background", "other"] as const;
-type AssetCategory = (typeof categories)[number];
 
 async function getContext(organizationId: string) {
   if (!uuid.test(organizationId)) {
@@ -32,20 +37,6 @@ async function getContext(organizationId: string) {
     return { response: NextResponse.json({ error: "Accès refusé." }, { status: 403 }) };
   }
   return { supabase, userId: auth.user.id, membership };
-}
-
-function detectMime(bytes: Uint8Array): string | null {
-  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
-      bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) return "image/png";
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
-      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP") return "image/webp";
-  if (bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-") return "application/pdf";
-  return null;
-}
-
-function extensionFor(mime: string): string {
-  return mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "pdf";
 }
 
 function canManage(role: string): boolean {
@@ -95,23 +86,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   const file = form.get("file");
   const category = form.get("category");
   const requestedName = form.get("name");
-  if (!(file instanceof File) || file.size < 1 || file.size > MAX_BYTES) {
+  if (!(file instanceof File) || file.size < 1 || file.size > DOCUMENT_ASSET_MAX_BYTES) {
     return NextResponse.json({ error: "Choisissez un fichier non vide de 8 Mo maximum." }, { status: 400 });
   }
-  if (typeof category !== "string" || !categories.includes(category as AssetCategory)) {
+  if (typeof category !== "string" || !DOCUMENT_ASSET_CATEGORIES.includes(category as DocumentAssetCategory)) {
     return NextResponse.json({ error: "Type de ressource invalide." }, { status: 400 });
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const mimeType = detectMime(bytes);
+  const mimeType = detectDocumentAssetMime(bytes);
   if (!mimeType) {
     return NextResponse.json({ error: "Format refusé. Utilisez PNG, JPEG, WebP ou PDF. Les SVG ne sont pas acceptés." }, { status: 415 });
   }
-  if (category === "background" && mimeType !== "application/pdf") {
-    return NextResponse.json({ error: "Un fond documentaire doit être un fichier PDF." }, { status: 400 });
-  }
-  if (category !== "background" && mimeType === "application/pdf") {
-    return NextResponse.json({ error: "Les logos, signatures et cachets doivent être des images PNG, JPEG ou WebP." }, { status: 400 });
+  if (!isDocumentAssetCategoryCompatible(category, mimeType)) {
+    return NextResponse.json({ error: "Les fonds doivent être des PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
   }
 
   const suppliedName = typeof requestedName === "string" ? requestedName.trim() : "";
@@ -120,7 +108,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   if (!displayName) return NextResponse.json({ error: "Donnez un nom à cette ressource." }, { status: 400 });
 
   const id = crypto.randomUUID();
-  const storagePath = `${organizationId}/${id}.${extensionFor(mimeType)}`;
+  const storagePath = `${organizationId}/${id}.${documentAssetExtension(mimeType)}`;
   const { error: uploadError } = await ctx.supabase.storage.from(BUCKET).upload(storagePath, bytes, {
     contentType: mimeType,
     cacheControl: "3600",
@@ -173,13 +161,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ or
   const input = body as { id?: unknown; name?: unknown; category?: unknown };
   if (typeof input.id !== "string" || !uuid.test(input.id) ||
       typeof input.name !== "string" || input.name.trim().length < 1 || input.name.trim().length > 120 ||
-      typeof input.category !== "string" || !categories.includes(input.category as AssetCategory)) {
+      typeof input.category !== "string" || !DOCUMENT_ASSET_CATEGORIES.includes(input.category as DocumentAssetCategory)) {
     return NextResponse.json({ error: "Nom ou catégorie invalide." }, { status: 400 });
   }
   const { data: existing } = await ctx.supabase.from("organization_document_assets")
     .select("mime_type").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
   if (!existing) return NextResponse.json({ error: "Ressource introuvable." }, { status: 404 });
-  if ((input.category === "background") !== (existing.mime_type === "application/pdf")) {
+  if (!isDocumentAssetCategoryCompatible(input.category, existing.mime_type)) {
     return NextResponse.json({ error: "Les fonds doivent être des PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
   }
   const { data, error } = await ctx.supabase.from("organization_document_assets")
