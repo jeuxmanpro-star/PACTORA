@@ -25,6 +25,10 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [shape, setShape] = useState("rounded");
   const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number }>>([]);
   const [textLayers, setTextLayers] = useState<Array<{ text: string; x: number; y: number; size: number; color: string; opacity: number; weight: number }>>([]);
+  const [imageLayers, setImageLayers] = useState<Array<{ name: string; dataUrl: string; x: number; y: number; width: number; height: number; opacity: number }>>([]);
+  const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }>>([]);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryError, setLibraryError] = useState("");
   const [draftText, setDraftText] = useState("Votre texte");
   const [textColor, setTextColor] = useState("#111B38");
   const [textSize, setTextSize] = useState(32);
@@ -47,10 +51,40 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const outer = shape === "circle" ? '<circle cx="80" cy="80" r="68" fill="' + dark + '"/>' : shape === "square" ? '<rect x="12" y="12" width="136" height="136" fill="' + dark + '"/>' : '<rect x="12" y="12" width="136" height="136" rx="38" fill="' + dark + '"/>';
     const glyph = mark === "monogram" ? '<text x="80" y="101" text-anchor="middle" font-size="62" font-weight="800" fill="' + light + '">' + escapeXml(initials) + '</text>' : mark === "orbit" ? '<circle cx="80" cy="80" r="39" fill="none" stroke="' + light + '" stroke-width="8"/><ellipse cx="80" cy="80" rx="58" ry="22" transform="rotate(-34 80 80)" fill="none" stroke="' + accent + '" stroke-width="9"/><circle cx="119" cy="47" r="8" fill="' + light + '"/>' : mark === "spark" ? '<path d="M80 24 94 65 136 80 94 95 80 136 66 95 24 80 66 65Z" fill="' + light + '"/><circle cx="119" cy="43" r="8" fill="' + accent + '"/>' : '<path d="M43 48h74v64H43z" fill="none" stroke="' + light + '" stroke-width="9"/><path d="M57 94 77 74l15 14 19-25" fill="none" stroke="' + accent + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
     const customPaths = vectorPaths.map((item) => '<path d="' + item.d + '" fill="none" stroke="' + (gradientEnabled ? "url(#logo-gradient)" : item.color) + '" stroke-width="' + item.width + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
+    const customImages = imageLayers.map((item) => '<image href="' + item.dataUrl + '" x="' + item.x + '" y="' + item.y + '" width="' + item.width + '" height="' + item.height + '" opacity="' + item.opacity + '" preserveAspectRatio="xMidYMid meet"/>').join("");
     const customTexts = textLayers.map((item) => '<text x="' + item.x + '" y="' + item.y + '" font-family="' + font + ',Arial,sans-serif" font-size="' + item.size + '" font-weight="' + item.weight + '" fill="' + item.color + '" opacity="' + item.opacity + '">' + escapeXml(item.text) + '</text>').join("");
     const gradient = '<defs><linearGradient id="logo-gradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + gradientStart + '"/><stop offset="100%" stop-color="' + gradientEnd + '"/></linearGradient></defs>';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300">' + gradient + '<rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + customTexts + '</g></svg>';
-  }, [colors, font, gradientEnabled, gradientEnd, gradientStart, initials, mark, name, shape, tagline, textLayers, vectorPaths]);
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300">' + gradient + '<rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + customImages + customTexts + '</g></svg>';
+  }, [colors, font, gradientEnabled, gradientEnd, gradientStart, imageLayers, initials, mark, name, shape, tagline, textLayers, vectorPaths]);
+
+  async function loadLibraryAssets() {
+    setLibraryLoading(true); setLibraryError("");
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { credentials: "same-origin", cache: "no-store" });
+      const result = await response.json() as { error?: string; assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }> };
+      if (!response.ok) throw new Error(result.error || "Impossible de charger la bibliothèque.");
+      setLibraryAssets((result.assets ?? []).filter((asset) => ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType) && asset.url));
+    } catch (cause) { setLibraryError(cause instanceof Error ? cause.message : "Chargement impossible."); }
+    finally { setLibraryLoading(false); }
+  }
+
+  async function insertLibraryAsset(asset: (typeof libraryAssets)[number]) {
+    if (!asset.url) return;
+    if (asset.sizeBytes > MAX_LOGO_ASSET_BYTES) { setLibraryError("Cette ressource dépasse 2 Mo. Réduisez-la avant insertion."); return; }
+    try {
+      const response = await fetch(asset.url, { credentials: "same-origin" });
+      if (!response.ok) throw new Error("Téléchargement de la ressource impossible.");
+      const blob = await response.blob();
+      if (blob.size < 1 || blob.size > MAX_LOGO_ASSET_BYTES || !["image/png", "image/jpeg", "image/webp"].includes(blob.type)) throw new Error("Format ou taille non autorisé.");
+      const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Lecture impossible.")); reader.onerror = () => reject(new Error("Lecture impossible.")); reader.readAsDataURL(blob); });
+      const image = new Image(); image.src = dataUrl; await image.decode();
+      const scale = Math.min(1, 260 / image.naturalWidth, 220 / image.naturalHeight);
+      setImageLayers((items) => [...items, { name: asset.name, dataUrl, x: 320, y: 40 + (items.length % 3) * 12, width: Math.max(1, Math.round(image.naturalWidth * scale)), height: Math.max(1, Math.round(image.naturalHeight * scale)), opacity: 1 }]);
+      setLibraryError(""); setMessage(`« ${asset.name} » inséré comme calque image et intégré aux exports.`);
+    } catch (cause) { setLibraryError(cause instanceof Error ? cause.message : "Insertion impossible."); }
+  }
+
+  function updateImageLayer(index: number, patch: Partial<{ x: number; y: number; width: number; height: number; opacity: number }>) { setImageLayers((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)); }
 
   function addTextLayer() {
     const text = draftText.trim().slice(0, 160);
@@ -98,7 +132,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   }
 
   function exportProject() {
-    const project = { format: "pactora-logo-project", version: 1, name, tagline, mark, palette, font, shape, vectorPaths, textLayers, gradient: { enabled: gradientEnabled, start: gradientStart, end: gradientEnd } };
+    const project = { format: "pactora-logo-project", version: 1, name, tagline, mark, palette, font, shape, vectorPaths, textLayers, imageLayers, gradient: { enabled: gradientEnabled, start: gradientStart, end: gradientEnd } };
     const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = (name.trim() || "logo").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".pactora-logo.json"; anchor.click();
@@ -109,7 +143,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    if (file.size > 1024 * 1024) { setError("Le projet dépasse la limite de 1 Mo."); return; }
+    if (file.size > 10 * 1024 * 1024) { setError("Le projet dépasse la limite de 10 Mo."); return; }
     try {
       const parsed: unknown = JSON.parse(await file.text());
       if (!parsed || typeof parsed !== "object") throw new Error("Fichier de projet invalide.");
@@ -127,8 +161,15 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         if (typeof item.text !== "string" || item.text.length > 160 || ![item.x, item.y, item.size, item.opacity, item.weight].every((value) => typeof value === "number" && Number.isFinite(value)) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || (item.x as number) < 0 || (item.x as number) > 900 || (item.y as number) < 0 || (item.y as number) > 300 || (item.size as number) < 8 || (item.size as number) > 160 || (item.opacity as number) < 0 || (item.opacity as number) > 1 || (item.weight as number) < 100 || (item.weight as number) > 900) throw new Error("Un calque texte contient des données non autorisées.");
         return { text: item.text, x: item.x as number, y: item.y as number, size: item.size as number, color: item.color, opacity: item.opacity as number, weight: item.weight as number };
       }) : [];
+      const importedImages = Array.isArray(data.imageLayers) ? data.imageLayers.slice(0, 30).map((entry) => {
+        if (!entry || typeof entry !== "object") throw new Error("Calque image invalide.");
+        const item = entry as Record<string, unknown>;
+        if (typeof item.name !== "string" || item.name.length > 120 || typeof item.dataUrl !== "string" || item.dataUrl.length > 3 * 1024 * 1024 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(item.dataUrl) || ![item.x, item.y, item.width, item.height, item.opacity].every((value) => typeof value === "number" && Number.isFinite(value)) || (item.x as number) < 0 || (item.x as number) > 900 || (item.y as number) < 0 || (item.y as number) > 300 || (item.width as number) < 1 || (item.width as number) > 900 || (item.height as number) < 1 || (item.height as number) > 300 || (item.opacity as number) < 0 || (item.opacity as number) > 1) throw new Error("Calque image non autorisé.");
+        return { name: item.name, dataUrl: item.dataUrl, x: item.x as number, y: item.y as number, width: item.width as number, height: item.height as number, opacity: item.opacity as number };
+      }) : [];
       setVectorPaths(importedPaths);
       setTextLayers(importedTexts);
+      setImageLayers(importedImages);
       if (data.gradient && typeof data.gradient === "object") {
         const gradient = data.gradient as Record<string, unknown>;
         if (typeof gradient.enabled === "boolean") setGradientEnabled(gradient.enabled);
@@ -310,6 +351,12 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       <label className="block text-sm">Silhouette du symbole<select className="mt-1 w-full" value={shape} onChange={(e) => setShape(e.target.value)}><option value="rounded">Carré arrondi</option><option value="circle">Cercle</option><option value="square">Carré</option></select></label>
       <label className="block text-sm">Typographie<select className="mt-1 w-full" value={font} onChange={(e) => setFont(e.target.value)}><option>Manrope</option><option>Arial</option><option>Georgia</option><option>Trebuchet MS</option></select></label>
       <div><p className="mb-2 text-sm font-medium">Palettes</p><div className="grid grid-cols-2 gap-2">{palettes.map((item, index) => <button key={item.name} type="button" onClick={() => setPalette(index)} className={palette === index ? "rounded-xl border-2 border-[var(--accent)] p-3 text-left" : "rounded-xl border border-[var(--line)] p-3 text-left"}><span className="flex gap-1">{item.colors.map((color) => <i key={color} className="h-5 flex-1 rounded" style={{ backgroundColor: color }} />)}</span><span className="mt-2 block text-xs">{item.name}</span></button>)}</div></div>
+      <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Bibliothèque de ressources partagées">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm">Bibliothèque commune</strong><p className="text-xs text-[var(--muted)]">Réutilisez directement les logos, signatures, cachets et images de votre organisation.</p></div><button type="button" className="quiet-button" disabled={libraryLoading} onClick={loadLibraryAssets}>{libraryLoading ? "Chargement…" : "Charger mes ressources"}</button></div>
+        {libraryError ? <p className="text-xs text-red-600" role="alert">{libraryError}</p> : null}
+        {libraryAssets.length ? <div className="grid gap-2 sm:grid-cols-2">{libraryAssets.map((asset) => <div key={asset.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--line)] p-2">{asset.url ? <img src={asset.url} alt="" className="h-12 w-12 shrink-0 rounded bg-white object-contain" /> : null}<div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{asset.name}</p><p className="text-[11px] text-[var(--muted)]">{asset.category} · {(asset.sizeBytes / 1024).toFixed(0)} Ko</p></div><button type="button" className="quiet-button" onClick={() => void insertLibraryAsset(asset)}>Insérer</button></div>)}</div> : <p className="text-xs text-[var(--muted)]">Chargez les ressources disponibles pour les insérer comme calques image.</p>}
+        {imageLayers.length ? <div className="space-y-2 border-t border-[var(--line)] pt-3"><strong className="text-xs">Calques image · {imageLayers.length}</strong>{imageLayers.map((item, index) => <div key={index} className="grid gap-2 rounded-lg border border-[var(--line)] p-2 sm:grid-cols-[minmax(0,1fr)_75px_75px_100px_auto]"><span className="truncate self-center text-xs">{item.name}</span><label className="text-[11px]">X<input className="mt-1 w-full" type="number" min="0" max="900" value={item.x} onChange={(event) => updateImageLayer(index, { x: Math.max(0, Math.min(900, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Y<input className="mt-1 w-full" type="number" min="0" max="300" value={item.y} onChange={(event) => updateImageLayer(index, { y: Math.max(0, Math.min(300, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Opacité<input className="mt-1 w-full" type="range" min="0" max="1" step="0.05" value={item.opacity} onChange={(event) => updateImageLayer(index, { opacity: Number(event.target.value) })} /></label><button type="button" className="quiet-button" onClick={() => setImageLayers((items) => items.filter((_, i) => i !== index))}>Retirer</button></div>)}</div> : null}
+      </section>
       <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter logo SVG</button><button className="quiet-button" type="button" onClick={downloadIconSvg}>Symbole seul SVG</button><button className="quiet-button" type="button" onClick={downloadAppIcon}>Icône app PNG 1024</button><button className="quiet-button" type="button" onClick={exportProject}>Sauvegarder le projet modifiable</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={downloadPrintPdf}>Exporter PDF impression</button><button className="quiet-button" type="button" onClick={downloadFavicon}>Exporter favicon SVG</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
       {message ? <p className="text-sm" role="status" aria-live="polite">{message}</p> : null}
