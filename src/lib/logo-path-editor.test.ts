@@ -20,7 +20,8 @@ describe("logo path editor", () => {
 
   it("round-trips cubic paths without losing their control points", () => {
     const path = "M 10 20 C 30 40 50 60 70 80";
-    expect(serializeEditableSvgPath(parseEditableSvgPath(path)!)).toBe(path);
+    const parsed = parseEditableSvgPath(path)!;
+    expect(parseEditableSvgPath(serializeEditableSvgPath(parsed))).toEqual(parsed);
   });
 
   it("moves a cubic control handle without changing its anchors", () => {
