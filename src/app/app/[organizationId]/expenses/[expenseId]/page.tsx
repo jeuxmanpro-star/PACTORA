@@ -51,7 +51,7 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
   const canManage=["owner","admin","manager"].includes(membership.role);
   const canEdit=membership.role!=="viewer";
   const attachmentLinks=await Promise.all((attachments??[]).map(async attachment=>{
-    const {data}=await supabase.storage.from("pactora-expense-evidence").createSignedUrl(attachment.storage_path,60);
+    const {data}=await supabase.storage.from("pactora-expense-evidence").createSignedUrl(attachment.storage_path,300);
     return {...attachment,url:data?.signedUrl??null};
   }));
   const paymentAccounts=(cashAccounts??[]).map(account=>({id:account.id,name:account.name}));
@@ -91,7 +91,7 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
         <div className="workspace-section-heading"><div><p className="eyebrow">PIÈCES JUSTIFICATIVES / ORIGINAUX</p><h2>Reçus et factures fournisseurs</h2></div><span>{attachments?.length??0} fichier(s)</span></div>
         {attachmentsError?<p className="auth-error">Le registre des justificatifs est indisponible. Vérifiez que la migration des pièces justificatives est appliquée.</p>:attachmentLinks.length?<div className="expense-list">{attachmentLinks.map(attachment=><article className="expense-payment-entry" key={attachment.id}><div><strong>{attachment.original_filename}</strong><span>{attachment.mime_type} · {(attachment.byte_size/1024/1024).toFixed(2)} Mo · {new Date(attachment.created_at).toLocaleString("fr-FR")}</span><small>SHA-256 : {attachment.checksum_sha256}</small></div>{attachment.url?<a className="expense-open-detail" href={attachment.url} target="_blank" rel="noreferrer">Ouvrir le fichier ↗</a>:<span className="expense-muted">Lien temporairement indisponible</span>}</article>)}</div>:<div className="workspace-empty"><h3>Aucun justificatif original conservé.</h3><p>Ajoutez la photo ou le PDF du reçu fournisseur pour conserver la preuve source avec cette dépense.</p></div>}
         {canEdit&&expense.status!=="void"&&<ExpenseEvidenceUpload organizationId={organizationId} expenseId={expenseId}/>}
-        <p className="expense-footnote">Les fichiers sont privés. Les liens de consultation expirent après 60 secondes. Les métadonnées et empreintes des justificatifs enregistrés sont append-only.</p>
+        <p className="expense-footnote">Les fichiers sont privés. Les liens de consultation expirent après 5 minutes. Les métadonnées et empreintes des justificatifs enregistrés sont append-only.</p>
       </section>
       {canManage&&expense.status==="draft"&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE</p><h2>Approbation</h2></div></div><p className="expense-muted">L&apos;approbation verrouille les conditions financières de cette dépense.</p><ExpenseApprovalForm organizationId={organizationId} expenseId={expenseId}/></section>}
       {canManage&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2>Enregistrer un paiement</h2></div><span>Solde : {formatMinorAmount(balance,expense.currency)}</span></div>{cashAccountsError?<p className="auth-error">Impossible de charger les comptes de trésorerie. Aucun décaissement n’est proposé.</p>:<ExpensePaymentForm organizationId={organizationId} expenseId={expenseId} currency={expense.currency} today={today} accounts={paymentAccounts}/>}</section>}
