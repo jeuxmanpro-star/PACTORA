@@ -157,6 +157,41 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       setProjectMessage(cause instanceof Error ? cause.message : "Impossible de supprimer ce projet.");
     } finally { setProjectActionId(null); }
   }
+  async function saveEditableProjectBlob(blob: Blob) {
+    if (blob.type !== "application/json" || blob.size < 1 || blob.size > MAX_LIBRARY_BYTES) {
+      setProjectMessage("Le modèle JSON dépasse 8 Mo ou n’a pas le format attendu. Réduisez le projet puis réessayez.");
+      return;
+    }
+    if (projectSaving) return;
+    setProjectSaving(true);
+    setProjectMessage("Enregistrement du modèle éditable dans le coffre privé…");
+    try {
+      const baseName = fileName.replace(/\\.[^.]+$/, "").trim() || "projet-image";
+      const file = new File([blob], baseName + ".pactora-image.json", { type: "application/json" });
+      const form = new FormData();
+      form.set("file", file);
+      form.set("category", "project");
+      form.set("name", (baseName + " — projet éditable").slice(0, 120));
+      const response = await fetch("/api/organizations/" + organizationId + "/document-assets", {
+        method: "POST", body: form, credentials: "same-origin",
+      });
+      const result = await response.json() as { error?: string; asset?: { id: string; name: string; sizeBytes: number; createdAt: string; url: string | null } };
+      if (!response.ok || !result.asset) throw new Error(result.error || "Le coffre a refusé le projet éditable.");
+      setProjects((current) => [result.asset!, ...current.filter((item) => item.id !== result.asset!.id)]);
+      setProjectMessage("Projet éditable enregistré dans le coffre privé. Vous pouvez le télécharger et le rouvrir plus tard avec « Charger un modèle ».");
+    } catch (cause) {
+      setProjectMessage(cause instanceof Error ? cause.message : "Impossible d’enregistrer le projet éditable.");
+    } finally {
+      setProjectSaving(false);
+    }
+  }
+
+  function handleEditorExported(blob: Blob) {
+    // The editor calls this after an export; only its native JSON scene is persisted.
+    // Raster/PDF exports remain downloads and are never silently uploaded as projects.
+    if (blob.type === "application/json") void saveEditableProjectBlob(blob);
+  }
+
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
     event.currentTarget.value = "";
@@ -363,7 +398,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 id="image-project-vault-title" className="font-semibold">Coffre des projets éditables</h3>
-              <p className="text-sm text-[var(--muted)]">Dans l’éditeur, utilisez « Enregistrer un modèle » pour exporter le JSON, puis ajoutez-le ici pour le conserver dans le coffre privé de l’organisation.</p>
+              <p className="text-sm text-[var(--muted)]">Quand vous exportez le modèle JSON depuis l’éditeur, PACTORA enregistre automatiquement une copie éditable dans le coffre privé. L’ajout manuel reste disponible pour restaurer un modèle externe.</p>
             </div>
             <label className="button-secondary cursor-pointer">
               {projectSaving ? "Enregistrement…" : "Ajouter un modèle JSON"}
@@ -418,6 +453,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
             commitLabel={saving ? "Enregistrement…" : "Enregistrer dans ma bibliothèque"}
             showDownload
             onSaved={saveToLibrary}
+            onExported={handleEditorExported}
             onImageLoaded={() => {
               setMessage("Image prête. Les retouches sont locales ; vous pouvez les exporter ou les enregistrer dans la bibliothèque.");
               setError("");
