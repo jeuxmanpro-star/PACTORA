@@ -6,7 +6,10 @@ export type ReceiptField<T> = {
   evidence: string;
 };
 
+export type ReceiptItemCandidate = ReceiptField<{ description: string; amountMinor: number }>;
+
 export type ReceiptExtraction = {
+  items: ReceiptItemCandidate[];
   merchant: ReceiptField<string> | null;
   date: ReceiptField<string> | null;
   receiptNumber: ReceiptField<string> | null;
@@ -168,6 +171,19 @@ export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"
     ? { value: currencyMatch.currency, confidence: currencyMatch.confidence, evidence: lines.find((line) => CURRENCY_PATTERNS.some((item) => item.pattern.test(line))) ?? "" }
     : { value: /^[A-Z]{3}$/.test(defaultCurrency) ? defaultCurrency : "XOF", confidence: 0.35, evidence: "Devise de l’organisation utilisée par défaut ; devise du reçu non détectée." };
 
+  // Item candidates are extracted from the actual OCR line, not from a receipt template.
+  // They are deliberately low-confidence and must be explicitly accepted by the user.
+  const items: ReceiptItemCandidate[] = lines.flatMap((line) => {
+    if (TOTAL_LABEL.test(line) || SUBTOTAL_LABEL.test(line) || TAX_LABEL.test(line)
+      || NON_AMOUNT_LINE.test(line) || IDENTIFIER_LINE.test(line) || parseDate(line)) return [];
+    const match = line.match(/^(.*?)(?:\\s+)(\\d[\\d .,'’]*(?:[,.]\\d{1,2})?)\\s*(?:FCFA|F\\s*CFA|XOF|XAF|EUR|USD|GBP)?$/i);
+    if (!match) return [];
+    const description = normalizeLine(match[1]).replace(/[·•*-]+$/, "").trim();
+    const amount = parseMoneyToken(match[2].trim(), currency.value);
+    if (!description || !/[A-Za-zÀ-ÿ]/.test(description) || description.length > 160 || amount === null || amount <= 0) return [];
+    return [{ value: { description, amountMinor: amount }, confidence: 0.58, evidence: line }];
+  }).slice(0, 40);
+
   const merchantLine = lines.slice(0, 8).find((line) =>
     /[A-Za-zÀ-ÿ]/.test(line) && line.length >= 3 && !HEADER_LINE.test(line)
       && !NON_AMOUNT_LINE.test(line) && !parseDate(line) && !/\d{5,}/.test(line),
@@ -204,5 +220,5 @@ export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"
     if (fallback) totalMinor = { value: fallback.value, confidence: 0.38, evidence: fallback.line };
   }
 
-  return { merchant, date, receiptNumber, currency, subtotalMinor: subtotal, taxMinor: tax, totalMinor, rawText };
+  return { items, merchant, date, receiptNumber, currency, subtotalMinor: subtotal, taxMinor: tax, totalMinor, rawText };
 }
