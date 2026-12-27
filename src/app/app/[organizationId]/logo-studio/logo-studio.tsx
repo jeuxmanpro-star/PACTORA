@@ -129,6 +129,7 @@ function importSvgDocument(source: string): ImportedSvgPath[] {
   const scale = Math.min(900 / box[2], 300 / box[3]);
   const offsetX = (900 - box[2] * scale) / 2, offsetY = (300 - box[3] * scale) / 2;
   const rootTransform = scale === 1 && offsetX === 0 && offsetY === 0 && box[0] === 0 && box[1] === 0 ? "" : `translate(${offsetX} ${offsetY}) scale(${scale}) translate(${-box[0]} ${-box[1]})`;
+  safeSvgTransform(rootTransform);
   const output: ImportedSvgPath[] = [];
   function walk(element: Element, inheritedTransform: string, inheritedFill: string, inheritedStroke: string, inheritedWidth: number, inheritedOpacity: number, inheritedFillOpacity: number, inheritedStrokeOpacity: number, inheritedFillRule: "nonzero" | "evenodd") {
     const tag=element.localName.toLowerCase();
@@ -137,6 +138,7 @@ function importSvgDocument(source: string): ImportedSvgPath[] {
     const property = (name: string) => style.get(name) ?? element.getAttribute(name);
     const localTransform=safeSvgTransform(element.getAttribute("transform") ?? "");
     const transform=[inheritedTransform,localTransform].filter(Boolean).join(" ");
+    if (transform.length > 1000) throw new Error("La hiérarchie de transformations SVG est trop profonde.");
     const fill=safeSvgColor(property("fill"),inheritedFill);
     const stroke=safeSvgColor(property("stroke"),inheritedStroke);
     const widthValue=Number(property("stroke-width"));
