@@ -6,6 +6,7 @@ import { z } from "zod";
 import { applyStampsToPdf, StampPdfError } from "@/lib/stamp-pdf";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { verifyStampEvidenceSnapshot } from "@/lib/stamp-evidence-integrity";
+import { parseStampDesign } from "@/lib/stamp-design";
 
 export type StampActionState = { error?: string; success?: string };
 
@@ -46,6 +47,9 @@ export async function saveStampAssetAction(formData: FormData): Promise<StampAct
   const organizationId = String(formData.get("organizationId") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   const file = formData.get("file");
+  const designSource = String(formData.get("designJson") ?? "");
+  const parsedDesign = designSource ? parseStampDesign(designSource) : null;
+  if (designSource && (!parsedDesign || !parsedDesign.ok)) return { error: parsedDesign && !parsedDesign.ok ? parsedDesign.error : "Modèle de cachet invalide." };
   if (!/^[0-9a-f-]{36}$/i.test(organizationId)) return { error: "Organisation invalide." };
   if (!name || name.length > 120) return { error: "Donnez un nom de 1 à 120 caractères au cachet." };
   if (!(file instanceof File) || file.size < 1 || file.size > 5 * 1024 * 1024 || !allowed.has(file.type)) {
@@ -71,6 +75,7 @@ export async function saveStampAssetAction(formData: FormData): Promise<StampAct
   const { error: insertError } = await access.supabase.from("stamp_assets").insert({
     id, organization_id: organizationId, name, storage_path: path,
     mime_type: file.type, byte_size: file.size, checksum_sha256: checksumSha256, created_by: access.userId,
+    design_json: parsedDesign?.ok ? parsedDesign.design : null,
   });
   if (insertError) {
     await access.supabase.storage.from("pactora-private-stamps").remove([path]);
