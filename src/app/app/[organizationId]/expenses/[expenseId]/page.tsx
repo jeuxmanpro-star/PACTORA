@@ -4,6 +4,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { ExpenseApprovalForm, ExpensePaymentForm } from "../../expense-forms";
+import { ExpenseEvidenceUpload } from "./expense-evidence";
 
 export const dynamic = "force-dynamic";
 
@@ -32,11 +33,12 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
     .select("role,status").eq("organization_id",organizationId).eq("user_id",auth.user.id).maybeSingle();
   if(membership?.status!=="active")notFound();
 
-  const [{data:expense,error},{data:organization},{data:lines},{data:payments}]=await Promise.all([
+  const [{data:expense,error},{data:organization},{data:lines},{data:payments},{data:attachments,error:attachmentsError}]=await Promise.all([
     supabase.from("expenses").select("id,organization_id,expense_number,supplier_contact_id,category,description,status,issue_date,due_date,currency,subtotal_minor,tax_minor,total_minor,notes,created_at,approved_at").eq("id",expenseId).eq("organization_id",organizationId).is("archived_at",null).maybeSingle(),
     supabase.from("organizations").select("id,name,timezone").eq("id",organizationId).maybeSingle(),
     supabase.from("expense_lines").select("id,position,description,quantity,unit_price_minor,tax_rate,line_subtotal_minor,line_tax_minor,line_total_minor").eq("expense_id",expenseId).eq("organization_id",organizationId).order("position"),
     supabase.from("expense_payments").select("id,amount_minor,currency,payment_date,method,reference,notes,created_at").eq("expense_id",expenseId).eq("organization_id",organizationId).order("payment_date",{ascending:false}).order("created_at",{ascending:false}),
+    supabase.from("expense_attachments").select("id,storage_path,original_filename,mime_type,byte_size,checksum_sha256,created_at").eq("expense_id",expenseId).eq("organization_id",organizationId).order("created_at",{ascending:false}),
   ]);
   if(error||!expense||!organization)notFound();
   const {data:cashAccounts,error:cashAccountsError}=await supabase.from("cash_accounts").select("id,name").eq("organization_id",organizationId).eq("currency",expense.currency).eq("status","active").order("name");
@@ -47,6 +49,11 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
   const total=BigInt(String(expense.total_minor));
   const balance=total>paid?total-paid:0n;
   const canManage=["owner","admin","manager"].includes(membership.role);
+  const canEdit=membership.role!=="viewer";
+  const attachmentLinks=await Promise.all((attachments??[]).map(async attachment=>{
+    const {data}=await supabase.storage.from("pactora-expense-evidence").createSignedUrl(attachment.storage_path,60);
+    return {...attachment,url:data?.signedUrl??null};
+  }));
   const paymentAccounts=(cashAccounts??[]).map(account=>({id:account.id,name:account.name}));
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=(todayParts.find(p=>p.type==="year")?.value??"")+"-"+(todayParts.find(p=>p.type==="month")?.value??"")+"-"+(todayParts.find(p=>p.type==="day")?.value??"");
@@ -79,6 +86,12 @@ export default async function ExpenseDetailPage({params}:{params:Promise<{organi
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">JOURNAL APPEND-ONLY</p><h2>Décaissements</h2></div><span>{payments?.length??0} opération(s)</span></div>
         {payments?.length?<div className="expense-list">{payments.map(payment=><article className="expense-payment-entry" key={payment.id}><div><strong>{formatMinorAmount(payment.amount_minor,payment.currency)}</strong><span>{payment.payment_date} · {methodLabels[payment.method]??payment.method}</span>{payment.reference&&<small>Référence : {payment.reference}</small>}{payment.notes&&<small>{payment.notes}</small>}</div><span className="expense-status expense-status-paid">Enregistré</span></article>)}</div>:<div className="workspace-empty"><h3>Aucun paiement enregistré.</h3><p>Les décaissements seront consignés ici après approbation.</p></div>}
+      </section>
+      <section className="workspace-section">
+        <div className="workspace-section-heading"><div><p className="eyebrow">PIÈCES JUSTIFICATIVES / ORIGINAUX</p><h2>Reçus et factures fournisseurs</h2></div><span>{attachments?.length??0} fichier(s)</span></div>
+        {attachmentsError?<p className="auth-error">Le registre des justificatifs est indisponible. Vérifiez que la migration des pièces justificatives est appliquée.</p>:attachmentLinks.length?<div className="expense-list">{attachmentLinks.map(attachment=><article className="expense-payment-entry" key={attachment.id}><div><strong>{attachment.original_filename}</strong><span>{attachment.mime_type} · {(attachment.byte_size/1024/1024).toFixed(2)} Mo · {new Date(attachment.created_at).toLocaleString("fr-FR")}</span><small>SHA-256 : {attachment.checksum_sha256}</small></div>{attachment.url?<a className="expense-open-detail" href={attachment.url} target="_blank" rel="noreferrer">Ouvrir le fichier ↗</a>:<span className="expense-muted">Lien temporairement indisponible</span>}</article>)}</div>:<div className="workspace-empty"><h3>Aucun justificatif original conservé.</h3><p>Ajoutez la photo ou le PDF du reçu fournisseur pour conserver la preuve source avec cette dépense.</p></div>}
+        {canEdit&&expense.status!=="void"&&<ExpenseEvidenceUpload organizationId={organizationId} expenseId={expenseId}/>}
+        <p className="expense-footnote">Les fichiers sont privés. Les liens de consultation expirent après 60 secondes. Les métadonnées et empreintes des justificatifs enregistrés sont append-only.</p>
       </section>
       {canManage&&expense.status==="draft"&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE</p><h2>Approbation</h2></div></div><p className="expense-muted">L&apos;approbation verrouille les conditions financières de cette dépense.</p><ExpenseApprovalForm organizationId={organizationId} expenseId={expenseId}/></section>}
       {canManage&&["approved","partially_paid"].includes(expense.status)&&balance>0n&&<section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2>Enregistrer un paiement</h2></div><span>Solde : {formatMinorAmount(balance,expense.currency)}</span></div>{cashAccountsError?<p className="auth-error">Impossible de charger les comptes de trésorerie. Aucun décaissement n’est proposé.</p>:<ExpensePaymentForm organizationId={organizationId} expenseId={expenseId} currency={expense.currency} today={today} accounts={paymentAccounts}/>}</section>}
