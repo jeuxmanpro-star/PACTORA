@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { DocxEditorViewer, useDocxEditor } from "@extend-ai/react-docx";
 import { saveDocumentVersionAction, uploadDocumentAction } from "../files/actions";
 
@@ -117,7 +117,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
     }
   }
 
-  async function loadLibraryAssets() {
+  const loadLibraryAssets = useCallback(async () => {
     setLibraryLoading(true);
     setLibraryError("");
     try {
@@ -130,7 +130,11 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
     } finally {
       setLibraryLoading(false);
     }
-  }
+  }, [organizationId]);
+
+  useEffect(() => {
+    if (canEdit && !historicalVersion) void loadLibraryAssets();
+  }, [canEdit, historicalVersion, loadLibraryAssets]);
 
   async function insertLibraryAsset(asset: (typeof libraryAssets)[number]) {
     if (!asset.url) return;
@@ -279,14 +283,14 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
       {canEdit && !historicalVersion && <section className="file-card space-y-3 p-3" aria-label="Ressources communes">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><strong className="text-sm">Bibliothèque commune</strong><p className="text-xs opacity-70">Insérez dans Word les logos, signatures, cachets et images de votre organisation.</p></div>
-          <button className="quiet-button" type="button" onClick={() => void loadLibraryAssets()} disabled={libraryLoading}>{libraryLoading ? "Chargement…" : "Charger les ressources"}</button>
+          <button className="quiet-button" type="button" onClick={() => void loadLibraryAssets()} disabled={libraryLoading}>{libraryLoading ? "Chargement…" : "Actualiser les ressources"}</button>
         </div>
         {libraryError ? <p className="text-xs text-red-600" role="alert">{libraryError}</p> : null}
         {libraryAssets.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{libraryAssets.map((asset) => <div key={asset.id} className="flex min-w-0 items-center gap-2 rounded-lg border p-2">
           {asset.url ? <img src={asset.url} alt="" className="h-11 w-11 shrink-0 rounded bg-white object-contain" /> : null}
           <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{asset.name}</p><p className="text-[11px] opacity-70">{asset.category} · {(asset.sizeBytes / 1024).toFixed(0)} Ko</p></div>
           <button className="quiet-button" type="button" disabled={!asset.url} onClick={() => void insertLibraryAsset(asset)}>Insérer</button>
-        </div>)}</div> : <p className="text-xs opacity-70">Chargez les ressources pour les insérer dans le document.</p>}
+        </div>)}</div> : <p className="text-xs opacity-70">Les ressources de votre organisation apparaîtront ici automatiquement.</p>}
       </section>}
 
       {!canEdit && !historicalVersion && <p className="team-governance-note">Accès en lecture seule : votre rôle ne permet pas de modifier ou d’enregistrer ce document.</p>}
