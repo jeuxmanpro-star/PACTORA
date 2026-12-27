@@ -64,7 +64,7 @@ export function ReceiptPrinter({
       if (!context) throw new Error("Le rendu graphique du reçu n’est pas disponible.");
       context.font = "22px monospace";
       const wrap = (value: string, maxWidth: number) => {
-        const words = value.split(/\\s+/);
+        const words = value.split(/\s+/);
         const lines: string[] = [];
         let line = "";
         for (const word of words) {
@@ -168,6 +168,20 @@ export function ReceiptPrinter({
         <button type="button" onClick={printReceipt} disabled={printing}>{printing ? "Impression en cours…" : "Lancer l’impression"}</button>
         <button type="button" className={styles.secondary} onClick={() => setTorn(true)} disabled={torn || printing}>Détacher le reçu</button>
         {torn && <button type="button" className={styles.secondary} onClick={() => setTorn(false)}>Réafficher le reçu</button>}
+        {!usbPrinter ? (
+          <button type="button" className={styles.secondary} onClick={connectUsbPrinter} disabled={usbBusy || printing}>
+            {usbBusy ? "Connexion…" : "Connecter une imprimante USB"}
+          </button>
+        ) : (
+          <>
+            <button type="button" onClick={printDirectUsb} disabled={usbBusy || printing || torn}>
+              {usbBusy ? "Transmission…" : "Imprimer directement en USB"}
+            </button>
+            <button type="button" className={styles.secondary} onClick={() => setUsbPrinter(null)} disabled={usbBusy}>
+              Déconnecter {usbPrinter.name}
+            </button>
+          </>
+        )}
       </div>
       <DocumentOutputCenter
         title={title}
