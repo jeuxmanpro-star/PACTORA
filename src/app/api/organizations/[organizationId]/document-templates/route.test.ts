@@ -41,7 +41,7 @@ describe("document template history API", () => {
   beforeEach(() => { vi.clearAllMocks(); setup(); });
 
   it("returns only the selected category history to an active member", async () => {
-    const response = await GET(new Request("https://pactora.test/api?history=invoice"), params);
+    const response = (await GET(new Request("https://pactora.test/api?history=invoice"), params))!;
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ versions: [{ id: versionId, version: 2 }] });
     expect(from).toHaveBeenCalledWith("organization_document_template_versions");
@@ -49,7 +49,7 @@ describe("document template history API", () => {
   });
 
   it("returns recent real sales documents for the selected template category", async () => {
-    const response = await GET(new Request("https://pactora.test/api?previewDocuments=invoice"), params);
+    const response = (await GET(new Request("https://pactora.test/api?previewDocuments=invoice"), params))!;
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ documents: [{ document_number: "FAC-2026-001", currency: "XOF" }] });
     expect(from).toHaveBeenCalledWith("sales_documents");
@@ -57,39 +57,39 @@ describe("document template history API", () => {
   });
 
   it("rejects an invalid real-document preview category", async () => {
-    const response = await GET(new Request("https://pactora.test/api?previewDocuments=unknown"), params);
+    const response = (await GET(new Request("https://pactora.test/api?previewDocuments=unknown"), params))!;
     expect(response.status).toBe(400);
     expect(from).toHaveBeenCalledTimes(1);
   });
 
   it("rejects an invalid history category", async () => {
-    const response = await GET(new Request("https://pactora.test/api?history=unknown"), params);
+    const response = (await GET(new Request("https://pactora.test/api?history=unknown"), params))!;
     expect(response.status).toBe(400);
     expect(from).toHaveBeenCalledTimes(1);
   });
 
   it("requires an authenticated active member before reading history", async () => {
     getUser.mockResolvedValue({ data: { user: null }, error: null });
-    const response = await GET(new Request("https://pactora.test/api?history=invoice"), params);
+    const response = (await GET(new Request("https://pactora.test/api?history=invoice"), params))!;
     expect(response.status).toBe(401);
     expect(from).not.toHaveBeenCalled();
   });
 
   it("rejects restore requests from ordinary members", async () => {
     setup("member");
-    const response = await POST(new Request("https://pactora.test/api", {
+    const response = (await POST(new Request("https://pactora.test/api", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "restore", category: "invoice", versionId }),
-    }), params);
+    }), params))!;
     expect(response.status).toBe(403);
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("restores an exact version through the authorization-checked database RPC", async () => {
-    const response = await POST(new Request("https://pactora.test/api", {
+    const response = (await POST(new Request("https://pactora.test/api", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "restore", category: "invoice", versionId }),
-    }), params);
+    }), params))!;
     expect(response.status).toBe(200);
     expect(rpc).toHaveBeenCalledWith("restore_organization_document_template_version", {
       p_organization_id: organizationId, p_category: "invoice", p_version_id: versionId,
@@ -98,20 +98,20 @@ describe("document template history API", () => {
   });
 
   it("does not call the database RPC for malformed version identifiers", async () => {
-    const response = await POST(new Request("https://pactora.test/api", {
+    const response = (await POST(new Request("https://pactora.test/api", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "restore", category: "invoice", versionId: "not-a-uuid" }),
-    }), params);
+    }), params))!;
     expect(response.status).toBe(400);
     expect(rpc).not.toHaveBeenCalled();
   });
 
   it("maps a database permission denial to HTTP 403", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
-    const response = await POST(new Request("https://pactora.test/api", {
+    const response = (await POST(new Request("https://pactora.test/api", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "restore", category: "invoice", versionId }),
-    }), params);
+    }), params))!;
     expect(response.status).toBe(403);
   });
 });
