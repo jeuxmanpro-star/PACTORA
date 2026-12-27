@@ -76,21 +76,29 @@ export function DocumentOutputCenter({
     document.body.classList.add("pactora-printing");
 
     window.requestAnimationFrame(() => {
-      const page = document.querySelector<HTMLElement>(".outputPrintPage");
+      const page = dialogRef.current?.querySelector<HTMLElement>(".outputPrintPage");
       const thermal = outputFormat === "ticket58" || outputFormat === "ticket80";
-      if (thermal && page) {
+      let pageSize = OUTPUT_FORMATS[outputFormat].page;
+      let margin = "10mm";
+      if (thermal) {
         const widthMm = outputFormat === "ticket58" ? 58 : 80;
-        // scrollHeight includes the full receipt even when the animated preview viewport clips it.
-        const measuredHeightPx = Math.max(page.scrollHeight, page.getBoundingClientRect().height);
+        // scrollHeight measures the complete receipt, not the animated viewport window.
+        const measuredHeightPx = page
+          ? Math.max(page.scrollHeight, page.getBoundingClientRect().height)
+          : 240;
         const measuredHeightMm = Math.ceil(measuredHeightPx * 25.4 / 96) + 4;
-        let pageStyle = document.getElementById("pactora-output-page-size") as HTMLStyleElement | null;
-        if (!pageStyle) {
-          pageStyle = document.createElement("style");
-          pageStyle.id = "pactora-output-page-size";
-          document.head.appendChild(pageStyle);
-        }
-        pageStyle.textContent = `@media print { @page { size: ${widthMm}mm ${Math.max(60, measuredHeightMm)}mm; margin: 2mm; } }`;
+        pageSize = `${widthMm}mm ${Math.max(60, measuredHeightMm)}mm`;
+        margin = "2mm";
       }
+      let pageStyle = document.getElementById("pactora-output-page-size") as HTMLStyleElement | null;
+      if (!pageStyle) {
+        pageStyle = document.createElement("style");
+        pageStyle.id = "pactora-output-page-size";
+        document.head.appendChild(pageStyle);
+      }
+      // Keep a single authoritative @page rule; a later inline rule used to override
+      // the measured thermal height with a fixed 200mm page.
+      pageStyle.textContent = `@media print { @page { size: ${pageSize}; margin: ${margin}; } }`;
       window.requestAnimationFrame(() => window.print());
     });
   }
@@ -144,7 +152,6 @@ export function DocumentOutputCenter({
                 <p className={styles.note}>Format sélectionné : {OUTPUT_FORMATS[outputFormat].label}. Le navigateur ou le système d’exploitation prend en charge le choix de l’imprimante et l’enregistrement PDF.</p>
               </aside>
             </div>
-            <style>{`@media print { @page { size: ${OUTPUT_FORMATS[outputFormat].page}; margin: ${outputFormat.startsWith("ticket") ? "2mm" : "10mm"}; } }`}</style>
           </section>
         </div>
       )}
