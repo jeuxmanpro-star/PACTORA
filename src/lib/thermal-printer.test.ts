@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { encodeThermalRaster, findThermalUsbEndpoint, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
+import { connectThermalUsbDevice, encodeThermalRaster, findThermalUsbEndpoint, listAuthorizedThermalUsbDevices, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -166,5 +166,54 @@ describe("requestThermalUsbPrinter", () => {
       endpointNumber: 4,
       name: "Generic Receipt Printer",
     });
+  });
+});
+
+describe("authorized thermal printer reconnection", () => {
+  it("lists only devices already authorized by the browser origin", async () => {
+    const device = { productName: "Saved printer" };
+    const getDevices = vi.fn(async () => [device]);
+    vi.stubGlobal("navigator", { usb: { getDevices } });
+    await expect(listAuthorizedThermalUsbDevices()).resolves.toEqual([device]);
+    expect(getDevices).toHaveBeenCalledOnce();
+  });
+
+  it("reopens an authorized printer and claims its output endpoint", async () => {
+    const device = {
+      opened: false,
+      configuration: { interfaces: [
+        { interfaceNumber: 1, alternates: [{ interfaceClass: 7, endpoints: [{ endpointNumber: 3, direction: "out", type: "bulk" }] }] },
+      ] },
+      productName: "Saved receipt printer",
+      open: vi.fn(async () => undefined),
+      selectConfiguration: vi.fn(async () => undefined),
+      claimInterface: vi.fn(async () => undefined),
+      close: vi.fn(async () => undefined),
+      releaseInterface: vi.fn(async () => undefined),
+      transferOut: vi.fn(async () => ({ status: "ok" })),
+    };
+    const printer = await connectThermalUsbDevice(device);
+    expect(device.open).toHaveBeenCalledOnce();
+    expect(device.claimInterface).toHaveBeenCalledWith(1);
+    expect(printer).toMatchObject({ transport: "usb", endpointNumber: 3, name: "Saved receipt printer" });
+  });
+
+  it("opens a serial printer with the selected supported baud rate", async () => {
+    const port = {
+      open: vi.fn(async () => undefined),
+      close: vi.fn(async () => undefined),
+      getInfo: () => ({ usbVendorId: 0x1234, usbProductId: 0x5678 }),
+    };
+    vi.stubGlobal("navigator", { serial: { requestPort: vi.fn(async () => port) } });
+    const printer = await requestThermalSerialPrinter(115200);
+    expect(port.open).toHaveBeenCalledWith({ baudRate: 115200 });
+    expect(printer.transport).toBe("serial");
+  });
+
+  it("rejects unsupported serial speeds before requesting a port", async () => {
+    const requestPort = vi.fn();
+    vi.stubGlobal("navigator", { serial: { requestPort } });
+    await expect(requestThermalSerialPrinter(12345)).rejects.toThrow("Débit série");
+    expect(requestPort).not.toHaveBeenCalled();
   });
 });

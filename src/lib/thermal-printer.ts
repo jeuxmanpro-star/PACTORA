@@ -125,6 +125,7 @@ export interface ThermalUsbDevice {
 
 interface UsbApiLike {
   requestDevice(options: { filters: Array<{ classCode?: number }> }): Promise<ThermalUsbDevice>;
+  getDevices?(): Promise<ThermalUsbDevice[]>;
 }
 
 export interface ConnectedThermalUsbPrinter {
@@ -155,11 +156,17 @@ export interface ConnectedThermalSerialPrinter {
 }
 export type ConnectedThermalPrinter = ConnectedThermalUsbPrinter | ConnectedThermalSerialPrinter;
 
-/** Pair a class-7 USB printer after an explicit click; WebUSB requires HTTPS and Chromium. */
-export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinter> {
+/** List only USB devices that the user has already authorized for this origin. */
+export async function listAuthorizedThermalUsbDevices(): Promise<ThermalUsbDevice[]> {
   const usb = (navigator as Navigator & { usb?: UsbApiLike }).usb;
-  if (!usb) throw new Error("Cette connexion directe nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression PDF sur les autres navigateurs.");
-  const device = await usb.requestDevice({ filters: [{ classCode: 7 }, {}] });
+  if (!usb?.getDevices) {
+    throw new Error("La recherche des imprimantes déjà autorisées n’est pas disponible dans ce navigateur.");
+  }
+  return usb.getDevices();
+}
+
+/** Open and claim a previously authorized USB device selected by the user. */
+export async function connectThermalUsbDevice(device: ThermalUsbDevice): Promise<ConnectedThermalUsbPrinter> {
   try {
     if (!device.opened) await device.open();
     if (!device.configuration) await device.selectConfiguration(1);
@@ -181,13 +188,24 @@ export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinte
   }
 }
 
+/** Pair a new USB printer after an explicit click; WebUSB requires HTTPS and Chromium. */
+export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinter> {
+  const usb = (navigator as Navigator & { usb?: UsbApiLike }).usb;
+  if (!usb) throw new Error("Cette connexion directe nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression PDF sur les autres navigateurs.");
+  const device = await usb.requestDevice({ filters: [{ classCode: 7 }, {}] });
+  return connectThermalUsbDevice(device);
+}
+
 /** Pair a USB-to-serial printer exposed as a virtual COM port by its OS driver. */
-export async function requestThermalSerialPrinter(): Promise<ConnectedThermalSerialPrinter> {
+export async function requestThermalSerialPrinter(baudRate = 9600): Promise<ConnectedThermalSerialPrinter> {
+  if (![9600, 19200, 38400, 57600, 115200].includes(baudRate)) {
+    throw new Error("Débit série non pris en charge par PACTORA.");
+  }
   const serial = (navigator as Navigator & { serial?: SerialApiLike }).serial;
   if (!serial) throw new Error("La connexion série nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression système sur les autres navigateurs.");
   const port = await serial.requestPort();
   try {
-    await port.open({ baudRate: 9600 });
+    await port.open({ baudRate });
     const info = port.getInfo?.();
     const id = info?.usbVendorId ? `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}` : "";
     return { transport: "serial", port, name: id ? `Imprimante série (${id})` : "Imprimante série" };

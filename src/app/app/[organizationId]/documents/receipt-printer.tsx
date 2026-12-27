@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { disconnectThermalPrinter, encodeThermalRaster, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
+import { connectThermalUsbDevice, disconnectThermalPrinter, encodeThermalRaster, listAuthorizedThermalUsbDevices, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter, type ThermalUsbDevice } from "@/lib/thermal-printer";
 import styles from "./receipt-printer.module.css";
 import { DocumentOutputCenter } from "@/components/document-output-center";
 
@@ -34,10 +34,43 @@ export function ReceiptPrinter({
   const [usbBusy, setUsbBusy] = useState(false);
   const [usbMessage, setUsbMessage] = useState("");
   const [paperWidth, setPaperWidth] = useState<58 | 80>(80);
+  const [serialBaudRate, setSerialBaudRate] = useState(9600);
+  const [authorizedUsbDevices, setAuthorizedUsbDevices] = useState<ThermalUsbDevice[]>([]);
+  const [showAuthorizedUsbDevices, setShowAuthorizedUsbDevices] = useState(false);
 
   useEffect(() => () => {
     if (usbPrinter) void disconnectThermalPrinter(usbPrinter).catch(() => undefined);
   }, [usbPrinter]);
+
+  async function findAuthorizedUsbPrinters() {
+    setUsbBusy(true);
+    setUsbMessage("");
+    try {
+      const devices = await listAuthorizedThermalUsbDevices();
+      setAuthorizedUsbDevices(devices);
+      setShowAuthorizedUsbDevices(true);
+      setUsbMessage(devices.length ? `${devices.length} imprimante(s) déjà autorisée(s) détectée(s).` : "Aucune imprimante USB déjà autorisée. Connectez-en une pour l’ajouter.");
+    } catch (error) {
+      setUsbMessage(error instanceof Error ? error.message : "Recherche USB impossible.");
+    } finally {
+      setUsbBusy(false);
+    }
+  }
+
+  async function reconnectAuthorizedUsbPrinter(device: ThermalUsbDevice) {
+    setUsbBusy(true);
+    setUsbMessage("");
+    try {
+      const connected = await connectThermalUsbDevice(device);
+      setUsbPrinter(connected);
+      setShowAuthorizedUsbDevices(false);
+      setUsbMessage(`Reconnectée : ${connected.name}`);
+    } catch (error) {
+      setUsbMessage(error instanceof Error ? error.message : "Reconnexion USB impossible.");
+    } finally {
+      setUsbBusy(false);
+    }
+  }
 
   async function connectUsbPrinter() {
     setUsbBusy(true);
@@ -57,7 +90,7 @@ export function ReceiptPrinter({
     setUsbBusy(true);
     setUsbMessage("");
     try {
-      const connected = await requestThermalSerialPrinter();
+      const connected = await requestThermalSerialPrinter(serialBaudRate);
       setUsbPrinter(connected);
       setUsbMessage(`Connectée : ${connected.name}`);
     } catch (error) {
@@ -210,12 +243,26 @@ export function ReceiptPrinter({
         {torn && <button type="button" className={styles.secondary} onClick={() => setTorn(false)}>Réafficher le reçu</button>}
         {!usbPrinter ? (
           <>
+            <button type="button" className={styles.secondary} onClick={findAuthorizedUsbPrinters} disabled={usbBusy || printing}>
+              {usbBusy ? "Recherche…" : "Retrouver mes imprimantes"}
+            </button>
             <button type="button" className={styles.secondary} onClick={connectUsbPrinter} disabled={usbBusy || printing}>
               {usbBusy ? "Connexion…" : "Connecter en USB"}
             </button>
+            <label className={styles.hint}>
+              Débit du port série
+              <select value={serialBaudRate} onChange={(event) => setSerialBaudRate(Number(event.target.value))} disabled={usbBusy || printing}>
+                {[9600, 19200, 38400, 57600, 115200].map((rate) => <option key={rate} value={rate}>{rate.toLocaleString("fr-FR")} bauds</option>)}
+              </select>
+            </label>
             <button type="button" className={styles.secondary} onClick={connectSerialPrinter} disabled={usbBusy || printing}>
               {usbBusy ? "Connexion…" : "Connecter en port série"}
             </button>
+            {showAuthorizedUsbDevices && authorizedUsbDevices.map((device, index) => (
+              <button key={index} type="button" className={styles.secondary} onClick={() => reconnectAuthorizedUsbPrinter(device)} disabled={usbBusy || printing}>
+                Reconnecter · {[device.manufacturerName, device.productName].filter(Boolean).join(" ") || `Imprimante USB ${index + 1}`}
+              </button>
+            ))}
           </>
         ) : (
           <>
