@@ -25,13 +25,13 @@ begin
       ) ~* 'auth\.uid\s*\('
       or regexp_replace(
         coalesce(qual, ''),
-        '\(\s*SELECT\s+current_setting\([^)]*\)\s*\)',
+        '\(\s*SELECT\s+current_setting\([^)]*\)(\s+AS\s+[a-z_][a-z0-9_]*)?\s*\)',
         '',
         'gi'
       ) ~* 'current_setting\s*\('
       or regexp_replace(
         coalesce(with_check, ''),
-        '\(\s*SELECT\s+current_setting\([^)]*\)\s*\)',
+        '\(\s*SELECT\s+current_setting\([^)]*\)(\s+AS\s+[a-z_][a-z0-9_]*)?\s*\)',
         '',
         'gi'
       ) ~* 'current_setting\s*\('
