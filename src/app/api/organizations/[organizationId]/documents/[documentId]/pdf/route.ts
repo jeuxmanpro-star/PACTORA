@@ -3,6 +3,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateSalesDocumentPdf } from "@/lib/sales-document-pdf";
 import { getDocumentStatusLabel, getDocumentTypeLabel } from "@/lib/document-presentation";
 import { getDocumentTemplate, getDocumentTemplateCategory } from "@/lib/document-template-catalog";
+import { generate } from "@pdfme/generator";
+import { text, image, signature, table, barcodes } from "@pdfme/schemas";
+import { buildDocumentPdfInputs } from "@/lib/document-pdf-inputs";
+import { validateCustomPdfTemplate } from "@/lib/pdf-template-validation";
+import type { Template } from "@pdfme/common";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +47,7 @@ export async function GET(_request: Request, { params }: {
     document.contact_id
       ? supabase.from("business_contacts").select("display_name,email,phone,address").eq("id", document.contact_id).eq("organization_id", organizationId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    supabase.from("organization_document_templates").select("template_id")
+    supabase.from("organization_document_templates").select("template_id,custom_template")
       .eq("organization_id", organizationId).eq("category", category).maybeSingle(),
   ]);
   if (linesError) return NextResponse.json({ error: "Impossible de lire les lignes du document." }, { status: 500 });
@@ -56,7 +61,31 @@ export async function GET(_request: Request, { params }: {
   }
 
   try {
-    const bytes = await generateSalesDocumentPdf({
+    let bytes: Uint8Array;
+    if (preference?.custom_template) {
+      const validation = validateCustomPdfTemplate(preference.custom_template);
+      if (!validation.valid) return NextResponse.json({ error: "Le modèle personnalisé enregistré est invalide." }, { status: 422 });
+      const pdfData = {
+        organizationName: organization?.name ?? "PACTORA",
+        organizationLegalName: organization?.legal_name ?? null,
+        organizationEmail: organization?.contact_email ?? null,
+        organizationPhone: organization?.contact_phone ?? null,
+        organizationAddress: organization ? [organization.address_line1, organization.address_line2, organization.postal_code, organization.city, organization.region, organization.country_code].filter(Boolean).join(", ") || null : null,
+        documentType: document.document_type, documentNumber: document.document_number,
+        documentLabel: getDocumentTypeLabel(document.document_type), statusLabel: getDocumentStatusLabel(document.status),
+        issueDate: document.issue_date, dueDate: document.due_date, currency: document.currency,
+        contactName: contact?.display_name ?? null, contactEmail: contact?.email ?? null,
+        contactPhone: contact?.phone ?? null, contactAddress: contact?.address ?? null,
+        lines: (lines ?? []).map(line => ({ description: line.description, quantity: String(line.quantity),
+          unitPrice: String(line.unit_price_minor), taxRate: String(line.tax_rate), total: String(line.line_total_minor) })),
+        subtotal: String(document.subtotal_minor), tax: String(document.tax_minor), total: String(document.total_minor),
+        notes: document.notes, sourceLabel,
+      };
+      const template = validation.template as unknown as Template;
+      bytes = await generate({ template, inputs: [buildDocumentPdfInputs(template, pdfData)],
+        plugins: { text, image, signature, table, qrcode: barcodes.qrcode } });
+    } else {
+      bytes = await generateSalesDocumentPdf({
       organizationName: organization?.name ?? "PACTORA",
       organizationLegalName: organization?.legal_name ?? null,
       organizationEmail: organization?.contact_email ?? null,
@@ -85,7 +114,8 @@ export async function GET(_request: Request, { params }: {
       notes: document.notes,
       sourceLabel,
       template: preference?.template_id ? getDocumentTemplate(category, preference.template_id) : undefined,
-    });
+      });
+    }
     const filename = `${document.document_number.replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`;
     return new Response(Buffer.from(bytes), {
       status: 200,
