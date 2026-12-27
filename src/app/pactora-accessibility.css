@@ -1,0 +1,20 @@
+/* Keyboard focus is a product-wide interaction state, not a per-component decoration. */
+:where(a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--pactora-focus-ring, var(--red, #c9343a));
+  outline-offset: 3px;
+  scroll-margin-block: 1rem;
+}
+
+:where(button, [role="button"], input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--pactora-focus-ring, var(--red, #c9343a)) 22%, transparent);
+}
+
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline-color: Highlight;
+  }
+}
