@@ -20,8 +20,8 @@ type EditablePathPoint = { x: number; y: number };
 
 function getEditablePathPoints(d: string): EditablePathPoint[] | null {
   // Editable subset: absolute M/L polylines and M followed by one or more cubic C segments.
-  const tokens = d.match(/[MLC]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi);
-  if (!tokens || !/^[\sMmLlCc0-9eE+.,-]+$/.test(d)) return null;
+  const tokens = d.match(/[MLC]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/g);
+  if (!tokens || !/^[\sMLC0-9eE+.,-]+$/.test(d)) return null;
   const points: EditablePathPoint[] = [];
   let cursor = 0;
   let command: "M" | "L" | "C" | null = null;
@@ -755,7 +755,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
               <label className="block text-xs">Échelle · {(vectorPaths[selectedPathIndex].scale ?? 1).toFixed(2)}× <input aria-label="Échelle du tracé sélectionné" type="range" min="0.1" max="4" step="0.05" value={vectorPaths[selectedPathIndex].scale ?? 1} onChange={(event) => updateSelectedPath({ scale: Number(event.target.value) })} /></label>
               <button type="button" className="quiet-button" onClick={() => updateSelectedPath({ rotation: 0, scale: 1 })}>Réinitialiser rotation et échelle</button>
               {getEditablePathPoints(vectorPaths[selectedPathIndex].d) ? <div className="flex flex-wrap gap-1">
-                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length >= 197 || (isCubicEditablePath(vectorPaths[selectedPathIndex].d) && selectedPathPointIndex % 3 !== 0)} onClick={insertSelectedPathPoint}>Ajouter un point après sélection</button>
+                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length >= 197 || (isCubicEditablePath(vectorPaths[selectedPathIndex].d) && selectedPathPointIndex % 3 !== 0 || selectedPathPointIndex + 3 >= getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length)} onClick={insertSelectedPathPoint}>Ajouter un point après sélection</button>
                 <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || (isCubicEditablePath(vectorPaths[selectedPathIndex].d) ? selectedPathPointIndex % 3 !== 0 || selectedPathPointIndex === 0 || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 4 : getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 2)} onClick={deleteSelectedPathPoint}>Supprimer le point sélectionné</button>
               </div> : null}
               <div className="flex flex-wrap gap-1">
