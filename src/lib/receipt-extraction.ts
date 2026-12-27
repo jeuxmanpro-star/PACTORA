@@ -58,7 +58,7 @@ function moneyTokens(line: string): string[] {
 }
 
 function parseMoneyToken(token: string, currency: string): number | null {
-  let value = token.replace(/[\s'’]/g, "");
+  const value = token.replace(/[\s'’]/g, "");
   if (!/^[\d.,]+$/.test(value)) return null;
   const comma = value.lastIndexOf(",");
   const dot = value.lastIndexOf(".");
