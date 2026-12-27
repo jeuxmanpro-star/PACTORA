@@ -62,14 +62,14 @@ describe("private upload action", () => {
     // Separate creation from rollback.
     const created = builder({ data: { id: doc }, error: null }); const failed = builder({ data: null, error: { message: "update failed" } });
     let docs = 0; from.mockImplementation((table: string) => table === "organization_memberships" ? builder({ data: { role: "member", status: "active" }, error: null }) : table === "documents" ? (++docs === 1 ? created : failed) : builder({ error: null }));
-    const result = await uploadDocumentAction({}, input()); expect(result.error).toMatch(/incomplet/i); expect(result.error).not.toMatch(/a été archivé/i);
+    const result = await uploadDocumentAction({}, input()); expect(result.error).toMatch(/pas pu être archivé/i); expect(result.error).not.toMatch(/a été archivé/i);
   });
 });
 
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 function docxInput() {
-  const bytes = new TextEncoder().encode("PK\\u0003\\u0004[Content_Types].xml word/document.xml");
+  const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode("[Content_Types].xml word/document.xml")]);
   const file = new File([Buffer.from(bytes)], "rapport.docx", { type: DOCX_MIME });
   const data = new FormData();
   data.set("organizationId", org);
