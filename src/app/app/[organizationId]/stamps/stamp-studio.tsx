@@ -58,11 +58,13 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
     formData.set("file", file);
     formData.set("designJson", designJson);
     try {
-      return await saveStampAssetAction(formData);
+      const result = await saveStampAssetAction(formData);
+      if (result.success) router.refresh();
+      return result;
     } catch {
       return { error: "L’enregistrement a échoué. Vérifiez votre connexion et réessayez." };
     }
-  }, [organizationId]);
+  }, [organizationId, router]);
 
   const ink = colors[color];
   const stampName = useMemo(() => safeFileName(organization), [organization]);
