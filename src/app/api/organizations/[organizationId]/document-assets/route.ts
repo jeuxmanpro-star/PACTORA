@@ -77,10 +77,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   const { organizationId } = await params;
   const ctx = await getContext(organizationId);
   if ("response" in ctx) return ctx.response;
-  if (!canManage(ctx.membership.role)) {
-    return NextResponse.json({ error: "Seuls les gestionnaires peuvent ajouter des ressources." }, { status: 403 });
-  }
-
   let form: FormData;
   try { form = await request.formData(); }
   catch { return NextResponse.json({ error: "Formulaire de fichier invalide." }, { status: 400 }); }
@@ -92,6 +88,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   }
   if (typeof category !== "string" || !DOCUMENT_ASSET_CATEGORIES.includes(category as DocumentAssetCategory)) {
     return NextResponse.json({ error: "Type de ressource invalide." }, { status: 400 });
+  }
+  if (!canManage(ctx.membership.role) && category !== "signature") {
+    return NextResponse.json({ error: "Seuls les gestionnaires peuvent ajouter des logos, cachets ou fonds. Chaque membre actif peut enregistrer sa propre image de signature." }, { status: 403 });
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
