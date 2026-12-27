@@ -180,7 +180,7 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
 
 function compareTemplateFields(current: Template | null, archived: Template | null) {
   const fields = (template: Template | null) => new Map(
-    (template?.schemas ?? []).flatMap((page) => page).map((field) => [String(field.name), JSON.stringify(field)]),
+    (template?.schemas ?? []).flatMap((page) => page).map((field) => [String(field.name), JSON.stringify(field)] as const),
   );
   const currentFields = fields(current);
   const archivedFields = fields(archived);
