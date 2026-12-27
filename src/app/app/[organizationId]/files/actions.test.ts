@@ -21,10 +21,24 @@ describe("private upload action", () => {
     vi.clearAllMocks();
     getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
     from.mockImplementation((table: string) => table === "organization_memberships" ? builder({ data: { role: "member", status: "active" }, error: null }) : table === "documents" ? builder({ data: { id: doc }, error: null }) : builder({ error: null }));
-    upload.mockResolvedValue({ error: null }); storageFrom.mockReturnValue({ upload, remove });
+    upload.mockResolvedValue({ error: null }); remove.mockResolvedValue({ error: null }); storageFrom.mockReturnValue({ upload, remove });
     rpc.mockResolvedValue({ data: [{ version_number: 3 }], error: null });
     client.mockResolvedValue({ auth: { getUser }, from, rpc, storage: { from: storageFrom } });
   });
+
+  it("removes an unregistered first upload and archives its empty document", async () => {
+    from.mockImplementation((table: string) => {
+      if (table === "organization_memberships") return builder({ data: { role: "member", status: "active" }, error: null });
+      if (table === "documents") return builder({ data: { id: doc }, error: null });
+      if (table === "document_versions") return builder({ data: null, error: { message: "ledger insert failed" } });
+      return builder({ error: null });
+    });
+    const result = await uploadDocumentAction({}, input());
+    expect(result.error).toContain("fichier temporaire a été supprimé");
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove.mock.calls[0][0][0]).toContain(`/${doc}/`);
+  });
+
   it("rejects a missing session before reading or uploading private bytes", async () => {
     getUser.mockResolvedValue({ data: { user: null }, error: null });
     const file = new File(["%PDF-1.7"], "test.pdf", { type: "application/pdf" });
