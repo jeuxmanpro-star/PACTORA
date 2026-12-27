@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 
 const MAX_LOGO_ASSET_BYTES = 2 * 1024 * 1024;
 
@@ -58,9 +58,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300">' + gradient + '<rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + customImages + customTexts + '</g></svg>';
   }, [colors, font, gradientEnabled, gradientEnd, gradientStart, imageLayers, initials, mark, name, shape, tagline, textLayers, vectorPaths]);
 
-  useEffect(() => { void loadLibraryAssets(); }, [organizationId]);
-
-  async function loadLibraryAssets() {
+  const loadLibraryAssets = useCallback(async () => {
     setLibraryLoading(true); setLibraryError("");
     try {
       const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { credentials: "same-origin", cache: "no-store" });
@@ -69,7 +67,9 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       setLibraryAssets((result.assets ?? []).filter((asset) => ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType) && asset.url));
     } catch (cause) { setLibraryError(cause instanceof Error ? cause.message : "Chargement impossible."); }
     finally { setLibraryLoading(false); }
-  }
+  }, [organizationId]);
+
+  useEffect(() => { void loadLibraryAssets(); }, [loadLibraryAssets]);
 
   async function insertLibraryAsset(asset: (typeof libraryAssets)[number]) {
     if (!asset.url) return;
