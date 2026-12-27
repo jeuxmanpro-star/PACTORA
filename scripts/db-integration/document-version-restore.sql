@@ -100,6 +100,9 @@ $restore_stale$;
 
 -- Read-only viewers cannot invoke the restore operation.
 reset role;
+update public.organization_memberships set role = 'viewer'
+where organization_id = :'restore_test_org'
+  and user_id = '20000000-0000-4000-8000-000000000002';
 set role authenticated;
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
