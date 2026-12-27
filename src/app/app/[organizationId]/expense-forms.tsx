@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState, type FormEvent } from "react";
 import { currencyFractionDigits } from "@/lib/money";
-import { extractReceiptData, formatReceiptAmountInput, type ReceiptExtraction } from "@/lib/receipt-extraction";
+import { extractReceiptData, formatReceiptAmountInput, getReceiptAmountSuggestion, type ReceiptExtraction } from "@/lib/receipt-extraction";
 import { approveExpenseAction, createExpenseAction, recordExpensePaymentAction } from "./expense-actions";
 
 const categories = [
@@ -95,19 +95,14 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
       }
       if (parsed.date) setIssueDate(parsed.date.value);
       const currencyMatches = parsed.currency.value === currency;
-      if (currencyMatches && (parsed.totalMinor || parsed.subtotalMinor)) {
-        const base = parsed.subtotalMinor?.value ?? parsed.totalMinor?.value;
-        if (base !== undefined) {
-          const taxRate = parsed.subtotalMinor && parsed.taxMinor && parsed.subtotalMinor.value > 0
-            ? String(Math.round((parsed.taxMinor.value / parsed.subtotalMinor.value) * 100000) / 1000)
-            : "0";
-          setLines([{
-            description: parsed.merchant ? "Achat · " + parsed.merchant.value : "Achat selon reçu importé",
-            quantity: "1",
-            unitPrice: formatReceiptAmountInput(base, currency),
-            taxRate,
-          }]);
-        }
+      const amountSuggestion = currencyMatches ? getReceiptAmountSuggestion(parsed) : null;
+      if (amountSuggestion) {
+        setLines([{
+          description: parsed.merchant ? "Achat · " + parsed.merchant.value : "Achat selon reçu importé",
+          quantity: "1",
+          unitPrice: formatReceiptAmountInput(amountSuggestion.amountMinor, currency),
+          taxRate: amountSuggestion.taxRate,
+        }]);
       }
       const evidence = [
         parsed.receiptNumber ? "Référence OCR : " + parsed.receiptNumber.value : "",
