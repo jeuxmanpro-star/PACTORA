@@ -317,6 +317,23 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
   }
 
+  async function changeAssetCategory(asset: DocumentAsset, category: AssetCategory) {
+    if (category === asset.category) return;
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: asset.id, name: asset.name, category }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Modification impossible.");
+      setAssets((current) => current.map((item) => item.id === asset.id ? payload.asset as DocumentAsset : item));
+      setNotice("Catégorie de la ressource mise à jour.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Modification impossible.");
+    }
+  }
+
   async function deleteAsset(asset: DocumentAsset) {
     if (!window.confirm(`Supprimer « ${asset.name} » de la bibliothèque de l’organisation ?`)) return;
     try {
@@ -464,7 +481,12 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
                 </div>
                 <div className={styles.assetMeta}>
                   <strong title={asset.name}>{asset.name}</strong>
-                  <span>{asset.category} · {formatAssetSize(asset.sizeBytes)}</span>
+                  <span>{formatAssetSize(asset.sizeBytes)}</span>
+                  {canManageTemplates ? (
+                    <select aria-label={`Catégorie de ${asset.name}`} value={asset.category} onChange={(event) => void changeAssetCategory(asset, event.target.value as AssetCategory)}>
+                      <option value="logo">Logo</option><option value="signature">Signature</option><option value="stamp">Cachet / tampon</option><option value="background">Fond PDF</option><option value="other">Autre</option>
+                    </select>
+                  ) : <span>{asset.category}</span>}
                 </div>
                 <div className={styles.assetActions}>
                   {asset.mimeType.startsWith("image/") ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Insérer dans le modèle</button> : asset.url ? <a href={asset.url} target="_blank" rel="noreferrer">Ouvrir le PDF</a> : null}
