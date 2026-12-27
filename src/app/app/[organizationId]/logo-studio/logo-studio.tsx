@@ -986,6 +986,40 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     } finally { setLogoProjectActionId(null); }
   }
 
+  async function renameLogoProject(project: (typeof logoProjects)[number]) {
+    const nextName = window.prompt("Nouveau nom du projet vectoriel", project.name)?.trim();
+    if (!nextName || nextName === project.name) return;
+    if (nextName.length > 120) { setError("Le nom ne peut pas dépasser 120 caractères."); return; }
+    setLogoProjectActionId(project.id); setError(""); setMessage("");
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
+        method: "PATCH", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: project.id, name: nextName, category: "logo_project" }),
+      });
+      const result = await response.json() as { error?: string; asset?: { id: string; name: string; sizeBytes: number; createdAt: string; url: string | null } };
+      if (!response.ok || !result.asset) throw new Error(result.error || "Le renommage a échoué.");
+      setLogoProjects((items) => items.map((item) => item.id === project.id ? { ...item, name: result.asset!.name, sizeBytes: result.asset!.sizeBytes, createdAt: result.asset!.createdAt, url: result.asset!.url } : item));
+      setMessage("Projet renommé dans le coffre privé.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de renommer le projet."); }
+    finally { setLogoProjectActionId(null); }
+  }
+
+  async function deleteLogoProject(project: (typeof logoProjects)[number]) {
+    if (!window.confirm(`Supprimer définitivement « ${project.name} » du coffre de cette organisation ?`)) return;
+    setLogoProjectActionId(project.id); setError(""); setMessage("");
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
+        method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: project.id }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok && response.status !== 202) throw new Error(result.error || "La suppression a échoué.");
+      setLogoProjects((items) => items.filter((item) => item.id !== project.id));
+      setMessage(response.status === 202 ? "Projet retiré de la bibliothèque ; le fichier privé nécessite un nettoyage serveur." : "Projet supprimé du coffre privé.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de supprimer le projet."); }
+    finally { setLogoProjectActionId(null); }
+  }
+
   async function saveToLibrary() {
     setSaving(true); setError(""); setMessage("Enregistrement du logo dans la bibliothèque privée…");
     try {
@@ -1029,7 +1063,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           <div><h3 id="logo-project-vault-title" className="font-semibold">Projets vectoriels enregistrés</h3><p className="text-xs text-[var(--muted)]">Vos calques, tracés Bézier, textes, images et réglages sont conservés dans le coffre privé.</p></div>
           <button type="button" className="quiet-button" onClick={loadLibraryAssets} disabled={libraryLoading}>{libraryLoading ? "Chargement…" : "Actualiser"}</button>
         </div>
-        {logoProjects.length ? <ul className="space-y-2">{logoProjects.map((project) => <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--line)] p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{project.name}</p><p className="text-xs text-[var(--muted)]">{Math.ceil(project.sizeBytes / 1024)} Ko · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(project.createdAt))}</p></div><button type="button" className="button-primary" onClick={() => void openLogoProject(project)} disabled={!project.url || logoProjectActionId !== null}>{logoProjectActionId === project.id ? "Ouverture…" : "Ouvrir le projet"}</button></li>)}</ul> : <p className="text-sm text-[var(--muted)]">Aucun projet vectoriel enregistré. Utilisez « Enregistrer le projet dans le coffre » après votre création.</p>}
+        {logoProjects.length ? <ul className="space-y-2">{logoProjects.map((project) => <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--line)] p-3"><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{project.name}</p><p className="text-xs text-[var(--muted)]">{Math.ceil(project.sizeBytes / 1024)} Ko · {new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(project.createdAt))}</p></div><div className="flex flex-wrap gap-2"><button type="button" className="button-primary" onClick={() => void openLogoProject(project)} disabled={!project.url || logoProjectActionId !== null}>{logoProjectActionId === project.id ? "Traitement…" : "Ouvrir"}</button><button type="button" className="quiet-button" onClick={() => void renameLogoProject(project)} disabled={logoProjectActionId !== null}>Renommer</button><button type="button" className="quiet-button" onClick={() => void deleteLogoProject(project)} disabled={logoProjectActionId !== null}>Supprimer</button></div></li>)}</ul> : <p className="text-sm text-[var(--muted)]">Aucun projet vectoriel enregistré. Utilisez « Enregistrer le projet dans le coffre » après votre création.</p>}
       </section>
       <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter logo SVG</button><button className="quiet-button" type="button" onClick={downloadIconSvg}>Symbole seul SVG</button><button className="quiet-button" type="button" onClick={downloadAppIcon}>Icône app PNG 1024</button><button className="quiet-button" type="button" onClick={exportProject}>Exporter le projet modifiable</button><button className="quiet-button" type="button" onClick={saveProjectToVault} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer le projet dans le coffre"}</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={downloadPrintPdf}>Exporter PDF impression</button><button className="quiet-button" type="button" onClick={downloadFavicon}>Exporter favicon SVG</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
