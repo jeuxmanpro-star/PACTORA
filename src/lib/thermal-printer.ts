@@ -60,7 +60,7 @@ export interface ThermalUsbDevice {
   claimInterface(interfaceNumber: number): Promise<void>;
   releaseInterface(interfaceNumber: number): Promise<void>;
   close(): Promise<void>;
-  transferOut(endpointNumber: number, data: BufferSource): Promise<{ status: string }>;
+  transferOut(endpointNumber: number, data: BufferSource): Promise<{ status: string; bytesWritten?: number }>;
 }
 
 interface UsbApiLike {
@@ -106,7 +106,9 @@ export async function sendThermalBytes(printer: ConnectedThermalPrinter, bytes: 
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
     const chunk = bytes.slice(offset, Math.min(bytes.length, offset + chunkSize));
     const result = await printer.device.transferOut(printer.endpointNumber, chunk);
-    if (result.status !== "ok") throw new Error("L’imprimante a interrompu le transfert USB. Vérifiez le papier et la connexion.");
+    if (result.status !== "ok" || (result.bytesWritten !== undefined && result.bytesWritten !== chunk.byteLength)) {
+      throw new Error("L’imprimante a interrompu ou tronqué le transfert USB. Vérifiez le papier et la connexion.");
+    }
   }
 }
 
