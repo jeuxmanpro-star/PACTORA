@@ -209,7 +209,8 @@ export function ReceiptPrinter({
           </article>
         }
       />
-      {usbMessage && <p className={styles.hint} role="status">{usbMessage}</p>}\n      <p className={styles.hint}>Sortie directe USB sur les navigateurs compatibles · impression système disponible en solution universelle.</p>
+      {usbMessage && <p className={styles.hint} role="status">{usbMessage}</p>}
+      <p className={styles.hint}>Sortie directe USB sur les navigateurs compatibles · impression système disponible en solution universelle.</p>
     </section>
   );
 }
