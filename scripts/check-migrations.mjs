@@ -428,7 +428,7 @@ for (const [contract, label] of [
   ["auth.getUser()", "server-side authenticated identity check"],
   ['rpc("create_purchase_order"', "purchase order creation RPC"],
   ['rpc("record_goods_receipt"', "goods receipt RPC"],
-  ['rpc("link_purchase_order_expense"', "supplier bill matching RPC"],
+  ['rpc("reconcile_purchase_order_expense"', "three-way supplier bill matching RPC"],
 ]) {
   if (!procurementActions.includes(contract)) errors.push(`Procurement actions: missing ${label}.`);
 }
