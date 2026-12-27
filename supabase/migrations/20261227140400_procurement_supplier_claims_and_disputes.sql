@@ -270,7 +270,7 @@ begin
   end if;
   update public.purchase_order_supplier_claim_portal_tokens set revoked_at=now()
     where claim_id=claim_row.id and organization_id=target_organization_id and revoked_at is null;
-  raw_token:=encode(public.gen_random_bytes(32),'hex');
+  raw_token:=encode(extensions.gen_random_bytes(32),'hex');
   insert into public.purchase_order_supplier_claim_portal_tokens(
     organization_id,claim_id,token_hash,expires_at,max_accesses,created_by
   ) values(target_organization_id,claim_row.id,encode(public.digest(raw_token,'sha256'),'hex'),
