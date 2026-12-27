@@ -26,7 +26,7 @@ create index organization_document_template_versions_history_idx
   on public.organization_document_template_versions (organization_id, category, version desc);
 
 alter table public.organization_document_template_versions enable row level security;
-revoke all on public.organization_document_template_versions from anon, authenticated;
+revoke all on public.organization_document_template_versions from public, anon, authenticated;
 grant select on public.organization_document_template_versions to authenticated;
 
 create policy organization_document_template_versions_read_members
@@ -38,12 +38,13 @@ create or replace function public.snapshot_organization_document_template()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   next_version integer;
 begin
-  if old.template_id is not distinct from new.template_id
+  if tg_op = 'UPDATE'
+    and old.template_id is not distinct from new.template_id
     and old.template_name is not distinct from new.template_name
     and old.custom_template is not distinct from new.custom_template then
     return new;
@@ -63,14 +64,17 @@ begin
     old.template_name, old.custom_template, coalesce(auth.uid(), old.updated_by)
   );
 
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
   return new;
 end;
-$$;
+$;
 
 revoke all on function public.snapshot_organization_document_template() from public, anon, authenticated;
 
 create trigger organization_document_templates_snapshot_before_update
-before update of template_id, template_name, custom_template
+before update of template_id, template_name, custom_template or delete
 on public.organization_document_templates
 for each row
 execute function public.snapshot_organization_document_template();
