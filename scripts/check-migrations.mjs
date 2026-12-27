@@ -371,6 +371,23 @@ for (const [contract, label] of [
   }
 }
 
+
+const documentTemplateSerializationMigration = files.find((file) => file.startsWith("20261227000300_serialize_document_template_history"));
+if (!documentTemplateSerializationMigration) {
+  errors.push("Missing concurrent-safe document template history serialization migration (20261227000300).");
+} else {
+  const source = readFileSync(join(directory, documentTemplateSerializationMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["pg_advisory_xact_lock", "serialized version allocation and restoration"],
+    ["hashtextextended(old.organization_id::text || ':' || old.category, 0)", "organization/category scoped snapshot lock"],
+    ["hashtextextended(p_organization_id::text || ':' || p_category, 0)", "organization/category scoped restore lock"],
+    ["set search_path = ''", "empty SECURITY DEFINER search path"],
+  ]) if (!source.includes(contract)) errors.push(documentTemplateSerializationMigration + ": missing " + label + ".");
+  if (source.split("set search_path = ''").length - 1 !== 2) {
+    errors.push(documentTemplateSerializationMigration + ": both SECURITY DEFINER functions must use an empty search_path.");
+  }
+}
+
 const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
 if (!databaseRunner.includes("scripts/db-integration/platform-billing.sql")) {
   errors.push("Database integration runner does not execute the platform billing suite.");
