@@ -21,6 +21,27 @@ describe("receipt extraction", () => {
     expect(result.subtotalMinor?.value).toBe(6500);
     expect(result.totalMinor?.value).toBe(6500);
     expect(result.totalMinor?.confidence).toBeGreaterThan(0.9);
+    expect(result.items.map(item => item.value)).toEqual([
+      { description: "Riz 5kg", amountMinor: 4500 },
+      { description: "Huile 1L", amountMinor: 2000 },
+    ]);
+  });
+
+  it("extracts item candidates from arbitrary receipt lines without treating totals or tax as items", () => {
+    const result = extractReceiptData([
+      "BOUTIQUE DU MARCHE",
+      "Savon 3 unités 1 500",
+      "Lait entier 2L 2 250",
+      "SOUS-TOTAL 3 750",
+      "TVA 0",
+      "TOTAL TTC 3 750 FCFA",
+      "TEL: 70 00 00 00",
+    ], "XOF");
+    expect(result.items.map(item => item.value)).toEqual([
+      { description: "Savon 3 unités", amountMinor: 1500 },
+      { description: "Lait entier 2L", amountMinor: 2250 },
+    ]);
+    expect(result.items.every(item => item.confidence < 0.8)).toBe(true);
   });
 
   it("does not confuse subtotal or tax rows with the payable total", () => {
