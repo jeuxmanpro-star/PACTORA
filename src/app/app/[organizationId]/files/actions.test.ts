@@ -72,7 +72,7 @@ const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingm
 function docxInput() {
   const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode("[Content_Types].xml word/document.xml")]);
   const file = new File([bytes], "rapport.docx", { type: DOCX_MIME });
-  Object.defineProperty(file, "arrayBuffer", { value: async () => bytes.slice().buffer as ArrayBuffer });
+  Object.defineProperty(file, "arrayBuffer", { configurable: true, value: async () => bytes.slice().buffer as ArrayBuffer });
   const data = new FormData();
   data.set("organizationId", org);
   data.set("documentId", doc);
@@ -213,7 +213,7 @@ describe("controlled DOCX restoration", () => {
   });
 
   it("does not copy a source whose bytes fail the stored SHA-256 check", async () => {
-    download.mockResolvedValue({ data: new Blob([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], { type: DOCX_MIME }), error: null });
+    const tampered = sourceBytes.slice();\n    tampered[tampered.length - 1] ^= 0x01;\n    download.mockResolvedValue({ data: new Blob([tampered], { type: DOCX_MIME }), error: null });
     const result = await restoreDocumentVersionAction(restoreForm());
     expect(result.error).toContain("intégrité SHA-256");
     expect(upload).not.toHaveBeenCalled();
