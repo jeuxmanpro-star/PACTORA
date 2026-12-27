@@ -1,0 +1,178 @@
+\set ON_ERROR_STOP on
+
+-- PACTORA SIGN drawn-signature and final-PDF evidence integration.
+-- Reuses the immutable PDF fixture created by assertions.sql.
+
+select o.id as sign_test_org,
+       d.id as sign_test_document,
+       v.id as sign_test_version
+from public.organizations o
+join public.documents d on d.organization_id=o.id and d.status='active'
+join public.document_versions v
+  on v.document_id=d.id and v.organization_id=d.organization_id
+where o.slug='pactora-test-org'
+  and v.mime_type='application/pdf'
+order by v.created_at desc
+limit 1
+\gset
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+select public.create_signature_envelope(
+  :'sign_test_org', :'sign_test_document', :'sign_test_version',
+  'Drawn signature integration test', 'Validation of signature image and final artifact.',
+  now() + interval '1 day', 'parallel',
+  jsonb_build_array(jsonb_build_object(
+    'email','drawn-signer@example.test',
+    'name','Drawn Signature Signer',
+    'order',1,
+    'token_hash',encode(extensions.digest(convert_to(repeat('s',43),'UTF8'),'sha256'),'hex')
+  ))
+) as sign_test_envelope
+\gset
+
+select public.send_signature_envelope(:'sign_test_org', :'sign_test_envelope');
+
+-- Signing is denied until the trusted server has recorded the frozen-PDF preview.
+do $signature_preview_gate$
+begin
+  begin
+    perform public.record_public_signature_with_image(
+      repeat('s',43),
+      'Drawn Signature Signer',
+      'I have reviewed the document and agree to sign it electronically.',
+      :'sign_test_org' || '/' || :'sign_test_envelope' || '/signatures/' ||
+        (select id::text from public.signature_participants where envelope_id=:'sign_test_envelope') || '.png',
+      repeat('a',64)
+    );
+    raise exception 'A signature was accepted before the frozen document preview';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$signature_preview_gate$;
+
+reset role;
+set role service_role;
+select 1 / case when count(*)=1
+  and min(mime_type)='application/pdf'
+  and min(checksum_sha256)=repeat('a',64)
+then 1 else 0 end
+from public.get_public_signature_preview(repeat('s',43));
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+select id as sign_test_participant
+from public.signature_participants
+where envelope_id=:'sign_test_envelope'
+\gset
+
+-- A path outside the exact organization/envelope/participant namespace is rejected.
+do $signature_path_guard$
+begin
+  begin
+    perform public.record_public_signature_with_image(
+      repeat('s',43),
+      'Drawn Signature Signer',
+      'I have reviewed the document and agree to sign it electronically.',
+      :'sign_test_org' || '/' || :'sign_test_envelope' || '/signatures/00000000-0000-4000-8000-000000000000.png',
+      repeat('a',64)
+    );
+    raise exception 'A forged signature image path was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$signature_path_guard$;
+
+select public.record_public_signature_with_image(
+  repeat('s',43),
+  'Drawn Signature Signer',
+  'I have reviewed the document and agree to sign it electronically.',
+  :'sign_test_org' || '/' || :'sign_test_envelope' || '/signatures/' || :'sign_test_participant' || '.png',
+  repeat('b',64)
+) as signed_envelope
+\gset
+
+select 1 / case when
+  :'signed_envelope'::uuid=:'sign_test_envelope'::uuid
+  and exists (
+    select 1 from public.signature_participants
+    where id=:'sign_test_participant'
+      and status='signed'
+      and signature_method='drawn_signature_png'
+      and signature_image_path=:'sign_test_org' || '/' || :'sign_test_envelope' || '/signatures/' || :'sign_test_participant' || '.png'
+      and signature_image_sha256=repeat('b',64)
+  )
+  and exists (
+    select 1 from public.signature_envelopes
+    where id=:'sign_test_envelope' and status='completed' and completed_at is not null
+  )
+  and exists (
+    select 1 from public.signature_events
+    where envelope_id=:'sign_test_envelope'
+      and participant_id=:'sign_test_participant'
+      and event_type='signature_image_attached'
+      and metadata->>'sha256'=repeat('b',64)
+  )
+then 1 else 0 end;
+
+-- Persisting the final PDF metadata emits its immutable timeline event atomically.
+select gen_random_uuid() as sign_test_artifact
+\gset
+insert into public.signature_artifacts (
+  id, organization_id, envelope_id, artifact_type, storage_path,
+  mime_type, byte_size, checksum_sha256, source_checksum_sha256, generated_by
+) values (
+  :'sign_test_artifact',
+  :'sign_test_org',
+  :'sign_test_envelope',
+  'signed_document',
+  :'sign_test_org' || '/' || :'sign_test_envelope' || '/signed-document-' || :'sign_test_artifact' || '.pdf',
+  'application/pdf',
+  2048,
+  repeat('c',64),
+  repeat('a',64),
+  auth.uid()
+);
+
+select 1 / case when exists (
+  select 1 from public.signature_events
+  where envelope_id=:'sign_test_envelope'
+    and event_type='signed_document_generated'
+    and metadata->>'artifact_id'=:'sign_test_artifact'
+    and metadata->>'checksum_sha256'=repeat('c',64)
+    and metadata->>'source_checksum_sha256'=repeat('a',64)
+) then 1 else 0 end;
+
+do $signature_artifact_immutable$
+begin
+  begin
+    update public.signature_artifacts
+    set byte_size=byte_size+1
+    where id=current_setting('pactora.test.signature_artifact',true)::uuid;
+    raise exception 'A signed-document artifact was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$signature_artifact_immutable$;
+
+select set_config('pactora.test.signature_artifact', :'sign_test_artifact', false);
+
+do $signature_artifact_delete_guard$
+begin
+  begin
+    delete from public.signature_artifacts
+    where id=current_setting('pactora.test.signature_artifact')::uuid;
+    raise exception 'A signed-document artifact was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$signature_artifact_delete_guard$;
+
+reset role;
+\echo "PACTORA SIGN drawn-signature and final-PDF evidence assertions passed."
