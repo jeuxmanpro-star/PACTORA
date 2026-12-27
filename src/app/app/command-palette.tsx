@@ -105,6 +105,8 @@ export function CommandPalette({
     }
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current;
     setActiveIndex(0);
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
     const keepFocusInside = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
@@ -125,6 +127,7 @@ export function CommandPalette({
     return () => {
       window.cancelAnimationFrame(frame);
       document.removeEventListener("keydown", keepFocusInside);
+      document.body.style.overflow = previousBodyOverflow;
     };
   }, [open]);
 
@@ -155,7 +158,7 @@ export function CommandPalette({
 
   return (
     <>
-      <button ref={triggerRef} className="pactora-command-trigger" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-controls="pactora-command-dialog">
+      <button ref={triggerRef} className="pactora-command-trigger" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-controls="pactora-command-dialog" aria-keyshortcuts="Control+K Meta+K">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
         <span>Rechercher ou agir…</span><kbd>Ctrl K</kbd>
       </button>
