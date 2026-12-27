@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { ReceiptPrintButton } from "./print-button";
+import { ReceiptPrinter } from "../../documents/receipt-printer";
 import { ReceiptShareControls } from "./share-controls";
 import styles from "./receipt.module.css";
 
@@ -48,7 +48,6 @@ export default async function PaymentReceiptPage({ params }: {
     <div className={styles.receiptActions}>
       <Link className={styles.receiptBack} href={`/app/${organizationId}/documents/${receipt.sales_document_id}`}>← Retour à la facture {receipt.document_number}</Link>
       <a className={styles.receiptDownload} href={`/api/organizations/${organizationId}/receipts/${receiptId}/pdf`}>Télécharger le PDF ↧</a>
-      <ReceiptPrintButton />
     </div>
     <article id="payment-receipt-paper" className={styles.receiptPaper}>
       <header className={styles.receiptHeader}>
@@ -96,6 +95,24 @@ export default async function PaymentReceiptPage({ params }: {
         <span>Émis le {new Date(receipt.issued_at).toLocaleDateString("fr-FR")}</span>
       </footer>
     </article>
+    <ReceiptPrinter
+      title={receipt.organization_name}
+      subtitle={`Justificatif de paiement · ${receipt.payer_name}`}
+      documentNumber={receipt.receipt_number}
+      issueDate={receipt.issue_date}
+      items={[{ label: `Encaissement de ${receipt.payer_name}`, amount: formatMinorAmount(BigInt(String(receipt.amount_minor)), receipt.currency) }]}
+      subtotal={formatMinorAmount(BigInt(String(receipt.amount_minor)), receipt.currency)}
+      tax="—"
+      total={formatMinorAmount(BigInt(String(receipt.amount_minor)), receipt.currency)}
+      summaryRows={[
+        { label: "Montant encaissé", value: formatMinorAmount(BigInt(String(receipt.amount_minor)), receipt.currency), emphasis: true },
+        { label: "Payeur", value: receipt.payer_name },
+        { label: "Mode de paiement", value: methodLabels[receipt.payment_method] ?? receipt.payment_method },
+        { label: "Référence", value: receipt.payment_reference ?? "—" },
+        { label: "Facture", value: receipt.document_number },
+      ]}
+      footer={`Reçu émis par ${receipt.organization_name} · ${receipt.receipt_number}`}
+    />
     {canShare && <ReceiptShareControls organizationId={organizationId} receiptId={receiptId} initialLinks={shareLinks ?? []} />}
   </main>;
 }
