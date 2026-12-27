@@ -1,4 +1,3 @@
-import type { PactManifest } from "@/lib/pact-package";
 import { PACT_FORMAT_VERSION } from "@/lib/pact-format";
 
 export type PactValidationIssue = {
