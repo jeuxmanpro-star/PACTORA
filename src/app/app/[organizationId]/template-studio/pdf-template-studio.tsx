@@ -577,7 +577,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           <div>
             <p className={styles.eyebrow}>RESSOURCES DE L’ORGANISATION</p>
             <h3 id="pactora-assets-title">Bibliothèque de marque</h3>
-            <p>Logos, signatures, cachets et fonds PDF privés, centralisés pour votre organisation. Le dernier logo et le dernier cachet PNG/JPEG (2 Mo maximum chacun) sont automatiquement injectés dans les champs image nommés <strong>organization_logo</strong> et <strong>organization_stamp</strong> lors de la génération des documents commerciaux.</p>
+            <p>Logos, signatures, cachets et fonds PDF privés, centralisés pour votre organisation. Le dernier logo PNG/JPEG (2 Mo maximum) est automatiquement utilisé dans les PDF commerciaux standards et personnalisés. Dans un modèle personnalisé, le dernier cachet est injecté dans le champ image <strong>organization_stamp</strong>. Le champ <strong>organization_logo</strong> reçoit automatiquement le logo.</p>
           </div>
           {canManageTemplates ? (
             <div className={styles.assetUpload}>
