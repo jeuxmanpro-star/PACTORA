@@ -114,7 +114,7 @@ function bestAmount(
     const amount = amountFromLine(line, currency);
     return amount === null ? [] : [{ value: amount, confidence, evidence: line }];
   });
-  return candidates.at(-1) ?? null;
+  return candidates.length ? candidates[candidates.length - 1] : null;
 }
 
 export function formatReceiptAmountInput(minor: number, currency: string): string {

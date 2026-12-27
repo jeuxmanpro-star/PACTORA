@@ -23,6 +23,19 @@ describe("receipt extraction", () => {
     expect(result.totalMinor?.confidence).toBeGreaterThan(0.9);
   });
 
+  it("does not confuse subtotal or tax rows with the payable total", () => {
+    const result = extractReceiptData([
+      "EPICERIE TEST",
+      "SOUS-TOTAL 4 500",
+      "TVA 500",
+      "TOTAL HT 4 500",
+      "TOTAL TTC 5 000 FCFA",
+    ], "XOF");
+    expect(result.subtotalMinor?.value).toBe(4500);
+    expect(result.taxMinor?.value).toBe(500);
+    expect(result.totalMinor?.value).toBe(5000);
+  });
+
   it("supports decimal currencies and mixed thousands/decimal separators", () => {
     const result = extractReceiptData([
       "MARCHAND TEST",
