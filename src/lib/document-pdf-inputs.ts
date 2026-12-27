@@ -45,8 +45,6 @@ export function formatPdfDocumentDate(value: string | null): string {
   }).format(new Date(`${value}T12:00:00Z`));
 }
 
-const tableFieldNames = new Set(["document_lines", "items", "line_items"]);
-
 export function buildDocumentPdfInputs(template: Template, document: PdfDocumentData): Record<string, string> {
   const organization = document.organizationLegalName || document.organizationName;
   const lines = document.lines;
@@ -105,7 +103,8 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
   for (const page of template.schemas) {
     for (const field of page) {
       const name = String(field.name);
-      if (field.type === "table" && tableFieldNames.has(name)) {
+      if (field.type === "table") {
+        // A custom table name must not silently retain the Designer's sample rows.
         values[name] = lineRows;
       } else if (!(name in values)) {
         values[name] = typeof field.content === "string" ? field.content : "";
