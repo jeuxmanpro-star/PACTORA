@@ -64,8 +64,8 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
         setNotice("Le document Word est vide ou dépasse la limite de 25 Mo.");
         return;
       }
-      const rawName = (editor.fileName || "document-pactora.docx").replace(/\\.docx$/i, "");
-      const safeBase = rawName.replace(/[\\\\/:*?"<>|]+/g, "-").trim().slice(0, 180) || "document-pactora";
+      const rawName = (editor.fileName || "document-pactora.docx").replace(/\.docx$/i, "");
+      const safeBase = rawName.replace(/[\\/:*?"<>|]+/g, "-").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180) || "document-pactora";
       const filename = safeBase + ".docx";
       const file = new File([new Uint8Array(bytes)], filename, { type: DOCX_MIME });
       const formData = new FormData();
