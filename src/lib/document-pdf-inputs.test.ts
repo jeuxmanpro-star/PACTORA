@@ -131,6 +131,54 @@ describe("document PDF field binding", () => {
     expect(values.document_number).toBe("FAC-2026-001");
   });
 
+  it("adapts real rows to compact three-column receipt tables", () => {
+    const template = {
+      basePdf: { width: 80, height: 200 },
+      schemas: [[{
+        name: "receipt_items",
+        type: "table",
+        head: ["Article", "Qté", "Montant"],
+        content: JSON.stringify([["Exemple", "1", "0"]]),
+      }]],
+    } as unknown as Template;
+    const values = buildDocumentPdfInputs(template, document);
+    expect(JSON.parse(values.receipt_items)).toEqual([
+      ["Prestation A", "2", "10 000"],
+      ["Prestation B", "1", "2 500"],
+    ]);
+  });
+
+  it("maps columns from French and English labels without changing their order", () => {
+    const template = {
+      basePdf: { width: 210, height: 297 },
+      schemas: [[{
+        name: "custom_lines",
+        type: "table",
+        head: ["Total", "Description", "Taxe", "Prix unitaire", "Quantité"],
+        content: "[]",
+      }]],
+    } as unknown as Template;
+    const values = buildDocumentPdfInputs(template, document);
+    expect(JSON.parse(values.custom_lines)[0]).toEqual([
+      "10 000", "Prestation A", "18 %", "5 000", "2",
+    ]);
+  });
+
+  it("uses compact defaults when a custom table has no column labels", () => {
+    const template = {
+      basePdf: { width: 80, height: 200 },
+      schemas: [[{
+        name: "coupon_lines",
+        type: "table",
+        content: "[]",
+      }]],
+    } as unknown as Template;
+    const values = buildDocumentPdfInputs(template, document);
+    expect(JSON.parse(values.coupon_lines)[0]).toEqual([
+      "Prestation A", "2", "5 000", "18 %", "10 000",
+    ]);
+  });
+
   it("formats dates consistently in French and handles missing due dates", () => {
     expect(formatPdfDocumentDate("2026-12-26")).toBe("26 décembre 2026");
     expect(formatPdfDocumentDate(null)).toBe("—");
