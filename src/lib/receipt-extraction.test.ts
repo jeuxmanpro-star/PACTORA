@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractReceiptData, formatReceiptAmountInput } from "./receipt-extraction";
+import { extractReceiptData, formatReceiptAmountInput, getReceiptAmountSuggestion } from "./receipt-extraction";
 
 describe("receipt extraction", () => {
   it("extracts a Burkina Faso receipt dynamically from OCR text", () => {
@@ -72,6 +72,38 @@ describe("receipt extraction", () => {
     const result = extractReceiptData(["MAGASIN", "TOTAL 2500"], "XOF");
     expect(result.currency).toMatchObject({ value: "XOF", confidence: 0.35 });
     expect(result.totalMinor?.value).toBe(2500);
+  });
+
+  it("only auto-suggests amounts with explicit currency and consistent totals", () => {
+    const result = extractReceiptData([
+      "SUPERMARCHE TEST",
+      "SOUS-TOTAL 10 000",
+      "TVA 1 800",
+      "TOTAL TTC 11 800 FCFA",
+    ], "XOF");
+    expect(getReceiptAmountSuggestion(result)).toEqual({ amountMinor: 10000, taxRate: "18" });
+  });
+
+  it("does not auto-suggest low-confidence OCR fallback amounts", () => {
+    const result = extractReceiptData(["BOUTIQUE TEST", "ARTICLE 2500"], "XOF");
+    expect(result.totalMinor?.confidence).toBeLessThan(0.85);
+    expect(getReceiptAmountSuggestion(result)).toBeNull();
+  });
+
+  it("does not infer a receipt currency from the organization default for auto-prefill", () => {
+    const result = extractReceiptData(["MAGASIN", "TOTAL 2500"], "XOF");
+    expect(result.currency.confidence).toBe(0.35);
+    expect(getReceiptAmountSuggestion(result)).toBeNull();
+  });
+
+  it("rejects a subtotal and tax that do not reconcile to the printed total", () => {
+    const result = extractReceiptData([
+      "MARCHAND TEST",
+      "SOUS-TOTAL 10 000",
+      "TVA 1 800",
+      "TOTAL TTC 12 000 FCFA",
+    ], "XOF");
+    expect(getReceiptAmountSuggestion(result)).toBeNull();
   });
 
   it("rejects invalid calendar dates", () => {
