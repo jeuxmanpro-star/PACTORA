@@ -1,18 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, type ChangeEvent } from "react";
 import { DocxEditorViewer, useDocxEditor } from "@extend-ai/react-docx";
+import { uploadDocumentAction } from "../files/actions";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MAX_DOCX_BYTES = 25 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg"]);
 
-export function WordStudio() {
+export function WordStudio({ organizationId }: { organizationId: string }) {
   const editor = useDocxEditor({ useWorker: true, initialFileName: "document-pactora.docx" });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("Créez un document ou importez un fichier .docx.");
+  const [savedDocumentId, setSavedDocumentId] = useState<string | null>(null);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -48,6 +51,38 @@ export function WordStudio() {
       setNotice("Image ajoutée au document.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "L’insertion de l’image a échoué.");
+    }
+  }
+
+  async function saveToVault() {
+    setSaving(true);
+    setSavedDocumentId(null);
+    try {
+      const bytes = await editor.getDocxBytes();
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_DOCX_BYTES) {
+        setNotice("Le document Word est vide ou dépasse la limite de 25 Mo.");
+        return;
+      }
+      const rawName = (editor.fileName || "document-pactora.docx").replace(/\\.docx$/i, "");
+      const safeBase = rawName.replace(/[\\\\/:*?"<>|]+/g, "-").trim().slice(0, 180) || "document-pactora";
+      const filename = safeBase + ".docx";
+      const file = new File([new Uint8Array(bytes)], filename, { type: DOCX_MIME });
+      const formData = new FormData();
+      formData.set("organizationId", organizationId);
+      formData.set("title", safeBase);
+      formData.set("documentType", "other");
+      formData.set("file", file);
+      const result = await uploadDocumentAction({}, formData);
+      if (result.error) {
+        setNotice(result.error);
+        return;
+      }
+      setSavedDocumentId(result.documentId ?? null);
+      setNotice(result.success ?? "Document enregistré dans le coffre privé.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "L’enregistrement dans le coffre a échoué.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -88,6 +123,7 @@ export function WordStudio() {
         <div className="flex flex-wrap gap-2">
           <button className="quiet-button" type="button" onClick={startNewDocument}>Nouveau</button>
           <button className="quiet-button" type="button" onClick={() => fileInputRef.current?.click()} disabled={editor.isImporting}>Importer .docx</button>
+          <button className="quiet-button" type="button" onClick={() => void saveToVault()} disabled={saving || Boolean(editor.viewOnlyReason)}>{saving ? "Enregistrement…" : "Enregistrer une copie au coffre"}</button>
           <button className="button-primary" type="button" onClick={() => void exportDocument()} disabled={saving || Boolean(editor.viewOnlyReason)}>
             {saving ? "Export…" : "Exporter Word"}
           </button>
@@ -129,7 +165,7 @@ export function WordStudio() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <p role="status" aria-live="polite">{notice}</p>
+        <div><p role="status" aria-live="polite">{notice}</p>{savedDocumentId && <Link className="file-open" href={`/app/${organizationId}/files/${savedDocumentId}`}>Ouvrir dans le coffre ↗</Link>}</div>
         <p className="opacity-70">{editor.totalPages} page(s) · {editor.status}</p>
       </div>
       {editor.importError ? <p className="auth-error" role="alert">{editor.importError.message}</p> : null}
