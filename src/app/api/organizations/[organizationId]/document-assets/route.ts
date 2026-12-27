@@ -115,7 +115,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   }
 
   const suppliedName = typeof requestedName === "string" ? requestedName.trim() : "";
-  const displayName = (suppliedName || file.name.replace(/\\.[^.]+$/, "").replace(/[\\/\\\\]+/g, "-")).slice(0, 120);
+  const originalName = file.name.includes(".") ? file.name.slice(0, file.name.lastIndexOf(".")) : file.name;
+  const displayName = (suppliedName || originalName.replace(/[\/\\]+/g, "-")).slice(0, 120);
   if (!displayName) return NextResponse.json({ error: "Donnez un nom à cette ressource." }, { status: 400 });
 
   const id = crypto.randomUUID();
@@ -178,10 +179,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ or
   const { data, error } = await ctx.supabase.from("organization_document_assets")
     .update({ display_name: input.name.trim(), category: input.category })
     .eq("organization_id", organizationId).eq("id", input.id)
-    .select("id,display_name,category,mime_type,size_bytes,created_at").maybeSingle();
+    .select("id,display_name,category,mime_type,size_bytes,storage_path,created_at").maybeSingle();
   if (error || !data) return NextResponse.json({ error: "La modification n’a pas pu être enregistrée." }, { status: 500 });
-  const { data: signed } = await ctx.supabase.storage.from(BUCKET)
-    .createSignedUrl((await ctx.supabase.from("organization_document_assets").select("storage_path").eq("id", data.id).single()).data?.storage_path ?? "", 600);
+  const { data: signed } = await ctx.supabase.storage.from(BUCKET).createSignedUrl(data.storage_path, 600);
   return NextResponse.json({
     asset: {
       id: data.id, name: data.display_name, category: data.category, mimeType: data.mime_type,
