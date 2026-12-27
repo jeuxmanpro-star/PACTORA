@@ -11,7 +11,7 @@ const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg"]);
 
 type InitialVersion = { documentId: string; versionId: string; filename: string } | null;
 
-export function WordStudio({ organizationId, initialVersion }: { organizationId: string; initialVersion: InitialVersion }) {
+export function WordStudio({ organizationId, initialVersion, canEdit }: { organizationId: string; initialVersion: InitialVersion; canEdit: boolean }) {
   const editor = useDocxEditor({ useWorker: true, initialFileName: "document-pactora.docx" });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -175,17 +175,17 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
           <p className="mt-1 text-sm">Éditeur paginé DOCX avec mise en forme, tableaux, images, commentaires et révisions.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button className="quiet-button" type="button" onClick={startNewDocument}>Nouveau</button>
-          <button className="quiet-button" type="button" onClick={() => fileInputRef.current?.click()} disabled={editor.isImporting}>Importer .docx</button>
-          <button className="quiet-button" type="button" onClick={() => void saveToVault()} disabled={saving || loadingInitialVersion || initialLoadFailed || Boolean(editor.viewOnlyReason)}>{loadingInitialVersion ? "Chargement…" : saving ? "Enregistrement…" : editingDocumentId ? "Enregistrer une nouvelle version" : "Enregistrer au coffre"}</button>
-          <button className="button-primary" type="button" onClick={() => void exportDocument()} disabled={saving || loadingInitialVersion || initialLoadFailed || Boolean(editor.viewOnlyReason)}>
+          {canEdit && <button className="quiet-button" type="button" onClick={startNewDocument}>Nouveau</button>}
+          {canEdit && <button className="quiet-button" type="button" onClick={() => fileInputRef.current?.click()} disabled={editor.isImporting}>Importer .docx</button>}
+          <button className="quiet-button" type="button" onClick={() => void saveToVault()} disabled={!canEdit || saving || loadingInitialVersion || initialLoadFailed || Boolean(editor.viewOnlyReason)}>{loadingInitialVersion ? "Chargement…" : saving ? "Enregistrement…" : editingDocumentId ? "Enregistrer une nouvelle version" : "Enregistrer au coffre"}</button>
+          <button className="button-primary" type="button" onClick={() => void exportDocument()} disabled={!canEdit || saving || loadingInitialVersion || initialLoadFailed || Boolean(editor.viewOnlyReason)}>
             {saving ? "Export…" : "Exporter Word"}
           </button>
         </div>
         <input ref={fileInputRef} className="sr-only" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(event) => void importFile(event)} />
       </div>
 
-      <div className="file-card flex flex-wrap items-center gap-2 p-3" aria-label="Barre de mise en forme">
+      {canEdit && <div className="file-card flex flex-wrap items-center gap-2 p-3" aria-label="Barre de mise en forme">
         <button className="quiet-button" type="button" onClick={editor.undo} disabled={!editor.canUndo} aria-label="Annuler">↶</button>
         <button className="quiet-button" type="button" onClick={editor.redo} disabled={!editor.canRedo} aria-label="Rétablir">↷</button>
         <span className="mx-1 h-6 border-l" aria-hidden="true" />
@@ -218,7 +218,7 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
         <button className="quiet-button" type="button" onClick={editor.toggleShowComments}>Commentaires</button>
       </div>
 
-      {initialLoadFailed && <p className="auth-error" role="alert">Le document n’a pas été chargé. Rechargez cette page avant de tenter une modification.</p>}
+      {!canEdit && <p className="team-governance-note">Accès en lecture seule : votre rôle ne permet pas de modifier ou d’enregistrer ce document.</p>}\n      {initialLoadFailed && <p className="auth-error" role="alert">Le document n’a pas été chargé. Rechargez cette page avant de tenter une modification.</p>}
       {editingDocumentId && <p className="team-governance-note">Document lié au coffre · {editingVersionId ? "version chargée : " + editingVersionId.slice(0, 8) : "nouvelle version à créer"}. Chaque enregistrement ajoute une version sans écraser les précédentes.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div><p role="status" aria-live="polite">{notice}</p>{savedDocumentId && <Link className="file-open" href={`/app/${organizationId}/files/${savedDocumentId}`}>Ouvrir dans le coffre ↗</Link>}</div>
@@ -229,7 +229,7 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
       <div className="file-card min-h-[720px] overflow-auto p-2 md:p-4">
         <DocxEditorViewer
           editor={editor}
-          mode="edit"
+          mode={canEdit ? "edit" : "read-only"}
           defaultZoom="fit-width"
           className="min-h-[680px] w-full"
         />
