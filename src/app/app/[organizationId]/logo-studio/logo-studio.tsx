@@ -228,7 +228,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   }
 
   function downloadFavicon() {
-    const symbol = svg.match(/<g transform="translate\(42 70\)">[\\s\\S]*?<\/g>/)?.[0];
+    const symbol = svg.match(/<g transform="translate\(42 70\)">[\s\S]*?<\/g>/)?.[0];
     if (!symbol) { setError("Impossible de préparer le favicon."); return; }
     const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="42 58 166 166">' + symbol + '</svg>';
     const url = URL.createObjectURL(new Blob([icon], { type: "image/svg+xml;charset=utf-8" }));
