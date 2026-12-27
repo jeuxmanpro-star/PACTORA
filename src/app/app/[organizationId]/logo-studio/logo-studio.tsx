@@ -211,6 +211,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     originY: number;
     originWidth?: number;
     originHeight?: number;
+    originSize?: number;
   };
   const objectDrag = useRef<ObjectDrag | null>(null);
 
@@ -254,6 +255,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       objectDrag.current = {
         pointerId: event.pointerId, kind, mode, index,
         startX: point.x, startY: point.y, originX: item.x, originY: item.y,
+        originSize: item.size,
       };
     }
   }
@@ -284,6 +286,11 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
             y: Math.max(0, Math.min(300 - (drag.originHeight ?? 1), drag.originY + deltaY)),
           });
         }
+      } else if (drag.mode === "resize") {
+        setTextLayers((items) => items.map((item, index) => index === drag.index ? {
+          ...item,
+          size: Math.max(8, Math.min(160, (drag.originSize ?? item.size) + deltaY)),
+        } : item));
       } else {
         setTextLayers((items) => items.map((item, index) => index === drag.index ? {
           ...item,
@@ -486,11 +493,14 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           </g>)}
           {textLayers.map((item, index) => <g key={"text-" + index}>
             <text x={item.x} y={item.y} fontFamily={font + ",Arial,sans-serif"} fontSize={item.size} fontWeight={item.weight} fill={item.color} opacity={item.opacity} style={{ cursor: "move", userSelect: "none" }} onPointerDown={(event) => beginObjectDrag(event, "text", index)}>{item.text}</text>
-            {selectedTextIndex === index ? <rect x={item.x - 4} y={item.y - item.size} width={Math.max(24, item.text.length * item.size * 0.62 + 8)} height={item.size * 1.3} fill="none" stroke="#16A36A" strokeWidth="2" strokeDasharray="7 5" pointerEvents="none" /> : null}
+            {selectedTextIndex === index ? <>
+              <rect x={item.x - 4} y={item.y - item.size} width={Math.max(24, item.text.length * item.size * 0.62 + 8)} height={item.size * 1.3} fill="none" stroke="#16A36A" strokeWidth="2" strokeDasharray="7 5" pointerEvents="none" />
+              <rect x={item.x + Math.max(24, item.text.length * item.size * 0.62) - 6} y={item.y - item.size} width="12" height="12" rx="2" fill="#16A36A" stroke="#fff" strokeWidth="2" style={{ cursor: "nwse-resize" }} onPointerDown={(event) => beginObjectDrag(event, "text", index, "resize")} />
+            </> : null}
           </g>)}
           {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
         </svg>
-        <p className="text-[11px] text-[var(--muted)]">Astuce : cliquez puis faites glisser une image ou un texte. Le coin vert d’une image permet de la redimensionner. Les coordonnées sont automatiquement enregistrées dans le projet.</p>
+        <p className="text-[11px] text-[var(--muted)]">Astuce : faites glisser les images et textes pour les déplacer. Le coin vert permet de redimensionner chaque calque. Les transformations sont conservées dans le projet.</p>
         <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Outil texte vectoriel">
           <div className="flex items-center justify-between gap-2"><strong className="text-sm">Texte vectoriel</strong><span className="text-xs text-[var(--muted)]">{textLayers.length} calque(s)</span></div>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
