@@ -80,7 +80,7 @@ describe("signature envelope creation and activation recovery", () => {
 
     expect(result.success).toContain("Circuit activé");
     expect(result.invitationLinks).toHaveLength(2);
-    expect(result.invitationLinks?.every((link) => link.startsWith("https://pactora.example/sign/"))).toBe(true);
+    expect(result.invitationLinks?.every((link) => link.includes(": https://pactora.example/sign/"))).toBe(true);
     expect(rpc).toHaveBeenNthCalledWith(1, "create_signature_envelope", expect.objectContaining({
       target_organization_id: organizationId,
       target_document_id: documentId,
