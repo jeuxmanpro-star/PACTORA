@@ -57,6 +57,16 @@ describe("sales document PDF pagination", () => {
     expect(pdf.getPageCount()).toBeGreaterThan(1);
   });
 
+  it("splits a single exceptionally long invoice line across pages without clipping", async () => {
+    const bytes = await generateSalesDocumentPdf({
+      ...base,
+      lines: [{ ...base.lines[0], description: "Description détaillée ".repeat(900) }],
+    });
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getPageCount()).toBeGreaterThan(1);
+    expect(pdf.getPageCount()).toBeLessThan(20);
+  });
+
   it("wraps a very long unbroken reference without overflowing the text column", async () => {
     const bytes = await generateSalesDocumentPdf({
       ...base,
