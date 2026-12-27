@@ -139,9 +139,20 @@ export function ReceiptPrinter({
       if (y + 20 > canvas.height) {
         throw new Error("Le contenu du reçu dépasse la zone préparée. Utilisez l’impression PDF pour éviter toute coupure.");
       }
-      const frame = context.getImageData(0, 0, width, y + 20);
-      const bytes = encodeThermalRaster({ width, height: frame.height, data: frame.data }, { cut: true, feedLines: 4 });
-      await sendThermalBytes(usbPrinter, bytes);
+      // Send bounded raster stripes: small printer buffers often cannot hold a full long receipt.
+      // ESC/POS is initialized once; only the final stripe feeds and cuts the paper.
+      const rasterHeight = y + 20;
+      const stripeHeight = 256;
+      for (let offsetY = 0; offsetY < rasterHeight; offsetY += stripeHeight) {
+        const stripe = context.getImageData(0, offsetY, width, Math.min(stripeHeight, rasterHeight - offsetY));
+        const isFirst = offsetY === 0;
+        const isLast = offsetY + stripe.height >= rasterHeight;
+        const bytes = encodeThermalRaster(
+          { width, height: stripe.height, data: stripe.data },
+          { initialize: isFirst, cut: isLast, feedLines: isLast ? 4 : 0 },
+        );
+        await sendThermalBytes(usbPrinter, bytes);
+      }
       setUsbMessage(`Reçu transmis à l’imprimante via ${usbPrinter.transport === "usb" ? "USB" : "port série"}.`);
     } catch (error) {
       setUsbMessage(error instanceof Error ? error.message : "Échec de l’impression directe.");
