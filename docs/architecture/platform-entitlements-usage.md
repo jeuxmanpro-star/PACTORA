@@ -2,7 +2,7 @@
 
 **Migration:** `20261214150100_platform_entitlements_usage.sql`  
 **Depends on:** the platform billing core in the parent change.  
-**Status:** Database grants, snapshots, access API and usage meter implemented on a stacked feature branch.
+**Status:** Database grants, snapshots, access API and usage meter are implemented on `main`; product-module enforcement is still incomplete.
 
 ## 1. Purpose
 

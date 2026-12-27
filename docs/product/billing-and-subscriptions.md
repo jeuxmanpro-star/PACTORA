@@ -230,14 +230,35 @@ A failed payment must not erase a subscription's history. A refund must not sile
 - staging checkout with real provider test credentials;
 - explicit production approval.
 
-## 13. Current implementation status
+## 13. Current implementation status (27 December 2026)
 
-As of the specification date:
-- tenant sales, expense and treasury ledgers exist as separate workspace domains;
-- no production subscription checkout is confirmed;
-- no platform subscription provider is selected;
-- no live provider credentials are required yet;
-- platform plans, entitlements and subscription lifecycle remain to be implemented;
-- provider eligibility, settlement and legal responsibilities remain open validation items.
+The following platform-billing foundations are present on `main`:
+- separate platform billing plans, immutable price versions, organization billing accounts, subscriptions, invoices, payment attempts, provider-event inbox and append-only billing audit events;
+- PostgreSQL-enforced invoice/payment/subscription transitions, idempotency and exact amount/currency matching;
+- plan entitlement definitions, period snapshots, effective-entitlement reads and server-only usage consumption;
+- owner/administrator RLS boundaries and an audited billing-identity RPC;
+- a customer-facing organization page for billing identity, subscription state, active catalog prices, invoice history and payment-attempt history.
 
-This document defines the intended boundary and work sequence. It does not claim that any platform-billing capability is already live.
+The following remain deliberately unavailable:
+- no public plan prices are seeded or commercially approved;
+- no platform subscription checkout or automatic renewal is connected;
+- no production provider is selected and no live provider credentials are configured;
+- entitlement consumption is not yet wired to every metered product operation;
+- merchant eligibility, payout, tax, legal and support responsibilities remain launch gates.
+
+The billing page does not initiate payments or infer that a subscription is active. Only a server-verified provider event or a separately audited administrative reconciliation may settle an invoice or activate a period.
+
+This document distinguishes implemented database/UI foundations from capabilities that are not yet operational in production.
+
+
+## 14. Provider research (27 December 2026)
+
+The existing marketplace integration provides a reusable server-side CinetPay adapter restricted to Burkina Faso and XOF. CinetPay's official API Direct documentation lists Burkina Faso among its collection markets, supports Mobile Money and cards, and documents server-side payment initialization plus signed webhooks and status verification. This is evidence for a local one-time collection candidate, not proof of recurring subscription support or of this merchant's production onboarding. References:
+- https://cinetpay.com/products/api-direct
+- https://cinetpay.com/products/payments
+
+Flutterwave's official Mobile Money documentation explicitly lists Burkina Faso (BF), XOF, Orange Money and MobiCash. Its payment-plan API documents recurring intervals, but that does not establish that a Burkina Faso merchant can onboard for recurring card collection or that Mobile Money can be charged off-session. References:
+- https://developer.flutterwave.com/docs/collections-inflow/mobile-money
+- https://developer.flutterwave.com/api/payment-plans/create-payment-plan-1
+
+Engineering conclusion: reuse the existing CinetPay adapter only as a potential one-time Burkina Faso/XOF integration after commercial approval. Do not assume recurring collection. Keep the provider-neutral ledger and adapter boundary; provider selection, merchant eligibility, fees, payouts, tax responsibilities and renewal policy remain explicit approval gates.

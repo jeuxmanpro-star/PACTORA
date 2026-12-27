@@ -1,0 +1,16 @@
+.cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 13px; }
+.card { min-width: 0; padding: 19px; border: 1px solid var(--workspace-line); border-radius: 13px; background: var(--workspace-panel); }
+.card h3 { margin: 0 0 7px; color: var(--workspace-ink); font-size: 15px; letter-spacing: -.025em; }
+.card p { margin: 0; color: var(--workspace-muted); font-size: 11px; line-height: 1.65; }
+.amount { display: block; margin: 13px 0 4px; color: var(--workspace-ink); font-size: 20px; font-weight: 750; letter-spacing: -.04em; }
+.meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+.pill { display: inline-flex; align-items: center; padding: 5px 8px; border: 1px solid var(--workspace-line); border-radius: 999px; color: var(--workspace-muted); font-size: 9px; font-weight: 700; }
+.notice { padding: 14px 16px; border: 1px solid var(--workspace-line); border-radius: 11px; background: var(--workspace-panel); color: var(--workspace-muted); font-size: 11px; line-height: 1.7; }
+.empty { margin: 0; padding: 18px; border: 1px dashed var(--workspace-line); border-radius: 11px; color: var(--workspace-muted); font-size: 11px; line-height: 1.7; }
+.tableWrap { width: 100%; overflow-x: auto; border: 1px solid var(--workspace-line); border-radius: 12px; background: var(--workspace-panel); }
+.table { width: 100%; min-width: 620px; border-collapse: collapse; text-align: left; }
+.table th { padding: 12px 14px; border-bottom: 1px solid var(--workspace-line); color: var(--workspace-muted); font-size: 9px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.table td { padding: 13px 14px; border-bottom: 1px solid var(--workspace-line); color: var(--workspace-ink); font-size: 11px; white-space: nowrap; }
+.table tr:last-child td { border-bottom: 0; }
+.error { margin: 0; padding: 13px 15px; border: 1px solid rgba(180,35,43,.2); border-radius: 9px; background: rgba(180,35,43,.06); color: #b4232b; font-size: 11px; }
+@media (max-width: 560px) { .card { padding: 15px; }.table th,.table td { padding: 11px 10px; } }

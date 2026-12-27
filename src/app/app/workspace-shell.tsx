@@ -10,7 +10,7 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "accounting" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "slipStudio" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText" | "templateStudio";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "accounting" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "slipStudio" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText" | "templateStudio" | "subscription";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
@@ -86,6 +86,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         ...(canManageTeam ? [
           { label: "API développeur", href: `${base}/developer`, key: "developer", icon: "activity" as const },
           { label: "Équipe & accès", href: `${base}/team`, key: "team", icon: "contacts" as const },
+          { label: "Abonnement PACTORA", href: `${base}/subscription`, key: "subscription", icon: "settings" as const },
           { label: "Paramètres", href: `${base}/settings`, key: "settings", icon: "settings" as const },
         ] : []),
       ] }] : []),

@@ -1,7 +1,7 @@
 # Platform billing database boundary
 
 **Migration:** `20261214150000_platform_billing_core.sql`  
-**Status:** Database foundation implemented on a feature branch; provider integration and customer checkout are not implemented.
+**Status:** Provider-neutral database foundation and organization billing overview/profile UI are implemented on `main`; provider integration and customer checkout are not implemented.
 
 ## Purpose and ownership
 
@@ -52,7 +52,7 @@ Do not route platform subscription receipts through a tenant cash account or cre
 - Currency is stored on every price, invoice and payment attempt. No implicit conversion occurs.
 - Provider identifiers are normalized as strings; provider-specific payload semantics belong in adapters.
 - The schema intentionally does not select Paddle, CinetPay, PayDunya, Flutterwave or any other provider.
-- The schema does not activate entitlements, expose checkout URLs, execute refunds or implement recurring collection. Those are separate application and provider integration workstreams.
+- The schema does not expose checkout URLs, execute refunds or implement recurring collection. The organization billing page reads the ledger and updates the audited billing identity; payment collection remains a separate provider integration workstream.
 - A verified provider event still needs a server-side handler that checks expected customer, invoice, amount, currency and state before changing the payment attempt.
 - The `service_role` must remain server-only. Never expose it in browser bundles, URLs, logs or client-readable configuration.
 
