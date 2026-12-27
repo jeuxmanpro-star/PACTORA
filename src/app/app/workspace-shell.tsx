@@ -96,10 +96,11 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
 
   return (
     <div className="workspace-frame">
+      <a className="workspace-skip-link" href="#workspace-content">Aller au contenu principal</a>
       <aside className="workspace-sidebar">
         <Link href="/" className="workspace-sidebar-brand"><PactoraMark size={35} /><span>PACTORA</span></Link>
         <div className="workspace-sidebar-label">ESPACE DE TRAVAIL</div>
-        <details className="workspace-nav-disclosure">
+        <details className="workspace-nav-disclosure" open>
           <summary className="workspace-nav-toggle"><span>Navigation</span><span aria-hidden="true">⌄</span></summary>
           <nav className="workspace-navigation" aria-label="Navigation principale">
             {navigationGroups.map((group) => (
@@ -130,7 +131,9 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
             <form action={signOutAction}><button className="workspace-signout" type="submit">Déconnexion <span aria-hidden="true">↗</span></button></form>
           </div>
         </header>
-        {children}
+        <div id="workspace-content" className="workspace-content-anchor" tabIndex={-1}>
+          {children}
+        </div>
       </div>
     </div>
   );
