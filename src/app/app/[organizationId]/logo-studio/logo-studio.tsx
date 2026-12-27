@@ -73,6 +73,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
 
   async function insertLibraryAsset(asset: (typeof libraryAssets)[number]) {
     if (!asset.url) return;
+    if (imageLayers.length >= 30) { setLibraryError("Un projet peut contenir au maximum 30 calques image."); return; }
     if (asset.sizeBytes > MAX_LOGO_ASSET_BYTES) { setLibraryError("Cette ressource dépasse 2 Mo. Réduisez-la avant insertion."); return; }
     try {
       const response = await fetch(asset.url, { credentials: "same-origin" });
@@ -80,6 +81,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const blob = await response.blob();
       if (blob.size < 1 || blob.size > MAX_LOGO_ASSET_BYTES || !["image/png", "image/jpeg", "image/webp"].includes(blob.type)) throw new Error("Format ou taille non autorisé.");
       const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Lecture impossible.")); reader.onerror = () => reject(new Error("Lecture impossible.")); reader.readAsDataURL(blob); });
+      const currentImageBytes = imageLayers.reduce((total, item) => total + item.dataUrl.length, 0);
+      if (currentImageBytes + dataUrl.length > 9 * 1024 * 1024) throw new Error("Le projet approche la limite de 10 Mo. Retirez un calque ou utilisez une image plus légère.");
       const image = new Image(); image.src = dataUrl; await image.decode();
       const scale = Math.min(1, 260 / image.naturalWidth, 220 / image.naturalHeight);
       setImageLayers((items) => [...items, { name: asset.name, dataUrl, x: 320, y: 40 + (items.length % 3) * 12, width: Math.max(1, Math.round(image.naturalWidth * scale)), height: Math.max(1, Math.round(image.naturalHeight * scale)), opacity: 1 }]);
