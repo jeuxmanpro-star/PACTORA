@@ -56,6 +56,7 @@ export interface ThermalPrintOptions {
   cut?: boolean;
   feedLines?: number;
   threshold?: number;
+  initialize?: boolean;
 }
 
 /** Convert a rendered page to the ESC/POS GS v 0 monochrome raster command. */
@@ -77,7 +78,7 @@ export function encodeThermalRaster(frame: ThermalRasterFrame, options: ThermalP
     }
   }
   const header = new Uint8Array([
-    0x1b, 0x40, // ESC @: initialise printer
+    ...(options.initialize === false ? [] : [0x1b, 0x40]), // ESC @: initialise once per receipt
     0x1d, 0x76, 0x30, 0x00, // GS v 0: raster bit image
     widthBytes & 0xff, (widthBytes >> 8) & 0xff,
     height & 0xff, (height >> 8) & 0xff,
