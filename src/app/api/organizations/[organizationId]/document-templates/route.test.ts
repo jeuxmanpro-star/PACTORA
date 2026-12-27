@@ -39,7 +39,7 @@ describe("document template history API", () => {
   beforeEach(() => { vi.clearAllMocks(); setup(); });
 
   it("returns only the selected category history to an active member", async () => {
-    const response = await GET(new Request(\`https://pactora.test/api?history=invoice\`), params);
+    const response = await GET(new Request("https://pactora.test/api?history=invoice"), params);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ versions: [{ id: versionId, version: 2 }] });
     expect(from).toHaveBeenCalledWith("organization_document_template_versions");
