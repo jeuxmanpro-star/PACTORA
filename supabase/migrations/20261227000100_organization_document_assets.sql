@@ -55,6 +55,29 @@ with check (
   )
 );
 
+
+drop policy if exists "Managers can update organization document assets" on public.organization_document_assets;
+create policy "Managers can update organization document assets"
+on public.organization_document_assets for update to authenticated
+using (
+  exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id = organization_document_assets.organization_id
+      and m.user_id = auth.uid()
+      and m.status = 'active'
+      and m.role in ('owner', 'admin', 'manager')
+  )
+)
+with check (
+  exists (
+    select 1 from public.organization_memberships m
+    where m.organization_id = organization_document_assets.organization_id
+      and m.user_id = auth.uid()
+      and m.status = 'active'
+      and m.role in ('owner', 'admin', 'manager')
+  )
+);
+
 drop policy if exists "Managers can delete organization document assets" on public.organization_document_assets;
 create policy "Managers can delete organization document assets"
 on public.organization_document_assets for delete to authenticated
