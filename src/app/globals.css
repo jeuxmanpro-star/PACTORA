@@ -2857,3 +2857,57 @@ html[data-theme="dark"] .workspace-content .sales-document-card {
 @media (prefers-reduced-motion: reduce) {
   .workspace-nav-group-toggle span { transition: none; }
 }
+
+/* Organization route fallback: keep the loading state legible at every width. */
+@media (max-width: 760px) {
+  .workspace-content[aria-label="Chargement du module"] > .workspace-section > div[style*="repeat(3"] {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  }
+}
+@media (max-width: 420px) {
+  .workspace-content[aria-label="Chargement du module"] > .workspace-section > div[style*="repeat(3"] {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+}
+.workspace-route-error {
+  display: grid;
+  min-height: min(72svh,760px);
+  place-items: center;
+  padding: clamp(20px,4vw,52px);
+}
+.workspace-route-error-card {
+  width: min(100%,620px);
+  padding: clamp(26px,5vw,48px);
+  border: 1px solid var(--workspace-line);
+  border-radius: 22px;
+  background: var(--workspace-panel);
+  box-shadow: 0 18px 54px color-mix(in srgb,var(--workspace-ink) 7%,transparent);
+}
+.workspace-route-error-kicker {
+  margin: 0 0 12px;
+  color: var(--workspace-accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
+.workspace-route-error-card h1 {
+  max-width: 14ch;
+  margin: 0;
+  font: 750 clamp(30px,5vw,44px)/1.08 Manrope,sans-serif;
+  letter-spacing: -.045em;
+}
+.workspace-route-error-card p:not(.workspace-route-error-kicker) {
+  max-width: 52ch;
+  margin: 16px 0 26px;
+  color: var(--workspace-muted);
+  line-height: 1.7;
+}
+.workspace-route-error-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.workspace-route-error-actions button,.workspace-route-error-actions a {
+  display:inline-flex; min-height:44px; align-items:center; justify-content:center;
+  padding:0 18px; border:1px solid var(--workspace-line); border-radius:999px;
+  background:transparent; color:var(--workspace-ink); font:700 13px Manrope,sans-serif;
+  text-decoration:none; cursor:pointer;
+}
+.workspace-route-error-actions button { border-color:var(--workspace-ink); background:var(--workspace-ink); color:var(--workspace-panel); }
+.workspace-route-error-actions :is(button,a):focus-visible { outline:3px solid var(--workspace-accent); outline-offset:3px; }
