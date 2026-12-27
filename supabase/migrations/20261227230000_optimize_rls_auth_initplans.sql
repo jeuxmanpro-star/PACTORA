@@ -29,7 +29,7 @@ begin
       using_expression := replace(using_expression, '__PACTORA_UID_SCALAR__', '( SELECT auth.uid() AS uid)');
       using_expression := regexp_replace(using_expression, '\(\s*SELECT\s+current_setting\(([^()]*)\)\s*\)', '__PACTORA_SETTING__(\1)', 'gi');
       using_expression := regexp_replace(using_expression, 'current_setting\(([^()]*)\)', '(select current_setting(\1))', 'gi');
-      using_expression := regexp_replace(using_expression, '\(\s*SELECT\s+current_setting\(([^()]*)\)\s*\)', '__PACTORA_SETTING__(\1)', 'gi');
+      using_expression := regexp_replace(using_expression, '__PACTORA_SETTING__\(([^()]*)\)', '( SELECT current_setting(\1) )', 'gi');
     end if;
 
     if check_expression is not null then
@@ -38,7 +38,7 @@ begin
       check_expression := replace(check_expression, '__PACTORA_UID_SCALAR__', '( SELECT auth.uid() AS uid)');
       check_expression := regexp_replace(check_expression, '\(\s*SELECT\s+current_setting\(([^()]*)\)\s*\)', '__PACTORA_SETTING__(\1)', 'gi');
       check_expression := regexp_replace(check_expression, 'current_setting\(([^()]*)\)', '(select current_setting(\1))', 'gi');
-      check_expression := regexp_replace(check_expression, '\(\s*SELECT\s+current_setting\(([^()]*)\)\s*\)', '__PACTORA_SETTING__(\1)', 'gi');
+      check_expression := regexp_replace(check_expression, '__PACTORA_SETTING__\(([^()]*)\)', '( SELECT current_setting(\1) )', 'gi');
     end if;
 
     alter_statement := format(
