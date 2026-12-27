@@ -210,7 +210,22 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
     setLoadingSignatureId(asset.id);
     setLibraryError("");
     try {
-      const response = await fetch(asset.url, { credentials: "same-origin" });
+      // Signed URLs are short-lived: renew the URL from the authorized organization library on every use.
+      const libraryResponse = await fetch("/api/organizations/" + organizationId + "/document-assets", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      const libraryResult = await libraryResponse.json() as {
+        error?: string;
+        assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; createdAt: string; url: string | null }>;
+      };
+      if (!libraryResponse.ok) throw new Error(libraryResult.error || "Impossible de vérifier la bibliothèque privée.");
+      const freshAsset = (libraryResult.assets ?? []).find((item) => item.id === asset.id && item.category === "signature");
+      if (!freshAsset?.url) throw new Error("Cette signature n’est plus disponible dans le coffre de l’organisation.");
+      setSavedSignatures((libraryResult.assets ?? []).filter((item) =>
+        item.category === "signature" && item.mimeType.startsWith("image/") && item.url,
+      ));
+      const response = await fetch(freshAsset.url, { credentials: "same-origin" });
       if (!response.ok) throw new Error("La signature enregistrée n’est plus accessible.");
       const blob = await response.blob();
       if (blob.size < 1 || blob.size > MAX_SAVED_BYTES || !["image/png", "image/jpeg", "image/webp"].includes(blob.type)) {
@@ -288,6 +303,21 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || "La bibliothèque a refusé cet enregistrement.");
       setMessage("Signature enregistrée dans la bibliothèque privée de l’organisation. Vous pouvez la retrouver parmi les autres ressources.");
+      try {
+        const libraryResponse = await fetch("/api/organizations/" + organizationId + "/document-assets", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const libraryResult = await libraryResponse.json() as {
+          assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; createdAt: string; url: string | null }>;
+        };
+        if (libraryResponse.ok) setSavedSignatures((libraryResult.assets ?? []).filter((asset) =>
+          asset.category === "signature" && asset.mimeType.startsWith("image/") && asset.url,
+        ));
+        else setLibraryError("Signature enregistrée ; actualisez la page pour voir la nouvelle ressource.");
+      } catch {
+        setLibraryError("Signature enregistrée ; actualisez la page pour voir la nouvelle ressource.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer cette signature.");
       setMessage("");
