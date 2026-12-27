@@ -108,6 +108,29 @@ describe("document PDF field binding", () => {
     expect(values.logo).toBe("Champ texte logo");
   });
 
+  it("binds organization data and image assets in repeating static header and footer fields", () => {
+    const template = {
+      basePdf: {
+        width: 210, height: 297, padding: [10, 10, 10, 10],
+        staticSchema: [
+          { name: "organization_name", type: "text", content: "" },
+          { name: "organization_logo", type: "image", content: "" },
+          { name: "footer_reference", type: "text", content: "" },
+        ],
+      },
+      schemas: [[{ name: "document_number", type: "text", content: "" }]],
+    } as unknown as Template;
+    const values = buildDocumentPdfInputs(template, {
+      ...document,
+      organizationLogoDataUrl: "data:image/png;base64,bG9nbw==",
+    });
+
+    expect(values.organization_name).toBe("PACTORA SARL");
+    expect(values.organization_logo).toBe("data:image/png;base64,bG9nbw==");
+    expect(values.footer_reference).toBe("");
+    expect(values.document_number).toBe("FAC-2026-001");
+  });
+
   it("formats dates consistently in French and handles missing due dates", () => {
     expect(formatPdfDocumentDate("2026-12-26")).toBe("26 décembre 2026");
     expect(formatPdfDocumentDate(null)).toBe("—");
