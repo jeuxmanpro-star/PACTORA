@@ -1296,3 +1296,25 @@ if (errors.length) {
 } else {
   process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
 }
+
+const documentTemplateVersionsMigration = files.find((file) => file.startsWith("20261227000100_document_template_versions"));
+if (!documentTemplateVersionsMigration) {
+  errors.push("Missing immutable document template history and restore migration (20261227000100).");
+} else {
+  const source = readFileSync(join(directory, documentTemplateVersionsMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.organization_document_template_versions", "organization-scoped immutable template version ledger"],
+    ["unique (organization_id, category, version)", "monotonic per-category version uniqueness"],
+    ["public.is_org_member(organization_id)", "member-only history reads"],
+    ["security definer", "controlled snapshot and restore functions"],
+    ["set search_path = public", "pinned SECURITY DEFINER search path"],
+    ["create trigger organization_document_templates_snapshot_before_update", "automatic snapshot before template mutation"],
+    ["old.custom_template is not distinct from new.custom_template", "no-op updates do not create redundant versions"],
+    ["public.can_manage_org(p_organization_id)", "manager-only template restore authorization"],
+    ["where id = p_version_id", "restore targets an exact immutable version"],
+    ["revoke all on function public.restore_organization_document_template_version(uuid, text, uuid) from public, anon", "public and anonymous restore execution revoked"],
+    ["grant execute on function public.restore_organization_document_template_version(uuid, text, uuid) to authenticated", "authenticated restore RPC grant"],
+  ]) {
+    if (!source.includes(contract)) errors.push(documentTemplateVersionsMigration + ": missing document template history contract: " + label + ".");
+  }
+}
