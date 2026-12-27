@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: "55mb" } },
-  webpack(config, { isServer }) {
+  webpack(config, { isServer, webpack }) {
     // pdfme 6.2.8 pulls Node-only converter modules into its browser entry.
     // Those APIs are not used by the Designer canvas; keep the browser build
     // free of Node core modules while preserving the editor and PDF generator.
@@ -29,15 +29,9 @@ const nextConfig: NextConfig = {
     // Keep PDF background imports available in the Designer. Webpack does
     // not resolve Node's explicit URI scheme through resolve.alias, so strip
     // the prefix and let the browser-safe fallbacks above exclude Node APIs.
-    const webpackRuntime = require("next/dist/compiled/webpack/webpack") as {
-      NormalModuleReplacementPlugin: new (
-        resourceRegExp: RegExp,
-        replacement: (resource: { request: string }) => void,
-      ) => object;
-    };
     if (!isServer) {
       config.plugins.push(
-        new webpackRuntime.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
           resource.request = resource.request.replace(/^node:/, "");
         }) as never,
       );
