@@ -118,6 +118,7 @@ export async function submitPublicSignatureAction(
   }
 
   let signingError: { code?: string } | null = null;
+  let signingOutcomeUnknown = false;
   try {
     const result = await supabase.rpc("record_public_signature_with_image", {
       provided_token: token,
@@ -129,12 +130,36 @@ export async function submitPublicSignatureAction(
     });
     signingError = result.error;
   } catch {
-    signingError = { code: "NETWORK_ERROR" };
+    // A lost response does not prove that PostgreSQL rolled back the transaction.
+    signingOutcomeUnknown = true;
+  }
+
+  if (signingOutcomeUnknown) {
+    try {
+      const verification = await admin.from("signature_participants")
+        .select("status,signature_image_path,signature_image_sha256")
+        .eq("id", participant.id).maybeSingle();
+      if (!verification.error && verification.data?.status === "signed"
+        && verification.data.signature_image_path === signatureImagePath
+        && verification.data.signature_image_sha256 === signatureImageHash) {
+        return { success: "Votre signature manuscrite a été enregistrée avec son empreinte SHA-256 et votre consentement." };
+      }
+      if (!verification.error && verification.data?.status === "viewed"
+        && !verification.data.signature_image_path && !verification.data.signature_image_sha256) {
+        try {
+          await storage.remove([signatureImagePath]);
+        } catch {
+          // Keep the original database/network failure as the user-visible error.
+        }
+      }
+    } catch {
+      // Preserve the staged image when the commit outcome cannot be established.
+      // Deleting it could destroy evidence if the signing transaction actually committed.
+    }
+    return { error: "La confirmation de signature est incertaine. Actualisez la demande avant toute nouvelle tentative." };
   }
 
   if (signingError) {
-    // The database transaction is authoritative. If it did not confirm the signature,
-    // remove the staged object; a failed cleanup is safe to retry operationally.
     try {
       await storage.remove([signatureImagePath]);
     } catch {
