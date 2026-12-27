@@ -108,16 +108,27 @@ function amountFromLine(line: string, currency: string): number | null {
   return null;
 }
 
+function confidenceForLine(base: number, index: number, lineConfidences?: Array<number | null>): number {
+  const observed = lineConfidences?.[index];
+  if (typeof observed !== "number" || !Number.isFinite(observed)) return base;
+  return Math.min(base, Math.max(0, Math.min(100, observed)) / 100);
+}
+
 function bestAmount(
   lines: string[],
   currency: string,
   pattern: RegExp,
   confidence: number,
+  lineConfidences?: Array<number | null>,
 ): ReceiptField<number> | null {
-  const candidates = lines.flatMap((line) => {
+  const candidates = lines.flatMap((line, index) => {
     if (!pattern.test(line)) return [];
     const amount = amountFromLine(line, currency);
-    return amount === null ? [] : [{ value: amount, confidence, evidence: line }];
+    return amount === null ? [] : [{
+      value: amount,
+      confidence: confidenceForLine(confidence, index, lineConfidences),
+      evidence: line,
+    }];
   });
   return candidates.length ? candidates[candidates.length - 1] : null;
 }
@@ -164,18 +175,32 @@ export function formatReceiptAmountInput(minor: number, currency: string): strin
  * Extracts receipt candidates from OCR lines. Values are suggestions with evidence,
  * never accounting facts: callers must show them for human review before creating a record.
  */
-export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF", ocrConfidence: number | null = null): ReceiptExtraction {
-  const lines = inputLines.map(normalizeLine).filter(Boolean).slice(0, 500);
+export function extractReceiptData(
+  inputLines: string[],
+  defaultCurrency = "XOF",
+  ocrConfidence: number | null = null,
+  lineConfidences?: Array<number | null>,
+): ReceiptExtraction {
+  const indexedLines = inputLines.map((line, index) => ({ line: normalizeLine(line), index }))
+    .filter((item) => Boolean(item.line)).slice(0, 500);
+  const lines = indexedLines.map((item) => item.line);
+  const confidences = indexedLines.map((item) => lineConfidences?.[item.index] ?? null);
   const rawText = lines.join("\n");
-  const currencyMatch = lines.map((line) => CURRENCY_PATTERNS.find((item) => item.pattern.test(line)))
-    .find((item) => item !== undefined);
+  const currencyIndex = lines.findIndex((line) => CURRENCY_PATTERNS.some((item) => item.pattern.test(line)));
+  const currencyMatch = currencyIndex >= 0
+    ? CURRENCY_PATTERNS.find((item) => item.pattern.test(lines[currencyIndex]))
+    : undefined;
   const currency = currencyMatch
-    ? { value: currencyMatch.currency, confidence: currencyMatch.confidence, evidence: lines.find((line) => CURRENCY_PATTERNS.some((item) => item.pattern.test(line))) ?? "" }
+    ? {
+      value: currencyMatch.currency,
+      confidence: confidenceForLine(currencyMatch.confidence, currencyIndex, confidences),
+      evidence: lines[currencyIndex],
+    }
     : { value: /^[A-Z]{3}$/.test(defaultCurrency) ? defaultCurrency : "XOF", confidence: 0.35, evidence: "Devise de l’organisation utilisée par défaut ; devise du reçu non détectée." };
 
   // Item candidates are extracted from the actual OCR line, not from a receipt template.
   // They are deliberately low-confidence and must be explicitly accepted by the user.
-  const items: ReceiptItemCandidate[] = lines.flatMap((line) => {
+  const items: ReceiptItemCandidate[] = lines.flatMap((line, index) => {
     if (TOTAL_LABEL.test(line) || SUBTOTAL_LABEL.test(line) || TAX_LABEL.test(line)
       || NON_AMOUNT_LINE.test(line) || IDENTIFIER_LINE.test(line) || parseDate(line)) return [];
     const match = line.match(/^(.*?)(?:\s+)(\d[\d .,'’]*(?:[,.]\d{1,2})?)\s*(?:FCFA|F\s*CFA|XOF|XAF|EUR|USD|GBP)?$/i);
@@ -183,30 +208,44 @@ export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"
     const description = normalizeLine(match[1]).replace(/[·•*-]+$/, "").trim();
     const amount = parseMoneyToken(match[2].trim(), currency.value);
     if (!description || !/[A-Za-zÀ-ÿ]/.test(description) || description.length > 160 || amount === null || amount <= 0) return [];
-    return [{ value: { description, amountMinor: amount }, confidence: 0.58, evidence: line }];
+    return [{ value: { description, amountMinor: amount }, confidence: confidenceForLine(0.58, index, confidences), evidence: line }];
   }).slice(0, 40);
 
-  const merchantLine = lines.slice(0, 8).find((line) =>
+  const merchantIndex = lines.slice(0, 8).findIndex((line) =>
     /[A-Za-zÀ-ÿ]/.test(line) && line.length >= 3 && !HEADER_LINE.test(line)
       && !NON_AMOUNT_LINE.test(line) && !parseDate(line) && !/\d{5,}/.test(line),
   );
-  const merchant = merchantLine ? { value: merchantLine.slice(0, 180), confidence: 0.62, evidence: merchantLine } : null;
+  const merchantLine = merchantIndex >= 0 ? lines[merchantIndex] : null;
+  const merchant = merchantLine ? {
+    value: merchantLine.slice(0, 180),
+    confidence: confidenceForLine(0.62, merchantIndex, confidences),
+    evidence: merchantLine,
+  } : null;
 
-  const dateCandidate = lines.map((line) => ({ line, value: parseDate(line) }))
+  const dateCandidate = lines.map((line, index) => ({ line, index, value: parseDate(line) }))
     .find((item) => item.value !== null);
   const date = dateCandidate?.value
-    ? { value: dateCandidate.value, confidence: 0.92, evidence: dateCandidate.line }
+    ? {
+      value: dateCandidate.value,
+      confidence: confidenceForLine(0.92, dateCandidate.index, confidences),
+      evidence: dateCandidate.line,
+    }
     : null;
 
-  const receiptLine = lines.find((line) => /\b(?:n[°ºo]|no\.?|num[ée]ro|r[ée]f[ée]rence|ref\.?|ticket)\s*[:#-]?\s*[a-z0-9][a-z0-9/-]{3,}\b/i.test(line));
+  const receiptIndex = lines.findIndex((line) => /\b(?:n[°ºo]|no\.?|num[ée]ro|r[ée]f[ée]rence|ref\.?|ticket)\s*[:#-]?\s*[a-z0-9][a-z0-9/-]{3,}\b/i.test(line));
+  const receiptLine = receiptIndex >= 0 ? lines[receiptIndex] : null;
   const receiptMatch = receiptLine?.match(/\b(?:n[°ºo]|no\.?|num[ée]ro|r[ée]f[ée]rence|ref\.?|ticket)\s*[:#-]?\s*([a-z0-9][a-z0-9/-]{3,})\b/i);
   const receiptNumber = receiptMatch?.[1]
-    ? { value: receiptMatch[1].slice(0, 80), confidence: 0.84, evidence: receiptLine ?? "" }
+    ? {
+      value: receiptMatch[1].slice(0, 80),
+      confidence: confidenceForLine(0.84, receiptIndex, confidences),
+      evidence: receiptLine ?? "",
+    }
     : null;
 
-  const total = bestAmount(lines, currency.value, TOTAL_LABEL, 0.96);
-  const subtotal = bestAmount(lines, currency.value, SUBTOTAL_LABEL, 0.94);
-  const tax = bestAmount(lines, currency.value, TAX_LABEL, 0.88);
+  const total = bestAmount(lines, currency.value, TOTAL_LABEL, 0.96, confidences);
+  const subtotal = bestAmount(lines, currency.value, SUBTOTAL_LABEL, 0.94, confidences);
+  const tax = bestAmount(lines, currency.value, TAX_LABEL, 0.88, confidences);
   let totalMinor = total;
   if (!totalMinor && subtotal && tax) {
     totalMinor = {
@@ -216,10 +255,15 @@ export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"
     };
   }
   if (!totalMinor) {
-    const fallback = lines.slice(-10).map((line) => ({ line, value: amountFromLine(line, currency.value) }))
-      .filter((item): item is { line: string; value: number } => item.value !== null)
+    const start = Math.max(0, lines.length - 10);
+    const fallback = lines.slice(start).map((line, index) => ({
+      line,
+      value: amountFromLine(line, currency.value),
+      confidence: confidenceForLine(0.38, start + index, confidences),
+    }))
+      .filter((item): item is { line: string; value: number; confidence: number } => item.value !== null)
       .sort((a, b) => b.value - a.value)[0];
-    if (fallback) totalMinor = { value: fallback.value, confidence: 0.38, evidence: fallback.line };
+    if (fallback) totalMinor = { value: fallback.value, confidence: fallback.confidence, evidence: fallback.line };
   }
 
   return { items, merchant, date, receiptNumber, currency, subtotalMinor: subtotal, taxMinor: tax, totalMinor, rawText, ocrConfidence: typeof ocrConfidence === "number" && Number.isFinite(ocrConfidence) ? Math.max(0, Math.min(100, ocrConfidence)) : null };
