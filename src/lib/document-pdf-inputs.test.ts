@@ -93,6 +93,7 @@ describe("document PDF field binding", () => {
         { name: "organization_logo", type: "image", content: "" },
         { name: "organization_stamp", type: "image", content: "" },
         { name: "company_logo", type: "image", content: "" },
+        { name: "logo", type: "text", content: "Champ texte logo" },
       ]],
     } as unknown as Template;
     const values = buildDocumentPdfInputs(template, {
@@ -104,6 +105,7 @@ describe("document PDF field binding", () => {
     expect(values.organization_logo).toBe("data:image/png;base64,bG9nbw==");
     expect(values.company_logo).toBe("data:image/png;base64,bG9nbw==");
     expect(values.organization_stamp).toBe("data:image/jpeg;base64,c3RhbXA=");
+    expect(values.logo).toBe("Champ texte logo");
   });
 
   it("formats dates consistently in French and handles missing due dates", () => {
