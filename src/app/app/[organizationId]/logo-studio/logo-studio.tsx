@@ -19,48 +19,51 @@ function escapeXml(value: string) {
 type EditablePathPoint = { x: number; y: number };
 
 function getEditablePathPoints(d: string): EditablePathPoint[] | null {
-  // Single cubic segment: M start C control-1 control-2 end.
-  const cubic = d.match(/^\s*M\s*([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s*C\s*([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s*$/i);
-  if (cubic) {
-    const values = cubic.slice(1).map(Number);
-    if (values.every(Number.isFinite)) return [
-      { x: values[0], y: values[1] }, { x: values[2], y: values[3] },
-      { x: values[4], y: values[5] }, { x: values[6], y: values[7] },
-    ];
-    return null;
-  }
-  const tokens = d.match(/[ML]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi);
-  if (!tokens || tokens.length === 0 || /[^ML0-9eE+.,\-\s]/i.test(d)) return null;
+  // Editable subset: absolute M/L polylines and M followed by one or more cubic C segments.
+  const tokens = d.match(/[MLC]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi);
+  if (!tokens || !/^[\sMmLlCc0-9eE+.,-]+$/.test(d)) return null;
   const points: EditablePathPoint[] = [];
   let cursor = 0;
-  let command: "M" | "L" | null = null;
+  let command: "M" | "L" | "C" | null = null;
+  let cubic = false;
   while (cursor < tokens.length) {
-    const token = tokens[cursor];
-    if (/^[ML]$/i.test(token)) {
-      command = token.toUpperCase() as "M" | "L";
-      cursor += 1;
-      if (cursor + 1 >= tokens.length || /^[ML]$/i.test(tokens[cursor]) || /^[ML]$/i.test(tokens[cursor + 1])) return null;
-    } else if (!command) return null;
-    const x = Number(tokens[cursor]);
-    const y = Number(tokens[cursor + 1]);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-    points.push({ x, y });
-    cursor += 2;
-    if (command === "M") command = "L";
+    if (/^[MLC]$/i.test(tokens[cursor])) {
+      command = tokens[cursor++].toUpperCase() as "M" | "L" | "C";
+      if (command === "C") cubic = true;
+    }
+    if (!command) return null;
+    const count = command === "C" ? 3 : 1;
+    if (cursor + count * 2 > tokens.length) return null;
+    for (let index = 0; index < count; index += 1) {
+      if (/^[MLC]$/i.test(tokens[cursor]) || /^[MLC]$/i.test(tokens[cursor + 1])) return null;
+      const x = Number(tokens[cursor]), y = Number(tokens[cursor + 1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+      points.push({ x, y });
+      cursor += 2;
+    }
+    if (command === "M") command = cubic ? "C" : "L";
+    else if (command === "L") command = "L";
   }
+  if (cubic) return points.length >= 4 && (points.length - 1) % 3 === 0 ? points : null;
   return points.length >= 2 ? points : null;
 }
 
-function serializeEditablePathPoints(points: EditablePathPoint[], originalPath?: string) {
-  if (originalPath && /\bC\b/i.test(originalPath) && points.length === 4) {
-    return "M " + points[0].x.toFixed(2) + " " + points[0].y.toFixed(2)
-      + " C " + points[1].x.toFixed(2) + " " + points[1].y.toFixed(2)
-      + " " + points[2].x.toFixed(2) + " " + points[2].y.toFixed(2)
-      + " " + points[3].x.toFixed(2) + " " + points[3].y.toFixed(2);
+function isCubicEditablePath(d: string) {
+  return /\\bC\\b/i.test(d) && !!getEditablePathPoints(d);
+}
+
+function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false) {
+  if (cubic && points.length >= 4 && (points.length - 1) % 3 === 0) {
+    let d = "M " + points[0].x.toFixed(2) + " " + points[0].y.toFixed(2);
+    for (let index = 1; index < points.length; index += 3) {
+      d += " C " + points[index].x.toFixed(2) + " " + points[index].y.toFixed(2)
+        + " " + points[index + 1].x.toFixed(2) + " " + points[index + 1].y.toFixed(2)
+        + " " + points[index + 2].x.toFixed(2) + " " + points[index + 2].y.toFixed(2);
+    }
+    return d;
   }
   return points.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
 }
-
 export function LogoStudio({ initialName = "PACTORA", organizationId }: { initialName?: string; organizationId: string }) {
   const [name, setName] = useState(initialName);
   const [tagline, setTagline] = useState("L’activité, en toute maîtrise.");
@@ -179,25 +182,59 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     if (selectedPathIndex === null || selectedPathPointIndex === null) return;
     const item = vectorPaths[selectedPathIndex];
     const points = item ? getEditablePathPoints(item.d) : null;
-    if (!item || !points || /\bC\b/i.test(item.d) || points.length >= 200) return;
-    const leftIndex = Math.min(selectedPathPointIndex, points.length - 2);
-    const rightIndex = leftIndex + 1;
-    const left = points[leftIndex];
-    const right = points[rightIndex];
-    const next = [...points];
-    next.splice(rightIndex, 0, { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 });
-    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next) } : path));
-    setSelectedPathPointIndex(rightIndex);
+    if (!item || !points || points.length >= 197) return;
+    const cubic = isCubicEditablePath(item.d);
+    let next: EditablePathPoint[];
+    let insertedIndex: number;
+    if (cubic) {
+      const anchorIndex = Math.floor(selectedPathPointIndex / 3) * 3;
+      if (selectedPathPointIndex !== anchorIndex || anchorIndex + 3 >= points.length) return;
+      const [p0, p1, p2, p3] = points.slice(anchorIndex, anchorIndex + 4);
+      const mid = (u: EditablePathPoint, v: EditablePathPoint) => ({ x: (u.x + v.x) / 2, y: (u.y + v.y) / 2 });
+      const p01 = mid(p0, p1), p12 = mid(p1, p2), p23 = mid(p2, p3);
+      const p012 = mid(p01, p12), p123 = mid(p12, p23), p0123 = mid(p012, p123);
+      next = [...points.slice(0, anchorIndex), p0, p01, p012, p0123, p123, p23, p3, ...points.slice(anchorIndex + 4)];
+      insertedIndex = anchorIndex + 3;
+    } else {
+      const leftIndex = Math.min(selectedPathPointIndex, points.length - 2);
+      const rightIndex = leftIndex + 1;
+      const left = points[leftIndex], right = points[rightIndex];
+      next = [...points];
+      next.splice(rightIndex, 0, { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 });
+      insertedIndex = rightIndex;
+    }
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, cubic) } : path));
+    setSelectedPathPointIndex(insertedIndex);
   }
 
   function deleteSelectedPathPoint() {
     if (selectedPathIndex === null || selectedPathPointIndex === null) return;
     const item = vectorPaths[selectedPathIndex];
     const points = item ? getEditablePathPoints(item.d) : null;
-    if (!item || !points || /\bC\b/i.test(item.d) || points.length <= 2) return;
-    const next = points.filter((_, index) => index !== selectedPathPointIndex);
-    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next) } : path));
-    setSelectedPathPointIndex(Math.max(0, selectedPathPointIndex - 1));
+    if (!item || !points) return;
+    const cubic = isCubicEditablePath(item.d);
+    let next: EditablePathPoint[];
+    let selectedAfter: number;
+    if (cubic) {
+      const anchorIndex = Math.floor(selectedPathPointIndex / 3) * 3;
+      if (selectedPathPointIndex !== anchorIndex || anchorIndex === 0 || points.length <= 4) return;
+      if (anchorIndex === points.length - 1) {
+        next = points.slice(0, anchorIndex);
+        selectedAfter = next.length - 1;
+      } else {
+        const previous = points[anchorIndex - 3], following = points[anchorIndex + 3];
+        const control1 = { x: previous.x + (following.x - previous.x) / 3, y: previous.y + (following.y - previous.y) / 3 };
+        const control2 = { x: previous.x + 2 * (following.x - previous.x) / 3, y: previous.y + 2 * (following.y - previous.y) / 3 };
+        next = [...points.slice(0, anchorIndex - 3), previous, control1, control2, following, ...points.slice(anchorIndex + 4)];
+        selectedAfter = anchorIndex - 3;
+      }
+    } else {
+      if (points.length <= 2) return;
+      next = points.filter((_, index) => index !== selectedPathPointIndex);
+      selectedAfter = Math.max(0, selectedPathPointIndex - 1);
+    }
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, cubic) } : path));
+    setSelectedPathPointIndex(selectedAfter);
   }
 
   function removeSelectedPath() {
