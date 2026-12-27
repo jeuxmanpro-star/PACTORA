@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 
+const MAX_LOGO_ASSET_BYTES = 2 * 1024 * 1024;
+
 const palettes = [
   { name: "PACTORA", colors: ["#111B38", "#4722D9", "#174FDC"] },
   { name: "Émeraude", colors: ["#123B35", "#20A486", "#D5F2E3"] },
@@ -14,13 +16,16 @@ function escapeXml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character] || character);
 }
 
-export function LogoStudio({ initialName = "PACTORA" }: { initialName?: string }) {
+export function LogoStudio({ initialName = "PACTORA", organizationId }: { initialName?: string; organizationId: string }) {
   const [name, setName] = useState(initialName);
   const [tagline, setTagline] = useState("L’activité, en toute maîtrise.");
   const [mark, setMark] = useState<(typeof marks)[number]>("orbit");
   const [palette, setPalette] = useState(0);
   const [font, setFont] = useState("Manrope");
   const [shape, setShape] = useState("rounded");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const colors = palettes[palette].colors;
   const initials = (name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("") || "P").toUpperCase();
   const svg = useMemo(() => {
@@ -35,16 +40,51 @@ export function LogoStudio({ initialName = "PACTORA" }: { initialName?: string }
     const anchor = document.createElement("a"); anchor.href = url; anchor.download = "pactora-logo.svg"; anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  async function downloadPng() {
+  async function renderPng(): Promise<Blob> {
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
     try {
       const image = new Image(); image.src = url; await image.decode();
       const canvas = document.createElement("canvas"); canvas.width = 1800; canvas.height = 600;
-      const context = canvas.getContext("2d"); if (!context) return;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas indisponible.");
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (png) { const pngUrl = URL.createObjectURL(png); const anchor = document.createElement("a"); anchor.href = pngUrl; anchor.download = "pactora-logo.png"; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(pngUrl), 1000); }
+      return await new Promise<Blob>((resolve, reject) => canvas.toBlob((png) => png ? resolve(png) : reject(new Error("Export PNG impossible.")), "image/png"));
     } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function downloadPng() {
+    try {
+      const png = await renderPng();
+      const pngUrl = URL.createObjectURL(png);
+      const anchor = document.createElement("a"); anchor.href = pngUrl; anchor.download = "pactora-logo.png"; anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+      setMessage("Logo PNG haute définition exporté.");
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Export PNG impossible.");
+    }
+  }
+
+  async function saveToLibrary() {
+    setSaving(true); setError(""); setMessage("Enregistrement du logo dans la bibliothèque privée…");
+    try {
+      const png = await renderPng();
+      if (png.size > MAX_LOGO_ASSET_BYTES) throw new Error("Le logo dépasse la limite de 2 Mo pour l’insertion automatique dans les PDF.");
+      const file = new File([png], "logo-organisation.png", { type: "image/png" });
+      const form = new FormData();
+      form.set("file", file);
+      form.set("category", "logo");
+      form.set("name", (name.trim() || "Logo de l’organisation").slice(0, 120));
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
+        method: "POST", body: form, credentials: "same-origin",
+      });
+      const result = await response.json() as { error?: string; asset?: { id: string } };
+      if (!response.ok) throw new Error(result.error || "La bibliothèque a refusé cet enregistrement.");
+      setMessage("Logo enregistré dans la bibliothèque privée. Il est désormais disponible comme ressource de marque pour les documents PDF.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer ce logo.");
+      setMessage("");
+    } finally { setSaving(false); }
   }
 
   return <section className="workspace-section grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(360px,.95fr)]">
@@ -56,7 +96,9 @@ export function LogoStudio({ initialName = "PACTORA" }: { initialName?: string }
       <label className="block text-sm">Silhouette du symbole<select className="mt-1 w-full" value={shape} onChange={(e) => setShape(e.target.value)}><option value="rounded">Carré arrondi</option><option value="circle">Cercle</option><option value="square">Carré</option></select></label>
       <label className="block text-sm">Typographie<select className="mt-1 w-full" value={font} onChange={(e) => setFont(e.target.value)}><option>Manrope</option><option>Arial</option><option>Georgia</option><option>Trebuchet MS</option></select></label>
       <div><p className="mb-2 text-sm font-medium">Palettes</p><div className="grid grid-cols-2 gap-2">{palettes.map((item, index) => <button key={item.name} type="button" onClick={() => setPalette(index)} className={palette === index ? "rounded-xl border-2 border-[var(--accent)] p-3 text-left" : "rounded-xl border border-[var(--line)] p-3 text-left"}><span className="flex gap-1">{item.colors.map((color) => <i key={color} className="h-5 flex-1 rounded" style={{ backgroundColor: color }} />)}</span><span className="mt-2 block text-xs">{item.name}</span></button>)}</div></div>
-      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter SVG</button><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button></div>
+      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter SVG</button><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
+      {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
+      {message ? <p className="text-sm" role="status" aria-live="polite">{message}</p> : null}
     </div>
     <div className="file-card flex min-h-[420px] flex-col items-center justify-center gap-4 p-5"><p className="eyebrow">APERÇU EN DIRECT</p><div className="w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-white" dangerouslySetInnerHTML={{ __html: svg }} /><p className="text-xs text-[var(--muted)]">Le SVG est vectoriel et reste net à toutes les tailles. Les polices sont référencées par nom et peuvent être substituées selon l’appareil.</p></div>
   </section>;
