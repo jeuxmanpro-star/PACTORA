@@ -221,4 +221,59 @@ describe("controlled DOCX restoration", () => {
     expect(upload).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
   });
+
+  it("rejects restoring the version that is already current", async () => {
+    let versionQuery = 0;
+    const source = {
+      id: sourceVersionId,
+      version_number: 2,
+      storage_path: `${org}/${doc}/${sourceVersionId}/historique.docx`,
+      original_filename: "historique.docx",
+      mime_type: DOCX_MIME,
+      byte_size: sourceBytes.byteLength,
+      checksum_sha256: sourceChecksum,
+    };
+    from.mockImplementation((table: string) => {
+      if (table === "organization_memberships") return builder({ data: { role: "member", status: "active" }, error: null });
+      if (table === "documents") return builder({ data: { id: doc, status: "active", archived_at: null }, error: null });
+      if (table === "document_versions") {
+        versionQuery += 1;
+        return versionQuery === 1
+          ? builder({ data: source, error: null })
+          : builder({ data: { id: sourceVersionId, version_number: 2, mime_type: DOCX_MIME }, error: null });
+      }
+      return builder({ error: null });
+    });
+    const result = await restoreDocumentVersionAction(restoreForm());
+    expect(result.error).toContain("déjà la version courante");
+    expect(download).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("rejects a historical DOCX whose storage path does not match its canonical identity", async () => {
+    let versionQuery = 0;
+    from.mockImplementation((table: string) => {
+      if (table === "organization_memberships") return builder({ data: { role: "member", status: "active" }, error: null });
+      if (table === "documents") return builder({ data: { id: doc, status: "active", archived_at: null }, error: null });
+      if (table === "document_versions") {
+        versionQuery += 1;
+        return versionQuery === 1
+          ? builder({ data: {
+              id: sourceVersionId,
+              version_number: 1,
+              storage_path: `other-org/${doc}/${sourceVersionId}/historique.docx`,
+              original_filename: "historique.docx",
+              mime_type: DOCX_MIME,
+              byte_size: sourceBytes.byteLength,
+              checksum_sha256: sourceChecksum,
+            }, error: null })
+          : builder({ data: { id: latestVersionId, version_number: 2, mime_type: DOCX_MIME }, error: null });
+      }
+      return builder({ error: null });
+    });
+    const result = await restoreDocumentVersionAction(restoreForm());
+    expect(result.error).toContain("ne correspond pas au registre");
+    expect(download).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
 });
