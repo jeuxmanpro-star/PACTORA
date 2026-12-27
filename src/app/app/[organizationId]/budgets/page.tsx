@@ -18,6 +18,7 @@ type BudgetPerformance = {
   committed_minor: number | string;
   paid_cash_minor: number | string;
   remaining_minor: number | string;
+  credited_minor: number | string;
   purchase_order_committed_minor: number | string;
   expense_committed_minor: number | string;
 };
@@ -51,7 +52,7 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
 
   const { data: performance, error: performanceError } = await supabase
     .from("expense_budget_performance")
-    .select("budget_id,budget_name,period_start,period_end,currency,budget_status,category,budgeted_minor,committed_minor,paid_cash_minor,remaining_minor")
+    .select("budget_id,budget_name,period_start,period_end,currency,budget_status,category,budgeted_minor,committed_minor,paid_cash_minor,remaining_minor,purchase_order_committed_minor,expense_committed_minor,credited_minor")
     .eq("organization_id", organizationId)
     .order("period_start", { ascending: false }) as { data: BudgetPerformance[] | null; error: { message: string } | null };
 
@@ -89,8 +90,8 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
                 );
                 return <article className="budget-card" key={id}>
                   <div className="budget-card-heading"><div><small>{first.period_start} — {first.period_end}</small><h3>{first.budget_name}</h3></div><span className={first.budget_status === "active" ? "budget-state is-active" : "budget-state"}>{first.budget_status === "active" ? "Actif" : "Brouillon"}</span></div>
-                  <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé</th><th>Dont commandes</th><th>Payé</th><th>Disponible</th></tr></thead><tbody>
-                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.purchase_order_committed_minor, row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
+                  <div className="budget-table-wrap"><table className="budget-table"><thead><tr><th>Catégorie</th><th>Budget</th><th>Engagé brut</th><th>Dont commandes</th><th>Avoirs</th><th>Engagé net</th><th>Payé cash</th><th>Disponible net</th></tr></thead><tbody>
+                    {rows.map((row) => <tr key={row.category}><th scope="row">{categoryLabels[row.category] ?? row.category}</th><td>{formatMinorAmount(row.budgeted_minor, row.currency)}</td><td>{formatMinorAmount(row.committed_minor, row.currency)}</td><td>{formatMinorAmount(row.purchase_order_committed_minor, row.currency)}</td><td>{formatMinorAmount(row.credited_minor, row.currency)}</td><td>{formatMinorAmount(BigInt(String(row.committed_minor))-BigInt(String(row.credited_minor)), row.currency)}</td><td>{formatMinorAmount(row.paid_cash_minor, row.currency)}</td><td className={BigInt(row.remaining_minor) < 0n ? "budget-negative" : ""}>{formatMinorAmount(row.remaining_minor, row.currency)}</td></tr>)}
                   </tbody></table></div>
                   {budgetOrders.length > 0 && <details className="budget-order-details">
                     <summary>{budgetOrders.length} ligne(s) de commande fournisseur dans cette période</summary>
@@ -107,7 +108,7 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
             </div>
           ) : <div className="workspace-empty"><h3>Aucun budget enregistré.</h3><p>Créez une enveloppe par période et catégorie pour commencer à suivre les engagements et les sorties de trésorerie.</p></div>}
         </section>
-        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé » additionne les dépenses fournisseurs approuvées hors commande et le reliquat des bons approuvés ou émis non encore facturés. « Dont commandes » isole ce reliquat. « Payé » correspond aux paiements sortants enregistrés sur leur date effective ; il ne s’ajoute pas à l’engagement.</p>
+        <p className="budget-definition-note"><strong>Règle de calcul :</strong> « Engagé brut » additionne les dépenses approuvées et le reliquat des bons non encore facturés. « Dont commandes » isole ce reliquat. « Avoirs » représente les crédits fournisseurs imputés, sans mouvement de trésorerie. « Engagé net » est l’engagement brut diminué des avoirs. « Payé cash » reste distinct des crédits ; le disponible tient compte de l’engagement net.</p>
       </main>
     </WorkspaceShell>
   );

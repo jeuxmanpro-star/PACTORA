@@ -169,3 +169,39 @@ export async function reviewSupplierClaimAction(_p:State,fd:FormData):Promise<St
  revalidatePath("/app/"+p.data.organizationId+"/procurement");
  return{success:p.data.action==="resolve"?"Résolution enregistrée dans le dossier. Les écritures comptables restent inchangées.":p.data.action==="request_follow_up"?"Une réponse complémentaire est demandée au fournisseur.":p.data.action==="close"?"Dossier clôturé.":"Dossier placé en cours d'examen."};
 }
+
+const supplierRefundSchema=z.object({
+ organizationId:z.string().uuid(),
+ claimId:z.string().uuid(),
+ accountId:z.string().uuid(),
+ amountMinor:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+ receivedOn:z.iso.date(),
+ method:z.enum(["cash","bank_transfer","mobile_money","card","cheque","other"]),
+ reference:z.string().trim().min(1).max(160),
+ note:z.string().trim().max(2000).nullable(),
+});
+export async function recordSupplierRefundAction(_previous:State,fd:FormData):Promise<State>{
+ const p=supplierRefundSchema.safeParse({
+  organizationId:fd.get("organizationId"),claimId:fd.get("claimId"),accountId:fd.get("accountId"),
+  amountMinor:Number(fd.get("amountMinor")),receivedOn:fd.get("receivedOn"),method:fd.get("method"),
+  reference:fd.get("reference"),note:fd.get("note")||null,
+ });
+ if(!p.success)return{error:p.error.issues[0]?.message??"Vérifiez les informations du remboursement."};
+ let db;try{db=await client();}catch{return{error:"Service indisponible."};}
+ if(!db)return{error:"Session expirée."};
+ const {error}=await db.rpc("record_supplier_refund",{
+  target_organization_id:p.data.organizationId,target_claim_id:p.data.claimId,
+  target_account_id:p.data.accountId,target_amount_minor:p.data.amountMinor,
+  target_received_on:p.data.receivedOn,target_method:p.data.method,
+  target_reference:p.data.reference,target_note:p.data.note,
+ });
+ if(error){
+  if(error.code==="42501")return{error:"Seuls les responsables peuvent enregistrer un remboursement fournisseur."};
+  if(error.code==="23514")return{error:"Remboursement refusé : vérifiez le dossier, le montant restant, le compte et la devise."};
+  if(error.code==="23505")return{error:"Cette référence de remboursement existe déjà pour ce fournisseur."};
+  return{error:"Le remboursement fournisseur n'a pas pu être enregistré."};
+ }
+ revalidatePath("/app/"+p.data.organizationId+"/procurement");
+ revalidatePath("/app/"+p.data.organizationId+"/cash");
+ return{success:"Remboursement fournisseur enregistré comme entrée de trésorerie."};
+}

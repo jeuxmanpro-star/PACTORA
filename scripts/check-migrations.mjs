@@ -2059,6 +2059,118 @@ for (const contract of [
 
 
 
+
+// Supplier credit ledger, net budget reporting and cash refund receipts.
+const supplierCreditLedgerFile = files.find((file) => file.startsWith("20261227150000_supplier_credit_note_ledger"));
+if (!supplierCreditLedgerFile) {
+  errors.push("Missing supplier credit note ledger and payable allocation migration (20261227150000).");
+} else {
+  const source = readFileSync(join(directory, supplierCreditLedgerFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_credit_notes", "append-only supplier credit note register"],
+    ["create table public.supplier_credit_note_allocations", "append-only supplier credit allocation ledger"],
+    ["constraint supplier_credit_note_source_claim_unique unique(source_claim_id)", "one credit note per resolved claim"],
+    ["public.can_manage_org(target_organization_id)", "manager-only credit note and allocation RPCs"],
+    ["public.is_org_member(organization_id)", "tenant-scoped credit note visibility"],
+    ["create trigger supplier_credit_notes_immutable", "immutable credit note evidence"],
+    ["create trigger supplier_credit_allocations_immutable", "immutable credit allocations"],
+    ["create or replace function public.record_supplier_credit_note", "supplier credit note recording RPC"],
+    ["create or replace function public.apply_supplier_credit_note", "supplier credit application RPC"],
+    ["finance.supplier_credit_note_recorded", "credit note audit event"],
+    ["finance.supplier_credit_applied", "credit allocation audit event"],
+    ["credit note and approved supplier expense must share supplier and currency", "supplier and currency matching"],
+    ["credit allocation exceeds the available supplier credit note balance", "credit note over-allocation guard"],
+    ["credit allocation exceeds the outstanding supplier payable", "invoice outstanding balance guard"],
+    ["cash and supplier credits to equal the expense total", "net payable status reconciliation"],
+    ["expense_payments_supplier_credit_balance_guard", "cash payment over-settlement trigger"],
+    ["supplier_credit_note_created", "claim resolution posts a supplier credit note"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierCreditLedgerFile}: missing supplier credit contract: ${label}.`);
+  }
+}
+const supplierCreditAllocationActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expense-actions.ts"), "utf8");
+const supplierCreditAllocationComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-credit-allocation.tsx"), "utf8");
+const supplierCreditAllocationDetail = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expenses", "[expenseId]", "page.tsx"), "utf8");
+const supplierCreditAllocationRegister = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "expenses", "page.tsx"), "utf8");
+const supplierCreditLedgerAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [source, contract, label] of [
+  [supplierCreditAllocationActions, 'rpc("apply_supplier_credit_note"', "server-side supplier credit allocation RPC"],
+  [supplierCreditAllocationComponent, "applySupplierCreditNoteAction", "supplier credit allocation interface"],
+  [supplierCreditAllocationDetail, "SupplierCreditAllocation", "supplier credit allocation on expense details"],
+  [supplierCreditAllocationRegister, "supplier_credit_note_allocations", "net payable register query"],
+  [supplierCreditLedgerAssertions, "Supplier credit over-allocation was accepted", "credit over-allocation rejection test"],
+  [supplierCreditLedgerAssertions, "Supplier credit note was mutable", "credit note immutability test"],
+  [supplierCreditLedgerAssertions, "Supplier credit allocation was deletable", "allocation immutability test"],
+  [supplierCreditLedgerAssertions, "finance.supplier_credit_applied", "credit allocation audit assertion"],
+]) {
+  if (!source.includes(contract)) errors.push(`Supplier credit ledger: missing ${label}.`);
+}
+
+
+const supplierCreditBudgetReportFile = files.find((file) => file.startsWith("20261227150100_supplier_credit_budget_reporting"));
+if (!supplierCreditBudgetReportFile) {
+  errors.push("Missing net supplier credit budget reporting migration (20261227150100).");
+} else {
+  const source = readFileSync(join(directory, supplierCreditBudgetReportFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace view public.expense_budget_performance", "budget performance view extension"],
+    ["coalesce(credits.total_minor, 0)::bigint as credited_minor", "separate supplier credit measure"],
+    ["l.amount_minor-coalesce(ec.total_minor,0)-coalesce(pc.total_minor,0)+coalesce(credits.total_minor,0)", "net budget availability calculation"],
+    ["public.supplier_credit_note_allocations", "source supplier credit allocations"],
+    ["with (security_invoker = true)", "caller-scoped view security"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierCreditBudgetReportFile}: missing budget credit contract: ${label}.`);
+  }
+}
+const supplierCreditBudgetReportPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "budgets", "page.tsx"), "utf8");
+if (!supplierCreditBudgetReportPage.includes("credited_minor")) errors.push("Budget page: supplier credit amounts are not displayed.");
+if (!supplierCreditLedgerAssertions.includes("min(credited_minor)=4500")) errors.push("Supplier credit integration tests: net budget performance assertion is missing.");
+
+const supplierRefundReceiptFile = files.find((file) => file.startsWith("20261227150200_supplier_refund_receipts"));
+if (!supplierRefundReceiptFile) {
+  errors.push("Missing supplier refund receipt and treasury integration migration (20261227150200).");
+} else {
+  const source = readFileSync(join(directory, supplierRefundReceiptFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.supplier_refunds", "append-only supplier refund receipt ledger"],
+    ["public.can_manage_org(target_organization_id)", "manager-only supplier refund recording"],
+    ["public.is_org_member(organization_id)", "tenant-scoped supplier refund visibility"],
+    ["create trigger supplier_refunds_immutable", "immutable supplier refund evidence"],
+    ["create trigger supplier_refunds_claim_guard", "claim, supplier and amount evidence guard"],
+    ["create trigger supplier_refunds_guard_cash_account", "cash account validation"],
+    ["create or replace function public.record_supplier_refund", "supplier refund recording RPC"],
+    ["finance.supplier_refund_received", "supplier refund audit event"],
+    ["create or replace view public.cash_account_balances", "supplier refund treasury balance integration"],
+    ["create or replace view public.cash_account_movements", "supplier refund treasury activity integration"],
+    ["left join public.cash_movement_attributions ma", "historical cash attribution preservation"],
+    ["public.cash_account_available_balance", "supplier refund availability integration"],
+    ["refund receipts exceed the approved claim amount", "partial refund total cap"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierRefundReceiptFile}: missing supplier refund contract: ${label}.`);
+  }
+}
+const supplierRefundReceiptAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "supplier_refund_claim_id",
+  "supplier_refund_first_id",
+  "Supplier refund exceeded the approved claim amount",
+  "Supplier refund receipt was mutable",
+  "Supplier refund receipt was deletable",
+  "source_type='supplier_refund'",
+]) {
+  if (!supplierRefundReceiptAssertions.includes(contract)) errors.push(`Supplier refund integration tests: missing ${contract}.`);
+}
+
+const supplierRefundPositiveAmountGuard = files.find((file) => file.startsWith("20261227150300_supplier_refund_claim_amount_guard"));
+if (!supplierRefundPositiveAmountGuard) {
+  errors.push("Missing positive supplier refund claim amount guard migration (20261227150300).");
+} else {
+  const source = readFileSync(join(directory, supplierRefundPositiveAmountGuard), "utf8").toLowerCase();
+  if (!source.includes("supplier_claim_refund_amount") || !source.includes("requested_amount_minor > 0")) {
+    errors.push(`${supplierRefundPositiveAmountGuard}: refund resolution must require a positive approved amount.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;
