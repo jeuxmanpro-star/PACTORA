@@ -163,7 +163,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       circle: "M 450 70 A 80 80 0 1 1 449.9 70",
       rectangle: "M 350 85 H 550 V 215 H 350 Z",
       triangle: "M 450 65 L 560 220 H 340 Z",
-      line: "M 340 150 H 560",\n      bezier: "M 300 180 C 380 35 520 265 610 115",
+      line: "M 340 150 H 560",
+      bezier: "M 300 180 C 380 35 520 265 610 115",
     };
     setVectorPaths((items) => [...items, { d: paths[shape], color: penColor, width: penWidth, x: 0, y: 0 }]);
   }
@@ -259,7 +260,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     originHeight?: number;
     originSize?: number;
     pointIndex?: number;
-    originPoints?: EditablePathPoint[];\n    originPath?: string;
+    originPoints?: EditablePathPoint[];
+    originPath?: string;
   };
   const objectDrag = useRef<ObjectDrag | null>(null);
 
