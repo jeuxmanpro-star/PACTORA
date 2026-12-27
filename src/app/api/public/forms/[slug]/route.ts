@@ -62,11 +62,15 @@ export async function POST(request: Request, { params }: Context) {
   if (error || !data) return NextResponse.json({ error: "Impossible d'enregistrer votre réponse." }, { status: 500 });
   const submissionId = typeof data === "string" ? data : "";
   if (submissionId) {
-    const admin = createSupabaseAdminClient();
-    const { data: ownerForm } = await admin.from("organization_forms").select("organization_id")
-      .eq("id", publicForm.id).maybeSingle();
-    if (ownerForm?.organization_id) {
-      try {
+    // The response is already persisted. Automation is a secondary side effect:
+    // a missing service-role key or an automation outage must never turn a
+    // successful submission into an apparent failure for the respondent.
+    try {
+      const admin = createSupabaseAdminClient();
+      const { data: ownerForm, error: ownerError } = await admin.from("organization_forms")
+        .select("organization_id").eq("id", publicForm.id).maybeSingle();
+      if (ownerError) throw ownerError;
+      if (ownerForm?.organization_id) {
         await dispatchOrganizationAutomationEvent({
           organizationId: ownerForm.organization_id,
           eventId: submissionId,
@@ -76,9 +80,9 @@ export async function POST(request: Request, { params }: Context) {
             submittedAt: new Date().toISOString(),
           },
         });
-      } catch (dispatchError) {
-        console.error("Form submission was saved but automation dispatch failed:", dispatchError);
       }
+    } catch (dispatchError) {
+      console.error("Form submission was saved but automation dispatch failed:", dispatchError);
     }
   }
   return NextResponse.json({ submitted: true }, { status: 201, headers: { "Cache-Control": "no-store" } });
