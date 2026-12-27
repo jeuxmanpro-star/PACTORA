@@ -146,7 +146,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
         throw new Error("Format ou taille non pris en charge par l’éditeur Word.");
       }
       const extension = blob.type === "image/jpeg" ? "jpg" : "png";
-      await editor.insertImageFile(new File([blob], asset.name.replace(/[\\\\/:*?""<>|]+/g, "-") + "." + extension, { type: blob.type }));
+      await editor.insertImageFile(new File([blob], asset.name.replace(/[\\/:*?"<>|]+/g, "-") + "." + extension, { type: blob.type }));
       setLibraryError("");
       setNotice("« " + asset.name + " » inséré depuis la bibliothèque commune.");
     } catch (cause) {
