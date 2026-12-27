@@ -114,10 +114,10 @@ begin
       current_setting('pactora.test.restore_org')::uuid,
       current_setting('pactora.test.restore_source')::uuid,
       current_setting('pactora.test.restore_new')::uuid,
-      gen_random_uuid(),
+      current_setting('pactora.test.restore_new')::uuid,
       current_setting('pactora.test.restore_org') || '/' ||
         current_setting('pactora.test.restore_doc') || '/' ||
-        gen_random_uuid()::text || '/historique.docx',
+        current_setting('pactora.test.restore_new') || '/historique.docx',
       'historique.docx', 128, repeat('a', 64)
     );
     raise exception 'A viewer unexpectedly restored a DOCX version';
