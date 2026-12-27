@@ -194,6 +194,7 @@ export function ReceiptPrinter({
         )}
       </div>
       <DocumentOutputCenter
+        key={paperWidth}
         title={title}
         documentNumber={documentNumber}
         formatLabel={`Ticket thermique · ${paperWidth} mm`}
