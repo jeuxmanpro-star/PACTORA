@@ -86,6 +86,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [penWidth, setPenWidth] = useState(8);
   const [activePath, setActivePath] = useState<{ d: string; color: string; width: number } | null>(null);
   const [selectedPathIndex, setSelectedPathIndex] = useState<number | null>(null);
+  const [selectedPathPointIndex, setSelectedPathPointIndex] = useState<number | null>(null);
   const drawingPointer = useRef<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -172,6 +173,31 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   function updateSelectedPath(patch: Partial<{ d: string; color: string; width: number; x: number; y: number }>) {
     if (selectedPathIndex === null) return;
     setVectorPaths((items) => items.map((item, index) => index === selectedPathIndex ? { ...item, ...patch } : item));
+  }
+
+  function insertSelectedPathPoint() {
+    if (selectedPathIndex === null || selectedPathPointIndex === null) return;
+    const item = vectorPaths[selectedPathIndex];
+    const points = item ? getEditablePathPoints(item.d) : null;
+    if (!item || !points || /\bC\b/i.test(item.d) || points.length >= 200) return;
+    const leftIndex = Math.min(selectedPathPointIndex, points.length - 2);
+    const rightIndex = leftIndex + 1;
+    const left = points[leftIndex];
+    const right = points[rightIndex];
+    const next = [...points];
+    next.splice(rightIndex, 0, { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 });
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next) } : path));
+    setSelectedPathPointIndex(rightIndex);
+  }
+
+  function deleteSelectedPathPoint() {
+    if (selectedPathIndex === null || selectedPathPointIndex === null) return;
+    const item = vectorPaths[selectedPathIndex];
+    const points = item ? getEditablePathPoints(item.d) : null;
+    if (!item || !points || /\bC\b/i.test(item.d) || points.length <= 2) return;
+    const next = points.filter((_, index) => index !== selectedPathPointIndex);
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next) } : path));
+    setSelectedPathPointIndex(Math.max(0, selectedPathPointIndex - 1));
   }
 
   function removeSelectedPath() {
@@ -301,6 +327,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const item = vectorPaths[index];
       if (!item) return;
       setSelectedPathIndex(index);
+      setSelectedPathPointIndex(null);
       setSelectedImageIndex(null);
       setSelectedTextIndex(null);
       objectDrag.current = {
@@ -330,6 +357,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     if (!item || !points || !points[pointIndex] || !svgElement) return;
     svgElement.setPointerCapture(event.pointerId);
     setSelectedPathIndex(index);
+    setSelectedPathPointIndex(pointIndex);
     setSelectedImageIndex(null);
     setSelectedTextIndex(null);
     const point = pointerPoint(event);
@@ -641,6 +669,10 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
                 <label className="text-xs">Décalage Y<input className="mt-1 w-full" type="number" min="-300" max="300" value={vectorPaths[selectedPathIndex].y ?? 0} onChange={(event) => updateSelectedPath({ y: Math.max(-300, Math.min(300, Number(event.target.value) || 0)) })} /></label>
               </div>
               <label className="block text-xs">Épaisseur <input aria-label="Épaisseur du tracé sélectionné" type="range" min="1" max="24" value={vectorPaths[selectedPathIndex].width} onChange={(event) => updateSelectedPath({ width: Number(event.target.value) })} /></label>
+              {getEditablePathPoints(vectorPaths[selectedPathIndex].d) && !/\bC\b/i.test(vectorPaths[selectedPathIndex].d) ? <div className="flex flex-wrap gap-1">
+                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length >= 200} onClick={insertSelectedPathPoint}>Ajouter un point après sélection</button>
+                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 2} onClick={deleteSelectedPathPoint}>Supprimer le point sélectionné</button>
+              </div> : null}
               <div className="flex flex-wrap gap-1">
                 <button type="button" className="quiet-button" disabled={selectedPathIndex === 0} onClick={() => moveSelectedPath(-1)}>Monter</button>
                 <button type="button" className="quiet-button" disabled={selectedPathIndex === vectorPaths.length - 1} onClick={() => moveSelectedPath(1)}>Descendre</button>
