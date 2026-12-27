@@ -82,6 +82,18 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 update public.organization_document_assets set display_name = 'Renamed by owner' where id = :'asset_test_id';
 select 1 / case when count(*) = 1 and min(display_name) = 'Renamed by owner' then 1 else 0 end
 from public.organization_document_assets where id = :'asset_test_id';
+
+do $asset_immutable$
+begin
+  begin
+    update public.organization_document_assets
+    set storage_path = 'another-organization/forged.png'
+    where id = :'asset_test_id';
+    raise exception 'An organization manager unexpectedly changed an immutable storage path';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$asset_immutable$;
 delete from public.organization_document_assets where id = :'asset_test_id';
 select 1 / case when count(*) = 0 then 1 else 0 end
 from public.organization_document_assets where id = :'asset_test_id';
