@@ -248,7 +248,10 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         height: fitted.height,
       });
       const bytes = await pdf.save();
-      const blob = new Blob([bytes], { type: "application/pdf" });
+      // pdf-lib exposes Uint8Array<ArrayBufferLike>; copy into a concrete ArrayBuffer for BlobPart.
+      const pdfBuffer = new ArrayBuffer(bytes.byteLength);
+      new Uint8Array(pdfBuffer).set(bytes);
+      const blob = new Blob([pdfBuffer], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
