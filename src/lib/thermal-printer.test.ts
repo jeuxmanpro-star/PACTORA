@@ -239,7 +239,7 @@ describe("authorized serial printer reconnection", () => {
   });
 
   it("rejects invalid baud rates before opening an authorized serial port", async () => {
-    const port = { open: vi.fn(async () => undefined) };
+    const port = { open: vi.fn(async () => undefined), close: vi.fn(async () => undefined) };
     await expect(connectThermalSerialPort(port, 12345)).rejects.toThrow("Débit série");
     expect(port.open).not.toHaveBeenCalled();
   });
