@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
 import { evaluateFormCondition, getVisibleFormFields, type OrganizationFormSchema } from "@/lib/organization-forms";
+import { readPublicFormSubmissionResponse } from "@/lib/public-form-response";
 export function PublicForm({ slug, title, description, schema }: { slug: string; title: string; description: string; schema: OrganizationFormSchema }) {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({}), [error, setError] = useState(""), [done, setDone] = useState(false), [busy, setBusy] = useState(false), [pageIndex, setPageIndex] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -12,7 +13,7 @@ export function PublicForm({ slug, title, description, schema }: { slug: string;
     event.preventDefault(); setBusy(true); setError("");
     try {
       const response = await fetch(`/api/public/forms/${slug}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers, website: (new FormData(event.currentTarget).get("website") || "") }) });
-      const data = await response.json(); if (!response.ok) throw new Error(data.error || "Envoi impossible."); setDone(true);
+      await readPublicFormSubmissionResponse(response); setDone(true);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Envoi impossible."); } finally { setBusy(false); }
   }
   function nextPage() { if (!formRef.current?.reportValidity()) return; setPageIndex((index) => Math.min(index + 1, pages.length - 1)); }
