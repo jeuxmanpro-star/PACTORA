@@ -3,7 +3,7 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { notFound, redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { CreateSalesDocumentForm } from "./create-document-form";
+import { DeferredSalesDocumentForm } from "./deferred-sales-document-form";
 import { CreateContactForm } from "./create-contact-form";
 import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
@@ -185,7 +185,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       </section>
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
-        {canEditOperations ? <div className="workspace-create">{documentContactsError ? <p className="auth-error">Impossible de charger les contacts du sélecteur de documents.</p> : <CreateSalesDocumentForm organizationId={organizationId} userId={authData.user.id} contacts={documentContacts ?? []} currencyCode={organization.currency_code} today={today} />}</div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
+        {canEditOperations ? <div className="workspace-create">{documentContactsError ? <p className="auth-error">Impossible de charger les contacts du sélecteur de documents.</p> : <DeferredSalesDocumentForm organizationId={organizationId} userId={authData.user.id} contacts={documentContacts ?? []} currencyCode={organization.currency_code} today={today} />}</div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
       {canManageOperations && <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
         <div className="workspace-section-heading">
