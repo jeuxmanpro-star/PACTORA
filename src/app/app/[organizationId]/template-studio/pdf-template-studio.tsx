@@ -38,6 +38,39 @@ function textField(name: string, x: number, y: number, width: number, height: nu
   return { name, type: "text", position: { x, y }, width, height, fontSize, content };
 }
 
+function tableField(name: string, x: number, y: number, width: number, height: number) {
+  return {
+    name,
+    type: "table",
+    position: { x, y },
+    width,
+    height,
+    content: JSON.stringify([["Prestation", "1", "0 XOF", "0 %", "0 XOF"]]),
+    showHead: true,
+    head: ["Désignation", "Qté", "Prix unitaire", "Taxe", "Total"],
+    headWidthPercentages: [38, 10, 18, 12, 22],
+    tableStyles: { borderWidth: 0.25, borderColor: "#D9D9D9" },
+    headStyles: {
+      fontName: "Roboto", fontSize: 8, characterSpacing: 0,
+      alignment: "left", verticalAlignment: "middle", lineHeight: 1,
+      fontColor: "#FFFFFF", borderColor: "#C9343A", backgroundColor: "#C9343A",
+      borderWidth: { top: 0.2, right: 0.2, bottom: 0.2, left: 0.2 },
+      padding: { top: 3, right: 3, bottom: 3, left: 3 },
+    },
+    bodyStyles: {
+      fontName: "Roboto", fontSize: 7, characterSpacing: 0,
+      alignment: "left", verticalAlignment: "middle", lineHeight: 1,
+      fontColor: "#262626", borderColor: "#D9D9D9", backgroundColor: "",
+      alternateBackgroundColor: "#F6F6F6",
+      borderWidth: { top: 0.1, right: 0.1, bottom: 0.1, left: 0.1 },
+      padding: { top: 3, right: 3, bottom: 3, left: 3 },
+    },
+    columnStyles: {},
+    required: false,
+    readOnly: false,
+  };
+}
+
 function createStarterTemplate(preset: StarterPreset = "professional"): Template {
   const professional = [
     textField("organization_name", 14, 15, 110, 12, 18, "Nom de votre organisation"),
@@ -45,7 +78,7 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
     textField("document_number", 14, 45, 90, 8, 10, "N° FAC-0001"),
     textField("issue_date", 14, 58, 70, 7, 9, "Date : 26/12/2026"),
     textField("contact_name", 14, 82, 90, 8, 11, "Nom du client"),
-    textField("document_lines", 14, 105, 180, 48, 9, "Désignation — Quantité — Prix\nPrestation — 1 — 0"),
+    tableField("document_lines", 14, 105, 180, 48),
     textField("total", 125, 170, 70, 12, 16, "TOTAL : 0 XOF"),
     textField("notes", 14, 205, 180, 18, 9, "Conditions et informations complémentaires"),
   ];
@@ -55,7 +88,7 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
     textField("document_number", 18, 63, 80, 7, 9, "N° FAC-0001"),
     textField("issue_date", 135, 63, 58, 7, 9, "Date : 26/12/2026"),
     textField("contact_name", 18, 88, 100, 9, 12, "Nom du client"),
-    textField("document_lines", 18, 120, 175, 48, 9, "Désignation — Quantité — Prix\nPrestation — 1 — 0"),
+    tableField("document_lines", 18, 120, 175, 48),
     textField("total", 115, 185, 78, 14, 17, "TOTAL : 0 XOF"),
     textField("notes", 18, 220, 175, 18, 8, "Conditions et informations complémentaires"),
   ];
@@ -65,7 +98,7 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
     textField("document_number", 140, 12, 55, 7, 9, "N° FAC-0001"),
     textField("issue_date", 140, 22, 55, 6, 8, "Date : 26/12/2026"),
     textField("contact_name", 12, 48, 90, 7, 9, "Client / Fournisseur"),
-    textField("document_lines", 12, 70, 186, 105, 8, "Désignation · Qté · Prix · Taxe · Total\nPrestation · 1 · 0 · 0 · 0"),
+    tableField("document_lines", 12, 70, 186, 105),
     textField("subtotal", 130, 185, 65, 6, 8, "Sous-total : 0 XOF"),
     textField("tax", 130, 193, 65, 6, 8, "Taxes : 0 XOF"),
     textField("total", 120, 204, 75, 10, 13, "TOTAL : 0 XOF"),
@@ -78,7 +111,7 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
     textField("document_number", 14, 81, 80, 7, 9, "N° FAC-0001"),
     textField("issue_date", 130, 81, 65, 7, 9, "Date : 26/12/2026"),
     textField("contact_name", 14, 105, 90, 8, 11, "Nom du client"),
-    textField("document_lines", 14, 135, 182, 48, 9, "Désignation — Quantité — Prix\nPrestation — 1 — 0"),
+    tableField("document_lines", 14, 135, 182, 48),
     textField("total", 118, 200, 78, 14, 18, "TOTAL : 0 XOF"),
     textField("notes", 14, 232, 182, 16, 8, "Conditions et informations complémentaires"),
   ];
