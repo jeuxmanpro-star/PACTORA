@@ -10,7 +10,7 @@ import {
   type SlipDocument, type SlipFontKey, type SlipImage, type SlipKindId, type SlipMeasure, type SlipOp, type SlipOverrides, type SlipPage,
 } from "@/lib/slip-document";
 import { createSlipMeasurer, renderSlipPdf } from "@/lib/slip-document-pdf";
-import { disconnectThermalPrinter, encodeThermalRaster, requestThermalUsbPrinter, sendThermalBytes, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
+import { disconnectThermalPrinter, encodeThermalRaster, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
 import styles from "./slip-studio.module.css";
 
 const currencies = ["XOF", "XAF", "EUR", "USD", "CAD", "GBP", "CHF", "MAD", "GNF", "NGN", "GHS", "CDF"];
@@ -267,6 +267,19 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     } finally { setPrinterBusy(false); }
   }
 
+  async function connectThermalSerialPrinter() {
+    setPrinterBusy(true);
+    setNotice(null);
+    try {
+      const printer = await requestThermalSerialPrinter(9600);
+      printerRef.current = printer;
+      setPrinterName(printer.name);
+      setNotice({ kind: "ok", text: `${printer.name} est connectée par port série. Vous pouvez lancer une impression thermique directe.` });
+    } catch (error) {
+      setNotice({ kind: "error", text: error instanceof Error ? error.message : "Connexion série à l’imprimante impossible." });
+    } finally { setPrinterBusy(false); }
+  }
+
   async function disconnectPrinter() {
     const printer = printerRef.current;
     printerRef.current = null;
@@ -322,7 +335,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
 
   async function printDirectly() {
     const printer = printerRef.current;
-    if (!printer) throw new Error("Connectez d’abord une imprimante USB.");
+    if (!printer) throw new Error("Connectez d’abord une imprimante thermique compatible.");
     if (!format.thermal) throw new Error("L’impression directe ESC/POS est réservée aux formats de tickets thermiques 58 et 80 mm.");
     const pages = Array.from(previewRef.current?.querySelectorAll<SVGSVGElement>("[data-slip-page]") ?? []);
     if (!pages.length) throw new Error("Aucune page à imprimer.");
@@ -603,15 +616,16 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
 
           {tab === "print" && <>
             <h3 className={styles.heading}>Impression physique directe</h3>
-            <p className={styles.hint}>PACTORA peut envoyer le ticket en commandes ESC/POS à une imprimante USB compatible. La connexion est locale au navigateur : aucune facture ni donnée du ticket n’est envoyée à un service d’impression distant.</p>
+            <p className={styles.hint}>PACTORA peut envoyer le ticket en commandes ESC/POS à une imprimante thermique compatible par USB ou port série. La connexion est locale au navigateur : aucune facture ni donnée du ticket n’est envoyée à un service d’impression distant.</p>
             <div className={styles.printerCard}>
               <span className={printerName ? styles.printerOnline : styles.printerOffline} aria-hidden="true" />
               <div><strong>{printerName || "Aucune imprimante connectée"}</strong><small>{printerName ? "Connexion USB active dans cet onglet" : "Choisissez une imprimante USB compatible"}</small></div>
             </div>
             <div className={styles.row}>
-              {!printerName
-                ? <button type="button" className={styles.primary} disabled={printerBusy} onClick={() => void connectThermalPrinter()}>{printerBusy ? "Connexion…" : "Connecter une imprimante USB"}</button>
-                : <button type="button" className={styles.ghost} disabled={printerBusy} onClick={() => void disconnectPrinter()}>Déconnecter</button>}
+              {!printerName ? <>
+                <button type="button" className={styles.primary} disabled={printerBusy} onClick={() => void connectThermalPrinter()}>{printerBusy ? "Connexion…" : "Connecter en USB"}</button>
+                <button type="button" className={styles.ghost} disabled={printerBusy} onClick={() => void connectThermalSerialPrinter()}>{printerBusy ? "Connexion…" : "Connecter en port série"}</button>
+              </> : <button type="button" className={styles.ghost} disabled={printerBusy} onClick={() => void disconnectPrinter()}>Déconnecter</button>}
               <button type="button" className={styles.primary} disabled={!printerName || printerBusy || !format.thermal || errors.length > 0} onClick={() => void printDirectly()}>{printerBusy ? "Transmission…" : "Imprimer le ticket maintenant"}</button>
             </div>
             {!format.thermal && <p className={styles.hint}>Sélectionnez un rouleau thermique 58 ou 80 mm dans l’onglet Papier pour activer l’envoi direct.</p>}
@@ -619,7 +633,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
               <strong>Compatibilité et limites</strong>
               <ul>
                 <li>Chrome ou Edge sur ordinateur, depuis HTTPS ou localhost.</li>
-                <li>Imprimante USB présentant une interface de classe imprimante avec sortie bulk ESC/POS.</li>
+                <li>USB : interface imprimante avec sortie bulk ESC/POS. Port série : imprimante ou adaptateur série configuré à 9 600 bauds.</li>
                 <li>Certains pilotes Windows monopolisent le port USB : dans ce cas, utilisez l’impression système PDF.</li>
                 <li>Le modèle et le protocole exacts de l’imprimante déterminent la compatibilité, la coupe et les caractères disponibles.</li>
               </ul>
