@@ -92,13 +92,10 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
         },
       });
       const { data } = await worker.recognize(file, {}, { blocks: true });
-      const recognizedLines = data.blocks?.flatMap((block) =>
-        block.paragraphs.flatMap((paragraph) => paragraph.lines)
-      ) ?? [];
-      const hasOcrLines = recognizedLines.length > 0;
-      const ocrLines = hasOcrLines ? recognizedLines.map((line) => line.text) : data.text.split(/\r?\n/);
-      const ocrLineConfidences = hasOcrLines ? recognizedLines.map((line) => line.confidence) : undefined;
-      const parsed = extractReceiptData(ocrLines, currency, data.confidence, ocrLineConfidences);
+      // Tesseract's public Page typings differ between worker builds. Use the
+      // stable plain-text result rather than depending on an internal block tree.
+      const ocrLines = data.text.split(/\r?\n/);
+      const parsed = extractReceiptData(ocrLines, currency, data.confidence);
       setOcrResult(parsed);
       const matchingSupplier = suppliers.find((supplier) =>
         supplier.display_name.trim().toLocaleLowerCase() === parsed.merchant?.value.trim().toLocaleLowerCase()
