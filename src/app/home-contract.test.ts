@@ -18,8 +18,9 @@ describe("contrats de la page d’accueil", () => {
       "Contrats & signatures",
       "Pilotage & outils",
     ]) expect(page).toContain(label);
-    expect(page).not.toContain("EN DÉVELOPPEMENT");
-    expect(page).not.toContain("EN PROJET");
+    expect(page).toContain("EN DÉVELOPPEMENT");
+    expect(page).toContain("EN PROJET");
+    expect(page).toContain("ne sont pas présentées comme des fonctions déjà disponibles");
   });
   it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
     for (const feature of ["prefers-reduced-motion", "prefers-reduced-transparency", "prefers-contrast", "forced-colors", "@supports not", "focus-visible", 'data-theme="dark"']) expect(styles).toContain(feature);
