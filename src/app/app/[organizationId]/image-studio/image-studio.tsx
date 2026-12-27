@@ -253,34 +253,61 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
   }
 
   async function saveToLibrary(blob: Blob) {
-    if (!SUPPORTED_IMAGE_TYPES.has(blob.type)) {
-      setError("Choisissez PNG, JPEG ou WebP dans les options d’export pour enregistrer cette création.");
+    const isNativeProject = blob.type === "application/json";
+    if (!isNativeProject && !SUPPORTED_IMAGE_TYPES.has(blob.type)) {
+      setError("Choisissez PNG, JPEG, WebP ou JSON (projet éditable) dans les options d’export.");
       return;
     }
-    if (blob.size > MAX_LIBRARY_BYTES) {
-      setError("Le résultat dépasse la limite de 8 Mo de la bibliothèque. Réduisez sa résolution ou sa qualité puis réessayez.");
+    if (blob.size < 1 || blob.size > MAX_LIBRARY_BYTES) {
+      setError("Le fichier dépasse la limite de 8 Mo du coffre. Réduisez sa résolution ou la complexité du projet puis réessayez.");
       return;
     }
 
     setSaving(true);
     setError("");
-    setMessage("Enregistrement sécurisé dans la bibliothèque de ressources…");
+    setMessage(isNativeProject
+      ? "Validation et enregistrement du projet éditable dans le coffre privé…"
+      : "Enregistrement sécurisé dans la bibliothèque de ressources…");
     try {
-      const baseName = fileName.replace(/\.[^.]+$/, "").trim() || "creation";
-      const extension = blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
-      const file = new File([blob], `${baseName}-retouchee.${extension}`, { type: blob.type });
+      const baseName = fileName.replace(/\\.[^.]+$/, "").trim() || "creation";
+      const extension = isNativeProject ? "json" : blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "png";
+      const suffix = isNativeProject ? "-projet" : "-retouchee";
+      const file = new File([blob], `${baseName}${suffix}.${extension}`, { type: blob.type });
       const form = new FormData();
       form.set("file", file);
-      form.set("category", assetCategory);
-      form.set("name", `${baseName} — retouchée`.slice(0, 120));
+      form.set("category", isNativeProject ? "project" : assetCategory);
+      form.set("name", isNativeProject ? `${baseName} — projet éditable`.slice(0, 120) : `${baseName} — retouchée`.slice(0, 120));
       const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
         method: "POST",
         body: form,
         credentials: "same-origin",
       });
-      const result = await response.json() as { error?: string; asset?: { id: string } };
-      if (!response.ok) throw new Error(result.error || "La bibliothèque a refusé cet enregistrement.");
-      setMessage("Création enregistrée dans la bibliothèque privée de l’organisation. Vous pourrez la réutiliser dans vos documents.");
+      const result = await response.json() as {
+        error?: string;
+        asset?: { id: string; name: string; sizeBytes: number; createdAt: string; url: string | null; mimeType?: string; category?: string };
+      };
+      if (!response.ok || !result.asset) throw new Error(result.error || "Le coffre a refusé cet enregistrement.");
+      if (isNativeProject) {
+        setProjects((current) => [{
+          id: result.asset!.id,
+          name: result.asset!.name,
+          sizeBytes: result.asset!.sizeBytes,
+          createdAt: result.asset!.createdAt,
+          url: result.asset!.url,
+        }, ...current.filter((item) => item.id !== result.asset!.id)]);
+        setProjectMessage("Projet natif enregistré directement depuis l’éditeur. Il est disponible dans le coffre des projets pour téléchargement et réimportation.");
+        setMessage("Projet éditable conservé dans le coffre privé de l’organisation.");
+      } else {
+        setLibraryAssets((current) => [{
+          id: result.asset!.id,
+          name: result.asset!.name,
+          mimeType: blob.type,
+          sizeBytes: result.asset!.sizeBytes,
+          category: assetCategory,
+          url: result.asset!.url,
+        }, ...current.filter((item) => item.id !== result.asset!.id)]);
+        setMessage("Création enregistrée dans la bibliothèque privée de l’organisation. Vous pourrez la réutiliser dans vos documents.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer cette création. Réessayez.");
       setMessage("");
@@ -427,7 +454,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       </p>
       <p className="text-xs text-[var(--muted)]">
         Le détourage IA est exécuté localement dans votre navigateur, avec moteur automatique ou modèle Lite et annulation possible.
-        Les modèles JSON exportés par « Enregistrer un modèle » peuvent être ajoutés au coffre privé, puis téléchargés et réimportés avec « Charger un modèle ». Les projets PSD ne sont pas pris en charge.
+        Choisissez le format JSON dans les options d’export puis utilisez le bouton d’enregistrement : le projet natif est envoyé directement au coffre privé, sans étape d’import séparée. Vous pouvez ensuite le télécharger et le réouvrir avec « Charger un modèle ». Les projets PSD ne sont pas pris en charge.
       </p>
     </section>
   );
