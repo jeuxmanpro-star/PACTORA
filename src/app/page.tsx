@@ -3,12 +3,12 @@ import { PactoraMark } from "./pactora-mark";
 import { ThemeSwitch } from "./app/theme-switch";
 
 const modules = [
-  { number: "01", title: "Documents", description: "Rassemblez et retrouvez les documents importants de votre organisation.", detail: "COFFRE · VERSIONS", icon: "document" },
-  { number: "02", title: "Ventes & facturation", description: "Passez du devis à la facture et gardez une trace des règlements.", detail: "DEVIS · FACTURES · PAIEMENTS", icon: "invoice" },
-  { number: "03", title: "Relations", description: "Gardez vos clients et fournisseurs à portée de main.", detail: "CONTACTS · HISTORIQUE", icon: "people" },
-  { number: "04", title: "Contrats", description: "Suivez vos engagements et les échéances qui comptent.", detail: "ENGAGEMENTS · ÉCHÉANCES", icon: "contract" },
-  { number: "05", title: "Signatures", description: "Des parcours de signature pensés pour relier documents et personnes.", detail: "EN DÉVELOPPEMENT", icon: "sign" },
-  { number: "06", title: "Automatisations", description: "Moins de tâches répétitives, plus de temps pour l’essentiel.", detail: "EN PROJET", icon: "spark" },
+  { number: "01", title: "Documents & coffre", description: "Centralisez les fichiers de votre organisation, leurs versions et les éléments de preuve dans un espace privé.", detail: "COFFRE · VERSIONS · PREUVES", icon: "document" },
+  { number: "02", title: "Ventes & facturation", description: "Suivez le cycle commercial, du devis à la facture, jusqu’aux paiements, reçus et relances.", detail: "DEVIS · FACTURES · PAIEMENTS", icon: "invoice" },
+  { number: "03", title: "Comptabilité & trésorerie", description: "Pilotez les dépenses, budgets, comptes, rapprochements et opérations comptables de votre organisation.", detail: "COMPTABILITÉ · BUDGETS · TRÉSORERIE", icon: "invoice" },
+  { number: "04", title: "Achats & fournisseurs", description: "Structurez vos demandes, consultations, commandes, réceptions et relations fournisseurs.", detail: "FOURNISSEURS · COMMANDES · RÉCEPTIONS", icon: "people" },
+  { number: "05", title: "Contrats & signatures", description: "Préparez les circuits de signature, suivez les participants et conservez les documents et preuves associés.", detail: "CONTRATS · CIRCUITS · CERTIFICATS", icon: "contract" },
+  { number: "06", title: "Pilotage & outils", description: "Retrouvez vos analyses, automatisations, tâches et ateliers de création dans un environnement commun.", detail: "ANALYSES · WORKFLOWS · STUDIOS", icon: "spark" },
 ] as const;
 
 function ModuleIcon({ name }: { name: typeof modules[number]["icon"] }) {
