@@ -300,13 +300,75 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   }
 
   async function insertAsset(asset: DocumentAsset) {
-    if (!asset.url || !asset.mimeType.startsWith("image/")) {
-      setNotice("Les fonds PDF sont conservés dans la bibliothèque. Seules les images peuvent être insérées comme éléments visuels.");
-      return;
-    }
+    if (!asset.url) { setNotice("Cette ressource n’est pas disponible pour le moment."); return; }
     try {
       const response = await fetch(asset.url);
       if (!response.ok) throw new Error("Impossible de lire cette ressource privée.");
+      const template = designerRef.current?.getTemplate();
+      if (!template) throw new Error("L’éditeur n’est pas prêt.");
+      const next = structuredClone(template) as Template;
+      const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
+
+      if (asset.mimeType === "application/pdf") {
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
+        const pdfBytes = new Uint8Array(await response.arrayBuffer());
+        const pdf = await pdfjs.getDocument({ data: pdfBytes }).promise;
+        try {
+          if (pdf.numPages < 1) throw new Error("Ce PDF ne contient aucune page.");
+          const page = await pdf.getPage(1);
+          const original = page.getViewport({ scale: 1 });
+          const ratio = original.width / original.height;
+          if (Math.abs(ratio - (210 / 297)) > 0.035) {
+            throw new Error("Le fond PDF doit être au format A4 portrait pour conserver les dimensions des champs.");
+          }
+          const viewport = page.getViewport({ scale: Math.min(1.65, 1200 / Math.max(original.width, original.height)) });
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Conversion du fond PDF indisponible.");
+          await page.render({ canvasContext: context, viewport }).promise;
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          canvas.width = 0; canvas.height = 0;
+          await pdf.destroy();
+          if (new TextEncoder().encode(dataUrl).byteLength > 180 * 1024) {
+            throw new Error("Le fond PDF reste trop lourd après optimisation. Simplifiez le fichier puis réessayez.");
+          }
+          const basePdf = next.basePdf as unknown as Record<string, unknown>;
+          if (typeof basePdf !== "object" || basePdf === null || !("width" in basePdf)) {
+            throw new Error("Un fond PDF ne peut être appliqué qu’à un modèle basé sur une page vierge.");
+          }
+          const staticSchema = Array.isArray(basePdf.staticSchema) ? basePdf.staticSchema as Array<Record<string, unknown>> : [];
+          if (staticSchema.some((field) => field.name === safeName)) {
+            setNotice("Ce fond est déjà appliqué au modèle.");
+            return;
+          }
+          basePdf.staticSchema = [{
+            name: safeName,
+            type: "image",
+            content: dataUrl,
+            position: { x: 0, y: 0 },
+            width: 210,
+            height: 297,
+            rotate: 0,
+            opacity: 1,
+            objectFit: "cover",
+            objectPosition: "center center",
+            readOnly: true,
+          }, ...staticSchema];
+          setActiveTemplate(next);
+          setNotice("Fond PDF appliqué à toutes les pages du modèle. La première page du PDF est utilisée comme papier à en-tête ; vos tableaux restent paginables.");
+          return;
+        } finally {
+          await pdf.destroy().catch(() => undefined);
+        }
+      }
+
+      if (!asset.mimeType.startsWith("image/")) {
+        setNotice("Ce format ne peut pas être inséré dans le modèle.");
+        return;
+      }
       const bitmap = await createImageBitmap(await response.blob());
       const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement("canvas");
@@ -320,28 +382,16 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       if (new TextEncoder().encode(dataUrl).byteLength > 180 * 1024) {
         throw new Error("Cette image reste trop lourde après optimisation. Réduisez sa taille avant de l’insérer.");
       }
-      const template = designerRef.current?.getTemplate();
-      if (!template) throw new Error("L’éditeur n’est pas prêt.");
-      const next = structuredClone(template) as Template;
       const schemas = next.schemas[0] as unknown as Array<Record<string, unknown>>;
-      const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
       if (schemas.some((field) => field.name === safeName)) {
         setNotice("Cette ressource est déjà insérée dans la première page.");
         return;
       }
       schemas.push({
-        name: safeName,
-        type: "image",
-        content: dataUrl,
-        position: { x: 15, y: 250 },
-        width: 35,
-        height: 25,
-        rotate: 0,
-        opacity: 1,
-        objectFit: "contain",
-        objectPosition: "center center",
-        required: false,
-        readOnly: false,
+        name: safeName, type: "image", content: dataUrl,
+        position: { x: 15, y: 250 }, width: 35, height: 25,
+        rotate: 0, opacity: 1, objectFit: "contain",
+        objectPosition: "center center", required: false, readOnly: false,
       });
       setActiveTemplate(next);
       setNotice("Image insérée dans la première page. Déplacez-la et redimensionnez-la dans le Designer, puis enregistrez le modèle.");
