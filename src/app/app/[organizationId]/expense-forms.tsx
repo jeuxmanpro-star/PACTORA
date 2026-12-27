@@ -145,6 +145,13 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
           <li>Référence : {ocrResult.receiptNumber?.value ?? "Non détectée"}</li>
           <li>Total : {ocrResult.totalMinor ? formatReceiptAmountInput(ocrResult.totalMinor.value,ocrResult.currency.value)+" "+ocrResult.currency.value : "Non détecté"}</li>
         </ul>
+        {ocrResult.items.length > 0 && <div className="expense-receipt-items">
+          <strong>Articles candidats détectés ({ocrResult.items.length})</strong>
+          <p>Ces lignes proviennent du texte réel du reçu. Elles restent à confirmer : l’OCR peut confondre une quantité, une référence ou un prix.</p>
+          <ul>{ocrResult.items.map((item, index) => <li key={index}><span>{item.value.description}</span><strong>{formatReceiptAmountInput(item.value.amountMinor, ocrResult.currency.value)} {ocrResult.currency.value}</strong></li>)}</ul>
+          <button type="button" className="quiet-button" disabled={ocrResult.currency.value !== currency || ocrResult.currency.confidence < 0.8} onClick={() => setLines(current => [...current.filter(line => line.description.trim() || line.unitPrice.trim()), ...ocrResult.items.map(item => ({ description: item.value.description, quantity: "1", unitPrice: formatReceiptAmountInput(item.value.amountMinor, currency), taxRate: "0" }))].slice(0, 100))}>Ajouter les articles aux lignes (à vérifier)</button>
+          {ocrResult.currency.value !== currency && <small>Devise différente : conversion manuelle requise avant ajout.</small>}
+        </div>}
         <details><summary>Voir le texte reconnu</summary><pre>{ocrResult.rawText}</pre></details>
       </div>}
     </section>
