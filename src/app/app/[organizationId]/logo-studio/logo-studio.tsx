@@ -435,7 +435,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     } else if (kind === "path") {
       const item = vectorPaths[index];
       if (!item) return;
-      const selected = selectedPathIndices.includes(index) ? selectedPathIndices : [index];
+      const selected = selectedPathIndices.includes(index) ? selectedPathIndices : item.groupId ? vectorPaths.map((path, pathIndex) => path.groupId === item.groupId ? pathIndex : -1).filter((pathIndex) => pathIndex >= 0) : [index];
       setSelectedPathIndices(selected); setSelectedPathIndex(index); setSelectedPathPointIndex(null); setSelectedImageIndex(null); setSelectedTextIndex(null);
       objectDrag.current = { pointerId: event.pointerId, kind, mode, index, startX: point.x, startY: point.y, originX: item.x ?? 0, originY: item.y ?? 0, originPositions: selected.map(selectedIndex => ({ index: selectedIndex, x: vectorPaths[selectedIndex]?.x ?? 0, y: vectorPaths[selectedIndex]?.y ?? 0 })) };
     } else {
