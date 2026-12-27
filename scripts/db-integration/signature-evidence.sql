@@ -128,6 +128,9 @@ select 1 / case when
   )
 then 1 else 0 end;
 
+-- The server-side artifact writer uses its privileged database client; the test
+-- runs as the database owner while retaining the authenticated actor claim.
+reset role;
 -- Persisting the final PDF metadata emits its immutable timeline event atomically.
 select gen_random_uuid() as sign_test_artifact
 \gset
