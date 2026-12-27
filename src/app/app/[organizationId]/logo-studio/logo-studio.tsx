@@ -69,9 +69,11 @@ type ImportedSvgPath = { d: string; color: string; width: number; fillColor?: st
 const SVG_NUMBER = "[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?";
 function safeSvgColor(value: string | null, fallback: string) {
   if (!value || value === "none") return value === "none" ? "none" : fallback;
-  const color = value.trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(color)) return color;
-  if (/^#[0-9a-fA-F]{3}$/.test(color)) return "#" + color.slice(1).split("").map((part) => part + part).join("");
+  const color = value.trim().toLowerCase();
+  const named: Record<string, string> = { black: "#000000", white: "#ffffff", red: "#ff0000", green: "#008000", blue: "#0000ff", yellow: "#ffff00", orange: "#ffa500", purple: "#800080", gray: "#808080", grey: "#808080", navy: "#000080", teal: "#008080", lime: "#00ff00", maroon: "#800000", silver: "#c0c0c0" };
+  if (named[color]) return named[color];
+  if (/^#[0-9a-f]{6}$/.test(color)) return color;
+  if (/^#[0-9a-f]{3}$/.test(color)) return "#" + color.slice(1).split("").map((part) => part + part).join("");
   return fallback;
 }
 function safeSvgTransform(value: string) {
@@ -128,30 +130,33 @@ function importSvgDocument(source: string): ImportedSvgPath[] {
   const offsetX = (900 - box[2] * scale) / 2, offsetY = (300 - box[3] * scale) / 2;
   const rootTransform = `translate(${offsetX} ${offsetY}) scale(${scale}) translate(${-box[0]} ${-box[1]})`;
   const output: ImportedSvgPath[] = [];
-  function walk(element: Element, inheritedTransform: string, inheritedFill: string, inheritedStroke: string, inheritedWidth: number, inheritedOpacity: number) {
+  function walk(element: Element, inheritedTransform: string, inheritedFill: string, inheritedStroke: string, inheritedWidth: number, inheritedOpacity: number, inheritedFillOpacity: number, inheritedStrokeOpacity: number, inheritedFillRule: "nonzero" | "evenodd") {
     const tag=element.localName.toLowerCase();
     if (tag === "defs" || tag === "title" || tag === "desc" || tag === "metadata") return;
+    const style = new Map((element.getAttribute("style") ?? "").split(";").map((entry) => { const separator = entry.indexOf(":"); return separator < 0 ? ["", ""] : [entry.slice(0, separator).trim().toLowerCase(), entry.slice(separator + 1).trim()]; }).filter(([key, value]) => !!key && !!value));
+    const property = (name: string) => style.get(name) ?? element.getAttribute(name);
     const localTransform=safeSvgTransform(element.getAttribute("transform") ?? "");
     const transform=[inheritedTransform,localTransform].filter(Boolean).join(" ");
-    const fill=safeSvgColor(element.getAttribute("fill"),inheritedFill);
-    const stroke=safeSvgColor(element.getAttribute("stroke"),inheritedStroke);
-    const widthValue=Number(element.getAttribute("stroke-width"));
-    const strokeWidth=Number.isFinite(widthValue) ? Math.max(0,Math.min(24,widthValue)) : inheritedWidth;
-    const opacityValue=Number(element.getAttribute("opacity"));
-    const opacity=element.hasAttribute("opacity") && Number.isFinite(opacityValue) ? Math.max(0,Math.min(1,opacityValue)) : inheritedOpacity;
+    const fill=safeSvgColor(property("fill"),inheritedFill);
+    const stroke=safeSvgColor(property("stroke"),inheritedStroke);
+    const widthValue=Number(property("stroke-width"));
+    const strokeWidth=property("stroke-width") !== null && Number.isFinite(widthValue) ? Math.max(0,Math.min(24,widthValue)) : inheritedWidth;
+    const opacityValue=Number(property("opacity"));
+    const opacity=property("opacity") !== null && Number.isFinite(opacityValue) ? inheritedOpacity * Math.max(0,Math.min(1,opacityValue)) : inheritedOpacity;
+    const fillOpacityValue=Number(property("fill-opacity")), strokeOpacityValue=Number(property("stroke-opacity"));
+    const fillOpacity=property("fill-opacity") !== null && Number.isFinite(fillOpacityValue) ? Math.max(0,Math.min(1,fillOpacityValue)) : inheritedFillOpacity;
+    const strokeOpacity=property("stroke-opacity") !== null && Number.isFinite(strokeOpacityValue) ? Math.max(0,Math.min(1,strokeOpacityValue)) : inheritedStrokeOpacity;
+    const fillRule=property("fill-rule") === "evenodd" ? "evenodd" : inheritedFillRule;
     if (["path","rect","circle","ellipse","line","polyline","polygon"].includes(tag)) {
       const d=svgShapePath(element);
       if (!d || d.length > 12000 || !/^[MmLlHhVvAaCcSsQqTtZz0-9.,+\-\s]+$/.test(d)) return;
-      const fillOpacityValue=Number(element.getAttribute("fill-opacity")), strokeOpacityValue=Number(element.getAttribute("stroke-opacity"));
-      const fillOpacity=element.hasAttribute("fill-opacity") && Number.isFinite(fillOpacityValue) ? Math.max(0,Math.min(1,fillOpacityValue)) : 1;
-      const strokeOpacity=element.hasAttribute("stroke-opacity") && Number.isFinite(strokeOpacityValue) ? Math.max(0,Math.min(1,strokeOpacityValue)) : 1;
       if (fill === "none" && stroke === "none") return;
-      output.push({ d, color: stroke !== "none" ? stroke : "#111827", width: stroke === "none" ? 0 : strokeWidth, ...(fill !== "none" ? {fillColor:fill} : {}), fillRule: element.getAttribute("fill-rule") === "evenodd" ? "evenodd" : "nonzero", ...(transform ? {svgTransform:transform} : {}), opacity, fillOpacity, strokeOpacity });
+      output.push({ d, color: stroke !== "none" ? stroke : "#111827", width: stroke === "none" ? 0 : strokeWidth, ...(fill !== "none" ? {fillColor:fill} : {}), fillRule, ...(transform ? {svgTransform:transform} : {}), opacity, fillOpacity, strokeOpacity });
       return;
     }
-    for (const child of Array.from(element.children)) walk(child,transform,fill,stroke,strokeWidth,opacity);
+    for (const child of Array.from(element.children)) walk(child,transform,fill,stroke,strokeWidth,opacity,fillOpacity,strokeOpacity,fillRule);
   }
-  walk(root,rootTransform,"#000000","none",1,1);
+  walk(root,rootTransform,"#000000","none",1,1,1,1,"nonzero");
   if (!output.length) throw new Error("Aucune forme vectorielle exploitable trouvée dans ce SVG.");
   if (output.length > 300) throw new Error("Le SVG contient plus de 300 tracés. Simplifiez-le avant import.");
   return output;
