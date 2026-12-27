@@ -69,6 +69,26 @@ describe("document PDF field binding", () => {
     expect(values.custom_note).toBe("Valeur de démonstration");
   });
 
+  it("injects the latest organization logo and stamp into matching image fields", () => {
+    const template = {
+      basePdf: { width: 210, height: 297, padding: [10, 10, 10, 10] },
+      schemas: [[
+        { name: "organization_logo", type: "image", content: "" },
+        { name: "organization_stamp", type: "image", content: "" },
+        { name: "company_logo", type: "image", content: "" },
+      ]],
+    } as unknown as Template;
+    const values = buildDocumentPdfInputs(template, {
+      ...document,
+      organizationLogoDataUrl: "data:image/png;base64,bG9nbw==",
+      organizationStampDataUrl: "data:image/jpeg;base64,c3RhbXA=",
+    });
+
+    expect(values.organization_logo).toBe("data:image/png;base64,bG9nbw==");
+    expect(values.company_logo).toBe("data:image/png;base64,bG9nbw==");
+    expect(values.organization_stamp).toBe("data:image/jpeg;base64,c3RhbXA=");
+  });
+
   it("formats dates consistently in French and handles missing due dates", () => {
     expect(formatPdfDocumentDate("2026-12-26")).toBe("26 décembre 2026");
     expect(formatPdfDocumentDate(null)).toBe("—");
