@@ -1052,7 +1052,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
             </div>
           ) : null}
         </div>
-        <p className={styles.assetHint}>PNG, JPEG, WebP ou PDF · 8 Mo maximum · fichiers privés. Les PDF A4 portrait peuvent être appliqués comme fond répété sur chaque page ; seule leur première page sert de papier à en-tête. SVG refusés pour éviter l’exécution de contenu actif.</p>
+        <p className={styles.assetHint}>PNG, JPEG, WebP ou PDF · 8 Mo maximum · fichiers privés. Les images peuvent servir de filigrane avec opacité réglable ; les PDF A4 portrait peuvent être appliqués comme fond répété sur chaque page. SVG refusés pour éviter l’exécution de contenu actif.</p>
         {assetsLoading ? <p className={styles.assetEmpty}>Chargement de la bibliothèque…</p> : assets.length === 0 ? (
           <p className={styles.assetEmpty}>Aucune ressource pour le moment. Ajoutez le logo, les signatures et les cachets de votre organisation.</p>
         ) : (
