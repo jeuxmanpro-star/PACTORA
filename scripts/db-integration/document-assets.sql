@@ -45,8 +45,8 @@ insert into public.organization_document_assets (
 );
 
 -- Native Logo Studio projects use a distinct category so they never appear as image-editor scenes.
-select '90000000-0000-4000-8000-000000000004'::uuid as asset_logo_project_id \\gset
-select :'asset_test_org' || '/' || :'asset_logo_project_id' || '.json' as asset_logo_project_path \\gset
+select '90000000-0000-4000-8000-000000000004'::uuid as asset_logo_project_id \gset
+select :'asset_test_org' || '/' || :'asset_logo_project_id' || '.json' as asset_logo_project_path \gset
 insert into storage.objects (bucket_id, name)
 values ('organization-brand-assets', :'asset_logo_project_path');
 insert into public.organization_document_assets (
