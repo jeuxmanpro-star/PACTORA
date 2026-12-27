@@ -30,7 +30,7 @@ function query(table: string) {
         : { data: null, error: null };
   const builder = {
     select: vi.fn(), eq: vi.fn(), order: vi.fn(), limit: vi.fn(),
-    maybeSingle: vi.fn().mockResolvedValue(result),
+    maybeSingle: vi.fn().mockResolvedValue(table === "organization_generated_documents" ? { data: Array.isArray(result.data) ? result.data[0] : result.data, error: null } : result),
     then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
       Promise.resolve(result).then(resolve, reject),
   };
