@@ -219,7 +219,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const anchorIndex = Math.floor(selectedPathPointIndex / 3) * 3;
       if (selectedPathPointIndex !== anchorIndex || anchorIndex === 0 || points.length <= 4) return;
       if (anchorIndex === points.length - 1) {
-        next = points.slice(0, anchorIndex);
+        next = points.slice(0, anchorIndex - 2);
         selectedAfter = next.length - 1;
       } else {
         const previous = points[anchorIndex - 3], following = points[anchorIndex + 3];
@@ -656,8 +656,11 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           <rect width="900" height="300" fill="transparent" />
           {vectorPaths.map((item, index) => <g key={index} transform={`translate(${item.x ?? 0} ${item.y ?? 0}) translate(450 150) rotate(${item.rotation ?? 0}) scale(${item.scale ?? 1}) translate(-450 -150)`}>
             <path d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "path", index)} />
-            {selectedPathIndex === index && getEditablePathPoints(item.d)?.length === 4 && /\\bC\\b/i.test(item.d) ? <g pointerEvents="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 4"><line x1={(getEditablePathPoints(item.d) ?? [])[0].x} y1={(getEditablePathPoints(item.d) ?? [])[0].y} x2={(getEditablePathPoints(item.d) ?? [])[1].x} y2={(getEditablePathPoints(item.d) ?? [])[1].y} /><line x1={(getEditablePathPoints(item.d) ?? [])[3].x} y1={(getEditablePathPoints(item.d) ?? [])[3].y} x2={(getEditablePathPoints(item.d) ?? [])[2].x} y2={(getEditablePathPoints(item.d) ?? [])[2].y} /></g> : null}
-            {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r={pointIndex === 0 || pointIndex === 3 ? 6 : 5} fill={pointIndex === 0 || pointIndex === 3 ? "#fff" : "#F59E0B"} stroke={pointIndex === 0 || pointIndex === 3 ? "#16A36A" : "#B45309"} strokeWidth="2.5" style={{ cursor: "grab" }} onPointerDown={(event) => beginPathPointDrag(event, index, pointIndex)} />) : null}
+            {selectedPathIndex === index && isCubicEditablePath(item.d) ? <g pointerEvents="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 4">{(getEditablePathPoints(item.d) ?? []).map((point, pointIndex, points) => pointIndex % 3 === 1 ? <line key={pointIndex} x1={points[pointIndex - 1].x} y1={points[pointIndex - 1].y} x2={point.x} y2={point.y} /> : pointIndex % 3 === 2 ? <line key={pointIndex} x1={points[pointIndex + 1].x} y1={points[pointIndex + 1].y} x2={point.x} y2={point.y} /> : null)}</g> : null}
+            {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex, points) => {
+              const anchor = isCubicEditablePath(item.d) ? pointIndex % 3 === 0 : pointIndex === 0 || pointIndex === points.length - 1;
+              return <circle key={pointIndex} cx={point.x} cy={point.y} r={anchor ? 6 : 4.5} fill={anchor ? "#fff" : "#F59E0B"} stroke={anchor ? "#16A36A" : "#B45309"} strokeWidth="2.5" style={{ cursor: "grab" }} onPointerDown={(event) => beginPathPointDrag(event, index, pointIndex)} />;
+            }) : null}
           </g>)}
           {imageLayers.map((item, index) => <g key={"image-" + index}>
             <image href={item.dataUrl} x={item.x} y={item.y} width={item.width} height={item.height} opacity={item.opacity} preserveAspectRatio="xMidYMid meet" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "image", index)} />
@@ -719,9 +722,9 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
               <label className="block text-xs">Rotation · {(vectorPaths[selectedPathIndex].rotation ?? 0)}° <input aria-label="Rotation du tracé sélectionné" type="range" min="-180" max="180" step="1" value={vectorPaths[selectedPathIndex].rotation ?? 0} onChange={(event) => updateSelectedPath({ rotation: Number(event.target.value) })} /></label>
               <label className="block text-xs">Échelle · {(vectorPaths[selectedPathIndex].scale ?? 1).toFixed(2)}× <input aria-label="Échelle du tracé sélectionné" type="range" min="0.1" max="4" step="0.05" value={vectorPaths[selectedPathIndex].scale ?? 1} onChange={(event) => updateSelectedPath({ scale: Number(event.target.value) })} /></label>
               <button type="button" className="quiet-button" onClick={() => updateSelectedPath({ rotation: 0, scale: 1 })}>Réinitialiser rotation et échelle</button>
-              {getEditablePathPoints(vectorPaths[selectedPathIndex].d) && !/\bC\b/i.test(vectorPaths[selectedPathIndex].d) ? <div className="flex flex-wrap gap-1">
-                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length >= 200} onClick={insertSelectedPathPoint}>Ajouter un point après sélection</button>
-                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 2} onClick={deleteSelectedPathPoint}>Supprimer le point sélectionné</button>
+              {getEditablePathPoints(vectorPaths[selectedPathIndex].d) ? <div className="flex flex-wrap gap-1">
+                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length >= 197 || (isCubicEditablePath(vectorPaths[selectedPathIndex].d) && selectedPathPointIndex % 3 !== 0)} onClick={insertSelectedPathPoint}>Ajouter un point après sélection</button>
+                <button type="button" className="quiet-button" disabled={selectedPathPointIndex === null || (isCubicEditablePath(vectorPaths[selectedPathIndex].d) ? selectedPathPointIndex % 3 !== 0 || selectedPathPointIndex === 0 || getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 4 : getEditablePathPoints(vectorPaths[selectedPathIndex].d)!.length <= 2)} onClick={deleteSelectedPathPoint}>Supprimer le point sélectionné</button>
               </div> : null}
               <div className="flex flex-wrap gap-1">
                 <button type="button" className="quiet-button" disabled={selectedPathIndex === 0} onClick={() => moveSelectedPath(-1)}>Monter</button>
