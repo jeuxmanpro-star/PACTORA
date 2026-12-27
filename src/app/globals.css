@@ -3051,7 +3051,6 @@ html[data-theme="dark"] .pm-skeleton {
   .workspace-content table :is(th, td) { padding: 10px 11px; }
   .workspace-content table td { font-size: 11px; }
   .workspace-content :is(input, select, textarea) { font-size: 16px; }
-  .workspace-content :is(.workspace-section, .workspace-create) { overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace-content :is(input, select, textarea) { transition: none; }
