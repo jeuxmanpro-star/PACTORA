@@ -62,7 +62,7 @@ begin
   end if;
   update public.purchase_order_supplier_portal_tokens set revoked_at=now_at
     where purchase_order_id=order_row.id and organization_id=target_organization_id and revoked_at is null;
-  raw_token:=encode(public.gen_random_bytes(32),'hex');
+  raw_token:=encode(extensions.gen_random_bytes(32),'hex');
   insert into public.purchase_order_supplier_portal_tokens(
     organization_id,purchase_order_id,token_hash,expires_at,max_accesses,created_by
   ) values(
