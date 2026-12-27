@@ -94,7 +94,7 @@ declare
   current_user_id uuid := auth.uid();
 begin
   if current_user_id is null or not public.can_manage_org(p_organization_id) then
-    raise exception 'Not authorized to restore document templates';
+    raise exception 'Not authorized to restore document templates' using errcode = '42501';
   end if;
 
   select *
