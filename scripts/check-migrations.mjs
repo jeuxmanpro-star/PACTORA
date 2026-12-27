@@ -1350,6 +1350,24 @@ for (const [contract, label] of [
 ]) if (!documentTemplateVersionTest.includes(contract)) errors.push("Document template version database test: missing " + label + ".");
 
 
+const organizationDocumentTemplatesMigration = files.find((file) => file.startsWith("20261227000000_organization_document_templates"));
+if (!organizationDocumentTemplatesMigration) {
+  errors.push("Missing shared organization document template foundation migration (20261227000000).");
+} else {
+  const source = readFileSync(join(directory, organizationDocumentTemplatesMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table if not exists public.organization_document_templates", "shared organization template table"],
+    ["unique (organization_id, category)", "one active template per organization and category"],
+    ["public.organization_memberships", "organization membership boundary"],
+    ["organization_document_templates_read_members", "active-member template reads"],
+    ["organization_document_templates_insert_managers", "manager-only template creation"],
+    ["organization_document_templates_update_managers", "manager-only template updates"],
+    ["enable row level security", "template table RLS"],
+    ["custom_template is not null and template_id = 'custom-pdfme'", "custom PDF template identity constraint"],
+    ["touch_organization_document_template_updated_at", "automatic template update timestamp"],
+  ]) if (!source.includes(contract)) errors.push(organizationDocumentTemplatesMigration + ": missing shared template foundation contract: " + label + ".");
+}
+
 const generatedDocumentArchiveMigration = files.find((file) => file.startsWith("20261227000400_generated_document_archive"));
 if (!generatedDocumentArchiveMigration) {
   errors.push("Missing private generated PDF archive migration (20261227000400).");
