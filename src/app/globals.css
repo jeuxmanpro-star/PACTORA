@@ -2215,8 +2215,8 @@ html { scroll-padding-top: 82px; scroll-padding-bottom: 28px; }
   letter-spacing: .08em; list-style: none; user-select: none;
 }
 .workspace-nav-toggle::-webkit-details-marker { display: none; }
-.workspace-nav-toggle::after { content: "⌄"; color: var(--workspace-muted); transition: transform .18s ease; }
-.workspace-nav-disclosure:not([open]) .workspace-nav-toggle::after { transform: rotate(-90deg); }
+.workspace-nav-toggle > span:last-child { color: var(--workspace-muted); transition: transform .18s ease; }
+.workspace-nav-disclosure:not([open]) .workspace-nav-toggle > span:last-child { transform: rotate(-90deg); }
 .workspace-navigation {
   min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: rgba(117,133,121,.35) transparent;
@@ -2255,12 +2255,12 @@ html[data-theme="dark"] .workspace-theme-switch { border-color: var(--workspace-
 @media (max-width: 680px) {
   .workspace-nav-disclosure { flex: none; }
   .workspace-nav-toggle { justify-content: flex-start; min-height: 30px; padding: 0 2px; }
-  .workspace-nav-toggle::after { margin-left: auto; }
+  .workspace-nav-toggle > span:last-child { margin-left: auto; }
   .workspace-navigation { max-height: min(48vh, 360px); margin-top: 5px; padding: 0 0 8px; }
-  .workspace-nav-group { display: flex; flex-wrap: nowrap; gap: 5px; margin: 4px 0 10px; }
-  .workspace-nav-group > h2 { position: sticky; left: 0; flex: 0 0 74px; align-self: center; margin: 0; padding: 0 4px; font-size: 7px; line-height: 1.4; }
-  .workspace-nav-link { min-height: 36px; }
-  .workspace-nav-link.is-active::before { top: auto; right: 9px; bottom: 1px; left: 9px; width: auto; height: 2px; }
+  .workspace-nav-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 4px 0 12px; }
+  .workspace-nav-group > h2 { grid-column: 1 / -1; margin: 3px 4px; font-size: 7px; line-height: 1.4; }
+  .workspace-nav-link { min-width: 0; min-height: 36px; padding: 0 8px; font-size: 8px; }
+  .workspace-nav-link.is-active::before { top: 7px; bottom: 7px; left: -1px; width: 2px; height: auto; }
   .workspace-globalbar { gap: 8px; }
   .workspace-breadcrumb { min-width: 0; gap: 6px; font-size: 8px; }
   .workspace-global-actions { gap: 6px; }
