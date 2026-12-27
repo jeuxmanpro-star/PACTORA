@@ -3851,6 +3851,14 @@ select 1 / case when exists(
   where id=:'test_gift_voucher_id' and organization_id=:'org_a'
     and kind='gift_voucher' and balance_minor=10000 and status='active'
 ) then 1 else 0 end;
+select 1 / case when exists(
+  select 1 from public.audit_logs a
+  join public.commercial_vouchers_safe v on v.id=a.entity_id and v.organization_id=a.organization_id
+  where a.organization_id=:'org_a' and a.action='commercial_voucher.created'
+    and a.entity_id=:'test_gift_voucher_id'
+    and a.metadata->>'voucher_number'=v.voucher_number
+    and a.metadata->>'code_hint'='0001'
+) then 1 else 0 end;
 select 1 / case when not has_table_privilege('authenticated','public.commercial_vouchers','SELECT')
   then 1 else 0 end;
 
