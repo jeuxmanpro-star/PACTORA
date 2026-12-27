@@ -34,8 +34,8 @@ export async function uploadExpenseEvidenceAction(
   if (!parsed.success) return { error: "Référence de dépense invalide." };
 
   const file = formData.get("evidence");
-  if (!(file instanceof File) || file.size < 1 || file.size > 12 * 1024 * 1024) {
-    return { error: "Choisissez un fichier JPG, PNG, WebP ou PDF de 12 Mo maximum." };
+  if (!(file instanceof File) || file.size < 1 || file.size > 6 * 1024 * 1024) {
+    return { error: "Choisissez un fichier JPG, PNG, WebP ou PDF de 6 Mo maximum." };
   }
   const mime = file.type as keyof typeof evidenceMimeExtensions;
   if (!Object.hasOwn(evidenceMimeExtensions, mime)) {
