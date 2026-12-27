@@ -32,11 +32,11 @@ export function isValidImageStudioProject(bytes: Uint8Array): boolean {
     const project = value as Record<string, unknown>;
     if (project.version !== 1 || !project.snapshot || typeof project.snapshot !== "object") return false;
     const snapshot = project.snapshot as Record<string, unknown>;
-    if (!snapshot.json || typeof snapshot.json !== "object" || !Array.isArray((snapshot.json as Record<string, unknown>).objects)) return false;
+    if (!snapshot.json || typeof snapshot.json !== "object" || Array.isArray(snapshot.json) || !Array.isArray((snapshot.json as Record<string, unknown>).objects)) return false;
     if ((snapshot.json as { objects: unknown[] }).objects.length > 1000) return false;
     if (typeof snapshot.rotation !== "number" || !Number.isFinite(snapshot.rotation) ||
         typeof snapshot.straighten !== "number" || !Number.isFinite(snapshot.straighten) ||
-        !snapshot.adjustments || typeof snapshot.adjustments !== "object" ||
+        !snapshot.adjustments || typeof snapshot.adjustments !== "object" || Array.isArray(snapshot.adjustments) ||
         !Array.isArray(snapshot.looks) || typeof snapshot.frame !== "string") return false;
     const artboard = project.artboard;
     if (artboard !== null && artboard !== undefined) {
