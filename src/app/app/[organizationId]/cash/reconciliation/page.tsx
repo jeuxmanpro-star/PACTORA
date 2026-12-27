@@ -125,9 +125,9 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
          {bankFeesByLine.get(line.id)?.[0]?<p className="cash-bank-fee-recorded">Frais bancaires comptabilisés · {formatMinorAmount(BigInt(String(bankFeesByLine.get(line.id)?.[0]!.amount_minor)),line.currency)} · <Link href={`/app/${organizationId}/expenses/${bankFeesByLine.get(line.id)?.[0]!.expense_id}`}>Voir la dépense</Link></p>:session.status==="open"&&line.direction==="out"&&remainingMinor>0n&&<RecordBankFeeForm organizationId={organizationId} lineId={line.id} statementDescription={line.description}/>}
 
          <div className="cash-reconciliation-line-evidence">
-          {evidenceByLine.get(line.id)??[].map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"}</p>)}
+          {(evidenceByLine.get(line.id) ?? []).map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"}</p>)}
           {session.status==="open"&&<AttachReconciliationDocumentForm organizationId={organizationId} reconciliationId={session.id} lineId={line.id} documents={documentOptions}/>}
-          {discrepanciesByLine.get(line.id)??[].map(item=><article className="cash-unattributed-row" key={item.id}>
+          {(discrepanciesByLine.get(line.id) ?? []).map(item=><article className="cash-unattributed-row" key={item.id}>
            <div className="cash-unattributed-main"><strong>{item.title}</strong><p>{item.details}</p></div>
            {session.status==="open"&&<ResolveReconciliationDiscrepancyForm organizationId={organizationId} discrepancy={item}/>}
           </article>)}
@@ -137,8 +137,8 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
        </div>
        <section className="workspace-create cash-reconciliation-evidence">
         <h4>Justificatifs et pièces de preuve</h4>
-        {evidenceBySession.get(session.id)??[].map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"} · {item.document_versions?.mime_type??"fichier"}</p>)}
-        {!(evidenceBySession.get(session.id)?.length??0)>0&&<p className="cash-form-note">Aucun justificatif associé à cette session.</p>}
+        {(evidenceBySession.get(session.id) ?? []).map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"} · {item.document_versions?.mime_type??"fichier"}</p>)}
+        {(evidenceBySession.get(session.id)?.length ?? 0) === 0 &&<p className="cash-form-note">Aucun justificatif associé à cette session.</p>}
         {session.status==="open"&&<AttachReconciliationDocumentForm organizationId={organizationId} reconciliationId={session.id} documents={documentOptions}/>}
        </section>
        <section className="workspace-create cash-reconciliation-discrepancies">
