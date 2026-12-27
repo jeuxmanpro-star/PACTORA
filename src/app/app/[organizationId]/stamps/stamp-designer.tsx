@@ -131,14 +131,15 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
 
 /* ------------------------------ component ------------------------------ */
 
-export function StampDesigner({ organizationName, draftKey, onSaveToLibrary }: {
+export function StampDesigner({ organizationName, draftKey, initialDesign, onSaveToLibrary }: {
   organizationName: string;
   /** localStorage key used to keep the work in progress on this device. */
   draftKey: string;
-  onSaveToLibrary: (file: File, name: string) => Promise<SaveResult>;
+  initialDesign?: StampDesign | null;
+  onSaveToLibrary: (file: File, name: string, designJson: string) => Promise<SaveResult>;
 }) {
   const [history, dispatch] = useReducer(historyReducer, undefined, (): History => ({
-    past: [], present: designFromPreset(stampTemplatePresets[0], organizationName), future: [], lastKey: null, lastAt: 0,
+    past: [], present: initialDesign ?? designFromPreset(stampTemplatePresets[0], organizationName), future: [], lastKey: null, lastAt: 0,
   }));
   const design = history.present;
   const designRef = useRef(design);
@@ -477,7 +478,7 @@ export function StampDesigner({ organizationName, draftKey, onSaveToLibrary }: {
   const saveToLibrary = () => run("save", async () => {
     let png = await rasterize(design, 2000);
     if (png.size > 5 * 1024 * 1024) png = await rasterize(design, 1200);
-    const result = await onSaveToLibrary(new File([png], `${baseName}.png`, { type: "image/png" }), design.name);
+    const result = await onSaveToLibrary(new File([png], `${baseName}.png`, { type: "image/png" }), design.name, serializeStampDesign(design));
     if (result.error) fail(result.error); else info(result.success ?? "Tampon enregistré dans la bibliothèque.");
   });
   async function onTemplateChosen(event: ChangeEvent<HTMLInputElement>) {
