@@ -102,8 +102,11 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
     stamp: document.organizationStampDataUrl || "",
   };
 
-  for (const page of template.schemas) {
-    for (const field of page) {
+  const staticSchema = (template.basePdf && typeof template.basePdf === "object" && "staticSchema" in template.basePdf && Array.isArray((template.basePdf as { staticSchema?: unknown }).staticSchema))
+    ? (template.basePdf as { staticSchema: Array<{ name?: unknown; type?: unknown; content?: unknown }> }).staticSchema
+    : [];
+  const allFields = [...template.schemas.flat(), ...staticSchema];
+  for (const field of allFields) {
       const name = String(field.name);
       if (field.type === "table") {
         // A custom table name must not silently retain the Designer's sample rows.
@@ -113,7 +116,6 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
       } else if (!(name in values)) {
         values[name] = typeof field.content === "string" ? field.content : "";
       }
-    }
   }
 
   return values;
