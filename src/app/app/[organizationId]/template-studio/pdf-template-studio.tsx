@@ -37,6 +37,18 @@ type PreviewDocument = {
   total_minor: string;
   currency: string;
 };
+type GeneratedPdf = {
+  id: string;
+  document_number: string;
+  template_category: Category;
+  template_id: string;
+  template_updated_at: string | null;
+  filename: string;
+  size_bytes: number;
+  sha256: string;
+  created_at: string;
+  generated_by: string | null;
+};
 type TemplateVersion = {
   id: string;
   category: Category;
@@ -229,6 +241,10 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewFilename, setPreviewFilename] = useState("document-pactora.pdf");
+  const [generatedPdfs, setGeneratedPdfs] = useState<GeneratedPdf[]>([]);
+  const [generatedHistoryLoading, setGeneratedHistoryLoading] = useState(false);
+  const [generationRefresh, setGenerationRefresh] = useState(0);
+  const [archivedPdfLoading, setArchivedPdfLoading] = useState<string | null>(null);
   const historyRequestRef = useRef(0);
 
   useEffect(() => {
@@ -257,6 +273,25 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     if (!previewUrl) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
+
+  useEffect(() => {
+    let active = true;
+    if (!previewDocumentId) {
+      setGeneratedPdfs([]);
+      return;
+    }
+    setGeneratedHistoryLoading(true);
+    fetch(`/api/organizations/${organizationId}/documents/${previewDocumentId}/pdf?history=1`, { cache: "no-store" })
+      .then(async (response) => {
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Historique des PDF indisponible.");
+        return payload.generations as GeneratedPdf[];
+      })
+      .then((items) => { if (active) setGeneratedPdfs(items); })
+      .catch((error) => { if (active) setNotice(error instanceof Error ? error.message : "Impossible de charger l’archive PDF."); })
+      .finally(() => { if (active) setGeneratedHistoryLoading(false); });
+    return () => { active = false; };
+  }, [organizationId, previewDocumentId, generationRefresh]);
 
   useEffect(() => {
     let active = true;
@@ -501,11 +536,36 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       const selected = previewDocuments.find((item) => item.id === previewDocumentId);
       setPreviewFilename(`${(selected?.document_number || "document").replace(/[^A-Za-z0-9_-]/g, "_")}.pdf`);
       setPreviewUrl(URL.createObjectURL(blob));
-      setNotice("Aperçu généré à partir des données réelles et du modèle actuellement enregistré pour cette catégorie.");
+      setGenerationRefresh((current) => current + 1);
+      setNotice("PDF généré et archivé. Son empreinte SHA-256 est conservée pour vérifier son intégrité.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Impossible de générer l’aperçu réel.");
     } finally {
       setPreviewLoading(false);
+    }
+  }
+
+  async function openArchivedPdf(generation: GeneratedPdf) {
+    if (archivedPdfLoading) return;
+    setArchivedPdfLoading(generation.id);
+    try {
+      const response = await fetch(
+        `/api/organizations/${organizationId}/documents/${previewDocumentId}/pdf?generationId=${generation.id}`,
+        { cache: "no-store" },
+      );
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error || "Impossible de récupérer cette version archivée.");
+      }
+      const blob = await response.blob();
+      if (blob.type !== "application/pdf") throw new Error("Le fichier archivé n’est pas un PDF valide.");
+      setPreviewFilename(generation.filename);
+      setPreviewUrl(URL.createObjectURL(blob));
+      setNotice(`Version archivée vérifiée · SHA-256 ${generation.sha256.slice(0, 16)}…`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Récupération du PDF archivé impossible.");
+    } finally {
+      setArchivedPdfLoading(null);
     }
   }
 
@@ -873,6 +933,30 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           </div>
         </div>
         <p className={styles.realPreviewHint}>L’aperçu reprend le modèle partagé actuellement enregistré. Si vous venez de modifier la maquette, enregistrez-la d’abord pour voir ces changements dans le PDF.</p>
+        <div className={styles.generatedHistory}>
+          <div className={styles.generatedHistoryHeading}>
+            <strong>Historique des PDF générés</strong>
+            <span>{generatedHistoryLoading ? "Actualisation…" : `${generatedPdfs.length} version(s)`}</span>
+          </div>
+          {generatedPdfs.length === 0 ? (
+            <p className={styles.realPreviewHint}>Aucun PDF archivé pour ce document. Chaque génération réussie apparaîtra ici avec son empreinte d’intégrité.</p>
+          ) : (
+            <div className={styles.generatedHistoryList}>
+              {generatedPdfs.map((generation) => (
+                <div className={styles.generatedHistoryItem} key={generation.id}>
+                  <div className={styles.generatedHistoryMeta}>
+                    <strong>{new Date(generation.created_at).toLocaleString("fr-FR")}</strong>
+                    <span>{generation.filename} · {(generation.size_bytes / 1024).toFixed(1)} Ko</span>
+                    <code title={generation.sha256}>SHA-256 · {generation.sha256.slice(0, 24)}…</code>
+                  </div>
+                  <button type="button" onClick={() => void openArchivedPdf(generation)} disabled={archivedPdfLoading !== null}>
+                    {archivedPdfLoading === generation.id ? "Vérification…" : "Ouvrir"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         {previewUrl ? (
           <div className={styles.realPreviewResult}>
             <div className={styles.realPreviewActions}>
