@@ -17,6 +17,36 @@ export default async function OrganizationSignPage({ params }: { params: Promise
   const { data: membership } = await supabase.from("organization_memberships")
     .select("role,status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle();
   if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) notFound();
+  const { data: documents } = await supabase.from("documents")
+    .select("id,title,document_type")
+    .eq("organization_id", organizationId)
+    .eq("status", "active")
+    .is("archived_at", null)
+    .order("updated_at", { ascending: false })
+    .limit(100);
+  const documentIds = (documents ?? []).map((document) => document.id);
+  const { data: pdfVersions } = documentIds.length
+    ? await supabase.from("document_versions")
+        .select("id,document_id,version_number,original_filename,byte_size,checksum_sha256,created_at")
+        .eq("organization_id", organizationId)
+        .in("document_id", documentIds)
+        .eq("mime_type", "application/pdf")
+        .not("checksum_sha256", "is", null)
+        .order("version_number", { ascending: false })
+    : { data: [] };
+  const signableDocuments = (documents ?? []).map((document) => ({
+    id: document.id,
+    title: document.title,
+    documentType: document.document_type,
+    versions: (pdfVersions ?? []).filter((version) => version.document_id === document.id).map((version) => ({
+      id: version.id,
+      versionNumber: version.version_number,
+      filename: version.original_filename,
+      byteSize: version.byte_size,
+      checksum: version.checksum_sha256,
+      createdAt: version.created_at,
+    })),
+  })).filter((document) => document.versions.length > 0);
   const { data: envelopes } = await supabase.from("signature_envelopes")
     .select("id,title,status,completed_at,document_id,document_version_id")
     .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(50);
@@ -34,7 +64,7 @@ export default async function OrganizationSignPage({ params }: { params: Promise
     <WorkspaceShell organizationId={organizationId} active="sign" canManageFinance>
     <main className="workspace-content">
       <header className="workspace-page-header"><p className="eyebrow">PACTORA SIGN</p><h1>Circuits de signature</h1><p>Préparez un circuit rattaché à une version documentaire précise et partagez les liens individuels.</p></header>
-      <section className="workspace-panel"><h2>Nouveau circuit</h2><CreateSignatureEnvelopeForm organizationId={organizationId} /></section>
+      <section className="workspace-panel"><h2>Nouveau circuit</h2><CreateSignatureEnvelopeForm organizationId={organizationId} documents={signableDocuments} /></section>
       <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES CIRCUITS</p><h2>Signatures et certificats</h2></div></div>{envelopes?.length ? <div className="file-list">{envelopes.map((envelope) => { const artifact = artifactByEnvelope.get(envelope.id); return <article className="file-card" key={envelope.id}><div><h3>{envelope.title}</h3><p>État : {envelope.status} · Circuit {envelope.id.slice(0, 8)}</p>{envelope.completed_at && <p>Terminé le {new Date(envelope.completed_at).toLocaleString("fr-FR")}</p>}{artifact ? <><p className="file-checksum">Certificat SHA-256 · <code>{artifact.checksum_sha256}</code></p><Link className="file-open" href={"/app/" + organizationId + "/sign/" + envelope.id + "/certificate"}>Télécharger le certificat ↗</Link></> : envelope.status === "completed" ? <GenerateSignatureCertificateForm organizationId={organizationId} envelopeId={envelope.id} /> : <p className="auth-copy">En attente de toutes les signatures.</p>}</div></article>; })}</div> : <div className="workspace-empty"><p>Aucun circuit enregistré.</p></div>}</section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">LOCUS · PREUVES DE LIEU</p><h2>Captures consenties</h2></div></div>
