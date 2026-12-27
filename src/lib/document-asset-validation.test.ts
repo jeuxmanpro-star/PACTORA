@@ -19,11 +19,13 @@ describe("document asset validation", () => {
     expect(detectDocumentAssetMime(Uint8Array.from([0, 1, 2, 3]))).toBeNull();
   });
 
-  it("keeps PDF backgrounds separate from image brand assets", () => {
+  it("allows PDF or image backgrounds while keeping other categories image-only", () => {
     expect(isDocumentAssetCategoryCompatible("background", "application/pdf")).toBe(true);
     expect(isDocumentAssetCategoryCompatible("logo", "image/png")).toBe(true);
     expect(isDocumentAssetCategoryCompatible("signature", "image/webp")).toBe(true);
-    expect(isDocumentAssetCategoryCompatible("background", "image/png")).toBe(false);
+    expect(isDocumentAssetCategoryCompatible("background", "image/png")).toBe(true);
+    expect(isDocumentAssetCategoryCompatible("background", "image/webp")).toBe(true);
+    expect(isDocumentAssetCategoryCompatible("logo", "application/pdf")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("stamp", "application/pdf")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("unexpected", "image/png")).toBe(false);
   });
