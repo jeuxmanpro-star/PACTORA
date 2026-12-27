@@ -80,10 +80,16 @@ export function ReceiptPrinter({
       context.font = "22px monospace";
       const wrap = (value: string, maxWidth: number) => wrapThermalText(value, maxWidth, (text) => context.measureText(text).width);
       const contentWidth = width - padding * 2;
-      const rows = items.flatMap(item => wrap(`${item.quantity ? `${item.quantity} × ` : ""}${item.label}  ${item.amount}`, contentWidth));
+      const itemRows = items.map(item => {
+        const label = `${item.quantity ? `${item.quantity} × ` : ""}${item.label}`;
+        const amountWidth = context.measureText(item.amount).width;
+        const labelWidth = Math.max(48, contentWidth - amountWidth - 18);
+        return { labelLines: wrap(label, labelWidth), amount: item.amount };
+      });
       const headerRows = [title, subtitle, `DOCUMENT ${documentNumber}`, issueDate].flatMap(value => wrap(value, contentWidth));
       const footerRows = wrap(footer, contentWidth);
-      const estimatedHeight = 110 + (headerRows.length + rows.length + footerRows.length + 8) * 34;
+      const itemLineCount = itemRows.reduce((total, item) => total + item.labelLines.length, 0);
+      const estimatedHeight = 110 + (headerRows.length + itemLineCount + footerRows.length + 8) * 34;
       if (estimatedHeight > 65535) {
         throw new Error("Ce reçu dépasse la hauteur maximale d’une trame thermique. Réduisez son contenu ou utilisez l’impression PDF multipage.");
       }
@@ -109,7 +115,17 @@ export function ReceiptPrinter({
       y += 10;
       context.fillRect(padding, y, contentWidth, 2); y += 18;
       context.font = "20px monospace";
-      for (const line of rows) { context.fillText(line, padding, y); y += 30; }
+      for (const item of itemRows) {
+        item.labelLines.forEach((line, index) => {
+          context.fillText(line, padding, y);
+          if (index === item.labelLines.length - 1) {
+            context.textAlign = "right";
+            context.fillText(item.amount, width - padding, y);
+            context.textAlign = "left";
+          }
+          y += 30;
+        });
+      }
       y += 8; context.fillRect(padding, y, contentWidth, 2); y += 18;
       for (const [label, value] of [["Sous-total", subtotal], ["Taxes", tax], ["TOTAL", total]]) {
         context.font = label === "TOTAL" ? "bold 25px monospace" : "20px monospace";
