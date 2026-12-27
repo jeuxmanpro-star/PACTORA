@@ -59,3 +59,13 @@ La méthode actuelle est une signature électronique simple fondée sur un nom s
 - certificat PDF séparé, lié à la version source et protégé par deux empreintes SHA-256 ;
 - téléchargement du certificat réservé aux responsables et vérifié à chaque accès ;
 - aucune URL Storage ni aucun octet de document renvoyé par les RPC publics.
+
+
+## Signature manuscrite et PDF final
+
+La page publique de signature recueille maintenant un tracé manuscrit dans un canvas (souris, tactile ou stylet). Le navigateur transmet un PNG borné en taille et dimensions ; le serveur contrôle l'en-tête PNG, calcule son SHA-256 et l'archive dans le stockage privé de l'organisation. La RPC lie ensuite le chemin et l'empreinte au participant après validation du jeton, de l'état « consulté », de l'échéance et de l'ordre du circuit. En cas d'échec de la transaction, l'objet temporaire est supprimé.
+
+Après la dernière signature, un responsable peut assembler le PDF final. PACTORA vérifie l'empreinte du PDF source et de chaque image manuscrite, conserve toutes les pages originales, puis ajoute une annexe de signatures indiquant les noms déclarés, adresses, dates, consentements et empreintes des images. Le PDF final et le certificat de preuve sont deux artefacts privés distincts, téléchargeables après contrôle SHA-256.
+
+Cette annexe constitue une preuve visuelle et technique rattachée au circuit ; elle ne réalise pas une signature cryptographique PDF PAdES, ne certifie pas l'identité des signataires et ne prétend pas être une signature avancée ou qualifiée. La messagerie d'invitation reste manuelle tant qu'un fournisseur e-mail transactionnel n'est pas configuré et testé.
+
