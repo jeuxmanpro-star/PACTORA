@@ -29,6 +29,7 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
       setNotice("Le document dépasse la limite de 25 Mo.");
       return;
     }
+    setSavedDocumentId(null);
     setNotice("Import du document Word en cours…");
     try {
       await editor.importDocxFile(file);
@@ -109,6 +110,7 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
   }
 
   function startNewDocument() {
+    setSavedDocumentId(null);
     editor.newDocument();
     setNotice("Nouveau document prêt.");
   }
