@@ -27,6 +27,8 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -95,10 +97,35 @@ export function CommandPalette({
   }, [close]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      const previous = previousFocusRef.current;
+      if (previous?.isConnected) previous.focus();
+      previousFocusRef.current = null;
+      return;
+    }
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : triggerRef.current;
     setActiveIndex(0);
     const frame = window.requestAnimationFrame(() => inputRef.current?.focus());
-    return () => window.cancelAnimationFrame(frame);
+    const keepFocusInside = (event: KeyboardEvent) => {
+      if (event.key !== "Tab") return;
+      const dialog = document.getElementById("pactora-command-dialog");
+      const focusable = dialog?.querySelectorAll<HTMLElement>('input:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", keepFocusInside);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", keepFocusInside);
+    };
   }, [open]);
 
   useEffect(() => {
@@ -127,20 +154,20 @@ export function CommandPalette({
 
   return (
     <>
-      <button className="pactora-command-trigger" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
+      <button ref={triggerRef} className="pactora-command-trigger" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open} aria-controls="pactora-command-dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
         <span>Rechercher ou agir…</span><kbd>Ctrl K</kbd>
       </button>
       {open ? (
         <div className="pactora-command-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-          <section className="pactora-command-dialog" role="dialog" aria-modal="true" aria-labelledby="pactora-command-title">
+          <section id="pactora-command-dialog" className="pactora-command-dialog" role="dialog" aria-modal="true" aria-labelledby="pactora-command-title">
             <h2 id="pactora-command-title" className="sr-only">Recherche et actions rapides</h2>
             <div className="pactora-command-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-              <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Rechercher un module ou une action…" aria-label="Rechercher une commande" />
+              <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Rechercher un module ou une action…" aria-label="Rechercher une commande" aria-controls="pactora-command-results" aria-activedescendant={filtered[activeIndex] ? `pactora-command-option-${filtered[activeIndex].id}` : undefined} />
               <kbd>ESC</kbd>
             </div>
-            <div className="pactora-command-results" role="listbox" aria-label="Commandes disponibles">
+            <div id="pactora-command-results" className="pactora-command-results" role="listbox" aria-label="Commandes disponibles">
               {groups.map(({ group, items }) => (
                 <div className="pactora-command-group" key={group}>
                   <p>{group}</p>
@@ -148,7 +175,7 @@ export function CommandPalette({
                     itemIndex += 1;
                     const index = itemIndex;
                     return (
-                      <button className={index === activeIndex ? "pactora-command-item is-active" : "pactora-command-item"} type="button" role="option" aria-selected={index === activeIndex} key={item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => navigate(item.href)}>
+                      <button id={`pactora-command-option-${item.id}`} className={index === activeIndex ? "pactora-command-item is-active" : "pactora-command-item"} type="button" role="option" aria-selected={index === activeIndex} key={item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => navigate(item.href)}>
                         <span className="pactora-command-item-mark" aria-hidden="true">{item.group === "Actions rapides" ? "＋" : "↗"}</span>
                         <span className="pactora-command-item-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
                         {index === activeIndex ? <kbd>↵</kbd> : null}
