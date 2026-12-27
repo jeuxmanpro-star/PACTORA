@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import webpack from "webpack";
 import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
@@ -7,6 +8,20 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: "55mb" } },
   webpack(config) {
+    // pdfme 6.2.8 pulls Node-only converter modules into its browser entry.
+    // Those APIs are not used by the Designer canvas; keep the browser build
+    // free of Node core modules while preserving the editor and PDF generator.
+    config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:(.+)$/, (resource) => {
+      resource.request = resource.request.replace(/^node:/, "");
+    }));
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+      fs: false,
+      "fs/promises": false,
+      module: false,
+      url: false,
+      zlib: false,
+    };
     // The published editor package's export map is inconsistent in the npm
     // artifact. Resolve its declared ESM entry directly to keep the editor usable.
     config.resolve.alias = {
