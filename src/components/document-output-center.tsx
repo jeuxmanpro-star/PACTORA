@@ -97,7 +97,7 @@ export function DocumentOutputCenter({
               <div className={styles.machine} aria-label="Prévisualisation de l’imprimante virtuelle">
                 <div className={styles.machineHead}><span /><span /><span /><strong>PACTORA PRINT</strong><i /></div>
                 <div className={styles.slot} />
-                <div className={styles.paperWindow}><div className={`${styles.paper} outputPrintPage`}>{preview}</div></div>
+                <div className={styles.paperWindow}><div className={`${styles.paper} outputPrintPage`} style={{ "--pactora-output-width": outputFormat === "ticket58" ? "54mm" : outputFormat === "ticket80" ? "76mm" : outputFormat === "a5" ? "128mm" : "190mm" } as React.CSSProperties}>{preview}</div></div>
                 <div className={styles.machineFoot}><span className={styles.led} /><span>{printing ? "Transmission au système d’impression" : "Document prêt"}</span><b>{OUTPUT_FORMATS[outputFormat].label}</b></div>
               </div>
               <aside className={styles.details}>
