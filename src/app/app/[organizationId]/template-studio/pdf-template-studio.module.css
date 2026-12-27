@@ -32,3 +32,20 @@
 .blockGrid span{color:var(--muted);font-size:9px;line-height:1.45}
 @media(max-width:850px){.blockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){.blockGrid{grid-template-columns:1fr}.blockGrid button{min-height:68px}}
+
+
+.realPreviewPanel{display:grid;gap:12px;padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--surface,white)}
+.realPreviewHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.realPreviewHeading h3{margin:0 0 5px;font-family:Manrope,sans-serif;font-size:17px;letter-spacing:-.035em}
+.realPreviewHeading p:not(.eyebrow){max-width:620px;margin:0;color:var(--muted);font-size:11px;line-height:1.55}
+.realPreviewControls{display:grid;flex:0 1 360px;gap:7px;min-width:240px}
+.realPreviewControls label{color:var(--muted);font-size:10px;font-weight:800}
+.realPreviewControls select{width:100%;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,white);color:var(--ink);font:inherit;font-size:11px}
+.realPreviewControls button,.realPreviewActions a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 12px;border:1px solid var(--ink);border-radius:8px;background:var(--ink);color:white;font:inherit;font-size:10px;font-weight:800;text-decoration:none;cursor:pointer}
+.realPreviewControls button:disabled{opacity:.5;cursor:not-allowed}
+.realPreviewHint{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.realPreviewResult{display:grid;gap:9px}
+.realPreviewActions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.realPreviewActions strong{overflow:hidden;color:var(--ink);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.realPreviewResult iframe{width:100%;height:min(78vh,900px);min-height:560px;border:1px solid var(--line);border-radius:9px;background:#f1f2f4}
+@media(max-width:760px){.realPreviewHeading{flex-direction:column}.realPreviewControls{width:100%;min-width:0;flex-basis:auto}.realPreviewResult iframe{min-height:440px}}
