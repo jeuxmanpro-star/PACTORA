@@ -16,6 +16,7 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select '90000000-0000-4000-8000-000000000001'::uuid as asset_test_id \gset
+select set_config('pactora.test.asset_id', :'asset_test_id', false);
 select :'asset_test_org' || '/' || :'asset_test_id' || '.png' as asset_test_path \gset
 
 insert into storage.objects (bucket_id, name)
@@ -88,7 +89,7 @@ begin
   begin
     update public.organization_document_assets
     set storage_path = 'another-organization/forged.png'
-    where id = :'asset_test_id';
+    where id = current_setting('pactora.test.asset_id')::uuid;
     raise exception 'An organization manager unexpectedly changed an immutable storage path';
   exception when insufficient_privilege then null;
   end;
