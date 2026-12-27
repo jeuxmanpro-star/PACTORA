@@ -19,6 +19,21 @@ type DocumentOption={id:string;original_filename:string;title:string};
 type Evidence={id:string;reconciliation_id:string;line_id:string|null;document_version_id:string;label:string;created_at:string;document_versions:{original_filename:string;mime_type:string}|null};
 type Discrepancy={id:string;reconciliation_id:string;line_id:string|null;category:string;title:string;details:string;status:"open"|"resolved"|"dismissed";resolution_note:string|null;created_at:string};
 
+type PageResult<T>={data:T[]|null;error:{message:string}|null};
+async function fetchAllPages<T>(loadPage:(from:number,to:number)=>Promise<PageResult<T>>):Promise<PageResult<T>> {
+ const pageSize=1000, maximumRows=10000, rows:T[]=[];
+ for(let from=0;from<=maximumRows;from+=pageSize) {
+  const {data,error}=await loadPage(from,from+pageSize-1);
+  if(error)return {data:null,error};
+  const page=data??[];
+  if(from===maximumRows&&page.length)return {data:null,error:{message:"Collection exceeds the 10,000-row reconciliation view limit."}};
+  rows.push(...page);
+  if(page.length<pageSize)return {data:rows,error:null};
+ }
+ return {data:rows,error:null};
+}
+
+
 function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
  const groups = new Map<string, T[]>();
  for (const item of items) {
@@ -46,15 +61,15 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
  const [{data:accounts,error:accountError},{data:sessions,error:sessionError},{data:lines,error:lineError},{data:suggestions,error:suggestionError},{data:documents,error:documentError},{data:evidence,error:evidenceError},{data:discrepancies,error:discrepancyError},{data:allocations,error:allocationError},{data:bankFees,error:bankFeeError},{data:rules,error:rulesError},{data:ruleMatches,error:ruleMatchesError},{data:presets,error:presetsError}]=await Promise.all([
   supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id",organizationId).order("name") as unknown as Promise<{data:Account[]|null;error:{message:string}|null}>,
   supabase.from("cash_reconciliations").select("id,account_id,period_start,period_end,statement_opening_balance_minor,statement_closing_balance_minor,currency,status,matched_count,unmatched_count,ledger_closing_balance_minor,difference_minor,created_at,closed_at").eq("organization_id",organizationId).order("period_end",{ascending:false}).limit(50) as unknown as Promise<{data:Session[]|null;error:{message:string}|null}>,
-  supabase.from("cash_reconciliation_lines").select("id,reconciliation_id,transaction_date,description,external_reference,direction,amount_minor,currency,matched_source_type,matched_movement_id").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).limit(500) as unknown as Promise<{data:Line[]|null;error:{message:string}|null}>,
-  supabase.rpc("suggest_cash_reconciliation_matches",{target_organization_id:organizationId}) as unknown as Promise<{data:Suggestion[]|null;error:{message:string}|null}>,
+  fetchAllPages<Line>((from,to)=>supabase.from("cash_reconciliation_lines").select("id,reconciliation_id,transaction_date,description,external_reference,direction,amount_minor,currency,matched_source_type,matched_movement_id").eq("organization_id",organizationId).order("transaction_date",{ascending:false}).range(from,to) as unknown as Promise<PageResult<Line>>) ,
+  fetchAllPages<Suggestion>((from,to)=>supabase.rpc("suggest_cash_reconciliation_matches",{target_organization_id:organizationId}).range(from,to) as unknown as Promise<PageResult<Suggestion>>) ,
   supabase.from("document_versions").select("id,original_filename,documents!inner(title,status)").eq("organization_id",organizationId).eq("documents.status","active").order("created_at",{ascending:false}).limit(100) as unknown as Promise<{data:{id:string;original_filename:string;documents:{title:string;status:string}}[]|null;error:{message:string}|null}>,
-  supabase.from("cash_reconciliation_evidence").select("id,reconciliation_id,line_id,document_version_id,label,created_at,document_versions(original_filename,mime_type)").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:Evidence[]|null;error:{message:string}|null}>,
-  supabase.from("cash_reconciliation_discrepancies").select("id,reconciliation_id,line_id,category,title,details,status,resolution_note,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:Discrepancy[]|null;error:{message:string}|null}>,
-  supabase.from("cash_reconciliation_line_allocations").select("id,line_id,source_type,movement_id,amount_minor,created_at").eq("organization_id",organizationId).order("created_at",{ascending:true}).limit(3000) as unknown as Promise<{data:Allocation[]|null;error:{message:string}|null}>,
-  supabase.from("cash_reconciliation_bank_fees").select("id,line_id,expense_id,payment_id,amount_minor,currency,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:BankFee[]|null;error:{message:string}|null}>,
+  fetchAllPages<Evidence>((from,to)=>supabase.from("cash_reconciliation_evidence").select("id,reconciliation_id,line_id,document_version_id,label,created_at,document_versions(original_filename,mime_type)").eq("organization_id",organizationId).order("created_at",{ascending:false}).range(from,to) as unknown as Promise<PageResult<Evidence>>) ,
+  fetchAllPages<Discrepancy>((from,to)=>supabase.from("cash_reconciliation_discrepancies").select("id,reconciliation_id,line_id,category,title,details,status,resolution_note,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).range(from,to) as unknown as Promise<PageResult<Discrepancy>>) ,
+  fetchAllPages<Allocation>((from,to)=>supabase.from("cash_reconciliation_line_allocations").select("id,line_id,source_type,movement_id,amount_minor,created_at").eq("organization_id",organizationId).order("created_at",{ascending:true}).range(from,to) as unknown as Promise<PageResult<Allocation>>) ,
+  fetchAllPages<BankFee>((from,to)=>supabase.from("cash_reconciliation_bank_fees").select("id,line_id,expense_id,payment_id,amount_minor,currency,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).range(from,to) as unknown as Promise<PageResult<BankFee>>) ,
   supabase.from("cash_reconciliation_rules").select("id,account_id,name,description,direction,match_field,match_operator,match_value,min_amount_minor,max_amount_minor,currency,suggested_category,priority,enabled").eq("organization_id",organizationId).order("priority",{ascending:true}).order("name") as unknown as Promise<{data:ReconciliationRule[]|null;error:{message:string}|null}>,
-  supabase.rpc("suggest_cash_reconciliation_rules",{target_organization_id:organizationId}) as unknown as Promise<{data:ReconciliationRuleMatch[]|null;error:{message:string}|null}>,
+  fetchAllPages<ReconciliationRuleMatch>((from,to)=>supabase.rpc("suggest_cash_reconciliation_rules",{target_organization_id:organizationId}).range(from,to) as unknown as Promise<PageResult<ReconciliationRuleMatch>>) ,
   supabase.from("cash_reconciliation_rule_presets").select("preset_key,provider_code,provider_name,region,display_name,description,match_field,match_operator,match_value,direction,suggested_category,currency,priority,sort_order").order("sort_order",{ascending:true}) as unknown as Promise<{data:CashReconciliationRulePreset[]|null;error:{message:string}|null}>,
  ]);
  const error=accountError||sessionError||lineError||suggestionError||documentError||evidenceError||discrepancyError||allocationError||bankFeeError||rulesError||ruleMatchesError||presetsError;
