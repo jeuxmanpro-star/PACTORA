@@ -5492,3 +5492,84 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Expense source evidence: tenant-scoped private object, checksum registry and append-only metadata.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_expense_with_lines(
+  :'org_a', null, 'supplies', 'Expense evidence integration test',
+  current_date, null, 'XOF', null,
+  '[{"description":"Receipt source test","quantity":1,"unit_price_minor":1000,"tax_rate":0}]'::jsonb
+) as evidence_test_expense_id \gset
+select gen_random_uuid() as evidence_test_file_id \gset
+select set_config('pactora.test.evidence_expense_id', :'evidence_test_expense_id', false);
+select set_config('pactora.test.evidence_file_id', :'evidence_test_file_id', false);
+select set_config(
+  'pactora.test.evidence_path',
+  :'org_a' || '/' || :'evidence_test_expense_id' || '/' || :'evidence_test_file_id' || '.pdf',
+  false
+);
+
+insert into storage.objects (bucket_id, name)
+values ('pactora-expense-evidence', current_setting('pactora.test.evidence_path'));
+
+select public.register_expense_attachment(
+  :'org_a', :'evidence_test_expense_id',
+  current_setting('pactora.test.evidence_path'),
+  'supplier-receipt.pdf', 'application/pdf', 1024, repeat('a',64)
+) as evidence_test_attachment_id \gset
+select set_config('pactora.test.evidence_attachment_id', :'evidence_test_attachment_id', false);
+
+select 1 / case when count(*)=1
+  and min(checksum_sha256)=repeat('a',64)
+  and min(mime_type)='application/pdf'
+then 1 else 0 end
+from public.expense_attachments
+where id=:'evidence_test_attachment_id'
+  and organization_id=:'org_a'
+  and expense_id=:'evidence_test_expense_id';
+
+select 1 / case when count(*)=1
+then 1 else 0 end
+from public.audit_logs
+where action='expense.attachment_added'
+  and entity_id=:'evidence_test_attachment_id'
+  and metadata->>'expense_id'=:'evidence_test_expense_id';
+
+-- Registered source evidence cannot be altered or removed.
+reset role;
+set role postgres;
+do $test$
+begin
+  begin
+    update public.expense_attachments
+    set original_filename='tampered.pdf'
+    where id=current_setting('pactora.test.evidence_attachment_id')::uuid;
+    raise exception 'Expense evidence metadata unexpectedly changed';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.expense_attachments
+    where id=current_setting('pactora.test.evidence_attachment_id')::uuid;
+    raise exception 'Expense evidence metadata unexpectedly deleted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- A different tenant cannot list the evidence metadata or private object.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.expense_attachments
+where id=:'evidence_test_attachment_id';
+select 1 / case when count(*)=0 then 1 else 0 end
+from storage.objects
+where bucket_id='pactora-expense-evidence'
+  and name=current_setting('pactora.test.evidence_path');
+reset role;
