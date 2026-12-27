@@ -29,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ orga
   if (historyCategory !== null) {
     if (!categories.includes(historyCategory)) return NextResponse.json({ error: "Catégorie invalide." }, { status: 400 });
     const { data, error } = await ctx.supabase.from("organization_document_template_versions")
-      .select("id,category,version,template_id,template_name,custom_template,changed_by,created_at")
+      .select("id,category,version,template_id,template_name,custom_template,created_at")
       .eq("organization_id", organizationId).eq("category", historyCategory)
       .order("version", { ascending: false }).limit(50);
     if (error) return NextResponse.json({ error: "Impossible de charger l’historique des modèles." }, { status: 500 });
