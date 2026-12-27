@@ -2720,7 +2720,7 @@ html[data-theme="dark"] .workspace-content :where(tbody tr:hover) {
   .workspace-content .workspace-section { border-radius: 13px; }
   .workspace-globalbar { min-height: 54px; }
   .workspace-global-actions { gap: 5px; }
-  .workspace-content :where(table) { min-width: 620px; }
+  .workspace-content :where(table) { display: block; max-width: 100%; min-width: 0; overflow-x: auto; }
   .workspace-content :where(button,.quiet-button,.primary-button) { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
