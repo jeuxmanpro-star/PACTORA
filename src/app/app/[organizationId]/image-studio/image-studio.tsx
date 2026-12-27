@@ -278,9 +278,22 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
         body: form,
         credentials: "same-origin",
       });
-      const result = await response.json() as { error?: string; asset?: { id: string } };
-      if (!response.ok) throw new Error(result.error || "La bibliothèque a refusé cet enregistrement.");
-      setMessage("Création enregistrée dans la bibliothèque privée de l’organisation. Vous pourrez la réutiliser dans vos documents.");
+      const result = await response.json() as {
+        error?: string;
+        asset?: { id: string; name: string; mimeType: string; sizeBytes: number; category: string; url: string | null };
+      };
+      if (!response.ok || !result.asset) {
+        throw new Error(result.error || "La bibliothèque a refusé cet enregistrement.");
+      }
+      setLibraryAssets((current) => [{
+        id: result.asset!.id,
+        name: result.asset!.name,
+        mimeType: result.asset!.mimeType,
+        sizeBytes: result.asset!.sizeBytes,
+        category: result.asset!.category,
+        url: result.asset!.url,
+      }, ...current.filter((asset) => asset.id !== result.asset!.id)]);
+      setMessage("Création enregistrée dans la bibliothèque privée de l’organisation. Elle apparaît maintenant dans les ressources et peut être rouverte sans nouvel import.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Impossible d’enregistrer cette création. Réessayez.");
       setMessage("");
