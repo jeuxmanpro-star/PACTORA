@@ -2077,8 +2077,28 @@ html[data-theme="dark"] .workspace-content .personal-export-button {
 
 /* Compact, keyboard-first workspace navigation */
 .workspace-nav-disclosure { min-height: 0; display: flex; flex: 1; flex-direction: column; }
-.workspace-nav-toggle { display: none; }
+.workspace-nav-toggle {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 2px 8px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--workspace-muted);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 750;
+  list-style: none;
+}
+.workspace-nav-toggle::-webkit-details-marker { display: none; }
+.workspace-nav-toggle > span:last-child { transition: transform .18s ease; }
+.workspace-nav-disclosure:not([open]) .workspace-nav-toggle > span:last-child { transform: rotate(-90deg); }
 .workspace-nav-disclosure > .workspace-navigation { display: grid; }
+.workspace-nav-toggle:hover { border-color: var(--workspace-line); background: rgba(255,255,255,.35); color: var(--workspace-ink); }
+html[data-theme="dark"] .workspace-nav-toggle:hover { background: rgba(255,255,255,.05); }
 .workspace-nav-link:focus-visible,
 .workspace-nav-toggle:focus-visible,
 .workspace-sidebar-brand:focus-visible,
