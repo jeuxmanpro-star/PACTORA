@@ -3055,3 +3055,24 @@ html[data-theme="dark"] .pm-skeleton {
 @media (prefers-reduced-motion: reduce) {
   .workspace-content :is(input, select, textarea) { transition: none; }
 }
+
+
+.workspace-composer-deferred {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px dashed var(--workspace-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--workspace-panel) 72%, transparent);
+  color: var(--workspace-muted);
+  font-size: 12px;
+}
+.workspace-composer-deferred .pm-skeleton {
+  display: block;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 9px;
+}
