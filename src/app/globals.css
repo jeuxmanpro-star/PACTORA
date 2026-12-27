@@ -2870,10 +2870,26 @@ html[data-theme="dark"] .workspace-content .sales-document-card {
   }
 }
 .workspace-route-error {
+  --workspace-bg: #f6f4ef;
+  --workspace-panel: #fffefa;
+  --workspace-ink: #252621;
+  --workspace-muted: #85867d;
+  --workspace-line: #e7e3da;
+  --workspace-accent: #758579;
   display: grid;
   min-height: min(72svh,760px);
   place-items: center;
   padding: clamp(20px,4vw,52px);
+}
+/* Workspace route error fallback has its own theme tokens because it replaces the page shell. */
+html[data-theme="dark"] .workspace-route-error {
+  --workspace-bg: #1b1d1b;
+  --workspace-panel: #242724;
+  --workspace-ink: #eeede6;
+  --workspace-muted: #a6a79d;
+  --workspace-line: #383c37;
+  --workspace-accent: #a4b2a5;
+  color: var(--workspace-ink);
 }
 .workspace-route-error-card {
   width: min(100%,620px);
