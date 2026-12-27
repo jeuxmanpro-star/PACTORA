@@ -114,12 +114,33 @@ interface UsbApiLike {
   requestDevice(options: { filters: Array<{ classCode: number }> }): Promise<ThermalUsbDevice>;
 }
 
-export interface ConnectedThermalPrinter {
+export interface ConnectedThermalUsbPrinter {
+  transport: "usb";
   device: ThermalUsbDevice;
   interfaceNumber: number;
   endpointNumber: number;
   name: string;
 }
+
+interface ThermalSerialWriterLike {
+  write(data: Uint8Array): Promise<void>;
+  releaseLock(): void;
+}
+interface ThermalSerialPortLike {
+  open(options: { baudRate: number }): Promise<void>;
+  close(): Promise<void>;
+  writable?: { getWriter(): ThermalSerialWriterLike };
+  getInfo?(): { usbVendorId?: number; usbProductId?: number };
+}
+interface SerialApiLike {
+  requestPort(): Promise<ThermalSerialPortLike>;
+}
+export interface ConnectedThermalSerialPrinter {
+  transport: "serial";
+  port: ThermalSerialPortLike;
+  name: string;
+}
+export type ConnectedThermalPrinter = ConnectedThermalUsbPrinter | ConnectedThermalSerialPrinter;
 
 /** Pair a class-7 USB printer after an explicit click; WebUSB requires HTTPS and Chromium. */
 export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinter> {
@@ -141,6 +162,7 @@ export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinte
     if (!endpoint) throw new Error("Aucun canal USB d’impression compatible n’a été trouvé.");
     await device.claimInterface(candidate.item.interfaceNumber);
     return {
+      transport: "usb",
       device,
       interfaceNumber: candidate.item.interfaceNumber,
       endpointNumber: endpoint.endpointNumber,
@@ -152,8 +174,36 @@ export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinte
   }
 }
 
+/** Pair a USB-to-serial printer exposed as a virtual COM port by its OS driver. */
+export async function requestThermalSerialPrinter(): Promise<ConnectedThermalSerialPrinter> {
+  const serial = (navigator as Navigator & { serial?: SerialApiLike }).serial;
+  if (!serial) throw new Error("La connexion série nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression système sur les autres navigateurs.");
+  const port = await serial.requestPort();
+  try {
+    await port.open({ baudRate: 9600 });
+    const info = port.getInfo?.();
+    const id = info?.usbVendorId ? `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}` : "";
+    return { transport: "serial", port, name: id ? `Imprimante série (${id})` : "Imprimante série" };
+  } catch (error) {
+    await port.close().catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function sendThermalBytes(printer: ConnectedThermalPrinter, bytes: Uint8Array): Promise<void> {
   const chunkSize = 16 * 1024;
+  if (printer.transport === "serial") {
+    const writer = printer.port.writable?.getWriter();
+    if (!writer) throw new Error("Le port série ne permet pas l’écriture. Vérifiez le pilote de l’imprimante.");
+    try {
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        await writer.write(bytes.slice(offset, Math.min(bytes.length, offset + chunkSize)));
+      }
+    } finally {
+      writer.releaseLock();
+    }
+    return;
+  }
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
     const chunk = bytes.slice(offset, Math.min(bytes.length, offset + chunkSize));
     const result = await printer.device.transferOut(printer.endpointNumber, chunk);
@@ -164,6 +214,10 @@ export async function sendThermalBytes(printer: ConnectedThermalPrinter, bytes: 
 }
 
 export async function disconnectThermalPrinter(printer: ConnectedThermalPrinter): Promise<void> {
+  if (printer.transport === "serial") {
+    await printer.port.close();
+    return;
+  }
   try { await printer.device.releaseInterface(printer.interfaceNumber); } finally {
     if (printer.device.opened) await printer.device.close();
   }
