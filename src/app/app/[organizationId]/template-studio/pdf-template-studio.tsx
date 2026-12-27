@@ -283,7 +283,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       if (!context) throw new Error("Conversion d’image indisponible.");
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
-      const dataUrl = canvas.toDataURL(asset.mimeType === "image/png" ? "image/png" : "image/jpeg", 0.84);
+      const dataUrl = canvas.toDataURL(asset.mimeType === "image/jpeg" ? "image/jpeg" : "image/png", 0.84);
       if (new TextEncoder().encode(dataUrl).byteLength > 180 * 1024) {
         throw new Error("Cette image reste trop lourde après optimisation. Réduisez sa taille avant de l’insérer.");
       }
