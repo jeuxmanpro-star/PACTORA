@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { disconnectThermalPrinter, encodeThermalRaster, requestThermalUsbPrinter, sendThermalBytes, type ConnectedThermalPrinter } from "@/lib/thermal-printer";
 import styles from "./receipt-printer.module.css";
 import { DocumentOutputCenter } from "@/components/document-output-center";
 
@@ -29,6 +30,99 @@ export function ReceiptPrinter({
 }) {
   const [printing, setPrinting] = useState(false);
   const [torn, setTorn] = useState(false);
+  const [usbPrinter, setUsbPrinter] = useState<ConnectedThermalPrinter | null>(null);
+  const [usbBusy, setUsbBusy] = useState(false);
+  const [usbMessage, setUsbMessage] = useState("");
+
+  useEffect(() => () => {
+    if (usbPrinter) void disconnectThermalPrinter(usbPrinter).catch(() => undefined);
+  }, [usbPrinter]);
+
+  async function connectUsbPrinter() {
+    setUsbBusy(true);
+    setUsbMessage("");
+    try {
+      if (usbPrinter) await disconnectThermalPrinter(usbPrinter);
+      const connected = await requestThermalUsbPrinter();
+      setUsbPrinter(connected);
+      setUsbMessage(`Connectée : ${connected.name}`);
+    } catch (error) {
+      setUsbMessage(error instanceof Error ? error.message : "Connexion USB impossible.");
+    } finally {
+      setUsbBusy(false);
+    }
+  }
+
+  async function printDirectUsb() {
+    if (!usbPrinter) return;
+    setUsbBusy(true);
+    setUsbMessage("");
+    try {
+      const width = 576;
+      const padding = 28;
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Le rendu graphique du reçu n’est pas disponible.");
+      context.font = "22px monospace";
+      const wrap = (value: string, maxWidth: number) => {
+        const words = value.split(/\\s+/);
+        const lines: string[] = [];
+        let line = "";
+        for (const word of words) {
+          const candidate = line ? `${line} ${word}` : word;
+          if (line && context.measureText(candidate).width > maxWidth) { lines.push(line); line = word; }
+          else line = candidate;
+        }
+        if (line) lines.push(line);
+        return lines;
+      };
+      const contentWidth = width - padding * 2;
+      const rows = items.flatMap(item => wrap(`${item.quantity ? `${item.quantity} × ` : ""}${item.label}  ${item.amount}`, contentWidth));
+      const headerRows = [title, subtitle, `DOCUMENT ${documentNumber}`, issueDate].flatMap(value => wrap(value, contentWidth));
+      const footerRows = wrap(footer, contentWidth);
+      const height = Math.min(65535, 110 + (headerRows.length + rows.length + footerRows.length + 8) * 34);
+      canvas.width = width;
+      canvas.height = height;
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, width, height);
+      context.fillStyle = "#000";
+      context.textBaseline = "top";
+      let y = 28;
+      const centered = (value: string, font = "22px monospace") => {
+        context.font = font;
+        for (const line of wrap(value, contentWidth)) {
+          context.fillText(line, Math.max(padding, (width - context.measureText(line).width) / 2), y);
+          y += 32;
+        }
+      };
+      centered(title, "bold 30px monospace");
+      centered(subtitle);
+      centered(`DOCUMENT ${documentNumber}`, "18px monospace");
+      centered(issueDate, "18px monospace");
+      y += 10;
+      context.fillRect(padding, y, contentWidth, 2); y += 18;
+      context.font = "20px monospace";
+      for (const line of rows) { context.fillText(line, padding, y); y += 30; }
+      y += 8; context.fillRect(padding, y, contentWidth, 2); y += 18;
+      for (const [label, value] of [["Sous-total", subtotal], ["Taxes", tax], ["TOTAL", total]]) {
+        context.font = label === "TOTAL" ? "bold 25px monospace" : "20px monospace";
+        context.fillText(label, padding, y);
+        context.textAlign = "right"; context.fillText(value, width - padding, y); context.textAlign = "left";
+        y += 36;
+      }
+      y += 14;
+      context.font = "18px monospace";
+      for (const line of footerRows) { context.fillText(line, Math.max(padding, (width - context.measureText(line).width) / 2), y); y += 28; }
+      const frame = context.getImageData(0, 0, width, Math.min(canvas.height, y + 20));
+      const bytes = encodeThermalRaster({ width, height: frame.height, data: frame.data }, { cut: true, feedLines: 4 });
+      await sendThermalBytes(usbPrinter, bytes);
+      setUsbMessage("Reçu transmis à l’imprimante USB.");
+    } catch (error) {
+      setUsbMessage(error instanceof Error ? error.message : "Échec de l’impression USB.");
+    } finally {
+      setUsbBusy(false);
+    }
+  }
 
   function printReceipt() {
     setTorn(false);
@@ -95,7 +189,7 @@ export function ReceiptPrinter({
           </article>
         }
       />
-      <p className={styles.hint}>Aperçu thermique interactif · l’impression réelle utilise la boîte de dialogue du navigateur.</p>
+      {usbMessage && <p className={styles.hint} role="status">{usbMessage}</p>}\n      <p className={styles.hint}>Sortie directe USB sur les navigateurs compatibles · impression système disponible en solution universelle.</p>
     </section>
   );
 }
