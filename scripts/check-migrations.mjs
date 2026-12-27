@@ -2201,6 +2201,41 @@ for (const contract of ["source_type='supplier_credit_note'", "source_type='supp
   if (!supplierFinancialAccountingAssertions.includes(contract)) errors.push(`Supplier financial accounting tests: missing ${contract}.`);
 }
 
+
+// Privileged RPC grants are an explicit release contract, not an undocumented default.
+for (const [prefix, contracts] of [
+  ["20261227220200_lock_trigger_function_execute", [
+    ["revoke all on function %s from public, anon, authenticated", "trigger functions revoked from API roles"],
+    ["p.prorettype='trigger'::regtype", "trigger-returning function discovery"]
+  ]],
+  ["20261227220300_restrict_admin_rpc_to_authenticated", [
+    ["revoke all on function public.create_organization_api_key", "anonymous API-key creation revoked"],
+    ["grant execute on function public.create_organization_api_key", "authenticated API-key creation retained"],
+    ["revoke all on function public.create_purchase_order_supplier_portal_link", "anonymous supplier portal link creation revoked"],
+    ["grant execute on function public.create_purchase_order_supplier_portal_link", "authenticated supplier portal link creation retained"],
+    ["revoke all on function public.create_signature_envelope", "anonymous signature envelope creation revoked"],
+    ["grant execute on function public.create_signature_envelope", "authenticated signature envelope creation retained"]
+  ]]
+]) {
+  const migration = files.find((file) => file.startsWith(prefix));
+  if (!migration) {
+    errors.push(`Missing privileged RPC grant migration (${prefix}).`);
+    continue;
+  }
+  const source = readFileSync(join(directory, migration), "utf8").toLowerCase();
+  for (const [contract, label] of contracts) {
+    if (!source.includes(contract.toLowerCase())) errors.push(`${migration}: missing grant contract: ${label}.`);
+  }
+}
+const developerApiSecurityTests = readFileSync(join(process.cwd(), "scripts", "db-integration", "developer-api-security.sql"), "utf8");
+for (const contract of [
+  "Anonymous clients can execute administrative RPC",
+  "Authenticated clients cannot execute required administrative RPC",
+  "Trigger implementation function remains callable through API roles"
+]) {
+  if (!developerApiSecurityTests.includes(contract)) errors.push(`Developer API security integration tests: missing ${contract}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;

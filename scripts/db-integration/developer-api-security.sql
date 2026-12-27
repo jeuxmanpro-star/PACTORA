@@ -86,3 +86,51 @@ begin
   end if;
 end;
 $test$;
+
+
+-- Administrative RPCs are callable only by signed-in users, never anonymous clients.
+do $test$
+declare
+  target regprocedure;
+  targets regprocedure[] := array[
+    'public.create_organization_api_key(uuid,text,text,text[],timestamptz)'::regprocedure,
+    'public.list_organization_api_keys(uuid)'::regprocedure,
+    'public.revoke_organization_api_key(uuid,uuid)'::regprocedure,
+    'public.create_purchase_order_supplier_portal_link(uuid,uuid,integer)'::regprocedure,
+    'public.revoke_purchase_order_supplier_portal_links(uuid,uuid)'::regprocedure,
+    'public.create_signature_envelope(uuid,uuid,uuid,text,text,timestamptz,text,jsonb)'::regprocedure,
+    'public.revoke_signature_envelope(uuid,uuid)'::regprocedure,
+    'public.send_signature_envelope(uuid,uuid)'::regprocedure
+  ];
+begin
+  foreach target in array targets loop
+    if has_function_privilege('anon', target, 'EXECUTE') then
+      raise exception 'Anonymous clients can execute administrative RPC %', target;
+    end if;
+    if not has_function_privilege('authenticated', target, 'EXECUTE') then
+      raise exception 'Authenticated clients cannot execute required administrative RPC %', target;
+    end if;
+  end loop;
+end;
+$test$;
+
+-- Trigger-returning functions are implementation details and must not be exposed as RPCs.
+do $test$
+declare
+  exposed_function text;
+begin
+  select p.oid::regprocedure::text into exposed_function
+  from pg_catalog.pg_proc p
+  join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.prorettype = 'trigger'::regtype
+    and (
+      has_function_privilege('anon', p.oid, 'EXECUTE')
+      or has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    )
+  limit 1;
+  if exposed_function is not null then
+    raise exception 'Trigger implementation function remains callable through API roles: %', exposed_function;
+  end if;
+end;
+$test$;
