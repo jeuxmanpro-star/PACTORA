@@ -85,6 +85,9 @@ export function buildCashForecastBuckets({
   });
 
   for (const item of items) {
+    // Undated obligations are intentionally excluded from the projection.
+    // The page reports them separately so users can complete their due dates.
+    if (!item.dueDate) continue;
     const dueDate = dateAtUtcNoon(item.dueDate);
     const projectedDate = item.direction === "in" ? addDays(dueDate, incomingDelayDays) : dueDate;
     const bucket = buckets.find(candidate => projectedDate >= candidate.start && projectedDate <= candidate.end);
