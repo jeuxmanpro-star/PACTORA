@@ -20,7 +20,7 @@ type EditablePathPoint = { x: number; y: number };
 
 function getEditablePathPoints(d: string): EditablePathPoint[] | null {
   // Single cubic segment: M start C control-1 control-2 end.
-  const cubic = d.match(/^\\s*M\\s*([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s*C\\s*([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s+([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s+([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s*$/i);
+  const cubic = d.match(/^\s*M\s*([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s*C\s*([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s+([-+]?\d*\.?\d+)\s*,?\s*([-+]?\d*\.?\d+)\s*$/i);
   if (cubic) {
     const values = cubic.slice(1).map(Number);
     if (values.every(Number.isFinite)) return [
@@ -29,8 +29,8 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
     ];
     return null;
   }
-  const tokens = d.match(/[ML]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi);
-  if (!tokens || tokens.length === 0 || /[^ML0-9eE+.,\\-\\s]/i.test(d)) return null;
+  const tokens = d.match(/[ML]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi);
+  if (!tokens || tokens.length === 0 || /[^ML0-9eE+.,\-\s]/i.test(d)) return null;
   const points: EditablePathPoint[] = [];
   let cursor = 0;
   let command: "M" | "L" | null = null;
@@ -52,7 +52,7 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
 }
 
 function serializeEditablePathPoints(points: EditablePathPoint[], originalPath?: string) {
-  if (originalPath && /\\bC\\b/i.test(originalPath) && points.length === 4) {
+  if (originalPath && /\bC\b/i.test(originalPath) && points.length === 4) {
     return "M " + points[0].x.toFixed(2) + " " + points[0].y.toFixed(2)
       + " C " + points[1].x.toFixed(2) + " " + points[1].y.toFixed(2)
       + " " + points[2].x.toFixed(2) + " " + points[2].y.toFixed(2)
