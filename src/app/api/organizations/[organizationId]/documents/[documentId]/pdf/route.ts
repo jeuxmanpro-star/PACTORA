@@ -86,14 +86,14 @@ export async function GET(_request: Request, { params }: {
   }
 
   try {
+    const [organizationLogoDataUrl, organizationStampDataUrl] = await Promise.all([
+      loadBrandImage(supabase, organizationId, "logo"),
+      loadBrandImage(supabase, organizationId, "stamp"),
+    ]);
     let bytes: Uint8Array;
     if (preference?.custom_template) {
       const validation = validateCustomPdfTemplate(preference.custom_template);
       if (!validation.valid) return NextResponse.json({ error: "Le modèle personnalisé enregistré est invalide." }, { status: 422 });
-      const [organizationLogoDataUrl, organizationStampDataUrl] = await Promise.all([
-        loadBrandImage(supabase, organizationId, "logo"),
-        loadBrandImage(supabase, organizationId, "stamp"),
-      ]);
       const pdfData = {
         organizationName: organization?.name ?? "PACTORA",
         organizationLegalName: organization?.legal_name ?? null,
@@ -144,6 +144,7 @@ export async function GET(_request: Request, { params }: {
       totalMinor: String(document.total_minor),
       notes: document.notes,
       sourceLabel,
+      organizationLogoDataUrl,
       template: preference?.template_id ? getDocumentTemplate(category, preference.template_id) : undefined,
       });
     }
