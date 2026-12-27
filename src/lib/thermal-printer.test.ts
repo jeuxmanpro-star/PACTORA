@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { encodeThermalRaster, sendThermalBytes, type ConnectedThermalPrinter } from "./thermal-printer";
+import { encodeThermalRaster, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
+
+describe("wrapThermalText", () => {
+  const measure = (value: string) => Array.from(value).length;
+  it("wraps ordinary words to the printable width", () => {
+    expect(wrapThermalText("PACTORA facture client", 10, measure)).toEqual(["PACTORA", "facture", "client"]);
+  });
+  it("splits long unbroken references without losing characters", () => {
+    expect(wrapThermalText("FACTURE202612270000123456", 8, measure)).toEqual(["FACTURE2", "02612270", "00012345", "6"]);
+  });
+  it("rejects an invalid printable width", () => {
+    expect(() => wrapThermalText("test", 0, measure)).toThrow("Largeur");
+  });
+});
 
 describe("encodeThermalRaster", () => {
   it("encodes black and white pixels in ESC/POS raster order", () => {
