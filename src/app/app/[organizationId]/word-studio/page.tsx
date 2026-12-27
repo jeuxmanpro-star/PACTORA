@@ -69,7 +69,7 @@ export default async function WordStudioPage({
             Ouvrez, modifiez et exportez des documents Word paginés dans votre espace de travail.
           </p>
         </section>
-        <WordStudio organizationId={organizationId} initialVersion={initialVersion} />
+        <WordStudio organizationId={organizationId} initialVersion={initialVersion} canEdit={membership.role !== "viewer"} />
       </main>
     </WorkspaceShell>
   );
