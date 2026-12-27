@@ -44,7 +44,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
     void fetch(`/api/organizations/${organizationId}/document-assets`, { credentials: "same-origin" })
       .then(async (response) => {
         if (!response.ok) throw new Error("La bibliothèque de projets est momentanément indisponible.");
-        return response.json() as Promise<{ assets?: Array<{ id: string; name: string; category: string; sizeBytes: number; createdAt: string; url: string | null }> }>;
+        return response.json() as Promise<{ assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; createdAt: string; url: string | null }> }>;
       })
       .then((result) => { if (active) { const assets = result.assets ?? []; setProjects(assets.filter((asset) => asset.category === "project").map((asset) => ({ id: asset.id, name: asset.name, sizeBytes: asset.sizeBytes, createdAt: asset.createdAt, url: asset.url }))); setLibraryAssets(assets.filter((asset) => asset.category !== "project" && ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType)).map((asset) => ({ id: asset.id, name: asset.name, mimeType: asset.mimeType, sizeBytes: asset.sizeBytes, category: asset.category, url: asset.url }))); } })
       .catch(() => { if (active) setProjectMessage("Impossible de charger les projets enregistrés."); });
