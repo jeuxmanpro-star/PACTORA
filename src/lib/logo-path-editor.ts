@@ -10,9 +10,9 @@ export type LogoPathHandle = { segmentIndex: number; handle: "control1" | "contr
 
 export function parseEditableSvgPath(value: string): EditableLogoPath | null {
   if (!value || value.length > 12000) return null;
-  const tokens = value.match(/[A-Za-z]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi);
+  const tokens = value.match(/[A-Za-z]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi);
   if (!tokens || tokens.join("").length === 0) return null;
-  const residue = value.replace(/[A-Za-z]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi, "").replace(/[\\s,]+/g, "");
+  const residue = value.replace(/[A-Za-z]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi, "").replace(/[\s,]+/g, "");
   if (residue) return null;
   let index = 0;
   let command = "";
