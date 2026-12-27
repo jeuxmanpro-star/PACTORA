@@ -15,11 +15,13 @@ alter table public.organization_document_assets
     check (mime_type in ('image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'application/json')),
   add constraint organization_document_assets_category_mime
     check (
-      (category = 'background') = (mime_type = 'application/pdf')
-      and (category = 'project') = (mime_type = 'application/json')
+      (category = 'project' and mime_type = 'application/json')
+      or (category = 'background' and mime_type in ('image/png', 'image/jpeg', 'image/webp', 'application/pdf'))
+      or (category in ('logo', 'signature', 'stamp', 'other') and mime_type in ('image/png', 'image/jpeg', 'image/webp'))
     );
 
-alter table storage.objects drop constraint if exists objects_mime_type_check;
+-- Bucket-level allowed_mime_types is the supported upload restriction; leave the
+-- Supabase-managed storage.objects schema and global constraints untouched.
 
 alter table public.organization_document_assets
   drop constraint if exists organization_document_assets_storage_path_scope;
