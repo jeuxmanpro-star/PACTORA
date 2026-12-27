@@ -14,7 +14,7 @@ type TextBox = {
   y1: number;
 };
 
-const MAX_IMAGE_BYTES = 18 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 const SUPPORTED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 export function ImageTextReader({ organizationId, currency, today, suppliers }: {
@@ -78,7 +78,7 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
       return;
     }
     if (nextFile.size > MAX_IMAGE_BYTES) {
-      setError("L’image dépasse la limite de 18 Mo.");
+      setError("L’image dépasse la limite de 6 Mo, nécessaire pour la conserver comme justificatif de dépense.");
       return;
     }
 
@@ -330,6 +330,7 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
                 currency={currencyOverride}
                 today={today}
                 suppliers={suppliers}
+                initialEvidenceFile={file ?? undefined}
                 initialValues={{
                   description: "Achat chez " + merchantOverride.slice(0, 160),
                   issueDate: dateOverride || today,
@@ -357,7 +358,7 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
             </p>
           )}
           <p className="text-xs" style={{ color: "var(--muted)" }}>
-            L’image originale reste dans ce navigateur : cette version conserve le texte OCR dans les notes de la dépense, mais ne joint pas encore automatiquement la photo au dossier.
+            La photo originale sera jointe à la dépense lors de sa création, puis conservée dans le coffre privé avec son empreinte SHA-256. La reconnaissance reste locale au navigateur.
           </p>
         </section>
       ) : null}
