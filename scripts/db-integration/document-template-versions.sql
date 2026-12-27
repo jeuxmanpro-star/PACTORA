@@ -127,7 +127,23 @@ begin
 end;
 $template_history_immutable$;
 
--- Deleting the active template archives its final configuration as version 3.
+-- Browser roles cannot directly delete the active template; only the privileged
+-- maintenance role may exercise the DELETE trigger in this integration scenario.
+do $template_delete_denied$
+begin
+  begin
+    delete from public.organization_document_templates
+    where organization_id = current_setting('pactora.test.template_org')::uuid
+      and category = 'administrative';
+    raise exception 'An authenticated owner unexpectedly deleted the active template';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$template_delete_denied$;
+
+-- Deleting the active template through the privileged maintenance role archives
+-- its final configuration as version 3. This is not an application-facing action.
+reset role;
 delete from public.organization_document_templates
 where organization_id = :'template_test_org' and category = 'administrative';
 
@@ -138,6 +154,9 @@ from public.organization_document_template_versions
 where organization_id = :'template_test_org' and category = 'administrative';
 
 -- A manager can also restore a version when the active template row was deleted.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 select public.restore_organization_document_template_version(
   :'template_test_org',
   'administrative',
