@@ -24,6 +24,9 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
   const [editingVersionId, setEditingVersionId] = useState<string | null>(initialVersion?.versionId ?? null);
   const [loadingInitialVersion, setLoadingInitialVersion] = useState(Boolean(initialVersion));
   const [initialLoadFailed, setInitialLoadFailed] = useState(false);
+  const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }>>([]);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryError, setLibraryError] = useState("");
 
   useEffect(() => {
     if (!initialVersion) {
@@ -111,6 +114,43 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
       setNotice("Image ajoutée au document.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "L’insertion de l’image a échoué.");
+    }
+  }
+
+  async function loadLibraryAssets() {
+    setLibraryLoading(true);
+    setLibraryError("");
+    try {
+      const response = await fetch(\`/api/organizations/\${organizationId}/document-assets\`, { credentials: "same-origin", cache: "no-store" });
+      const result = await response.json() as { error?: string; assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }> };
+      if (!response.ok) throw new Error(result.error || "Impossible de charger la bibliothèque.");
+      setLibraryAssets((result.assets ?? []).filter((asset) => SUPPORTED_IMAGE_TYPES.has(asset.mimeType) && asset.url));
+    } catch (cause) {
+      setLibraryError(cause instanceof Error ? cause.message : "Chargement de la bibliothèque impossible.");
+    } finally {
+      setLibraryLoading(false);
+    }
+  }
+
+  async function insertLibraryAsset(asset: (typeof libraryAssets)[number]) {
+    if (!asset.url) return;
+    if (asset.sizeBytes > 10 * 1024 * 1024) {
+      setLibraryError("Cette ressource dépasse la limite de 10 Mo de l’éditeur Word.");
+      return;
+    }
+    try {
+      const response = await fetch(asset.url, { credentials: "same-origin" });
+      if (!response.ok) throw new Error("Téléchargement de la ressource impossible.");
+      const blob = await response.blob();
+      if (!SUPPORTED_IMAGE_TYPES.has(blob.type) || blob.size < 1 || blob.size > 10 * 1024 * 1024) {
+        throw new Error("Format ou taille non pris en charge par l’éditeur Word.");
+      }
+      const extension = blob.type === "image/jpeg" ? "jpg" : "png";
+      await editor.insertImageFile(new File([blob], asset.name.replace(/[\\\\/:*?""<>|]+/g, "-") + "." + extension, { type: blob.type }));
+      setLibraryError("");
+      setNotice("« " + asset.name + " » inséré depuis la bibliothèque commune.");
+    } catch (cause) {
+      setLibraryError(cause instanceof Error ? cause.message : "Insertion impossible.");
     }
   }
 
@@ -235,6 +275,19 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
         <button className="quiet-button" type="button" onClick={editor.toggleShowTrackedChanges}>Révisions</button>
         <button className="quiet-button" type="button" onClick={editor.toggleShowComments}>Commentaires</button>
       </div>}
+
+      {canEdit && !historicalVersion && <section className="file-card space-y-3 p-3" aria-label="Ressources communes">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><strong className="text-sm">Bibliothèque commune</strong><p className="text-xs opacity-70">Insérez dans Word les logos, signatures, cachets et images de votre organisation.</p></div>
+          <button className="quiet-button" type="button" onClick={() => void loadLibraryAssets()} disabled={libraryLoading}>{libraryLoading ? "Chargement…" : "Charger les ressources"}</button>
+        </div>
+        {libraryError ? <p className="text-xs text-red-600" role="alert">{libraryError}</p> : null}
+        {libraryAssets.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{libraryAssets.map((asset) => <div key={asset.id} className="flex min-w-0 items-center gap-2 rounded-lg border p-2">
+          {asset.url ? <img src={asset.url} alt="" className="h-11 w-11 shrink-0 rounded bg-white object-contain" /> : null}
+          <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{asset.name}</p><p className="text-[11px] opacity-70">{asset.category} · {(asset.sizeBytes / 1024).toFixed(0)} Ko</p></div>
+          <button className="quiet-button" type="button" disabled={!asset.url} onClick={() => void insertLibraryAsset(asset)}>Insérer</button>
+        </div>)}</div> : <p className="text-xs opacity-70">Chargez les ressources pour les insérer dans le document.</p>}
+      </section>}
 
       {!canEdit && !historicalVersion && <p className="team-governance-note">Accès en lecture seule : votre rôle ne permet pas de modifier ou d’enregistrer ce document.</p>}
       {historicalVersion && initialVersion && <p className="team-governance-note">Vous consultez une ancienne version immuable. Pour la modifier, revenez à l’historique du coffre et restaurez-la comme nouvelle version. <Link className="file-open" href={`/app/${organizationId}/files/${initialVersion.documentId}`}>Ouvrir l’historique et restaurer ↗</Link></p>}
