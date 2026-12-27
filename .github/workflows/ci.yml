@@ -34,10 +34,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+      # Keep CI aligned with package.json: @zxing/library@0.23 requires Node >=24.
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Check database migrations
@@ -71,7 +72,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Setup Supabase CLI
@@ -93,7 +94,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
       - name: Install Chromium
