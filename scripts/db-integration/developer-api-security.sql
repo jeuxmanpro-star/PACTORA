@@ -93,7 +93,7 @@ do $test$
 declare
   target regprocedure;
   targets regprocedure[] := array[
-    'public.create_organization_api_key(uuid,text,text,text[],timestamptz)'::regprocedure,
+    'public.create_organization_api_key(uuid,text,text,text,text[],timestamptz)'::regprocedure,
     'public.list_organization_api_keys(uuid)'::regprocedure,
     'public.revoke_organization_api_key(uuid,uuid)'::regprocedure,
     'public.create_purchase_order_supplier_portal_link(uuid,uuid,integer)'::regprocedure,
