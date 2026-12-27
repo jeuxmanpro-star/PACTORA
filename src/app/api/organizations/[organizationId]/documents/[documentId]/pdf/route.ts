@@ -90,6 +90,10 @@ export async function GET(_request: Request, { params }: {
     if (preference?.custom_template) {
       const validation = validateCustomPdfTemplate(preference.custom_template);
       if (!validation.valid) return NextResponse.json({ error: "Le modèle personnalisé enregistré est invalide." }, { status: 422 });
+      const [organizationLogoDataUrl, organizationStampDataUrl] = await Promise.all([
+        loadBrandImage(supabase, organizationId, "logo"),
+        loadBrandImage(supabase, organizationId, "stamp"),
+      ]);
       const pdfData = {
         organizationName: organization?.name ?? "PACTORA",
         organizationLegalName: organization?.legal_name ?? null,
@@ -105,8 +109,8 @@ export async function GET(_request: Request, { params }: {
           unitPrice: formatMinorAmount(BigInt(line.unit_price_minor), document.currency), taxRate: String(line.tax_rate), total: formatMinorAmount(BigInt(line.line_total_minor), document.currency) })),
         subtotal: formatMinorAmount(BigInt(document.subtotal_minor), document.currency), tax: formatMinorAmount(BigInt(document.tax_minor), document.currency), total: formatMinorAmount(BigInt(document.total_minor), document.currency),
         notes: document.notes, sourceLabel,
-        organizationLogoDataUrl: await loadBrandImage(supabase, organizationId, "logo"),
-        organizationStampDataUrl: await loadBrandImage(supabase, organizationId, "stamp"),
+        organizationLogoDataUrl,
+        organizationStampDataUrl,
       };
       const template = validation.template as unknown as Template;
       bytes = await generate({ template, inputs: [buildDocumentPdfInputs(template, pdfData)],
