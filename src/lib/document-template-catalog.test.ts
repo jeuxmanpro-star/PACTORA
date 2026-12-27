@@ -37,6 +37,10 @@ describe("PACTORA categorized template catalog", () => {
     expect(getDocumentTemplateCategory("purchase_order")).toBe("purchase_order");
     expect(getDocumentTemplateCategory("delivery_note")).toBe("delivery_note");
     expect(getDocumentTemplateCategory("receipt")).toBe("receipt");
+    expect(getDocumentTemplateCategory("voucher")).toBe("voucher");
+    expect(getDocumentTemplateCategory("coupon")).toBe("coupon");
+    expect(getDocumentTemplateCategory("deposit_slip")).toBe("deposit_slip");
+    expect(getDocumentTemplateCategory("administrative")).toBe("administrative");
   });
 
   it("provides 50 reusable stamp presets with unique identifiers", () => {
