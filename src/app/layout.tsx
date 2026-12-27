@@ -33,23 +33,52 @@ function resolveMetadataBase(): URL | undefined {
 
 export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
+  applicationName: "PACTORA",
   title: {
-    default: "PACTORA — One platform. Every operation.",
+    default: "PACTORA — Gestion d’entreprise, facturation et documents",
     template: "%s · PACTORA",
   },
   description:
-    "Documents, commercial operations and agreements in one secure workspace.",
+    "PACTORA réunit documents, devis, factures, trésorerie, contrats et collaboration dans un espace de travail sécurisé pour les organisations.",
+  keywords: [
+    "PACTORA",
+    "gestion d’entreprise",
+    "facturation",
+    "devis et factures",
+    "gestion documentaire",
+    "trésorerie",
+    "gestion des contrats",
+    "collaboration d’équipe",
+    "Burkina Faso",
+    "Afrique francophone",
+  ],
+  category: "business",
+  creator: "PACTORA",
+  publisher: "PACTORA",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
     type: "website",
-    locale: "fr_FR",
+    locale: "fr_BF",
     siteName: "PACTORA",
-    title: "PACTORA — One platform. Every operation.",
-    description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
+    title: "PACTORA — Gestion d’entreprise, facturation et documents",
+    description:
+      "Documents, facturation, trésorerie, contrats et collaboration réunis dans un espace de travail sécurisé.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "PACTORA — One platform. Every operation.",
-    description: "Documents, opérations commerciales et engagements dans un espace de travail sécurisé.",
+    title: "PACTORA — Gestion d’entreprise, facturation et documents",
+    description:
+      "Documents, facturation, trésorerie, contrats et collaboration réunis dans un espace de travail sécurisé.",
   },
 };
 
