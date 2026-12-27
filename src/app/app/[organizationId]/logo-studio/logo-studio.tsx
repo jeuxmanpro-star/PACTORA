@@ -200,10 +200,64 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de lire ce projet."); }
   }
 
-  function pointerPoint(event: PointerEvent<SVGSVGElement>) {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return { x: Math.max(0, Math.min(900, (event.clientX - rect.left) / rect.width * 900)), y: Math.max(0, Math.min(300, (event.clientY - rect.top) / rect.height * 300)) };
+  type ObjectDrag = {
+    pointerId: number;
+    kind: "image" | "text";
+    mode: "move" | "resize";
+    index: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    originWidth?: number;
+    originHeight?: number;
+  };
+  const objectDrag = useRef<ObjectDrag | null>(null);
+
+  function pointerPoint(event: PointerEvent<SVGGraphicsElement>) {
+    const svgElement = event.currentTarget instanceof SVGSVGElement
+      ? event.currentTarget
+      : event.currentTarget.ownerSVGElement;
+    if (!svgElement) return { x: 0, y: 0 };
+    const rect = svgElement.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(900, (event.clientX - rect.left) / rect.width * 900)),
+      y: Math.max(0, Math.min(300, (event.clientY - rect.top) / rect.height * 300)),
+    };
   }
+
+  function beginObjectDrag(event: PointerEvent<SVGGraphicsElement>, kind: "image" | "text", index: number, mode: "move" | "resize" = "move") {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const svgElement = event.currentTarget instanceof SVGSVGElement
+      ? event.currentTarget
+      : event.currentTarget.ownerSVGElement;
+    if (!svgElement) return;
+    svgElement.setPointerCapture(event.pointerId);
+    const point = pointerPoint(event);
+    if (kind === "image") {
+      const item = imageLayers[index];
+      if (!item) return;
+      setSelectedImageIndex(index);
+      setSelectedTextIndex(null);
+      objectDrag.current = {
+        pointerId: event.pointerId, kind, mode, index,
+        startX: point.x, startY: point.y, originX: item.x, originY: item.y,
+        originWidth: item.width, originHeight: item.height,
+      };
+    } else {
+      const item = textLayers[index];
+      if (!item) return;
+      setSelectedTextIndex(index);
+      setSelectedImageIndex(null);
+      objectDrag.current = {
+        pointerId: event.pointerId, kind, mode, index,
+        startX: point.x, startY: point.y, originX: item.x, originY: item.y,
+      };
+    }
+  }
+
   function beginPath(event: PointerEvent<SVGSVGElement>) {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -211,12 +265,45 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const point = pointerPoint(event);
     setActivePath({ d: 'M ' + point.x.toFixed(1) + ' ' + point.y.toFixed(1), color: penColor, width: penWidth });
   }
+
   function extendPath(event: PointerEvent<SVGSVGElement>) {
+    const drag = objectDrag.current;
+    if (drag?.pointerId === event.pointerId) {
+      const point = pointerPoint(event);
+      const deltaX = point.x - drag.startX;
+      const deltaY = point.y - drag.startY;
+      if (drag.kind === "image") {
+        if (drag.mode === "resize") {
+          updateImageLayer(drag.index, {
+            width: Math.max(12, Math.min(900 - drag.originX, (drag.originWidth ?? 12) + deltaX)),
+            height: Math.max(12, Math.min(300 - drag.originY, (drag.originHeight ?? 12) + deltaY)),
+          });
+        } else {
+          updateImageLayer(drag.index, {
+            x: Math.max(0, Math.min(900 - (drag.originWidth ?? 1), drag.originX + deltaX)),
+            y: Math.max(0, Math.min(300 - (drag.originHeight ?? 1), drag.originY + deltaY)),
+          });
+        }
+      } else {
+        setTextLayers((items) => items.map((item, index) => index === drag.index ? {
+          ...item,
+          x: Math.max(0, Math.min(900, drag.originX + deltaX)),
+          y: Math.max(0, Math.min(300, drag.originY + deltaY)),
+        } : item));
+      }
+      return;
+    }
     if (drawingPointer.current !== event.pointerId || !activePath) return;
     const point = pointerPoint(event);
     setActivePath({ ...activePath, d: activePath.d + ' L ' + point.x.toFixed(1) + ' ' + point.y.toFixed(1) });
   }
+
   function endPath(event: PointerEvent<SVGSVGElement>) {
+    if (objectDrag.current?.pointerId === event.pointerId) {
+      objectDrag.current = null;
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+      return;
+    }
     if (drawingPointer.current !== event.pointerId) return;
     drawingPointer.current = null;
     if (activePath) setVectorPaths((items) => [...items, activePath]);
@@ -387,11 +474,23 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
           <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths([]); setSelectedPathIndex(null); }}>Tout effacer</button>
         </div>
-        <svg viewBox="0 0 900 300" role="img" aria-label="Zone de dessin vectoriel" className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
+        <svg viewBox="0 0 900 300" role="img" aria-label="Zone de création vectorielle. Déplacez les images et les textes directement dans la zone." className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: objectDrag.current ? "grabbing" : "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
           <rect width="900" height="300" fill="transparent" />
           {vectorPaths.map((item, index) => <path key={index} d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" />)}
+          {imageLayers.map((item, index) => <g key={"image-" + index}>
+            <image href={item.dataUrl} x={item.x} y={item.y} width={item.width} height={item.height} opacity={item.opacity} preserveAspectRatio="xMidYMid meet" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "image", index)} />
+            {selectedImageIndex === index ? <>
+              <rect x={item.x} y={item.y} width={item.width} height={item.height} fill="none" stroke="#16A36A" strokeWidth="2" strokeDasharray="7 5" pointerEvents="none" />
+              <rect x={item.x + item.width - 9} y={item.y + item.height - 9} width="18" height="18" rx="3" fill="#16A36A" stroke="#fff" strokeWidth="2" style={{ cursor: "nwse-resize" }} onPointerDown={(event) => beginObjectDrag(event, "image", index, "resize")} />
+            </> : null}
+          </g>)}
+          {textLayers.map((item, index) => <g key={"text-" + index}>
+            <text x={item.x} y={item.y} fontFamily={font + ",Arial,sans-serif"} fontSize={item.size} fontWeight={item.weight} fill={item.color} opacity={item.opacity} style={{ cursor: "move", userSelect: "none" }} onPointerDown={(event) => beginObjectDrag(event, "text", index)}>{item.text}</text>
+            {selectedTextIndex === index ? <rect x={item.x - 4} y={item.y - item.size} width={Math.max(24, item.text.length * item.size * 0.62 + 8)} height={item.size * 1.3} fill="none" stroke="#16A36A" strokeWidth="2" strokeDasharray="7 5" pointerEvents="none" /> : null}
+          </g>)}
           {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
         </svg>
+        <p className="text-[11px] text-[var(--muted)]">Astuce : cliquez puis faites glisser une image ou un texte. Le coin vert d’une image permet de la redimensionner. Les coordonnées sont automatiquement enregistrées dans le projet.</p>
         <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Outil texte vectoriel">
           <div className="flex items-center justify-between gap-2"><strong className="text-sm">Texte vectoriel</strong><span className="text-xs text-[var(--muted)]">{textLayers.length} calque(s)</span></div>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
