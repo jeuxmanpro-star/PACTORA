@@ -99,7 +99,7 @@ export function ImageStudio({ organizationId }: { organizationId: string }) {
         <div>
           <h2 className="font-semibold">Éditeur graphique professionnel</h2>
           <p className="mt-1 text-sm">
-            Recadrage, rotation, filtres, dessin, texte, formes, masques, calques, groupes et export.
+            Recadrage, rotation, ajustements, filtres, dessin, texte, formes, calques, groupes, caviardage et export.
           </p>
         </div>
         <label className="button-primary cursor-pointer">
@@ -150,6 +150,10 @@ export function ImageStudio({ organizationId }: { organizationId: string }) {
       <p className="text-xs text-[var(--muted)]">
         Les créations enregistrées sont stockées dans la bibliothèque privée de l’organisation (8 Mo maximum par fichier).
         L’export direct reste disponible pour conserver une copie sur votre appareil.
+      </p>
+      <p className="text-xs text-[var(--muted)]">
+        Limites actuelles : le détourage IA automatique, l’ouverture/enregistrement PSD et la sauvegarde d’un projet à calques rééditable ne sont pas activés.
+        L’enregistrement dans la bibliothèque produit une image finale aplatie ; l’outil baguette magique reste disponible pour les fonds de couleur uniforme.
       </p>
     </section>
   );
