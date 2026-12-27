@@ -29,6 +29,7 @@ const TOTAL_LABEL = /^(?!.*\b(?:sous[ -]?total|subtotal|total\s*ht|montant\s*ht|
 const SUBTOTAL_LABEL = /\b(sous[ -]?total|subtotal|montant\s*ht|total\s*ht|net\s*ht)\b/i;
 const TAX_LABEL = /\b(tva|vat|taxe?s?|tax)\b/i;
 const NON_AMOUNT_LINE = /\b(t[ée]l[ée]phone|t[ée]l\.?|mobile|nif|ifu|siret|www\.|https?:|email|fax)\b/i;
+const IDENTIFIER_LINE = /\b(?:facture|invoice|re[çc]u|receipt|ticket)\s*(?:n[°ºo]|no\.?|num[ée]ro|#|:)\s*[a-z0-9][a-z0-9/-]{3,}\b|\b(?:n[°ºo]|no\.?|num[ée]ro|r[ée]f[ée]rence|ref\.?)\s*[:#-]?\s*[a-z0-9][a-z0-9/-]{3,}\b/i;
 const HEADER_LINE = /\b(re[çc]u|facture|ticket|duplicata|original|merci|bienvenue|receipt|invoice|caisse)\b/i;
 
 function normalizeLine(value: string): string {
@@ -94,7 +95,7 @@ function parseMoneyToken(token: string, currency: string): number | null {
 }
 
 function amountFromLine(line: string, currency: string): number | null {
-  if (NON_AMOUNT_LINE.test(line) || parseDate(line)) return null;
+  if (NON_AMOUNT_LINE.test(line) || IDENTIFIER_LINE.test(line) || parseDate(line)) return null;
   const tokens = moneyTokens(line);
   for (let index = tokens.length - 1; index >= 0; index -= 1) {
     const amount = parseMoneyToken(tokens[index], currency);
