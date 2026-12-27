@@ -26,6 +26,16 @@ type DocumentAsset = {
   id: string; name: string; category: AssetCategory; mimeType: string;
   sizeBytes: number; createdAt: string; url: string | null;
 };
+type TemplateVersion = {
+  id: string;
+  category: Category;
+  version: number;
+  template_id: string;
+  template_name: string | null;
+  custom_template: Template | null;
+  changed_by: string | null;
+  created_at: string;
+};
 
 const starterPresets: Array<{ id: StarterPreset; label: string }> = [
   { id: "professional", label: "Professionnel" },
@@ -184,6 +194,10 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   const [assetsLoading, setAssetsLoading] = useState(true);
   const [assetUploading, setAssetUploading] = useState(false);
   const [assetCategory, setAssetCategory] = useState<AssetCategory>("logo");
+  const [versions, setVersions] = useState<TemplateVersion[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [restoringVersionId, setRestoringVersionId] = useState<string | null>(null);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -246,6 +260,52 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       if (containerRef.current) containerRef.current.replaceChildren();
     };
   }, [activeTemplate, loading]);
+
+  async function loadTemplateHistory() {
+    setHistoryLoading(true);
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-templates?history=${category}`, { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Historique indisponible.");
+      setVersions(payload.versions as TemplateVersion[]);
+      setSelectedVersionId((current) => current && payload.versions.some((item: TemplateVersion) => item.id === current)
+        ? current : payload.versions[0]?.id ?? null);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Impossible de charger l’historique.");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadTemplateHistory();
+    // The selected category determines the history endpoint.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [organizationId, category]);
+
+  async function restoreTemplateVersion(version: TemplateVersion) {
+    if (!canManageTemplates || restoringVersionId) return;
+    const label = version.template_name || version.template_id;
+    if (!window.confirm(`Restaurer la version ${version.version} (« ${label} ») ? Le modèle actuellement actif sera conservé dans l’historique.`)) return;
+    setRestoringVersionId(version.id);
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-templates`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "restore", category, versionId: version.id }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Restauration impossible.");
+      setActiveTemplate(payload.template.custom_template as Template);
+      setTemplateName(payload.template.template_name || "Modèle restauré");
+      setNotice(`Version ${version.version} restaurée. La version remplacée est conservée dans l’historique.`);
+      await loadTemplateHistory();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Restauration impossible.");
+    } finally {
+      setRestoringVersionId(null);
+    }
+  }
 
   async function saveTemplate() {
     const template = designerRef.current?.getTemplate();
@@ -547,6 +607,61 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           <button type="button" className={styles.primary} onClick={() => void saveTemplate()} disabled={loading || saving || !canManageTemplates}>{saving ? "Enregistrement…" : "Enregistrer le modèle"}</button>
         </div>
       </header>
+
+      <section className={styles.historyPanel} aria-labelledby="pactora-template-history-title">
+        <div className={styles.historyHeading}>
+          <div>
+            <p className={styles.eyebrow}>VERSIONS ET RESTAURATION</p>
+            <h3 id="pactora-template-history-title">Historique du modèle · {categories.find((item) => item.id === category)?.label}</h3>
+            <p>Chaque sauvegarde conserve la version précédente. Une restauration crée elle aussi une nouvelle entrée d’historique.</p>
+          </div>
+          <button type="button" onClick={() => void loadTemplateHistory()} disabled={historyLoading}>
+            {historyLoading ? "Actualisation…" : "Actualiser"}
+          </button>
+        </div>
+        {historyLoading ? <p className={styles.historyEmpty}>Chargement des versions…</p> : versions.length === 0 ? (
+          <p className={styles.historyEmpty}>Aucune ancienne version pour cette catégorie. L’historique commence à la première modification d’un modèle déjà enregistré.</p>
+        ) : (
+          <div className={styles.historyList}>
+            {versions.map((version) => {
+              const selected = selectedVersionId === version.id;
+              return (
+                <article className={`${styles.historyItem} ${selected ? styles.historySelected : ""}`} key={version.id}>
+                  <button type="button" className={styles.historySelect} onClick={() => setSelectedVersionId(version.id)} aria-pressed={selected}>
+                    <span className={styles.versionNumber}>v{version.version}</span>
+                    <span className={styles.versionDetails}>
+                      <strong>{version.template_name || version.template_id}</strong>
+                      <small>{new Date(version.created_at).toLocaleString("fr-FR")} · {version.template_id}</small>
+                    </span>
+                    <span className={styles.versionChevron}>{selected ? "−" : "+"}</span>
+                  </button>
+                  {selected ? (
+                    <div className={styles.versionPreview}>
+                      <p>{version.custom_template ? `${version.custom_template.schemas?.length ?? 0} page(s) de composition · modèle personnalisé` : "Modèle de catalogue"}</p>
+                      <div className={styles.versionActions}>
+                        <button type="button" onClick={() => {
+                          if (!version.custom_template) {
+                            setNotice("Cette version utilise un modèle de catalogue. Elle sera restaurée côté serveur, mais son aperçu personnalisé n’est pas disponible.");
+                            return;
+                          }
+                          setActiveTemplate(version.custom_template);
+                          setTemplateName(version.template_name || "Modèle historique");
+                          setNotice(`Aperçu de la version ${version.version} chargé dans l’éditeur. Enregistrez pour en faire la version active.`);
+                        }}>Charger dans l’éditeur</button>
+                        {canManageTemplates ? (
+                          <button type="button" className={styles.restoreButton} onClick={() => void restoreTemplateVersion(version)} disabled={restoringVersionId !== null}>
+                            {restoringVersionId === version.id ? "Restauration…" : "Restaurer cette version"}
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <div className={styles.settings}>
         <label>Catégorie du modèle
