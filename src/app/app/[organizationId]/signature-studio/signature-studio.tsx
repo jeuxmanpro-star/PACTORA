@@ -206,7 +206,7 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
       const blob = await exportPng();
       const form = new FormData();
       form.set("file", new File([blob], "signature.png", { type: "image/png" }));
-      form.set("category", "other");
+      form.set("category", "signature");
       form.set("name", signatureName.trim().slice(0, 120) || "Signature personnelle");
       const response = await fetch("/api/organizations/" + organizationId + "/document-assets", {
         method: "POST",
