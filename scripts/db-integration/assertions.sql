@@ -5830,7 +5830,8 @@ select 1 / case when exists(
     and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id
       and l.account_id=:'supplier_payable_gl_account'::uuid and l.side='credit' and l.amount_minor=1000)
 ) then 1 else 0 end;
-select public.process_accounting_source_posting(:'org_a','supplier_credit_note',:'supplier_credit_note_gl_source');
+-- Re-run the manager-only batch processor to assert idempotency without exposing its internal worker.
+select public.process_pending_accounting_postings(:'org_a',100) as supplier_financial_postings_rechecked \gset
 select 1 / case when count(*)=1 then 1 else 0 end from public.accounting_journals
 where organization_id=:'org_a' and source_type='supplier_credit_note' and source_id=:'supplier_credit_note_gl_source'::uuid;
 reset role;
