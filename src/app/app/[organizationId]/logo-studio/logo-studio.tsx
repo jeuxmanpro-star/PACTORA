@@ -49,8 +49,6 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
   let previousCubic: EditablePathPoint | null = null;
   let previousQuadratic: EditablePathPoint | null = null;
   let previousCommand = "";
-  let closed = false;
-  let subpaths = 0;
   const isCommand = (token: string) => /^[AaCcHhLlMmQqSsTtVvZz]$/.test(token);
   const read = () => {
     const value = Number(tokens[cursor++]);
@@ -112,7 +110,7 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
       const upper = command.toUpperCase();
       if (upper === "Z") {
         if (points.length > 1 && (Math.abs(x - startX) > 1e-9 || Math.abs(y - startY) > 1e-9)) line(startX, startY);
-        x = startX; y = startY; closed = true; previousCubic = null; previousQuadratic = null; previousCommand = "Z"; command = "";
+        x = startX; y = startY; previousCubic = null; previousQuadratic = null; previousCommand = "Z"; command = "";
         continue;
       }
       const baseX = x, baseY = y;
@@ -171,9 +169,8 @@ function isClosedEditablePath(d: string) {
 }
 
 function isCubicEditablePath(d: string) {
-  return /\bC\b/i.test(d) && !!getEditablePathPoints(d);
+  return !/^[\\sML0-9eE+.,-]+$/.test(d) && !!getEditablePathPoints(d);
 }
-
 function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false, closed = false) {
   if (cubic && points.length >= 4 && (points.length - 1) % 3 === 0) {
     let d = "M " + points[0].x.toFixed(2) + " " + points[0].y.toFixed(2);
