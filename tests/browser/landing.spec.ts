@@ -1,10 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("public landing page keeps its primary journey clear and usable", async ({ page }) => {
+test("public landing page exposes useful search metadata and a clear primary journey", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
   await page.goto("/");
+  await expect(page).toHaveTitle(/PACTORA.*gestion d’entreprise/i);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /documents, devis, factures, trésorerie, contrats et collaboration/i,
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index/);
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "fr_BF");
   await expect(page.getByRole("heading", { name: /Votre activité/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Créer mon espace/ })).toHaveAttribute("href", "/auth/sign-up");
   await expect(page.getByRole("link", { name: "Connexion" })).toHaveAttribute("href", "/auth/sign-in");
