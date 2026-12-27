@@ -144,8 +144,11 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   function selectPathLayer(index: number, additive = false) {
     const item = vectorPaths[index]; if (!item) return;
     const members = item.groupId ? vectorPaths.map((path, i) => path.groupId === item.groupId ? i : -1).filter((i) => i >= 0) : [index];
-    setSelectedPathIndices((current) => { if (!additive) return members; const all = members.every((member) => current.includes(member)); return all ? current.filter((member) => !members.includes(member)) : [...new Set([...current, ...members])].sort((a, b) => a - b); });
-    setSelectedPathIndex(index); setSelectedPathPointIndex(null); setSelectedImageIndex(null); setSelectedTextIndex(null);
+    const allSelected = members.every((member) => selectedPathIndices.includes(member));
+    const next = !additive ? members : allSelected ? selectedPathIndices.filter((member) => !members.includes(member)) : [...new Set([...selectedPathIndices, ...members])].sort((a, b) => a - b);
+    setSelectedPathIndices(next);
+    setSelectedPathIndex(next.includes(index) ? index : next[next.length - 1] ?? null);
+    setSelectedPathPointIndex(null); setSelectedImageIndex(null); setSelectedTextIndex(null);
   }
   function getPathBounds(item: (typeof vectorPaths)[number]) {
     const points = getEditablePathPoints(item.d); if (!points?.length) return null;
