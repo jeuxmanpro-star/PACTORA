@@ -64,3 +64,5 @@
 .generatedHistoryItem button{flex:none;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:10px;font-weight:800;cursor:pointer}
 .generatedHistoryItem button:disabled{opacity:.5;cursor:wait}
 @media(max-width:560px){.generatedHistoryItem{align-items:flex-start}.generatedHistoryItem button{align-self:center}}
+
+.assetOpacity{display:grid;gap:4px;min-width:140px;color:var(--muted);font-size:10px;font-weight:700}.assetOpacity strong{color:var(--ink);font-variant-numeric:tabular-nums}.assetOpacity input{width:100%;accent-color:var(--accent)}
