@@ -2,14 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { client, getUser, from, storageFrom, upload, revalidate } = vi.hoisted(() => ({ client: vi.fn(), getUser: vi.fn(), from: vi.fn(), storageFrom: vi.fn(), upload: vi.fn(), revalidate: vi.fn() }));
 vi.mock("../../../../lib/supabase/server", () => ({ createSupabaseServerClient: client }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidate }));
-import { uploadDocumentAction } from "./actions";
+import { saveDocumentVersionAction, uploadDocumentAction } from "./actions";
 
 const org = "11111111-1111-4111-8111-111111111111";
 const doc = "22222222-2222-4222-8222-222222222222";
 function builder(result: unknown) {
-  const q = { select: vi.fn(), eq: vi.fn(), insert: vi.fn(), update: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() };
-  for (const k of ["select", "eq", "insert", "update"] as const) q[k].mockReturnValue(q);
+  const q: any = { select: vi.fn(), eq: vi.fn(), insert: vi.fn(), update: vi.fn(), order: vi.fn(), limit: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() };
+  for (const k of ["select", "eq", "insert", "update", "order", "limit"] as const) q[k].mockReturnValue(q);
   q.single.mockResolvedValue(result); q.maybeSingle.mockResolvedValue(result);
+  q.then = (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => Promise.resolve(result).then(resolve, reject);
   return q;
 }
 function input(file = new File(["%PDF-1.7\nhello"], "test.pdf", { type: "application/pdf" })) {
@@ -46,5 +47,66 @@ describe("private upload action", () => {
     const created = builder({ data: { id: doc }, error: null }); const failed = builder({ data: null, error: { message: "update failed" } });
     let docs = 0; from.mockImplementation((table: string) => table === "organization_memberships" ? builder({ data: { role: "member", status: "active" }, error: null }) : table === "documents" ? (++docs === 1 ? created : failed) : builder({ error: null }));
     const result = await uploadDocumentAction({}, input()); expect(result.error).toMatch(/incomplet/i); expect(result.error).not.toMatch(/a été archivé/i);
+  });
+});
+
+
+const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+function docxInput() {
+  const bytes = new TextEncoder().encode("PK\\u0003\\u0004[Content_Types].xml word/document.xml");
+  const file = new File([Buffer.from(bytes)], "rapport.docx", { type: DOCX_MIME });
+  const data = new FormData();
+  data.set("organizationId", org);
+  data.set("documentId", doc);
+  data.set("file", file);
+  return { data, file };
+}
+
+describe("append immutable Word versions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
+    let versionCalls = 0;
+    from.mockImplementation((table: string) => {
+      if (table === "organization_memberships") return builder({ data: { role: "member", status: "active" }, error: null });
+      if (table === "documents") return builder({ data: { id: doc, status: "active", archived_at: null }, error: null });
+      if (table === "document_versions") return ++versionCalls === 1
+        ? builder({ data: { version_number: 2 }, error: null })
+        : builder({ error: null });
+      return builder({ error: null });
+    });
+    upload.mockResolvedValue({ error: null });
+    storageFrom.mockReturnValue({ upload });
+    client.mockResolvedValue({ auth: { getUser }, from, storage: { from: storageFrom } });
+  });
+
+  it("uploads a new immutable DOCX version and registers its SHA-256", async () => {
+    const { data } = docxInput();
+    const result = await saveDocumentVersionAction({}, data);
+    expect(result.error).toBeUndefined();
+    expect(result.versionNumber).toBe(3);
+    expect(result.versionId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload.mock.calls[0][0]).toContain(`/${doc}/${result.versionId}/rapport.docx`);
+  });
+
+  it("denies read-only members before reading or uploading bytes", async () => {
+    from.mockReturnValue(builder({ data: { role: "viewer", status: "active" }, error: null }));
+    const { data, file } = docxInput();
+    const read = vi.spyOn(file, "arrayBuffer");
+    const result = await saveDocumentVersionAction({}, data);
+    expect(result.error).toBeTruthy();
+    expect(read).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-DOCX payloads before storage upload", async () => {
+    const data = new FormData();
+    data.set("organizationId", org);
+    data.set("documentId", doc);
+    data.set("file", new File(["%PDF-1.7"], "bad.pdf", { type: "application/pdf" }));
+    const result = await saveDocumentVersionAction({}, data);
+    expect(result.error).toContain("Word");
+    expect(upload).not.toHaveBeenCalled();
   });
 });
