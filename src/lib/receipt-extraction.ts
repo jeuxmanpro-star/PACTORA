@@ -118,6 +118,33 @@ function bestAmount(
   return candidates.length ? candidates[candidates.length - 1] : null;
 }
 
+export type ReceiptAmountSuggestion = { amountMinor: number; taxRate: string };
+
+/**
+ * Only return an amount that is safe to suggest automatically.
+ * Guessed fallback amounts, implicit currencies and inconsistent tax arithmetic
+ * remain visible to the user but never prefill an accounting line.
+ */
+export function getReceiptAmountSuggestion(result: ReceiptExtraction): ReceiptAmountSuggestion | null {
+  if (result.currency.confidence < 0.8 || !result.totalMinor || result.totalMinor.confidence < 0.85) return null;
+
+  if (result.subtotalMinor) {
+    if (result.subtotalMinor.confidence < 0.85) return null;
+    if (result.taxMinor) {
+      if (result.taxMinor.confidence < 0.8
+        || result.subtotalMinor.value + result.taxMinor.value !== result.totalMinor.value) return null;
+      const rate = result.subtotalMinor.value > 0
+        ? Math.round((result.taxMinor.value / result.subtotalMinor.value) * 100000) / 1000
+        : 0;
+      return { amountMinor: result.subtotalMinor.value, taxRate: String(rate) };
+    }
+    if (result.subtotalMinor.value !== result.totalMinor.value) return null;
+    return { amountMinor: result.subtotalMinor.value, taxRate: "0" };
+  }
+
+  return { amountMinor: result.totalMinor.value, taxRate: "0" };
+}
+
 export function formatReceiptAmountInput(minor: number, currency: string): string {
   const digits = currencyFractionDigits(currency);
   const value = BigInt(Math.max(0, Math.trunc(minor)));
