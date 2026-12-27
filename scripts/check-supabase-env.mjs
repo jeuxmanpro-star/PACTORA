@@ -56,6 +56,25 @@ if (appUrl) {
 
 if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
   warnings.push("A server-only service-role key is present. Keep it out of client code and never use it to bypass user-scoped RLS checks.");
+} else {
+  warnings.push("SUPABASE_SERVICE_ROLE_KEY is unset; server-side admin and scheduled maintenance jobs will not run.");
+}
+
+if (!process.env.CRON_SECRET?.trim()) {
+  warnings.push("CRON_SECRET is unset; Vercel Cron endpoints will reject scheduled requests.");
+} else if (process.env.CRON_SECRET.trim().length < 32) {
+  errors.push("CRON_SECRET must contain at least 32 characters.");
+}
+
+const webhookEncryptionKey = process.env.WEBHOOK_ENCRYPTION_KEY?.trim();
+if (!webhookEncryptionKey) {
+  warnings.push("WEBHOOK_ENCRYPTION_KEY is unset; encrypted webhook secrets cannot be delivered.");
+} else {
+  const decodedKey = Buffer.from(webhookEncryptionKey, "base64");
+  const canonicalKey = decodedKey.toString("base64").replace(/=+$/, "");
+  if (decodedKey.length !== 32 || canonicalKey !== webhookEncryptionKey.replace(/=+$/, "")) {
+    errors.push("WEBHOOK_ENCRYPTION_KEY must be a canonical base64-encoded 32-byte key (openssl rand -base64 32).");
+  }
 }
 
 if (errors.length) {

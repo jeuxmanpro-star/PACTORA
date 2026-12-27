@@ -29,7 +29,7 @@ The presence of a module in the codebase does not, by itself, mean that every sc
 
 ## Development
 
-Requirements: Node.js 22 LTS, npm 10+, and Docker for the local Supabase stack.
+Requirements: Node.js 24 LTS, npm 10+, and Docker for the local Supabase stack.
 
 ```bash
 git clone https://github.com/jeuxmanpro-star/PACTORA.git
@@ -63,6 +63,20 @@ npm run build
 ```
 
 `npm run test:db` expects a disposable PostgreSQL database. Browser tests require the Playwright browser dependencies described in `docs/development/setup.md`.
+
+## Production release prerequisites
+
+PACTORA targets Node.js 24.x (see `package.json`). Before the first Vercel production deployment, configure these environment variables:
+
+- `NEXT_PUBLIC_APP_URL`: the final HTTPS domain.
+- `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`: the Supabase project.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only; never expose it through `NEXT_PUBLIC_*`.
+- `CRON_SECRET`: a random secret of at least 32 characters (generate with `openssl rand -hex 32`).
+- `WEBHOOK_ENCRYPTION_KEY`: a base64-encoded 32-byte AES-256 key (generate with `openssl rand -base64 32`).
+
+The Vercel Cron routes authenticate with `CRON_SECRET`; webhook secret encryption and delivery require `WEBHOOK_ENCRYPTION_KEY`. Run `npm run supabase:preflight` after setting the variables. Configure the purchased domain in Vercel, then update the Supabase Auth Site URL and allowed redirect URLs to the same HTTPS origin.
+
+Supabase Auth email delivery also requires a configured SMTP provider and verified sender domain (SPF/DKIM; DMARC recommended). PACTORA does not yet have an application-level outbound email provider configured for signature invitations; those flows currently return invitation links for secure manual sharing. No production deployment or domain purchase is performed by this repository's CI.
 
 ## Offline draft scope
 
