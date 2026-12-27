@@ -1296,6 +1296,9 @@ if (!documentTemplateVersionsMigration) {
   errors.push("Missing immutable document template history and restore migration (20261227000100).");
 } else {
   const source = readFileSync(join(directory, documentTemplateVersionsMigration), "utf8").toLowerCase();
+  if (source.split("set search_path = ''").length - 1 !== 2) {
+    errors.push(documentTemplateVersionsMigration + ": both SECURITY DEFINER functions must use an empty search_path.");
+  }
   for (const [contract, label] of [
     ["create table public.organization_document_template_versions", "organization-scoped immutable template version ledger"],
     ["unique (organization_id, category, version)", "monotonic per-category version uniqueness"],
@@ -1315,6 +1318,19 @@ if (!documentTemplateVersionsMigration) {
     if (!source.includes(contract)) errors.push(documentTemplateVersionsMigration + ": missing document template history contract: " + label + ".");
   }
 }
+
+const databaseRunner = readFileSync(join(process.cwd(), "scripts", "test-database.sh"), "utf8");
+const documentTemplateVersionTest = readFileSync(join(process.cwd(), "scripts", "db-integration", "document-template-versions.sql"), "utf8");
+if (!databaseRunner.includes("document-template-versions.sql")) {
+  errors.push("Database test runner: document template version integration test is not executed.");
+}
+for (const [contract, label] of [
+  ["restore_organization_document_template_version", "manager restore RPC coverage"],
+  ["A regular member unexpectedly restored", "regular-member restore denial coverage"],
+  ["An authenticated owner unexpectedly modified immutable template history", "append-only history coverage"],
+  ["document_template_versions", "version ledger coverage"],
+  ["Deleting the active template archives", "deletion snapshot coverage"],
+]) if (!documentTemplateVersionTest.includes(contract)) errors.push("Document template version database test: missing " + label + ".");
 
 if (errors.length) {
   for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
