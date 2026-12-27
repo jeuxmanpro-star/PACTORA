@@ -37,6 +37,8 @@ select public.create_signature_envelope(
 select public.send_signature_envelope(:'sign_test_org', :'sign_test_envelope');
 
 -- Signing is denied until the trusted server has recorded the frozen-PDF preview.
+select set_config('pactora.test.sign_org', :'sign_test_org', false);
+select set_config('pactora.test.sign_envelope', :'sign_test_envelope', false);
 do $signature_preview_gate$
 begin
   begin
@@ -44,8 +46,10 @@ begin
       repeat('s',43),
       'Drawn Signature Signer',
       'I have reviewed the document and agree to sign it electronically.',
-      :'sign_test_org' || '/' || :'sign_test_envelope' || '/signatures/' ||
-        (select id::text from public.signature_participants where envelope_id=:'sign_test_envelope') || '.png',
+      current_setting('pactora.test.sign_org') || '/' ||
+        current_setting('pactora.test.sign_envelope') || '/signatures/' ||
+        (select id::text from public.signature_participants
+          where envelope_id=current_setting('pactora.test.sign_envelope')::uuid) || '.png',
       repeat('a',64)
     );
     raise exception 'A signature was accepted before the frozen document preview';
@@ -73,6 +77,7 @@ where envelope_id=:'sign_test_envelope'
 \gset
 
 -- A path outside the exact organization/envelope/participant namespace is rejected.
+select set_config('pactora.test.sign_participant', :'sign_test_participant', false);
 do $signature_path_guard$
 begin
   begin
@@ -80,7 +85,9 @@ begin
       repeat('s',43),
       'Drawn Signature Signer',
       'I have reviewed the document and agree to sign it electronically.',
-      :'sign_test_org' || '/' || :'sign_test_envelope' || '/signatures/00000000-0000-4000-8000-000000000000.png',
+      current_setting('pactora.test.sign_org') || '/' ||
+        current_setting('pactora.test.sign_envelope') ||
+        '/signatures/00000000-0000-4000-8000-000000000000.png',
       repeat('a',64)
     );
     raise exception 'A forged signature image path was accepted';
@@ -149,19 +156,18 @@ select 1 / case when exists (
     and metadata->>'source_checksum_sha256'=repeat('a',64)
 ) then 1 else 0 end;
 
+select set_config('pactora.test.signature_artifact', :'sign_test_artifact', false);
 do $signature_artifact_immutable$
 begin
   begin
     update public.signature_artifacts
     set byte_size=byte_size+1
-    where id=current_setting('pactora.test.signature_artifact',true)::uuid;
+    where id=current_setting('pactora.test.signature_artifact')::uuid;
     raise exception 'A signed-document artifact was mutable';
   exception when sqlstate '55000' then null;
   end;
 end;
 $signature_artifact_immutable$;
-
-select set_config('pactora.test.signature_artifact', :'sign_test_artifact', false);
 
 do $signature_artifact_delete_guard$
 begin
