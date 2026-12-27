@@ -168,7 +168,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
           onError={()=>setOcrStatus("La préparation de l’image a échoué. Essayez une autre photo ou saisissez les données manuellement.")}
         />
         <small>La version redressée sert uniquement à l’OCR. Le fichier d’origine reste joint à la dépense.</small>
-      </div>
+      </div>}
       <small>Le fichier original sera joint automatiquement à la dépense et conservé dans le coffre privé. JPG, PNG, WebP ou PDF · 6 Mo maximum.</small>
       {ocrProgress!==null&&<progress max="100" value={ocrProgress} aria-label="Progression de la lecture"/>}
       {ocrStatus&&<p role={ocrBusy?"status":"status"}>{ocrStatus}</p>}
