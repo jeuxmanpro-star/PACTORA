@@ -34,6 +34,10 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
   const [openingAssetId, setOpeningAssetId] = useState<string | null>(null);
   const [projectSaving, setProjectSaving] = useState(false);
   const [projectMessage, setProjectMessage] = useState("");
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [editingProjectName, setEditingProjectName] = useState("");
+  const [projectActionId, setProjectActionId] = useState<string | null>(null);
+  const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<string | null>(null);
   const sourceFileRef = useRef<File | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const removalControllerRef = useRef<AbortController | null>(null);
@@ -116,6 +120,44 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
     }
   }
 
+  async function renameProject(projectId: string) {
+    const name = editingProjectName.trim();
+    if (!name || name.length > 120 || projectActionId) return;
+    setProjectActionId(projectId);
+    try {
+      const response = await fetch("/api/organizations/" + organizationId + "/document-assets", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify({ id: projectId, name, category: "project" }),
+      });
+      const result = await response.json() as { error?: string; asset?: { id: string; name: string; sizeBytes: number; createdAt: string; url: string | null } };
+      if (!response.ok || !result.asset) throw new Error(result.error || "Le renommage a échoué.");
+      setProjects((current) => current.map((project) => project.id === projectId
+        ? { id: result.asset!.id, name: result.asset!.name, sizeBytes: result.asset!.sizeBytes, createdAt: result.asset!.createdAt, url: result.asset!.url }
+        : project));
+      setEditingProjectId(null);
+      setProjectMessage("Nom du projet mis à jour.");
+    } catch (cause) {
+      setProjectMessage(cause instanceof Error ? cause.message : "Impossible de renommer ce projet.");
+    } finally { setProjectActionId(null); }
+  }
+
+  async function deleteProject(projectId: string) {
+    if (projectActionId) return;
+    setProjectActionId(projectId);
+    try {
+      const response = await fetch("/api/organizations/" + organizationId + "/document-assets", {
+        method: "DELETE", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+        body: JSON.stringify({ id: projectId }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || "La suppression a échoué.");
+      setProjects((current) => current.filter((project) => project.id !== projectId));
+      setConfirmDeleteProjectId(null);
+      setProjectMessage("Projet supprimé du coffre privé.");
+    } catch (cause) {
+      setProjectMessage(cause instanceof Error ? cause.message : "Impossible de supprimer ce projet.");
+    } finally { setProjectActionId(null); }
+  }
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
     event.currentTarget.value = "";
@@ -328,12 +370,28 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
           {projects.length ? (
             <ul className="divide-y divide-[var(--line)]">
               {projects.map((project) => (
-                <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{project.name}</p>
-                    <p className="text-xs text-[var(--muted)]">{Math.ceil(project.sizeBytes / 1024)} Ko · {new Date(project.createdAt).toLocaleDateString()}</p>
+                <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0 flex-1">
+                    {editingProjectId === project.id ? (
+                      <form className="flex flex-wrap items-center gap-2" onSubmit={(event) => { event.preventDefault(); void renameProject(project.id); }}>
+                        <input className="min-w-0 flex-1 rounded-lg border border-[var(--line)] px-3 py-2 text-sm" aria-label="Nouveau nom du projet" value={editingProjectName} maxLength={120} onChange={(event) => setEditingProjectName(event.target.value)} autoFocus />
+                        <button type="submit" className="button-primary" disabled={projectActionId === project.id || !editingProjectName.trim()}>Enregistrer</button>
+                        <button type="button" className="button-secondary" onClick={() => setEditingProjectId(null)} disabled={projectActionId === project.id}>Annuler</button>
+                      </form>
+                    ) : <p className="truncate text-sm font-medium">{project.name}</p>}
+                    <p className="text-xs text-[var(--muted)]">{Math.ceil(project.sizeBytes / 1024)} Ko · {new Date(project.createdAt).toLocaleDateString("fr-FR")}</p>
                   </div>
-                  {project.url ? <a className="text-sm font-medium text-[var(--accent)] underline" href={project.url} target="_blank" rel="noopener noreferrer">Télécharger</a> : <span className="text-xs text-[var(--muted)]">Fichier indisponible</span>}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {project.url ? <a className="text-sm font-medium text-[var(--accent)] underline" href={project.url} download={project.name + ".json"}>Télécharger</a> : <span className="text-xs text-[var(--muted)]">Fichier indisponible</span>}
+                    {editingProjectId !== project.id ? <button type="button" className="button-secondary" onClick={() => { setEditingProjectId(project.id); setEditingProjectName(project.name); setConfirmDeleteProjectId(null); }} disabled={projectActionId !== null}>Renommer</button> : null}
+                    {confirmDeleteProjectId === project.id ? (
+                      <>
+                        <span className="text-xs text-[var(--muted)]">Définitif ?</span>
+                        <button type="button" className="button-secondary" onClick={() => void deleteProject(project.id)} disabled={projectActionId === project.id}>{projectActionId === project.id ? "Suppression…" : "Confirmer"}</button>
+                        <button type="button" className="button-secondary" onClick={() => setConfirmDeleteProjectId(null)} disabled={projectActionId === project.id}>Annuler</button>
+                      </>
+                    ) : <button type="button" className="button-secondary" onClick={() => { setConfirmDeleteProjectId(project.id); setEditingProjectId(null); }} disabled={projectActionId !== null}>Supprimer</button>}
+                  </div>
                 </li>
               ))}
             </ul>
