@@ -674,3 +674,44 @@ html[data-theme="dark"] .workspace-quick-card:hover,.organization-card:hover,.co
 @media(prefers-reduced-motion:reduce) {
   .workspace-nav-group-toggle,.workspace-nav-group-toggle > span { transition:none; }
 }
+
+
+/* Interaction finish — consistent form feedback and accessible focus states. */
+.workspace-content :where(input,select,textarea):focus-visible {
+  outline:3px solid color-mix(in srgb,var(--workspace-accent) 72%,transparent);
+  outline-offset:2px;
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--workspace-accent) 12%,transparent);
+}
+.workspace-content :where(input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]) {
+  border-color:#b3261e;
+}
+.workspace-content :where(input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]):focus-visible {
+  outline-color:#b3261e;
+  box-shadow:0 0 0 5px rgba(179,38,30,.12);
+}
+.workspace-content :where(button:disabled,[aria-disabled="true"]) {
+  cursor:not-allowed;
+  opacity:.58;
+  transform:none;
+}
+.workspace-content :where(button:not(:disabled),a):active {
+  transform:translateY(1px);
+}
+.workspace-content :where([data-overflow-container],.workspace-table-scroll) {
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  -webkit-overflow-scrolling:touch;
+}
+@media(forced-colors:active) {
+  .workspace-content :where(input,select,textarea):focus-visible {
+    outline:2px solid Highlight;
+    box-shadow:none;
+  }
+  .workspace-content :where(input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]) {
+    border:2px solid Mark;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workspace-content :where(button,a,input,select,textarea) { scroll-behavior:auto; }
+}
