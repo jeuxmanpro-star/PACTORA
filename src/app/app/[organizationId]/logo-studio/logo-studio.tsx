@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 
 const MAX_LOGO_ASSET_BYTES = 2 * 1024 * 1024;
 
@@ -29,6 +29,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }>>([]);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryError, setLibraryError] = useState("");
+  const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
   const [draftText, setDraftText] = useState("Votre texte");
   const [textColor, setTextColor] = useState("#111B38");
   const [textSize, setTextSize] = useState(32);
@@ -57,6 +58,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300">' + gradient + '<rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + customImages + customTexts + '</g></svg>';
   }, [colors, font, gradientEnabled, gradientEnd, gradientStart, imageLayers, initials, mark, name, shape, tagline, textLayers, vectorPaths]);
 
+  useEffect(() => { void loadLibraryAssets(); }, [organizationId]);
+
   async function loadLibraryAssets() {
     setLibraryLoading(true); setLibraryError("");
     try {
@@ -80,11 +83,19 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const image = new Image(); image.src = dataUrl; await image.decode();
       const scale = Math.min(1, 260 / image.naturalWidth, 220 / image.naturalHeight);
       setImageLayers((items) => [...items, { name: asset.name, dataUrl, x: 320, y: 40 + (items.length % 3) * 12, width: Math.max(1, Math.round(image.naturalWidth * scale)), height: Math.max(1, Math.round(image.naturalHeight * scale)), opacity: 1 }]);
+      setSelectedImageIndex(imageLayers.length);
       setLibraryError(""); setMessage(`« ${asset.name} » inséré comme calque image et intégré aux exports.`);
     } catch (cause) { setLibraryError(cause instanceof Error ? cause.message : "Insertion impossible."); }
   }
 
   function updateImageLayer(index: number, patch: Partial<{ x: number; y: number; width: number; height: number; opacity: number }>) { setImageLayers((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)); }
+
+  function moveImageLayer(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= imageLayers.length) return;
+    setImageLayers((items) => { const next = [...items]; [next[index], next[target]] = [next[target], next[index]]; return next; });
+    setSelectedImageIndex(target);
+  }
 
   function addTextLayer() {
     const text = draftText.trim().slice(0, 160);
@@ -355,7 +366,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="text-sm">Bibliothèque commune</strong><p className="text-xs text-[var(--muted)]">Réutilisez directement les logos, signatures, cachets et images de votre organisation.</p></div><button type="button" className="quiet-button" disabled={libraryLoading} onClick={loadLibraryAssets}>{libraryLoading ? "Chargement…" : "Charger mes ressources"}</button></div>
         {libraryError ? <p className="text-xs text-red-600" role="alert">{libraryError}</p> : null}
         {libraryAssets.length ? <div className="grid gap-2 sm:grid-cols-2">{libraryAssets.map((asset) => <div key={asset.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--line)] p-2">{asset.url ? <img src={asset.url} alt="" className="h-12 w-12 shrink-0 rounded bg-white object-contain" /> : null}<div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{asset.name}</p><p className="text-[11px] text-[var(--muted)]">{asset.category} · {(asset.sizeBytes / 1024).toFixed(0)} Ko</p></div><button type="button" className="quiet-button" onClick={() => void insertLibraryAsset(asset)}>Insérer</button></div>)}</div> : <p className="text-xs text-[var(--muted)]">Chargez les ressources disponibles pour les insérer comme calques image.</p>}
-        {imageLayers.length ? <div className="space-y-2 border-t border-[var(--line)] pt-3"><strong className="text-xs">Calques image · {imageLayers.length}</strong>{imageLayers.map((item, index) => <div key={index} className="grid gap-2 rounded-lg border border-[var(--line)] p-2 sm:grid-cols-[minmax(0,1fr)_75px_75px_100px_auto]"><span className="truncate self-center text-xs">{item.name}</span><label className="text-[11px]">X<input className="mt-1 w-full" type="number" min="0" max="900" value={item.x} onChange={(event) => updateImageLayer(index, { x: Math.max(0, Math.min(900, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Y<input className="mt-1 w-full" type="number" min="0" max="300" value={item.y} onChange={(event) => updateImageLayer(index, { y: Math.max(0, Math.min(300, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Opacité<input className="mt-1 w-full" type="range" min="0" max="1" step="0.05" value={item.opacity} onChange={(event) => updateImageLayer(index, { opacity: Number(event.target.value) })} /></label><button type="button" className="quiet-button" onClick={() => setImageLayers((items) => items.filter((_, i) => i !== index))}>Retirer</button></div>)}</div> : null}
+        {imageLayers.length ? <div className="space-y-2 border-t border-[var(--line)] pt-3"><strong className="text-xs">Calques image · {imageLayers.length}</strong>{imageLayers.map((item, index) => <div key={index} onClick={() => setSelectedImageIndex(index)} className={`grid gap-2 rounded-lg border p-2 sm:grid-cols-[minmax(0,1fr)_65px_65px_65px_65px_100px_auto] ${selectedImageIndex === index ? "border-[var(--accent)] bg-[var(--surface)]" : "border-[var(--line)]"}`}><span className="truncate self-center text-xs">{item.name}</span><label className="text-[11px]">X<input aria-label={`Position X de ${item.name}`} className="mt-1 w-full" type="number" min="0" max="900" value={item.x} onChange={(event) => updateImageLayer(index, { x: Math.max(0, Math.min(900, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Y<input aria-label={`Position Y de ${item.name}`} className="mt-1 w-full" type="number" min="0" max="300" value={item.y} onChange={(event) => updateImageLayer(index, { y: Math.max(0, Math.min(300, Number(event.target.value) || 0)) })} /></label><label className="text-[11px]">Largeur<input aria-label={`Largeur de ${item.name}`} className="mt-1 w-full" type="number" min="1" max="900" value={item.width} onChange={(event) => updateImageLayer(index, { width: Math.max(1, Math.min(900, Number(event.target.value) || 1)) })} /></label><label className="text-[11px]">Hauteur<input aria-label={`Hauteur de ${item.name}`} className="mt-1 w-full" type="number" min="1" max="300" value={item.height} onChange={(event) => updateImageLayer(index, { height: Math.max(1, Math.min(300, Number(event.target.value) || 1)) })} /></label><label className="text-[11px]">Opacité<input aria-label={`Opacité de ${item.name}`} className="mt-1 w-full" type="range" min="0" max="1" step="0.05" value={item.opacity} onChange={(event) => updateImageLayer(index, { opacity: Number(event.target.value) })} /></label><div className="flex flex-wrap gap-1"><button type="button" className="quiet-button" aria-label="Monter le calque" disabled={index === 0} onClick={() => moveImageLayer(index, -1)}>↑</button><button type="button" className="quiet-button" aria-label="Descendre le calque" disabled={index === imageLayers.length - 1} onClick={() => moveImageLayer(index, 1)}>↓</button><button type="button" className="quiet-button" onClick={() => { setImageLayers((items) => items.filter((_, i) => i !== index)); setSelectedImageIndex(null); }}>Retirer</button></div></div>)}</div> : null}
       </section>
       <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter logo SVG</button><button className="quiet-button" type="button" onClick={downloadIconSvg}>Symbole seul SVG</button><button className="quiet-button" type="button" onClick={downloadAppIcon}>Icône app PNG 1024</button><button className="quiet-button" type="button" onClick={exportProject}>Sauvegarder le projet modifiable</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={downloadPrintPdf}>Exporter PDF impression</button><button className="quiet-button" type="button" onClick={downloadFavicon}>Exporter favicon SVG</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
