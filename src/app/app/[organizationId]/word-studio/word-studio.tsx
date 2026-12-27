@@ -35,9 +35,10 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
       editorRef.current.newDocument();
       return;
     }
-    setEditingDocumentId(initialVersion.documentId);
-    setEditingVersionId(initialVersion.versionId);
-    setSavedDocumentId(initialVersion.documentId);
+    const version = initialVersion;
+    setEditingDocumentId(version.documentId);
+    setEditingVersionId(version.versionId);
+    setSavedDocumentId(version.documentId);
     setLoadingInitialVersion(true);
     setInitialLoadFailed(false);
     let active = true;
@@ -45,7 +46,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
       setNotice("Chargement du document depuis le coffre privé…");
       try {
         const response = await fetch(
-          `/api/organizations/${organizationId}/documents/${initialVersion.documentId}/versions/${initialVersion.versionId}/content`,
+          `/api/organizations/${organizationId}/documents/${version.documentId}/versions/${version.versionId}/content`,
           { credentials: "same-origin", cache: "no-store" },
         );
         if (!response.ok) throw new Error("Le téléchargement sécurisé de cette version a échoué.");
@@ -53,9 +54,9 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
         if (blob.size === 0 || blob.size > MAX_DOCX_BYTES) {
           throw new Error("Le document est vide ou dépasse la limite de 25 Mo.");
         }
-        await editorRef.current.importDocxFile(new File([blob], initialVersion.filename, { type: DOCX_MIME }));
+        await editorRef.current.importDocxFile(new File([blob], version.filename, { type: DOCX_MIME }));
         if (active) {
-          setNotice(`Version ouverte depuis le coffre : ${initialVersion.filename}`);
+          setNotice(`Version ouverte depuis le coffre : ${version.filename}`);
           setLoadingInitialVersion(false);
           setInitialLoadFailed(false);
         }
