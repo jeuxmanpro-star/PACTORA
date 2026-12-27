@@ -15,6 +15,14 @@ Official references:
 - DGI, October 2026 communication on SECeF for DGE: https://dgi.bf/wp-content/uploads/2026/10/COMMUNIQUE-DIRECTRICE-GENERALE-DES-IMPOTS-UTILISATION-OBLIGATOIRE-DES-SECEF-PAR-LES-GRANDES-ENTREPRISES-1.pdf
 - DGI, CGI verification: https://dgi.bf/verification/CGI
 
+## Dossier d'homologation du SFE
+
+La procédure officielle DGI précise que l'homologation concerne aussi un SFE développé pour l'usage propre du contribuable : le fait que PACTORA soit un logiciel interne ou SaaS ne dispense donc pas de la procédure si l'on veut l'utiliser comme SFE pour émettre des FEC.
+
+Le dossier SFE comprend notamment le formulaire, le RCCM, l'attestation de situation fiscale, l'affiliation CNSS, les spécifications, le manuel utilisateur, le manuel de contrôle, la brochure, le tableau de conformité, les cas de test, les fichiers d'installation et l'engagement de démonstration au comité. Les pièces doivent être en français. Le délai maximal annoncé est de 20 jours ouvrables après dépôt complet ; l'homologation comprend contrôle administratif et tests techniques de conformité/fiabilité. Toute modification logicielle ultérieure peut nécessiter une nouvelle version déclarée et une nouvelle procédure selon le cadre publié.
+
+Pour PACTORA, le vrai jalon est donc une décision de l'éditeur/porteur sur la candidature SFE, la préparation du dossier, la récupération du protocole MCF et des jeux de tests administratifs, puis la soumission et la réussite de la procédure. Un connecteur MCF non homologué ne suffit pas.
+
 ## Non-negotiable product boundary
 
 A PACTORA-generated PDF, a QR code, an internal sequential number, or a thermal printout is not by itself a FEC/SECeF-certified invoice. The UI and API must never label a document "certifié", "conforme DGI", or "FEC" unless the organization is connected to an officially accepted/homologated process and the certification result is verified.
