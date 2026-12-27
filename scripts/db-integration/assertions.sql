@@ -3903,6 +3903,11 @@ select 1 / case when (:'test_coupon_redemption'::jsonb->>'discount_minor')::bigi
     where id=:'test_discount_coupon_id' and status='exhausted' and redemption_count=1)
   then 1 else 0 end;
 
+select public.create_commercial_voucher(
+  :'org_a','gift_voucher','PACTORA-MEMBER-0001','XOF','stored_value',
+  5000,null,0,current_date,current_date+30,null,null,null,null
+) as test_member_gift_voucher_id \\gset
+
 -- An active member can redeem but cannot issue vouchers.
 select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','member','active');
 reset role;
@@ -3922,7 +3927,7 @@ begin
 end;
 $test$;
 select public.redeem_commercial_voucher(
-  :'org_a','PACTORA-GIFT-0001','XOF',1000,'POS-TEST-GIFT-MEMBER-0001'
+  :'org_a','PACTORA-MEMBER-0001','XOF',1000,'POS-TEST-GIFT-MEMBER-0001'
 ) as test_member_redemption \gset
 select 1 / case when (:'test_member_redemption'::jsonb->>'discount_minor')::bigint=1000
   then 1 else 0 end;
