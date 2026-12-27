@@ -331,6 +331,76 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
   }
 
+  function findFreeBlockPosition(page: Array<Record<string, unknown>>, width: number, height: number) {
+    const occupied = page.map((field) => {
+      const position = field.position as { x?: number; y?: number } | undefined;
+      return {
+        x: Number(position?.x ?? 0), y: Number(position?.y ?? 0),
+        width: Number(field.width ?? 0), height: Number(field.height ?? 0),
+      };
+    });
+    for (let y = 72; y + height <= 270; y += 5) {
+      for (let x = 12; x + width <= 198; x += 5) {
+        const overlaps = occupied.some((item) =>
+          x < item.x + item.width + 2 && x + width + 2 > item.x &&
+          y < item.y + item.height + 2 && y + height + 2 > item.y,
+        );
+        if (!overlaps) return { x, y };
+      }
+    }
+    return null;
+  }
+
+  function addReusableBlock(kind: "signature" | "payment" | "legal" | "delivery") {
+    if (loading) return;
+    const next = structuredClone(designerRef.current?.getTemplate() ?? activeTemplate) as Template;
+    if (!next.schemas[0]) next.schemas[0] = [];
+    const page = next.schemas[0] as unknown as Array<Record<string, unknown>>;
+    const dimensions = { signature: [180, 34], payment: [180, 32], legal: [180, 28], delivery: [180, 34] } as const;
+    const [width, height] = dimensions[kind];
+    const position = findFreeBlockPosition(page, width, height);
+    if (!position) {
+      setNotice("Aucun espace libre suffisant sur cette page. Ajoutez une page dans le Designer ou déplacez quelques champs, puis réessayez.");
+      return;
+    }
+    const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
+    const { x, y } = position;
+    const fields: Record<typeof kind, Array<Record<string, unknown>>> = {
+      signature: [
+        textField(`signature_title_${suffix}`, x, y, 85, 6, 9, "SIGNATURE AUTORISÉE"),
+        { name: `signature_area_${suffix}`, type: "signature", content: "", position: { x, y: y + 8 }, width: 72, height: 18, required: false, readOnly: false },
+        textField(`signature_name_${suffix}`, x + 82, y + 9, 92, 6, 8, "Nom et qualité du signataire"),
+        textField(`signature_date_${suffix}`, x + 82, y + 19, 92, 6, 8, "Date : ____ / ____ / ______"),
+      ],
+      payment: [
+        textField(`payment_title_${suffix}`, x, y, 180, 6, 9, "COORDONNÉES DE PAIEMENT"),
+        textField(`payment_bank_${suffix}`, x, y + 8, 180, 6, 8, "Banque : ______________________________________________"),
+        textField(`payment_account_${suffix}`, x, y + 16, 180, 6, 8, "Compte / IBAN / RIB : __________________________________"),
+        textField(`payment_mobile_${suffix}`, x, y + 24, 180, 6, 8, "Mobile Money : ________________________________________"),
+      ],
+      legal: [
+        textField(`legal_title_${suffix}`, x, y, 180, 6, 9, "MENTIONS ET CONDITIONS"),
+        textField(`legal_body_${suffix}`, x, y + 8, 180, 18, 7, "Ajoutez ici vos conditions générales, références légales, modalités de règlement ou informations obligatoires."),
+      ],
+      delivery: [
+        textField(`delivery_title_${suffix}`, x, y, 180, 6, 9, "RÉCEPTION / LIVRAISON"),
+        textField(`delivery_recipient_${suffix}`, x, y + 9, 88, 6, 8, "Nom du réceptionnaire : __________________"),
+        textField(`delivery_date_${suffix}`, x + 94, y + 9, 86, 6, 8, "Date : ____ / ____ / ______"),
+        { name: `delivery_signature_${suffix}`, type: "signature", content: "", position: { x: x + 94, y: y + 17 }, width: 78, height: 14, required: false, readOnly: false },
+        textField(`delivery_quality_${suffix}`, x, y + 20, 88, 6, 8, "Qualité / observations"),
+      ],
+    };
+    page.push(...fields[kind]);
+    const validation = validateCustomPdfTemplate(next);
+    if (!validation.valid) {
+      setNotice(validation.message);
+      return;
+    }
+    setActiveTemplate(next);
+    const labels = { signature: "Zone de signature", payment: "Coordonnées de paiement", legal: "Mentions légales", delivery: "Réception / livraison" };
+    setNotice(`${labels[kind]} ajoutée dans la première zone libre. Le bloc est modifiable dans le Designer ; enregistrez le modèle pour le conserver.`);
+  }
+
   async function saveTemplate() {
     const template = designerRef.current?.getTemplate();
     if (!template) { setNotice("L’éditeur n’est pas encore prêt."); return; }
@@ -716,6 +786,20 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           <span>organization_name / company_name · document_label · document_number / invoice_number · issue_date / date · due_date · contact_name / client_name / customer_name / supplier_name · contact_email · contact_phone · contact_address · subtotal / subtotal_amount · tax / tax_amount / vat_amount · total / grand_total · currency / currency_code · document_lines / items / line_items · line_count · notes · source_label · status</span>
         </div>
       </div>
+
+      <section className={styles.blockLibrary} aria-labelledby="pactora-blocks-title">
+        <div>
+          <p className={styles.eyebrow}>COMPOSANTS RÉUTILISABLES</p>
+          <h3 id="pactora-blocks-title">Bibliothèque de blocs documentaires</h3>
+          <p>Insérez des ensembles de champs prêts à personnaliser. PACTORA cherche automatiquement une zone libre pour éviter de recouvrir vos éléments existants.</p>
+        </div>
+        <div className={styles.blockGrid}>
+          <button type="button" onClick={() => addReusableBlock("signature")} disabled={loading}><strong>Signature</strong><span>Zone manuscrite, nom, qualité et date</span></button>
+          <button type="button" onClick={() => addReusableBlock("payment")} disabled={loading}><strong>Coordonnées de paiement</strong><span>Banque, compte et Mobile Money</span></button>
+          <button type="button" onClick={() => addReusableBlock("legal")} disabled={loading}><strong>Mentions légales</strong><span>Conditions et informations obligatoires</span></button>
+          <button type="button" onClick={() => addReusableBlock("delivery")} disabled={loading}><strong>Réception / livraison</strong><span>Réceptionnaire, date et signature</span></button>
+        </div>
+      </section>
 
       <section className={styles.assetLibrary} aria-labelledby="pactora-assets-title">
         <div className={styles.assetHeader}>
