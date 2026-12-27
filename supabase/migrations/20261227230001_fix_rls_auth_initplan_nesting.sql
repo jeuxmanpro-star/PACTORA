@@ -9,15 +9,15 @@ declare
   check_expression text;
   alter_statement text;
   nested_uid_pattern constant text :=
-    '\\(\\s*SELECT\\s+\\(\\s*SELECT\\s+auth\\.uid\\(\\)(\\s+AS\\s+uid)?\\s*\\)(\\s+AS\\s+uid)?\\s*\\)';
+    '\(\s*SELECT\s+\(\s*SELECT\s+auth\.uid\(\)(\s+AS\s+uid)?\s*\)(\s+AS\s+uid)?\s*\)';
 begin
   for policy_row in
     select schemaname, tablename, policyname, qual, with_check
     from pg_catalog.pg_policies
     where schemaname = 'public'
       and (
-        coalesce(qual, '') ~* 'auth\\.uid\\s*\\('
-        or coalesce(with_check, '') ~* 'auth\\.uid\\s*\\('
+        coalesce(qual, '') ~* 'auth\.uid\s*\('
+        or coalesce(with_check, '') ~* 'auth\.uid\s*\('
       )
   loop
     using_expression := policy_row.qual;
