@@ -1,6 +1,5 @@
 import path from "node:path";
 import type { NextConfig } from "next";
-import webpack from "webpack";
 import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
@@ -11,11 +10,12 @@ const nextConfig: NextConfig = {
     // pdfme 6.2.8 pulls Node-only converter modules into its browser entry.
     // Those APIs are not used by the Designer canvas; keep the browser build
     // free of Node core modules while preserving the editor and PDF generator.
-    config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:(.+)$/, (resource) => {
-      resource.request = resource.request.replace(/^node:/, "");
-    }));
     config.resolve.alias = {
       ...config.resolve.alias,
+      "node:fs": false,
+      "node:fs/promises": false,
+      "node:module": false,
+      "node:url": false,
       "node:zlib": false,
     };
     config.resolve.fallback = {
