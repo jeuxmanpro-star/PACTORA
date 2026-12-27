@@ -8,6 +8,7 @@ import {
   isDocumentAssetCategoryCompatible,
   isDocumentAssetPdfBrandCompatible,
   isValidImageStudioProject,
+  isValidLogoStudioProject,
   type DocumentAssetCategory,
 } from "@/lib/document-asset-validation";
 
@@ -98,7 +99,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   if (category === "project" && !isValidImageStudioProject(bytes)) {
     return NextResponse.json({ error: "Ce fichier n’est pas un modèle natif Image Studio valide." }, { status: 400 });
   }
-  const mimeType = category === "project" ? "application/json" : detectDocumentAssetMime(bytes);
+  if (category === "logo_project" && !isValidLogoStudioProject(bytes)) {
+    return NextResponse.json({ error: "Ce fichier n’est pas un projet vectoriel Logo Studio PACTORA valide." }, { status: 400 });
+  }
+  const mimeType = category === "project" || category === "logo_project" ? "application/json" : detectDocumentAssetMime(bytes);
   if (!mimeType) {
     return NextResponse.json({ error: "Format refusé. Utilisez PNG, JPEG, WebP ou PDF. Les SVG ne sont pas acceptés." }, { status: 415 });
   }
@@ -175,8 +179,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ or
     return NextResponse.json({ error: "Nom ou catégorie invalide." }, { status: 400 });
   }
   const { data: existing } = await ctx.supabase.from("organization_document_assets")
-    .select("mime_type,size_bytes").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
+    .select("mime_type,size_bytes,category").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
   if (!existing) return NextResponse.json({ error: "Ressource introuvable." }, { status: 404 });
+  if (existing.mime_type === "application/json" && input.category !== existing.category) {
+    return NextResponse.json({ error: "Le type de projet natif ne peut pas être changé après son enregistrement." }, { status: 400 });
+  }
   if (!isDocumentAssetCategoryCompatible(input.category, existing.mime_type)) {
     return NextResponse.json({ error: "Les fonds acceptent les images ou les PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
   }
