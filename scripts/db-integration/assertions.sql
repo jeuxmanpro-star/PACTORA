@@ -3914,7 +3914,7 @@ select 1 / case when (:'test_coupon_redemption'::jsonb->>'discount_minor')::bigi
 select public.create_commercial_voucher(
   :'org_a','gift_voucher','PACTORA-MEMBER-0001','XOF','stored_value',
   5000,null,0,current_date,current_date+30,null,null,null,null
-) as test_member_gift_voucher_id \\gset
+) as test_member_gift_voucher_id \gset
 
 -- An active member can redeem but cannot issue vouchers.
 select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','member','active');
