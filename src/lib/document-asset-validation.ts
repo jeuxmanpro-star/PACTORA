@@ -1,4 +1,5 @@
 export const DOCUMENT_ASSET_MAX_BYTES = 8 * 1024 * 1024;
+export const DOCUMENT_ASSET_PDF_BRAND_MAX_BYTES = 2 * 1024 * 1024;
 export const DOCUMENT_ASSET_MIME_TYPES = [
   "image/png",
   "image/jpeg",
@@ -28,4 +29,10 @@ export function isDocumentAssetCategoryCompatible(category: string, mime: string
 
 export function documentAssetExtension(mime: DocumentAssetMime): string {
   return mime === "image/png" ? "png" : mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "pdf";
+}
+
+export function isDocumentAssetPdfBrandCompatible(category: string, mime: string, sizeBytes: number): boolean {
+  return (category === "logo" || category === "stamp") &&
+    (mime === "image/png" || mime === "image/jpeg") &&
+    Number.isSafeInteger(sizeBytes) && sizeBytes > 0 && sizeBytes <= DOCUMENT_ASSET_PDF_BRAND_MAX_BYTES;
 }
