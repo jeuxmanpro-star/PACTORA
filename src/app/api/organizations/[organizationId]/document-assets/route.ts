@@ -176,6 +176,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ or
       typeof input.category !== "string" || !categories.includes(input.category as AssetCategory)) {
     return NextResponse.json({ error: "Nom ou catégorie invalide." }, { status: 400 });
   }
+  const { data: existing } = await ctx.supabase.from("organization_document_assets")
+    .select("mime_type").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
+  if (!existing) return NextResponse.json({ error: "Ressource introuvable." }, { status: 404 });
+  if ((input.category === "background") !== (existing.mime_type === "application/pdf")) {
+    return NextResponse.json({ error: "Les fonds doivent être des PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
+  }
   const { data, error } = await ctx.supabase.from("organization_document_assets")
     .update({ display_name: input.name.trim(), category: input.category })
     .eq("organization_id", organizationId).eq("id", input.id)
