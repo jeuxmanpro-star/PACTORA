@@ -14,6 +14,10 @@ const nextConfig: NextConfig = {
     config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:(.+)$/, (resource) => {
       resource.request = resource.request.replace(/^node:/, "");
     }));
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "node:zlib": false,
+    };
     config.resolve.fallback = {
       ...config.resolve.fallback,
       fs: false,
