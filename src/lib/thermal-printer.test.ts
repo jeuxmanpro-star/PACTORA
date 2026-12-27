@@ -52,6 +52,14 @@ describe("encodeThermalRaster", () => {
     expect(Array.from(bytes.slice(-3))).toEqual([0x1b, 0x64, 0]);
   });
 
+  it("can encode continuation stripes without resetting or cutting between them", () => {
+    const data = new Uint8ClampedArray(8 * 2 * 4);
+    const bytes = encodeThermalRaster({ width: 8, height: 2, data }, { initialize: false, cut: false, feedLines: 0 });
+    expect(Array.from(bytes.slice(0, 8))).toEqual([0x1d, 0x76, 0x30, 0, 1, 0, 2, 0]);
+    expect(Array.from(bytes.slice(-3))).toEqual([0x1b, 0x64, 0]);
+    expect(Array.from(bytes)).not.toContain(0x40);
+  });
+
   it("composites transparent pixels onto white paper", () => {
     const data = new Uint8ClampedArray([0, 0, 0, 0]);
     const bytes = encodeThermalRaster({ width: 1, height: 1, data }, { cut: false, feedLines: 0 });
