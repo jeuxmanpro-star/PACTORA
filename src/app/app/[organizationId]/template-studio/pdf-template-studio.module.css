@@ -20,3 +20,15 @@
 .versionActions{display:flex;flex-wrap:wrap;gap:7px}
 .versionActions .restoreButton{border-color:var(--ink);background:var(--ink);color:white}
 @media(max-width:640px){.historyHeading{align-items:flex-start;flex-direction:column}.versionPreview{padding-left:13px}}
+
+.blockLibrary{display:grid;gap:13px;padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--surface,white)}
+.blockLibrary h3{margin:0 0 5px;font-family:Manrope,sans-serif;font-size:17px;letter-spacing:-.035em}
+.blockLibrary>div:first-child>p:last-child{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.blockGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.blockGrid button{display:grid;align-content:start;gap:6px;min-height:88px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-subtle,rgba(120,120,130,.04));color:var(--ink);text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}
+.blockGrid button:hover:not(:disabled){border-color:var(--red);transform:translateY(-1px)}
+.blockGrid button:disabled{opacity:.5;cursor:not-allowed}
+.blockGrid strong{font-size:11px;font-weight:800}
+.blockGrid span{color:var(--muted);font-size:9px;line-height:1.45}
+@media(max-width:850px){.blockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.blockGrid{grid-template-columns:1fr}.blockGrid button{min-height:68px}}
