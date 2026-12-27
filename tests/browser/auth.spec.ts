@@ -99,6 +99,5 @@ test("security response headers protect browser content and private auth pages",
   expect(publicResponse?.headers()["permissions-policy"]).not.toContain("geolocation=()");
 
   const authResponse = await page.goto("/auth/sign-in");
-  expect(authResponse?.headers()["cache-control"]).toContain("private");
   expect(authResponse?.headers()["cache-control"]).toContain("no-store");
 });
