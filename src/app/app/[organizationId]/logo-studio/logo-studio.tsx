@@ -266,15 +266,59 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     setVectorPaths(items => items.map(item => item.groupId && groups.has(item.groupId) ? (({ groupId: _groupId, ...rest }) => rest)(item) : item)); setMessage("Groupe dissocié. Les tracés restent à leur place.");
   }
   function alignSelectedPaths(mode: "left" | "center-x" | "right" | "top" | "center-y" | "bottom" | "distribute-x" | "distribute-y") {
-    const indices = (selectedPathIndices.length ? selectedPathIndices : selectedPathIndex === null ? [] : [selectedPathIndex]).filter(index => !!getPathBounds(vectorPaths[index]));
-    if (indices.length < (mode.startsWith("distribute") ? 3 : 2)) return;
-    const entries = indices.map(index => ({ index, bounds: getPathBounds(vectorPaths[index])! }));
-    const left = Math.min(...entries.map(e => e.bounds.left)), right = Math.max(...entries.map(e => e.bounds.right)), top = Math.min(...entries.map(e => e.bounds.top)), bottom = Math.max(...entries.map(e => e.bounds.bottom));
-    const shifts = new Map<number, {x:number;y:number}>();
-    if (["left","center-x","right"].includes(mode)) { const target = mode === "left" ? left : mode === "right" ? right : (left+right)/2; entries.forEach(({index,bounds}) => shifts.set(index,{x:mode === "left" ? target-bounds.left : mode === "right" ? target-bounds.right : target-(bounds.left+bounds.right)/2,y:0})); }
-    else if (["top","center-y","bottom"].includes(mode)) { const target = mode === "top" ? top : mode === "bottom" ? bottom : (top+bottom)/2; entries.forEach(({index,bounds}) => shifts.set(index,{x:0,y:mode === "top" ? target-bounds.top : mode === "bottom" ? target-bounds.bottom : target-(bounds.top+bounds.bottom)/2})); }
-    else { const horizontal=mode === "distribute-x", ordered=[...entries].sort((a,b)=>horizontal?a.bounds.left-b.bounds.left:a.bounds.top-b.bounds.top), start=horizontal?ordered[0].bounds.left:ordered[0].bounds.top, end=horizontal?ordered[ordered.length-1].bounds.right:ordered[ordered.length-1].bounds.bottom, size=ordered.reduce((sum,e)=>sum+(horizontal?e.bounds.right-e.bounds.left:e.bounds.bottom-e.bounds.top),0), gap=(end-start-size)/(ordered.length-1); let cursor=start; ordered.forEach(({index,bounds})=>{const a=horizontal?bounds.left:bounds.top,b=horizontal?bounds.right:bounds.bottom,shift=cursor-a;shifts.set(index,horizontal?{x:shift,y:0}:{x:0,y:shift});cursor+=b-a+gap;}); }
-    setVectorPaths(items=>items.map((item,index)=>{const shift=shifts.get(index);return shift?{...item,x:Math.max(-900,Math.min(900,(item.x??0)+shift.x)),y:Math.max(-300,Math.min(300,(item.y??0)+shift.y))}:item;})); setMessage("Alignement appliqué aux tracés sélectionnés.");
+    const selected = selectedPathIndices.length ? selectedPathIndices : selectedPathIndex === null ? [] : [selectedPathIndex];
+    const units = new Map<string, { indices: number[]; bounds: { left: number; right: number; top: number; bottom: number }; invalid: boolean }>();
+    for (const index of selected) {
+      const item = vectorPaths[index];
+      if (!item) continue;
+      const key = item.groupId ?? `path:${index}`;
+      const bounds = getPathBounds(item);
+      const current = units.get(key);
+      if (!current) {
+        units.set(key, bounds ? { indices: [index], bounds: { ...bounds }, invalid: false } : { indices: [index], bounds: { left: 0, right: 0, top: 0, bottom: 0 }, invalid: true });
+      } else {
+        current.indices.push(index);
+        if (!bounds) current.invalid = true;
+        else {
+          current.bounds.left = Math.min(current.bounds.left, bounds.left);
+          current.bounds.right = Math.max(current.bounds.right, bounds.right);
+          current.bounds.top = Math.min(current.bounds.top, bounds.top);
+          current.bounds.bottom = Math.max(current.bounds.bottom, bounds.bottom);
+        }
+      }
+    }
+    const entries = [...units.entries()].filter(([, unit]) => !unit.invalid);
+    if (entries.length < (mode.startsWith("distribute") ? 3 : 2)) return;
+    const left = Math.min(...entries.map(([, unit]) => unit.bounds.left)), right = Math.max(...entries.map(([, unit]) => unit.bounds.right));
+    const top = Math.min(...entries.map(([, unit]) => unit.bounds.top)), bottom = Math.max(...entries.map(([, unit]) => unit.bounds.bottom));
+    const shifts = new Map<string, { x: number; y: number }>();
+    if (mode === "left" || mode === "center-x" || mode === "right") {
+      const target = mode === "left" ? left : mode === "right" ? right : (left + right) / 2;
+      entries.forEach(([key, unit]) => shifts.set(key, { x: mode === "left" ? target - unit.bounds.left : mode === "right" ? target - unit.bounds.right : target - (unit.bounds.left + unit.bounds.right) / 2, y: 0 }));
+    } else if (mode === "top" || mode === "center-y" || mode === "bottom") {
+      const target = mode === "top" ? top : mode === "bottom" ? bottom : (top + bottom) / 2;
+      entries.forEach(([key, unit]) => shifts.set(key, { x: 0, y: mode === "top" ? target - unit.bounds.top : mode === "bottom" ? target - unit.bounds.bottom : target - (unit.bounds.top + unit.bounds.bottom) / 2 }));
+    } else {
+      const horizontal = mode === "distribute-x";
+      const ordered = [...entries].sort((a, b) => horizontal ? a[1].bounds.left - b[1].bounds.left : a[1].bounds.top - b[1].bounds.top);
+      const start = horizontal ? ordered[0][1].bounds.left : ordered[0][1].bounds.top;
+      const end = horizontal ? ordered[ordered.length - 1][1].bounds.right : ordered[ordered.length - 1][1].bounds.bottom;
+      const totalSize = ordered.reduce((sum, [, unit]) => sum + (horizontal ? unit.bounds.right - unit.bounds.left : unit.bounds.bottom - unit.bounds.top), 0);
+      const gap = (end - start - totalSize) / (ordered.length - 1);
+      let cursor = start;
+      ordered.forEach(([key, unit]) => {
+        const first = horizontal ? unit.bounds.left : unit.bounds.top;
+        const last = horizontal ? unit.bounds.right : unit.bounds.bottom;
+        const shift = cursor - first;
+        shifts.set(key, horizontal ? { x: shift, y: 0 } : { x: 0, y: shift });
+        cursor += last - first + gap;
+      });
+    }
+    setVectorPaths((items) => items.map((item, index) => {
+      const shift = shifts.get(item.groupId ?? `path:${index}`);
+      return shift ? { ...item, x: Math.max(-900, Math.min(900, (item.x ?? 0) + shift.x)), y: Math.max(-300, Math.min(300, (item.y ?? 0) + shift.y)) } : item;
+    }));
+    setMessage("Alignement appliqué aux tracés et groupes sélectionnés.");
   }
 
   function updateImageLayer(index: number, patch: Partial<{ x: number; y: number; width: number; height: number; opacity: number }>) { setImageLayers((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)); }
