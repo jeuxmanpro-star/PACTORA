@@ -17,6 +17,8 @@ export function presentAuditEvent(action: string, entityType: string): AuditEven
   switch (action) {
     case "organization.created":
       return { title: "Espace créé", description: "L’organisation a été initialisée.", category: "team", tone: "positive" };
+    case "document.version_restored":
+      return { title: "Version documentaire restaurée", description: "Une ancienne version Word a été réenregistrée comme nouvelle version sans écraser l’historique.", category: "documents", tone: "positive" };
     case "document.version_uploaded":
       return { title: "Version documentaire ajoutée", description: "Une nouvelle version a été déposée dans le coffre privé.", category: "documents", tone: "positive" };
     case "document.archived":

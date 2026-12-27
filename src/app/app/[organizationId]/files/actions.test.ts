@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { client, getUser, from, storageFrom, upload, remove, rpc, revalidate } = vi.hoisted(() => ({ client: vi.fn(), getUser: vi.fn(), from: vi.fn(), storageFrom: vi.fn(), upload: vi.fn(), remove: vi.fn(), rpc: vi.fn(), revalidate: vi.fn() }));
 vi.mock("../../../../lib/supabase/server", () => ({ createSupabaseServerClient: client }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidate }));
-import { saveDocumentVersionAction, uploadDocumentAction } from "./actions";
+import { restoreDocumentVersionAction, saveDocumentVersionAction, uploadDocumentAction } from "./actions";
 
 const org = "11111111-1111-4111-8111-111111111111";
 const doc = "22222222-2222-4222-8222-222222222222";

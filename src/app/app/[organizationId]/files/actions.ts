@@ -232,3 +232,139 @@ export async function saveDocumentVersionAction(
     return { error: "L’enregistrement de la nouvelle version a échoué." };
   }
 }
+
+
+export interface RestoreDocumentVersionState { error?: string; success?: string; versionId?: string; versionNumber?: number; }
+
+export async function restoreDocumentVersionAction(formData: FormData): Promise<RestoreDocumentVersionState> {
+  const organizationId = z.string().uuid().safeParse(formData.get("organizationId"));
+  const documentId = z.string().uuid().safeParse(formData.get("documentId"));
+  const sourceVersionId = z.string().uuid().safeParse(formData.get("sourceVersionId"));
+  const expectedLatestVersionId = z.string().uuid().safeParse(formData.get("expectedLatestVersionId"));
+  if (!organizationId.success || !documentId.success || !sourceVersionId.success || !expectedLatestVersionId.success) {
+    return { error: "Informations de restauration invalides. Rechargez l’historique du document." };
+  }
+
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+    const { data: membership, error: membershipError } = await supabase.from("organization_memberships")
+      .select("role,status").eq("organization_id", organizationId.data).eq("user_id", auth.user.id).maybeSingle();
+    if (membershipError || membership?.status !== "active" ||
+        !["owner", "admin", "manager", "member"].includes(membership.role)) {
+      return { error: "Vous ne pouvez pas restaurer les documents de cette organisation." };
+    }
+
+    const { data: document, error: documentError } = await supabase.from("documents")
+      .select("id,status,archived_at").eq("id", documentId.data)
+      .eq("organization_id", organizationId.data).maybeSingle();
+    if (documentError || !document || document.status !== "active" || document.archived_at) {
+      return { error: "Ce document est introuvable ou archivé." };
+    }
+
+    const [{ data: source, error: sourceError }, { data: latest, error: latestError }] = await Promise.all([
+      supabase.from("document_versions")
+        .select("id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256")
+        .eq("id", sourceVersionId.data).eq("document_id", documentId.data)
+        .eq("organization_id", organizationId.data).maybeSingle(),
+      supabase.from("document_versions")
+        .select("id,version_number,mime_type")
+        .eq("document_id", documentId.data).eq("organization_id", organizationId.data)
+        .order("version_number", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (sourceError || !source || source.mime_type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        !source.original_filename.toLowerCase().endsWith(".docx") ||
+        !source.checksum_sha256 || Number(source.byte_size) < 1 || Number(source.byte_size) > 25 * 1024 * 1024) {
+      return { error: "La version sélectionnée n’est pas une version Word vérifiable." };
+    }
+    if (latestError || !latest || latest.id !== expectedLatestVersionId.data || latest.mime_type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+      return { error: "L’historique a changé depuis son ouverture. Rechargez la page avant de restaurer." };
+    }
+
+    const { data: sourceFile, error: downloadError } = await supabase.storage
+      .from("pactora-private-documents").download(source.storage_path);
+    if (downloadError || !sourceFile) return { error: "La version source est indisponible dans le coffre privé." };
+    if (sourceFile.size !== Number(source.byte_size) || sourceFile.size > 25 * 1024 * 1024) {
+      return { error: "La taille de la version source ne correspond pas à son registre." };
+    }
+
+    const bytes = new Uint8Array(await sourceFile.arrayBuffer());
+    const checksum = sha256Hex(bytes);
+    if (checksum !== source.checksum_sha256 || !hasExpectedDocumentSignature("application/vnd.openxmlformats-officedocument.wordprocessingml.document", bytes)) {
+      return { error: "La version source a échoué au contrôle d’intégrité SHA-256 ou au contrôle DOCX." };
+    }
+
+    const versionId = crypto.randomUUID();
+    const storagePath = buildDocumentStoragePath({
+      organizationId: organizationId.data,
+      documentId: documentId.data,
+      versionId,
+      filename: source.original_filename,
+    });
+    const restoredFile = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    const { error: uploadError } = await supabase.storage.from("pactora-private-documents")
+      .upload(storagePath, restoredFile, { contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", upsert: false, cacheControl: "0" });
+    if (uploadError) return { error: "Impossible de déposer la copie restaurée dans le coffre privé." };
+
+    const rpcClient = supabase as unknown as {
+      rpc: (name: string, args: Record<string, unknown>) => Promise<{
+        data: unknown;
+        error: { code?: string; message?: string } | null;
+      }>;
+    };
+    const { data: registration, error: registrationError } = await rpcClient.rpc("register_docx_document_restore_atomic", {
+      p_document_id: documentId.data,
+      p_organization_id: organizationId.data,
+      p_source_version_id: sourceVersionId.data,
+      p_expected_latest_version_id: expectedLatestVersionId.data,
+      p_version_id: versionId,
+      p_storage_path: storagePath,
+      p_original_filename: source.original_filename,
+      p_byte_size: bytes.byteLength,
+      p_checksum_sha256: checksum,
+    });
+
+    let versionNumber: number | undefined;
+    if (!registrationError) {
+      const registered = Array.isArray(registration) ? registration[0] : registration;
+      const parsed = z.object({ version_number: z.number().int().positive() }).safeParse(registered);
+      if (parsed.success) versionNumber = parsed.data.version_number;
+    }
+
+    if (registrationError || !versionNumber) {
+      const { data: confirmed, error: confirmationError } = await supabase.from("document_versions")
+        .select("version_number,storage_path,checksum_sha256,restored_from_version_id")
+        .eq("id", versionId).eq("document_id", documentId.data)
+        .eq("organization_id", organizationId.data).maybeSingle();
+      if (confirmed?.storage_path === storagePath && confirmed.checksum_sha256 === checksum &&
+          confirmed.restored_from_version_id === sourceVersionId.data) {
+        versionNumber = confirmed.version_number;
+      } else if (confirmationError) {
+        return { error: "La restauration est en cours de confirmation. Le fichier est conservé ; actualisez l’historique avant de réessayer." };
+      } else {
+        const { error: cleanupError } = await supabase.storage.from("pactora-private-documents").remove([storagePath]);
+        if (cleanupError) {
+          return { error: registrationError?.code === "40001"
+            ? "Une autre version a été enregistrée entre-temps. Le fichier temporaire n’a pas pu être nettoyé automatiquement."
+            : "La restauration a échoué et le fichier temporaire nécessite un nettoyage manuel." };
+        }
+        if (registrationError?.code === "40001") {
+          return { error: "Le document a changé pendant la restauration. Rechargez l’historique puis recommencez." };
+        }
+        return { error: "La restauration n’a pas pu être inscrite dans l’historique ; le fichier temporaire a été supprimé." };
+      }
+    }
+
+    revalidatePath(`/app/${organizationId.data}/files`);
+    revalidatePath(`/app/${organizationId.data}/files/${documentId.data}`);
+    return {
+      success: `La version ${source.version_number} a été restaurée comme nouvelle version ${versionNumber}. Les versions précédentes restent intactes.`,
+      versionId,
+      versionNumber,
+    };
+  } catch {
+    return { error: "La restauration a échoué. Aucune ancienne version n’est écrasée." };
+  }
+}
