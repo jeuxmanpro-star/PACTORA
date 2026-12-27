@@ -168,17 +168,43 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   tableHeader();
   for (const line of data.lines) {
     const descriptionRows = wrapText(line.description, regular, 8, 220);
-    const rowHeight = Math.max(22, descriptionRows.length * 11 + 8);
-    const pageCountBeforeRow = pdf.getPageCount();
-    ensure(rowHeight + 4);
-    if (pdf.getPageCount() !== pageCountBeforeRow) tableHeader();
-    descriptionRows.forEach((row, index) => page.drawText(row, { x: columns.description, y: y - index * 11, size: 8, font: regular, color: ink, maxWidth: 220 }));
-    page.drawText(printable(line.quantity), { x: columns.quantity, y, size: 7, font: regular, color: ink, maxWidth: 48 });
-    page.drawText(printable(formatMinorAmount(BigInt(line.unitPriceMinor), data.currency)), { x: columns.unit, y, size: 7, font: regular, color: ink, maxWidth: 70 });
-    page.drawText(printable(line.taxRate + "%"), { x: columns.tax, y, size: 7, font: regular, color: ink, maxWidth: 42 });
-    page.drawText(printable(formatMinorAmount(BigInt(line.totalMinor), data.currency)), { x: columns.total, y, size: 7, font: bold, color: ink, maxWidth: 60 });
-    y -= rowHeight;
-    page.drawLine({ start: { x: margin, y: y + 3 }, end: { x: pageSize[0] - margin, y: y + 3 }, thickness: 0.35, color: rgb(0.91, 0.92, 0.94) });
+    let rowOffset = 0;
+    let firstChunk = true;
+    while (rowOffset < descriptionRows.length) {
+      const availableHeight = y - 62 - 4;
+      if (availableHeight < 22) {
+        newPage();
+        tableHeader();
+        continue;
+      }
+      const rowsPerPage = Math.max(1, Math.floor((availableHeight - 8) / 11));
+      const chunk = descriptionRows.slice(rowOffset, rowOffset + rowsPerPage);
+      const rowHeight = Math.max(22, chunk.length * 11 + 8);
+      chunk.forEach((row, index) => page.drawText(row, {
+        x: columns.description,
+        y: y - index * 11,
+        size: 8,
+        font: regular,
+        color: ink,
+        maxWidth: 220,
+      }));
+      if (firstChunk) {
+        page.drawText(printable(line.quantity), { x: columns.quantity, y, size: 7, font: regular, color: ink, maxWidth: 48 });
+        page.drawText(printable(formatMinorAmount(BigInt(line.unitPriceMinor), data.currency)), { x: columns.unit, y, size: 7, font: regular, color: ink, maxWidth: 70 });
+        page.drawText(printable(line.taxRate + "%"), { x: columns.tax, y, size: 7, font: regular, color: ink, maxWidth: 42 });
+        page.drawText(printable(formatMinorAmount(BigInt(line.totalMinor), data.currency)), { x: columns.total, y, size: 7, font: bold, color: ink, maxWidth: 60 });
+        firstChunk = false;
+      } else {
+        page.drawText("(suite)", { x: columns.description, y: y - chunk.length * 11, size: 6, font: regular, color: muted });
+      }
+      y -= rowHeight;
+      page.drawLine({ start: { x: margin, y: y + 3 }, end: { x: pageSize[0] - margin, y: y + 3 }, thickness: 0.35, color: rgb(0.91, 0.92, 0.94) });
+      rowOffset += chunk.length;
+      if (rowOffset < descriptionRows.length) {
+        newPage();
+        tableHeader();
+      }
+    }
   }
 
   ensure(112);
