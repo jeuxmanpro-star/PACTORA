@@ -91,7 +91,7 @@ describe("authenticated DOCX content endpoint", () => {
   });
 
   it("rejects tampered bytes and unexpected sizes", async () => {
-    download.mockResolvedValue({ data: new Blob([new TextEncoder().encode("tampered")]), error: null });
+    download.mockResolvedValue({ data: new Blob([new Uint8Array(docxBytes.length).fill(0)]), error: null });
     const response = await GET(new Request("https://pactora.test/content"), { params: Promise.resolve(ids) });
     expect(response.status).toBe(409);
     expect(await response.text()).not.toContain("org/doc/version");
