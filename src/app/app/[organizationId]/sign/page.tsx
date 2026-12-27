@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CreateSignatureEnvelopeForm } from "./create-signature-envelope-form";
 import { GenerateSignatureCertificateForm } from "./generate-signature-certificate-form";
+import { GenerateSignedDocumentForm } from "./generate-signed-document-form";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pactora Sign | PACTORA", robots: { index: false, follow: false } };
@@ -52,20 +53,31 @@ export default async function OrganizationSignPage({ params }: { params: Promise
     .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(50);
   const { data: artifacts } = await supabase.from("signature_artifacts")
     .select("id,envelope_id,checksum_sha256,generated_at")
-    .eq("organization_id", organizationId).eq("artifact_type", "evidence_certificate");
+    .eq("organization_id", organizationId);
   const { data: locusEvidence } = await supabase.from("signature_location_evidence")
     .select("id,envelope_id,participant_id,latitude,longitude,accuracy_meters,captured_at,recorded_at")
     .eq("organization_id", organizationId).order("recorded_at", { ascending: false }).limit(20);
   const { data: delegations } = await supabase.from("signature_delegations")
     .select("id,envelope_id,delegator_name,delegator_email,delegate_name,delegate_email,reason,delegated_at")
     .eq("organization_id", organizationId).order("delegated_at", { ascending: false }).limit(30);
-  const artifactByEnvelope = new Map((artifacts ?? []).map((artifact) => [artifact.envelope_id, artifact]));
+  const certificateByEnvelope = new Map((artifacts ?? []).filter((artifact) => artifact.artifact_type === "evidence_certificate").map((artifact) => [artifact.envelope_id, artifact]));
+  const signedDocumentByEnvelope = new Map((artifacts ?? []).filter((artifact) => artifact.artifact_type === "signed_document").map((artifact) => [artifact.envelope_id, artifact]));
   return (
     <WorkspaceShell organizationId={organizationId} active="sign" canManageFinance>
     <main className="workspace-content">
       <header className="workspace-page-header"><p className="eyebrow">PACTORA SIGN</p><h1>Circuits de signature</h1><p>Préparez un circuit rattaché à une version documentaire précise et partagez les liens individuels.</p></header>
       <section className="workspace-panel"><h2>Nouveau circuit</h2><CreateSignatureEnvelopeForm organizationId={organizationId} documents={signableDocuments} /></section>
-      <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES CIRCUITS</p><h2>Signatures et certificats</h2></div></div>{envelopes?.length ? <div className="file-list">{envelopes.map((envelope) => { const artifact = artifactByEnvelope.get(envelope.id); return <article className="file-card" key={envelope.id}><div><h3>{envelope.title}</h3><p>État : {envelope.status} · Circuit {envelope.id.slice(0, 8)}</p>{envelope.completed_at && <p>Terminé le {new Date(envelope.completed_at).toLocaleString("fr-FR")}</p>}{artifact ? <><p className="file-checksum">Certificat SHA-256 · <code>{artifact.checksum_sha256}</code></p><Link className="file-open" href={"/app/" + organizationId + "/sign/" + envelope.id + "/certificate"}>Télécharger le certificat ↗</Link></> : envelope.status === "completed" ? <GenerateSignatureCertificateForm organizationId={organizationId} envelopeId={envelope.id} /> : <p className="auth-copy">En attente de toutes les signatures.</p>}</div></article>; })}</div> : <div className="workspace-empty"><p>Aucun circuit enregistré.</p></div>}</section>
+      <section className="workspace-section"><div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE DES CIRCUITS</p><h2>Signatures et certificats</h2></div></div>{envelopes?.length ? <div className="file-list">{envelopes.map((envelope) => {
+          const certificate = certificateByEnvelope.get(envelope.id);
+          const signedDocument = signedDocumentByEnvelope.get(envelope.id);
+          return <article className="file-card" key={envelope.id}><div>
+            <h3>{envelope.title}</h3>
+            <p>État : {envelope.status} · Circuit {envelope.id.slice(0, 8)}</p>
+            {envelope.completed_at && <p>Terminé le {new Date(envelope.completed_at).toLocaleString("fr-FR")}</p>}
+            {signedDocument ? <><p className="file-checksum">PDF signé SHA-256 · <code>{signedDocument.checksum_sha256}</code></p><Link className="file-open" href={"/app/" + organizationId + "/sign/" + envelope.id + "/signed-document"}>Télécharger le PDF signé ↗</Link></> : envelope.status === "completed" ? <GenerateSignedDocumentForm organizationId={organizationId} envelopeId={envelope.id} /> : <p className="auth-copy">En attente de toutes les signatures manuscrites.</p>}
+            {certificate ? <><p className="file-checksum">Certificat SHA-256 · <code>{certificate.checksum_sha256}</code></p><Link className="file-open" href={"/app/" + organizationId + "/sign/" + envelope.id + "/certificate"}>Télécharger le certificat de preuve ↗</Link></> : envelope.status === "completed" ? <GenerateSignatureCertificateForm organizationId={organizationId} envelopeId={envelope.id} /> : null}
+          </div></article>;
+        })}</div> : <div className="workspace-empty"><p>Aucun circuit enregistré.</p></div>}</section>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">LOCUS · PREUVES DE LIEU</p><h2>Captures consenties</h2></div></div>
         <p className="auth-copy">Ces coordonnées ont été partagées volontairement par le signataire depuis son navigateur. Elles ne prouvent ni son identité ni sa présence physique.</p>
