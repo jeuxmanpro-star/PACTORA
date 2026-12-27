@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { submitSupplierResponseAction } from "../actions";
+import { submitSupplierResponseAction } from "./actions";
 
 const initialState: { error?: string; success?: string } = {};
 
