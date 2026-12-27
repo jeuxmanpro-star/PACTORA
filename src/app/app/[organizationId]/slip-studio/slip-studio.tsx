@@ -384,13 +384,14 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave, 
   });
 
   const issueVoucher = () => run("issue-voucher", async () => {
-    if (!isVoucher || !canManage) throw new Error("Vous n’avez pas les droits pour émettre ce bon.");
+    if (!canManage) throw new Error("Vous n’avez pas les droits pour émettre ce bon.");
+    if (doc.kind !== "purchase_voucher" && doc.kind !== "gift_voucher" && doc.kind !== "discount_coupon") throw new Error("Type de bon invalide.");
     const code = (doc.code.trim() || `PACTORA-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`).toUpperCase();
     let valueMode: "stored_value" | "fixed" | "percent";
     let value = doc.amount;
     let percentBasisPoints: number | null = null;
     if (doc.kind === "discount_coupon") {
-      valueMode = doc.discountType;
+      valueMode = doc.discountType === "percent" ? "percent" : "fixed";
       value = doc.discountValue;
       if (valueMode === "percent") {
         const normalized = value.trim().replace(",", ".");
