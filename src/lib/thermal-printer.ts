@@ -140,7 +140,7 @@ interface ThermalSerialWriterLike {
   write(data: Uint8Array): Promise<void>;
   releaseLock(): void;
 }
-interface ThermalSerialPortLike {
+export interface ThermalSerialPortLike {
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;
   writable?: { getWriter(): ThermalSerialWriterLike };
@@ -148,6 +148,7 @@ interface ThermalSerialPortLike {
 }
 interface SerialApiLike {
   requestPort(): Promise<ThermalSerialPortLike>;
+  getPorts?(): Promise<ThermalSerialPortLike[]>;
 }
 export interface ConnectedThermalSerialPrinter {
   transport: "serial";
@@ -196,19 +197,47 @@ export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinte
   return connectThermalUsbDevice(device);
 }
 
-/** Pair a USB-to-serial printer exposed as a virtual COM port by its OS driver. */
-export async function requestThermalSerialPrinter(baudRate = 9600): Promise<ConnectedThermalSerialPrinter> {
+function validateThermalSerialBaudRate(baudRate: number): void {
   if (![9600, 19200, 38400, 57600, 115200].includes(baudRate)) {
     throw new Error("Débit série non pris en charge par PACTORA.");
   }
+}
+
+function getThermalSerialPortName(port: ThermalSerialPortLike): string {
+  const info = port.getInfo?.();
+  const id = info?.usbVendorId
+    ? `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}`
+    : "";
+  return id ? `Imprimante série (${id})` : "Imprimante série";
+}
+
+/** List serial ports that the user has already authorized for this origin. */
+export async function listAuthorizedThermalSerialPorts(): Promise<ThermalSerialPortLike[]> {
+  const serial = (navigator as Navigator & { serial?: SerialApiLike }).serial;
+  if (!serial?.getPorts) {
+    throw new Error("La recherche des ports série déjà autorisés n’est pas disponible dans ce navigateur.");
+  }
+  return serial.getPorts();
+}
+
+/** Open a previously authorized serial port selected explicitly by the user. */
+export async function connectThermalSerialPort(
+  port: ThermalSerialPortLike,
+  baudRate = 9600,
+): Promise<ConnectedThermalSerialPrinter> {
+  validateThermalSerialBaudRate(baudRate);
+  await port.open({ baudRate });
+  return { transport: "serial", port, name: getThermalSerialPortName(port) };
+}
+
+/** Pair a new USB-to-serial printer exposed as a virtual COM port by its OS driver. */
+export async function requestThermalSerialPrinter(baudRate = 9600): Promise<ConnectedThermalSerialPrinter> {
+  validateThermalSerialBaudRate(baudRate);
   const serial = (navigator as Navigator & { serial?: SerialApiLike }).serial;
   if (!serial) throw new Error("La connexion série nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression système sur les autres navigateurs.");
   const port = await serial.requestPort();
   try {
-    await port.open({ baudRate });
-    const info = port.getInfo?.();
-    const id = info?.usbVendorId ? `USB ${info.usbVendorId.toString(16).padStart(4, "0")}:${(info.usbProductId ?? 0).toString(16).padStart(4, "0")}` : "";
-    return { transport: "serial", port, name: id ? `Imprimante série (${id})` : "Imprimante série" };
+    return await connectThermalSerialPort(port, baudRate);
   } catch (error) {
     await port.close().catch(() => undefined);
     throw error;

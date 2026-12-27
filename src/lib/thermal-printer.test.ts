@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { connectThermalUsbDevice, encodeThermalRaster, findThermalUsbEndpoint, listAuthorizedThermalUsbDevices, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
+import { connectThermalSerialPort, connectThermalUsbDevice, encodeThermalRaster, findThermalUsbEndpoint, listAuthorizedThermalSerialPorts, listAuthorizedThermalUsbDevices, requestThermalSerialPrinter, requestThermalUsbPrinter, sendThermalBytes, wrapThermalText, type ConnectedThermalPrinter } from "./thermal-printer";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -215,5 +215,32 @@ describe("authorized thermal printer reconnection", () => {
     vi.stubGlobal("navigator", { serial: { requestPort } });
     await expect(requestThermalSerialPrinter(12345)).rejects.toThrow("Débit série");
     expect(requestPort).not.toHaveBeenCalled();
+  });
+});
+
+describe("authorized serial printer reconnection", () => {
+  it("lists only serial ports already authorized by the browser origin", async () => {
+    const port = { getInfo: () => ({ usbVendorId: 0x1234 }) };
+    const getPorts = vi.fn(async () => [port]);
+    vi.stubGlobal("navigator", { serial: { getPorts } });
+    await expect(listAuthorizedThermalSerialPorts()).resolves.toEqual([port]);
+    expect(getPorts).toHaveBeenCalledOnce();
+  });
+
+  it("reopens a previously authorized serial printer at the selected speed", async () => {
+    const port = {
+      open: vi.fn(async () => undefined),
+      close: vi.fn(async () => undefined),
+      getInfo: () => ({ usbVendorId: 0x1234, usbProductId: 0x5678 }),
+    };
+    const printer = await connectThermalSerialPort(port, 38400);
+    expect(port.open).toHaveBeenCalledWith({ baudRate: 38400 });
+    expect(printer).toMatchObject({ transport: "serial", name: "Imprimante série (USB 1234:5678)" });
+  });
+
+  it("rejects invalid baud rates before opening an authorized serial port", async () => {
+    const port = { open: vi.fn(async () => undefined) };
+    await expect(connectThermalSerialPort(port, 12345)).rejects.toThrow("Débit série");
+    expect(port.open).not.toHaveBeenCalled();
   });
 });
