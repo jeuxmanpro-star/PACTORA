@@ -13,7 +13,7 @@ import {
 } from "../../../../lib/document";
 import { createSupabaseServerClient } from "../../../../lib/supabase/server";
 
-export interface UploadDocumentState { error?: string; success?: string; documentId?: string; }
+export interface UploadDocumentState { error?: string; success?: string; documentId?: string; versionId?: string; versionNumber?: number; }
 
 export async function uploadDocumentAction(_previous: UploadDocumentState, formData: FormData): Promise<UploadDocumentState> {
   const organizationId = z.string().uuid().safeParse(formData.get("organizationId"));
@@ -92,7 +92,7 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
   }
 
   revalidatePath(`/app/${organizationId.data}/files`);
-  return { success: "Document téléversé dans le coffre privé.", documentId: document.id };
+  return { success: "Document téléversé dans le coffre privé.", documentId: document.id, versionId, versionNumber: 1 };
   } catch {
     return { error: "Le téléversement a été interrompu. Un dossier incomplet peut nécessiter une vérification avant de réessayer." };
   }
