@@ -5710,7 +5710,7 @@ select public.open_purchase_order_supplier_claim(
   'other','normal','refund','Supplier refund authorization test',
   'A separate one-unit claim isolates the member permission check.',
   null,null,null,null,1,null
-) as supplier_refund_auth_claim_id \\gset
+) as supplier_refund_auth_claim_id \gset
 select public.review_purchase_order_supplier_claim(
   :'org_a',:'supplier_refund_auth_claim_id','resolve',
   'A one-unit test refund is approved for the authorization assertion.',
