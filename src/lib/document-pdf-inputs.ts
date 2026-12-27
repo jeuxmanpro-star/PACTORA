@@ -45,12 +45,44 @@ export function formatPdfDocumentDate(value: string | null): string {
   }).format(new Date(`${value}T12:00:00Z`));
 }
 
+type PdfTableColumn = "description" | "quantity" | "unitPrice" | "taxRate" | "total";
+
+function resolvePdfTableColumn(label: string, index: number, columnCount: number): PdfTableColumn {
+  const normalized = label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
+  if (/(designation|description|prestation|article|produit|service|libelle|item)/.test(normalized)) return "description";
+  if (/(quantite|quantity|\bqte\b|\bqty\b|\bqt\b)/.test(normalized)) return "quantity";
+  if (/(taxe|\btva\b|tax|\bvat\b|taux)/.test(normalized)) return "taxRate";
+  if (/(prix|price|unitaire|unit|pu\b)/.test(normalized)) return "unitPrice";
+  if (/(total|montant|amount|somme|net a payer)/.test(normalized)) return "total";
+  // Preserve a useful default for unlabeled/custom columns, while avoiding
+  // forcing five-column data into narrower receipt and coupon tables.
+  const defaults: PdfTableColumn[] = columnCount <= 2
+    ? ["description", "total"]
+    : columnCount === 3
+      ? ["description", "quantity", "total"]
+      : columnCount === 4
+        ? ["description", "quantity", "unitPrice", "total"]
+        : ["description", "quantity", "unitPrice", "taxRate", "total"];
+  return defaults[index] ?? "total";
+}
+
+function buildPdfTableRows(
+  field: { head?: unknown },
+  lines: PdfDocumentLine[],
+): string {
+  const headings = Array.isArray(field.head) && field.head.length > 0
+    ? field.head.map((heading) => String(heading ?? ""))
+    : ["Désignation", "Qté", "Prix unitaire", "Taxe", "Total"];
+  const columns = headings.map((heading, index) => resolvePdfTableColumn(heading, index, headings.length));
+  return JSON.stringify(lines.map((line) => columns.map((column) => line[column])));
+}
+
 export function buildDocumentPdfInputs(template: Template, document: PdfDocumentData): Record<string, string> {
   const organization = document.organizationLegalName || document.organizationName;
   const lines = document.lines;
   const lineText = lines.map((line) =>
     `${line.description} · ${line.quantity} × ${line.unitPrice} · ${line.total}`,
-  ).join("\n");
+  ).join("\\n");
   const lineRows = JSON.stringify(lines.map((line) => [
     line.description, line.quantity, line.unitPrice, line.taxRate, line.total,
   ]));
@@ -109,8 +141,9 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
   for (const field of allFields) {
       const name = String(field.name);
       if (field.type === "table") {
-        // A custom table name must not silently retain the Designer's sample rows.
-        values[name] = lineRows;
+        // Match the designer's own column labels: compact receipts and coupons
+        // often use 2–4 columns instead of the five-column invoice layout.
+        values[name] = buildPdfTableRows(field, lines);
       } else if (field.type === "image" && name in imageValues) {
         values[name] = imageValues[name];
       } else if (!(name in values)) {
