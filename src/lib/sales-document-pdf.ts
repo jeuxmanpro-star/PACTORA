@@ -24,6 +24,7 @@ export interface SalesDocumentPdfData {
   totalMinor: string;
   notes: string | null;
   sourceLabel: string | null;
+  organizationLogoDataUrl?: string | null;
   template?: DocumentTemplate;
 }
 
@@ -69,6 +70,18 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
   pdf.setSubject("Document commercial PACTORA");
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  let organizationLogo: Awaited<ReturnType<typeof pdf.embedPng>> | null = null;
+  if (data.organizationLogoDataUrl) {
+    try {
+      const separator = data.organizationLogoDataUrl.indexOf(",");
+      const mime = data.organizationLogoDataUrl.slice(0, separator);
+      const imageBytes = Buffer.from(data.organizationLogoDataUrl.slice(separator + 1), "base64");
+      if (mime === "data:image/png;base64") organizationLogo = await pdf.embedPng(imageBytes);
+      else if (mime === "data:image/jpeg;base64") organizationLogo = await pdf.embedJpg(imageBytes);
+    } catch {
+      organizationLogo = null;
+    }
+  }
   const pageSize: [number, number] = [595.28, 841.89];
   const margin = 42;
   const ink = rgb(0.12, 0.15, 0.21);
@@ -88,16 +101,26 @@ export async function generateSalesDocumentPdf(data: SalesDocumentPdfData): Prom
     page.drawRectangle({ x: 0, y: 0, width: pageSize[0], height: pageSize[1], color: paperColor });
     if (data.template?.header === "band") {
       page.drawRectangle({ x: 0, y: 720, width: pageSize[0], height: 122, color: accent });
-      page.drawText(printable(data.organizationLegalName || data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: rgb(1, 1, 1), maxWidth: 310 });
-      if (data.organizationAddress) page.drawText(printable(data.organizationAddress), { x: margin, y: 746, size: 7, font: regular, color: rgb(1, 1, 1), maxWidth: 300 });
+      const organizationX = organizationLogo ? margin + 46 : margin;
+      if (organizationLogo) {
+        const scale = Math.min(36 / organizationLogo.width, 36 / organizationLogo.height);
+        page.drawImage(organizationLogo, { x: margin, y: 746, width: organizationLogo.width * scale, height: organizationLogo.height * scale });
+      }
+      page.drawText(printable(data.organizationLegalName || data.organizationName), { x: organizationX, y: 758, size: 16, font: bold, color: rgb(1, 1, 1), maxWidth: 310 - (organizationX - margin) });
+      if (data.organizationAddress) page.drawText(printable(data.organizationAddress), { x: organizationX, y: 746, size: 7, font: regular, color: rgb(1, 1, 1), maxWidth: 300 - (organizationX - margin) });
       page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: rgb(1, 1, 1) });
       page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: rgb(1, 1, 1), maxWidth: 170 });
       page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: rgb(1, 1, 1), maxWidth: 170 });
       page.drawText(printable(data.statusLabel), { x: 380, y: 724, size: 8, font: regular, color: rgb(1, 1, 1), maxWidth: 170 });
     } else {
       page.drawRectangle({ x: margin, y: 790, width: pageSize[0] - margin * 2, height: data.template?.border === "double" ? 4 : 3, color: accent });
-      page.drawText(printable(data.organizationLegalName || data.organizationName), { x: margin, y: 758, size: 16, font: bold, color: ink, maxWidth: 310 });
-      if (data.organizationAddress) page.drawText(printable(data.organizationAddress), { x: margin, y: 746, size: 7, font: regular, color: templateMuted, maxWidth: 300 });
+      const organizationX = organizationLogo ? margin + 46 : margin;
+      if (organizationLogo) {
+        const scale = Math.min(36 / organizationLogo.width, 36 / organizationLogo.height);
+        page.drawImage(organizationLogo, { x: margin, y: 746, width: organizationLogo.width * scale, height: organizationLogo.height * scale });
+      }
+      page.drawText(printable(data.organizationLegalName || data.organizationName), { x: organizationX, y: 758, size: 16, font: bold, color: ink, maxWidth: 310 - (organizationX - margin) });
+      if (data.organizationAddress) page.drawText(printable(data.organizationAddress), { x: organizationX, y: 746, size: 7, font: regular, color: templateMuted, maxWidth: 300 - (organizationX - margin) });
       page.drawText("PACTORA · DOCUMENT COMMERCIAL", { x: margin, y: 741, size: 7, font: regular, color: templateMuted });
       page.drawText(printable(data.documentLabel.toUpperCase()), { x: 380, y: 758, size: 12, font: bold, color: accent, maxWidth: 170 });
       page.drawText(printable(data.documentNumber), { x: 380, y: 739, size: 9, font: bold, color: ink, maxWidth: 170 });
