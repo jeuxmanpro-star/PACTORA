@@ -333,7 +333,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     setLibraryLoading(true); setLibraryError("");
     try {
       const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { credentials: "same-origin", cache: "no-store" });
-      const result = await response.json() as { error?: string; assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }> };
+      const result = await response.json() as { error?: string; assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; createdAt: string; url: string | null }> };
       if (!response.ok) throw new Error(result.error || "Impossible de charger la bibliothèque.");
       const assets = result.assets ?? [];
       setLibraryAssets(assets.filter((asset) => ["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType) && asset.category !== "logo_project" && asset.url));
