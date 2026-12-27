@@ -38,6 +38,15 @@ function textField(name: string, x: number, y: number, width: number, height: nu
   return { name, type: "text", position: { x, y }, width, height, fontSize, content };
 }
 
+function imageField(name: string, x: number, y: number, width: number, height: number) {
+  return {
+    name, type: "image", content: "",
+    position: { x, y }, width, height,
+    rotate: 0, opacity: 1, objectFit: "contain",
+    objectPosition: "center center", required: false, readOnly: false,
+  };
+}
+
 function tableField(name: string, x: number, y: number, width: number, height: number) {
   return {
     name,
@@ -73,27 +82,32 @@ function tableField(name: string, x: number, y: number, width: number, height: n
 
 function createStarterTemplate(preset: StarterPreset = "professional"): Template {
   const professional = [
-    textField("organization_name", 14, 15, 110, 12, 18, "Nom de votre organisation"),
+    imageField("organization_logo", 14, 14, 26, 22),
+    textField("organization_name", 46, 15, 78, 12, 18, "Nom de votre organisation"),
     textField("document_label", 14, 34, 90, 8, 11, "FACTURE"),
     textField("document_number", 14, 45, 90, 8, 10, "N° FAC-0001"),
     textField("issue_date", 14, 58, 70, 7, 9, "Date : 26/12/2026"),
     textField("contact_name", 14, 82, 90, 8, 11, "Nom du client"),
     tableField("document_lines", 14, 105, 180, 48),
     textField("total", 125, 170, 70, 12, 16, "TOTAL : 0 XOF"),
-    textField("notes", 14, 205, 180, 18, 9, "Conditions et informations complémentaires"),
+    textField("notes", 14, 205, 145, 18, 9, "Conditions et informations complémentaires"),
+    imageField("organization_stamp", 164, 238, 30, 30),
   ];
   const minimal = [
-    textField("organization_name", 18, 18, 105, 14, 20, "Nom de votre organisation"),
+    imageField("organization_logo", 18, 18, 26, 22),
+    textField("organization_name", 50, 18, 73, 14, 20, "Nom de votre organisation"),
     textField("document_label", 18, 48, 110, 12, 16, "FACTURE"),
     textField("document_number", 18, 63, 80, 7, 9, "N° FAC-0001"),
     textField("issue_date", 135, 63, 58, 7, 9, "Date : 26/12/2026"),
     textField("contact_name", 18, 88, 100, 9, 12, "Nom du client"),
     tableField("document_lines", 18, 120, 175, 48),
     textField("total", 115, 185, 78, 14, 17, "TOTAL : 0 XOF"),
-    textField("notes", 18, 220, 175, 18, 8, "Conditions et informations complémentaires"),
+    textField("notes", 18, 220, 135, 18, 8, "Conditions et informations complémentaires"),
+    imageField("organization_stamp", 160, 246, 32, 28),
   ];
   const ledger = [
-    textField("organization_name", 12, 12, 110, 10, 15, "Nom de votre organisation"),
+    imageField("organization_logo", 12, 12, 22, 20),
+    textField("organization_name", 40, 12, 82, 10, 15, "Nom de votre organisation"),
     textField("document_label", 12, 28, 90, 7, 10, "FACTURE / REGISTRE"),
     textField("document_number", 140, 12, 55, 7, 9, "N° FAC-0001"),
     textField("issue_date", 140, 22, 55, 6, 8, "Date : 26/12/2026"),
@@ -102,10 +116,12 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
     textField("subtotal", 130, 185, 65, 6, 8, "Sous-total : 0 XOF"),
     textField("tax", 130, 193, 65, 6, 8, "Taxes : 0 XOF"),
     textField("total", 120, 204, 75, 10, 13, "TOTAL : 0 XOF"),
-    textField("notes", 12, 230, 185, 15, 8, "Référence, mode de règlement et observations"),
+    textField("notes", 12, 230, 145, 15, 8, "Référence, mode de règlement et observations"),
+    imageField("organization_stamp", 164, 246, 30, 28),
   ];
   const editorial = [
-    textField("organization_name", 14, 14, 110, 12, 17, "Nom de votre organisation"),
+    imageField("organization_logo", 14, 14, 26, 22),
+    textField("organization_name", 46, 14, 78, 12, 17, "Nom de votre organisation"),
     textField("organization_address", 14, 29, 90, 6, 8, "Adresse · Ville · Pays"),
     textField("document_label", 14, 55, 150, 20, 27, "FACTURE"),
     textField("document_number", 14, 81, 80, 7, 9, "N° FAC-0001"),
@@ -113,7 +129,8 @@ function createStarterTemplate(preset: StarterPreset = "professional"): Template
     textField("contact_name", 14, 105, 90, 8, 11, "Nom du client"),
     tableField("document_lines", 14, 135, 182, 48),
     textField("total", 118, 200, 78, 14, 18, "TOTAL : 0 XOF"),
-    textField("notes", 14, 232, 182, 16, 8, "Conditions et informations complémentaires"),
+    textField("notes", 14, 232, 145, 16, 8, "Conditions et informations complémentaires"),
+    imageField("organization_stamp", 164, 250, 30, 26),
   ];
   const schemas = preset === "minimal" ? minimal : preset === "ledger" ? ledger : preset === "editorial" ? editorial : professional;
   return {
