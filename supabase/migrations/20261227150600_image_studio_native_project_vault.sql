@@ -20,3 +20,10 @@ alter table public.organization_document_assets
     );
 
 alter table storage.objects drop constraint if exists objects_mime_type_check;
+
+alter table public.organization_document_assets
+  drop constraint if exists organization_document_assets_storage_path_scope;
+
+alter table public.organization_document_assets
+  add constraint organization_document_assets_storage_path_scope
+    check (storage_path ~ ('^' || organization_id::text || '/[0-9a-f-]{36}[.](png|jpg|webp|pdf|json)$'));
