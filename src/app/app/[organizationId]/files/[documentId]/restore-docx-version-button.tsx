@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { restoreDocumentVersionAction } from "../actions";
 
 export function RestoreDocxVersionButton({
@@ -16,6 +17,7 @@ export function RestoreDocxVersionButton({
   latestVersionId: string;
   sourceVersionNumber: number;
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
@@ -32,6 +34,7 @@ export function RestoreDocxVersionButton({
       const result = await restoreDocumentVersionAction(formData);
       setError(Boolean(result.error));
       setMessage(result.error ?? result.success ?? "");
+      if (result.success) router.refresh();
     });
   }
 
