@@ -9,8 +9,8 @@ describe("document asset validation", () => {
   it("detects supported formats from their file signatures", () => {
     expect(detectDocumentAssetMime(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBe("image/png");
     expect(detectDocumentAssetMime(Uint8Array.from([0xff, 0xd8, 0xff, 0x00]))).toBe("image/jpeg");
-    expect(detectDocumentAssetMime(Uint8Array.from([..."RIFFxxxxWEBP"].map((char) => char.charCodeAt(0)))).toBe("image/webp");
-    expect(detectDocumentAssetMime(Uint8Array.from([..."%PDF-"].map((char) => char.charCodeAt(0)))).toBe("application/pdf");
+    expect(detectDocumentAssetMime(Uint8Array.from([..."RIFFxxxxWEBP"].map((char) => char.charCodeAt(0))))).toBe("image/webp");
+    expect(detectDocumentAssetMime(Uint8Array.from([..."%PDF-"].map((char) => char.charCodeAt(0))))).toBe("application/pdf");
   });
 
   it("rejects spoofed MIME types and active SVG content", () => {
