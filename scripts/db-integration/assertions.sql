@@ -5744,3 +5744,62 @@ begin
 end;
 $test$;
 reset role;
+
+
+-- Supplier credit notes and cash refunds are posted into the SYSCOHADA general ledger.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select id as supplier_payable_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_class=4 and account_type='liability' and is_active and is_postable
+order by account_code limit 1 \gset
+select id as expense_cost_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_class=6 and account_type='expense' and is_active and is_postable
+order by account_code limit 1 \gset
+select id as bank_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_class=5 and account_type='asset' and is_active and is_postable and account_code like '52%'
+order by account_code limit 1 \gset
+select id as mobile_money_gl_account from public.accounting_accounts
+where organization_id=:'org_a' and account_code='55' and is_active and is_postable limit 1 \gset
+select public.set_accounting_account_mapping(:'org_a','supplier_payable',:'supplier_payable_gl_account');
+select public.set_accounting_account_mapping(:'org_a','expense_cost',:'expense_cost_gl_account');
+select public.set_accounting_account_mapping(:'org_a','bank',:'bank_gl_account');
+select public.set_accounting_account_mapping(:'org_a','mobile_money',:'mobile_money_gl_account');
+select public.process_pending_accounting_postings(:'org_a',100) as supplier_financial_postings_processed \gset
+select id as supplier_credit_note_gl_source from public.supplier_credit_notes
+where credit_note_reference='AV-FOURN-2026-0042' \gset
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p join public.accounting_journals j on j.id=p.journal_id
+  where p.organization_id=:'org_a' and p.source_type='supplier_credit_note'
+    and p.source_id=:'supplier_credit_note_gl_source'::uuid and p.status='posted'
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id
+      and l.account_id=:'supplier_payable_gl_account'::uuid and l.side='debit'
+      and l.amount_minor=(select amount_minor from public.supplier_credit_notes where id=:'supplier_credit_note_gl_source'))
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id
+      and l.account_id=:'expense_cost_gl_account'::uuid and l.side='credit'
+      and l.amount_minor=(select amount_minor from public.supplier_credit_notes where id=:'supplier_credit_note_gl_source'))
+) then 1 else 0 end;
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p join public.accounting_journals j on j.id=p.journal_id
+  where p.organization_id=:'org_a' and p.source_type='supplier_refund'
+    and p.source_id=:'supplier_refund_first_id'::uuid and p.status='posted'
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id
+      and l.account_id=:'bank_gl_account'::uuid and l.side='debit' and l.amount_minor=2000)
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id
+      and l.account_id=:'supplier_payable_gl_account'::uuid and l.side='credit' and l.amount_minor=2000)
+) then 1 else 0 end;
+select 1 / case when exists(
+  select 1 from public.accounting_source_postings p join public.accounting_journals j on j.id=p.journal_id
+  where p.organization_id=:'org_a' and p.source_type='supplier_refund'
+    and p.source_id=:'supplier_refund_second_id'::uuid and p.status='posted'
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id
+      and l.account_id=:'mobile_money_gl_account'::uuid and l.side='debit' and l.amount_minor=1000)
+    and exists(select 1 from public.accounting_journal_lines l where l.journal_id=j.id
+      and l.account_id=:'supplier_payable_gl_account'::uuid and l.side='credit' and l.amount_minor=1000)
+) then 1 else 0 end;
+select public.process_accounting_source_posting(:'org_a','supplier_credit_note',:'supplier_credit_note_gl_source');
+select 1 / case when count(*)=1 then 1 else 0 end from public.accounting_journals
+where organization_id=:'org_a' and source_type='supplier_credit_note' and source_id=:'supplier_credit_note_gl_source'::uuid;
+reset role;
+

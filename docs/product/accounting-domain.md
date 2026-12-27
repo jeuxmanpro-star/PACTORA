@@ -78,6 +78,15 @@ Exemple testé : facture 11 800, paiement 5 000, avoir 2 360, remboursement 1 00
 - Aucun `INSERT`, `UPDATE` ou `DELETE` direct n’est accordé à `authenticated` sur les comptes, journaux, lignes, correspondances ou lignes de pont. Les fonctions SECURITY DEFINER ont un `search_path` fixé et contrôlent `can_manage_org`.
 - Les actions serveur vérifient `supabase.auth.getUser()` puis l’appartenance active (`owner`/`admin`/`manager`) sur l’organisation du formulaire, et appellent les RPC avec le client serveur lié au cookie de l’utilisateur. Aucune clé `service_role` n’est utilisée dans les actions ou pages comptables. Les messages d’erreur affichés sont des codes allowlistés, jamais les messages SQL bruts.
 
+### Avoirs et remboursements fournisseurs
+
+Les avoirs fournisseurs et remboursements reçus alimentent le même pipeline de pièces comptables que les ventes et dépenses.
+
+- Un avoir fournisseur débite le compte fournisseur (classe 4) et crédite le compte d'achats/charges (classe 6).
+- Un remboursement reçu débite le compte de trésorerie correspondant au mode de réception et crédite le compte fournisseur.
+- Les écritures sont idempotentes, équilibrées, datées à la réception et rattachées à leur pièce source.
+- Si les correspondances « Fournisseurs », « Achats et charges » ou le compte de trésorerie requis manquent, la pièce reste en attente de configuration et peut être retraitée après paramétrage.
+
 ## Limites restantes et prochaines tranches
 
 1. **Fiscalité des achats** : les dépenses approuvées et leurs décaissements sont maintenant comptabilisés. La ventilation TVA déductible/non déductible nécessite un champ explicite de qualification fiscale avant d’alimenter un compte 445 ; aucune déductibilité n’est présumée.

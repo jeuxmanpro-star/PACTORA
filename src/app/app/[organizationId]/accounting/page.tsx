@@ -42,6 +42,8 @@ const sourceLabels: Record<string, string> = {
   sales_refund: "Remboursement client",
   supplier_expense: "Dépense fournisseur",
   expense_payment: "Décaissement fournisseur",
+  supplier_credit_note: "Avoir fournisseur",
+  supplier_refund: "Remboursement fournisseur",
   manual: "Écriture manuelle",
   reversal: "Contre-passation",
 };
@@ -294,8 +296,12 @@ export default async function AccountingPage({
                       <li key={item.id}>
                         <span><strong>{sourceLabels[item.source_type] ?? item.source_type}</strong> · déposée en file le {item.created_at.slice(0, 10)}</span>
                         <small>{statusLabels.pending_configuration}</small>
-                        <Link href={item.source_type === "sales_invoice" || item.source_type === "sales_credit_note" ? `/app/${organizationId}/documents/${item.source_id}` : `/app/${organizationId}/receivables`}>
-                          {item.source_type === "sales_invoice" || item.source_type === "sales_credit_note" ? "Ouvrir la pièce ↗" : "Voir les créances ↗"}
+                        <Link href={item.source_type === "sales_invoice" || item.source_type === "sales_credit_note"
+                            ? `/app/${organizationId}/documents/${item.source_id}`
+                            : item.source_type === "supplier_credit_note" || item.source_type === "supplier_refund" || item.source_type === "supplier_expense" || item.source_type === "expense_payment"
+                              ? `/app/${organizationId}/procurement`
+                              : `/app/${organizationId}/receivables`}>
+                          {item.source_type === "sales_invoice" || item.source_type === "sales_credit_note" ? "Ouvrir la pièce ↗" : item.source_type === "supplier_credit_note" || item.source_type === "supplier_refund" || item.source_type === "supplier_expense" || item.source_type === "expense_payment" ? "Ouvrir les achats ↗" : "Voir les créances ↗"}
                         </Link>
                       </li>
                     ))}

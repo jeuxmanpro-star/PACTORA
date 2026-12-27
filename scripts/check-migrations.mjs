@@ -2171,6 +2171,36 @@ if (!supplierRefundPositiveAmountGuard) {
   }
 }
 
+
+// Supplier credit notes and refund receipts are posted through SYSCOHADA.
+
+const supplierFinancialAccountingFile = files.find((file) => file.startsWith("20261227150400_supplier_credit_refund_accounting_posting"));
+if (!supplierFinancialAccountingFile) {
+  errors.push("Missing SYSCOHADA posting integration for supplier credits and refund receipts (20261227150400).");
+} else {
+  const source = readFileSync(join(directory, supplierFinancialAccountingFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["'supplier_credit_note','supplier_refund'", "supplier financial source types"],
+    ["create trigger supplier_credit_notes_enqueue_accounting_posting", "supplier credit note posting trigger"],
+    ["create trigger supplier_refunds_enqueue_accounting_posting", "supplier refund posting trigger"],
+    ["side','debit','amount_minor',credit_note.amount_minor", "supplier credit note payable debit"],
+    ["side','credit','amount_minor',credit_note.amount_minor", "supplier credit note expense reversal"],
+    ["side','debit','amount_minor',supplier_refund.amount_minor", "supplier refund cash debit"],
+    ["side','credit','amount_minor',supplier_refund.amount_minor", "supplier refund payable credit"],
+    ["public.process_accounting_source_posting", "shared SYSCOHADA posting pipeline"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${supplierFinancialAccountingFile}: missing accounting contract: ${label}.`);
+  }
+}
+const supplierFinancialAccountingPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "accounting", "page.tsx"), "utf8");
+for (const contract of ["supplier_credit_note: \"Avoir fournisseur\"", "supplier_refund: \"Remboursement fournisseur\""]) {
+  if (!supplierFinancialAccountingPage.includes(contract)) errors.push(`Accounting page: missing supplier source label ${contract}.`);
+}
+const supplierFinancialAccountingAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of ["source_type='supplier_credit_note'", "source_type='supplier_refund'"]) {
+  if (!supplierFinancialAccountingAssertions.includes(contract)) errors.push(`Supplier financial accounting tests: missing ${contract}.`);
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;
