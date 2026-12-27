@@ -71,7 +71,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [palette, setPalette] = useState(0);
   const [font, setFont] = useState("Manrope");
   const [shape, setShape] = useState("rounded");
-  const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number; x?: number; y?: number; rotation?: number; scale?: number }>>([]);
+  const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number; x?: number; y?: number; rotation?: number; scale?: number; groupId?: string }>>([]);
+  const [selectedPathIndices, setSelectedPathIndices] = useState<number[]>([]);
   const [textLayers, setTextLayers] = useState<Array<{ text: string; x: number; y: number; size: number; color: string; opacity: number; weight: number }>>([]);
   const [imageLayers, setImageLayers] = useState<Array<{ name: string; dataUrl: string; x: number; y: number; width: number; height: number; opacity: number }>>([]);
   const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }>>([]);
@@ -138,6 +139,40 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       setSelectedImageIndex(imageLayers.length);
       setLibraryError(""); setMessage(`« ${asset.name} » inséré comme calque image et intégré aux exports.`);
     } catch (cause) { setLibraryError(cause instanceof Error ? cause.message : "Insertion impossible."); }
+  }
+
+  function selectPathLayer(index: number, additive = false) {
+    const item = vectorPaths[index]; if (!item) return;
+    const members = item.groupId ? vectorPaths.map((path, i) => path.groupId === item.groupId ? i : -1).filter((i) => i >= 0) : [index];
+    setSelectedPathIndices((current) => { if (!additive) return members; const all = members.every((member) => current.includes(member)); return all ? current.filter((member) => !members.includes(member)) : [...new Set([...current, ...members])].sort((a, b) => a - b); });
+    setSelectedPathIndex(index); setSelectedPathPointIndex(null); setSelectedImageIndex(null); setSelectedTextIndex(null);
+  }
+  function getPathBounds(item: (typeof vectorPaths)[number]) {
+    const points = getEditablePathPoints(item.d); if (!points?.length) return null;
+    const angle = (item.rotation ?? 0) * Math.PI / 180, scale = item.scale ?? 1;
+    const p = points.map((point) => { const x = (point.x - 450) * scale, y = (point.y - 150) * scale; return { x: (item.x ?? 0) + 450 + x * Math.cos(angle) - y * Math.sin(angle), y: (item.y ?? 0) + 150 + x * Math.sin(angle) + y * Math.cos(angle) }; });
+    return { left: Math.min(...p.map(v => v.x)), right: Math.max(...p.map(v => v.x)), top: Math.min(...p.map(v => v.y)), bottom: Math.max(...p.map(v => v.y)) };
+  }
+  function groupSelectedPaths() {
+    const indices = selectedPathIndices.length ? selectedPathIndices : selectedPathIndex === null ? [] : [selectedPathIndex]; if (indices.length < 2) return;
+    const groupId = `grp-${crypto.randomUUID()}`;
+    setVectorPaths(items => items.map((item, index) => indices.includes(index) ? { ...item, groupId } : item)); setSelectedPathIndices(indices); setMessage(`${indices.length} tracés regroupés. Leurs positions relatives sont conservées.`);
+  }
+  function ungroupSelectedPaths() {
+    const indices = selectedPathIndices.length ? selectedPathIndices : selectedPathIndex === null ? [] : [selectedPathIndex];
+    const groups = new Set(indices.map(index => vectorPaths[index]?.groupId).filter((id): id is string => !!id)); if (!groups.size) return;
+    setVectorPaths(items => items.map(item => item.groupId && groups.has(item.groupId) ? (({ groupId: _groupId, ...rest }) => rest)(item) : item)); setMessage("Groupe dissocié. Les tracés restent à leur place.");
+  }
+  function alignSelectedPaths(mode: "left" | "center-x" | "right" | "top" | "center-y" | "bottom" | "distribute-x" | "distribute-y") {
+    const indices = (selectedPathIndices.length ? selectedPathIndices : selectedPathIndex === null ? [] : [selectedPathIndex]).filter(index => !!getPathBounds(vectorPaths[index]));
+    if (indices.length < (mode.startsWith("distribute") ? 3 : 2)) return;
+    const entries = indices.map(index => ({ index, bounds: getPathBounds(vectorPaths[index])! }));
+    const left = Math.min(...entries.map(e => e.bounds.left)), right = Math.max(...entries.map(e => e.bounds.right)), top = Math.min(...entries.map(e => e.bounds.top)), bottom = Math.max(...entries.map(e => e.bounds.bottom));
+    const shifts = new Map<number, {x:number;y:number}>();
+    if (["left","center-x","right"].includes(mode)) { const target = mode === "left" ? left : mode === "right" ? right : (left+right)/2; entries.forEach(({index,bounds}) => shifts.set(index,{x:mode === "left" ? target-bounds.left : mode === "right" ? target-bounds.right : target-(bounds.left+bounds.right)/2,y:0})); }
+    else if (["top","center-y","bottom"].includes(mode)) { const target = mode === "top" ? top : mode === "bottom" ? bottom : (top+bottom)/2; entries.forEach(({index,bounds}) => shifts.set(index,{x:0,y:mode === "top" ? target-bounds.top : mode === "bottom" ? target-bounds.bottom : target-(bounds.top+bounds.bottom)/2})); }
+    else { const horizontal=mode === "distribute-x", ordered=[...entries].sort((a,b)=>horizontal?a.bounds.left-b.bounds.left:a.bounds.top-b.bounds.top), start=horizontal?ordered[0].bounds.left:ordered[0].bounds.top, end=horizontal?ordered[ordered.length-1].bounds.right:ordered[ordered.length-1].bounds.bottom, size=ordered.reduce((sum,e)=>sum+(horizontal?e.bounds.right-e.bounds.left:e.bounds.bottom-e.bounds.top),0), gap=(end-start-size)/(ordered.length-1); let cursor=start; ordered.forEach(({index,bounds})=>{const a=horizontal?bounds.left:bounds.top,b=horizontal?bounds.right:bounds.bottom,shift=cursor-a;shifts.set(index,horizontal?{x:shift,y:0}:{x:0,y:shift});cursor+=b-a+gap;}); }
+    setVectorPaths(items=>items.map((item,index)=>{const shift=shifts.get(index);return shift?{...item,x:Math.max(-900,Math.min(900,(item.x??0)+shift.x)),y:Math.max(-300,Math.min(300,(item.y??0)+shift.y))}:item;})); setMessage("Alignement appliqué aux tracés sélectionnés.");
   }
 
   function updateImageLayer(index: number, patch: Partial<{ x: number; y: number; width: number; height: number; opacity: number }>) { setImageLayers((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)); }
@@ -271,8 +306,9 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
 
   function removeSelectedPath() {
     if (selectedPathIndex === null) return;
-    setVectorPaths((items) => items.filter((_, index) => index !== selectedPathIndex));
-    setSelectedPathIndex(null);
+    const removing = new Set(selectedPathIndices.length ? selectedPathIndices : [selectedPathIndex]);
+    setVectorPaths(items => items.filter((_,index)=>!removing.has(index)));
+    setSelectedPathIndex(null); setSelectedPathIndices([]);
   }
 
   function moveSelectedPath(direction: -1 | 1) {
@@ -284,7 +320,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       [next[selectedPathIndex], next[target]] = [next[target], next[selectedPathIndex]];
       return next;
     });
-    setSelectedPathIndex(target);
+    setSelectedPathIndex(target); setSelectedPathIndices([target]);
   }
 
   function exportProject() {
@@ -309,7 +345,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         if (!entry || typeof entry !== "object") throw new Error("Tracé invalide.");
         const item = entry as Record<string, unknown>;
         if (typeof item.d !== "string" || item.d.length > 12000 || !/^[MmLlHhVvAaCcQqZz0-9.,+\-\s]+$/.test(item.d) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || typeof item.width !== "number" || !Number.isFinite(item.width) || item.width < 1 || item.width > 24 || (item.x !== undefined && (typeof item.x !== "number" || !Number.isFinite(item.x) || Math.abs(item.x) > 900)) || (item.y !== undefined && (typeof item.y !== "number" || !Number.isFinite(item.y) || Math.abs(item.y) > 300)) || (item.rotation !== undefined && (typeof item.rotation !== "number" || !Number.isFinite(item.rotation) || item.rotation < -180 || item.rotation > 180)) || (item.scale !== undefined && (typeof item.scale !== "number" || !Number.isFinite(item.scale) || item.scale < 0.1 || item.scale > 4))) throw new Error("Un tracé contient des données non autorisées.");
-        return { d: item.d, color: item.color, width: item.width, x: typeof item.x === "number" ? item.x : 0, y: typeof item.y === "number" ? item.y : 0, rotation: typeof item.rotation === "number" ? item.rotation : 0, scale: typeof item.scale === "number" ? item.scale : 1 };
+        if (item.groupId !== undefined && (typeof item.groupId !== "string" || item.groupId.length > 80 || !/^grp-[A-Za-z0-9-]+$/.test(item.groupId))) throw new Error("Identifiant de groupe invalide.");
+        return { d: item.d, color: item.color, width: item.width, x: typeof item.x === "number" ? item.x : 0, y: typeof item.y === "number" ? item.y : 0, rotation: typeof item.rotation === "number" ? item.rotation : 0, scale: typeof item.scale === "number" ? item.scale : 1, ...(typeof item.groupId === "string" ? { groupId: item.groupId } : {}) };
       });
       const importedTexts = Array.isArray(data.textLayers) ? data.textLayers.slice(0, 100).map((entry) => {
         if (!entry || typeof entry !== "object") throw new Error("Calque texte invalide.");
@@ -323,7 +360,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         if (typeof item.name !== "string" || item.name.length > 120 || typeof item.dataUrl !== "string" || item.dataUrl.length > 3 * 1024 * 1024 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(item.dataUrl) || ![item.x, item.y, item.width, item.height, item.opacity].every((value) => typeof value === "number" && Number.isFinite(value)) || (item.x as number) < 0 || (item.x as number) > 900 || (item.y as number) < 0 || (item.y as number) > 300 || (item.width as number) < 1 || (item.width as number) > 900 || (item.height as number) < 1 || (item.height as number) > 300 || (item.opacity as number) < 0 || (item.opacity as number) > 1) throw new Error("Calque image non autorisé.");
         return { name: item.name, dataUrl: item.dataUrl, x: item.x as number, y: item.y as number, width: item.width as number, height: item.height as number, opacity: item.opacity as number };
       }) : [];
-      setVectorPaths(importedPaths);
+      setVectorPaths(importedPaths); setSelectedPathIndices([]); setSelectedPathIndex(null); setSelectedPathPointIndex(null);
       setTextLayers(importedTexts);
       setImageLayers(importedImages);
       if (data.gradient && typeof data.gradient === "object") {
@@ -359,6 +396,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     originPath?: string;
     originRotation?: number;
     originScale?: number;
+    originPositions?: Array<{ index: number; x: number; y: number }>;
   };
   const objectDrag = useRef<ObjectDrag | null>(null);
 
@@ -397,14 +435,9 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     } else if (kind === "path") {
       const item = vectorPaths[index];
       if (!item) return;
-      setSelectedPathIndex(index);
-      setSelectedPathPointIndex(null);
-      setSelectedImageIndex(null);
-      setSelectedTextIndex(null);
-      objectDrag.current = {
-        pointerId: event.pointerId, kind, mode, index,
-        startX: point.x, startY: point.y, originX: item.x ?? 0, originY: item.y ?? 0,
-      };
+      const selected = selectedPathIndices.includes(index) ? selectedPathIndices : [index];
+      setSelectedPathIndices(selected); setSelectedPathIndex(index); setSelectedPathPointIndex(null); setSelectedImageIndex(null); setSelectedTextIndex(null);
+      objectDrag.current = { pointerId: event.pointerId, kind, mode, index, startX: point.x, startY: point.y, originX: item.x ?? 0, originY: item.y ?? 0, originPositions: selected.map(selectedIndex => ({ index: selectedIndex, x: vectorPaths[selectedIndex]?.x ?? 0, y: vectorPaths[selectedIndex]?.y ?? 0 })) };
     } else {
       const item = textLayers[index];
       if (!item) return;
@@ -485,10 +518,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next, drag.originPath) } : item));
         }
       } else if (drag.kind === "path") {
-        updatePathLayer(drag.index, {
-          x: Math.max(-900, Math.min(900, drag.originX + deltaX)),
-          y: Math.max(-300, Math.min(300, drag.originY + deltaY)),
-        });
+        const origins = drag.originPositions ?? [{ index: drag.index, x: drag.originX, y: drag.originY }];
+        setVectorPaths(items => items.map((item,index) => { const origin=origins.find(entry=>entry.index===index); return origin?{...item,x:Math.max(-900,Math.min(900,origin.x+deltaX)),y:Math.max(-300,Math.min(300,origin.y+deltaY))}:item; }));
       } else if (drag.mode === "resize") {
         setTextLayers((items) => items.map((item, index) => index === drag.index ? {
           ...item,
@@ -687,7 +718,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de création vectorielle. Déplacez les images et les textes directement dans la zone." className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: objectDrag.current ? "grabbing" : "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
           <rect width="900" height="300" fill="transparent" />
           {vectorPaths.map((item, index) => <g key={index} transform={`translate(${item.x ?? 0} ${item.y ?? 0}) translate(450 150) rotate(${item.rotation ?? 0}) scale(${item.scale ?? 1}) translate(-450 -150)`}>
-            <path d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "path", index)} />
+            <path d={item.d} fill="none" stroke={selectedPathIndices.includes(index)||selectedPathIndex===index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndices.includes(index)||selectedPathIndex===index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => { if(event.shiftKey){event.preventDefault();event.stopPropagation();selectPathLayer(index,true);}else beginObjectDrag(event,"path",index); }} />
             {selectedPathIndex === index && isCubicEditablePath(item.d) ? <g pointerEvents="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 4">{(getEditablePathPoints(item.d) ?? []).map((point, pointIndex, points) => pointIndex % 3 === 1 ? <line key={pointIndex} x1={points[pointIndex - 1].x} y1={points[pointIndex - 1].y} x2={point.x} y2={point.y} /> : pointIndex % 3 === 2 ? <line key={pointIndex} x1={points[pointIndex + 1].x} y1={points[pointIndex + 1].y} x2={point.x} y2={point.y} /> : null)}</g> : null}
             {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex, points) => {
               const anchor = isCubicEditablePath(item.d) ? pointIndex % 3 === 0 : pointIndex === 0 || pointIndex === points.length - 1;
@@ -740,9 +771,17 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(220px,.8fr)]">
           <div className="space-y-2">
             <strong className="text-xs">Calques de tracés · {vectorPaths.length}</strong>
-            {vectorPaths.length ? <div className="max-h-40 space-y-1 overflow-y-auto">{vectorPaths.map((item, index) => <button key={index} type="button" aria-pressed={selectedPathIndex === index} onClick={() => setSelectedPathIndex(index)} className={selectedPathIndex === index ? "button-primary w-full text-left" : "quiet-button w-full text-left"}>Tracé {index + 1} · {item.width}px</button>)}</div> : <p className="text-xs text-[var(--muted)]">Dessinez ou ajoutez une forme pour créer votre premier calque.</p>}
+            {vectorPaths.length ? <div className="max-h-40 space-y-1 overflow-y-auto">{vectorPaths.map((item, index) => <button key={index} type="button" aria-pressed={selectedPathIndex === index} onClick={(event) => selectPathLayer(index,event.shiftKey)} aria-pressed={selectedPathIndices.includes(index)||selectedPathIndex===index} className={selectedPathIndices.includes(index)||selectedPathIndex===index ? "button-primary w-full text-left" : "quiet-button w-full text-left"}>Tracé {index + 1} · {item.width}px{item.groupId ? " · Groupe" : ""}</button>)}</div> : <p className="text-xs text-[var(--muted)]">Dessinez ou ajoutez une forme pour créer votre premier calque.</p>}
           </div>
           <div className="space-y-2">
+            <strong className="text-xs">Sélection multiple · {selectedPathIndices.length || (selectedPathIndex === null ? 0 : 1)}</strong>
+            <p className="text-[11px] text-[var(--muted)]">Maintenez Maj en cliquant sur les tracés ou leur nom pour ajouter/retirer des éléments.</p>
+            <div className="flex flex-wrap gap-1"><button type="button" className="quiet-button" disabled={(selectedPathIndices.length || (selectedPathIndex === null ? 0 : 1)) < 2} onClick={groupSelectedPaths}>Grouper</button><button type="button" className="quiet-button" disabled={!selectedPathIndices.some(index=>!!vectorPaths[index]?.groupId)} onClick={ungroupSelectedPaths}>Dissocier</button></div>
+            <div className="grid grid-cols-3 gap-1">
+              <button type="button" className="quiet-button" onClick={()=>alignSelectedPaths("left")}>Aligner gauche</button><button type="button" className="quiet-button" onClick={()=>alignSelectedPaths("center-x")}>Centrer X</button><button type="button" className="quiet-button" onClick={()=>alignSelectedPaths("right")}>Aligner droite</button>
+              <button type="button" className="quiet-button" onClick={()=>alignSelectedPaths("top")}>Aligner haut</button><button type="button" className="quiet-button" onClick={()=>alignSelectedPaths("center-y")}>Centrer Y</button><button type="button" className="quiet-button" onClick={()=>alignSelectedPaths("bottom")}>Aligner bas</button>
+              <button type="button" className="quiet-button col-span-3" onClick={()=>alignSelectedPaths("distribute-x")}>Distribuer horizontalement (3+)</button><button type="button" className="quiet-button col-span-3" onClick={()=>alignSelectedPaths("distribute-y")}>Distribuer verticalement (3+)</button>
+            </div>
             <strong className="text-xs">Modifier le calque sélectionné</strong>
             {selectedPathIndex !== null && vectorPaths[selectedPathIndex] ? <>
               <label className="block text-xs">Couleur <input aria-label="Couleur du tracé sélectionné" type="color" value={vectorPaths[selectedPathIndex].color} onChange={(event) => updateSelectedPath({ color: event.target.value })} /></label>
