@@ -48,7 +48,7 @@ export function formatPdfDocumentDate(value: string | null): string {
 type PdfTableColumn = "description" | "quantity" | "unitPrice" | "taxRate" | "total";
 
 function resolvePdfTableColumn(label: string, index: number, columnCount: number): PdfTableColumn {
-  const normalized = label.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().trim();
+  const normalized = label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   if (/(designation|description|prestation|article|produit|service|libelle|item)/.test(normalized)) return "description";
   if (/(quantite|quantity|\bqte\b|\bqty\b|\bqt\b)/.test(normalized)) return "quantity";
   if (/(taxe|\btva\b|tax|\bvat\b|taux)/.test(normalized)) return "taxRate";
@@ -82,10 +82,7 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
   const lines = document.lines;
   const lineText = lines.map((line) =>
     `${line.description} · ${line.quantity} × ${line.unitPrice} · ${line.total}`,
-  ).join("\\n");
-  const lineRows = JSON.stringify(lines.map((line) => [
-    line.description, line.quantity, line.unitPrice, line.taxRate, line.total,
-  ]));
+  ).join("\n");
 
   const values: Record<string, string> = {
     organization_name: organization,
