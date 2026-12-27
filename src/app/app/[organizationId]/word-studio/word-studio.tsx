@@ -1,21 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { DocxEditorViewer, useDocxEditor } from "@extend-ai/react-docx";
-import { uploadDocumentAction } from "../files/actions";
+import { saveDocumentVersionAction, uploadDocumentAction } from "../files/actions";
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MAX_DOCX_BYTES = 25 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = new Set(["image/png", "image/jpeg"]);
 
-export function WordStudio({ organizationId }: { organizationId: string }) {
+type InitialVersion = { documentId: string; versionId: string; filename: string } | null;
+
+export function WordStudio({ organizationId, initialVersion }: { organizationId: string; initialVersion: InitialVersion }) {
   const editor = useDocxEditor({ useWorker: true, initialFileName: "document-pactora.docx" });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("Créez un document ou importez un fichier .docx.");
-  const [savedDocumentId, setSavedDocumentId] = useState<string | null>(null);
+  const [savedDocumentId, setSavedDocumentId] = useState<string | null>(initialVersion?.documentId ?? null);
+  const [editingDocumentId, setEditingDocumentId] = useState<string | null>(initialVersion?.documentId ?? null);
+  const [editingVersionId, setEditingVersionId] = useState<string | null>(initialVersion?.versionId ?? null);
+
+  useEffect(() => {
+    if (!initialVersion) return;
+    let active = true;
+    async function loadSavedVersion() {
+      setNotice("Chargement du document depuis le coffre privé…");
+      try {
+        const response = await fetch(
+          `/app/${organizationId}/files/${initialVersion.documentId}/versions/${initialVersion.versionId}`,
+          { credentials: "same-origin", cache: "no-store" },
+        );
+        if (!response.ok) throw new Error("Le téléchargement sécurisé de cette version a échoué.");
+        const blob = await response.blob();
+        if (blob.size === 0 || blob.size > MAX_DOCX_BYTES) {
+          throw new Error("Le document est vide ou dépasse la limite de 25 Mo.");
+        }
+        await editor.importDocxFile(new File([blob], initialVersion.filename, { type: DOCX_MIME }));
+        if (active) setNotice(`Version ouverte depuis le coffre : ${initialVersion.filename}`);
+      } catch (error) {
+        if (active) setNotice(error instanceof Error ? error.message : "Impossible d’ouvrir cette version Word.");
+      }
+    }
+    void loadSavedVersion();
+    return () => { active = false; };
+  }, [initialVersion?.versionId, organizationId]);
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -30,6 +59,8 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
       return;
     }
     setSavedDocumentId(null);
+    setEditingDocumentId(null);
+    setEditingVersionId(null);
     setNotice("Import du document Word en cours…");
     try {
       await editor.importDocxFile(file);
@@ -57,29 +88,34 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
 
   async function saveToVault() {
     setSaving(true);
-    setSavedDocumentId(null);
     try {
       const bytes = await editor.getDocxBytes();
       if (bytes.byteLength === 0 || bytes.byteLength > MAX_DOCX_BYTES) {
         setNotice("Le document Word est vide ou dépasse la limite de 25 Mo.");
         return;
       }
-      const rawName = (editor.fileName || "document-pactora.docx").replace(/\.docx$/i, "");
+      const rawName = (editor.fileName || initialVersion?.filename || "document-pactora.docx").replace(/\.docx$/i, "");
       const safeBase = rawName.replace(/[\\/:*?"<>|]+/g, "-").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 180) || "document-pactora";
-      const filename = safeBase + ".docx";
-      const file = new File([new Uint8Array(bytes)], filename, { type: DOCX_MIME });
+      const file = new File([new Uint8Array(bytes)], safeBase + ".docx", { type: DOCX_MIME });
       const formData = new FormData();
       formData.set("organizationId", organizationId);
-      formData.set("title", safeBase);
-      formData.set("documentType", "other");
       formData.set("file", file);
-      const result = await uploadDocumentAction({}, formData);
-      if (result.error) {
-        setNotice(result.error);
-        return;
+      if (editingDocumentId) {
+        formData.set("documentId", editingDocumentId);
+        const result = await saveDocumentVersionAction({}, formData);
+        if (result.error) { setNotice(result.error); return; }
+        setEditingVersionId(result.versionId ?? editingVersionId);
+        setSavedDocumentId(editingDocumentId);
+        setNotice(result.success ?? "Nouvelle version enregistrée dans le coffre.");
+      } else {
+        formData.set("title", safeBase);
+        formData.set("documentType", "other");
+        const result = await uploadDocumentAction({}, formData);
+        if (result.error) { setNotice(result.error); return; }
+        setEditingDocumentId(result.documentId ?? null);
+        setSavedDocumentId(result.documentId ?? null);
+        setNotice(result.success ?? "Document enregistré dans le coffre privé.");
       }
-      setSavedDocumentId(result.documentId ?? null);
-      setNotice(result.success ?? "Document enregistré dans le coffre privé.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "L’enregistrement dans le coffre a échoué.");
     } finally {
@@ -111,6 +147,8 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
 
   function startNewDocument() {
     setSavedDocumentId(null);
+    setEditingDocumentId(null);
+    setEditingVersionId(null);
     editor.newDocument();
     setNotice("Nouveau document prêt.");
   }
@@ -166,6 +204,7 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
         <button className="quiet-button" type="button" onClick={editor.toggleShowComments}>Commentaires</button>
       </div>
 
+      {editingDocumentId && <p className="team-governance-note">Document lié au coffre · {editingVersionId ? "version chargée : " + editingVersionId.slice(0, 8) : "nouvelle version à créer"}. Chaque enregistrement ajoute une version sans écraser les précédentes.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div><p role="status" aria-live="polite">{notice}</p>{savedDocumentId && <Link className="file-open" href={`/app/${organizationId}/files/${savedDocumentId}`}>Ouvrir dans le coffre ↗</Link>}</div>
         <p className="opacity-70">{editor.totalPages} page(s) · {editor.status}</p>
@@ -181,7 +220,7 @@ export function WordStudio({ organizationId }: { organizationId: string }) {
         />
       </div>
       <p className="text-xs opacity-70">
-        Confidentialité : le fichier est traité dans votre navigateur. L’export télécharge un .docx sur votre appareil ; le stockage dans le coffre PACTORA se fait ensuite par réimportation.
+        Confidentialité : le document est chargé depuis le coffre par un téléchargement authentifié. Les modifications sont enregistrées comme nouvelles versions immuables ; les versions précédentes restent disponibles.
       </p>
     </section>
   );
