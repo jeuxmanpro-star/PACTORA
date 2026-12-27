@@ -290,7 +290,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       const template = designerRef.current?.getTemplate();
       if (!template) throw new Error("L’éditeur n’est pas prêt.");
       const next = structuredClone(template) as Template;
-      const schemas = next.schemas[0] as Array<Record<string, unknown>>;
+      const schemas = next.schemas[0] as unknown as Array<Record<string, unknown>>;
       const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
       if (schemas.some((field) => field.name === safeName)) {
         setNotice("Cette ressource est déjà insérée dans la première page.");
