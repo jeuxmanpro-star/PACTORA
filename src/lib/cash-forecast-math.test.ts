@@ -84,4 +84,25 @@ describe("cash forecast integer arithmetic", () => {
 
     expect(() => applyForecastFactor("0", 100)).toThrow("Montant ou coefficient de prévision invalide.");
   });
+  it("ignores undated obligations while preserving dated cash flows", () => {
+    const buckets = buildCashForecastBuckets({
+      items: [
+        { dueDate: "", amountMinor: "500", direction: "in" },
+        { dueDate: "2026-12-27", amountMinor: "125", direction: "in" },
+        { dueDate: "", amountMinor: "250", direction: "out" },
+      ],
+      startingBalance: "1000",
+      today: "2026-12-27",
+      horizonWeeks: 4,
+      view: "weekly",
+      inflowFactor: 100,
+      outflowFactor: 100,
+      incomingDelayDays: 0,
+    });
+
+    expect(buckets[0].inflow).toBe(125n);
+    expect(buckets[0].outflow).toBe(0n);
+    expect(buckets[0].balance).toBe(1125n);
+  });
+
 });
