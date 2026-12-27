@@ -102,6 +102,20 @@ test("security response headers protect browser content and private auth pages",
 
   const authResponse = await page.goto("/auth/sign-in");
   expect(authResponse?.headers()["cache-control"]).toContain("no-store");
+
+  for (const path of [
+    "/invite/accept?token=invalid",
+    "/sign/invalid",
+    "/supplier/invalid",
+    "/supplier-rfq",
+    "/receipt-share",
+    "/share/personal/invalid",
+  ]) {
+    const response = await page.goto(path);
+    expect(response?.headers()["cache-control"], path).toContain("no-store");
+    expect(response?.headers()["x-robots-tag"], path).toContain("noindex");
+    expect(response?.headers()["referrer-policy"], path).toBe("no-referrer");
+  }
 });
 
 test("unknown routes show the branded recovery path", async ({ page }) => {
