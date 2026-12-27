@@ -211,3 +211,149 @@ export async function generateSignatureEvidenceCertificateAction(
   revalidatePath("/app/" + organizationId + "/files/" + envelope.document_id);
   return { success: "Certificat de preuve généré, archivé en stockage privé et empreinte SHA-256 enregistrée.", certificateId: artifact.id };
 }
+
+
+export type GenerateSignedDocumentState = { error?: string; success?: string; artifactId?: string };
+
+export async function generateSignedDocumentAction(
+  _previous: GenerateSignedDocumentState,
+  formData: FormData,
+): Promise<GenerateSignedDocumentState> {
+  const organizationId = String(formData.get("organizationId") ?? "");
+  const envelopeId = String(formData.get("envelopeId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(organizationId) || !/^[0-9a-f-]{36}$/i.test(envelopeId)) {
+    return { error: "Référence de circuit invalide." };
+  }
+  let supabase;
+  try { supabase = await createSupabaseServerClient(); } catch { return { error: "Service indisponible." }; }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: "Connectez-vous pour assembler le PDF signé." };
+  const { data: membership } = await supabase.from("organization_memberships")
+    .select("role,status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle();
+  if (membership?.status !== "active" || !["owner", "admin", "manager"].includes(membership.role)) {
+    return { error: "Accès responsable requis." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: envelope } = await admin.from("signature_envelopes")
+    .select("id,organization_id,document_id,document_version_id,title,status,completed_at")
+    .eq("id", envelopeId).eq("organization_id", organizationId).maybeSingle();
+  if (!envelope || envelope.status !== "completed" || !envelope.completed_at) {
+    return { error: "Le circuit doit être entièrement signé avant l’assemblage du PDF final." };
+  }
+  const { data: existing } = await admin.from("signature_artifacts")
+    .select("id").eq("envelope_id", envelopeId).eq("artifact_type", "signed_document").maybeSingle();
+  if (existing) return { success: "Le PDF signé existe déjà ; aucun doublon n’a été créé.", artifactId: existing.id };
+
+  const [{ data: version }, { data: participants }, { data: document }] = await Promise.all([
+    admin.from("document_versions")
+      .select("id,storage_path,original_filename,mime_type,byte_size,checksum_sha256,version_number")
+      .eq("id", envelope.document_version_id).eq("document_id", envelope.document_id)
+      .eq("organization_id", organizationId).maybeSingle(),
+    admin.from("signature_participants")
+      .select("id,email,display_name,signing_order,status,signed_name,signed_at,consent_text,signature_method,signature_image_path,signature_image_sha256")
+      .eq("envelope_id", envelopeId).eq("organization_id", organizationId).order("signing_order"),
+    admin.from("documents").select("title").eq("id", envelope.document_id).eq("organization_id", organizationId).maybeSingle(),
+  ]);
+  if (!version || version.mime_type !== "application/pdf" || !version.checksum_sha256 || !participants?.length || !document) {
+    return { error: "Le PDF source ou les données des signataires sont incomplets." };
+  }
+  if (participants.some((participant) =>
+    participant.status !== "signed" || !participant.signed_at || !participant.signed_name
+    || !participant.consent_text || !participant.signature_image_path
+    || !/^[a-f0-9]{64}$/.test(participant.signature_image_sha256 ?? "")
+  )) {
+    return { error: "Chaque signataire doit avoir une signature manuscrite PNG vérifiée avant l’assemblage du PDF final." };
+  }
+
+  const { data: sourceBlob, error: sourceError } = await admin.storage.from("pactora-private-documents").download(version.storage_path);
+  if (sourceError || !sourceBlob) return { error: "Le PDF source privé est indisponible." };
+  const sourceBytes = new Uint8Array(await sourceBlob.arrayBuffer());
+  const { createHash, randomUUID } = await import("node:crypto");
+  const sourceHash = createHash("sha256").update(sourceBytes).digest("hex");
+  if (sourceHash !== version.checksum_sha256) return { error: "L’empreinte du PDF source ne correspond plus au fichier conservé." };
+
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  let pdf;
+  try { pdf = await PDFDocument.load(sourceBytes, { updateMetadata: false }); }
+  catch { return { error: "Le PDF source ne peut pas être assemblé. Vérifiez qu’il n’est pas corrompu ou protégé." }; }
+  pdf.setTitle(envelope.title + " — document signé");
+  pdf.setSubject("Document signé électroniquement avec PACTORA SIGN");
+  pdf.setCreator("PACTORA");
+  pdf.setProducer("PACTORA SIGN · pdf-lib");
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const safeText = (value: string) => value.normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "?");
+  const pageWidth = 595.28;
+  const pageHeight = 841.89;
+  const margin = 44;
+  const generatedAt = new Date();
+  for (let offset = 0; offset < participants.length; offset += 2) {
+    const page = pdf.addPage([pageWidth, pageHeight]);
+    page.drawText("PACTORA SIGN", { x: margin, y: 790, size: 18, font: bold, color: rgb(0.13, 0.16, 0.28) });
+    page.drawText("ANNEXE DE SIGNATURES MANUSCRITES", { x: margin, y: 766, size: 11, font: bold, color: rgb(0.28, 0.25, 0.55) });
+    page.drawText(safeText("Document : " + document.title), { x: margin, y: 738, size: 9, font: regular });
+    page.drawText(safeText("Circuit : " + envelope.id + " · version source " + version.version_number), { x: margin, y: 722, size: 8, font: regular });
+    page.drawText("SHA-256 source : " + sourceHash, { x: margin, y: 706, size: 7, font: regular });
+    for (let index = offset; index < Math.min(offset + 2, participants.length); index += 1) {
+      const participant = participants[index];
+      const top = index % 2 === 0 ? 650 : 330;
+      page.drawLine({ start: { x: margin, y: top + 12 }, end: { x: pageWidth - margin, y: top + 12 }, thickness: 0.8, color: rgb(0.82, 0.84, 0.89) });
+      page.drawText(safeText((participant.signing_order) + ". " + participant.signed_name), { x: margin, y: top - 12, size: 12, font: bold });
+      page.drawText(safeText(participant.email + " · signé le " + new Date(participant.signed_at).toISOString()), { x: margin, y: top - 29, size: 8, font: regular });
+      const { data: imageBlob, error: imageError } = await admin.storage.from("pactora-private-documents").download(participant.signature_image_path!);
+      if (imageError || !imageBlob) return { error: "Une image de signature privée est introuvable ; le PDF final n’a pas été créé." };
+      const imageBytes = new Uint8Array(await imageBlob.arrayBuffer());
+      const imageHash = createHash("sha256").update(imageBytes).digest("hex");
+      if (imageHash !== participant.signature_image_sha256) return { error: "Une image de signature a échoué au contrôle SHA-256." };
+      let image;
+      try { image = await pdf.embedPng(imageBytes); }
+      catch { return { error: "Une image de signature PNG est illisible." }; }
+      const dims = image.scale(Math.min(220 / image.width, 72 / image.height, 1));
+      page.drawImage(image, { x: margin, y: top - 120, width: dims.width, height: dims.height });
+      page.drawLine({ start: { x: margin, y: top - 126 }, end: { x: margin + 230, y: top - 126 }, thickness: 0.6, color: rgb(0.4, 0.42, 0.48) });
+      page.drawText("Signature manuscrite recueillie par PACTORA", { x: margin, y: top - 140, size: 7, font: regular });
+      const consent = safeText("Consentement : " + participant.consent_text);
+      const maxChars = 105;
+      for (let lineIndex = 0; lineIndex < consent.length; lineIndex += maxChars) {
+        page.drawText(consent.slice(lineIndex, lineIndex + maxChars), {
+          x: margin, y: top - 160 - Math.floor(lineIndex / maxChars) * 11, size: 7, font: regular,
+        });
+      }
+      page.drawText("SHA-256 signature : " + participant.signature_image_sha256, { x: margin, y: top - 205, size: 7, font: regular });
+    }
+    page.drawText("Généré le " + generatedAt.toISOString() + " · annexe de preuve visuelle, non-certificat qualifié", {
+      x: margin, y: 30, size: 7, font: regular, color: rgb(0.35, 0.37, 0.42),
+    });
+  }
+
+  const outputBytes = await pdf.save();
+  if (outputBytes.byteLength < 1 || outputBytes.byteLength > 52428800) {
+    return { error: "Le PDF signé dépasse la limite de 50 Mio." };
+  }
+  const artifactId = randomUUID();
+  const checksum = createHash("sha256").update(outputBytes).digest("hex");
+  const storagePath = organizationId + "/" + envelopeId + "/signed-document-" + artifactId + ".pdf";
+  const { error: uploadError } = await admin.storage.from("pactora-private-documents")
+    .upload(storagePath, outputBytes, { contentType: "application/pdf", upsert: false });
+  if (uploadError) return { error: "Le PDF signé a été assemblé mais son archivage privé a échoué." };
+  const { data: artifact, error: insertError } = await admin.from("signature_artifacts").insert({
+    id: artifactId,
+    organization_id: organizationId,
+    envelope_id: envelopeId,
+    artifact_type: "signed_document",
+    storage_path: storagePath,
+    mime_type: "application/pdf",
+    byte_size: outputBytes.byteLength,
+    checksum_sha256: checksum,
+    source_checksum_sha256: sourceHash,
+    generated_by: auth.user.id,
+  }).select("id").single();
+  if (insertError || !artifact) {
+    await admin.storage.from("pactora-private-documents").remove([storagePath]);
+    return { error: "L’archivage du PDF signé a échoué. Aucun artefact n’a été enregistré." };
+  }
+  revalidatePath("/app/" + organizationId + "/sign");
+  return { success: "PDF signé assemblé, archivé en privé et contrôlé par empreinte SHA-256.", artifactId: artifact.id };
+}
