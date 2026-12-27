@@ -355,14 +355,19 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     if (loading) return;
     const next = structuredClone(designerRef.current?.getTemplate() ?? activeTemplate) as Template;
     if (!next.schemas[0]) next.schemas[0] = [];
-    const page = next.schemas[0] as unknown as Array<Record<string, unknown>>;
     const dimensions = { signature: [180, 34], payment: [180, 32], legal: [180, 28], delivery: [180, 34] } as const;
     const [width, height] = dimensions[kind];
-    const position = findFreeBlockPosition(page, width, height);
-    if (!position) {
-      setNotice("Aucun espace libre suffisant sur cette page. Ajoutez une page dans le Designer ou déplacez quelques champs, puis réessayez.");
-      return;
+    let pageIndex = next.schemas.findIndex((candidate) =>
+      Boolean(findFreeBlockPosition(candidate as unknown as Array<Record<string, unknown>>, width, height)),
+    );
+    let createdPage = false;
+    if (pageIndex < 0) {
+      next.schemas.push([]);
+      pageIndex = next.schemas.length - 1;
+      createdPage = true;
     }
+    const page = next.schemas[pageIndex] as unknown as Array<Record<string, unknown>>;
+    const position = findFreeBlockPosition(page, width, height) ?? { x: 12, y: 16 };
     const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 8);
     const { x, y } = position;
     const fields: Record<typeof kind, Array<Record<string, unknown>>> = {
@@ -398,7 +403,9 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
     setActiveTemplate(next);
     const labels = { signature: "Zone de signature", payment: "Coordonnées de paiement", legal: "Mentions légales", delivery: "Réception / livraison" };
-    setNotice(`${labels[kind]} ajoutée dans la première zone libre. Le bloc est modifiable dans le Designer ; enregistrez le modèle pour le conserver.`);
+    setNotice(createdPage
+      ? `${labels[kind]} ajoutée sur une nouvelle page, car les pages existantes étaient trop remplies. Le bloc est modifiable dans le Designer ; enregistrez le modèle pour le conserver.`
+      : `${labels[kind]} ajoutée dans la première zone libre de la page ${pageIndex + 1}. Le bloc est modifiable dans le Designer ; enregistrez le modèle pour le conserver.`);
   }
 
   async function saveTemplate() {
