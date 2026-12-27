@@ -88,7 +88,7 @@ export async function GET(_request: Request, { params }: {
   try {
     const [organizationLogoDataUrl, organizationStampDataUrl] = await Promise.all([
       loadBrandImage(supabase, organizationId, "logo"),
-      loadBrandImage(supabase, organizationId, "stamp"),
+      preference?.custom_template ? loadBrandImage(supabase, organizationId, "stamp") : Promise.resolve(null),
     ]);
     let bytes: Uint8Array;
     if (preference?.custom_template) {
