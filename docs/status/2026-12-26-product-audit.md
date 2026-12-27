@@ -143,3 +143,44 @@ Références techniques : https://bg0.dev/docs/library et https://github.com/ope
 Limites restantes explicites : pas d'ouverture/export PSD ni de sauvegarde d'un projet à calques rééditable ; l'enregistrement dans la bibliothèque reste une image finale aplatie. Le détourage réel dépend des capacités matérielles et du téléchargement initial du modèle.
 
 Le menu d'export de l'éditeur expose aussi les formats PNG, JPEG, WebP, SVG, PDF et JSON pris en charge par la bibliothèque React image editor. La sauvegarde dans la bibliothèque PACTORA reste limitée aux formats raster PNG/JPEG/WebP, avec validation de type et de taille côté interface puis contrôle serveur à l'endpoint des ressources documentaires.
+
+## Mise à jour d'avancement — 27 décembre 2026, PACTORA SIGN
+
+Snapshot du dépôt après les travaux de signature : `65baf2a50a547e6776e176cdeabc94d5233833e9`.
+
+Inventaire GitHub au snapshot : 895 fichiers suivis, 395 sous `src/app/`, 148 sous `src/lib/`, 235 migrations et 81 fichiers de tests. Ces volumes ne mesurent pas la couverture fonctionnelle.
+
+### Livré sur main depuis l'audit précédent
+
+- Création des circuits depuis le coffre documentaire : sélection du document actif et de sa version PDF figée, au lieu de saisir des UUID.
+- Participants saisis dans une interface dynamique, avec ordre parallèle/séquentiel et génération de liens individuels.
+- Contrôle serveur du document actif, de l'organisation, du MIME PDF, de la taille et de l'empreinte SHA-256 avant création.
+- Signature manuscrite dessinée dans la page publique, image PNG privée, validation des dimensions et de l'en-tête, empreinte SHA-256 et association au participant via RPC.
+- Assemblage possible d'un PDF final conservant les pages sources et ajoutant une annexe des signatures manuscrites, consentements, dates et empreintes.
+- Téléchargement privé du PDF final et du certificat de preuve, réservé aux rôles responsables et contrôlé par empreinte SHA-256.
+- Documentation du périmètre et des limites de preuve.
+
+### Vérifications non encore acquises
+
+- Le dernier run visible sur le SHA du snapshot, CI #52166860548, est en attente. Un run précédent sur `be6d5796d1947fac36c46859338f4df31067592f` est encore en cours au moment de cette mise à jour. Ne pas annoncer la CI verte.
+- La génération du PDF final, l'upload PNG, la RPC de signature manuscrite et les téléchargements doivent être testés ensemble sur une stack Supabase jetable, puis avec plusieurs participants et deux organisations.
+- Une recette visuelle et tactile du canvas est nécessaire sur mobile, tablette et ordinateur.
+
+### Limites et chantiers restants de PACTORA SIGN
+
+- Le PDF final ajoute une annexe de signatures manuscrites ; il ne place pas encore les signatures dans des champs précis au milieu des pages source.
+- Cette signature dessinée est une preuve visuelle/technique de signature électronique simple. Elle n'est ni une signature cryptographique PAdES, ni une signature avancée ou qualifiée, et ne certifie pas l'identité du signataire.
+- Les invitations et délégations sont encore transmises manuellement. Il faut configurer un fournisseur transactionnel, vérifier les domaines SPF/DKIM/DMARC, ajouter des modèles FR, la gestion des rebonds et les tentatives idempotentes, puis tester en staging.
+- Il faut produire des tests de non-régression couvrant l'expiration, la révocation, les jetons à usage unique, l'ordre séquentiel, les images falsifiées, les fichiers trop grands, les erreurs d'upload, la concurrence et le nettoyage des objets orphelins.
+- Le certificat et le PDF signé doivent être reliés à une preuve de conservation/horodatage externe si le niveau d'assurance recherché l'exige.
+
+### Priorités globales inchangées
+
+1. Stabiliser la CI sur un SHA courant et corriger chaque échec à la source.
+2. Recette E2E inter-organisations et matrice des rôles sur les modules prioritaires.
+3. Finaliser l'accessibilité, le responsive et les tests multi-navigateurs.
+4. Compléter l'exploitation : staging, secrets, surveillance, alertes, sauvegardes et restauration vérifiée.
+5. Vérifier les intégrations externes (courriel, paiements, fiscalité SECeF/FEC, matériel) avant toute promesse de disponibilité.
+6. Obtenir les revues juridiques, comptables et sécurité adaptées au Burkina Faso avant commercialisation.
+7. Réaliser un audit fonctionnel complet actualisé avant de recalculer un pourcentage global d'avancement.
+
