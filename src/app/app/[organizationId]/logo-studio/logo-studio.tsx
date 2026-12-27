@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, type PointerEvent } from "react";
+import { useMemo, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 
 const MAX_LOGO_ASSET_BYTES = 2 * 1024 * 1024;
 
@@ -44,6 +44,41 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       line: "M 340 150 H 560",
     };
     setVectorPaths((items) => [...items, { d: paths[shape], color: penColor, width: penWidth }]);
+  }
+
+  function exportProject() {
+    const project = { format: "pactora-logo-project", version: 1, name, tagline, mark, palette, font, shape, vectorPaths };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }));
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = (name.trim() || "logo").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".pactora-logo.json"; anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage("Projet vectoriel modifiable exporté. Réimportez ce fichier pour reprendre le travail.");
+  }
+  async function importProject(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (file.size > 1024 * 1024) { setError("Le projet dépasse la limite de 1 Mo."); return; }
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== "object") throw new Error("Fichier de projet invalide.");
+      const data = parsed as Record<string, unknown>;
+      if (data.format !== "pactora-logo-project" || data.version !== 1 || !Array.isArray(data.vectorPaths) || data.vectorPaths.length > 300) throw new Error("Ce fichier n’est pas un projet logo PACTORA compatible.");
+      const importedPaths = data.vectorPaths.map((entry) => {
+        if (!entry || typeof entry !== "object") throw new Error("Tracé invalide.");
+        const item = entry as Record<string, unknown>;
+        if (typeof item.d !== "string" || item.d.length > 12000 || !/^[MmLlHhVvAaCcQqZz0-9.,+\-\s]+$/.test(item.d) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || typeof item.width !== "number" || !Number.isFinite(item.width) || item.width < 1 || item.width > 24) throw new Error("Un tracé contient des données non autorisées.");
+        return { d: item.d, color: item.color, width: item.width };
+      });
+      setVectorPaths(importedPaths);
+      if (typeof data.name === "string") setName(data.name.slice(0, 40));
+      if (typeof data.tagline === "string") setTagline(data.tagline.slice(0, 80));
+      if (typeof data.mark === "string" && marks.includes(data.mark as (typeof marks)[number])) setMark(data.mark as (typeof marks)[number]);
+      if (typeof data.palette === "number" && Number.isInteger(data.palette) && data.palette >= 0 && data.palette < palettes.length) setPalette(data.palette);
+      if (typeof data.font === "string" && ["Manrope", "Arial", "Georgia", "Trebuchet MS"].includes(data.font)) setFont(data.font);
+      if (typeof data.shape === "string" && ["rounded", "circle", "square"].includes(data.shape)) setShape(data.shape);
+      setError(""); setMessage("Projet chargé. Vous pouvez modifier les tracés et continuer la création.");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de lire ce projet."); }
   }
 
   function pointerPoint(event: PointerEvent<SVGSVGElement>) {
@@ -131,7 +166,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       <label className="block text-sm">Silhouette du symbole<select className="mt-1 w-full" value={shape} onChange={(e) => setShape(e.target.value)}><option value="rounded">Carré arrondi</option><option value="circle">Cercle</option><option value="square">Carré</option></select></label>
       <label className="block text-sm">Typographie<select className="mt-1 w-full" value={font} onChange={(e) => setFont(e.target.value)}><option>Manrope</option><option>Arial</option><option>Georgia</option><option>Trebuchet MS</option></select></label>
       <div><p className="mb-2 text-sm font-medium">Palettes</p><div className="grid grid-cols-2 gap-2">{palettes.map((item, index) => <button key={item.name} type="button" onClick={() => setPalette(index)} className={palette === index ? "rounded-xl border-2 border-[var(--accent)] p-3 text-left" : "rounded-xl border border-[var(--line)] p-3 text-left"}><span className="flex gap-1">{item.colors.map((color) => <i key={color} className="h-5 flex-1 rounded" style={{ backgroundColor: color }} />)}</span><span className="mt-2 block text-xs">{item.name}</span></button>)}</div></div>
-      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter SVG</button><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
+      <div className="flex flex-wrap gap-2"><button className="button-primary" type="button" onClick={downloadSvg}>Exporter SVG</button><button className="quiet-button" type="button" onClick={exportProject}>Sauvegarder le projet modifiable</button><label className="quiet-button cursor-pointer">Ouvrir un projet<input className="sr-only" type="file" accept="application/json,.json" onChange={importProject} /></label><button className="quiet-button" type="button" onClick={downloadPng}>Exporter PNG HD</button><button className="quiet-button" type="button" onClick={saveToLibrary} disabled={saving}>{saving ? "Enregistrement…" : "Enregistrer dans la bibliothèque"}</button></div>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
       {message ? <p className="text-sm" role="status" aria-live="polite">{message}</p> : null}
     </div>
