@@ -66,6 +66,42 @@ describe("document asset validation", () => {
     expect(isValidImageStudioProject(encoder.encode("<script>alert(1)</script>"))).toBe(false);
   });
 
+  it("rejects oversized, deeply nested and over-dimensioned native projects", () => {
+    expect(isValidImageStudioProject(new Uint8Array(8 * 1024 * 1024 + 1))).toBe(false);
+
+    const invalidArtboard = structuredClone(validProject);
+    (invalidArtboard as { artboard: unknown }).artboard = { width: 8193, height: 100 };
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(invalidArtboard)))).toBe(false);
+
+    const invalidZeroArtboard = structuredClone(validProject);
+    (invalidZeroArtboard as { artboard: unknown }).artboard = { width: 0, height: 100 };
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(invalidZeroArtboard)))).toBe(false);
+
+    const deeplyNested = structuredClone(validProject);
+    let nested: unknown = "leaf";
+    for (let depth = 0; depth < 45; depth += 1) nested = [nested];
+    (deeplyNested.snapshot.json as Record<string, unknown>).extension = nested;
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(deeplyNested)))).toBe(false);
+
+    const oversizedArray = structuredClone(validProject);
+    (oversizedArray.snapshot.json as Record<string, unknown>).extension = Array(5001).fill(null);
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(oversizedArray)))).toBe(false);
+  });
+
+  it("accepts embedded image data only and rejects transient or active-content sources", () => {
+    for (const src of [
+      "blob:https://pactora.example/1234",
+      "https://cdn.example/image.png",
+      "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+      "data:text/html;base64,PGgxPk5vPC9oMT4=",
+      "data:image/png;base64,not valid base64!",
+    ]) {
+      const invalid = structuredClone(validProject);
+      invalid.snapshot.json.objects[0].src = src;
+      expect(isValidImageStudioProject(encoder.encode(JSON.stringify(invalid)))).toBe(false);
+    }
+  });
+
   it("limits automatically embedded PDF logos and stamps to small PNG or JPEG assets", () => {
     expect(isDocumentAssetPdfBrandCompatible("logo", "image/png", 1024)).toBe(true);
     expect(isDocumentAssetPdfBrandCompatible("stamp", "image/jpeg", 2 * 1024 * 1024)).toBe(true);
