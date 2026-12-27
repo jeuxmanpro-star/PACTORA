@@ -208,8 +208,9 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
       <section className={styles.advancedDesigner} aria-label="Atelier avancé de création de cachets">
         <div className={styles.advancedDesignerHeader}>
           <span className={styles.kicker}>ATELIER AVANCÉ</span>
-          <h2>Composer librement votre cachet</h2>
+          <h2>{editingStamp ? `Modifier une copie de « ${editingStamp.name} »` : "Composer librement votre cachet"}</h2>
           <p>Ajoutez des cadres, textes droits ou courbés, ornements et images. Déplacez les éléments, gérez les calques et exportez un modèle modifiable.</p>
+          {editingStamp ? <button type="button" className={styles.secondaryButton} onClick={() => setEditingStamp(null)}>Quitter la modification et créer un nouveau cachet</button> : null}
         </div>
         <StampDesigner
           organizationName={organizationName}
