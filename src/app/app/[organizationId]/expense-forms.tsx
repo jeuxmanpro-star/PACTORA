@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState, type FormEvent } from "react";
 import { currencyFractionDigits } from "@/lib/money";
+import { extractReceiptData, formatReceiptAmountInput, type ReceiptExtraction } from "@/lib/receipt-extraction";
 import { approveExpenseAction, createExpenseAction, recordExpensePaymentAction } from "./expense-actions";
 
 const categories = [
@@ -45,6 +46,14 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   const [lines, setLines] = useState<Line[]>(() => initialValues?.lines?.length
     ? initialValues.lines
     : [{ description: "", quantity: "1", unitPrice: "", taxRate: "0" }]);
+  const [description, setDescription] = useState(initialValues?.description ?? "");
+  const [issueDate, setIssueDate] = useState(initialValues?.issueDate ?? today);
+  const [supplierContactId, setSupplierContactId] = useState(initialValues?.supplierContactId ?? "");
+  const [notes, setNotes] = useState(initialValues?.notes ?? "");
+  const [ocrStatus, setOcrStatus] = useState("");
+  const [ocrProgress, setOcrProgress] = useState<number | null>(null);
+  const [ocrResult, setOcrResult] = useState<ReceiptExtraction | null>(null);
+  const [ocrBusy, setOcrBusy] = useState(false);
   const [error, setError] = useState("");
   const [state, action, pending] = useActionState(createExpenseAction, {});
   const serialized = useMemo(() => JSON.stringify(lines.map((line) => ({
@@ -54,6 +63,69 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   function update(index: number, patch: Partial<Line>) {
     setLines(current => current.map((line, i) => i === index ? { ...line, ...patch } : line));
   }
+  async function scanReceipt(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setOcrStatus("Sélectionnez une image de reçu (JPG, PNG, WebP…)."); return; }
+    if (file.size > 12 * 1024 * 1024) { setOcrStatus("Image trop volumineuse : 12 Mo maximum."); return; }
+    setOcrBusy(true);
+    setOcrProgress(0);
+    setOcrStatus("Préparation du moteur de reconnaissance…");
+    setOcrResult(null);
+    let worker: Awaited<ReturnType<typeof import("tesseract.js")["createWorker"]>> | undefined;
+    try {
+      const { createWorker } = await import("tesseract.js");
+      worker = await createWorker("fra+eng", 1, {
+        logger: (message) => {
+          if (message.status === "recognizing text") {
+            const progress = Math.round(message.progress * 100);
+            setOcrProgress(progress);
+            setOcrStatus("Lecture du reçu… " + progress + "%");
+          }
+        },
+      });
+      const { data } = await worker.recognize(file);
+      const parsed = extractReceiptData(data.text.split(/\\r?\\n/), currency);
+      setOcrResult(parsed);
+      const matchingSupplier = suppliers.find((supplier) =>
+        supplier.display_name.trim().toLocaleLowerCase() === parsed.merchant?.value.trim().toLocaleLowerCase()
+      );
+      if (parsed.merchant) {
+        setDescription("Achat auprès de " + parsed.merchant.value);
+        if (matchingSupplier) setSupplierContactId(matchingSupplier.id);
+      }
+      if (parsed.date) setIssueDate(parsed.date.value);
+      if (parsed.totalMinor || parsed.subtotalMinor) {
+        const base = parsed.subtotalMinor?.value ?? parsed.totalMinor?.value;
+        if (base !== undefined) {
+          const taxRate = parsed.subtotalMinor && parsed.taxMinor && parsed.subtotalMinor.value > 0
+            ? String(Math.round((parsed.taxMinor.value / parsed.subtotalMinor.value) * 100000) / 1000)
+            : "0";
+          setLines([{
+            description: parsed.merchant ? "Achat · " + parsed.merchant.value : "Achat selon reçu importé",
+            quantity: "1",
+            unitPrice: formatReceiptAmountInput(base, currency),
+            taxRate,
+          }]);
+        }
+      }
+      const evidence = [
+        parsed.receiptNumber ? "Référence OCR : " + parsed.receiptNumber.value : "",
+        parsed.totalMinor ? "Total détecté : " + formatReceiptAmountInput(parsed.totalMinor.value, parsed.currency.value) + " " + parsed.currency.value : "",
+        "Texte OCR à vérifier :\\n" + data.text.trim().slice(0, 3000),
+      ].filter(Boolean).join("\\n");
+      setNotes((current) => [current.trim(), evidence].filter(Boolean).join("\\n\\n").slice(0, 5000));
+      const detected = [parsed.merchant, parsed.date, parsed.totalMinor].filter(Boolean).length;
+      setOcrStatus(detected >= 2
+        ? "Lecture terminée. Vérifiez chaque champ et le texte reconnu avant d’enregistrer."
+        : "Lecture partielle. Corrigez les champs manuellement : le reçu est peut-être flou ou dans un format non reconnu.");
+    } catch {
+      setOcrStatus("La lecture a échoué. Vous pouvez saisir la dépense manuellement.");
+    } finally {
+      if (worker) await worker.terminate().catch(() => undefined);
+      setOcrBusy(false);
+    }
+  }
+
   function validate(event: FormEvent<HTMLFormElement>) {
     if (lines.some(line => !line.description.trim() || !Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0 || toMinor(line.unitPrice, digits) === null || !Number.isFinite(Number(line.taxRate)) || Number(line.taxRate) < 0 || Number(line.taxRate) > 100)) {
       event.preventDefault(); setError("Vérifiez chaque ligne : description, quantité, prix et taxe (0 à 100 %)."); return;
@@ -62,11 +134,27 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   }
   return <form action={action} onSubmit={validate} className="expense-form">
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="currency" value={currency}/><input type="hidden" name="lines" value={serialized}/>
+    <section className="expense-receipt-import" aria-label="Lecture automatique d'un reçu">
+      <div><small>IMPORT INTELLIGENT</small><h3>Lire un reçu avec l’appareil</h3><p>Choisissez une photo. Le texte est reconnu dans votre navigateur et sert à préremplir les champs ; rien n’est enregistré sans votre validation.</p></div>
+      <label>Photo du reçu<input type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff" disabled={ocrBusy} onChange={event=>{void scanReceipt(event.target.files?.[0]);event.currentTarget.value="";}}/></label>
+      {ocrProgress!==null&&<progress max="100" value={ocrProgress} aria-label="Progression de la lecture"/>}
+      {ocrStatus&&<p role={ocrBusy?"status":"status"}>{ocrStatus}</p>}
+      {ocrResult&&<div className="expense-receipt-results">
+        <strong>Suggestions détectées — vérification requise</strong>
+        <ul>
+          <li>Commerçant : {ocrResult.merchant?.value ?? "Non détecté"}</li>
+          <li>Date : {ocrResult.date?.value ?? "Non détectée"}</li>
+          <li>Référence : {ocrResult.receiptNumber?.value ?? "Non détectée"}</li>
+          <li>Total : {ocrResult.totalMinor ? formatReceiptAmountInput(ocrResult.totalMinor.value,ocrResult.currency.value)+" "+ocrResult.currency.value : "Non détecté"}</li>
+        </ul>
+        <details><summary>Voir le texte reconnu</summary><pre>{ocrResult.rawText}</pre></details>
+      </div>}
+    </section>
     <div className="expense-form-grid">
-      <label>Intitulé de la dépense<input name="description" defaultValue={initialValues?.description ?? ""} required minLength={2} maxLength={240} placeholder="Ex. Achat de fournitures de bureau"/></label>
+      <label>Intitulé de la dépense<input name="description" value={description} onChange={event=>setDescription(event.target.value)} required minLength={2} maxLength={240} placeholder="Ex. Achat de fournitures de bureau"/></label>
       <label>Catégorie<select name="category" defaultValue={initialValues?.category ?? "supplies"}>{categories.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-      <label>Fournisseur (facultatif)<select name="supplierContactId" defaultValue={initialValues?.supplierContactId ?? ""}><option value="">Aucun fournisseur lié</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.display_name}</option>)}</select></label>
-      <label>Date de dépense<input type="date" name="issueDate" defaultValue={initialValues?.issueDate ?? today} required/></label>
+      <label>Fournisseur (facultatif)<select name="supplierContactId" value={supplierContactId} onChange={event=>setSupplierContactId(event.target.value)}><option value="">Aucun fournisseur lié</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.display_name}</option>)}</select></label>
+      <label>Date de dépense<input type="date" name="issueDate" value={issueDate} onChange={event=>setIssueDate(event.target.value)} required/></label>
       <label>Échéance (facultatif)<input type="date" name="dueDate"/></label>
       <label>Devise<input value={currency} readOnly aria-label="Devise de l'organisation"/></label>
     </div>
@@ -78,7 +166,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
       <label>Taxe (%)<input type="number" min="0" max="100" step="0.001" value={line.taxRate} onChange={e=>update(index,{taxRate:e.target.value})}/></label>
       <button type="button" className="expense-remove" disabled={lines.length===1} aria-label={"Supprimer la ligne "+(index+1)} onClick={()=>setLines(current=>current.filter((_,i)=>i!==index))}>×</button>
     </div>)}</div>
-    <label className="expense-notes">Notes<textarea name="notes" defaultValue={initialValues?.notes ?? ""} maxLength={5000} rows={3} placeholder="Référence interne, contexte ou observations…"/></label>
+    <label className="expense-notes">Notes<textarea name="notes" value={notes} onChange={event=>setNotes(event.target.value)} maxLength={5000} rows={3} placeholder="Référence interne, contexte ou observations…"/></label>
     {error&&<p className="auth-error" role="alert">{error}</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}{state.expenseId&&<> · <Link href={"/app/"+organizationId+"/expenses/"+state.expenseId}>Ouvrir la dépense</Link></>}</p>}
     <button className="expense-submit" type="submit" disabled={pending}>{pending?"Enregistrement…":"Enregistrer la dépense"}</button>
   </form>;
