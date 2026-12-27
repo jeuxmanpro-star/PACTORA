@@ -76,6 +76,17 @@ select 1 / case when count(*) = 0 then 1 else 0 end
 from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_test_path';
 
 reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+update public.organization_document_assets set display_name = 'Renamed by owner' where id = :'asset_test_id';
+select 1 / case when count(*) = 1 and min(display_name) = 'Renamed by owner' then 1 else 0 end
+from public.organization_document_assets where id = :'asset_test_id';
+delete from public.organization_document_assets where id = :'asset_test_id';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.organization_document_assets where id = :'asset_test_id';
+
+reset role;
 delete from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_test_path';
 
 \echo "Organization document asset isolation assertions passed."
