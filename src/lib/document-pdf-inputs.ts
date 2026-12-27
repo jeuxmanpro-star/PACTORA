@@ -140,7 +140,7 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
       if (field.type === "table") {
         // Match the designer's own column labels: compact receipts and coupons
         // often use 2–4 columns instead of the five-column invoice layout.
-        values[name] = buildPdfTableRows(field, lines);
+        values[name] = buildPdfTableRows({ head: "head" in field ? field.head : undefined }, lines);
       } else if (field.type === "image" && name in imageValues) {
         values[name] = imageValues[name];
       } else if (!(name in values)) {
