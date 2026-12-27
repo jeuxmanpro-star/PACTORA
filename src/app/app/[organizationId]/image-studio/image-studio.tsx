@@ -29,19 +29,58 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
   const [backgroundProgress, setBackgroundProgress] = useState("");
   const [modelTier, setModelTier] = useState<"auto" | "lite">("auto");
   const [assetCategory, setAssetCategory] = useState<"other" | "background">("other");
+  const [projects, setProjects] = useState<Array<{ id: string; name: string; sizeBytes: number; createdAt: string; url: string | null }>>([]);
+  const [projectSaving, setProjectSaving] = useState(false);
+  const [projectMessage, setProjectMessage] = useState("");
   const sourceFileRef = useRef<File | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const removalControllerRef = useRef<AbortController | null>(null);
   const removalGenerationRef = useRef(0);
 
   useEffect(() => {
+    let active = true;
+    void fetch(`/api/organizations/${organizationId}/document-assets`, { credentials: "same-origin" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("La bibliothèque de projets est momentanément indisponible.");
+        return response.json() as Promise<{ assets?: Array<{ id: string; name: string; category: string; sizeBytes: number; createdAt: string; url: string | null }> }>;
+      })
+      .then((result) => { if (active) setProjects((result.assets ?? []).filter((asset) => asset.category === "project").map((asset) => ({ id: asset.id, name: asset.name, sizeBytes: asset.sizeBytes, createdAt: asset.createdAt, url: asset.url }))); })
+      .catch(() => { if (active) setProjectMessage("Impossible de charger les projets enregistrés."); });
     return () => {
+      active = false;
       removalGenerationRef.current += 1;
       removalControllerRef.current?.abort();
       removalControllerRef.current = null;
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
+
+  async function saveEditableProject(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0] ?? null;
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (file.size < 1 || file.size > MAX_LIBRARY_BYTES || (!file.name.toLowerCase().endsWith(".json") && file.type !== "application/json")) {
+      setProjectMessage("Choisissez un modèle JSON PACTORA de 8 Mo maximum.");
+      return;
+    }
+    setProjectSaving(true);
+    setProjectMessage("Vérification et sauvegarde du projet dans le coffre privé…");
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("category", "project");
+      form.set("name", file.name.replace(/\\.json$/i, "").slice(0, 120) || "Projet Image Studio");
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { method: "POST", body: form, credentials: "same-origin" });
+      const result = await response.json() as { error?: string; asset?: { id: string; name: string; sizeBytes: number; createdAt: string; url: string | null } };
+      if (!response.ok || !result.asset) throw new Error(result.error || "Le projet n’a pas pu être enregistré.");
+      setProjects((current) => [{ id: result.asset!.id, name: result.asset!.name, sizeBytes: result.asset!.sizeBytes, createdAt: result.asset!.createdAt, url: result.asset!.url }, ...current.filter((item) => item.id !== result.asset!.id)]);
+      setProjectMessage("Projet natif enregistré. Téléchargez-le plus tard puis ouvrez-le avec « Importer un modèle » dans l’éditeur.");
+    } catch (cause) {
+      setProjectMessage(cause instanceof Error ? cause.message : "Échec de la sauvegarde du projet.");
+    } finally {
+      setProjectSaving(false);
+    }
+  }
 
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
@@ -254,7 +293,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       </p>
       <p className="text-xs text-[var(--muted)]">
         Le détourage IA est exécuté localement dans votre navigateur, avec moteur automatique ou modèle Lite et annulation possible.
-        L’ouverture/enregistrement PSD et la sauvegarde d’un projet à calques rééditable ne sont pas encore disponibles ; l’enregistrement dans la bibliothèque produit une image finale aplatie.
+        Les modèles natifs JSON exportés par l’éditeur peuvent être conservés dans le coffre privé et re-téléchargés. Pour les rouvrir, utilisez « Importer un modèle » dans l’éditeur. Les projets PSD ne sont pas pris en charge.
       </p>
     </section>
   );
