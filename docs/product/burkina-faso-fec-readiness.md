@@ -45,3 +45,29 @@ A PACTORA-generated PDF, a QR code, an internal sequential number, or a thermal 
 ## Current PACTORA position
 
 PACTORA has commercial document numbering, invoice/quote workflows, credit notes, refunds, PDF generation, secure receipt sharing and thermal output tooling. Those capabilities are useful foundations but do not establish FEC/SECeF certification. No official SECeF adapter or homologation is claimed by this document.
+
+## Analyse des spécifications techniques officielles publiées (27 décembre 2026)
+
+La page officielle « NOTE FEC » de la DGI publie désormais les pièces suivantes : spécifications des SECeF physiques, spécifications des SFE, procédure d'homologation UF/MCF/SFE et mise en place du comité d'homologation. Les liens directs sont accessibles depuis https://dgi.bf/note-fec/ et https://dgi.bf/facture-electronique-certifie/.
+
+Constats issus des documents techniques DGI :
+- La voie SFE est explicitement prévue pour les entreprises et éditeurs qui veulent utiliser un logiciel de facturation interne ; la commercialisation d'un SFE est conditionnée à une attestation de conformité et à un identifiant ISF délivré par la DGI.
+- Le SFE doit communiquer automatiquement avec un MCF et ne doit pas émettre une facture dépourvue des éléments de sécurité fournis par le MCF. Les données imprimées et transmises doivent correspondre.
+- Le protocole d'échange SFE ↔ MCF, ainsi que le format du QR code et les éléments de sécurité de facture, sont définis par l'Administration dans les spécifications. Il faut obtenir et implémenter exactement ce protocole, pas inventer un endpoint REST ou générer localement un QR de certification.
+- Le MCF physique comporte des exigences matérielles et opérationnelles : identification NIM, ports de communication (RS232/USB et éventuellement réseau), horloge, mémoire interne, chiffrement AES-256 CBC des données internes/audit, audit local et distant, compteurs non régressifs, rapports et conservation longue durée.
+- La spécification SFE décrit les types de facture (vente, acompte, avoir, export), les articles, taxes, modes de paiement, journal électronique, numérotation, paramètres fiscaux, et les données obligatoires de facture.
+
+Conséquence d'architecture pour PACTORA :
+1. La trajectoire réaliste est d'adapter PACTORA comme SFE homologable et de connecter un MCF/UF officiellement admis, pas de prétendre remplacer le matériel fiscal.
+2. Créer un adaptateur serveur isolé par fournisseur/modèle MCF, avec une interface de transport série/USB ou réseau selon le protocole officiel réellement remis par la DGI.
+3. Garder les factures commerciales et les écritures PACTORA séparées du statut fiscal certifié. La transaction de certification doit être idempotente et append-only.
+4. Bloquer l'émission « certifiée » tant que l'identifiant ISF, le MCF/UF autorisé, les clés/paramètres fournis officiellement et les tests de conformité ne sont pas validés.
+5. Demander à la DGI/au comité d'homologation le dossier complet d'annexes, les protocoles de communication détaillés, les vecteurs de test, le format des rapports et les modalités de certification des SFE logiciels.
+
+Le communiqué DGI du 28 octobre 2026 confirme l'obligation effective du SECeF pour les contribuables DGE à compter du 1er janvier 2027. Les textes évoquent également les contribuables DME, mais ce communiqué ne donne pas la même date d'entrée en vigueur pour toutes les DME : l'interface doit donc distinguer le régime et la date applicables à chaque organisation, après vérification auprès de la DGI.
+
+Sources officielles :
+- Note FEC et liens vers les spécifications : https://dgi.bf/note-fec/
+- Documents FEC : https://dgi.bf/facture-electronique-certifie/
+- Communiqué DGE du 28 octobre 2026 : https://dgi.bf/wp-content/uploads/2026/10/COMMUNIQUE-DIRECTRICE-GENERALE-DES-IMPOTS-UTILISATION-OBLIGATOIRE-DES-SECEF-PAR-LES-GRANDES-ENTREPRISES-1.pdf
+
