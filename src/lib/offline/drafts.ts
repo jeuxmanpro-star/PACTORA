@@ -29,6 +29,51 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const SENSITIVE_FIELD = /^(?:password|passphrase|token|access[_-]?token|refresh[_-]?token|id[_-]?token|bearer[_-]?token|session[_-]?token|secret|client[_-]?secret|webhook[_-]?secret|authorization|api[_-]?key|supabase[_-]?key|service[_-]?role(?:[_-]?key)?|private[_-]?key|certificate(?:[_-]?pem)?|credentials?)$/i;
 const MAX_PAYLOAD_BYTES = 512 * 1024;
 
+const OFFLINE_METADATA_KEY = "__pactora_offline_draft_metadata_v2";
+const PROTECTED_ROW_TITLE = "Brouillon protégé";
+const PROTECTED_ROW_KIND: OfflineDraftKind = "invoice";
+const ALLOWED_DRAFT_KINDS: OfflineDraftKind[] = ["invoice", "quote", "proforma", "purchase_order", "delivery_note", "expense", "contract"];
+
+type OfflineDraftEnvelope = {
+  metadata: { title: string; draft_type: OfflineDraftKind };
+  payload: Record<string, unknown>;
+};
+
+export function createOfflineDraftEnvelope(
+  metadata: { title: string; draft_type: OfflineDraftKind },
+  payload: Record<string, unknown>,
+): string {
+  const title = metadata.title.trim();
+  if (!title || title.length > 180 || !ALLOWED_DRAFT_KINDS.includes(metadata.draft_type)) {
+    throw new Error("Les métadonnées du brouillon local sont invalides.");
+  }
+  return JSON.stringify({
+    [OFFLINE_METADATA_KEY]: { title, draft_type: metadata.draft_type },
+    payload,
+  });
+}
+
+export function parseOfflineDraftEnvelope(value: unknown): OfflineDraftEnvelope | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (!(OFFLINE_METADATA_KEY in record)) return null;
+  const metadata = record[OFFLINE_METADATA_KEY];
+  const payload = record.payload;
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata) ||
+      !payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("Le contenu chiffré du brouillon est invalide.");
+  }
+  const candidate = metadata as Record<string, unknown>;
+  if (typeof candidate.title !== "string" || !candidate.title.trim() || candidate.title.length > 180 ||
+      typeof candidate.draft_type !== "string" || !ALLOWED_DRAFT_KINDS.includes(candidate.draft_type as OfflineDraftKind)) {
+    throw new Error("Les métadonnées chiffrées du brouillon sont invalides.");
+  }
+  return {
+    metadata: { title: candidate.title, draft_type: candidate.draft_type as OfflineDraftKind },
+    payload: payload as Record<string, unknown>,
+  };
+}
+
 export class OfflineDraftConflictError extends Error {
   constructor() {
     super("Ce brouillon a été modifié dans un autre onglet. Rechargez-le avant de réessayer.");
@@ -125,30 +170,55 @@ async function getDatabase(scope: OfflineDraftScope): Promise<PowerSyncDatabaseI
 async function hydrateDraft<TPayload extends Record<string, unknown>>(row: OfflineDraftRow, db: PowerSyncDatabaseInstance): Promise<OfflineDraft<TPayload>> {
   const scope = { organizationId: row.organization_id, userId: row.user_id };
   const encryptionKey = await getOfflineDraftEncryptionKey(scope);
-  let payloadJson = row.payload_json;
-  if (!payloadJson.startsWith("pactora:enc:v1:")) {
-    // Migrate existing plaintext drafts in place when they are first opened.
-    payloadJson = await encryptOfflineDraftText(payloadJson, encryptionKey);
-    await db.execute(
-      "UPDATE offline_drafts SET payload_json = ? WHERE id = ? AND organization_id = ? AND user_id = ? AND local_revision = ?",
-      [payloadJson, row.id, row.organization_id, row.user_id, row.local_revision],
-    );
-  }
-  const parsedPayload: unknown = JSON.parse(await decryptOfflineDraftText(payloadJson, encryptionKey));
-  if (!parsedPayload || typeof parsedPayload !== "object" || Array.isArray(parsedPayload)) {
+  const wasEncrypted = row.payload_json.startsWith("pactora:enc:v1:");
+  const plaintext = wasEncrypted
+    ? await decryptOfflineDraftText(row.payload_json, encryptionKey)
+    : row.payload_json;
+  const parsed: unknown = JSON.parse(plaintext);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("Le contenu local du brouillon est invalide.");
   }
-  const payload = JSON.parse(serializeOfflineDraftPayload(parsedPayload)) as TPayload;
-  const allowedKinds: OfflineDraftKind[] = ["invoice", "quote", "proforma", "purchase_order", "delivery_note", "expense", "contract"];
-  if (!allowedKinds.includes(row.draft_type as OfflineDraftKind) || !row.title || row.title.length > 180) {
-    throw new Error("Les métadonnées du brouillon local sont invalides.");
+
+  let envelope = parseOfflineDraftEnvelope(parsed);
+  if (!envelope) {
+    // Migrate old plaintext rows and v1 encrypted rows whose title/type were still cleartext.
+    if (!ALLOWED_DRAFT_KINDS.includes(row.draft_type as OfflineDraftKind) || !row.title || row.title.length > 180) {
+      throw new Error("Les métadonnées du brouillon local sont invalides.");
+    }
+    const legacyPayload = JSON.parse(serializeOfflineDraftPayload(parsed)) as Record<string, unknown>;
+    const wrapped = createOfflineDraftEnvelope(
+      { title: row.title, draft_type: row.draft_type as OfflineDraftKind },
+      legacyPayload,
+    );
+    const encrypted = await encryptOfflineDraftText(wrapped, encryptionKey);
+    const migrated = await db.execute(
+      `UPDATE offline_drafts
+       SET title = ?, draft_type = ?, payload_json = ?
+       WHERE id = ? AND organization_id = ? AND user_id = ? AND local_revision = ? AND payload_json = ?
+       RETURNING id`,
+      [PROTECTED_ROW_TITLE, PROTECTED_ROW_KIND, encrypted, row.id, row.organization_id, row.user_id, row.local_revision, row.payload_json],
+    );
+    if ((migrated.rows?.length ?? 0) === 0) {
+      const latest = await db.getOptional<OfflineDraftRow>(
+        "SELECT * FROM offline_drafts WHERE id = ? AND organization_id = ? AND user_id = ?",
+        [row.id, row.organization_id, row.user_id],
+      );
+      if (!latest) throw new Error("Ce brouillon a été supprimé pendant sa migration.");
+      return hydrateDraft<TPayload>(latest, db);
+    }
+    envelope = {
+      metadata: { title: row.title, draft_type: row.draft_type as OfflineDraftKind },
+      payload: legacyPayload,
+    };
   }
+
+  const payload = JSON.parse(serializeOfflineDraftPayload(envelope.payload)) as TPayload;
   return {
     id: row.id,
     organization_id: row.organization_id,
     user_id: row.user_id,
-    draft_type: row.draft_type as OfflineDraftKind,
-    title: row.title,
+    draft_type: envelope.metadata.draft_type,
+    title: envelope.metadata.title,
     payload,
     local_revision: row.local_revision,
     cloud_revision: row.cloud_revision ?? 0,
@@ -156,7 +226,6 @@ async function hydrateDraft<TPayload extends Record<string, unknown>>(row: Offli
     updated_at: row.updated_at,
   };
 }
-
 export async function saveOfflineDraft<TPayload extends Record<string, unknown>>(input: {
   scope: OfflineDraftScope;
   id?: string;
@@ -169,7 +238,13 @@ export async function saveOfflineDraft<TPayload extends Record<string, unknown>>
   if (!title || title.length > 180) throw new Error("Le titre doit contenir entre 1 et 180 caractères.");
   const serializedPayload = serializeOfflineDraftPayload(input.payload);
   const encryptionKey = await getOfflineDraftEncryptionKey(input.scope);
-  const payloadJson = await encryptOfflineDraftText(serializedPayload, encryptionKey);
+  const payloadJson = await encryptOfflineDraftText(
+    createOfflineDraftEnvelope(
+      { title, draft_type: input.kind },
+      JSON.parse(serializedPayload) as Record<string, unknown>,
+    ),
+    encryptionKey,
+  );
   const db = await getDatabase(input.scope);
   const id = input.id ?? crypto.randomUUID();
   if (!UUID_PATTERN.test(id)) throw new Error("Identifiant de brouillon invalide.");
@@ -188,7 +263,7 @@ export async function saveOfflineDraft<TPayload extends Record<string, unknown>>
        SET draft_type = ?, title = ?, payload_json = ?, local_revision = local_revision + 1, updated_at = ?
        WHERE id = ? AND organization_id = ? AND user_id = ? AND local_revision = ?
        RETURNING id`,
-      [input.kind, title, payloadJson, now, id, input.scope.organizationId, input.scope.userId, current.local_revision],
+      [PROTECTED_ROW_KIND, PROTECTED_ROW_TITLE, payloadJson, now, id, input.scope.organizationId, input.scope.userId, current.local_revision],
     );
     if ((result.rows?.length ?? 0) === 0) throw new OfflineDraftConflictError();
   } else {
@@ -199,7 +274,7 @@ export async function saveOfflineDraft<TPayload extends Record<string, unknown>>
       `INSERT INTO offline_drafts
        (id, organization_id, user_id, draft_type, title, payload_json, local_revision, cloud_revision, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, 1, 0, ?, ?)`,
-      [id, input.scope.organizationId, input.scope.userId, input.kind, title, payloadJson, now, now],
+      [id, input.scope.organizationId, input.scope.userId, PROTECTED_ROW_KIND, PROTECTED_ROW_TITLE, payloadJson, now, now],
     );
   }
 

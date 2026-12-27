@@ -124,3 +124,11 @@ Les fixtures des tests de versionnage/restauration DOCX ont été corrigées :
 - Le fichier DOCX altéré conserve la taille enregistrée, de sorte que le test atteint bien la vérification SHA-256 au lieu d'échouer prématurément sur la taille.
 
 Le résultat CI doit être contrôlé sur le SHA courant après exécution du workflow ; les exécutions antérieures ont été annulées ou ont échoué sur les anciennes fixtures.
+
+
+### Renforcement de la confidentialité du coffre hors ligne (27 décembre 2026)
+
+- Le titre et le type de document sont maintenant inclus dans l'enveloppe AES-GCM du brouillon, avec le contenu métier.
+- Les colonnes SQLite de titre et de type ne conservent qu'une valeur générique ; les identifiants de portée, révisions et horodatages restent visibles pour l'isolation et le contrôle de concurrence.
+- Les anciennes lignes en clair et les premières lignes chiffrées v1 sont migrées au premier accès avec une écriture conditionnelle sur la révision et le contenu d'origine, sans écraser une modification concurrente.
+- La validation de cette évolution dépend de la CI du SHA créé ; aucune réussite n'est annoncée avant son résultat.

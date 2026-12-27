@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { webcrypto } from "node:crypto";
 import {
+  createOfflineDraftEnvelope,
   offlineDraftDatabaseName,
+  parseOfflineDraftEnvelope,
   serializeOfflineDraftPayload,
 } from "./drafts";
 import { decryptOfflineDraftText, encryptOfflineDraftText } from "./crypto";
@@ -11,6 +14,38 @@ const scope = {
 };
 
 describe("offline draft vault boundaries", () => {
+  beforeAll(() => {
+    vi.stubGlobal("crypto", webcrypto);
+  });
+
+  it("encrypts the title and document type together with the business payload", async () => {
+    const envelope = createOfflineDraftEnvelope(
+      { title: "Facture confidentielle client Alpha", draft_type: "invoice" },
+      { totalMinor: "125000", notes: "Dossier réservé" },
+    );
+    expect(parseOfflineDraftEnvelope(JSON.parse(envelope))).toEqual({
+      metadata: { title: "Facture confidentielle client Alpha", draft_type: "invoice" },
+      payload: { totalMinor: "125000", notes: "Dossier réservé" },
+    });
+    const key = await webcrypto.subtle.generateKey(
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["encrypt", "decrypt"],
+    );
+    const encrypted = await encryptOfflineDraftText(envelope, key);
+    expect(encrypted).not.toContain("Facture confidentielle");
+    expect(encrypted).not.toContain("invoice");
+    expect(parseOfflineDraftEnvelope(JSON.parse(await decryptOfflineDraftText(encrypted, key)))?.metadata.title)
+      .toBe("Facture confidentielle client Alpha");
+  });
+
+  it("rejects malformed encrypted metadata envelopes", () => {
+    expect(() => parseOfflineDraftEnvelope({
+      __pactora_offline_draft_metadata_v2: { title: "", draft_type: "invoice" },
+      payload: {},
+    })).toThrow(/métadonnées/i);
+  });
+
   it("isolates each local database by organization and user", () => {
     expect(offlineDraftDatabaseName(scope)).toBe(
       "pactora-drafts-22222222222242228222222222222222-11111111111141118111111111111111.db",

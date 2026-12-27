@@ -84,3 +84,8 @@ Un cron quotidien sécurisé traite au maximum 10 documents expirés par exécut
 ## Export complet du coffre
 
 Le propriétaire peut télécharger une archive ZIP privée via `GET /api/personal/export`. Le serveur vérifie la session et le propriétaire, relit les objets du bucket privé, recalcule taille et SHA-256, refuse une archive contenant une version altérée ou manquante, et inclut un manifeste ainsi qu'une empreinte SHA-256. Aucun jeton de partage, secret ou URL signée n'est exporté. L'archive est générée à la demande et n'est pas conservée sur le serveur.
+
+
+## Confidentialité des brouillons hors ligne
+
+Le titre, le type de document et le contenu métier sont réunis dans une même enveloppe AES-GCM authentifiée. Les colonnes SQLite de titre et de type ne conservent qu'une valeur générique ; elles ne révèlent plus le nom du client ou la nature précise du document. Les identifiants de cloisonnement, les révisions et les horodatages restent des métadonnées techniques nécessaires au stockage et au contrôle de concurrence. Les anciennes lignes en clair et les premières lignes déjà chiffrées v1 sont migrées au premier accès, avec une écriture conditionnelle sur la révision et la valeur d'origine.
