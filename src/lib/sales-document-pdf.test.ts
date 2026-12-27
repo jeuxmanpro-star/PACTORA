@@ -36,6 +36,16 @@ describe("sales document PDF pagination", () => {
     expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe("%PDF-");
   });
 
+  it("embeds an organization logo without breaking the standard PDF renderer", async () => {
+    const bytes = await generateSalesDocumentPdf({
+      ...base,
+      organizationLogoDataUrl: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/5b8AAAAASUVORK5CYII=",
+    });
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getPageCount()).toBe(1);
+    expect(pdf.getPages()[0].node.Resources()).toBeDefined();
+  });
+
   it("moves long notes onto additional pages instead of clipping below the footer", async () => {
     const bytes = await generateSalesDocumentPdf({
       ...base,
