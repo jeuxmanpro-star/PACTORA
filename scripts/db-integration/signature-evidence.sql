@@ -60,12 +60,14 @@ end;
 $signature_preview_gate$;
 
 reset role;
-set role service_role;
+-- Inspect fixture state as the database test owner. The service_role intentionally
+-- has no direct table privileges; the preview RPC is tested separately below.
 select
   (select status from public.signature_participants where envelope_id=:'sign_test_envelope') as preview_participant_status,
   (select status from public.signature_envelopes where id=:'sign_test_envelope') as preview_envelope_status,
   (select mime_type from public.document_versions where id=:'sign_test_version') as preview_source_mime;
 
+set role service_role;
 select set_config('pactora.test.sign_source_checksum', :'sign_test_source_checksum', false);
 do $signature_preview_assertion$
 declare preview_count integer;
