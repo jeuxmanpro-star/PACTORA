@@ -19,6 +19,18 @@ type DocumentOption={id:string;original_filename:string;title:string};
 type Evidence={id:string;reconciliation_id:string;line_id:string|null;document_version_id:string;label:string;created_at:string;document_versions:{original_filename:string;mime_type:string}|null};
 type Discrepancy={id:string;reconciliation_id:string;line_id:string|null;category:string;title:string;details:string;status:"open"|"resolved"|"dismissed";resolution_note:string|null;created_at:string};
 
+function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string, T[]> {
+ const groups = new Map<string, T[]>();
+ for (const item of items) {
+  const key = keyOf(item);
+  const group = groups.get(key);
+  if (group) group.push(item);
+  else groups.set(key, [item]);
+ }
+ return groups;
+}
+
+
 export default async function CashReconciliationPage({params}:{params:Promise<{organizationId:string}>}) {
  const {organizationId}=await params;
  let supabase;
@@ -52,6 +64,14 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
  const sessionsList=sessions??[], linesList=lines??[], suggestionsList=suggestions??[];
  const documentOptions=(documents??[]).map(item=>({id:item.id,original_filename:item.original_filename,title:item.documents.title}));
  const evidenceList=evidence??[], discrepancyList=discrepancies??[], allocationList=allocations??[], bankFeeList=bankFees??[];
+ const linesBySession=groupBy(linesList,line=>line.reconciliation_id);
+ const allocationsByLine=groupBy(allocationList,item=>item.line_id);
+ const suggestionsByLine=groupBy(suggestionsList,item=>item.line_id);
+ const evidenceByLine=groupBy(evidenceList,item=>item.line_id??"");
+ const evidenceBySession=groupBy(evidenceList,item=>item.reconciliation_id);
+ const discrepanciesByLine=groupBy(discrepancyList,item=>item.line_id??"");
+ const discrepanciesBySession=groupBy(discrepancyList,item=>item.reconciliation_id);
+ const bankFeesByLine=groupBy(bankFeeList,item=>item.line_id);
  return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="cash" canManageFinance>
   <main className="workspace-content cash-page">
    <section className="workspace-intro">
@@ -69,7 +89,7 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
     <section className="workspace-section">
      <div className="workspace-section-heading"><div><p className="eyebrow">CONTRÔLE DES COMPTES</p><h2>Sessions de rapprochement</h2></div><span>{sessionsList.filter(s=>s.status==="open").length} ouverte(s)</span></div>
      {!sessionsList.length?<div className="workspace-empty"><p>Aucun relevé enregistré. Ouvrez une période pour commencer.</p></div>:sessionsList.map(session=>{
-      const sessionLines=linesList.filter(line=>line.reconciliation_id===session.id);
+      const sessionLines=linesBySession.get(session.id)??[];
       return <article className="workspace-section cash-reconciliation-session" key={session.id}>
        <div className="workspace-section-heading"><div><p className="eyebrow">{accountNames.get(session.account_id)??"Compte" } · {session.currency}</p><h3>{session.period_start} → {session.period_end}</h3></div><span className={session.status==="closed"?"cash-state cash-state-active":"cash-state"}>{session.status==="closed"?"Clôturé":"En cours"}</span></div>
        <div className="cash-total-strip">
@@ -81,18 +101,18 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
        {session.status==="open"&&<div className="workspace-create"><h4>Ajouter une ligne de relevé</h4><AddStatementLineForm organizationId={organizationId} reconciliationId={session.id} currency={session.currency} today={today}/><details className="cash-reconciliation-import"><summary>Importer un fichier CSV</summary><ImportStatementCsvForm organizationId={organizationId} reconciliationId={session.id} currency={session.currency}/></details></div>}
        <div className="cash-reconciliation-lines">
         <h4>Lignes du relevé ({sessionLines.length})</h4>
-        {!sessionLines.length?<p className="workspace-empty">Aucune ligne saisie.</p>:sessionLines.map(line=>{const lineAllocations=allocationList.filter(item=>item.line_id===line.id);const allocatedMinor=lineAllocations.reduce((sum,item)=>sum+BigInt(String(item.amount_minor)),0n);const remainingMinor=BigInt(String(line.amount_minor))-allocatedMinor;const fullyAllocated=remainingMinor===0n;return <article className="cash-unattributed-row" key={line.id}>
+        {!sessionLines.length?<p className="workspace-empty">Aucune ligne saisie.</p>:sessionLines.map(line=>{const lineAllocations=allocationsByLine.get(line.id)??[];const allocatedMinor=lineAllocations.reduce((sum,item)=>sum+BigInt(String(item.amount_minor)),0n);const remainingMinor=BigInt(String(line.amount_minor))-allocatedMinor;const fullyAllocated=remainingMinor===0n;return <article className="cash-unattributed-row" key={line.id}>
          <div className="cash-unattributed-main"><div className="cash-unattributed-heading"><strong>{line.description}</strong><span className={fullyAllocated?"cash-state cash-state-active":"cash-state"}>{fullyAllocated?"Affectée":allocatedMinor>0n?"Partielle":"À rapprocher"}</span></div>
           <p>{line.transaction_date}{line.external_reference?" · "+line.external_reference:""}</p>
           <b className={line.direction==="in"?"cash-movement-in":"cash-movement-out"}>{line.direction==="in"?"+":"−"}{formatMinorAmount(BigInt(String(line.amount_minor)),line.currency)}</b><p className="cash-form-note">Affecté : {formatMinorAmount(allocatedMinor,line.currency)} · Reste : {formatMinorAmount(remainingMinor,line.currency)}</p>
          </div>
-         {session.status==="open"&&remainingMinor>0n&&<AllocateStatementLineForm organizationId={organizationId} lineId={line.id} transactionDate={line.transaction_date} direction={line.direction} currency={line.currency} remainingMinor={remainingMinor.toString()} allocations={lineAllocations} suggestions={suggestionsList.filter(candidate=>candidate.line_id===line.id)}/>}
-         {bankFeeList.find(fee=>fee.line_id===line.id)?<p className="cash-bank-fee-recorded">Frais bancaires comptabilisés · {formatMinorAmount(BigInt(String(bankFeeList.find(fee=>fee.line_id===line.id)!.amount_minor)),line.currency)} · <Link href={`/app/${organizationId}/expenses/${bankFeeList.find(fee=>fee.line_id===line.id)!.expense_id}`}>Voir la dépense</Link></p>:session.status==="open"&&line.direction==="out"&&remainingMinor>0n&&<RecordBankFeeForm organizationId={organizationId} lineId={line.id} statementDescription={line.description}/>}
+         {session.status==="open"&&remainingMinor>0n&&<AllocateStatementLineForm organizationId={organizationId} lineId={line.id} transactionDate={line.transaction_date} direction={line.direction} currency={line.currency} remainingMinor={remainingMinor.toString()} allocations={lineAllocations} suggestions={suggestionsByLine.get(line.id)??[]}/>}
+         {bankFeesByLine.get(line.id)?.[0]?<p className="cash-bank-fee-recorded">Frais bancaires comptabilisés · {formatMinorAmount(BigInt(String(bankFeesByLine.get(line.id)?.[0]!.amount_minor)),line.currency)} · <Link href={`/app/${organizationId}/expenses/${bankFeesByLine.get(line.id)?.[0]!.expense_id}`}>Voir la dépense</Link></p>:session.status==="open"&&line.direction==="out"&&remainingMinor>0n&&<RecordBankFeeForm organizationId={organizationId} lineId={line.id} statementDescription={line.description}/>}
 
          <div className="cash-reconciliation-line-evidence">
-          {evidenceList.filter(item=>item.reconciliation_id===session.id&&item.line_id===line.id).map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"}</p>)}
+          {evidenceByLine.get(line.id)??[].map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"}</p>)}
           {session.status==="open"&&<AttachReconciliationDocumentForm organizationId={organizationId} reconciliationId={session.id} lineId={line.id} documents={documentOptions}/>}
-          {discrepancyList.filter(item=>item.reconciliation_id===session.id&&item.line_id===line.id).map(item=><article className="cash-unattributed-row" key={item.id}>
+          {discrepanciesByLine.get(line.id)??[].map(item=><article className="cash-unattributed-row" key={item.id}>
            <div className="cash-unattributed-main"><strong>{item.title}</strong><p>{item.details}</p></div>
            {session.status==="open"&&<ResolveReconciliationDiscrepancyForm organizationId={organizationId} discrepancy={item}/>}
           </article>)}
@@ -102,13 +122,13 @@ export default async function CashReconciliationPage({params}:{params:Promise<{o
        </div>
        <section className="workspace-create cash-reconciliation-evidence">
         <h4>Justificatifs et pièces de preuve</h4>
-        {evidenceList.filter(item=>item.reconciliation_id===session.id).map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"} · {item.document_versions?.mime_type??"fichier"}</p>)}
-        {!evidenceList.some(item=>item.reconciliation_id===session.id)&&<p className="cash-form-note">Aucun justificatif associé à cette session.</p>}
+        {evidenceBySession.get(session.id)??[].map(item=><p key={item.id} className="cash-form-note">📎 {item.label} · {item.document_versions?.original_filename??"Document privé"} · {item.document_versions?.mime_type??"fichier"}</p>)}
+        {!(evidenceBySession.get(session.id)?.length??0)>0&&<p className="cash-form-note">Aucun justificatif associé à cette session.</p>}
         {session.status==="open"&&<AttachReconciliationDocumentForm organizationId={organizationId} reconciliationId={session.id} documents={documentOptions}/>}
        </section>
        <section className="workspace-create cash-reconciliation-discrepancies">
-        <h4>Dossiers d’écarts et d’investigation ({discrepancyList.filter(item=>item.reconciliation_id===session.id).length})</h4>
-        {discrepancyList.filter(item=>item.reconciliation_id===session.id).map(item=><article className="cash-unattributed-row" key={item.id}>
+        <h4>Dossiers d’écarts et d’investigation ({(discrepanciesBySession.get(session.id)?.length??0)})</h4>
+        {(discrepanciesBySession.get(session.id)??[]).map(item=><article className="cash-unattributed-row" key={item.id}>
           <div className="cash-unattributed-main"><div className="cash-unattributed-heading"><strong>{item.title}</strong><span className={item.status==="resolved"?"cash-state cash-state-active":"cash-state"}>{item.status==="open"?"Ouvert":item.status==="resolved"?"Résolu":"Classé"}</span></div><p>{item.category} · {item.details}</p></div>
           {session.status==="open"&&<ResolveReconciliationDiscrepancyForm organizationId={organizationId} discrepancy={item}/>}
         </article>)}
