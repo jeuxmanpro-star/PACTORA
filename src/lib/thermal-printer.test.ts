@@ -244,3 +244,14 @@ describe("authorized serial printer reconnection", () => {
     expect(port.open).not.toHaveBeenCalled();
   });
 });
+
+
+describe("thermal printer browser permissions policy", () => {
+  it("allows same-origin WebUSB and Web Serial used by the receipt printer", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const config = await readFile(new URL("../../next.config.ts", import.meta.url), "utf8");
+    expect(config).toContain("usb=(self)");
+    expect(config).toContain("serial=(self)");
+    expect(config).not.toMatch(/usb=\(\)|serial=\(\)/);
+  });
+});
