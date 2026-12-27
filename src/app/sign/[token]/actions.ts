@@ -1,6 +1,7 @@
 "use server";
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -60,18 +61,52 @@ export async function submitPublicSignatureAction(
     };
   }
 
-  const { data, error } = await supabase.rpc("record_public_signature_with_optional_location", {
+  const signatureData = String(formData.get("signatureImage") ?? "");
+  const encoded = signatureData.match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!encoded || encoded[1].length > 360000) {
+    return { error: "Dessinez votre signature dans la zone prévue avant de valider." };
+  }
+  const signatureBytes = Buffer.from(encoded[1], "base64");
+  if (signatureBytes.byteLength < 100 || signatureBytes.byteLength > 270000
+    || signatureBytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
+    return { error: "L’image de signature PNG est invalide ou trop volumineuse." };
+  }
+  const signatureWidth = signatureBytes.readUInt32BE(16);
+  const signatureHeight = signatureBytes.readUInt32BE(20);
+  if (signatureWidth < 20 || signatureHeight < 10 || signatureWidth > 1600 || signatureHeight > 600) {
+    return { error: "Les dimensions de la signature sont invalides." };
+  }
+
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const admin = createSupabaseAdminClient();
+  const { data: participant, error: participantError } = await admin.from("signature_participants")
+    .select("id,envelope_id,organization_id,status")
+    .eq("token_hash", tokenHash).maybeSingle();
+  if (participantError || !participant || participant.status !== "viewed") {
+    return { error: "Le document doit être consulté et le lien doit être encore actif avant de signer." };
+  }
+  const signatureImagePath = participant.organization_id + "/" + participant.envelope_id
+    + "/signatures/" + participant.id + ".png";
+  const signatureImageHash = createHash("sha256").update(signatureBytes).digest("hex");
+  const { error: uploadError } = await admin.storage.from("pactora-private-documents")
+    .upload(signatureImagePath, signatureBytes, { contentType: "image/png", upsert: false });
+  if (uploadError) return { error: "La signature manuscrite n’a pas pu être archivée de façon sécurisée." };
+
+  const { error } = await supabase.rpc("record_public_signature_with_image", {
     provided_token: token,
     provided_name: name,
     provided_signature_consent: consent,
+    provided_signature_image_path: signatureImagePath,
+    provided_signature_image_sha256: signatureImageHash,
     ...locationPayload,
   });
   if (error) {
+    await admin.storage.from("pactora-private-documents").remove([signatureImagePath]);
     if (error.code === "42501") return { error: "Cette demande de signature est invalide ou a déjà été utilisée." };
     if (error.code === "23514") return { error: "Le circuit est fermé, expiré ou attend la signature d’un signataire précédent." };
     return { error: "La signature n’a pas pu être enregistrée. Vérifiez le lien et réessayez." };
   }
-  return { success: "Votre signature a été enregistrée. Vous pouvez fermer cette page." };
+  return { success: "Votre signature manuscrite a été enregistrée avec son empreinte SHA-256 et votre consentement." };
 }
 
 
