@@ -2140,8 +2140,8 @@ html[data-theme="dark"] .workspace-nav-link:active { background: rgba(164,178,16
     overflow-y: auto;
     border-top: 1px solid var(--workspace-line);
   }
-  .workspace-nav-disclosure[open] .workspace-nav-group { display: contents; }
-  .workspace-nav-disclosure[open] .workspace-nav-group > h2 {
+  .workspace-nav-disclosure[open] .workspace-nav-group { display: grid; gap: 3px; min-width: 0; }
+  .workspace-nav-disclosure[open] .workspace-nav-group > .workspace-nav-group-toggle {
     grid-column: 1 / -1;
     margin: 8px 4px 2px;
   }
