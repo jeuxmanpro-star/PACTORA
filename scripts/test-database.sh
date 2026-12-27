@@ -29,6 +29,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/task-notifications-and-schedul
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/workflow-webhooks.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-assets.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-template-versions.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/generated-document-archive.sql
 
 bash scripts/db-integration/test-numbering-concurrency.sh
 bash scripts/db-integration/test-payment-receipt-concurrency.sh
