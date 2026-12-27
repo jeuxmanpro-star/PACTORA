@@ -147,7 +147,7 @@ describe("public drawn-signature action", () => {
     rpc.mockRejectedValue(new Error("database connection lost"));
     remove.mockRejectedValue(new Error("storage cleanup unavailable"));
     const result = await submitPublicSignatureAction({}, form());
-    expect(result.error).toContain("réessayez");
+    expect(result.error).toContain("incertaine");
     expect(remove).toHaveBeenCalledWith([expectedPath]);
   });
 
