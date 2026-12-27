@@ -205,7 +205,7 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
     event.target.value = "";
   }
 
-  async function useSavedSignature(asset: (typeof savedSignatures)[number]) {
+  async function loadSavedSignature(asset: (typeof savedSignatures)[number]) {
     if (!asset.url) return;
     setLoadingSignatureId(asset.id);
     setLibraryError("");
@@ -374,7 +374,7 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
                 <article className="signature-saved-card" key={asset.id}>
                   <div className="signature-saved-preview"><img src={asset.url ?? ""} alt={"Aperçu de " + asset.name} loading="lazy" /></div>
                   <div className="signature-saved-meta"><strong title={asset.name}>{asset.name}</strong><small>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(asset.createdAt))}</small></div>
-                  <button type="button" className="signature-button signature-primary" aria-label={"Utiliser la signature " + asset.name} onClick={() => void useSavedSignature(asset)} disabled={loadingSignatureId !== null}>
+                  <button type="button" className="signature-button signature-primary" aria-label={"Utiliser la signature " + asset.name} onClick={() => void loadSavedSignature(asset)} disabled={loadingSignatureId !== null}>
                     {loadingSignatureId === asset.id ? "Chargement…" : "Utiliser"}
                   </button>
                 </article>
