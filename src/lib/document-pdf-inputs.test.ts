@@ -164,7 +164,7 @@ describe("document PDF field binding", () => {
     ]);
   });
 
-  it("uses compact defaults when a custom table has no column labels", () => {
+  it("uses the canonical five-column mapping when a custom table has no labels", () => {
     const template = {
       basePdf: { width: 80, height: 200 },
       schemas: [[{
