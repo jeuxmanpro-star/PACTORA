@@ -229,7 +229,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     let instance: DesignerInstance | null = null;
     void Promise.all([import("@pdfme/ui"), import("@pdfme/schemas")]).then(([ui, schemas]) => {
       if (cancelled || !containerRef.current) return;
-      const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table };
+      const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table, line: schemas.line, rectangle: schemas.rectangle, ellipse: schemas.ellipse };
       instance = new ui.Designer({
         domContainer: containerRef.current,
         template: activeTemplate,
@@ -274,7 +274,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     if (!template) return;
     try {
       const [{ generate }, schemas] = await Promise.all([import("@pdfme/generator"), import("@pdfme/schemas")]);
-      const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table };
+      const plugins = { text: schemas.text, image: schemas.image, signature: schemas.signature, qrcode: schemas.barcodes.qrcode, table: schemas.table, line: schemas.line, rectangle: schemas.rectangle, ellipse: schemas.ellipse };
       const values: Record<string, string> = {};
       for (const page of template.schemas) {
         for (const field of page) {
