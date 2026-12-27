@@ -94,7 +94,8 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
         if (matchingSupplier) setSupplierContactId(matchingSupplier.id);
       }
       if (parsed.date) setIssueDate(parsed.date.value);
-      if (parsed.totalMinor || parsed.subtotalMinor) {
+      const currencyMatches = parsed.currency.value === currency;
+      if (currencyMatches && (parsed.totalMinor || parsed.subtotalMinor)) {
         const base = parsed.subtotalMinor?.value ?? parsed.totalMinor?.value;
         if (base !== undefined) {
           const taxRate = parsed.subtotalMinor && parsed.taxMinor && parsed.subtotalMinor.value > 0
@@ -115,9 +116,11 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
       ].filter(Boolean).join("\n");
       setNotes((current) => [current.trim(), evidence].filter(Boolean).join("\n\n").slice(0, 5000));
       const detected = [parsed.merchant, parsed.date, parsed.totalMinor].filter(Boolean).length;
-      setOcrStatus(detected >= 2
-        ? "Lecture terminée. Vérifiez chaque champ et le texte reconnu avant d’enregistrer."
-        : "Lecture partielle. Corrigez les champs manuellement : le reçu est peut-être flou ou dans un format non reconnu.");
+      setOcrStatus(!currencyMatches
+        ? "Attention : le reçu semble être en " + parsed.currency.value + " alors que l’organisation utilise " + currency + ". Aucun montant n’a été repris automatiquement ; vérifiez la devise et saisissez le montant converti si nécessaire."
+        : detected >= 2
+          ? "Lecture terminée. Vérifiez chaque champ et le texte reconnu avant d’enregistrer."
+          : "Lecture partielle. Corrigez les champs manuellement : le reçu est peut-être flou ou dans un format non reconnu.");
     } catch {
       setOcrStatus("La lecture a échoué. Vous pouvez saisir la dépense manuellement.");
     } finally {
