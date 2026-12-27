@@ -75,6 +75,8 @@ test("keyboard navigation and high contrast retain usable controls", async ({ pa
   await page.goto("/auth/sign-in");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "PACTORA ONE PLATFORM. EVERY OPERATION." })).toBeFocused();
+  await expect(page.getByRole("link", { name: "PACTORA ONE PLATFORM. EVERY OPERATION." })).toHaveCSS("outline-width", "2px");
+  await expect(page.getByRole("link", { name: "PACTORA ONE PLATFORM. EVERY OPERATION." })).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Activer le mode sombre" })).toBeFocused();
   await page.keyboard.press("Tab");
