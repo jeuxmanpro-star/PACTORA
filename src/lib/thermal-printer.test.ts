@@ -141,8 +141,8 @@ describe("requestThermalUsbPrinter", () => {
       close: vi.fn(async () => { device.opened = false; }),
       transferOut: vi.fn(async () => ({ status: "ok" })),
     };
-    const requestDevice = vi.fn(async (options: { acceptAllDevices?: boolean }) => {
-      expect(options).toEqual({ acceptAllDevices: true });
+    const requestDevice = vi.fn(async (options: { filters: Array<{ classCode?: number }> }) => {
+      expect(options).toEqual({ filters: [{ classCode: 7 }, {}] });
       return device;
     });
     vi.stubGlobal("navigator", { usb: { requestDevice } });
