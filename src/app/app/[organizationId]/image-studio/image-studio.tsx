@@ -27,7 +27,6 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
   const [saving, setSaving] = useState(false);
   const [removingBackground, setRemovingBackground] = useState(false);
   const [backgroundProgress, setBackgroundProgress] = useState("");
-  const [modelTier, setModelTier] = useState<"auto" | "lite">("auto");
   const [assetCategory, setAssetCategory] = useState<"other" | "background">("other");
   const [projects, setProjects] = useState<Array<{ id: string; name: string; sizeBytes: number; createdAt: string; url: string | null }>>([]);
   const [libraryAssets, setLibraryAssets] = useState<Array<{ id: string; name: string; mimeType: string; sizeBytes: number; category: string; url: string | null }>>([]);
@@ -208,7 +207,6 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
 
       const result = await removeBackground(source, {
         quality: "quality",
-        model: modelTier,
         signal: controller.signal,
         onProgress: (event) => {
           if (controller.signal.aborted || generation !== removalGenerationRef.current) return;
@@ -301,14 +299,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
           </p>
         </div>
         <label className="text-sm">Enregistrer comme ressource<select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={assetCategory} onChange={(event) => setAssetCategory(event.target.value as "other" | "background")}><option value="other">Image réutilisable</option>{canManageAssets ? <option value="background">Fond / filigrane de document</option> : null}</select></label>
-        {imageUrl ? (
-          <label className="text-sm">Moteur IA
-            <select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={modelTier} onChange={(event) => setModelTier(event.target.value as "auto" | "lite")} disabled={removingBackground}>
-              <option value="auto">Automatique · recommandé</option>
-              <option value="lite">Lite · téléchargement réduit</option>
-            </select>
-          </label>
-        ) : null}
+        {imageUrl ? <p className="text-xs text-[var(--muted)]">Le moteur choisit automatiquement le modèle adapté à votre appareil (GPU ou processeur), avec solution de repli si nécessaire.</p> : null}
         {imageUrl && sourceFileRef.current ? (
           <button type="button" className="button-primary" onClick={removeBackgroundLocally} disabled={removingBackground || saving}>
             {removingBackground ? "Détourage en cours…" : "Détourer le sujet avec l’IA"}
