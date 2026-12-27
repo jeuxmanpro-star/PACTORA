@@ -92,17 +92,17 @@ function svgShapePath(element: Element): string | null {
   const attr = (name: string, fallback = 0) => { const value = Number(element.getAttribute(name)); return Number.isFinite(value) ? value : fallback; };
   const tag = element.localName.toLowerCase();
   if (tag === "path") return element.getAttribute("d");
-  if (tag === "line") return \`M \${attr("x1")} \${attr("y1")} L \${attr("x2")} \${attr("y2")}\`;
+  if (tag === "line") return `M ${attr("x1")} ${attr("y1")} L ${attr("x2")} ${attr("y2")}`;
   if (tag === "rect") {
     const x=attr("x"), y=attr("y"), w=attr("width"), h=attr("height"), rx=Math.min(Math.max(0,attr("rx",attr("ry"))),w/2), ry=Math.min(Math.max(0,attr("ry",rx)),h/2);
     if (w <= 0 || h <= 0) return null;
-    if (!rx || !ry) return \`M \${x} \${y} H \${x+w} V \${y+h} H \${x} Z\`;
-    return \`M \${x+rx} \${y} H \${x+w-rx} A \${rx} \${ry} 0 0 1 \${x+w} \${y+ry} V \${y+h-ry} A \${rx} \${ry} 0 0 1 \${x+w-rx} \${y+h} H \${x+rx} A \${rx} \${ry} 0 0 1 \${x} \${y+h-ry} V \${y+ry} A \${rx} \${ry} 0 0 1 \${x+rx} \${y} Z\`;
+    if (!rx || !ry) return `M ${x} ${y} H ${x+w} V ${y+h} H ${x} Z`;
+    return `M ${x+rx} ${y} H ${x+w-rx} A ${rx} ${ry} 0 0 1 ${x+w} ${y+ry} V ${y+h-ry} A ${rx} ${ry} 0 0 1 ${x+w-rx} ${y+h} H ${x+rx} A ${rx} ${ry} 0 0 1 ${x} ${y+h-ry} V ${y+ry} A ${rx} ${ry} 0 0 1 ${x+rx} ${y} Z`;
   }
   if (tag === "circle" || tag === "ellipse") {
     const cx=attr("cx"), cy=attr("cy"), rx=tag === "circle" ? attr("r") : attr("rx"), ry=tag === "circle" ? rx : attr("ry");
     if (rx <= 0 || ry <= 0) return null;
-    return \`M \${cx-rx} \${cy} A \${rx} \${ry} 0 1 0 \${cx+rx} \${cy} A \${rx} \${ry} 0 1 0 \${cx-rx} \${cy} Z\`;
+    return `M ${cx-rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx+rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx-rx} ${cy} Z`;
   }
   if (tag === "polyline" || tag === "polygon") {
     const values=(element.getAttribute("points") ?? "").match(new RegExp(SVG_NUMBER,"g"))?.map(Number) ?? [];
@@ -126,7 +126,7 @@ function importSvgDocument(source: string): ImportedSvgPath[] {
   const box = viewBox.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0 ? viewBox : [0,0,width,height];
   const scale = Math.min(900 / box[2], 300 / box[3]);
   const offsetX = (900 - box[2] * scale) / 2, offsetY = (300 - box[3] * scale) / 2;
-  const rootTransform = \`translate(\${offsetX} \${offsetY}) scale(\${scale}) translate(\${-box[0]} \${-box[1]})\`;
+  const rootTransform = `translate(${offsetX} ${offsetY}) scale(${scale}) translate(${-box[0]} ${-box[1]})`;
   const output: ImportedSvgPath[] = [];
   function walk(element: Element, inheritedTransform: string, inheritedFill: string, inheritedStroke: string, inheritedWidth: number, inheritedOpacity: number) {
     const tag=element.localName.toLowerCase();
