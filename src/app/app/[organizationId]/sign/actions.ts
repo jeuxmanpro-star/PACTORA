@@ -316,12 +316,15 @@ export async function generateSignedDocumentAction(
       page.drawText("Signature manuscrite recueillie par PACTORA", { x: margin, y: top - 140, size: 7, font: regular });
       const consent = safeText("Consentement : " + participant.consent_text);
       const maxChars = 105;
+      const consentLineCount = Math.ceil(consent.length / maxChars);
       for (let lineIndex = 0; lineIndex < consent.length; lineIndex += maxChars) {
         page.drawText(consent.slice(lineIndex, lineIndex + maxChars), {
           x: margin, y: top - 160 - Math.floor(lineIndex / maxChars) * 11, size: 7, font: regular,
         });
       }
-      page.drawText("SHA-256 signature : " + participant.signature_image_sha256, { x: margin, y: top - 205, size: 7, font: regular });
+      page.drawText("SHA-256 signature : " + participant.signature_image_sha256, {
+        x: margin, y: top - 160 - consentLineCount * 11 - 12, size: 7, font: regular,
+      });
     }
     page.drawText("Généré le " + generatedAt.toISOString() + " · annexe de preuve visuelle, non-certificat qualifié", {
       x: margin, y: 30, size: 7, font: regular, color: rgb(0.35, 0.37, 0.42),
