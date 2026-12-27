@@ -158,11 +158,11 @@ begin
   end;
 end;
 $asset_immutable$;
-delete from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id');
+delete from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id', :'asset_background_id');
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id');
+from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id', :'asset_background_id');
 
 reset role;
-delete from storage.objects where bucket_id = 'organization-brand-assets' and name in (:'asset_test_path', :'asset_project_path');
+delete from storage.objects where bucket_id = 'organization-brand-assets' and name in (:'asset_test_path', :'asset_project_path', :'asset_background_path');
 
 \echo "Organization document asset isolation assertions passed."
