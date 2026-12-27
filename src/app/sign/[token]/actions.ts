@@ -78,32 +78,70 @@ export async function submitPublicSignatureAction(
   }
 
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const admin = createSupabaseAdminClient();
-  const { data: participant, error: participantError } = await admin.from("signature_participants")
-    .select("id,envelope_id,organization_id,status")
-    .eq("token_hash", tokenHash).maybeSingle();
-  if (participantError || !participant || participant.status !== "viewed") {
+  let admin: ReturnType<typeof createSupabaseAdminClient>;
+  try {
+    admin = createSupabaseAdminClient();
+  } catch {
+    return { error: "Le service de signature est momentanément indisponible." };
+  }
+
+  let participant: {
+    id: string;
+    envelope_id: string;
+    organization_id: string;
+    status: string;
+  } | null;
+  try {
+    const lookup = await admin.from("signature_participants")
+      .select("id,envelope_id,organization_id,status")
+      .eq("token_hash", tokenHash).maybeSingle();
+    if (lookup.error) return { error: "Le service de signature est momentanément indisponible." };
+    participant = lookup.data;
+  } catch {
+    return { error: "Le service de signature est momentanément indisponible." };
+  }
+  if (!participant || participant.status !== "viewed") {
     return { error: "Le document doit être consulté et le lien doit être encore actif avant de signer." };
   }
+
   const signatureImagePath = participant.organization_id + "/" + participant.envelope_id
     + "/signatures/" + participant.id + ".png";
   const signatureImageHash = createHash("sha256").update(signatureBytes).digest("hex");
-  const { error: uploadError } = await admin.storage.from("pactora-private-documents")
-    .upload(signatureImagePath, signatureBytes, { contentType: "image/png", upsert: false });
-  if (uploadError) return { error: "La signature manuscrite n’a pas pu être archivée de façon sécurisée." };
+  const storage = admin.storage.from("pactora-private-documents");
+  try {
+    const { error: uploadError } = await storage.upload(signatureImagePath, signatureBytes, {
+      contentType: "image/png", upsert: false,
+    });
+    if (uploadError) return { error: "La signature manuscrite n’a pas pu être archivée de façon sécurisée." };
+  } catch {
+    return { error: "La signature manuscrite n’a pas pu être archivée de façon sécurisée." };
+  }
 
-  const { error } = await supabase.rpc("record_public_signature_with_image", {
-    provided_token: token,
-    provided_name: name,
-    provided_signature_consent: consent,
-    provided_signature_image_path: signatureImagePath,
-    provided_signature_image_sha256: signatureImageHash,
-    ...locationPayload,
-  });
-  if (error) {
-    await admin.storage.from("pactora-private-documents").remove([signatureImagePath]);
-    if (error.code === "42501") return { error: "Cette demande de signature est invalide ou a déjà été utilisée." };
-    if (error.code === "23514") return { error: "Le circuit est fermé, expiré ou attend la signature d’un signataire précédent." };
+  let signingError: { code?: string } | null = null;
+  try {
+    const result = await supabase.rpc("record_public_signature_with_image", {
+      provided_token: token,
+      provided_name: name,
+      provided_signature_consent: consent,
+      provided_signature_image_path: signatureImagePath,
+      provided_signature_image_sha256: signatureImageHash,
+      ...locationPayload,
+    });
+    signingError = result.error;
+  } catch {
+    signingError = { code: "NETWORK_ERROR" };
+  }
+
+  if (signingError) {
+    // The database transaction is authoritative. If it did not confirm the signature,
+    // remove the staged object; a failed cleanup is safe to retry operationally.
+    try {
+      await storage.remove([signatureImagePath]);
+    } catch {
+      // Never mask the original signing failure with a secondary cleanup failure.
+    }
+    if (signingError.code === "42501") return { error: "Cette demande de signature est invalide ou a déjà été utilisée." };
+    if (signingError.code === "23514") return { error: "Le circuit est fermé, expiré ou attend la signature d’un signataire précédent." };
     return { error: "La signature n’a pas pu être enregistrée. Vérifiez le lien et réessayez." };
   }
   return { success: "Votre signature manuscrite a été enregistrée avec son empreinte SHA-256 et votre consentement." };
