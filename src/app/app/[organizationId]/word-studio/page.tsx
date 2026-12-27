@@ -11,7 +11,7 @@ export default async function WordStudioPage({
   searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
-  searchParams: Promise<{ documentId?: string; versionId?: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { organizationId } = await params;
   const query = await searchParams;
