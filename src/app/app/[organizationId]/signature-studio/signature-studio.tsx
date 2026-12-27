@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from "react";
 
 type Point = { x: number; y: number; pressure: number };
 type Stroke = { points: Point[]; color: string; width: number };
@@ -19,6 +19,38 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [savedSignatures, setSavedSignatures] = useState<Array<{ id: string; name: string; mimeType: string; sizeBytes: number; createdAt: string; url: string | null }>>([]);
+  const [libraryLoading, setLibraryLoading] = useState(true);
+  const [libraryError, setLibraryError] = useState("");
+  const [loadingSignatureId, setLoadingSignatureId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSavedSignatures() {
+      setLibraryLoading(true);
+      setLibraryError("");
+      try {
+        const response = await fetch("/api/organizations/" + organizationId + "/document-assets", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const result = await response.json() as {
+          error?: string;
+          assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; createdAt: string; url: string | null }>;
+        };
+        if (!response.ok) throw new Error(result.error || "Impossible de charger les signatures enregistrées.");
+        if (active) setSavedSignatures((result.assets ?? []).filter((asset) =>
+          asset.category === "signature" && asset.mimeType.startsWith("image/") && asset.url,
+        ));
+      } catch (cause) {
+        if (active) setLibraryError(cause instanceof Error ? cause.message : "Chargement des signatures impossible.");
+      } finally {
+        if (active) setLibraryLoading(false);
+      }
+    }
+    void loadSavedSignatures();
+    return () => { active = false; };
+  }, [organizationId]);
 
   function point(event: PointerEvent<HTMLCanvasElement>): Point {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -173,6 +205,46 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
     event.target.value = "";
   }
 
+  async function useSavedSignature(asset: (typeof savedSignatures)[number]) {
+    if (!asset.url) return;
+    setLoadingSignatureId(asset.id);
+    setLibraryError("");
+    try {
+      const response = await fetch(asset.url, { credentials: "same-origin" });
+      if (!response.ok) throw new Error("La signature enregistrée n’est plus accessible.");
+      const blob = await response.blob();
+      if (blob.size < 1 || blob.size > MAX_SAVED_BYTES || !["image/png", "image/jpeg", "image/webp"].includes(blob.type)) {
+        throw new Error("Le fichier de signature enregistré n’a pas un format ou une taille autorisés.");
+      }
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Lecture de la signature impossible."));
+        reader.onerror = () => reject(new Error("Lecture de la signature impossible."));
+        reader.readAsDataURL(blob);
+      });
+      const image = new Image();
+      image.src = data;
+      await image.decode();
+      const canvas = canvasRef.current;
+      const context = canvas?.getContext("2d");
+      if (!canvas || !context) throw new Error("La zone de signature est indisponible.");
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      const scale = Math.min((canvas.width - 80) / image.width, (canvas.height - 80) / image.height);
+      const imageWidth = image.width * scale;
+      const imageHeight = image.height * scale;
+      context.drawImage(image, (canvas.width - imageWidth) / 2, (canvas.height - imageHeight) / 2, imageWidth, imageHeight);
+      setStrokes([]);
+      setImportedImage(data);
+      setSignatureName(asset.name);
+      setError("");
+      setMessage("Signature « " + asset.name + " » chargée dans l’atelier. Vous pouvez l’exporter ou la réenregistrer.");
+    } catch (cause) {
+      setLibraryError(cause instanceof Error ? cause.message : "Impossible de charger cette signature.");
+    } finally {
+      setLoadingSignatureId(null);
+    }
+  }
+
   async function exportPng(): Promise<Blob> {
     const canvas = canvasRef.current;
     if (!canvas || (!strokes.length && !importedImage)) throw new Error("Dessinez ou importez une signature avant de continuer.");
@@ -256,6 +328,30 @@ export function SignatureStudio({ organizationId }: { organizationId: string }) 
           <button type="button" className="signature-quiet" onClick={undo} disabled={!strokes.length}>Annuler le dernier trait</button>
           <button type="button" className="signature-quiet" onClick={clear}>Effacer</button>
         </div>
+        <section className="signature-saved-library" aria-labelledby="signature-saved-title">
+          <div className="signature-saved-head">
+            <div><strong id="signature-saved-title">Mes signatures enregistrées</strong><small>Réutilisez une signature du coffre de cette organisation sans la retéléverser.</small></div>
+            <span>{savedSignatures.length}</span>
+          </div>
+          {libraryLoading ? <p className="signature-library-state">Chargement de la bibliothèque…</p> : null}
+          {libraryError ? <p className="signature-error" role="alert">{libraryError}</p> : null}
+          {!libraryLoading && !libraryError && savedSignatures.length === 0 ? (
+            <p className="signature-library-state">Aucune signature enregistrée. Créez-en une ci-dessus puis choisissez « Enregistrer dans le coffre ».</p>
+          ) : null}
+          {savedSignatures.length > 0 ? (
+            <div className="signature-saved-grid">
+              {savedSignatures.map((asset) => (
+                <article className="signature-saved-card" key={asset.id}>
+                  <div className="signature-saved-preview"><img src={asset.url ?? ""} alt={"Aperçu de " + asset.name} loading="lazy" /></div>
+                  <div className="signature-saved-meta"><strong title={asset.name}>{asset.name}</strong><small>{new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(asset.createdAt))}</small></div>
+                  <button type="button" className="signature-button signature-primary" onClick={() => void useSavedSignature(asset)} disabled={loadingSignatureId !== null}>
+                    {loadingSignatureId === asset.id ? "Chargement…" : "Utiliser"}
+                  </button>
+                </article>
+              ))}
+            </div>
+          ) : null}
+        </section>
         <label className="signature-library-name">
           Nom à conserver
           <input value={signatureName} maxLength={120} onChange={(event) => setSignatureName(event.target.value)} placeholder="Ex. Signature du directeur" />
