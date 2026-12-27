@@ -2966,3 +2966,11 @@ html[data-theme="dark"] .pm-skeleton {
     background-size: 100% 100%;
   }
 }
+
+/* Mobile workspace touch targets: keep navigation and global actions comfortable on touch screens. */
+@media (max-width: 680px) {
+  .workspace-nav-toggle { min-height: 44px; }
+  .workspace-nav-link { min-height: 44px; }
+  .workspace-global-actions :where(button, a) { min-height: 44px; }
+  .workspace-signout, .workspace-theme-switch { min-height: 44px; }
+}
