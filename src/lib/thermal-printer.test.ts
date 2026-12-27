@@ -134,7 +134,7 @@ describe("requestThermalUsbPrinter", () => {
       },
       manufacturerName: "Generic",
       productName: "Receipt Printer",
-      open: vi.fn(async () => { device.opened = true; }),
+      open: vi.fn(async () => undefined),
       selectConfiguration: vi.fn(async () => undefined),
       claimInterface: vi.fn(async () => undefined),
       releaseInterface: vi.fn(async () => undefined),
