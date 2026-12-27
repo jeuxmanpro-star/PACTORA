@@ -26,7 +26,7 @@ export function ExpenseEvidenceUpload({ organizationId, expenseId }: {
           disabled={pending}
         />
       </label>
-      <p className="expense-muted">JPG, PNG, WebP ou PDF · 12 Mo maximum. Le fichier original est conservé sans modification.</p>
+      <p className="expense-muted">JPG, PNG, WebP ou PDF · 6 Mo maximum. Le fichier original est conservé sans modification.</p>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {state.success && <p className="auth-success" role="status">{state.success}</p>}
       <button className="quiet-button" type="submit" disabled={pending}>
