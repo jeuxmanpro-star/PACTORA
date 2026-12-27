@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Template } from "@pdfme/common";
+import { validateCustomPdfTemplate } from "@/lib/pdf-template-validation";
 import styles from "./pdf-template-studio.module.css";
 
 type DesignerInstance = { getTemplate(): Template; destroy(): void };
@@ -38,6 +39,7 @@ function createStarterTemplate(): Template {
 export function PdfTemplateStudio({ organizationId, canManageTemplates }: { organizationId: string; canManageTemplates: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const designerRef = useRef<DesignerInstance | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<Category>("invoice");
   const [templateName, setTemplateName] = useState("Mon modèle personnalisé");
   const [activeTemplate, setActiveTemplate] = useState<Template>(createStarterTemplate);
@@ -141,6 +143,27 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
   }
 
+  async function importJson(file: File | undefined) {
+    if (!file) return;
+    if (file.size > 256 * 1024) {
+      setNotice("Ce fichier dépasse la limite de 256 Ko.");
+      return;
+    }
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const result = validateCustomPdfTemplate(parsed);
+      if (!result.valid) throw new Error(result.message);
+      setActiveTemplate(result.template as unknown as Template);
+      const inferredName = file.name.replace(/\\.json$/i, "").replace(/[-_]+/g, " ").trim();
+      if (inferredName.length >= 3 && inferredName.length <= 100) setTemplateName(inferredName);
+      setNotice("Modèle JSON importé dans l’éditeur. Vérifiez le rendu puis enregistrez-le pour le partager.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Le fichier JSON n’est pas un modèle PDF valide.");
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = "";
+    }
+  }
+
   function exportJson() {
     const template = designerRef.current?.getTemplate();
     if (!template) return;
@@ -164,7 +187,9 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
         </div>
         <div className={styles.actions}>
           <button type="button" onClick={() => void exportPdf()} disabled={loading}>Exporter un aperçu PDF</button>
+          <button type="button" onClick={() => importInputRef.current?.click()} disabled={loading}>Importer JSON</button>
           <button type="button" onClick={exportJson} disabled={loading}>Exporter JSON</button>
+          <input ref={importInputRef} type="file" accept="application/json,.json" hidden onChange={(event) => void importJson(event.target.files?.[0])} />
           <button type="button" className={styles.primary} onClick={() => void saveTemplate()} disabled={loading || saving || !canManageTemplates}>{saving ? "Enregistrement…" : "Enregistrer le modèle"}</button>
         </div>
       </header>
