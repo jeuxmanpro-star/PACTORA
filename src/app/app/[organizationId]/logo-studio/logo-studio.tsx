@@ -16,6 +16,37 @@ function escapeXml(value: string) {
   return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[character] || character);
 }
 
+type EditablePathPoint = { x: number; y: number };
+
+function getEditablePathPoints(d: string): EditablePathPoint[] | null {
+  const tokens = d.match(/[ML]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi);
+  if (!tokens || tokens.join("").length === 0) return null;
+  const points: EditablePathPoint[] = [];
+  let cursor = 0;
+  let command: "M" | "L" | null = null;
+  while (cursor < tokens.length) {
+    const token = tokens[cursor];
+    if (/^[ML]$/i.test(token)) {
+      command = token.toUpperCase() as "M" | "L";
+      cursor += 1;
+      if (cursor + 1 >= tokens.length || /^[ML]$/i.test(tokens[cursor]) || /^[ML]$/i.test(tokens[cursor + 1])) return null;
+    } else if (!command) {
+      return null;
+    }
+    const x = Number(tokens[cursor]);
+    const y = Number(tokens[cursor + 1]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    points.push({ x, y });
+    cursor += 2;
+    if (command === "M") command = "L";
+  }
+  return points.length >= 2 ? points : null;
+}
+
+function serializeEditablePathPoints(points: EditablePathPoint[]) {
+  return points.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
+}
+
 export function LogoStudio({ initialName = "PACTORA", organizationId }: { initialName?: string; organizationId: string }) {
   const [name, setName] = useState(initialName);
   const [tagline, setTagline] = useState("L’activité, en toute maîtrise.");
@@ -213,6 +244,8 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     originWidth?: number;
     originHeight?: number;
     originSize?: number;
+    pointIndex?: number;
+    originPoints?: EditablePathPoint[];
   };
   const objectDrag = useRef<ObjectDrag | null>(null);
 
@@ -271,6 +304,27 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     }
   }
 
+  function beginPathPointDrag(event: PointerEvent<SVGGraphicsElement>, index: number, pointIndex: number) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const item = vectorPaths[index];
+    const points = item ? getEditablePathPoints(item.d) : null;
+    const svgElement = event.currentTarget instanceof SVGSVGElement ? event.currentTarget : event.currentTarget.ownerSVGElement;
+    if (!item || !points || !points[pointIndex] || !svgElement) return;
+    svgElement.setPointerCapture(event.pointerId);
+    setSelectedPathIndex(index);
+    setSelectedImageIndex(null);
+    setSelectedTextIndex(null);
+    const point = pointerPoint(event);
+    objectDrag.current = {
+      pointerId: event.pointerId, kind: "path", mode: "point", index,
+      startX: point.x, startY: point.y,
+      originX: item.x ?? 0, originY: item.y ?? 0,
+      pointIndex, originPoints: points,
+    };
+  }
+
   function beginPath(event: PointerEvent<SVGSVGElement>) {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -296,6 +350,16 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
             x: Math.max(0, Math.min(900 - (drag.originWidth ?? 1), drag.originX + deltaX)),
             y: Math.max(0, Math.min(300 - (drag.originHeight ?? 1), drag.originY + deltaY)),
           });
+        }
+      } else if (drag.kind === "path" && drag.mode === "point") {
+        const points = drag.originPoints ?? [];
+        const pointIndex = drag.pointIndex;
+        if (pointIndex !== undefined && points[pointIndex]) {
+          const next = points.map((item, index) => index === pointIndex ? {
+            x: Math.max(0, Math.min(900, point.x - drag.originX)),
+            y: Math.max(0, Math.min(300, point.y - drag.originY)),
+          } : item);
+          setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next) } : item));
         }
       } else if (drag.kind === "path") {
         updatePathLayer(drag.index, {
@@ -499,7 +563,10 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         </div>
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de création vectorielle. Déplacez les images et les textes directement dans la zone." className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: objectDrag.current ? "grabbing" : "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
           <rect width="900" height="300" fill="transparent" />
-          {vectorPaths.map((item, index) => <path key={index} d={item.d} transform={`translate(${item.x ?? 0} ${item.y ?? 0})`} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "path", index)} />)}
+          {vectorPaths.map((item, index) => <g key={index} transform={`translate(${item.x ?? 0} ${item.y ?? 0})`}>
+            <path d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "path", index)} />
+            {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="6" fill="#fff" stroke="#16A36A" strokeWidth="3" style={{ cursor: "grab" }} onPointerDown={(event) => beginPathPointDrag(event, index, pointIndex)} />) : null}
+          </g>)}
           {imageLayers.map((item, index) => <g key={"image-" + index}>
             <image href={item.dataUrl} x={item.x} y={item.y} width={item.width} height={item.height} opacity={item.opacity} preserveAspectRatio="xMidYMid meet" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "image", index)} />
             {selectedImageIndex === index ? <>
@@ -516,7 +583,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           </g>)}
           {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
         </svg>
-        <p className="text-[11px] text-[var(--muted)]">Astuce : faites glisser les images, textes et tracés pour les déplacer. Le coin vert redimensionne les images et textes ; les coordonnées des tracés se règlent dans leurs propriétés. Les transformations sont conservées dans le projet.</p>
+        <p className="text-[11px] text-[var(--muted)]">Astuce : déplacez les calques directement. Pour un tracé composé uniquement de segments M/L (dessin libre et certaines formes), sélectionnez-le puis faites glisser ses points verts pour modifier sa géométrie. Les tracés courbes ou complexes restent déplaçables sans altération.</p>
         <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Outil texte vectoriel">
           <div className="flex items-center justify-between gap-2"><strong className="text-sm">Texte vectoriel</strong><span className="text-xs text-[var(--muted)]">{textLayers.length} calque(s)</span></div>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
