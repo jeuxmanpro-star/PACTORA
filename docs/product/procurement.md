@@ -35,3 +35,64 @@ Le module Procurement gère le cycle d'engagement fournisseur avant la dépense 
 
 
 Les lignes de bons issus d'une RFQ conservent leur référence d'article du catalogue et leur unité de mesure. Le lien reste organisationnel et protégé par les clés étrangères composites.
+
+## Cycle fournisseur — portail, qualité et litiges
+
+## Portail fournisseur sécurisé\n\n- Un responsable peut générer un lien individuel pour un bon émis, partiellement réceptionné ou réceptionné. La validité est comprise entre 1 et 30 jours ; le plafond est de 100 consultations.\n- La création d'un nouveau lien révoque atomiquement les liens précédents. La révocation manuelle est disponible à tout moment.\n- Le secret est généré côté PostgreSQL ; seul son SHA-256 est conservé. Le secret brut n'est retourné qu'à la création pour transmission manuelle au fournisseur.\n- Le portail public ne nécessite pas de compte fournisseur et n'expose que la commande liée au jeton : identité du fournisseur et de l'acheteur, lignes, quantités, prix, taxes, total et notes. Il ne révèle ni coordonnées privées ni données d'autres commandes.\n- Le fournisseur peut accepter, décliner ou demander une modification avec message et date de livraison proposée. Une seule réponse est autorisée par lien ; l'historique est append-only et visible aux responsables de l'organisation.\n- Les réponses ne changent pas automatiquement le statut interne de la commande : elles constituent une décision fournisseur à examiner par l'organisation.\n- Les pages publiques sont dynamiques et non indexables. Le portail n'envoie pas encore automatiquement les liens par e-mail.\n\n
+### Exploitation du portail
+1. Le responsable ouvre une commande émise ou réceptionnée et déplie « Portail fournisseur sécurisé ».
+2. Il choisit une durée (7, 14 ou 30 jours), génère le lien et le transmet au contact fournisseur par un canal externe de son choix.
+3. Le lien affiché n'est révélé qu'à sa création. Toute régénération révoque les liens précédents ; la révocation manuelle coupe immédiatement l'accès.
+4. Le fournisseur consulte la fiche sans créer de compte, puis soumet une seule réponse avec son lien : acceptation, refus ou demande de modification et date proposée.
+5. La réponse apparaît dans le registre interne, dans l'historique de la commande et dans le journal d'audit. Elle ne modifie pas automatiquement le statut de la commande : un responsable conserve la décision métier.
+6. Les responsables peuvent consulter les 100 dernières réponses de leur organisation. Le journal des réponses ne peut être modifié ni supprimé.
+
+Le lien est un secret d'accès : il ne doit pas être publié dans un espace public ni envoyé à un destinataire non vérifié. Le module ne transmet pas encore automatiquement les e-mails et ne fournit pas encore de compte fournisseur permanent.
+
+## Réponse fournisseur et traitement interne
+
+- Un fournisseur répond depuis un lien à durée limitée, révocable et à usage unique.
+- Sa réponse originale reste immuable ; elle n'entraîne jamais seule une modification du bon de commande.
+- Un responsable de l'organisation peut enregistrer une décision interne distincte : prise en compte, suivi nécessaire ou clôture du dossier.
+- Chaque décision interne est append-only, horodatée, attribuée à son auteur et auditée sans recopier le commentaire dans les métadonnées d'audit.
+- Plusieurs décisions successives sont conservées ; le registre expose le dernier traitement tout en préservant l'historique complet.
+- Les commentaires de suivi sont obligatoires lorsque le statut « suivi nécessaire » est choisi.
+
+
+## Contrôle qualité des réceptions
+
+- Chaque ligne de réception peut être contrôlée en plusieurs opérations : les quantités acceptées et rejetées sont cumulées séparément.
+- La somme des quantités contrôlées ne peut jamais dépasser la quantité réellement livrée sur cette ligne.
+- Le rejet exige un motif explicite (5 à 1 000 caractères) ; une acceptation peut être enregistrée sans commentaire.
+- Les contrôles sont attribués à un responsable, horodatés, audités et conservés dans un journal append-only.
+- Une réception non encore entièrement contrôlée reste ouverte au contrôle ; le contrôle qualité ne réécrit jamais la réception initiale ni les quantités commandées.
+
+
+## Rapprochement à trois pièces (commande, réception, facture)
+
+Le rapprochement d'une facture fournisseur n'est plus un simple rattachement au montant global du bon de commande. Chaque ligne de facture doit être associée à une ligne du bon approuvé et à des quantités réceptionnées puis explicitement acceptées au contrôle qualité.
+
+- Les quantités facturées cumulées ne peuvent pas dépasser les quantités acceptées et non encore facturées.
+- Prix unitaire et taux de taxe doivent correspondre aux conditions approuvées ; tout écart est bloqué pour résolution humaine.
+- Toutes les lignes de la facture doivent être rapprochées une fois, dans une même transaction.
+- Le rapprochement est réservé aux responsables, cloisonné par organisation et conservé dans un journal append-only.
+- L'ancien rattachement au seul montant global est désactivé pour empêcher le contournement du contrôle ligne par ligne.
+- Les factures restent en brouillon après rapprochement : leur approbation et leur paiement suivent le circuit financier existant.
+
+
+## Centre de réclamations et litiges fournisseurs
+
+Les réceptions non conformes, livraisons incomplètes, dommages, écarts de prix et dossiers documentaires peuvent désormais faire l'objet d'une réclamation fournisseur formelle, rattachée à la commande et, si disponible, à une ligne de réception et à une inspection précise.
+
+- Chaque dossier possède un identifiant, une catégorie, une priorité, une demande de résolution, une description factuelle et une échéance de réponse facultative.
+- Une réclamation qualité doit référencer une inspection effectivement enregistrée comme rejetée ; les références de lignes et de réceptions sont vérifiées dans le périmètre de la commande.
+- Les liens de réponse fournisseur sont des capacités bearer à usage unique, stockées sous forme de hash, révocables, limités dans le temps et en nombre d'accès.
+- Le portail externe ne révèle que le dossier nécessaire à la réponse. La réponse du fournisseur est immuable et horodatée.
+- Les décisions internes (examen, demande de complément, résolution, clôture) sont séparées des déclarations du fournisseur et conservées dans un journal append-only.
+- Une résolution « avoir fournisseur reçu » exige une référence et un montant justificatifs. Cette phase conserve ces éléments dans le dossier de réclamation ; elle ne crée pas encore d'écriture comptable, d'allocation ni de décaissement. Le sous-ledger financier sera raccordé dans une phase distincte.
+- Les transitions sensibles sont réservées aux responsables et chaque changement important est audité sans recopier les commentaires privés dans les métadonnées d'audit.
+- Les preuves et réponses restent cloisonnées par organisation ; les tables de jetons ne sont jamais lisibles directement par les utilisateurs authentifiés.
+
+Le prochain raccord financier distinct devra convertir une pièce justificative validée en écriture contrôlée dans le sous-ledger fournisseurs, sans permettre à une simple réponse de portail de modifier une dette ou un paiement.
+
+**Frontière comptable :** les décisions de réclamation sont tracées, mais ne modifient pas encore les soldes fournisseurs, les paiements ni les journaux comptables. Le grand livre des avoirs sera intégré avec ses contrôles SYSCOHADA dans une phase financière séparée.

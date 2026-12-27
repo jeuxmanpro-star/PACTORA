@@ -1829,6 +1829,236 @@ for (const [contract, label] of [
 }
 
 
+
+// Purchase-order supplier portal, response review, receipt quality, three-way match and claims.
+const purchaseOrderSupplierPortalFile = files.find((file) => file.startsWith("20261227140000_purchase_order_supplier_portal"));
+if (!purchaseOrderSupplierPortalFile) {
+  errors.push("Missing supplier portal capability migration (20261227140000).");
+} else {
+  const source = readFileSync(join(directory, purchaseOrderSupplierPortalFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_supplier_portal_tokens", "private supplier capability ledger"],
+    ["create table public.purchase_order_supplier_responses", "append-only supplier response history"],
+    ["public.gen_random_bytes(32)", "cryptographically random bearer token generation"],
+    ["public.digest(raw_token,'sha256')", "one-way token digest storage"],
+    ["now_at + make_interval(days=>target_valid_days)", "bounded token expiry"],
+    ["max_accesses integer not null default 100", "bounded portal consultation count"],
+    ["set revoked_at=now_at", "automatic previous-link revocation"],
+    ["create or replace function public.resolve_purchase_order_supplier_portal", "service-role-only token resolution"],
+    ["already_responded", "one-time supplier response completion state"],
+    ["target_decision='change_requested' and target_proposed_delivery_date is null", "database-enforced proposed delivery date"],
+    ["create or replace function public.respond_to_purchase_order_supplier_portal", "service-role-only supplier response"],
+    ["supplier_response_one_per_token", "one response per bearer capability"],
+    ["create or replace function public.list_purchase_order_supplier_responses", "manager-only supplier response history"],
+    ["create trigger purchase_order_supplier_responses_immutable", "immutable supplier response ledger"],
+    ["grant execute on function public.resolve_purchase_order_supplier_portal(text) to service_role", "service-role-only public token resolution"],
+    ["grant execute on function public.respond_to_purchase_order_supplier_portal(text,text,text,date) to service_role", "service-role-only public response submission"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${purchaseOrderSupplierPortalFile}: missing supplier portal security contract: ${label}.`);
+  }
+  if (source.includes("grant select on public.purchase_order_supplier_portal_tokens")) errors.push(`${purchaseOrderSupplierPortalFile}: portal token ledger must not be directly readable.`);
+}
+const purchaseOrderSupplierPortalActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-portal-actions.ts"), "utf8");
+const purchaseOrderSupplierPublicActions = readFileSync(join(process.cwd(), "src", "app", "supplier", "actions.ts"), "utf8");
+const purchaseOrderSupplierPublicPage = readFileSync(join(process.cwd(), "src", "app", "supplier", "[token]", "page.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [purchaseOrderSupplierPortalActions, 'rpc("create_purchase_order_supplier_portal_link"', "authenticated link creation RPC"],
+  [purchaseOrderSupplierPortalActions, 'rpc("revoke_purchase_order_supplier_portal_links"', "authenticated link revocation RPC"],
+  [purchaseOrderSupplierPublicActions, 'createHash("sha256")', "server-side public token hashing"],
+  [purchaseOrderSupplierPublicActions, 'rpc("respond_to_purchase_order_supplier_portal"', "server-side supplier response RPC"],
+  [purchaseOrderSupplierPublicPage, 'rpc("resolve_purchase_order_supplier_portal"', "server-side token resolution"],
+  [purchaseOrderSupplierPublicPage, 'robots:{index:false', "non-indexable supplier portal"],
+]) {
+  if (!source.includes(contract)) errors.push(`Supplier portal: missing ${label}.`);
+}
+const purchaseOrderSupplierPortalAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [contract, label] of [
+  ["supplier_portal_token_one", "one-way stored supplier token digest"],
+  ["supplier_portal_hash_one", "old capability revocation after link replacement"],
+  ["resolve_purchase_order_supplier_portal", "service-role-only public token resolution test"],
+  ["A second supplier response on the same capability was accepted", "single-response capability test"],
+  ["list_purchase_order_supplier_responses", "manager response history test"],
+  ["Supplier response history was mutable", "append-only supplier response update test"],
+  ["Supplier response history was deletable", "append-only supplier response delete test"],
+]) {
+  if (!purchaseOrderSupplierPortalAssertions.includes(contract)) errors.push(`Supplier portal integration tests: missing ${label}.`);
+}
+const purchaseOrderSupplierResponseReviewFile = files.find((file) => file.startsWith("20261227140100_purchase_order_supplier_response_reviews"));
+if (!purchaseOrderSupplierResponseReviewFile) {
+  errors.push("Missing supplier response review lifecycle migration (20261227140100).");
+} else {
+  const source = readFileSync(join(directory, purchaseOrderSupplierResponseReviewFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_supplier_response_reviews", "separate internal review ledger"],
+    ["review_status in ('acknowledged','follow_up_required','closed')", "bounded review decision vocabulary"],
+    ["create or replace function public.review_purchase_order_supplier_response", "manager-authorized review RPC"],
+    ["public.can_manage_org(target_organization_id)", "organization manager authorization"],
+    ["create trigger purchase_order_supplier_response_reviews_immutable", "append-only internal review history"],
+    ["procurement.supplier_response_reviewed", "audited review event"],
+    ["create or replace function public.list_purchase_order_supplier_responses", "manager history enriched with latest review"],
+    ["grant execute on function public.review_purchase_order_supplier_response(uuid,uuid,uuid,text,text) to authenticated", "authenticated manager review entrypoint"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${purchaseOrderSupplierResponseReviewFile}: missing response review contract: ${label}.`);
+  }
+}
+const purchaseOrderSupplierReviewActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-portal-actions.ts"), "utf8");
+const purchaseOrderSupplierReviewComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-response-review.tsx"), "utf8");
+const procurementSupplierOperationsPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+for (const [source, contract, label] of [
+  [purchaseOrderSupplierReviewActions, 'rpc("review_purchase_order_supplier_response"', "server-side supplier response review RPC"],
+  [purchaseOrderSupplierReviewComponent, "reviewSupplierResponseAction", "internal review interface action"],
+  [procurementSupplierOperationsPage, "SupplierResponseReview", "review controls in the procurement register"],
+]) {
+  if (!source.includes(contract)) errors.push(`Supplier response review: missing ${label}.`);
+}
+const purchaseOrderSupplierReviewAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const [contract, label] of [
+  ["Supplier response review is a separate append-only internal decision trail", "internal review workflow test"],
+  ["Follow-up review without a meaningful note was accepted", "follow-up note validation test"],
+  ["Supplier response review history was mutable", "review update immutability test"],
+  ["Supplier response review history was deletable", "review delete immutability test"],
+  ["procurement.supplier_response_reviewed", "review audit assertion"],
+]) {
+  if (!purchaseOrderSupplierReviewAssertions.includes(contract)) errors.push(`Supplier response review integration tests: missing ${label}.`);
+}
+
+const procurementReceiptQualityActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement-actions.ts"), "utf8");
+
+const procurementReceiptQualityFile = files.find((file) => file.startsWith("20261227140200_procurement_receipt_quality_inspections"));
+if (!procurementReceiptQualityFile) {
+  errors.push("Missing immutable goods receipt quality inspection migration (20261227140200).");
+} else {
+  const source = readFileSync(join(directory, procurementReceiptQualityFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.goods_receipt_inspections", "append-only receipt inspection ledger"],
+    ["disposition in ('accepted','rejected')", "bounded acceptance and rejection decisions"],
+    ["public.can_manage_org(target_organization_id)", "manager-only inspection authorization"],
+    ["already_inspected + target_quantity > line_row.quantity", "inspection quantity cap against delivered amount"],
+    ["target_disposition='rejected' and char_length(coalesce(clean_reason,''))<5", "mandatory rejection reason"],
+    ["create trigger goods_receipt_inspections_immutable", "immutable inspection history"],
+    ["procurement.receipt_inspected", "inspection audit event"],
+    ["create or replace function public.record_goods_receipt_inspection", "transactional inspection RPC"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${procurementReceiptQualityFile}: missing receipt quality contract: ${label}.`);
+  }
+}
+const procurementReceiptQualityComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "receipt-quality-review.tsx"), "utf8");
+const procurementReceiptQualityPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+if (!procurementReceiptQualityActions.includes('rpc("record_goods_receipt_inspection"')) errors.push("Receipt quality action: inspection RPC is missing.");
+if (!procurementReceiptQualityComponent.includes("recordGoodsReceiptInspectionAction")) errors.push("Receipt quality component: inspection action is missing.");
+if (!procurementReceiptQualityPage.includes("ReceiptQualityReview")) errors.push("Procurement page: receipt quality review is not rendered.");
+const procurementReceiptQualityAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "A rejected inspection without a reason was accepted",
+  "Inspection accepted more than the uninspected delivered quantity",
+  "Goods receipt inspection history was mutable",
+  "Goods receipt inspection history was deletable",
+  "procurement.receipt_inspected",
+]) {
+  if (!procurementReceiptQualityAssertions.includes(contract)) errors.push(`Receipt quality integration tests: missing ${contract}.`);
+}
+
+
+const procurementThreeWayMatchFile = files.find((file) => file.startsWith("20261227140300_procurement_three_way_invoice_match"));
+if (!procurementThreeWayMatchFile) {
+  errors.push("Missing immutable procurement three-way invoice match migration (20261227140300).");
+} else {
+  const source = readFileSync(join(directory, procurementThreeWayMatchFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_expense_line_matches", "append-only invoice-line matching ledger"],
+    ["public.is_org_member(organization_id)", "organization-scoped match visibility"],
+    ["public.can_manage_org(target_organization_id)", "manager-only reconciliation authorization"],
+    ["i.disposition='accepted'", "accepted-goods-only invoice reconciliation"],
+    ["exp_line.unit_price_minor<>po_line.unit_price_minor", "approved unit price verification"],
+    ["exp_line.tax_rate<>po_line.tax_rate", "approved tax rate verification"],
+    ["every supplier bill line must be reconciled exactly once", "complete line mapping"],
+    ["create trigger purchase_order_expense_matches_immutable", "immutable reconciliation history"],
+    ["procurement.supplier_bill_reconciled", "reconciliation audit event"],
+    ["revoke execute on function public.link_purchase_order_expense", "legacy amount-only matching disabled"],
+    ["create trigger expenses_reconciled_supplier_bill_guard", "reconciled invoice cannot be detached or voided"],
+    ["create trigger expense_lines_reconciled_supplier_bill_guard", "reconciled invoice line evidence is frozen"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${procurementThreeWayMatchFile}: missing three-way match contract: ${label}.`);
+  }
+}
+const procurementThreeWayActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement-actions.ts"), "utf8");
+const procurementThreeWayComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "purchase-order-invoice-reconciliation.tsx"), "utf8");
+const procurementThreeWayPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+if (!procurementThreeWayActions.includes('rpc("reconcile_purchase_order_expense"')) errors.push("Three-way invoice matching action: reconciliation RPC is missing.");
+if (!procurementThreeWayComponent.includes("purchase_order_line_id")) errors.push("Three-way invoice matching UI: line mapping is missing.");
+if (!procurementThreeWayPage.includes("acceptedByOrderLine")) errors.push("Three-way invoice matching page: accepted quantities are not supplied.");
+const procurementThreeWayAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "Invoice exceeding accepted goods was reconciled",
+  "Invoice with a unit-price deviation was reconciled",
+  "Three-way match history was mutable",
+  "Three-way match history was deletable",
+  "A reconciled supplier bill was voided",
+  "A reconciled supplier bill line was mutable",
+  "A reconciled supplier bill line was deletable",
+  "procurement.supplier_bill_reconciled",
+]) {
+  if (!procurementThreeWayAssertions.includes(contract)) errors.push(`Three-way invoice match integration tests: missing ${contract}.`);
+}
+
+const procurementSupplierClaimsFile = files.find((file) => file.startsWith("20261227140400_procurement_supplier_claims_and_disputes"));
+if (!procurementSupplierClaimsFile) {
+  errors.push("Missing supplier claims and dispute lifecycle migration (20261227140400).");
+} else {
+  const source = readFileSync(join(directory, procurementSupplierClaimsFile), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.purchase_order_supplier_claims", "tenant-scoped supplier claim register"],
+    ["create table public.purchase_order_supplier_claim_events", "append-only dispute event history"],
+    ["create table public.purchase_order_supplier_claim_portal_tokens", "revocable supplier response capabilities"],
+    ["create table public.purchase_order_supplier_claim_responses", "immutable supplier response evidence"],
+    ["public.can_manage_org(target_organization_id)", "manager-only claim creation and resolution"],
+    ["public.is_org_member(organization_id)", "organization-scoped claim visibility"],
+    ["inspection_row.disposition<>'rejected'", "quality claims require rejected inspection evidence"],
+    ["create trigger supplier_claim_events_immutable", "immutable claim event history"],
+    ["create trigger supplier_claim_responses_immutable", "immutable supplier responses"],
+    ["public.resolve_purchase_order_supplier_claim_portal", "supplier portal payload resolver"],
+    ["public.respond_to_purchase_order_supplier_claim", "single-response supplier portal RPC"],
+    ["public.review_purchase_order_supplier_claim", "internal resolution lifecycle"],
+    ["procurement.supplier_claim_opened", "claim opening audit event"],
+    ["procurement.supplier_claim_response_received", "supplier response audit event"],
+    ["procurement.supplier_claim_reviewed", "internal resolution audit event"],
+    ["supplier_credit_note_reference is not null and supplier_credit_amount_minor is not null", "credit note evidence is recorded for financial follow-up"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${procurementSupplierClaimsFile}: missing supplier claim contract: ${label}.`);
+  }
+}
+const procurementSupplierClaimActions = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement-actions.ts"), "utf8");
+const procurementSupplierClaimComponent = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "supplier-claim-center.tsx"), "utf8");
+const procurementSupplierClaimPage = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "procurement", "page.tsx"), "utf8");
+const procurementSupplierClaimPortalPage = readFileSync(join(process.cwd(), "src", "app", "supplier", "claim", "[token]", "page.tsx"), "utf8");
+const procurementSupplierClaimPortalAction = readFileSync(join(process.cwd(), "src", "app", "supplier", "claim-actions.ts"), "utf8");
+if (!procurementSupplierClaimActions.includes('rpc("open_purchase_order_supplier_claim"')) errors.push("Supplier claim action: opening RPC is missing.");
+if (!procurementSupplierClaimActions.includes('rpc("review_purchase_order_supplier_claim"')) errors.push("Supplier claim action: review RPC is missing.");
+if (!procurementSupplierClaimComponent.includes("createSupplierClaimPortalLinkAction")) errors.push("Supplier claim UI: supplier response link workflow is missing.");
+if (!procurementSupplierClaimPage.includes("SupplierClaimCenter")) errors.push("Procurement page: supplier claim center is not rendered.");
+if (!procurementSupplierClaimPortalPage.includes("resolve_purchase_order_supplier_claim_portal")) errors.push("Supplier claim portal: secure resolver is missing.");
+if (!procurementSupplierClaimPortalAction.includes("respond_to_purchase_order_supplier_claim")) errors.push("Supplier claim portal: response submission is missing.");
+const procurementSupplierClaimAssertions = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8");
+for (const contract of [
+  "Supplier claim without rejected inspection was accepted",
+  "Supplier claim exceeded rejected inspection quantity",
+  "Supplier claim exceeded unreceived order balance",
+  "Supplier claim portal exposed an internal note",
+  "A renewed claim link was blocked by an earlier supplier response",
+  "A second supplier claim response on the same link was accepted",
+  "Supplier claim response history was mutable",
+  "Supplier claim response history was deletable",
+  "Supplier claim event history was mutable",
+  "Supplier claim event history was deletable",
+  "supplier_credit_note_received",
+  "procurement.supplier_claim_response_received",
+]) {
+  if (!procurementSupplierClaimAssertions.includes(contract)) errors.push(`Supplier claim integration tests: missing ${contract}.`);
+}
+
+
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;

@@ -4731,3 +4731,764 @@ select 1 / case when not has_function_privilege(
 -- Expired personal documents can be purged through the existing idempotent storage cleanup.
 -- Personal trash revokes shares immediately and preserves private files during recovery.
 reset role;
+
+-- Supplier portal: bearer links are one-way stored, revocable, bounded and response-once.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_purchase_order_supplier_portal_link(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,14
+) as supplier_portal_token_one \gset
+select encode(public.digest(:'supplier_portal_token_one','sha256'),'hex') as supplier_portal_hash_one \gset
+reset role;
+select 1 / case when count(*)=1 and min(token_hash)=:'supplier_portal_hash_one'
+  and min(revoked_at) is null and min(max_accesses)=100
+then 1 else 0 end
+from public.purchase_order_supplier_portal_tokens
+where purchase_order_id=current_setting('pactora.test.purchase_order_id')::uuid;
+set role authenticated;
+do $test$
+begin
+  begin
+    perform token_hash from public.purchase_order_supplier_portal_tokens;
+    raise exception 'Authenticated user unexpectedly read supplier portal token records';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+select public.create_purchase_order_supplier_portal_link(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,7
+) as supplier_portal_token_two \gset
+select encode(public.digest(:'supplier_portal_token_two','sha256'),'hex') as supplier_portal_hash_two \gset
+reset role;
+select 1 / case when count(*)=1 and min(revoked_at) is not null
+then 1 else 0 end
+from public.purchase_order_supplier_portal_tokens
+where token_hash=:'supplier_portal_hash_one';
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_one') is null
+then 1 else 0 end;
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->>'organization_name'='PACTORA Test Org SARL'
+  and public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->'order'->>'order_number' is not null
+then 1 else 0 end;
+select public.respond_to_purchase_order_supplier_portal(:'supplier_portal_hash_two','accepted','Confirmed by supplier.',null) as supplier_response_id \gset
+select set_config('pactora.test.supplier_hash_two', :'supplier_portal_hash_two', false);
+select set_config('pactora.test.supplier_response_id', :'supplier_response_id', false);
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two')->>'already_responded'='true' then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.respond_to_purchase_order_supplier_portal(
+      current_setting('pactora.test.supplier_hash_two'),'accepted',null,null
+    );
+    raise exception 'A second supplier response on the same capability was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select 1 / case when jsonb_array_length(public.list_purchase_order_supplier_responses(:'org_a'))=1
+  and public.list_purchase_order_supplier_responses(:'org_a')->0->>'decision'='accepted'
+then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform public.resolve_purchase_order_supplier_portal('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+    raise exception 'Authenticated user unexpectedly resolved a public supplier token';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+select public.revoke_purchase_order_supplier_portal_links(:'org_a',current_setting('pactora.test.purchase_order_id')::uuid);
+reset role;
+do $test$
+begin
+  begin
+    update public.purchase_order_supplier_responses set message='tampered'
+    where id=current_setting('pactora.test.supplier_response_id')::uuid;
+    raise exception 'Supplier response history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_supplier_responses where id=current_setting('pactora.test.supplier_response_id')::uuid;
+    raise exception 'Supplier response history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select 1 / case when public.resolve_purchase_order_supplier_portal(:'supplier_portal_hash_two') is null
+then 1 else 0 end;
+reset role;
+
+
+-- Supplier response review is a separate append-only internal decision trail.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.review_purchase_order_supplier_response(
+  :'org_a', current_setting('pactora.test.purchase_order_id')::uuid,
+  current_setting('pactora.test.supplier_response_id')::uuid,
+  'acknowledged', 'Supplier confirmation reviewed.'
+) as supplier_review_one \gset
+select set_config('pactora.test.supplier_review_one', :'supplier_review_one', false);
+select 1 / case when
+  public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'status'='acknowledged'
+  and public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'reviewed_by'='10000000-0000-4000-8000-000000000001'
+then 1 else 0 end;
+select public.review_purchase_order_supplier_response(
+  :'org_a', current_setting('pactora.test.purchase_order_id')::uuid,
+  current_setting('pactora.test.supplier_response_id')::uuid,
+  'follow_up_required', 'Confirm the revised delivery schedule.'
+) as supplier_review_two \gset
+select 1 / case when
+  public.list_purchase_order_supplier_responses(:'org_a')->0->'review'->>'status'='follow_up_required'
+then 1 else 0 end;
+-- The review ledger is intentionally unreadable to authenticated users; inspect it as database owner.
+reset role;
+select 1 / case when count(*)=2 then 1 else 0 end
+from public.purchase_order_supplier_response_reviews
+where supplier_response_id=current_setting('pactora.test.supplier_response_id')::uuid;
+set role authenticated;
+do $test$
+begin
+  begin
+    perform public.review_purchase_order_supplier_response(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.supplier_response_id')::uuid,
+      'follow_up_required', '   '
+    );
+    raise exception 'Follow-up review without a meaningful note was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.review_purchase_order_supplier_response(
+      current_setting('pactora.test.org_b')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.supplier_response_id')::uuid,
+      'acknowledged', null
+    );
+    raise exception 'A response from another tenant was reviewed cross-tenant';
+  exception when insufficient_privilege or no_data_found then null;
+  end;
+end;
+$test$;
+set role postgres;
+do $test$
+begin
+  begin
+    update public.purchase_order_supplier_response_reviews
+    set note='tampered'
+    where id=current_setting('pactora.test.supplier_review_one')::uuid;
+    raise exception 'Supplier response review history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_supplier_response_reviews
+    where id=current_setting('pactora.test.supplier_review_one')::uuid;
+    raise exception 'Supplier response review history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+select 1 / case when count(*)=2
+  and bool_and(action='procurement.supplier_response_reviewed')
+  and bool_and(not (metadata ? 'note'))
+then 1 else 0 end
+from public.audit_logs
+where entity_type='purchase_order_supplier_response'
+  and entity_id=current_setting('pactora.test.supplier_response_id')::uuid
+  and action='procurement.supplier_response_reviewed';
+reset role;
+
+-- Goods receipt quality inspection: split delivered quantities into accepted and rejected amounts.
+select r.id as inspection_receipt_id, grl.id as inspection_receipt_line_id
+from public.goods_receipts r
+join public.goods_receipt_lines grl on grl.receipt_id=r.id
+where r.purchase_order_id=:'procurement_order_id'
+order by r.created_at desc, grl.created_at desc
+limit 1 \gset
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select set_config('pactora.test.org_a', :'org_a', false);
+select set_config('pactora.test.inspection_receipt_id', :'inspection_receipt_id', false);
+select set_config('pactora.test.inspection_receipt_line_id', :'inspection_receipt_line_id', false);
+select public.record_goods_receipt_inspection(
+  :'org_a', :'inspection_receipt_id', :'inspection_receipt_line_id', 'accepted', 0.5, null
+) as accepted_inspection_id \gset
+select public.record_goods_receipt_inspection(
+  :'org_a', :'inspection_receipt_id', :'inspection_receipt_line_id', 'rejected', 0.5, 'Packaging arrived damaged.'
+) as rejected_inspection_id \gset
+do $test$
+begin
+  begin
+    perform public.record_goods_receipt_inspection(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.inspection_receipt_id')::uuid,
+      current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+      'rejected', 0.1, null
+    );
+    raise exception 'A rejected inspection without a reason was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.record_goods_receipt_inspection(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.inspection_receipt_id')::uuid,
+      current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+      'accepted', 0.6, null
+    );
+    raise exception 'Inspection accepted more than the uninspected delivered quantity';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select set_config('pactora.test.inspection_receipt_id', :'inspection_receipt_id', false);
+select set_config('pactora.test.inspection_receipt_line_id', :'inspection_receipt_line_id', false);
+select set_config('pactora.test.accepted_inspection_id', :'accepted_inspection_id', false);
+select set_config('pactora.test.rejected_inspection_id', :'rejected_inspection_id', false);
+reset role;
+select 1 / case when count(*)=2
+  and sum(quantity)=1.0
+  and count(*) filter(where disposition='accepted')=1
+  and count(*) filter(where disposition='rejected' and reason='Packaging arrived damaged.')=1
+then 1 else 0 end
+from public.goods_receipt_inspections
+where receipt_line_id=current_setting('pactora.test.inspection_receipt_line_id')::uuid;
+select 1 / case when count(*)=2
+  and bool_and(action='procurement.receipt_inspected')
+then 1 else 0 end
+from public.audit_logs
+where entity_type='goods_receipt_inspection'
+  and entity_id in (
+    current_setting('pactora.test.accepted_inspection_id')::uuid,
+    current_setting('pactora.test.rejected_inspection_id')::uuid
+  );
+set role postgres;
+do $test$
+begin
+  begin
+    update public.goods_receipt_inspections set reason='tampered'
+    where id=current_setting('pactora.test.rejected_inspection_id')::uuid;
+    raise exception 'Goods receipt inspection history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.goods_receipt_inspections
+    where id=current_setting('pactora.test.accepted_inspection_id')::uuid;
+    raise exception 'Goods receipt inspection history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
+
+-- Three-way supplier invoice match: bill lines must equal approved terms and accepted goods.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.create_expense_with_lines(
+  :'org_a', :'procurement_supplier_id', 'supplies', 'Supplier invoice for accepted goods',
+  current_date, current_date+30, 'XOF', 'Three-way match integration test',
+  '[{"description":"Test item","quantity":0.5,"unit_price_minor":10000,"tax_rate":18}]'::jsonb
+) as matched_expense_id \gset
+select set_config('pactora.test.matched_expense_id', :'matched_expense_id', false);
+select set_config('pactora.test.matched_expense_line_id',
+  (select id::text from public.expense_lines where expense_id=:'matched_expense_id' limit 1),false);
+select set_config('pactora.test.procurement_order_line_id',
+  (select id::text from public.purchase_order_lines where purchase_order_id=:'procurement_order_id' limit 1),false);
+select public.reconcile_purchase_order_expense(
+  :'org_a', :'procurement_order_id', :'matched_expense_id',
+  jsonb_build_array(jsonb_build_object(
+    'expense_line_id',current_setting('pactora.test.matched_expense_line_id'),
+    'purchase_order_line_id',current_setting('pactora.test.procurement_order_line_id'),
+    'quantity',0.5
+  ))
+);
+select 1 / case when count(*)=1 and min(purchase_order_id::text)=:'procurement_order_id'
+then 1 else 0 end
+from public.expenses where id=:'matched_expense_id';
+select 1 / case when count(*)=1 and min(quantity)=0.5
+  and min(unit_price_minor)=10000 and min(tax_rate)=18
+then 1 else 0 end
+from public.purchase_order_expense_line_matches
+where expense_id=:'matched_expense_id';
+select 1 / case when count(*) filter(where action='procurement.supplier_bill_reconciled')=1
+then 1 else 0 end
+from public.audit_logs where entity_type='expense' and entity_id=:'matched_expense_id';
+
+-- A bill line cannot consume more accepted stock than remains after earlier matches.
+select public.create_expense_with_lines(
+  :'org_a', :'procurement_supplier_id', 'supplies', 'Supplier invoice exceeding accepted goods',
+  current_date, current_date+30, 'XOF', null,
+  '[{"description":"Test item","quantity":0.6,"unit_price_minor":10000,"tax_rate":18}]'::jsonb
+) as excessive_expense_id \gset
+select set_config('pactora.test.excessive_expense_id', :'excessive_expense_id', false);
+select set_config('pactora.test.excessive_expense_line_id',
+  (select id::text from public.expense_lines where expense_id=:'excessive_expense_id' limit 1),false);
+do $test$
+begin
+  begin
+    perform public.reconcile_purchase_order_expense(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.excessive_expense_id')::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'expense_line_id',current_setting('pactora.test.excessive_expense_line_id'),
+        'purchase_order_line_id',current_setting('pactora.test.procurement_order_line_id'),
+        'quantity',0.6
+      ))
+    );
+    raise exception 'Invoice exceeding accepted goods was reconciled';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- A unit-price deviation is held for human resolution, never silently matched.
+select public.create_expense_with_lines(
+  :'org_a', :'procurement_supplier_id', 'supplies', 'Supplier invoice with price variance',
+  current_date, current_date+30, 'XOF', null,
+  '[{"description":"Test item","quantity":0.5,"unit_price_minor":10001,"tax_rate":18}]'::jsonb
+) as variance_expense_id \gset
+select set_config('pactora.test.variance_expense_id', :'variance_expense_id', false);
+select set_config('pactora.test.variance_expense_line_id',
+  (select id::text from public.expense_lines where expense_id=:'variance_expense_id' limit 1),false);
+do $test$
+begin
+  begin
+    perform public.reconcile_purchase_order_expense(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      current_setting('pactora.test.variance_expense_id')::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'expense_line_id',current_setting('pactora.test.variance_expense_line_id'),
+        'purchase_order_line_id',current_setting('pactora.test.procurement_order_line_id'),
+        'quantity',0.5
+      ))
+    );
+    raise exception 'Invoice with a unit-price deviation was reconciled';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+set role postgres;
+do $test$
+begin
+  begin
+    update public.purchase_order_expense_line_matches
+    set quantity=0.4
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'Three-way match history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_expense_line_matches
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'Three-way match history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
+
+set role postgres;
+do $test$
+begin
+  begin
+    update public.expenses set status='void'
+    where id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'A reconciled supplier bill was voided';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.expense_lines set description='tampered'
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'A reconciled supplier bill line was mutable';
+  exception when check_violation then null;
+  end;
+  begin
+    delete from public.expense_lines
+    where expense_id=current_setting('pactora.test.matched_expense_id')::uuid;
+    raise exception 'A reconciled supplier bill line was deletable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+reset role;
+
+-- Supplier claim lifecycle: open against a rejected inspection, obtain a supplier reply,
+-- request follow-up, resolve with an evidenced credit note, then close the case.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.open_purchase_order_supplier_claim(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,
+  'quality_rejection','high','supplier_credit_note','Damaged packaging on delivered goods',
+  'The inspection identified damaged packaging on the delivered lot. Please confirm a credit or replacement.',
+  current_setting('pactora.test.procurement_order_line_id')::uuid,
+  current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+  current_setting('pactora.test.rejected_inspection_id')::uuid,
+  0.5,5000,now()+interval '7 days'
+) as supplier_claim_id \gset
+select set_config('pactora.test.supplier_claim_id', :'supplier_claim_id', false);
+select 1 / case when count(*)=1 and min(status)='open' and min(category)='quality_rejection'
+then 1 else 0 end
+from public.purchase_order_supplier_claims where id=:'supplier_claim_id';
+select 1 / case when count(*)=1 and min(event_type)='claim_opened'
+then 1 else 0 end
+from public.purchase_order_supplier_claim_events where claim_id=:'supplier_claim_id';
+select 1 / case when count(*)=1 and min(action)='procurement.supplier_claim_opened'
+then 1 else 0 end
+from public.audit_logs where entity_type='purchase_order_supplier_claim' and entity_id=:'supplier_claim_id';
+
+do $test$
+begin
+  begin
+    perform public.open_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      'quality_rejection','normal','replacement_goods','Quality claim without proof',
+      'This must not be allowed without a rejected inspection.',null,null,null,0.1,null,null
+    );
+    raise exception 'Supplier claim without rejected inspection was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$test$;
+
+do $test$
+begin
+  begin
+    perform public.open_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      'quality_rejection','normal','replacement_goods','Excessive rejected quantity',
+      'Claimed amount exceeds the rejected inspection evidence.',
+      current_setting('pactora.test.procurement_order_line_id')::uuid,
+      current_setting('pactora.test.inspection_receipt_line_id')::uuid,
+      current_setting('pactora.test.rejected_inspection_id')::uuid,
+      0.6,null,null
+    );
+    raise exception 'Supplier claim exceeded rejected inspection quantity';
+  exception when check_violation then null;
+  end;
+  begin
+    perform public.open_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      'short_delivery','normal','replacement_goods','Excessive short delivery quantity',
+      'Claimed quantity exceeds the unreceived order balance.',
+      current_setting('pactora.test.procurement_order_line_id')::uuid,
+      null,null,0.1,null,null
+    );
+    raise exception 'Supplier claim exceeded unreceived order balance';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+
+-- Demote the procurement approver to a regular member before checking manager-only claim permissions.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','member','active');
+
+-- A regular member cannot create or resolve supplier claims.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
+do $test$
+begin
+  begin
+    perform public.open_purchase_order_supplier_claim(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.purchase_order_id')::uuid,
+      'other','normal','written_explanation','Member claim denied',
+      'A member must not open a supplier claim.',null,null,null,null,null,null
+    );
+    raise exception 'A non-manager opened a supplier claim';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.purchase_order_supplier_claims
+where id=current_setting('pactora.test.supplier_claim_id')::uuid;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+-- Only managers can see claims; bearer tokens are never directly readable.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+do $test$
+begin
+  begin
+    perform token_hash from public.purchase_order_supplier_claim_portal_tokens;
+    raise exception 'Authenticated user unexpectedly read supplier claim bearer tokens';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+select public.create_purchase_order_supplier_claim_link(:'org_a',:'supplier_claim_id',14) as claim_token_one \gset
+select encode(public.digest(:'claim_token_one','sha256'),'hex') as claim_hash_one \gset
+select public.create_purchase_order_supplier_claim_link(:'org_a',:'supplier_claim_id',7) as claim_token_two \gset
+select encode(public.digest(:'claim_token_two','sha256'),'hex') as claim_hash_two \gset
+select set_config('pactora.test.claim_hash_two', :'claim_hash_two', false);
+reset role;
+select 1 / case when count(*)=1 and min(revoked_at) is not null
+then 1 else 0 end
+from public.purchase_order_supplier_claim_portal_tokens where token_hash=:'claim_hash_one';
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select 1 / case when public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_one') is null
+then 1 else 0 end;
+do $test$
+declare portal_payload jsonb;
+begin
+  portal_payload:=public.resolve_purchase_order_supplier_claim_portal(current_setting('pactora.test.claim_hash_two'));
+  if portal_payload->>'already_responded'<>'false' then
+    raise exception 'Supplier claim portal unexpectedly shows an existing response';
+  end if;
+  if portal_payload ? 'resolution_note' then
+    raise exception 'Supplier claim portal exposed an internal note';
+  end if;
+end;
+$test$;
+select public.respond_to_purchase_order_supplier_claim(
+  :'claim_hash_two','propose_resolution','supplier_credit_note',4500,
+  'We acknowledge the packaging issue and propose a supplier credit.'
+) as claim_response_id \gset
+select set_config('pactora.test.claim_response_id', :'claim_response_id', false);
+reset role;
+select 1 / case when count(*)=1 and min(action)='procurement.supplier_claim_response_received'
+then 1 else 0 end
+from public.audit_logs where entity_type='purchase_order_supplier_claim'
+  and entity_id=:'supplier_claim_id' and action='procurement.supplier_claim_response_received';
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+do $test$
+begin
+  begin
+    perform public.respond_to_purchase_order_supplier_claim(
+      current_setting('pactora.test.claim_hash_two'),'accept_claim',null,null,'Second response must be rejected.'
+    );
+    raise exception 'A second supplier claim response on the same link was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select 1 / case when public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_two')->>'already_responded'='true'
+then 1 else 0 end;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id','start_review',null,null,null,null);
+select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id','request_follow_up','Please provide the credit note issuance date.',null,null,null);
+select public.create_purchase_order_supplier_claim_link(:'org_a',:'supplier_claim_id',7) as claim_token_three \gset
+select encode(public.digest(:'claim_token_three','sha256'),'hex') as claim_hash_three \gset
+select set_config('pactora.test.claim_hash_three', :'claim_hash_three', false);
+reset role;
+set role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',false);
+select 1 / case when public.resolve_purchase_order_supplier_claim_portal(:'claim_hash_two') is null
+then 1 else 0 end;
+do $test$
+declare portal_payload jsonb;
+begin
+  portal_payload:=public.resolve_purchase_order_supplier_claim_portal(current_setting('pactora.test.claim_hash_three'));
+  if portal_payload->>'already_responded'<>'false' then
+    raise exception 'A renewed claim link was blocked by an earlier supplier response';
+  end if;
+end;
+$test$;
+select public.respond_to_purchase_order_supplier_claim(
+  :'claim_hash_three','contest_claim',null,null,'We contest the requested amount but agree to issue a credit note.'
+);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select public.review_purchase_order_supplier_claim(
+  :'org_a',:'supplier_claim_id','resolve',
+  'Supplier credit note received and checked against the disputed quantity.',
+  'supplier_credit_note_received','AV-FOURN-2026-0042',4500
+);
+select 1 / case when count(*)=1 and min(status)='resolved'
+  and min(resolution_code)='supplier_credit_note_received'
+  and min(supplier_credit_note_reference)='AV-FOURN-2026-0042'
+  and min(supplier_credit_amount_minor)=4500
+then 1 else 0 end
+from public.purchase_order_supplier_claims where id=:'supplier_claim_id';
+
+-- A received credit note is posted atomically from the resolved claim to the supplier-credit ledger.
+select id as supplier_credit_note_id from public.supplier_credit_notes
+where source_claim_id=:'supplier_claim_id'
+  and credit_note_reference='AV-FOURN-2026-0042'
+  and amount_minor=4500 and currency='XOF' \gset
+select set_config('pactora.test.supplier_credit_note_id', :'supplier_credit_note_id', false);
+select 1 / case when count(*)=1
+  and bool_and(supplier_contact_id=(select supplier_contact_id from public.purchase_orders
+    where id=current_setting('pactora.test.purchase_order_id')::uuid))
+then 1 else 0 end
+from public.supplier_credit_notes where id=:'supplier_credit_note_id';
+
+-- The supplier-credit register is tenant-isolated, including its source evidence.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_credit_notes where id=current_setting('pactora.test.supplier_credit_note_id')::uuid;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+-- Apply the credit note in two immutable allocations, then settle the residual in cash.
+select public.create_expense_with_lines(
+  :'org_a',
+  (select supplier_contact_id from public.purchase_orders where id=current_setting('pactora.test.purchase_order_id')::uuid),
+  'supplies','Supplier credit allocation integration test',current_date,current_date+7,
+  'XOF',null,'[{"description":"Supplier invoice settlement","quantity":1,"unit_price_minor":6000,"tax_rate":0}]'::jsonb
+) as supplier_credit_expense_id \gset
+select set_config('pactora.test.supplier_credit_expense_id', :'supplier_credit_expense_id', false);
+select public.approve_expense(:'org_a',:'supplier_credit_expense_id');
+select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',3000)
+  as supplier_credit_allocation_one \gset
+select set_config('pactora.test.supplier_credit_allocation_one', :'supplier_credit_allocation_one', false);
+select 1 / case when count(*)=1 and min(status)='partially_paid'
+then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
+do $test$
+begin
+  begin
+    perform public.apply_supplier_credit_note(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_credit_note_id')::uuid,
+      current_setting('pactora.test.supplier_credit_expense_id')::uuid,2000
+    );
+    raise exception 'Supplier credit over-allocation was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',1500)
+  as supplier_credit_allocation_two \gset
+select set_config('pactora.test.supplier_credit_allocation_two', :'supplier_credit_allocation_two', false);
+do $test$
+begin
+  begin
+    perform public.record_expense_payment(
+      current_setting('pactora.test.org_a')::uuid,
+      current_setting('pactora.test.supplier_credit_expense_id')::uuid,
+      1501,current_date,'cash',null,null
+    );
+    raise exception 'Cash payment ignored the supplier credit-adjusted payable';
+  exception when check_violation then null;
+  end;
+end;
+$test$;
+select public.record_expense_payment(
+  :'org_a',:'supplier_credit_expense_id',1500,current_date,'bank_transfer','CREDIT-RESIDUAL','Residual after supplier credit'
+);
+select 1 / case when count(*)=1 and min(status)='paid'
+then 1 else 0 end from public.expenses where id=:'supplier_credit_expense_id';
+select 1 / case when count(*)=1
+  and min(credited_minor)=4500
+  and min(remaining_minor)=min(budgeted_minor)-min(committed_minor)+min(credited_minor)
+then 1 else 0 end
+from public.expense_budget_performance
+where budget_id=(select id from public.expense_budgets where name='Operating budget revised')
+  and category='supplies';
+select 1 / case when count(*)=2 and sum(amount_minor)=4500
+then 1 else 0 end from public.supplier_credit_note_allocations where credit_note_id=:'supplier_credit_note_id';
+select 1 / case when count(*)=1 and sum(amount_minor)=1500
+then 1 else 0 end from public.expense_payments where expense_id=:'supplier_credit_expense_id';
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
+select 1 / case when count(*)=0 then 1 else 0 end
+from public.supplier_credit_note_allocations
+where credit_note_id=(select id from public.supplier_credit_notes
+  where credit_note_reference='AV-FOURN-2026-0042' limit 1);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+select 1 / case when count(*)=2 and min(action)='finance.supplier_credit_applied'
+then 1 else 0 end from public.audit_logs
+where action='finance.supplier_credit_applied'
+  and entity_id in (:'supplier_credit_allocation_one',:'supplier_credit_allocation_two');
+
+select public.review_purchase_order_supplier_claim(:'org_a',:'supplier_claim_id','close',null,null,null,null);
+select 1 / case when count(*)=1 and min(status)='closed' and min(resolution_code)='supplier_credit_note_received'
+then 1 else 0 end
+from public.purchase_order_supplier_claims where id=:'supplier_claim_id';
+select 1 / case when count(*) filter(where action='procurement.supplier_claim_reviewed')=4
+then 1 else 0 end
+from public.audit_logs where entity_type='purchase_order_supplier_claim' and entity_id=:'supplier_claim_id';
+
+-- Immutable supplier replies and claim events cannot be edited or deleted.
+reset role;
+set role postgres;
+do $test$
+begin
+  begin
+    update public.purchase_order_supplier_claim_responses set message='tampered'
+    where id=current_setting('pactora.test.claim_response_id')::uuid;
+    raise exception 'Supplier claim response history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_supplier_claim_responses
+    where id=current_setting('pactora.test.claim_response_id')::uuid;
+    raise exception 'Supplier claim response history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    update public.purchase_order_supplier_claim_events set note='tampered'
+    where claim_id=current_setting('pactora.test.supplier_claim_id')::uuid;
+    raise exception 'Supplier claim event history was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+  begin
+    delete from public.purchase_order_supplier_claim_events
+    where claim_id=current_setting('pactora.test.supplier_claim_id')::uuid;
+    raise exception 'Supplier claim event history was deletable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+reset role;
