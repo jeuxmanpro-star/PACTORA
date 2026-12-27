@@ -130,6 +130,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
       formData.set("file", file);
       if (editingDocumentId) {
         formData.set("documentId", editingDocumentId);
+        if (editingVersionId) formData.set("expectedVersionId", editingVersionId);
         const result = await saveDocumentVersionAction({}, formData);
         if (result.error) { setNotice(result.error); return; }
         setEditingVersionId(result.versionId ?? editingVersionId);

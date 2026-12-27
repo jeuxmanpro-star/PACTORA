@@ -148,11 +148,11 @@ export async function saveDocumentVersionAction(
       return { error: "Le contenu du fichier ne correspond pas à un document Word valide." };
     }
 
-    const { data: latest, error: latestError } = await supabase.from("document_versions")
-      .select("version_number").eq("document_id", documentId.data)
-      .eq("organization_id", organizationId.data).order("version_number", { ascending: false }).limit(1).maybeSingle();
-    if (latestError) return { error: "Impossible de lire l’historique des versions." };
-    const versionNumber = (latest?.version_number ?? 0) + 1;
+    const expectedVersionId = z.string().uuid().safeParse(formData.get("expectedVersionId"));
+    if (!expectedVersionId.success) {
+      return { error: "La version de départ est absente. Rechargez le document depuis le coffre avant de l’enregistrer." };
+    }
+
     const versionId = crypto.randomUUID();
     const storagePath = buildDocumentStoragePath({
       organizationId: organizationId.data,
@@ -165,20 +165,54 @@ export async function saveDocumentVersionAction(
       .upload(storagePath, file, { contentType: metadata.data.mimeType, upsert: false, cacheControl: "0" });
     if (uploadError) return { error: "Impossible de déposer la nouvelle version dans le coffre privé." };
 
-    const { error: versionError } = await supabase.from("document_versions").insert({
-      id: versionId,
-      document_id: documentId.data,
-      organization_id: organizationId.data,
-      version_number: versionNumber,
-      storage_path: storagePath,
-      original_filename: metadata.data.originalFilename,
-      mime_type: metadata.data.mimeType,
-      byte_size: metadata.data.byteSize,
-      checksum_sha256: sha256Hex(bytes),
-      created_by: auth.user.id,
+    const rpcClient = supabase as unknown as {
+      rpc: (name: string, args: Record<string, unknown>) => Promise<{
+        data: unknown;
+        error: { code?: string; message?: string } | null;
+      }>;
+    };
+    const checksum = sha256Hex(bytes);
+    const { data: registration, error: versionError } = await rpcClient.rpc("register_docx_document_version_atomic", {
+      p_document_id: documentId.data,
+      p_organization_id: organizationId.data,
+      p_version_id: versionId,
+      p_expected_version_id: expectedVersionId.data,
+      p_storage_path: storagePath,
+      p_original_filename: metadata.data.originalFilename,
+      p_byte_size: metadata.data.byteSize,
+      p_checksum_sha256: checksum,
     });
-    if (versionError) {
-      return { error: "Le fichier a été téléversé, mais son inscription dans l’historique a échoué. Réessayez après vérification du coffre." };
+
+    let versionNumber: number | undefined;
+    if (!versionError) {
+      const registered = Array.isArray(registration) ? registration[0] : registration;
+      const parsed = z.object({ version_number: z.number().int().positive() }).safeParse(registered);
+      if (parsed.success) versionNumber = parsed.data.version_number;
+    }
+
+    if (versionError || !versionNumber) {
+      // A response can be lost after Postgres committed; confirm by immutable id.
+      const { data: confirmed, error: confirmationError } = await supabase.from("document_versions")
+        .select("version_number,storage_path,checksum_sha256")
+        .eq("id", versionId).eq("document_id", documentId.data)
+        .eq("organization_id", organizationId.data).maybeSingle();
+
+      if (confirmed?.storage_path === storagePath && confirmed.checksum_sha256 === checksum) {
+        versionNumber = confirmed.version_number;
+      } else if (confirmationError) {
+        return { error: "L’enregistrement est en cours de confirmation. Le fichier est conservé dans le coffre ; actualisez l’historique avant de réessayer." };
+      } else {
+        const { error: cleanupError } = await supabase.storage.from("pactora-private-documents").remove([storagePath]);
+        if (cleanupError) {
+          return { error: versionError?.code === "40001"
+            ? "Une autre personne a enregistré une version entre-temps. Rechargez le document ; le fichier temporaire n’a pas pu être nettoyé automatiquement."
+            : "L’inscription a échoué et le fichier temporaire n’a pas pu être nettoyé automatiquement." };
+        }
+        if (versionError?.code === "40001") {
+          return { error: "Une autre personne a enregistré une version depuis votre ouverture. Rechargez la dernière version avant de modifier à nouveau." };
+        }
+        return { error: "La nouvelle version n’a pas pu être inscrite dans l’historique. Le fichier temporaire a été supprimé." };
+      }
     }
 
     revalidatePath(`/app/${organizationId.data}/files`);

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { client, getUser, from, storageFrom, upload, revalidate } = vi.hoisted(() => ({ client: vi.fn(), getUser: vi.fn(), from: vi.fn(), storageFrom: vi.fn(), upload: vi.fn(), revalidate: vi.fn() }));
+const { client, getUser, from, storageFrom, upload, remove, rpc, revalidate } = vi.hoisted(() => ({ client: vi.fn(), getUser: vi.fn(), from: vi.fn(), storageFrom: vi.fn(), upload: vi.fn(), remove: vi.fn(), rpc: vi.fn(), revalidate: vi.fn() }));
 vi.mock("../../../../lib/supabase/server", () => ({ createSupabaseServerClient: client }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidate }));
 import { saveDocumentVersionAction, uploadDocumentAction } from "./actions";
@@ -21,8 +21,9 @@ describe("private upload action", () => {
     vi.clearAllMocks();
     getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
     from.mockImplementation((table: string) => table === "organization_memberships" ? builder({ data: { role: "member", status: "active" }, error: null }) : table === "documents" ? builder({ data: { id: doc }, error: null }) : builder({ error: null }));
-    upload.mockResolvedValue({ error: null }); storageFrom.mockReturnValue({ upload });
-    client.mockResolvedValue({ auth: { getUser }, from, storage: { from: storageFrom } });
+    upload.mockResolvedValue({ error: null }); storageFrom.mockReturnValue({ upload, remove });
+    rpc.mockResolvedValue({ data: [{ version_number: 3 }], error: null });
+    client.mockResolvedValue({ auth: { getUser }, from, rpc, storage: { from: storageFrom } });
   });
   it("rejects a missing session before reading or uploading private bytes", async () => {
     getUser.mockResolvedValue({ data: { user: null }, error: null });
@@ -58,6 +59,7 @@ function docxInput() {
   const data = new FormData();
   data.set("organizationId", org);
   data.set("documentId", doc);
+  data.set("expectedVersionId", "33333333-3333-4333-8333-333333333333");
   data.set("file", file);
   return { data, file };
 }
@@ -66,18 +68,16 @@ describe("append immutable Word versions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getUser.mockResolvedValue({ data: { user: { id: "user" } }, error: null });
-    let versionCalls = 0;
     from.mockImplementation((table: string) => {
       if (table === "organization_memberships") return builder({ data: { role: "member", status: "active" }, error: null });
       if (table === "documents") return builder({ data: { id: doc, status: "active", archived_at: null }, error: null });
-      if (table === "document_versions") return ++versionCalls === 1
-        ? builder({ data: { version_number: 2 }, error: null })
-        : builder({ error: null });
+      if (table === "document_versions") return builder({ data: null, error: null });
       return builder({ error: null });
     });
     upload.mockResolvedValue({ error: null });
-    storageFrom.mockReturnValue({ upload });
-    client.mockResolvedValue({ auth: { getUser }, from, storage: { from: storageFrom } });
+    storageFrom.mockReturnValue({ upload, remove });
+    rpc.mockResolvedValue({ data: [{ version_number: 3 }], error: null });
+    client.mockResolvedValue({ auth: { getUser }, from, rpc, storage: { from: storageFrom } });
   });
 
   it("uploads a new immutable DOCX version and registers its SHA-256", async () => {
@@ -85,6 +85,7 @@ describe("append immutable Word versions", () => {
     const result = await saveDocumentVersionAction({}, data);
     expect(result.error).toBeUndefined();
     expect(result.versionNumber).toBe(3);
+    expect(rpc).toHaveBeenCalledWith("register_docx_document_version_atomic", expect.objectContaining({ p_expected_version_id: "33333333-3333-4333-8333-333333333333" }));
     expect(result.versionId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(upload).toHaveBeenCalledTimes(1);
     expect(upload.mock.calls[0][0]).toContain(`/${doc}/${result.versionId}/rapport.docx`);
@@ -98,6 +99,7 @@ describe("append immutable Word versions", () => {
     expect(result.error).toBeTruthy();
     expect(read).not.toHaveBeenCalled();
     expect(upload).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("rejects non-DOCX payloads before storage upload", async () => {
