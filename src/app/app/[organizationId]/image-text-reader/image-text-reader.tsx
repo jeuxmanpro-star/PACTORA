@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { extractReceiptData, formatReceiptAmountInput } from "@/lib/receipt-extraction";
+import { extractReceiptData, formatReceiptAmountInput, getReceiptAmountSuggestion } from "@/lib/receipt-extraction";
 import { ExpenseCreateForm } from "../expense-forms";
 
 type TextBox = {
@@ -28,6 +28,7 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const [language, setLanguage] = useState("fra");
   const [boxes, setBoxes] = useState<TextBox[]>([]);
+  const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Importez une image contenant du texte pour commencer.");
@@ -44,10 +45,16 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
     [boxes, selected],
   );
 
-  const receipt = useMemo(
-    () => extractReceiptData(output.split("\n"), currency),
-    [output, currency],
-  );
+  const receipt = useMemo(() => {
+    const selectedBoxes = boxes.filter((box) => selected.includes(box.id));
+    return extractReceiptData(
+      output.split("\n"),
+      currency,
+      ocrConfidence,
+      selectedBoxes.map((box) => box.confidence),
+    );
+  }, [output, currency, ocrConfidence, boxes, selected]);
+  const safeAmountSuggestion = useMemo(() => getReceiptAmountSuggestion(receipt), [receipt]);
   const [merchantOverride, setMerchantOverride] = useState("");
   const [dateOverride, setDateOverride] = useState(today);
   const [totalOverride, setTotalOverride] = useState("");
@@ -56,11 +63,11 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
   useEffect(() => {
     setMerchantOverride(receipt.merchant?.value ?? "");
     setDateOverride(receipt.date?.value ?? today);
-    setTotalOverride(receipt.totalMinor
-      ? formatReceiptAmountInput(receipt.totalMinor.value, receipt.currency.value)
+    setTotalOverride(safeAmountSuggestion
+      ? formatReceiptAmountInput(safeAmountSuggestion.amountMinor, receipt.currency.value)
       : "");
     setCurrencyOverride(receipt.currency.value);
-  }, [receipt, today]);
+  }, [receipt, safeAmountSuggestion, today]);
 
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
     const nextFile = event.currentTarget.files?.[0] ?? null;
@@ -80,6 +87,7 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
     setImageUrl(nextUrl);
     setBoxes([]);
     setSelected([]);
+    setOcrConfidence(null);
     setImageSize({ width: 0, height: 0 });
     setError("");
     setMessage("Image chargée. Choisissez la langue puis lancez la lecture.");
@@ -108,6 +116,7 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
       try {
         setMessage("Lecture en cours dans votre navigateur. Les pixels de l’image ne sont pas envoyés à PACTORA.");
         const result = await worker.recognize(file, {}, { blocks: true, text: true });
+        setOcrConfidence(Number.isFinite(result.data.confidence) ? result.data.confidence : null);
         const lines = (result.data.blocks ?? []).flatMap((block) =>
           block.paragraphs.flatMap((paragraph) => paragraph.lines),
         )
@@ -289,7 +298,11 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
               Montant total
               <input type="number" min="0" step="any" value={totalOverride} onChange={(event) => setTotalOverride(event.target.value)} placeholder="À saisir ou corriger" />
               <small style={{ color: "var(--muted)", fontWeight: 400 }}>
-                {receipt.totalMinor ? "Confiance indicative : " + Math.round(receipt.totalMinor.confidence * 100) + " % · " + receipt.totalMinor.evidence : "Total non identifié automatiquement."}
+                {safeAmountSuggestion && receipt.totalMinor
+                  ? "Proposition validée · OCR " + Math.round(ocrConfidence ?? 0) + " % · " + receipt.totalMinor.evidence
+                  : receipt.totalMinor
+                    ? "Montant repéré mais confiance insuffisante : saisie manuelle requise · " + Math.round(receipt.totalMinor.confidence * 100) + " %"
+                    : "Total non identifié automatiquement."}
               </small>
             </label>
             <label style={{ display: "grid", gap: 5, fontSize: 12, fontWeight: 700 }}>
@@ -301,6 +314,7 @@ export function ImageTextReader({ organizationId, currency, today, suppliers }: 
             </label>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 12 }}>
+            <span>Confiance OCR globale : <strong>{ocrConfidence === null ? "indisponible" : Math.round(ocrConfidence) + " %"}</strong></span>
             {receipt.receiptNumber ? <span>Référence : <strong>{receipt.receiptNumber.value}</strong> ({Math.round(receipt.receiptNumber.confidence * 100)} %)</span> : null}
             {receipt.subtotalMinor ? <span>Sous-total détecté : <strong>{formatReceiptAmountInput(receipt.subtotalMinor.value, currencyOverride || currency)} {currencyOverride}</strong></span> : null}
             {receipt.taxMinor ? <span>Taxe détectée : <strong>{formatReceiptAmountInput(receipt.taxMinor.value, currencyOverride || currency)} {currencyOverride}</strong></span> : null}
