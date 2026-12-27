@@ -69,8 +69,12 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
     .upload(storagePath, file, { contentType: metadata.data.mimeType, upsert: false });
 
   if (uploadError) {
-    await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() }).eq("id", document.id);
-    return { error: "Le fichier n'a pas été téléversé. Un dossier incomplet peut nécessiter une vérification." };
+    const { error: archiveError } = await supabase.from("documents")
+      .update({ status: "archived", archived_at: new Date().toISOString() })
+      .eq("id", document.id).eq("organization_id", organizationId.data);
+    return { error: archiveError
+      ? "Le téléversement a échoué. Le dossier temporaire n’a pas pu être archivé automatiquement."
+      : "Le téléversement a échoué ; le dossier temporaire a été archivé." };
   }
 
   const { error: versionError } = await supabase.from("document_versions").insert({
@@ -87,8 +91,14 @@ export async function uploadDocumentAction(_previous: UploadDocumentState, formD
   });
 
   if (versionError) {
-    await supabase.from("documents").update({ status: "archived", archived_at: new Date().toISOString() }).eq("id", document.id);
-    return { error: "Le fichier a été reçu mais son enregistrement sécurisé a échoué. Un dossier incomplet peut nécessiter une vérification." };
+    const { error: cleanupError } = await supabase.storage.from("pactora-private-documents").remove([storagePath]);
+    const { error: archiveError } = await supabase.from("documents")
+      .update({ status: "archived", archived_at: new Date().toISOString() })
+      .eq("id", document.id).eq("organization_id", organizationId.data);
+    if (cleanupError || archiveError) {
+      return { error: "L’inscription de la première version a échoué. Le nettoyage du fichier ou l’archivage du dossier nécessite une vérification." };
+    }
+    return { error: "L’inscription de la première version a échoué ; le fichier temporaire a été supprimé et le dossier archivé." };
   }
 
   revalidatePath(`/app/${organizationId.data}/files`);

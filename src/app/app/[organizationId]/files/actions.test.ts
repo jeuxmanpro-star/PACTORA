@@ -75,6 +75,7 @@ describe("append immutable Word versions", () => {
       return builder({ error: null });
     });
     upload.mockResolvedValue({ error: null });
+    remove.mockResolvedValue({ error: null });
     storageFrom.mockReturnValue({ upload, remove });
     rpc.mockResolvedValue({ data: [{ version_number: 3 }], error: null });
     client.mockResolvedValue({ auth: { getUser }, from, rpc, storage: { from: storageFrom } });
@@ -89,6 +90,16 @@ describe("append immutable Word versions", () => {
     expect(result.versionId).toMatch(/^[0-9a-f-]{36}$/i);
     expect(upload).toHaveBeenCalledTimes(1);
     expect(upload.mock.calls[0][0]).toContain(`/${doc}/${result.versionId}/rapport.docx`);
+  });
+
+
+  it("removes the unregistered upload when another editor wins the version race", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "40001", message: "stale version" } });
+    const { data } = docxInput();
+    const result = await saveDocumentVersionAction({}, data);
+    expect(result.error).toContain("Rechargez");
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove.mock.calls[0][0][0]).toContain(`/${doc}/`);
   });
 
   it("denies read-only members before reading or uploading bytes", async () => {

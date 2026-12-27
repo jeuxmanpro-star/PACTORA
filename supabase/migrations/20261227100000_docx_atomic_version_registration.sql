@@ -89,7 +89,7 @@ begin
      or p_checksum_sha256 !~ '^[a-f0-9]{64}$'
      or p_original_filename is null
      or char_length(p_original_filename) not between 1 and 255
-     or p_original_filename ~ '[/\\]'
+     or position('/' in p_original_filename) > 0 or position(chr(92) in p_original_filename) > 0
      or right(lower(p_original_filename), 5) <> '.docx' then
     raise exception 'Invalid DOCX version metadata' using errcode = '22023';
   end if;
