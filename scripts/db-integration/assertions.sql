@@ -5702,12 +5702,28 @@ select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002'
 select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
 select 1 / case when count(*)=2 then 1 else 0 end
 from public.supplier_refunds where claim_id=current_setting('pactora.test.supplier_refund_claim_id')::uuid;
+
+-- Use a separate approved claim with an outstanding amount so the permission
+-- assertion reaches the authorization guard instead of the amount guard.
+select public.open_purchase_order_supplier_claim(
+  :'org_a',current_setting('pactora.test.purchase_order_id')::uuid,
+  'other','normal','refund','Supplier refund authorization test',
+  'A separate one-unit claim isolates the member permission check.',
+  null,null,null,null,1,null
+) as supplier_refund_auth_claim_id \\gset
+select public.review_purchase_order_supplier_claim(
+  :'org_a',:'supplier_refund_auth_claim_id','resolve',
+  'A one-unit test refund is approved for the authorization assertion.',
+  'refund_received',null,null
+);
+select set_config('pactora.test.supplier_refund_auth_claim_id', :'supplier_refund_auth_claim_id', false);
+
 do $test$
 begin
   begin
     perform public.record_supplier_refund(
       current_setting('pactora.test.org_a')::uuid,
-      current_setting('pactora.test.supplier_refund_claim_id')::uuid,
+      current_setting('pactora.test.supplier_refund_auth_claim_id')::uuid,
       current_setting('pactora.test.cash_account_main_id')::uuid,
       1,current_date,'cash','FOURN-REF-MEMBER','Member cannot post cash receipts'
     );
