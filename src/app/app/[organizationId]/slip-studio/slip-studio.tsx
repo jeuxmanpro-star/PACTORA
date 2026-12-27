@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { uploadDocumentAction } from "../files/actions";
+import { issueCommercialVoucherAction } from "./actions";
 import { decryptOfflineDraftText, encryptOfflineDraftText, getOfflineDraftEncryptionKey } from "@/lib/offline/crypto";
 import { formatMinorAmount } from "@/lib/money";
 import {
@@ -88,7 +89,7 @@ function PagePreview({ page, paper, measure, label, onStampDown, onStampKeyDown 
   </svg>;
 }
 
-export function SlipStudio({ organizationId, userId, organizationName, canSave }: { organizationId: string; userId: string; organizationName: string; canSave: boolean }) {
+export function SlipStudio({ organizationId, userId, organizationName, canSave, canManage }: { organizationId: string; userId: string; organizationName: string; canSave: boolean; canManage: boolean }) {
   const draftKey = `pactora:slip-studio:${userId}:${organizationId}`;
   const draftWriteVersion = useRef(0);
   const draftScope = useMemo(() => ({ organizationId, userId }), [organizationId, userId]);
@@ -99,6 +100,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
   const [busy, setBusy] = useState("");
   const [draftStatus, setDraftStatus] = useState<"saving" | "saved" | "error">("saving");
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [issuedVoucherId, setIssuedVoucherId] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<{ pointerId: number; svg: SVGSVGElement; dx: number; dy: number } | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -381,6 +383,45 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     return "PDF enregistré dans vos fichiers.";
   });
 
+  const issueVoucher = () => run("issue-voucher", async () => {
+    if (!isVoucher || !canManage) throw new Error("Vous n’avez pas les droits pour émettre ce bon.");
+    const code = (doc.code.trim() || `PACTORA-${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`).toUpperCase();
+    let valueMode: "stored_value" | "fixed" | "percent";
+    let value = doc.amount;
+    let percentBasisPoints: number | null = null;
+    if (doc.kind === "discount_coupon") {
+      valueMode = doc.discountType;
+      value = doc.discountValue;
+      if (valueMode === "percent") {
+        const normalized = value.trim().replace(",", ".");
+        if (!/^\\d{1,3}(?:\\.\\d{1,2})?$/.test(normalized)) throw new Error("Indiquez un pourcentage valide.");
+        const [whole, fraction = ""] = normalized.split(".");
+        percentBasisPoints = Number(whole) * 100 + Number(fraction.padEnd(2, "0") || "0");
+        if (percentBasisPoints < 1 || percentBasisPoints > 10_000) throw new Error("Le pourcentage doit être compris entre 0,01 et 100 %.");
+      }
+    } else {
+      valueMode = "stored_value";
+    }
+    const result = await issueCommercialVoucherAction({
+      organizationId,
+      kind: doc.kind,
+      code,
+      currency: doc.currency,
+      valueMode,
+      value,
+      percentBasisPoints,
+      minimumPurchase: doc.minimumPurchase,
+      validFrom: doc.validFrom || doc.date,
+      validUntil: doc.validUntil || null,
+      recipientName: doc.party.name.trim() || null,
+      terms: doc.conditions.trim() || null,
+    });
+    if ("error" in result) throw new Error(result.error);
+    setIssuedVoucherId(result.voucherId);
+    setDoc((current) => current ? { ...current, number: result.voucherNumber, code: result.code } : current);
+    return `Bon émis dans le registre : ${result.voucherNumber}. Conservez son code : ${result.code}.`;
+  });
+
   const exportModel = () => downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }), `${safeFilename(doc)}.modele.json`);
 
   const importModel = (event: ChangeEvent<HTMLInputElement>) => {
@@ -401,6 +442,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
     if (!window.confirm("Effacer cette pièce et repartir d’une page vierge ?")) return;
     const fresh = createSlipDocument({ kind: doc.kind, issuerName: organizationName, currency: doc.currency, ...today() });
     setDoc({ ...fresh, issuer: doc.issuer, logo: doc.logo, templateId: doc.templateId, overrides: doc.overrides, format: doc.format });
+    setIssuedVoucherId(null);
     setNotice(null);
   };
 
@@ -670,6 +712,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave }
           <button type="button" className={styles.ghost} disabled={blocked} onClick={exportDigitalImage}>{busy === "png" ? "Création…" : "Exporter en PNG"}</button>
           <button type="button" className={styles.ghost} disabled={blocked} onClick={() => { setPrintFinished(false); setPrintOpen(true); }}>Imprimer</button>
           {canSave && <button type="button" className={styles.ghost} disabled={blocked} onClick={saveToFiles}>{busy === "save" ? "Enregistrement…" : "Enregistrer dans mes fichiers"}</button>}
+          {isVoucher && canManage && <button type="button" className={styles.primary} disabled={blocked || issuedVoucherId !== null} onClick={issueVoucher}>{issuedVoucherId ? "Bon émis dans le registre" : busy === "issue-voucher" ? "Émission…" : "Émettre dans le registre"}</button>}
           <span className={styles.spacer} />
           <button type="button" className={styles.ghost} onClick={exportModel}>Exporter le modèle</button>
           <button type="button" className={styles.ghost} onClick={() => importRef.current?.click()}>Importer un modèle</button>
