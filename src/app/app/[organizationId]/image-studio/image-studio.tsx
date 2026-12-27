@@ -69,7 +69,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       const form = new FormData();
       form.set("file", file);
       form.set("category", "project");
-      form.set("name", file.name.replace(/\\.json$/i, "").slice(0, 120) || "Projet Image Studio");
+      form.set("name", file.name.replace(/\.json$/i, "").slice(0, 120) || "Projet Image Studio");
       const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { method: "POST", body: form, credentials: "same-origin" });
       const result = await response.json() as { error?: string; asset?: { id: string; name: string; sizeBytes: number; createdAt: string; url: string | null } };
       if (!response.ok || !result.asset) throw new Error(result.error || "Le projet n’a pas pu être enregistré.");
@@ -256,6 +256,35 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       <p className="text-sm" role="status" aria-live="polite">{message}</p>
       {backgroundProgress ? <p className="text-xs text-[var(--muted)]" role="status" aria-live="polite">{backgroundProgress}</p> : null}
 
+      {canManageAssets ? (
+        <section className="file-card space-y-3 p-4" aria-labelledby="image-project-vault-title">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 id="image-project-vault-title" className="font-semibold">Coffre des projets éditables</h3>
+              <p className="text-sm text-[var(--muted)]">Dans l’éditeur, utilisez « Enregistrer un modèle » pour exporter le JSON, puis ajoutez-le ici pour le conserver dans le coffre privé de l’organisation.</p>
+            </div>
+            <label className="button-secondary cursor-pointer">
+              {projectSaving ? "Enregistrement…" : "Ajouter un modèle JSON"}
+              <input className="sr-only" type="file" accept=".json,application/json" disabled={projectSaving} onChange={saveEditableProject} />
+            </label>
+          </div>
+          {projectMessage ? <p className="text-sm" role="status" aria-live="polite">{projectMessage}</p> : null}
+          {projects.length ? (
+            <ul className="divide-y divide-[var(--line)]">
+              {projects.map((project) => (
+                <li key={project.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{project.name}</p>
+                    <p className="text-xs text-[var(--muted)]">{Math.ceil(project.sizeBytes / 1024)} Ko · {new Date(project.createdAt).toLocaleDateString()}</p>
+                  </div>
+                  {project.url ? <a className="text-sm font-medium text-[var(--accent)] underline" href={project.url} target="_blank" rel="noopener noreferrer">Télécharger</a> : <span className="text-xs text-[var(--muted)]">Fichier indisponible</span>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-sm text-[var(--muted)]">Aucun modèle enregistré pour cette organisation.</p>}
+        </section>
+      ) : null}
+
       {imageUrl ? (
         <div className="overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-sm">
           <ImageEditor
@@ -293,7 +322,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       </p>
       <p className="text-xs text-[var(--muted)]">
         Le détourage IA est exécuté localement dans votre navigateur, avec moteur automatique ou modèle Lite et annulation possible.
-        Les modèles natifs JSON exportés par l’éditeur peuvent être conservés dans le coffre privé et re-téléchargés. Pour les rouvrir, utilisez « Importer un modèle » dans l’éditeur. Les projets PSD ne sont pas pris en charge.
+        Les modèles JSON exportés par « Enregistrer un modèle » peuvent être ajoutés au coffre privé, puis téléchargés et réimportés avec « Charger un modèle ». Les projets PSD ne sont pas pris en charge.
       </p>
     </section>
   );
