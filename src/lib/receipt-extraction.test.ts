@@ -138,6 +138,27 @@ describe("receipt extraction", () => {
     expect(getReceiptAmountSuggestion(result)).toBeNull();
   });
 
+  it("calibrates each extracted field with the OCR confidence of its source line", () => {
+    const weakTotal = extractReceiptData(
+      ["SUPERMARCHE", "TOTAL TTC 10 000 FCFA"],
+      "XOF",
+      96,
+      [94, 38],
+    );
+    const strongTotal = extractReceiptData(
+      ["SUPERMARCHE", "TOTAL TTC 10 000 FCFA"],
+      "XOF",
+      96,
+      [94, 93],
+    );
+
+    expect(weakTotal.merchant?.confidence).toBe(0.62);
+    expect(weakTotal.totalMinor?.confidence).toBe(0.38);
+    expect(getReceiptAmountSuggestion(weakTotal)).toBeNull();
+    expect(strongTotal.totalMinor?.confidence).toBe(0.93);
+    expect(getReceiptAmountSuggestion(strongTotal)).toEqual({ amountMinor: 10000, taxRate: "0" });
+  });
+
   it("rejects invalid calendar dates", () => {
     const result = extractReceiptData(["MARCHE", "Date: 31/02/2026", "TOTAL 1000"], "XOF");
     expect(result.date).toBeNull();
