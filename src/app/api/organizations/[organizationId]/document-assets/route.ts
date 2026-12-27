@@ -95,14 +95,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const mimeType = category === "project" && isValidImageStudioProject(bytes)
-    ? "application/json"
-    : detectDocumentAssetMime(bytes);
+  if (category === "project" && !isValidImageStudioProject(bytes)) {
+    return NextResponse.json({ error: "Ce fichier n’est pas un modèle natif Image Studio valide." }, { status: 400 });
+  }
+  const mimeType = category === "project" ? "application/json" : detectDocumentAssetMime(bytes);
   if (!mimeType) {
     return NextResponse.json({ error: "Format refusé. Utilisez PNG, JPEG, WebP ou PDF. Les SVG ne sont pas acceptés." }, { status: 415 });
-  }
-  if (category === "project" && mimeType !== "application/json") {
-    return NextResponse.json({ error: "Ce fichier n’est pas un projet natif PACTORA Image Studio valide." }, { status: 400 });
   }
   if (!isDocumentAssetCategoryCompatible(category, mimeType)) {
     return NextResponse.json({ error: "Les fonds acceptent les images ou les PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
