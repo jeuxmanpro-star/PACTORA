@@ -901,6 +901,17 @@ html[data-theme="dark"] .budget-form input,html[data-theme="dark"] .budget-form 
 .expense-metrics small,.expense-amounts small,.expense-lines-heading small { color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.12em; }
 .expense-metrics strong { font-family:Manrope,sans-serif; font-size:clamp(19px,2.3vw,27px); letter-spacing:-.04em; overflow-wrap:anywhere; }
 .expense-metrics span,.expense-muted,.expense-footnote { color:var(--muted); font-size:11px; line-height:1.7; }
+.expense-receipt-import { display:grid; gap:12px; padding:18px; border:1px solid var(--line); border-radius:8px; background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(247,248,250,.92)); }
+.expense-receipt-import h3 { margin:5px 0; font-family:Manrope,sans-serif; font-size:17px; }
+.expense-receipt-import p { margin:0; color:var(--muted); font-size:11px; line-height:1.7; }
+.expense-receipt-import > div:first-child small { color:var(--muted); font-size:9px; font-weight:700; letter-spacing:.12em; }
+.expense-receipt-import > label { max-width:520px; }
+.expense-receipt-import progress { width:100%; max-width:520px; height:7px; accent-color:var(--red); }
+.expense-receipt-results { display:grid; gap:8px; padding-top:10px; border-top:1px solid var(--line); font-size:11px; }
+.expense-receipt-results ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 18px; margin:0; padding-left:18px; color:var(--muted); }
+.expense-receipt-results details { padding-top:8px; }
+.expense-receipt-results summary { cursor:pointer; font-weight:700; }
+.expense-receipt-results pre { max-height:220px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; border-radius:6px; background:#f3f4f6; color:var(--ink); font:11px/1.6 ui-monospace,monospace; }
 .expense-form { display:grid; gap:22px; }
 .expense-form-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
 .expense-form label,.expense-payment-form label { display:grid; gap:7px; color:var(--ink); font-size:11px; font-weight:700; }
