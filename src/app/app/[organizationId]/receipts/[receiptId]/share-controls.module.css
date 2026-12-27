@@ -10,3 +10,5 @@
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border,rgba(0,0,0,.1));font-size:13px}
 .row small{display:block;opacity:.65;margin-top:4px}
 @media(max-width:560px){.panel{padding:17px}.created{grid-template-columns:1fr}.created label{grid-column:auto}.row{align-items:flex-start}}
+
+.createdQr{grid-column:1/-1;display:grid;justify-items:center;gap:9px;padding:18px;margin-top:8px;border:1px solid var(--border,rgba(0,0,0,.1));border-radius:14px;background:var(--background,#fff);text-align:center}.createdQr img{width:192px;height:192px;object-fit:contain;border-radius:8px}.createdQr p{max-width:360px;margin:0;font-size:12px;opacity:.7}.createdQr a{font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
