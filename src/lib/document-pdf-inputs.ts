@@ -92,6 +92,8 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
     line_count: String(lines.length),
     notes: document.notes || "",
     source_label: document.sourceLabel || "",
+  };
+  const imageValues: Record<string, string> = {
     organization_logo: document.organizationLogoDataUrl || "",
     company_logo: document.organizationLogoDataUrl || "",
     logo: document.organizationLogoDataUrl || "",
@@ -106,6 +108,8 @@ export function buildDocumentPdfInputs(template: Template, document: PdfDocument
       if (field.type === "table") {
         // A custom table name must not silently retain the Designer's sample rows.
         values[name] = lineRows;
+      } else if (field.type === "image" && name in imageValues) {
+        values[name] = imageValues[name];
       } else if (!(name in values)) {
         values[name] = typeof field.content === "string" ? field.content : "";
       }
