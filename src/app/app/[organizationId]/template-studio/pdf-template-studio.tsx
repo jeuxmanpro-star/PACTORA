@@ -332,6 +332,24 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
   }
 
+  async function renameAsset(asset: DocumentAsset) {
+    const name = window.prompt("Nouveau nom de la ressource", asset.name)?.trim();
+    if (!name || name === asset.name) return;
+    try {
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: asset.id, name, category: asset.category }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Modification impossible.");
+      setAssets((current) => current.map((item) => item.id === asset.id ? payload.asset as DocumentAsset : item));
+      setNotice("Nom de la ressource mis à jour.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Modification impossible.");
+    }
+  }
+
   function formatAssetSize(size: number) {
     return size < 1024 * 1024 ? `${Math.max(1, Math.round(size / 1024))} Ko` : `${(size / (1024 * 1024)).toFixed(1)} Mo`;
   }
@@ -450,6 +468,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
                 </div>
                 <div className={styles.assetActions}>
                   {asset.mimeType.startsWith("image/") ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Insérer dans le modèle</button> : asset.url ? <a href={asset.url} target="_blank" rel="noreferrer">Ouvrir le PDF</a> : null}
+                  {canManageTemplates ? <button type="button" onClick={() => void renameAsset(asset)}>Renommer</button> : null}
                   {canManageTemplates ? <button type="button" onClick={() => void deleteAsset(asset)}>Supprimer</button> : null}
                 </div>
               </article>
