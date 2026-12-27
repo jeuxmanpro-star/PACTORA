@@ -19,40 +19,162 @@ function escapeXml(value: string) {
 type EditablePathPoint = { x: number; y: number };
 
 function getEditablePathPoints(d: string): EditablePathPoint[] | null {
-  // Editable subset: absolute M/L polylines and M followed by one or more cubic C segments.
-  const tokens = d.match(/[MLC]|[-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?/g);
-  if (!tokens || !/^[\sMLC0-9eE+.,-]+$/.test(d)) return null;
-  const points: EditablePathPoint[] = [];
-  let cursor = 0;
-  let command: "M" | "L" | "C" | null = null;
-  let cubic = false;
-  while (cursor < tokens.length) {
-    if (/^[MLC]$/i.test(tokens[cursor])) {
-      command = tokens[cursor++].toUpperCase() as "M" | "L" | "C";
-      if (command === "C") cubic = true;
-    }
-    if (!command) return null;
-    const count = command === "C" ? 3 : 1;
-    if (cursor + count * 2 > tokens.length) return null;
-    for (let index = 0; index < count; index += 1) {
-      if (/^[MLC]$/i.test(tokens[cursor]) || /^[MLC]$/i.test(tokens[cursor + 1])) return null;
-      const x = Number(tokens[cursor]), y = Number(tokens[cursor + 1]);
+  // Keep the lightweight polyline editor for simple absolute M/L paths.
+  if (/^[\\sML0-9eE+.,-]+$/.test(d) && !/[Zz]/.test(d)) {
+    const tokens = d.match(/[ML]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi);
+    if (!tokens) return null;
+    const points: EditablePathPoint[] = [];
+    let cursor = 0;
+    let command: "M" | "L" | null = null;
+    while (cursor < tokens.length) {
+      if (/^[ML]$/i.test(tokens[cursor])) command = tokens[cursor++].toUpperCase() as "M" | "L";
+      if (!command || cursor + 1 >= tokens.length || /^[ML]$/i.test(tokens[cursor])) return null;
+      const x = Number(tokens[cursor++]), y = Number(tokens[cursor++]);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
       points.push({ x, y });
-      cursor += 2;
+      if (command === "M") command = "L";
     }
-    if (command === "M") command = cubic ? "C" : "L";
-    else if (command === "L") command = "L";
+    return points.length >= 2 ? points : null;
   }
-  if (cubic) return points.length >= 4 && (points.length - 1) % 3 === 0 ? points : null;
-  return points.length >= 2 ? points : null;
+
+  // Normalize every SVG path command to absolute cubic Bézier anchors. This
+  // makes imported Illustrator/Inkscape paths editable with one consistent model.
+  if (d.length > 12000 || !/^[\\s,0-9eE+\\-.AaCcHhLlMmQqSsTtVvZz]+$/.test(d)) return null;
+  const tokens = d.match(/[AaCcHhLlMmQqSsTtVvZz]|[-+]?(?:\\d*\\.?\\d+)(?:[eE][-+]?\\d+)?/g);
+  if (!tokens) return null;
+  const points: EditablePathPoint[] = [];
+  let cursor = 0;
+  let command = "";
+  let x = 0, y = 0, startX = 0, startY = 0;
+  let previousCubic: EditablePathPoint | null = null;
+  let previousQuadratic: EditablePathPoint | null = null;
+  let previousCommand = "";
+  let closed = false;
+  let subpaths = 0;
+  const isCommand = (token: string) => /^[AaCcHhLlMmQqSsTtVvZz]$/.test(token);
+  const read = () => {
+    const value = Number(tokens[cursor++]);
+    if (!Number.isFinite(value)) throw new Error("Invalid SVG path number");
+    return value;
+  };
+  const line = (nextX: number, nextY: number) => {
+    const dx = nextX - x, dy = nextY - y;
+    points.push({ x: x + dx / 3, y: y + dy / 3 }, { x: x + dx * 2 / 3, y: y + dy * 2 / 3 }, { x: nextX, y: nextY });
+    x = nextX; y = nextY;
+  };
+  const cubic = (c1x: number, c1y: number, c2x: number, c2y: number, nextX: number, nextY: number) => {
+    points.push({ x: c1x, y: c1y }, { x: c2x, y: c2y }, { x: nextX, y: nextY });
+    x = nextX; y = nextY;
+  };
+  const arc = (rxInput: number, ryInput: number, rotation: number, largeArc: number, sweep: number, nextX: number, nextY: number) => {
+    let rx = Math.abs(rxInput), ry = Math.abs(ryInput);
+    if (!rx || !ry || (Math.abs(nextX - x) < 1e-9 && Math.abs(nextY - y) < 1e-9)) {
+      if (Math.abs(nextX - x) >= 1e-9 || Math.abs(nextY - y) >= 1e-9) line(nextX, nextY);
+      return;
+    }
+    const phi = rotation * Math.PI / 180, cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
+    const dx = (x - nextX) / 2, dy = (y - nextY) / 2;
+    const xp = cosPhi * dx + sinPhi * dy, yp = -sinPhi * dx + cosPhi * dy;
+    const lambda = xp * xp / (rx * rx) + yp * yp / (ry * ry);
+    if (lambda > 1) { const factor = Math.sqrt(lambda); rx *= factor; ry *= factor; }
+    const numerator = Math.max(0, rx * rx * ry * ry - rx * rx * yp * yp - ry * ry * xp * xp);
+    const denominator = rx * rx * yp * yp + ry * ry * xp * xp;
+    const sign = largeArc === sweep ? -1 : 1;
+    const coefficient = denominator ? sign * Math.sqrt(numerator / denominator) : 0;
+    const cxp = coefficient * (rx * yp / ry), cyp = coefficient * (-ry * xp / rx);
+    const cx = cosPhi * cxp - sinPhi * cyp + (x + nextX) / 2;
+    const cy = sinPhi * cxp + cosPhi * cyp + (y + nextY) / 2;
+    const angle = (ux: number, uy: number, vx: number, vy: number) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+    const ux = (xp - cxp) / rx, uy = (yp - cyp) / ry;
+    const vx = (-xp - cxp) / rx, vy = (-yp - cyp) / ry;
+    let theta = Math.atan2(uy, ux);
+    let delta = angle(ux, uy, vx, vy);
+    if (!sweep && delta > 0) delta -= Math.PI * 2;
+    if (sweep && delta < 0) delta += Math.PI * 2;
+    const segments = Math.max(1, Math.ceil(Math.abs(delta) / (Math.PI / 2)));
+    const step = delta / segments;
+    const pointAt = (t: number) => ({ x: cx + rx * Math.cos(t) * cosPhi - ry * Math.sin(t) * sinPhi, y: cy + rx * Math.cos(t) * sinPhi + ry * Math.sin(t) * cosPhi });
+    const tangentAt = (t: number) => ({ x: -rx * Math.sin(t) * cosPhi - ry * Math.cos(t) * sinPhi, y: -rx * Math.sin(t) * sinPhi + ry * Math.cos(t) * cosPhi });
+    for (let index = 0; index < segments; index += 1) {
+      const nextTheta = theta + step;
+      const alpha = 4 / 3 * Math.tan(step / 4);
+      const p1 = pointAt(theta), p2 = pointAt(nextTheta), t1 = tangentAt(theta), t2 = tangentAt(nextTheta);
+      cubic(p1.x + alpha * t1.x, p1.y + alpha * t1.y, p2.x - alpha * t2.x, p2.y - alpha * t2.y, index === segments - 1 ? nextX : p2.x, index === segments - 1 ? nextY : p2.y);
+      theta = nextTheta;
+    }
+  };
+
+  try {
+    while (cursor < tokens.length) {
+      if (isCommand(tokens[cursor])) command = tokens[cursor++];
+      if (!command) return null;
+      const relative = command !== command.toUpperCase();
+      const upper = command.toUpperCase();
+      if (upper === "Z") {
+        if (points.length > 1 && (Math.abs(x - startX) > 1e-9 || Math.abs(y - startY) > 1e-9)) line(startX, startY);
+        x = startX; y = startY; closed = true; previousCubic = null; previousQuadratic = null; previousCommand = "Z"; command = "";
+        continue;
+      }
+      const baseX = x, baseY = y;
+      if (upper === "M") {
+        const nextX = read() + (relative ? baseX : 0), nextY = read() + (relative ? baseY : 0);
+        if (points.length) return null; // Multiple subpaths need a compound-path model.
+        points.push({ x: nextX, y: nextY }); x = startX = nextX; y = startY = nextY;
+        command = relative ? "l" : "L"; previousCubic = null; previousQuadratic = null; previousCommand = "M";
+        continue;
+      }
+      if (!points.length) return null;
+      if (upper === "L") {
+        const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0); line(nx, ny);
+      } else if (upper === "H") {
+        const nx = read() + (relative ? baseX : 0); line(nx, y);
+      } else if (upper === "V") {
+        const ny = read() + (relative ? baseY : 0); line(x, ny);
+      } else if (upper === "C") {
+        const c1x = read() + (relative ? baseX : 0), c1y = read() + (relative ? baseY : 0);
+        const c2x = read() + (relative ? baseX : 0), c2y = read() + (relative ? baseY : 0);
+        const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0);
+        cubic(c1x,c1y,c2x,c2y,nx,ny); previousCubic = {x:c2x,y:c2y};
+      } else if (upper === "S") {
+        const c1 = previousCommand === "C" || previousCommand === "S" ? {x:2*baseX-(previousCubic?.x ?? baseX),y:2*baseY-(previousCubic?.y ?? baseY)} : {x:baseX,y:baseY};
+        const c2x = read() + (relative ? baseX : 0), c2y = read() + (relative ? baseY : 0);
+        const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0);
+        cubic(c1.x,c1.y,c2x,c2y,nx,ny); previousCubic = {x:c2x,y:c2y};
+      } else if (upper === "Q") {
+        const qx = read() + (relative ? baseX : 0), qy = read() + (relative ? baseY : 0);
+        const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0);
+        cubic(baseX + 2/3*(qx-baseX),baseY + 2/3*(qy-baseY),nx + 2/3*(qx-nx),ny + 2/3*(qy-ny),nx,ny); previousQuadratic = {x:qx,y:qy};
+      } else if (upper === "T") {
+        const q = previousCommand === "Q" || previousCommand === "T" ? {x:2*baseX-(previousQuadratic?.x ?? baseX),y:2*baseY-(previousQuadratic?.y ?? baseY)} : {x:baseX,y:baseY};
+        const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0);
+        cubic(baseX + 2/3*(q.x-baseX),baseY + 2/3*(q.y-baseY),nx + 2/3*(q.x-nx),ny + 2/3*(q.y-ny),nx,ny); previousQuadratic = q;
+      } else if (upper === "A") {
+        const rx = read(), ry = read(), rotation = read(), largeArc = read(), sweep = read();
+        const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0);
+        if (![0,1].includes(largeArc) || ![0,1].includes(sweep)) return null;
+        arc(rx,ry,rotation,largeArc,sweep,nx,ny);
+      } else return null;
+      if (upper !== "C" && upper !== "S") previousCubic = null;
+      if (upper !== "Q" && upper !== "T") previousQuadratic = null;
+      previousCommand = upper;
+      if (cursor < tokens.length && !isCommand(tokens[cursor]) && !/[MmLlHhVvCcSsQqTtAa]/.test(command)) return null;
+    }
+  } catch {
+    return null;
+  }
+  if (subpaths > 1 || points.length < 4 || (points.length - 1) % 3 !== 0) return null;
+  return points;
+}
+
+function isClosedEditablePath(d: string) {
+  return /[Zz]\\s*$/.test(d.trim());
 }
 
 function isCubicEditablePath(d: string) {
   return /\bC\b/i.test(d) && !!getEditablePathPoints(d);
 }
 
-function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false) {
+function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false, closed = false) {
   if (cubic && points.length >= 4 && (points.length - 1) % 3 === 0) {
     let d = "M " + points[0].x.toFixed(2) + " " + points[0].y.toFixed(2);
     for (let index = 1; index < points.length; index += 3) {
@@ -60,9 +182,9 @@ function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false)
         + " " + points[index + 1].x.toFixed(2) + " " + points[index + 1].y.toFixed(2)
         + " " + points[index + 2].x.toFixed(2) + " " + points[index + 2].y.toFixed(2);
     }
-    return d;
+    return d + (closed ? " Z" : "");
   }
-  return points.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
+  return points.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ") + (closed ? " Z" : "");
 }
 
 type ImportedSvgPath = { d: string; color: string; width: number; fillColor?: string; fillRule?: "nonzero" | "evenodd"; svgTransform?: string; opacity?: number; fillOpacity?: number; strokeOpacity?: number };
@@ -387,7 +509,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       next.splice(rightIndex, 0, { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 });
       insertedIndex = rightIndex;
     }
-    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, cubic) } : path));
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, cubic, isClosedEditablePath(path.d)) } : path));
     setSelectedPathPointIndex(insertedIndex);
   }
 
@@ -438,7 +560,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         end,
       );
     }
-    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, true) } : path));
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, true, isClosedEditablePath(path.d)) } : path));
     setSelectedPathPointIndex(0);
   }
 
@@ -448,7 +570,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const points = item ? getEditablePathPoints(item.d) : null;
     if (!item || !points || !isCubicEditablePath(item.d)) return;
     const anchors = points.filter((_, index) => index % 3 === 0);
-    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(anchors) } : path));
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(anchors, true, isClosedEditablePath(path.d)) } : path));
     setSelectedPathPointIndex(0);
   }
 
@@ -674,7 +796,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
             x: Math.max(0, Math.min(900, localPoint.x)),
             y: Math.max(0, Math.min(300, localPoint.y)),
           } : item);
-          setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next, drag.originPath) } : item));
+          setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next, drag.originPath, isClosedEditablePath(item.d)) } : item));
         }
       } else if (drag.kind === "path") {
         const origins = drag.originPositions ?? [{ index: drag.index, x: drag.originX, y: drag.originY }];
