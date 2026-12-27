@@ -24,6 +24,14 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [font, setFont] = useState("Manrope");
   const [shape, setShape] = useState("rounded");
   const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number }>>([]);
+  const [textLayers, setTextLayers] = useState<Array<{ text: string; x: number; y: number; size: number; color: string; opacity: number; weight: number }>>([]);
+  const [draftText, setDraftText] = useState("Votre texte");
+  const [textColor, setTextColor] = useState("#111B38");
+  const [textSize, setTextSize] = useState(32);
+  const [selectedTextIndex, setSelectedTextIndex] = useState<number | null>(null);
+  const [gradientEnabled, setGradientEnabled] = useState(false);
+  const [gradientStart, setGradientStart] = useState("#4722D9");
+  const [gradientEnd, setGradientEnd] = useState("#20A486");
   const [penColor, setPenColor] = useState("#4722D9");
   const [penWidth, setPenWidth] = useState(8);
   const [activePath, setActivePath] = useState<{ d: string; color: string; width: number } | null>(null);
@@ -38,9 +46,23 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const [dark, accent, light] = colors;
     const outer = shape === "circle" ? '<circle cx="80" cy="80" r="68" fill="' + dark + '"/>' : shape === "square" ? '<rect x="12" y="12" width="136" height="136" fill="' + dark + '"/>' : '<rect x="12" y="12" width="136" height="136" rx="38" fill="' + dark + '"/>';
     const glyph = mark === "monogram" ? '<text x="80" y="101" text-anchor="middle" font-size="62" font-weight="800" fill="' + light + '">' + escapeXml(initials) + '</text>' : mark === "orbit" ? '<circle cx="80" cy="80" r="39" fill="none" stroke="' + light + '" stroke-width="8"/><ellipse cx="80" cy="80" rx="58" ry="22" transform="rotate(-34 80 80)" fill="none" stroke="' + accent + '" stroke-width="9"/><circle cx="119" cy="47" r="8" fill="' + light + '"/>' : mark === "spark" ? '<path d="M80 24 94 65 136 80 94 95 80 136 66 95 24 80 66 65Z" fill="' + light + '"/><circle cx="119" cy="43" r="8" fill="' + accent + '"/>' : '<path d="M43 48h74v64H43z" fill="none" stroke="' + light + '" stroke-width="9"/><path d="M57 94 77 74l15 14 19-25" fill="none" stroke="' + accent + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
-    const customPaths = vectorPaths.map((item) => '<path d="' + item.d + '" fill="none" stroke="' + item.color + '" stroke-width="' + item.width + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300"><rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + '</g></svg>';
-  }, [colors, font, initials, mark, name, shape, tagline, vectorPaths]);
+    const customPaths = vectorPaths.map((item) => '<path d="' + item.d + '" fill="none" stroke="' + (gradientEnabled ? "url(#logo-gradient)" : item.color) + '" stroke-width="' + item.width + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
+    const customTexts = textLayers.map((item) => '<text x="' + item.x + '" y="' + item.y + '" font-family="' + font + ',Arial,sans-serif" font-size="' + item.size + '" font-weight="' + item.weight + '" fill="' + item.color + '" opacity="' + item.opacity + '">' + escapeXml(item.text) + '</text>').join("");
+    const gradient = '<defs><linearGradient id="logo-gradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + gradientStart + '"/><stop offset="100%" stop-color="' + gradientEnd + '"/></linearGradient></defs>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300">' + gradient + '<rect width="900" height="300" rx="28" fill="#fff"/><g transform="translate(42 70)">' + outer + glyph + '</g><text x="225" y="157" font-family="' + font + ',Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-2" fill="' + dark + '">' + escapeXml(name || "Votre marque") + '</text><text x="229" y="205" font-family="' + font + ',Arial,sans-serif" font-size="24" fill="' + accent + '">' + escapeXml(tagline) + '</text><g>' + customPaths + customTexts + '</g></svg>';
+  }, [colors, font, gradientEnabled, gradientEnd, gradientStart, initials, mark, name, shape, tagline, textLayers, vectorPaths]);
+
+  function addTextLayer() {
+    const text = draftText.trim().slice(0, 160);
+    if (!text) return;
+    setTextLayers((items) => [...items, { text, x: 450, y: 150 + items.length * 12, size: textSize, color: textColor, opacity: 1, weight: 700 }]);
+    setSelectedTextIndex(textLayers.length);
+  }
+
+  function updateSelectedText(patch: Partial<{ text: string; x: number; y: number; size: number; color: string; opacity: number; weight: number }>) {
+    if (selectedTextIndex === null) return;
+    setTextLayers((items) => items.map((item, index) => index === selectedTextIndex ? { ...item, ...patch } : item));
+  }
 
   function addVectorShape(shape: "circle" | "rectangle" | "triangle" | "line") {
     const paths = {
@@ -76,7 +98,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   }
 
   function exportProject() {
-    const project = { format: "pactora-logo-project", version: 1, name, tagline, mark, palette, font, shape, vectorPaths };
+    const project = { format: "pactora-logo-project", version: 1, name, tagline, mark, palette, font, shape, vectorPaths, textLayers, gradient: { enabled: gradientEnabled, start: gradientStart, end: gradientEnd } };
     const url = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: "application/json" }));
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = (name.trim() || "logo").toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".pactora-logo.json"; anchor.click();
@@ -99,7 +121,20 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         if (typeof item.d !== "string" || item.d.length > 12000 || !/^[MmLlHhVvAaCcQqZz0-9.,+\-\s]+$/.test(item.d) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || typeof item.width !== "number" || !Number.isFinite(item.width) || item.width < 1 || item.width > 24) throw new Error("Un tracé contient des données non autorisées.");
         return { d: item.d, color: item.color, width: item.width };
       });
+      const importedTexts = Array.isArray(data.textLayers) ? data.textLayers.slice(0, 100).map((entry) => {
+        if (!entry || typeof entry !== "object") throw new Error("Calque texte invalide.");
+        const item = entry as Record<string, unknown>;
+        if (typeof item.text !== "string" || item.text.length > 160 || ![item.x, item.y, item.size, item.opacity, item.weight].every((value) => typeof value === "number" && Number.isFinite(value)) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || (item.x as number) < 0 || (item.x as number) > 900 || (item.y as number) < 0 || (item.y as number) > 300 || (item.size as number) < 8 || (item.size as number) > 160 || (item.opacity as number) < 0 || (item.opacity as number) > 1 || (item.weight as number) < 100 || (item.weight as number) > 900) throw new Error("Un calque texte contient des données non autorisées.");
+        return { text: item.text, x: item.x as number, y: item.y as number, size: item.size as number, color: item.color, opacity: item.opacity as number, weight: item.weight as number };
+      }) : [];
       setVectorPaths(importedPaths);
+      setTextLayers(importedTexts);
+      if (data.gradient && typeof data.gradient === "object") {
+        const gradient = data.gradient as Record<string, unknown>;
+        if (typeof gradient.enabled === "boolean") setGradientEnabled(gradient.enabled);
+        if (typeof gradient.start === "string" && /^#[0-9a-fA-F]{6}$/.test(gradient.start)) setGradientStart(gradient.start);
+        if (typeof gradient.end === "string" && /^#[0-9a-fA-F]{6}$/.test(gradient.end)) setGradientEnd(gradient.end);
+      }
       if (typeof data.name === "string") setName(data.name.slice(0, 40));
       if (typeof data.tagline === "string") setTagline(data.tagline.slice(0, 80));
       if (typeof data.mark === "string" && marks.includes(data.mark as (typeof marks)[number])) setMark(data.mark as (typeof marks)[number]);
@@ -293,6 +328,32 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           {vectorPaths.map((item, index) => <path key={index} d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" />)}
           {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
         </svg>
+        <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Outil texte vectoriel">
+          <div className="flex items-center justify-between gap-2"><strong className="text-sm">Texte vectoriel</strong><span className="text-xs text-[var(--muted)]">{textLayers.length} calque(s)</span></div>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+            <label className="text-xs">Contenu<input className="mt-1 w-full" maxLength={160} value={draftText} onChange={(event) => setDraftText(event.target.value)} /></label>
+            <label className="text-xs">Taille<input className="mt-1 w-20" type="number" min="8" max="160" value={textSize} onChange={(event) => setTextSize(Math.max(8, Math.min(160, Number(event.target.value) || 8)))} /></label>
+            <label className="text-xs">Couleur<input className="mt-1 block h-9 w-12" type="color" value={textColor} onChange={(event) => setTextColor(event.target.value)} /></label>
+          </div>
+          <button type="button" className="quiet-button" onClick={addTextLayer}>+ Ajouter un texte au logo</button>
+          {textLayers.length ? <div className="space-y-2">
+            <div className="flex flex-wrap gap-1">{textLayers.map((item, index) => <button key={index} type="button" aria-pressed={selectedTextIndex === index} className={selectedTextIndex === index ? "button-primary" : "quiet-button"} onClick={() => setSelectedTextIndex(index)}>{item.text.slice(0, 22) || "Texte"} · {index + 1}</button>)}</div>
+            {selectedTextIndex !== null && textLayers[selectedTextIndex] ? <div className="grid gap-2 sm:grid-cols-2">
+              <label className="text-xs">Modifier le texte<input className="mt-1 w-full" maxLength={160} value={textLayers[selectedTextIndex].text} onChange={(event) => updateSelectedText({ text: event.target.value })} /></label>
+              <label className="text-xs">Opacité<input className="mt-1 w-full" type="range" min="0" max="1" step="0.05" value={textLayers[selectedTextIndex].opacity} onChange={(event) => updateSelectedText({ opacity: Number(event.target.value) })} /></label>
+              <label className="text-xs">Position X<input className="mt-1 w-full" type="number" min="0" max="900" value={textLayers[selectedTextIndex].x} onChange={(event) => updateSelectedText({ x: Math.max(0, Math.min(900, Number(event.target.value) || 0)) })} /></label>
+              <label className="text-xs">Position Y<input className="mt-1 w-full" type="number" min="0" max="300" value={textLayers[selectedTextIndex].y} onChange={(event) => updateSelectedText({ y: Math.max(0, Math.min(300, Number(event.target.value) || 0)) })} /></label>
+              <label className="text-xs">Graisse<input className="mt-1 w-full" type="range" min="100" max="900" step="100" value={textLayers[selectedTextIndex].weight} onChange={(event) => updateSelectedText({ weight: Number(event.target.value) })} /></label>
+              <label className="text-xs">Couleur<input className="mt-1 block h-9 w-12" type="color" value={textLayers[selectedTextIndex].color} onChange={(event) => updateSelectedText({ color: event.target.value })} /></label>
+              <button type="button" className="quiet-button sm:col-span-2" onClick={() => { setTextLayers((items) => items.filter((_, index) => index !== selectedTextIndex)); setSelectedTextIndex(null); }}>Supprimer le texte sélectionné</button>
+            </div> : null}
+          </div> : <p className="text-xs text-[var(--muted)]">Ajoutez un texte, puis réglez sa position, sa taille, sa graisse, sa couleur et son opacité.</p>}
+        </section>
+        <section className="space-y-2 rounded-xl border border-[var(--line)] p-3" aria-label="Dégradé vectoriel">
+          <strong className="text-sm">Dégradé des tracés</strong>
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={gradientEnabled} onChange={(event) => setGradientEnabled(event.target.checked)} />Appliquer le dégradé aux tracés libres et aux formes</label>
+          <div className="flex flex-wrap items-center gap-4"><label className="text-xs">Départ <input className="ml-2 h-8 w-10 align-middle" type="color" value={gradientStart} onChange={(event) => setGradientStart(event.target.value)} /></label><label className="text-xs">Arrivée <input className="ml-2 h-8 w-10 align-middle" type="color" value={gradientEnd} onChange={(event) => setGradientEnd(event.target.value)} /></label></div>
+        </section>
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(220px,.8fr)]">
           <div className="space-y-2">
             <strong className="text-xs">Calques de tracés · {vectorPaths.length}</strong>
