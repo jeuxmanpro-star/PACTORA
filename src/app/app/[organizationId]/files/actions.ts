@@ -279,11 +279,14 @@ export async function restoreDocumentVersionAction(formData: FormData): Promise<
         !source.checksum_sha256 || Number(source.byte_size) < 1 || Number(source.byte_size) > 25 * 1024 * 1024) {
       return { error: "La version sélectionnée n’est pas une version Word vérifiable." };
     }
-    if (latestError || !latest || latest.id !== expectedLatestVersionId.data || latest.mime_type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    if (latestError || !latest || latest.mime_type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
       return { error: "L’historique a changé depuis son ouverture. Rechargez la page avant de restaurer." };
     }
     if (source.id === latest.id) {
       return { error: "Cette version est déjà la version courante. Choisissez une version antérieure dans l’historique." };
+    }
+    if (latest.id !== expectedLatestVersionId.data) {
+      return { error: "L’historique a changé depuis son ouverture. Rechargez la page avant de restaurer." };
     }
 
     const canonicalSourcePath = buildDocumentStoragePath({
