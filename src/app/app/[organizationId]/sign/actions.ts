@@ -35,6 +35,19 @@ export async function createAndSendSignatureEnvelopeAction(
   try { supabase = await createSupabaseServerClient(); } catch { return { error: "Service indisponible." }; }
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Connectez-vous pour créer un circuit de signature." };
+  const [{ data: sourceDocument }, { data: sourceVersion }] = await Promise.all([
+    supabase.from("documents").select("id,status").eq("id", documentId).eq("organization_id", organizationId).maybeSingle(),
+    supabase.from("document_versions")
+      .select("id,document_id,mime_type,byte_size,checksum_sha256")
+      .eq("id", versionId).eq("document_id", documentId).eq("organization_id", organizationId)
+      .maybeSingle(),
+  ]);
+  if (!sourceDocument || sourceDocument.status !== "active" || !sourceVersion
+    || sourceVersion.mime_type !== "application/pdf"
+    || Number(sourceVersion.byte_size) < 1 || Number(sourceVersion.byte_size) > 52428800
+    || !/^[a-f0-9]{64}$/.test(sourceVersion.checksum_sha256 ?? "")) {
+    return { error: "Le document doit être actif et sa version doit être un PDF privé de 50 Mio maximum avec une empreinte SHA-256 vérifiée." };
+  }
   const tokenRows = normalized.map((p) => {
     const token = randomBytes(32).toString("base64url");
     return { ...p, token, token_hash: createHash("sha256").update(token).digest("hex") };
@@ -51,9 +64,9 @@ export async function createAndSendSignatureEnvelopeAction(
   });
   if (error || typeof envelopeId !== "string") return { error: error?.code === "42501" ? "Seuls les responsables de l’organisation peuvent créer un circuit." : "Impossible de créer le circuit. Vérifiez le document, sa version et les droits d’accès." };
   const { error: sendError } = await supabase.rpc("send_signature_envelope", { target_organization_id: organizationId, target_envelope_id: envelopeId });
-  if (sendError) return { error: "Le brouillon est créé, mais son envoi a échoué. Réessayez depuis le registre des signatures." };
+  if (sendError) return { error: "Le brouillon est créé, mais son activation a échoué. Conservez les liens ci-dessous et contactez un responsable avant toute nouvelle tentative.", invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`) };
   revalidatePath(`/app/${organizationId}/sign`);
-  return { success: "Circuit envoyé. Copiez et transmettez chaque lien au signataire correspondant.", invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`) };
+  return { success: "Circuit activé. Copiez et transmettez chaque lien privé au signataire correspondant ; aucun e-mail automatique n’est envoyé pour le moment.", invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`) };
 }
 
 
