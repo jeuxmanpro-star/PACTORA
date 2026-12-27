@@ -86,3 +86,17 @@ test("keyboard navigation and high contrast retain usable controls", async ({ pa
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Mot de passe", { exact: true })).toHaveAttribute("type", "text");
 });
+
+
+test("security response headers protect browser content and private auth pages", async ({ page }) => {
+  const publicResponse = await page.goto("/");
+  expect(publicResponse?.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(publicResponse?.headers()["x-frame-options"]).toBe("SAMEORIGIN");
+  expect(publicResponse?.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(publicResponse?.headers()["x-permitted-cross-domain-policies"]).toBe("none");
+  expect(publicResponse?.headers()["permissions-policy"]).toContain("camera=(self)");
+
+  const authResponse = await page.goto("/auth/sign-in");
+  expect(authResponse?.headers()["cache-control"]).toContain("private");
+  expect(authResponse?.headers()["cache-control"]).toContain("no-store");
+});
