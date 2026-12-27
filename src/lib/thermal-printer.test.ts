@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeThermalRaster } from "./thermal-printer";
+import { encodeThermalRaster, sendThermalBytes, type ConnectedThermalPrinter } from "./thermal-printer";
 
 describe("encodeThermalRaster", () => {
   it("encodes black and white pixels in ESC/POS raster order", () => {
@@ -28,5 +28,30 @@ describe("encodeThermalRaster", () => {
   it("rejects invalid image dimensions and incomplete pixel data", () => {
     expect(() => encodeThermalRaster({ width: 0, height: 1, data: new Uint8ClampedArray(0) })).toThrow();
     expect(() => encodeThermalRaster({ width: 8, height: 1, data: new Uint8ClampedArray(4) })).toThrow();
+  });
+});
+
+describe("sendThermalBytes", () => {
+  it("sends a receipt in ordered USB bulk chunks", async () => {
+    const chunks: number[] = [];
+    const printer = {
+      endpointNumber: 2,
+      device: {
+        transferOut: async (_endpoint: number, data: BufferSource) => {
+          chunks.push(data instanceof Uint8Array ? data.byteLength : 0);
+          return { status: "ok" };
+        },
+      },
+    } as unknown as ConnectedThermalPrinter;
+    await sendThermalBytes(printer, new Uint8Array(16_385));
+    expect(chunks).toEqual([16_384, 1]);
+  });
+
+  it("stops and reports a failed printer transfer", async () => {
+    const printer = {
+      endpointNumber: 1,
+      device: { transferOut: async () => ({ status: "stall" }) },
+    } as unknown as ConnectedThermalPrinter;
+    await expect(sendThermalBytes(printer, new Uint8Array([1, 2, 3]))).rejects.toThrow("interrompu");
   });
 });
