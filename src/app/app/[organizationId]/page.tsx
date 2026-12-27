@@ -17,26 +17,22 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const { data: authData } = await supabase.auth.getUser();
   if (!authData.user) redirect("/auth/sign-in");
 
-  const { data: membership } = await supabase
-    .from("organization_memberships")
-    .select("role, status")
-    .eq("organization_id", organizationId)
-    .eq("user_id", authData.user.id)
-    .maybeSingle();
+  const [{ data: membership }, { data: organization, error: organizationError }] = await Promise.all([
+    supabase.from("organization_memberships")
+      .select("role, status")
+      .eq("organization_id", organizationId)
+      .eq("user_id", authData.user.id)
+      .maybeSingle(),
+    supabase.from("organizations")
+      .select("id, name, slug, currency_code, timezone, locale")
+      .eq("id", organizationId)
+      .maybeSingle(),
+  ]);
+  if (organizationError || !organization) notFound();
+
   const canViewAudit = membership?.status === "active" && ["owner", "admin"].includes(membership.role);
   const canEditOperations = membership?.status === "active" && membership.role !== "viewer";
   const canManageOperations = membership?.status === "active" && ["owner", "admin", "manager"].includes(membership.role);
-
-  const { data: organization, error: organizationError } = await supabase
-    .from("organizations").select("id, name, slug, currency_code, timezone, locale").eq("id", organizationId).maybeSingle();
-  if (organizationError || !organization) notFound();
-
-  const { data: contacts, error: contactsError } = await supabase
-    .from("business_contacts")
-    .select("id, display_name, kind, email, phone, tax_identifier, address, notes")
-    .eq("organization_id", organizationId)
-    .is("archived_at", null)
-    .order("display_name", { ascending: true });
 
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
@@ -44,13 +40,19 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const activityStart = new Date();
   activityStart.setMonth(activityStart.getMonth() - 5, 1);
   activityStart.setHours(0, 0, 0, 0);
-  const monthlyActivityResults = await Promise.all(
-    Array.from({ length: 6 }, async (_, index) => {
+
+  // Independent dashboard reads share one request wave instead of blocking one another.
+  const [contactsResult, monthlyActivityResults, documentsResult, pulseResults] = await Promise.all([
+    supabase.from("business_contacts")
+      .select("id, display_name, kind, email, phone, tax_identifier, address, notes")
+      .eq("organization_id", organizationId)
+      .is("archived_at", null)
+      .order("display_name", { ascending: true }),
+    Promise.all(Array.from({ length: 6 }, async (_, index) => {
       const monthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
       const nextMonthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index + 1, 1);
       const key = `${monthStart.getFullYear()}-${String(monthStart.getMonth() + 1).padStart(2, "0")}`;
-      const { count, error } = await supabase
-        .from("sales_documents")
+      const { count, error } = await supabase.from("sales_documents")
         .select("id", { count: "exact", head: true })
         .eq("organization_id", organizationId)
         .gte("created_at", monthStart.toISOString())
@@ -61,29 +63,30 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         count: count ?? 0,
         error,
       };
-    }),
-  );
+    })),
+    supabase.from("sales_documents")
+      .select("id, document_number, document_type, status, issue_date, total_minor, currency")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    Promise.all([
+      supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active"),
+      supabase.from("cash_account_balances").select("account_id,balance_minor").eq("organization_id", organizationId),
+      supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
+        .eq("organization_id", organizationId).eq("document_type", "invoice")
+        .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2000),
+      supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
+        .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1000),
+    ]),
+  ]);
+
+  const { data: contacts, error: contactsError } = contactsResult;
+  const { data: documents, error: documentsError } = documentsResult;
+  const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
+    { data: pulseInvoices, error: pulseInvoicesError }, { data: pulseOpportunities, error: pulseOpportunitiesError }] = pulseResults;
   const activityError = monthlyActivityResults.find((month) => month.error)?.error ?? null;
   const monthlyActivity = monthlyActivityResults.map(({ key, label, count }) => ({ key, label, count }));
   const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
-
-  const { data: documents, error: documentsError } = await supabase
-    .from("sales_documents")
-    .select("id, document_number, document_type, status, issue_date, total_minor, currency")
-    .eq("organization_id", organizationId)
-    .order("created_at", { ascending: false })
-    .limit(10);
-
-  const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
-    { data: pulseInvoices, error: pulseInvoicesError }, { data: pulseOpportunities, error: pulseOpportunitiesError }] = await Promise.all([
-    supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active"),
-    supabase.from("cash_account_balances").select("account_id,balance_minor").eq("organization_id", organizationId),
-    supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
-      .eq("organization_id", organizationId).eq("document_type", "invoice")
-      .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2000),
-    supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
-      .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1000),
-  ]);
   const pulseInvoiceIds = (pulseInvoices ?? []).map(invoice => invoice.id);
   const [{ data: pulsePayments, error: pulsePaymentsError }, { data: pulseCredits, error: pulseCreditsError },
     { data: pulseRefunds, error: pulseRefundsError }] = await Promise.all([
