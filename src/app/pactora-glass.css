@@ -242,3 +242,67 @@ html[data-theme="light"] .auth-liquid-v2-copy > p:not(.auth-liquid-v2-kicker),ht
   .auth-liquid-v2-card { background:#fff; }
   .auth-liquid-v2-orb,.auth-liquid-v2-emblem { display:none; }
 }
+
+
+/* Centered sign-in composition — matches the current AuthFrame markup. */
+.auth-liquid-v2-stage-centered {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  justify-items:center;
+  gap:24px;
+  width:min(100%,760px);
+  min-height:calc(100svh - 160px);
+  padding:30px 0 48px;
+}
+.auth-liquid-v2-backdrop-mark {
+  position:absolute;
+  z-index:-1;
+  top:50%;
+  left:50%;
+  display:grid;
+  width:min(72vw,620px);
+  aspect-ratio:1;
+  place-items:center;
+  transform:translate(-50%,-50%);
+  opacity:.12;
+  pointer-events:none;
+  filter:drop-shadow(0 24px 60px rgba(115,103,255,.28));
+}
+.auth-liquid-v2-backdrop-mark .pactora-mark-frame {
+  width:100% !important;
+  height:100% !important;
+}
+.auth-liquid-v2-backdrop-glow {
+  position:absolute;
+  inset:14%;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(148,132,255,.58),rgba(82,127,235,.18) 48%,transparent 72%);
+  filter:blur(38px);
+}
+.auth-liquid-v2-intro {
+  position:relative;
+  z-index:1;
+  width:min(100%,620px);
+  text-align:center;
+}
+.auth-liquid-v2-intro .auth-liquid-v2-kicker { justify-content:center; margin-bottom:12px; }
+.auth-liquid-v2-intro > p:last-child {
+  max-width:540px;
+  margin:0 auto;
+  color:var(--auth-v2-muted);
+  font-size:13px;
+  line-height:1.75;
+}
+html[data-theme="light"] .auth-liquid-v2-intro > p:last-child { color:#424d73; }
+.auth-liquid-v2-stage-centered .auth-liquid-v2-card {
+  justify-self:center;
+  width:min(100%,510px);
+}
+@media(max-width:760px) {
+  .auth-liquid-v2-stage-centered { width:100%; min-height:0; padding:24px 0 38px; gap:18px; }
+  .auth-liquid-v2-backdrop-mark { width:min(92vw,480px); top:56%; opacity:.09; }
+}
+@media(max-width:480px) {
+  .auth-liquid-v2-stage-centered { padding-top:18px; }
+  .auth-liquid-v2-intro > p:last-child { font-size:12px; }
+}
