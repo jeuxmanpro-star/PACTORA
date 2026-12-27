@@ -52,21 +52,98 @@ export async function createAndSendSignatureEnvelopeAction(
     const token = randomBytes(32).toString("base64url");
     return { ...p, token, token_hash: createHash("sha256").update(token).digest("hex") };
   });
-  const { data: envelopeId, error } = await supabase.rpc("create_signature_envelope", {
-    target_organization_id: organizationId,
-    target_document_id: documentId,
-    target_version_id: versionId,
-    target_title: title,
-    target_message: message || null,
-    target_expires_at: expiry.toISOString(),
-    target_signing_order: order,
-    target_participants: tokenRows.map(({ email, name, order: participantOrder, token_hash }) => ({ email, name, order: participantOrder, token_hash })),
-  });
-  if (error || typeof envelopeId !== "string") return { error: error?.code === "42501" ? "Seuls les responsables de l’organisation peuvent créer un circuit." : "Impossible de créer le circuit. Vérifiez le document, sa version et les droits d’accès." };
-  const { error: sendError } = await supabase.rpc("send_signature_envelope", { target_organization_id: organizationId, target_envelope_id: envelopeId });
-  if (sendError) return { error: "Le brouillon est créé, mais son activation a échoué. Conservez les liens ci-dessous et contactez un responsable avant toute nouvelle tentative.", invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`) };
+  const participantPayload = tokenRows.map(({ email, name, order: participantOrder, token_hash }) => ({
+    email, name, order: participantOrder, token_hash,
+  }));
+  let envelopeId: string | null = null;
+  let createOutcomeUnknown = false;
+  try {
+    const created = await supabase.rpc("create_signature_envelope", {
+      target_organization_id: organizationId,
+      target_document_id: documentId,
+      target_version_id: versionId,
+      target_title: title,
+      target_message: message || null,
+      target_expires_at: expiry.toISOString(),
+      target_signing_order: order,
+      target_participants: participantPayload,
+    });
+    if (!created.error && typeof created.data === "string") envelopeId = created.data;
+    else if (created.error) {
+      return { error: created.error.code === "42501"
+        ? "Seuls les responsables de l’organisation peuvent créer un circuit."
+        : "Impossible de créer le circuit. Vérifiez le document, sa version et les droits d’accès." };
+    }
+  } catch {
+    createOutcomeUnknown = true;
+  }
+
+  if (!envelopeId && createOutcomeUnknown) {
+    try {
+      const admin = createSupabaseAdminClient();
+      const recovered = await admin.from("signature_participants")
+        .select("envelope_id,token_hash")
+        .in("token_hash", tokenRows.map((participant) => participant.token_hash));
+      const rows = recovered.data ?? [];
+      const recoveredIds = new Set(rows.map((row) => row.envelope_id));
+      const recoveredHashes = new Set(rows.map((row) => row.token_hash));
+      if (!recovered.error && rows.length === tokenRows.length
+        && recoveredIds.size === 1
+        && tokenRows.every((participant) => recoveredHashes.has(participant.token_hash))) {
+        envelopeId = [...recoveredIds][0];
+      }
+    } catch {
+      // The transaction outcome remains unknown; do not claim that the envelope was created.
+    }
+  }
+  if (!envelopeId) {
+    return { error: createOutcomeUnknown
+      ? "La création du circuit a une confirmation incertaine. Actualisez la liste des circuits avant de recommencer."
+      : "Impossible de créer le circuit. Vérifiez le document, sa version et les droits d’accès." };
+  }
+
+  let sendOutcomeUnknown = false;
+  let sendError: { code?: string } | null = null;
+  try {
+    const sent = await supabase.rpc("send_signature_envelope", {
+      target_organization_id: organizationId,
+      target_envelope_id: envelopeId,
+    });
+    sendError = sent.error;
+  } catch {
+    sendOutcomeUnknown = true;
+  }
+
+  if (sendError || sendOutcomeUnknown) {
+    if (sendOutcomeUnknown) {
+      try {
+        const admin = createSupabaseAdminClient();
+        const verification = await admin.from("signature_envelopes")
+          .select("status,sent_at")
+          .eq("id", envelopeId).eq("organization_id", organizationId).maybeSingle();
+        if (!verification.error && verification.data?.sent_at
+          && ["sent", "in_progress", "completed"].includes(verification.data.status)) {
+          revalidatePath(`/app/${organizationId}/sign`);
+          return {
+            success: "Circuit activé. Copiez et transmettez chaque lien privé au signataire correspondant ; aucun e-mail automatique n’est envoyé pour le moment.",
+            invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`),
+          };
+        }
+      } catch {
+        // Keep the invitation links available, but do not claim activation.
+      }
+    }
+    return {
+      error: "Le brouillon est créé, mais son activation n’est pas confirmée. Conservez les liens ci-dessous et vérifiez l’état du circuit avant toute nouvelle tentative.",
+      invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`),
+    };
+  }
+
   revalidatePath(`/app/${organizationId}/sign`);
-  return { success: "Circuit activé. Copiez et transmettez chaque lien privé au signataire correspondant ; aucun e-mail automatique n’est envoyé pour le moment.", invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`) };
+  return {
+    success: "Circuit activé. Copiez et transmettez chaque lien privé au signataire correspondant ; aucun e-mail automatique n’est envoyé pour le moment.",
+    invitationLinks: tokenRows.map((p) => `${p.name} — ${p.email}: ${origin}/sign/${p.token}`),
+  };
 }
 
 
