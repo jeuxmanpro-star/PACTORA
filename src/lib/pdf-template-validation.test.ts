@@ -85,6 +85,30 @@ describe("validateCustomPdfTemplate", () => {
     expect(result.valid).toBe(true);
   });
 
+  it("accepts a reusable image as a full-page static background", () => {
+    const result = validateCustomPdfTemplate({
+      basePdf: {
+        width: 210,
+        height: 297,
+        padding: [12, 12, 12, 12],
+        staticSchema: [{
+          name: "asset_background",
+          type: "image",
+          content: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/",
+          position: { x: 0, y: 0 },
+          width: 210,
+          height: 297,
+          rotate: 0,
+          opacity: 1,
+          objectFit: "cover",
+          readOnly: true,
+        }],
+      },
+      schemas: [[{ name: "document_number", type: "text", position: { x: 10, y: 10 }, width: 80, height: 10 }]],
+    });
+    expect(result.valid).toBe(true);
+  });
+
   it("rejects invalid static headers, footers and excessive static elements", () => {
     expect(validateCustomPdfTemplate({
       basePdf: {
