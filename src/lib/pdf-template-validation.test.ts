@@ -30,6 +30,21 @@ describe("validateCustomPdfTemplate", () => {
     expect(validateCustomPdfTemplate(oversized)).toMatchObject({ valid: false });
   });
 
+  it("rejects unsupported PDF plugins and unsafe field names", () => {
+    expect(validateCustomPdfTemplate({
+      basePdf: {}, schemas: [[{ name: "field", type: "html", position: { x: 1, y: 1 }, width: 10, height: 10 }]],
+    })).toMatchObject({ valid: false, message: "Un champ doit avoir un nom, un type, une position et des dimensions valides." });
+    expect(validateCustomPdfTemplate({
+      basePdf: {}, schemas: [[{ name: "field with spaces", type: "text", position: { x: 1, y: 1 }, width: 10, height: 10 }]],
+    }).valid).toBe(false);
+  });
+
+  it("rejects duplicate field names within a page", () => {
+    const field = { name: "amount", type: "text", position: { x: 1, y: 1 }, width: 10, height: 10 };
+    expect(validateCustomPdfTemplate({ basePdf: {}, schemas: [[field, { ...field, position: { x: 20, y: 1 } }]] }))
+      .toMatchObject({ valid: false, message: "Une page ne peut pas contenir deux champs portant le même nom." });
+  });
+
   it("rejects invalid base PDFs and malformed field geometry", () => {
     expect(validateCustomPdfTemplate({ basePdf: null, schemas: [[]] }).valid).toBe(false);
     expect(validateCustomPdfTemplate({ basePdf: {}, schemas: [[{ name: "x", type: "text" }]] }).valid).toBe(false);
