@@ -119,7 +119,7 @@ export async function GET(_request: Request, { params }: {
     document.contact_id
       ? supabase.from("business_contacts").select("display_name,email,phone,address").eq("id", document.contact_id).eq("organization_id", organizationId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    supabase.from("organization_document_templates").select("template_id,custom_template")
+    supabase.from("organization_document_templates").select("template_id,custom_template,updated_at")
       .eq("organization_id", organizationId).eq("category", category).maybeSingle(),
   ]);
   if (linesError) return NextResponse.json({ error: "Impossible de lire les lignes du document." }, { status: 500 });
