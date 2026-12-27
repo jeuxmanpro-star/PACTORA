@@ -5,7 +5,8 @@
 
 select o.id as sign_test_org,
        d.id as sign_test_document,
-       v.id as sign_test_version
+       v.id as sign_test_version,
+       v.checksum_sha256 as sign_test_source_checksum
 from public.organizations o
 join public.documents d on d.organization_id=o.id and d.status='active'
 join public.document_versions v
@@ -62,7 +63,7 @@ reset role;
 set role service_role;
 select 1 / case when count(*)=1
   and min(mime_type)='application/pdf'
-  and min(checksum_sha256)=repeat('a',64)
+  and min(checksum_sha256)=:'sign_test_source_checksum'
 then 1 else 0 end
 from public.get_public_signature_preview(repeat('s',43));
 
@@ -146,7 +147,7 @@ insert into public.signature_artifacts (
   'application/pdf',
   2048,
   repeat('c',64),
-  repeat('a',64),
+  :'sign_test_source_checksum',
   auth.uid()
 );
 
@@ -156,7 +157,7 @@ select 1 / case when exists (
     and event_type='signed_document_generated'
     and metadata->>'artifact_id'=:'sign_test_artifact'
     and metadata->>'checksum_sha256'=repeat('c',64)
-    and metadata->>'source_checksum_sha256'=repeat('a',64)
+    and metadata->>'source_checksum_sha256'=:'sign_test_source_checksum'
 ) then 1 else 0 end;
 
 select set_config('pactora.test.signature_artifact', :'sign_test_artifact', false);
