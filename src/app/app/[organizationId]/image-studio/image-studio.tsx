@@ -53,7 +53,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
       removalControllerRef.current = null;
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
-  }, []);
+  }, [organizationId]);
 
   async function saveEditableProject(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0] ?? null;
