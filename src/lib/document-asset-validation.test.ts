@@ -3,6 +3,7 @@ import {
   detectDocumentAssetMime,
   documentAssetExtension,
   isDocumentAssetCategoryCompatible,
+  isDocumentAssetPdfBrandCompatible,
 } from "./document-asset-validation";
 
 describe("document asset validation", () => {
@@ -25,6 +26,14 @@ describe("document asset validation", () => {
     expect(isDocumentAssetCategoryCompatible("background", "image/png")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("stamp", "application/pdf")).toBe(false);
     expect(isDocumentAssetCategoryCompatible("unexpected", "image/png")).toBe(false);
+  });
+
+  it("limits automatically embedded PDF logos and stamps to small PNG or JPEG assets", () => {
+    expect(isDocumentAssetPdfBrandCompatible("logo", "image/png", 1024)).toBe(true);
+    expect(isDocumentAssetPdfBrandCompatible("stamp", "image/jpeg", 2 * 1024 * 1024)).toBe(true);
+    expect(isDocumentAssetPdfBrandCompatible("logo", "image/webp", 1024)).toBe(false);
+    expect(isDocumentAssetPdfBrandCompatible("signature", "image/png", 1024)).toBe(false);
+    expect(isDocumentAssetPdfBrandCompatible("stamp", "image/png", 3 * 1024 * 1024)).toBe(false);
   });
 
   it("maps supported MIME types to safe storage extensions", () => {
