@@ -33,18 +33,19 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
-select 1 / case when count(*) = 1
-  from public.organization_generated_documents
-  where id = :'archive_test_generation' and organization_id = :'archive_test_org';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.organization_generated_documents
+where id = :'archive_test_generation' and organization_id = :'archive_test_org';
 
 -- An outsider cannot read or add a record to another organization's archive.
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000003',false);
 select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}',false);
-select 1 / case when count(*) = 0
-  from public.organization_generated_documents
-  where id = :'archive_test_generation';
+select set_config('pactora.test.archive_org', :'archive_test_org', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.organization_generated_documents
+where id = :'archive_test_generation';
 
 do $archive_test$
 begin
