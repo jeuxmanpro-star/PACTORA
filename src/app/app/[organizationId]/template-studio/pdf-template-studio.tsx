@@ -591,6 +591,28 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
     }
   }
 
+  function updateBackgroundOpacity(asset: DocumentAsset, opacity: number) {
+    const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
+    const next = structuredClone(activeTemplate) as Template;
+    const basePdf = next.basePdf as unknown as Record<string, unknown>;
+    const staticSchema = Array.isArray(basePdf.staticSchema) ? basePdf.staticSchema as Array<Record<string, unknown>> : [];
+    const background = staticSchema.find((field) => field.name === safeName);
+    if (!background) { setNotice("Appliquez d’abord cette ressource comme fond."); return; }
+    background.opacity = Math.max(0.05, Math.min(1, opacity));
+    const validation = validateCustomPdfTemplate(next);
+    if (!validation.valid) { setNotice(validation.message); return; }
+    setActiveTemplate(next);
+    setNotice(`Opacité du fond « ${asset.name} » réglée à ${Math.round(opacity * 100)} %.`);
+  }
+
+  function getBackgroundOpacity(asset: DocumentAsset) {
+    const safeName = `asset_${asset.id.replace(/-/g, "").slice(0, 12)}`;
+    const basePdf = activeTemplate.basePdf as unknown as Record<string, unknown>;
+    const staticSchema = Array.isArray(basePdf?.staticSchema) ? basePdf.staticSchema as Array<Record<string, unknown>> : [];
+    const field = staticSchema.find((item) => item.name === safeName);
+    return typeof field?.opacity === "number" ? field.opacity : 0.18;
+  }
+
   async function insertAsset(asset: DocumentAsset) {
     if (!asset.url) { setNotice("Cette ressource n’est pas disponible pour le moment."); return; }
     try {
@@ -644,7 +666,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
             width: 210,
             height: 297,
             rotate: 0,
-            opacity: 1,
+            opacity: asset.category === "background" ? 0.18 : 1,
             objectFit: "cover",
             objectPosition: "center center",
             readOnly: true,
@@ -676,6 +698,29 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       if (new TextEncoder().encode(dataUrl).byteLength > 180 * 1024) {
         throw new Error("Cette image reste trop lourde après optimisation. Réduisez sa taille avant de l’insérer.");
       }
+      if (asset.category === "background") {
+        const basePdf = next.basePdf as unknown as Record<string, unknown>;
+        if (typeof basePdf !== "object" || basePdf === null || !("width" in basePdf)) {
+          throw new Error("Un fond image ne peut être appliqué qu’à un modèle basé sur une page vierge.");
+        }
+        const staticSchema = Array.isArray(basePdf.staticSchema) ? basePdf.staticSchema as Array<Record<string, unknown>> : [];
+        if (staticSchema.some((field) => field.name === safeName)) {
+          setNotice("Ce fond est déjà appliqué au modèle.");
+          return;
+        }
+        basePdf.staticSchema = [{
+          name: safeName, type: "image", content: dataUrl,
+          position: { x: 0, y: 0 }, width: 210, height: 297,
+          rotate: 0, opacity: 0.18, objectFit: "cover",
+          objectPosition: "center center", readOnly: true,
+        }, ...staticSchema];
+        const validation = validateCustomPdfTemplate(next);
+        if (!validation.valid) throw new Error(validation.message);
+        setActiveTemplate(next);
+        setNotice("Image appliquée comme fond discret sur toutes les pages. Réglez son opacité dans la bibliothèque puis enregistrez le modèle.");
+        return;
+      }
+
       const schemas = next.schemas[0] as unknown as Array<Record<string, unknown>>;
       if (schemas.some((field) => field.name === safeName)) {
         setNotice("Cette ressource est déjà insérée dans la première page.");
@@ -1028,6 +1073,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
                 </div>
                 <div className={styles.assetActions}>
                   {asset.mimeType.startsWith("image/") ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Insérer dans le modèle</button> : asset.mimeType === "application/pdf" ? <button type="button" onClick={() => void insertAsset(asset)} disabled={!asset.url || loading}>Appliquer comme fond</button> : null}
+                  {asset.category === "background" && assetIsApplied(asset) ? <label className={styles.assetOpacity}>Opacité du fond <strong>{Math.round(getBackgroundOpacity(asset) * 100)} %</strong><input aria-label={`Opacité du fond ${asset.name}`} type="range" min="0.05" max="1" step="0.05" value={getBackgroundOpacity(asset)} onChange={(event) => updateBackgroundOpacity(asset, Number(event.target.value))} /></label> : null}
                   {assetIsApplied(asset) ? <button type="button" onClick={() => removeAssetFromTemplate(asset)}>Retirer du modèle</button> : null}
                   {canManageTemplates ? <button type="button" onClick={() => void renameAsset(asset)}>Renommer</button> : null}
                   {canManageTemplates ? <button type="button" onClick={() => void deleteAsset(asset)}>Supprimer</button> : null}
