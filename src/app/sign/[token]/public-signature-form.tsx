@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import {
   delegatePublicSignatureAction,
   submitPublicSignatureAction,
@@ -29,6 +29,52 @@ export function PublicSignatureForm({
   const [location, setLocation] = useState<{ latitude: number; longitude: number; accuracy: number; capturedAt: string } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
+  const signatureCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [signatureImage, setSignatureImage] = useState("");
+  const [signatureDrawing, setSignatureDrawing] = useState(false);
+
+  function startSignature(event: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = signatureCanvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (event.clientY - rect.top) * (canvas.height / rect.height);
+    canvas.setPointerCapture(event.pointerId);
+    context.beginPath();
+    context.moveTo(x, y);
+    context.lineWidth = 7;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.strokeStyle = "#172033";
+    setSignatureDrawing(true);
+  }
+
+  function moveSignature(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!signatureDrawing) return;
+    const canvas = signatureCanvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (event.clientY - rect.top) * (canvas.height / rect.height);
+    context.lineTo(x, y);
+    context.stroke();
+  }
+
+  function finishSignature() {
+    const canvas = signatureCanvasRef.current;
+    if (canvas && signatureDrawing) setSignatureImage(canvas.toDataURL("image/png"));
+    setSignatureDrawing(false);
+  }
+
+  function clearSignature() {
+    const canvas = signatureCanvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    setSignatureImage("");
+    setSignatureDrawing(false);
+  }
   function captureLocation() {
     if (!locationConsent || !navigator.geolocation) {
       setLocationMessage("La géolocalisation n’est pas disponible dans ce navigateur.");
@@ -146,11 +192,32 @@ export function PublicSignatureForm({
         <input type="hidden" name="locationAccuracy" value={location?.accuracy ?? ""} />
         <input type="hidden" name="locationCapturedAt" value={location?.capturedAt ?? ""} />
       </section>
+          <section className="workspace-panel" aria-labelledby="signature-drawing-title">
+            <h2 id="signature-drawing-title">Votre signature manuscrite</h2>
+            <p className="auth-copy">Signez avec votre doigt, un stylet ou la souris. Votre tracé est transmis comme image PNG privée et son empreinte SHA-256 est conservée avec la preuve de signature.</p>
+            <canvas
+              ref={signatureCanvasRef}
+              width={1000}
+              height={300}
+              aria-label="Zone de dessin de votre signature manuscrite"
+              className="w-full touch-none rounded-xl border border-[var(--line)] bg-white"
+              style={{ height: 150, cursor: "crosshair" }}
+              onPointerDown={startSignature}
+              onPointerMove={moveSignature}
+              onPointerUp={finishSignature}
+              onPointerCancel={finishSignature}
+            />
+            <input type="hidden" name="signatureImage" value={signatureImage} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="auth-copy" role="status">{signatureImage ? "Signature prête à être enregistrée." : "Zone vierge : dessinez votre signature avant de continuer."}</p>
+              <button type="button" className="quiet-button" onClick={clearSignature}>Effacer et recommencer</button>
+            </div>
+          </section>
           <label htmlFor="signature-consent">Consentement explicite</label>
           <textarea id="signature-consent" name="consent" rows={4} minLength={20} maxLength={1000} required placeholder="Écrivez votre consentement après avoir pris connaissance du document." />
           <p className="auth-copy">La validation enregistre votre nom déclaré, votre consentement et l’heure de signature. Cette méthode ne constitue pas une vérification d’identité.</p>
           {state.error && <p className="auth-error" role="alert">{state.error}</p>}
-          <button type="submit" className="primary-button" disabled={pending}>{pending ? "Enregistrement…" : "Signer électroniquement"}</button>
+          <button type="submit" className="primary-button" disabled={pending || !signatureImage}>{pending ? "Enregistrement…" : "Signer électroniquement"}</button>
         </form>
       ) : (
         <p className="auth-copy">L’aperçu sécurisé du document n’est pas disponible. La signature reste bloquée ; vous pouvez toutefois utiliser RELAY pour désigner un délégataire.</p>
