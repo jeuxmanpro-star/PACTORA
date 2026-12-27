@@ -156,6 +156,40 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
 
+export async function PATCH(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
+  const { organizationId } = await params;
+  const ctx = await getContext(organizationId);
+  if ("response" in ctx) return ctx.response;
+  if (!canManage(ctx.membership.role)) {
+    return NextResponse.json({ error: "Seuls les gestionnaires peuvent modifier les ressources." }, { status: 403 });
+  }
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Requête invalide." }, { status: 400 }); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
+  }
+  const input = body as { id?: unknown; name?: unknown; category?: unknown };
+  if (typeof input.id !== "string" || !uuid.test(input.id) ||
+      typeof input.name !== "string" || input.name.trim().length < 1 || input.name.trim().length > 120 ||
+      typeof input.category !== "string" || !categories.includes(input.category as AssetCategory)) {
+    return NextResponse.json({ error: "Nom ou catégorie invalide." }, { status: 400 });
+  }
+  const { data, error } = await ctx.supabase.from("organization_document_assets")
+    .update({ display_name: input.name.trim(), category: input.category })
+    .eq("organization_id", organizationId).eq("id", input.id)
+    .select("id,display_name,category,mime_type,size_bytes,created_at").maybeSingle();
+  if (error || !data) return NextResponse.json({ error: "La modification n’a pas pu être enregistrée." }, { status: 500 });
+  const { data: signed } = await ctx.supabase.storage.from(BUCKET)
+    .createSignedUrl((await ctx.supabase.from("organization_document_assets").select("storage_path").eq("id", data.id).single()).data?.storage_path ?? "", 600);
+  return NextResponse.json({
+    asset: {
+      id: data.id, name: data.display_name, category: data.category, mimeType: data.mime_type,
+      sizeBytes: data.size_bytes, createdAt: data.created_at, url: signed?.signedUrl ?? null,
+    },
+  }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
 export async function DELETE(request: Request, { params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   const ctx = await getContext(organizationId);
