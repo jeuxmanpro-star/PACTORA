@@ -1,6 +1,8 @@
 export const CUSTOM_TEMPLATE_MAX_BYTES = 256 * 1024;
 export const CUSTOM_TEMPLATE_MAX_FIELDS = 300;
 const CUSTOM_TEMPLATE_MAX_STATIC_FIELDS = 50;
+const ALLOWED_SCHEMA_TYPES = new Set(["text", "image", "signature", "qrcode", "table"]);
+const FIELD_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_.-]{0,79}$/;
 
 type ValidationResult = { valid: true } | { valid: false; message: string };
 
@@ -10,8 +12,8 @@ function validateField(field: unknown, pageSize?: { width: number; height: numbe
   }
   const schema = field as Record<string, unknown>;
   const position = schema.position;
-  if (typeof schema.name !== "string" || schema.name.trim().length === 0 ||
-      typeof schema.type !== "string" || schema.type.trim().length === 0 ||
+  if (typeof schema.name !== "string" || !FIELD_NAME_PATTERN.test(schema.name) ||
+      typeof schema.type !== "string" || !ALLOWED_SCHEMA_TYPES.has(schema.type) ||
       !position || typeof position !== "object" || Array.isArray(position) ||
       typeof schema.width !== "number" || !Number.isFinite(schema.width) || schema.width <= 0 ||
       typeof schema.height !== "number" || !Number.isFinite(schema.height) || schema.height <= 0) {
@@ -69,7 +71,15 @@ export function validateCustomPdfTemplate(value: unknown):
     if (!Array.isArray(page) || page.length > CUSTOM_TEMPLATE_MAX_FIELDS) {
       return { valid: false, message: "Une page contient trop de champs." };
     }
+    const pageNames = new Set<string>();
     for (const field of page) {
+      if (field && typeof field === "object" && !Array.isArray(field)) {
+        const name = (field as Record<string, unknown>).name;
+        if (typeof name === "string" && pageNames.has(name)) {
+          return { valid: false, message: "Une page ne peut pas contenir deux champs portant le même nom." };
+        }
+        if (typeof name === "string") pageNames.add(name);
+      }
       const result = validateField(field, pageSize);
       if (!result.valid) return result;
     }
@@ -85,7 +95,15 @@ export function validateCustomPdfTemplate(value: unknown):
     if (!Array.isArray(base.staticSchema) || base.staticSchema.length > CUSTOM_TEMPLATE_MAX_STATIC_FIELDS) {
       return { valid: false, message: "L’en-tête et le pied de page dépassent la limite de 50 éléments." };
     }
+    const staticNames = new Set<string>();
     for (const field of base.staticSchema) {
+      if (field && typeof field === "object" && !Array.isArray(field)) {
+        const name = (field as Record<string, unknown>).name;
+        if (typeof name === "string" && staticNames.has(name)) {
+          return { valid: false, message: "Les éléments fixes ne peuvent pas partager le même nom." };
+        }
+        if (typeof name === "string") staticNames.add(name);
+      }
       const result = validateField(field, pageSize);
       if (!result.valid) return result;
     }
