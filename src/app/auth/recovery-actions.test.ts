@@ -39,12 +39,19 @@ describe("récupération de compte", () => {
       expect(redirectTo.pathname).toBe("/auth/callback");
       expect(redirectTo.searchParams.get("next")).toBe("/auth/update-password");
     });
-    it("répond à l’identique pour un compte inconnu ou une limite fournisseur", async () => {
+    it("garde une réponse neutre pour les adresses inconnues et les limites fournisseur", async () => {
       const known = await requestPasswordResetAction({}, form({ email: "user@example.com" }));
-      reset.mockResolvedValue({ error: { message: "User not found" } });
-      const unknown = await requestPasswordResetAction({}, form({ email: "ghost@example.com" }));
-      expect(unknown).toEqual(known);
-      expect(unknown.error).toBeUndefined();
+      reset.mockResolvedValue({ data: {}, error: { status: 429, message: "rate limited" } });
+      const throttled = await requestPasswordResetAction({}, form({ email: "ghost@example.com" }));
+      expect(throttled).toEqual(known);
+      expect(throttled.error).toBeUndefined();
+    });
+    it("signale une erreur fournisseur inattendue sans fuite", async () => {
+      reset.mockResolvedValue({ data: {}, error: { status: 503, message: "internal secret" } });
+      const result = await requestPasswordResetAction({}, form({ email: "user@example.com" }));
+      expect(result.error).toBeTruthy();
+      expect(result.error).not.toContain("internal secret");
+      expect(result.message).toBeUndefined();
     });
     it("signale une panne réseau sans fuite", async () => {
       reset.mockRejectedValue(new Error("network secret"));

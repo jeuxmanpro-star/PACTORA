@@ -25,10 +25,13 @@ export async function requestPasswordResetAction(_previous: AuthActionState, for
   }
 
   try {
-    // Provider errors (unknown address, throttling) are deliberately not surfaced.
-    await supabase.auth.resetPasswordForEmail(email.data, {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
       redirectTo: new URL("/auth/callback?next=/auth/update-password", process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").toString(),
     });
+
+    // Supabase treats unknown accounts as a successful no-op. Provider throttling
+    // also receives the same neutral response; unexpected failures stay actionable.
+    if (error && error.status !== 429) return { error: UNAVAILABLE };
   } catch {
     return { error: UNAVAILABLE };
   }

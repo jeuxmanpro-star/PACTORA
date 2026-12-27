@@ -37,10 +37,29 @@ test("confirmation and invalid invitation expose understandable states", async (
   await expect(page.getByRole("link", { name: "PACTORA ONE PLATFORM. EVERY OPERATION." })).toBeVisible();
 });
 
+test("account recovery remains actionable for missing, invalid and expired links", async ({ page }) => {
+  await page.goto("/auth/sign-in");
+  await page.getByRole("link", { name: "Réinitialiser le mot de passe" }).click();
+  await expect(page.getByRole("heading", { name: "Mot de passe oublié ?" })).toBeVisible();
+  await page.getByLabel("Adresse e-mail").fill("test@example.com");
+  await page.getByRole("button", { name: "Recevoir le lien" }).click();
+  await expect(page.locator(".auth-v2-error")).toContainText("pas encore configuré");
+
+  await page.goto("/auth/callback?token_hash=invalid&type=recovery");
+  await expect(page).toHaveURL(/\\/auth\\/forgot-password\\?error=link$/);
+  await expect(page.getByRole("status")).toContainText("invalide ou a expiré");
+
+  await page.goto("/auth/update-password");
+  await expect(page.getByRole("heading", { name: "Lien expiré." })).toBeVisible();
+  await expect(page.getByLabel("Nouveau mot de passe")).toHaveCount(0);
+  await page.getByRole("link", { name: "Demander un nouveau lien" }).click();
+  await expect(page.getByRole("heading", { name: "Mot de passe oublié ?" })).toBeVisible();
+});
+
 for (const mode of ["light", "dark"] as const) {
   test(`public authentication pages: ${mode} mode and accessibility`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
-    for (const path of ["/auth/sign-in", "/auth/sign-up", "/invite/accept?token=invalid"]) {
+    for (const path of ["/auth/sign-in", "/auth/sign-up", "/auth/forgot-password", "/auth/forgot-password?error=link", "/auth/update-password", "/invite/accept?token=invalid"]) {
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("data-theme", mode);
       const dimensions = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
