@@ -64,6 +64,99 @@ function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false)
   }
   return points.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
 }
+
+type ImportedSvgPath = { d: string; color: string; width: number; fillColor?: string; fillRule?: "nonzero" | "evenodd"; svgTransform?: string; opacity?: number; fillOpacity?: number; strokeOpacity?: number };
+const SVG_NUMBER = "[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?";
+function safeSvgColor(value: string | null, fallback: string) {
+  if (!value || value === "none") return value === "none" ? "none" : fallback;
+  const color = value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(color)) return color;
+  if (/^#[0-9a-fA-F]{3}$/.test(color)) return "#" + color.slice(1).split("").map((part) => part + part).join("");
+  return fallback;
+}
+function safeSvgTransform(value: string) {
+  const source = value.trim();
+  if (!source) return "";
+  if (!/^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\(\s*[-+0-9.eE,\s]+\)\s*)+$/.test(source)) throw new Error("Transformation SVG non prise en charge ou non sûre.");
+  const calls = source.match(/(matrix|translate|scale|rotate|skewX|skewY)\(([^)]*)\)/g) ?? [];
+  if (calls.join(" ") !== source.replace(/\s+/g, " ").trim()) throw new Error("Transformation SVG invalide.");
+  for (const call of calls) {
+    const name = call.slice(0, call.indexOf("("));
+    const values = call.slice(call.indexOf("(") + 1, -1).trim().split(/[\s,]+/).map(Number);
+    const expected = name === "matrix" ? [6] : name === "translate" || name === "scale" ? [1, 2] : name === "rotate" ? [1, 3] : [1];
+    if (!expected.includes(values.length) || values.some((number) => !Number.isFinite(number) || Math.abs(number) > 100000)) throw new Error("Paramètres de transformation SVG invalides.");
+  }
+  return source;
+}
+function svgShapePath(element: Element): string | null {
+  const attr = (name: string, fallback = 0) => { const value = Number(element.getAttribute(name)); return Number.isFinite(value) ? value : fallback; };
+  const tag = element.localName.toLowerCase();
+  if (tag === "path") return element.getAttribute("d");
+  if (tag === "line") return \`M \${attr("x1")} \${attr("y1")} L \${attr("x2")} \${attr("y2")}\`;
+  if (tag === "rect") {
+    const x=attr("x"), y=attr("y"), w=attr("width"), h=attr("height"), rx=Math.min(Math.max(0,attr("rx",attr("ry"))),w/2), ry=Math.min(Math.max(0,attr("ry",rx)),h/2);
+    if (w <= 0 || h <= 0) return null;
+    if (!rx || !ry) return \`M \${x} \${y} H \${x+w} V \${y+h} H \${x} Z\`;
+    return \`M \${x+rx} \${y} H \${x+w-rx} A \${rx} \${ry} 0 0 1 \${x+w} \${y+ry} V \${y+h-ry} A \${rx} \${ry} 0 0 1 \${x+w-rx} \${y+h} H \${x+rx} A \${rx} \${ry} 0 0 1 \${x} \${y+h-ry} V \${y+ry} A \${rx} \${ry} 0 0 1 \${x+rx} \${y} Z\`;
+  }
+  if (tag === "circle" || tag === "ellipse") {
+    const cx=attr("cx"), cy=attr("cy"), rx=tag === "circle" ? attr("r") : attr("rx"), ry=tag === "circle" ? rx : attr("ry");
+    if (rx <= 0 || ry <= 0) return null;
+    return \`M \${cx-rx} \${cy} A \${rx} \${ry} 0 1 0 \${cx+rx} \${cy} A \${rx} \${ry} 0 1 0 \${cx-rx} \${cy} Z\`;
+  }
+  if (tag === "polyline" || tag === "polygon") {
+    const values=(element.getAttribute("points") ?? "").match(new RegExp(SVG_NUMBER,"g"))?.map(Number) ?? [];
+    if (values.length < 4 || values.length % 2 || values.some((number)=>!Number.isFinite(number))) return null;
+    return values.reduce((path, value, index) => path + (index % 2 ? " " + value : (index === 0 ? "M " : " L ") + value), "") + (tag === "polygon" ? " Z" : "");
+  }
+  return null;
+}
+function importSvgDocument(source: string): ImportedSvgPath[] {
+  if (source.length > 5 * 1024 * 1024 || /<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(source)) throw new Error("SVG trop volumineux ou contenant une déclaration interdite.");
+  const document = new DOMParser().parseFromString(source, "image/svg+xml");
+  if (document.querySelector("parsererror")) throw new Error("Le fichier SVG est mal formé.");
+  const root = document.documentElement;
+  if (root.localName.toLowerCase() !== "svg") throw new Error("Le fichier doit avoir une racine SVG.");
+  const forbidden = new Set(["script","foreignobject","iframe","object","embed","image","use","style","animate","animatemotion","animatetransform","set"]);
+  if (Array.from(root.querySelectorAll("*")).some((node) => forbidden.has(node.localName.toLowerCase()) || Array.from(node.attributes).some((attribute) => /^on/i.test(attribute.name)))) throw new Error("Le SVG contient du contenu actif ou des ressources externes non autorisées.");
+  const nodes = [root, ...Array.from(root.querySelectorAll("*"))];
+  if (nodes.length > 1000) throw new Error("Le SVG dépasse la limite de 1 000 éléments.");
+  const viewBox = (root.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
+  const width = Number(root.getAttribute("width")) || 900, height = Number(root.getAttribute("height")) || 300;
+  const box = viewBox.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0 ? viewBox : [0,0,width,height];
+  const scale = Math.min(900 / box[2], 300 / box[3]);
+  const offsetX = (900 - box[2] * scale) / 2, offsetY = (300 - box[3] * scale) / 2;
+  const rootTransform = \`translate(\${offsetX} \${offsetY}) scale(\${scale}) translate(\${-box[0]} \${-box[1]})\`;
+  const output: ImportedSvgPath[] = [];
+  function walk(element: Element, inheritedTransform: string, inheritedFill: string, inheritedStroke: string, inheritedWidth: number, inheritedOpacity: number) {
+    const tag=element.localName.toLowerCase();
+    if (tag === "defs" || tag === "title" || tag === "desc" || tag === "metadata") return;
+    const localTransform=safeSvgTransform(element.getAttribute("transform") ?? "");
+    const transform=[inheritedTransform,localTransform].filter(Boolean).join(" ");
+    const fill=safeSvgColor(element.getAttribute("fill"),inheritedFill);
+    const stroke=safeSvgColor(element.getAttribute("stroke"),inheritedStroke);
+    const widthValue=Number(element.getAttribute("stroke-width"));
+    const strokeWidth=Number.isFinite(widthValue) ? Math.max(0,Math.min(24,widthValue)) : inheritedWidth;
+    const opacityValue=Number(element.getAttribute("opacity"));
+    const opacity=element.hasAttribute("opacity") && Number.isFinite(opacityValue) ? Math.max(0,Math.min(1,opacityValue)) : inheritedOpacity;
+    if (["path","rect","circle","ellipse","line","polyline","polygon"].includes(tag)) {
+      const d=svgShapePath(element);
+      if (!d || d.length > 12000 || !/^[MmLlHhVvAaCcSsQqTtZz0-9.,+\-\s]+$/.test(d)) return;
+      const fillOpacityValue=Number(element.getAttribute("fill-opacity")), strokeOpacityValue=Number(element.getAttribute("stroke-opacity"));
+      const fillOpacity=element.hasAttribute("fill-opacity") && Number.isFinite(fillOpacityValue) ? Math.max(0,Math.min(1,fillOpacityValue)) : 1;
+      const strokeOpacity=element.hasAttribute("stroke-opacity") && Number.isFinite(strokeOpacityValue) ? Math.max(0,Math.min(1,strokeOpacityValue)) : 1;
+      if (fill === "none" && stroke === "none") return;
+      output.push({ d, color: stroke !== "none" ? stroke : "#111827", width: stroke === "none" ? 0 : strokeWidth, ...(fill !== "none" ? {fillColor:fill} : {}), fillRule: element.getAttribute("fill-rule") === "evenodd" ? "evenodd" : "nonzero", ...(transform ? {svgTransform:transform} : {}), opacity, fillOpacity, strokeOpacity });
+      return;
+    }
+    for (const child of Array.from(element.children)) walk(child,transform,fill,stroke,strokeWidth,opacity);
+  }
+  walk(root,rootTransform,"#000000","#000000",1,1);
+  if (!output.length) throw new Error("Aucune forme vectorielle exploitable trouvée dans ce SVG.");
+  if (output.length > 300) throw new Error("Le SVG contient plus de 300 tracés. Simplifiez-le avant import.");
+  return output;
+}
+
 export function LogoStudio({ initialName = "PACTORA", organizationId }: { initialName?: string; organizationId: string }) {
   const [name, setName] = useState(initialName);
   const [tagline, setTagline] = useState("L’activité, en toute maîtrise.");
@@ -71,7 +164,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [palette, setPalette] = useState(0);
   const [font, setFont] = useState("Manrope");
   const [shape, setShape] = useState("rounded");
-  const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number; x?: number; y?: number; rotation?: number; scale?: number; groupId?: string }>>([]);
+  const [vectorPaths, setVectorPaths] = useState<Array<{ d: string; color: string; width: number; x?: number; y?: number; rotation?: number; scale?: number; groupId?: string; fillColor?: string; fillRule?: "nonzero" | "evenodd"; svgTransform?: string; opacity?: number; fillOpacity?: number; strokeOpacity?: number }>>([]);
   const [selectedPathIndices, setSelectedPathIndices] = useState<number[]>([]);
   const [textLayers, setTextLayers] = useState<Array<{ text: string; x: number; y: number; size: number; color: string; opacity: number; weight: number }>>([]);
   const [imageLayers, setImageLayers] = useState<Array<{ name: string; dataUrl: string; x: number; y: number; width: number; height: number; opacity: number }>>([]);
@@ -101,7 +194,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     const [dark, accent, light] = colors;
     const outer = shape === "circle" ? '<circle cx="80" cy="80" r="68" fill="' + dark + '"/>' : shape === "square" ? '<rect x="12" y="12" width="136" height="136" fill="' + dark + '"/>' : '<rect x="12" y="12" width="136" height="136" rx="38" fill="' + dark + '"/>';
     const glyph = mark === "monogram" ? '<text x="80" y="101" text-anchor="middle" font-size="62" font-weight="800" fill="' + light + '">' + escapeXml(initials) + '</text>' : mark === "orbit" ? '<circle cx="80" cy="80" r="39" fill="none" stroke="' + light + '" stroke-width="8"/><ellipse cx="80" cy="80" rx="58" ry="22" transform="rotate(-34 80 80)" fill="none" stroke="' + accent + '" stroke-width="9"/><circle cx="119" cy="47" r="8" fill="' + light + '"/>' : mark === "spark" ? '<path d="M80 24 94 65 136 80 94 95 80 136 66 95 24 80 66 65Z" fill="' + light + '"/><circle cx="119" cy="43" r="8" fill="' + accent + '"/>' : '<path d="M43 48h74v64H43z" fill="none" stroke="' + light + '" stroke-width="9"/><path d="M57 94 77 74l15 14 19-25" fill="none" stroke="' + accent + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
-    const customPaths = vectorPaths.map((item) => '<path d="' + item.d + '" transform="translate(' + (item.x ?? 0) + ' ' + (item.y ?? 0) + ') translate(450 150) rotate(' + (item.rotation ?? 0) + ') scale(' + (item.scale ?? 1) + ') translate(-450 -150)" fill="none" stroke="' + (gradientEnabled ? "url(#logo-gradient)" : item.color) + '" stroke-width="' + item.width + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
+    const customPaths = vectorPaths.map((item) => '<path d="' + escapeXml(item.d) + '" transform="translate(' + (item.x ?? 0) + ' ' + (item.y ?? 0) + ') translate(450 150) rotate(' + (item.rotation ?? 0) + ') scale(' + (item.scale ?? 1) + ') translate(-450 -150) ' + escapeXml(item.svgTransform ?? "") + '" fill="' + (item.fillColor ?? "none") + '" fill-rule="' + (item.fillRule ?? "nonzero") + '" fill-opacity="' + (item.opacity ?? 1) * (item.fillOpacity ?? 1) + '" stroke="' + (item.width > 0 ? (gradientEnabled ? "url(#logo-gradient)" : item.color) : "none") + '" stroke-width="' + item.width + '" stroke-opacity="' + (item.opacity ?? 1) * (item.strokeOpacity ?? 1) + '" stroke-linecap="round" stroke-linejoin="round"/>').join("");
     const customImages = imageLayers.map((item) => '<image href="' + item.dataUrl + '" x="' + item.x + '" y="' + item.y + '" width="' + item.width + '" height="' + item.height + '" opacity="' + item.opacity + '" preserveAspectRatio="xMidYMid meet"/>').join("");
     const customTexts = textLayers.map((item) => '<text x="' + item.x + '" y="' + item.y + '" font-family="' + font + ',Arial,sans-serif" font-size="' + item.size + '" font-weight="' + item.weight + '" fill="' + item.color + '" opacity="' + item.opacity + '">' + escapeXml(item.text) + '</text>').join("");
     const gradient = '<defs><linearGradient id="logo-gradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + gradientStart + '"/><stop offset="100%" stop-color="' + gradientEnd + '"/></linearGradient></defs>';
@@ -347,9 +440,9 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       const importedPaths = data.vectorPaths.map((entry) => {
         if (!entry || typeof entry !== "object") throw new Error("Tracé invalide.");
         const item = entry as Record<string, unknown>;
-        if (typeof item.d !== "string" || item.d.length > 12000 || !/^[MmLlHhVvAaCcQqZz0-9.,+\-\s]+$/.test(item.d) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || typeof item.width !== "number" || !Number.isFinite(item.width) || item.width < 1 || item.width > 24 || (item.x !== undefined && (typeof item.x !== "number" || !Number.isFinite(item.x) || Math.abs(item.x) > 900)) || (item.y !== undefined && (typeof item.y !== "number" || !Number.isFinite(item.y) || Math.abs(item.y) > 300)) || (item.rotation !== undefined && (typeof item.rotation !== "number" || !Number.isFinite(item.rotation) || item.rotation < -180 || item.rotation > 180)) || (item.scale !== undefined && (typeof item.scale !== "number" || !Number.isFinite(item.scale) || item.scale < 0.1 || item.scale > 4))) throw new Error("Un tracé contient des données non autorisées.");
+        if (typeof item.d !== "string" || item.d.length > 12000 || !/^[MmLlHhVvAaCcSsQqTtZz0-9.,+\-\s]+$/.test(item.d) || typeof item.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.color) || typeof item.width !== "number" || !Number.isFinite(item.width) || item.width < 0 || item.width > 24 || (item.fillColor !== undefined && (typeof item.fillColor !== "string" || !/^#[0-9a-fA-F]{6}$/.test(item.fillColor))) || (item.svgTransform !== undefined && (typeof item.svgTransform !== "string" || item.svgTransform.length > 1000 || safeSvgTransform(item.svgTransform) !== item.svgTransform)) || (item.opacity !== undefined && (typeof item.opacity !== "number" || !Number.isFinite(item.opacity) || item.opacity < 0 || item.opacity > 1)) || (item.fillOpacity !== undefined && (typeof item.fillOpacity !== "number" || !Number.isFinite(item.fillOpacity) || item.fillOpacity < 0 || item.fillOpacity > 1)) || (item.strokeOpacity !== undefined && (typeof item.strokeOpacity !== "number" || !Number.isFinite(item.strokeOpacity) || item.strokeOpacity < 0 || item.strokeOpacity > 1)) || (item.x !== undefined && (typeof item.x !== "number" || !Number.isFinite(item.x) || Math.abs(item.x) > 900)) || (item.y !== undefined && (typeof item.y !== "number" || !Number.isFinite(item.y) || Math.abs(item.y) > 300)) || (item.rotation !== undefined && (typeof item.rotation !== "number" || !Number.isFinite(item.rotation) || item.rotation < -180 || item.rotation > 180)) || (item.scale !== undefined && (typeof item.scale !== "number" || !Number.isFinite(item.scale) || item.scale < 0.1 || item.scale > 4))) throw new Error("Un tracé contient des données non autorisées.");
         if (item.groupId !== undefined && (typeof item.groupId !== "string" || item.groupId.length > 80 || !/^grp-[A-Za-z0-9-]+$/.test(item.groupId))) throw new Error("Identifiant de groupe invalide.");
-        return { d: item.d, color: item.color, width: item.width, x: typeof item.x === "number" ? item.x : 0, y: typeof item.y === "number" ? item.y : 0, rotation: typeof item.rotation === "number" ? item.rotation : 0, scale: typeof item.scale === "number" ? item.scale : 1, ...(typeof item.groupId === "string" ? { groupId: item.groupId } : {}) };
+        return { d: item.d, color: item.color, width: item.width, x: typeof item.x === "number" ? item.x : 0, y: typeof item.y === "number" ? item.y : 0, rotation: typeof item.rotation === "number" ? item.rotation : 0, scale: typeof item.scale === "number" ? item.scale : 1, ...(typeof item.groupId === "string" ? { groupId: item.groupId } : {}), ...(typeof item.fillColor === "string" ? { fillColor: item.fillColor } : {}), ...(item.fillRule === "evenodd" ? { fillRule: "evenodd" as const } : {}), ...(typeof item.svgTransform === "string" ? { svgTransform: item.svgTransform } : {}), ...(typeof item.opacity === "number" ? { opacity: item.opacity } : {}), ...(typeof item.fillOpacity === "number" ? { fillOpacity: item.fillOpacity } : {}), ...(typeof item.strokeOpacity === "number" ? { strokeOpacity: item.strokeOpacity } : {}) };
       });
       const importedTexts = Array.isArray(data.textLayers) ? data.textLayers.slice(0, 100).map((entry) => {
         if (!entry || typeof entry !== "object") throw new Error("Calque texte invalide.");
@@ -380,6 +473,17 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       if (typeof data.shape === "string" && ["rounded", "circle", "square"].includes(data.shape)) setShape(data.shape);
       setError(""); setMessage("Projet chargé. Vous pouvez modifier les tracés et continuer la création.");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Impossible de lire ce projet."); }
+  }
+
+  async function importSvgFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (!file) return;
+    if (file.size < 1 || file.size > 5 * 1024 * 1024 || (!/image\/svg\+xml/i.test(file.type) && !file.name.toLowerCase().endsWith(".svg"))) { setError("Choisissez un fichier SVG valide de 5 Mo maximum."); return; }
+    try {
+      const imported = importSvgDocument(await file.text());
+      if (vectorPaths.length + imported.length > 300) throw new Error("Le projet dépasserait la limite de 300 tracés.");
+      setVectorPaths((items) => [...items, ...imported]); setSelectedPathIndices(imported.map((_, index) => vectorPaths.length + index)); setSelectedPathIndex(vectorPaths.length); setSelectedPathPointIndex(null); setSelectedImageIndex(null); setSelectedTextIndex(null);
+      setError(""); setMessage(`${imported.length} tracé(s) SVG importé(s). Les formes compatibles restent vectorielles et modifiables.`);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Import SVG impossible."); }
   }
 
   type ObjectDrag = {
@@ -715,13 +819,13 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-xs">Couleur <input aria-label="Couleur du stylo" type="color" value={penColor} onChange={(event) => setPenColor(event.target.value)} /></label>
           <label className="flex items-center gap-2 text-xs">Épaisseur <input aria-label="Épaisseur du stylo" type="range" min="1" max="24" value={penWidth} onChange={(event) => setPenWidth(Number(event.target.value))} /><span>{penWidth}px</span></label>
-          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier")}>+ Courbe Bézier</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier-chain")}>+ Courbe multi-segments</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
+          <label className="quiet-button cursor-pointer">Importer SVG<input className="sr-only" type="file" accept=".svg,image/svg+xml" onChange={importSvgFile} /></label><button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier")}>+ Courbe Bézier</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier-chain")}>+ Courbe multi-segments</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
           <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths([]); setSelectedPathIndex(null); }}>Tout effacer</button>
         </div>
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de création vectorielle. Déplacez les images et les textes directement dans la zone." className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: objectDrag.current ? "grabbing" : "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
           <rect width="900" height="300" fill="transparent" />
           {vectorPaths.map((item, index) => <g key={index} transform={`translate(${item.x ?? 0} ${item.y ?? 0}) translate(450 150) rotate(${item.rotation ?? 0}) scale(${item.scale ?? 1}) translate(-450 -150)`}>
-            <path d={item.d} fill="none" stroke={selectedPathIndices.includes(index)||selectedPathIndex===index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndices.includes(index)||selectedPathIndex===index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => { if(event.shiftKey){event.preventDefault();event.stopPropagation();selectPathLayer(index,true);}else beginObjectDrag(event,"path",index); }} />
+            <path d={item.d} transform={item.svgTransform} fill={item.fillColor ?? "none"} fillRule={item.fillRule ?? "nonzero"} fillOpacity={(item.opacity ?? 1) * (item.fillOpacity ?? 1)} stroke={item.width > 0 ? (selectedPathIndices.includes(index)||selectedPathIndex===index ? "#16A36A" : item.color) : "none"} strokeWidth={item.width + (selectedPathIndices.includes(index)||selectedPathIndex===index ? 2 : 0)} strokeOpacity={(item.opacity ?? 1) * (item.strokeOpacity ?? 1)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => { if(event.shiftKey){event.preventDefault();event.stopPropagation();selectPathLayer(index,true);}else beginObjectDrag(event,"path",index); }} />
             {selectedPathIndex === index && isCubicEditablePath(item.d) ? <g pointerEvents="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 4">{(getEditablePathPoints(item.d) ?? []).map((point, pointIndex, points) => pointIndex % 3 === 1 ? <line key={pointIndex} x1={points[pointIndex - 1].x} y1={points[pointIndex - 1].y} x2={point.x} y2={point.y} /> : pointIndex % 3 === 2 ? <line key={pointIndex} x1={points[pointIndex + 1].x} y1={points[pointIndex + 1].y} x2={point.x} y2={point.y} /> : null)}</g> : null}
             {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex, points) => {
               const anchor = isCubicEditablePath(item.d) ? pointIndex % 3 === 0 : pointIndex === 0 || pointIndex === points.length - 1;
@@ -774,7 +878,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(220px,.8fr)]">
           <div className="space-y-2">
             <strong className="text-xs">Calques de tracés · {vectorPaths.length}</strong>
-            {vectorPaths.length ? <div className="max-h-40 space-y-1 overflow-y-auto">{vectorPaths.map((item, index) => <button key={index} type="button" aria-pressed={selectedPathIndex === index} onClick={(event) => selectPathLayer(index,event.shiftKey)} aria-pressed={selectedPathIndices.includes(index)||selectedPathIndex===index} className={selectedPathIndices.includes(index)||selectedPathIndex===index ? "button-primary w-full text-left" : "quiet-button w-full text-left"}>Tracé {index + 1} · {item.width}px{item.groupId ? " · Groupe" : ""}</button>)}</div> : <p className="text-xs text-[var(--muted)]">Dessinez ou ajoutez une forme pour créer votre premier calque.</p>}
+            {vectorPaths.length ? <div className="max-h-40 space-y-1 overflow-y-auto">{vectorPaths.map((item, index) => <button key={index} type="button" aria-pressed={selectedPathIndices.includes(index)||selectedPathIndex===index} onClick={(event) => selectPathLayer(index,event.shiftKey)} className={selectedPathIndices.includes(index)||selectedPathIndex===index ? "button-primary w-full text-left" : "quiet-button w-full text-left"}>Tracé {index + 1} · {item.width}px{item.groupId ? " · Groupe" : ""}</button>)}</div> : <p className="text-xs text-[var(--muted)]">Dessinez ou ajoutez une forme pour créer votre premier calque.</p>}
           </div>
           <div className="space-y-2">
             <strong className="text-xs">Sélection multiple · {selectedPathIndices.length || (selectedPathIndex === null ? 0 : 1)}</strong>
