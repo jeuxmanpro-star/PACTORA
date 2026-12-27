@@ -30,7 +30,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/app/", "/api/", "/auth/", "/invite/"],
+      disallow: ["/app", "/api", "/auth", "/invite"],
     },
     sitemap: `${origin}/sitemap.xml`,
   };
