@@ -40,6 +40,15 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],
       },
+      // Token-bearing public portals must never be cached or indexed by shared infrastructure.
+      ...["/sign/:path*", "/supplier/:path*", "/supplier-rfq", "/receipt-share", "/share/:path*", "/invite/:path*"].map((source) => ({
+        source,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      })),
     ];
   },
   experimental: { serverActions: { bodySizeLimit: "55mb" } },
