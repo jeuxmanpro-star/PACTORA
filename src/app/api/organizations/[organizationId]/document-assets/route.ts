@@ -6,6 +6,7 @@ import {
   detectDocumentAssetMime,
   documentAssetExtension,
   isDocumentAssetCategoryCompatible,
+  isDocumentAssetPdfBrandCompatible,
   type DocumentAssetCategory,
 } from "@/lib/document-asset-validation";
 
@@ -100,6 +101,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   }
   if (!isDocumentAssetCategoryCompatible(category, mimeType)) {
     return NextResponse.json({ error: "Les fonds doivent être des PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
+  }
+  if ((category === "logo" || category === "stamp") &&
+      !isDocumentAssetPdfBrandCompatible(category, mimeType, file.size)) {
+    return NextResponse.json({
+      error: "Pour l’insertion automatique dans les PDF, le logo et le cachet doivent être en PNG ou JPEG et peser 2 Mo maximum.",
+    }, { status: 400 });
   }
 
   const suppliedName = typeof requestedName === "string" ? requestedName.trim() : "";
