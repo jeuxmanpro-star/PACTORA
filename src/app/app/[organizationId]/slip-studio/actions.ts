@@ -36,7 +36,7 @@ export async function issueCommercialVoucherAction(input: unknown): Promise<Issu
   if (parsed.data.valueMode !== "percent") {
     try {
       const amount = parseMinorAmount(value, parsed.data.currency);
-      if (amount <= 0n || amount > BigInt(Number.MAX_SAFE_INTEGER)) return { error: "Le montant du bon est invalide." };
+      if (amount === null || amount <= 0n || amount > BigInt(Number.MAX_SAFE_INTEGER)) return { error: "Le montant du bon est invalide." };
       valueMinor = Number(amount);
     } catch {
       return { error: "Le montant du bon est invalide." };
@@ -46,7 +46,7 @@ export async function issueCommercialVoucherAction(input: unknown): Promise<Issu
   if (parsed.data.minimumPurchase.trim()) {
     try {
       const amount = parseMinorAmount(parsed.data.minimumPurchase.replace(/[\s\u00a0\u202f]/g, "").replace(",", "."), parsed.data.currency);
-      if (amount < 0n || amount > BigInt(Number.MAX_SAFE_INTEGER)) return { error: "Le minimum d’achat est invalide." };
+      if (amount === null || amount < 0n || amount > BigInt(Number.MAX_SAFE_INTEGER)) return { error: "Le minimum d’achat est invalide." };
       minimumPurchaseMinor = Number(amount);
     } catch {
       return { error: "Le minimum d’achat est invalide." };
