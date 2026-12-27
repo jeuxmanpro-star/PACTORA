@@ -28,7 +28,7 @@ export function wrapThermalText(value: string, maxWidth: number, measureText: (t
       lines.push(chunk);
     }
   };
-  for (const word of value.trim().split(/\\s+/).filter(Boolean)) {
+  for (const word of value.trim().split(/\s+/).filter(Boolean)) {
     if (!line) {
       pushWord(word);
       continue;
