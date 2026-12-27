@@ -29,6 +29,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .maybeSingle(),
   ]);
   if (organizationError || !organization) notFound();
+  // Enforce tenant membership explicitly at the route boundary; do not rely on UI visibility or RLS alone.
+  if (membership?.status !== "active") notFound();
 
   const canViewAudit = membership?.status === "active" && ["owner", "admin"].includes(membership.role);
   const canEditOperations = membership?.status === "active" && membership.role !== "viewer";
