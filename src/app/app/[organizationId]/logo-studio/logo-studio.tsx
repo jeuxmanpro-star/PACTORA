@@ -143,7 +143,7 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
         const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0);
         cubic(baseX + 2/3*(qx-baseX),baseY + 2/3*(qy-baseY),nx + 2/3*(qx-nx),ny + 2/3*(qy-ny),nx,ny); previousQuadratic = {x:qx,y:qy};
       } else if (upper === "T") {
-        const q = previousCommand === "Q" || previousCommand === "T" ? {x:2*baseX-(previousQuadratic?.x ?? baseX),y:2*baseY-(previousQuadratic?.y ?? baseY)} : {x:baseX,y:baseY};
+        const q: EditablePathPoint = previousCommand === "Q" || previousCommand === "T" ? {x:2*baseX-(previousQuadratic?.x ?? baseX),y:2*baseY-(previousQuadratic?.y ?? baseY)} : {x:baseX,y:baseY};
         const nx = read() + (relative ? baseX : 0), ny = read() + (relative ? baseY : 0);
         cubic(baseX + 2/3*(q.x-baseX),baseY + 2/3*(q.y-baseY),nx + 2/3*(q.x-nx),ny + 2/3*(q.y-ny),nx,ny); previousQuadratic = q;
       } else if (upper === "A") {
@@ -793,7 +793,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
             x: Math.max(0, Math.min(900, localPoint.x)),
             y: Math.max(0, Math.min(300, localPoint.y)),
           } : item);
-          setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next, drag.originPath, isClosedEditablePath(item.d)) } : item));
+          setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next, isCubicEditablePath(drag.originPath ?? ""), isClosedEditablePath(item.d)) } : item));
         }
       } else if (drag.kind === "path") {
         const origins = drag.originPositions ?? [{ index: drag.index, x: drag.originX, y: drag.originY }];
