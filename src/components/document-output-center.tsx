@@ -16,8 +16,8 @@ type Props = {
 const OUTPUT_FORMATS: Record<OutputFormat, { label: string; page: string }> = {
   a4: { label: "A4 · 210 × 297 mm", page: "A4" },
   a5: { label: "A5 · 148 × 210 mm", page: "A5" },
-  ticket58: { label: "Ticket thermique · 58 mm", page: "58mm auto" },
-  ticket80: { label: "Ticket thermique · 80 mm", page: "80mm auto" },
+  ticket58: { label: "Ticket thermique · 58 mm", page: "58mm 200mm" },
+  ticket80: { label: "Ticket thermique · 80 mm", page: "80mm 200mm" },
 };
 
 export function DocumentOutputCenter({
