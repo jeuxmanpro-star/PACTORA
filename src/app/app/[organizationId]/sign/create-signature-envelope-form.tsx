@@ -194,12 +194,14 @@ export function CreateSignatureEnvelopeForm({
         Les liens privés sont générés une seule fois et affichés après création. Transmettez chaque lien uniquement au destinataire correspondant. L’envoi automatique par e-mail sera activé après raccordement du fournisseur de messagerie.
       </p>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
-      {state.success && (
-        <div className="workspace-success" role="status">
-          <p>{state.success}</p>
-          {state.invitationLinks?.map((link) => <p key={link}><code>{link}</code></p>)}
+      {state.success && <p className="workspace-success" role="status">{state.success}</p>}
+      {state.invitationLinks?.length ? (
+        <div className="workspace-panel" aria-label="Liens privés des signataires">
+          <h3>Liens privés à transmettre</h3>
+          {state.invitationLinks.map((link) => <p key={link}><code>{link}</code></p>)}
+          <p className="auth-copy">Chaque lien donne accès à la demande d’un seul signataire. Ne le publiez pas dans un espace partagé.</p>
         </div>
-      )}
+      ) : null}
       <button className="primary-button" type="submit" disabled={pending || !selectedDocument || !selectedVersion || participants.some((participant) => !participant.name.trim() || !participant.email.trim())}>
         {pending ? "Création du circuit…" : "Créer le circuit et générer les liens sécurisés"}
       </button>
