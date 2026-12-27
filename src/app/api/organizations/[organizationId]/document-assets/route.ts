@@ -99,7 +99,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     return NextResponse.json({ error: "Format refusé. Utilisez PNG, JPEG, WebP ou PDF. Les SVG ne sont pas acceptés." }, { status: 415 });
   }
   if (!isDocumentAssetCategoryCompatible(category, mimeType)) {
-    return NextResponse.json({ error: "Les fonds doivent être des PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
+    return NextResponse.json({ error: "Les fonds acceptent les images ou les PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
   }
   if ((category === "logo" || category === "stamp") &&
       !isDocumentAssetPdfBrandCompatible(category, mimeType, file.size)) {
@@ -174,7 +174,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ or
     .select("mime_type,size_bytes").eq("organization_id", organizationId).eq("id", input.id).maybeSingle();
   if (!existing) return NextResponse.json({ error: "Ressource introuvable." }, { status: 404 });
   if (!isDocumentAssetCategoryCompatible(input.category, existing.mime_type)) {
-    return NextResponse.json({ error: "Les fonds doivent être des PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
+    return NextResponse.json({ error: "Les fonds acceptent les images ou les PDF ; les autres catégories acceptent uniquement les images." }, { status: 400 });
   }
   if ((input.category === "logo" || input.category === "stamp") &&
       !isDocumentAssetPdfBrandCompatible(input.category, existing.mime_type, existing.size_bytes)) {
