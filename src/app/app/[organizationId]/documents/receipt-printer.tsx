@@ -182,12 +182,14 @@ export function ReceiptPrinter({
         <button type="button" className={styles.secondary} onClick={() => setTorn(true)} disabled={torn || printing}>Détacher le reçu</button>
         {torn && <button type="button" className={styles.secondary} onClick={() => setTorn(false)}>Réafficher le reçu</button>}
         {!usbPrinter ? (
-          <button type="button" className={styles.secondary} onClick={connectUsbPrinter} disabled={usbBusy || printing}>
-            {usbBusy ? "Connexion…" : "Connecter en USB"}
-          </button>
-          <button type="button" className={styles.secondary} onClick={connectSerialPrinter} disabled={usbBusy || printing}>
-            {usbBusy ? "Connexion…" : "Connecter en port série"}
-          </button>
+          <>
+            <button type="button" className={styles.secondary} onClick={connectUsbPrinter} disabled={usbBusy || printing}>
+              {usbBusy ? "Connexion…" : "Connecter en USB"}
+            </button>
+            <button type="button" className={styles.secondary} onClick={connectSerialPrinter} disabled={usbBusy || printing}>
+              {usbBusy ? "Connexion…" : "Connecter en port série"}
+            </button>
+          </>
         ) : (
           <>
             <button type="button" onClick={printDirectUsb} disabled={usbBusy || printing || torn}>
