@@ -216,9 +216,10 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
         <input ref={imageInputRef} className="sr-only" type="file" accept="image/*" onChange={(event) => void insertImage(event)} />
         <button className="quiet-button" type="button" onClick={editor.toggleShowTrackedChanges}>Révisions</button>
         <button className="quiet-button" type="button" onClick={editor.toggleShowComments}>Commentaires</button>
-      </div>
+      </div>}
 
-      {!canEdit && <p className="team-governance-note">Accès en lecture seule : votre rôle ne permet pas de modifier ou d’enregistrer ce document.</p>}\n      {initialLoadFailed && <p className="auth-error" role="alert">Le document n’a pas été chargé. Rechargez cette page avant de tenter une modification.</p>}
+      {!canEdit && <p className="team-governance-note">Accès en lecture seule : votre rôle ne permet pas de modifier ou d’enregistrer ce document.</p>}
+      {initialLoadFailed && <p className="auth-error" role="alert">Le document n’a pas été chargé. Rechargez cette page avant de tenter une modification.</p>}
       {editingDocumentId && <p className="team-governance-note">Document lié au coffre · {editingVersionId ? "version chargée : " + editingVersionId.slice(0, 8) : "nouvelle version à créer"}. Chaque enregistrement ajoute une version sans écraser les précédentes.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div><p role="status" aria-live="polite">{notice}</p>{savedDocumentId && <Link className="file-open" href={`/app/${organizationId}/files/${savedDocumentId}`}>Ouvrir dans le coffre ↗</Link>}</div>
