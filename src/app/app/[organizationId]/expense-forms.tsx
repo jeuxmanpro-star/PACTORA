@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useActionState, useMemo, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import { extractReceiptData, formatReceiptAmountInput, getReceiptAmountSuggestion, type ReceiptExtraction } from "@/lib/receipt-extraction";
 import { approveExpenseAction, createExpenseAction, recordExpensePaymentAction } from "./expense-actions";
@@ -41,12 +41,13 @@ function toMinor(value: string, digits: number): number | null {
   return amount >= 0n && amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
 }
 
-export function ExpenseCreateForm({ organizationId, currency, today, suppliers, initialValues }: {
+export function ExpenseCreateForm({ organizationId, currency, today, suppliers, initialValues, initialEvidenceFile }: {
   organizationId: string;
   currency: string;
   today: string;
   suppliers: { id: string; display_name: string }[];
   initialValues?: ExpenseFormInitialValues;
+  initialEvidenceFile?: File;
 }) {
   const digits = currencyFractionDigits(currency);
   const [lines, setLines] = useState<Line[]>(() => initialValues?.lines?.length
@@ -57,6 +58,14 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   const [supplierContactId, setSupplierContactId] = useState(initialValues?.supplierContactId ?? "");
   const [notes, setNotes] = useState(initialValues?.notes ?? "");
   const [receiptImageForPrep, setReceiptImageForPrep] = useState<File | null>(null);
+  const sourceEvidenceInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!initialEvidenceFile || !sourceEvidenceInputRef.current) return;
+    const transfer = new DataTransfer();
+    transfer.items.add(initialEvidenceFile);
+    sourceEvidenceInputRef.current.files = transfer.files;
+  }, [initialEvidenceFile]);
   const [ocrStatus, setOcrStatus] = useState("");
   const [ocrProgress, setOcrProgress] = useState<number | null>(null);
   const [ocrResult, setOcrResult] = useState<ReceiptExtraction | null>(null);
@@ -148,7 +157,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="currency" value={currency}/><input type="hidden" name="lines" value={serialized}/>
     <section className="expense-receipt-import" aria-label="Lecture automatique d'un reçu">
       <div><small>IMPORT INTELLIGENT</small><h3>Lire un reçu avec l’appareil</h3><p>Choisissez une photo. Le texte est reconnu dans votre navigateur et sert à préremplir les champs ; rien n’est enregistré sans votre validation.</p></div>
-      <label>Photo ou PDF du justificatif (facultatif)<input type="file" name="sourceEvidence" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocrBusy||pending} onChange={event=>{
+      <label>Photo ou PDF du justificatif (facultatif)<input ref={sourceEvidenceInputRef} type="file" name="sourceEvidence" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocrBusy||pending} onChange={event=>{
         const file=event.currentTarget.files?.[0];
         if(!file)return;
         if(file.type==="application/pdf"){setReceiptImageForPrep(null);void scanReceipt(file);return;}
