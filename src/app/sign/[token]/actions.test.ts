@@ -139,7 +139,7 @@ describe("public drawn-signature action", () => {
   it("cleans up the staged PNG when the signing RPC throws", async () => {
     rpc.mockRejectedValue(new Error("database connection lost"));
     const result = await submitPublicSignatureAction({}, form());
-    expect(result.error).toContain("réessayez");
+    expect(result.error).toContain("incertaine");
     expect(remove).toHaveBeenCalledWith([expectedPath]);
   });
 
