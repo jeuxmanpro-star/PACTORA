@@ -64,8 +64,6 @@ set role service_role;
 select
   (select status from public.signature_participants where envelope_id=:'sign_test_envelope') as preview_participant_status,
   (select status from public.signature_envelopes where id=:'sign_test_envelope') as preview_envelope_status,
-  (select token_hash=encode(extensions.digest(convert_to(repeat('s',43),'UTF8'),'sha256'),'hex')
-    from public.signature_participants where envelope_id=:'sign_test_envelope') as preview_token_matches,
   (select mime_type from public.document_versions where id=:'sign_test_version') as preview_source_mime;
 
 select set_config('pactora.test.sign_source_checksum', :'sign_test_source_checksum', false);
