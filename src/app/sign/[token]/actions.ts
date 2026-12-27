@@ -63,8 +63,9 @@ export async function submitPublicSignatureAction(
 
   const signatureData = String(formData.get("signatureImage") ?? "");
   const encoded = signatureData.match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if (!signatureData) return { error: "Dessinez votre signature dans la zone prévue avant de valider." };
   if (!encoded || encoded[1].length > 360000) {
-    return { error: "Dessinez votre signature dans la zone prévue avant de valider." };
+    return { error: "L’image de signature PNG est invalide ou trop volumineuse." };
   }
   const signatureBytes = Buffer.from(encoded[1], "base64");
   if (signatureBytes.byteLength < 100 || signatureBytes.byteLength > 270000
