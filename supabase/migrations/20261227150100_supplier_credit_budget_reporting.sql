@@ -30,9 +30,9 @@ select b.id as budget_id,b.organization_id,b.name as budget_name,b.period_start,
  (coalesce(ec.total_minor,0)+coalesce(pc.total_minor,0))::bigint as committed_minor,
  coalesce(paid.total_minor,0)::bigint as paid_cash_minor,
  (l.amount_minor-coalesce(ec.total_minor,0)-coalesce(pc.total_minor,0)+coalesce(credits.total_minor,0))::bigint as remaining_minor,
- coalesce(credits.total_minor, 0)::bigint as credited_minor,
  coalesce(pc.total_minor,0)::bigint as purchase_order_committed_minor,
- coalesce(ec.total_minor,0)::bigint as expense_committed_minor
+ coalesce(ec.total_minor,0)::bigint as expense_committed_minor,
+ coalesce(credits.total_minor, 0)::bigint as credited_minor
 from public.expense_budgets b join public.expense_budget_lines l on l.budget_id=b.id
 left join lateral (
  select sum(e.total_minor)::bigint as total_minor from public.expenses e
