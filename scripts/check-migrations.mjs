@@ -1360,18 +1360,13 @@ if (!generatedDocumentArchiveMigration) {
     ["public.organization_generated_documents", "generated PDF metadata ledger"],
     ["organization_memberships", "organization membership isolation"],
     ["generated_by = auth.uid()", "generation actor ownership"],
-    ["sha256 ~ '^[0-9a-f]{64}
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
-  process.exitCode = 1;
-} else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
-}", "SHA-256 checksum constraint"],
+    ["sha256 ~ '^[0-9a-f]{64}$'", "SHA-256 checksum constraint"],
     ["size_bytes <= 20971520", "bounded PDF archive size"],
     ["revoke update, delete on public.organization_generated_documents from authenticated", "append-only generated PDF metadata"],
     ["create policy organization_generated_documents_read_members", "member-only generated PDF history reads"],
     ["create policy organization_generated_documents_insert_members", "member-only generated PDF archive writes"],
-    ["create policy \"members can read private generated organization documents\"", "private generated PDF object reads"],
-    ["create policy \"members can archive generated organization documents\"", "private generated PDF object writes"],
+    ["create policy ""members can read private generated organization documents""", "private generated PDF object reads"],
+    ["create policy ""members can archive generated organization documents""", "private generated PDF object writes"],
   ]) if (!source.includes(contract)) errors.push(generatedDocumentArchiveMigration + ": missing generated PDF archive contract: " + label + ".");
 }
 
@@ -1387,10 +1382,9 @@ for (const [contract, label] of [
   ["a malformed generated pdf digest was accepted", "malformed SHA-256 rejection"],
 ]) if (!generatedDocumentArchiveTest.includes(contract)) errors.push("Generated PDF archive database test: missing " + label + ".");
 
-
 if (errors.length) {
-  for (const error of errors) process.stderr.write(`ERROR: ${error}\n`);
+  for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;
 } else {
-  process.stdout.write(`Validated ${files.length} migration files and database security contracts.\n`);
+  process.stdout.write("Validated " + files.length + " migration files and database security contracts.\n");
 }
