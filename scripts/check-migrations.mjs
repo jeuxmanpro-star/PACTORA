@@ -1839,7 +1839,7 @@ if (!purchaseOrderSupplierPortalFile) {
   for (const [contract, label] of [
     ["create table public.purchase_order_supplier_portal_tokens", "private supplier capability ledger"],
     ["create table public.purchase_order_supplier_responses", "append-only supplier response history"],
-    ["public.gen_random_bytes(32)", "cryptographically random bearer token generation"],
+    ["extensions.gen_random_bytes(32)", "cryptographically random bearer token generation"],
     ["public.digest(raw_token,'sha256')", "one-way token digest storage"],
     ["now_at + make_interval(days=>target_valid_days)", "bounded token expiry"],
     ["max_accesses integer not null default 100", "bounded portal consultation count"],
