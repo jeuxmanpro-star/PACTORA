@@ -160,7 +160,7 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
   } catch {
     return null;
   }
-  if (subpaths > 1 || points.length < 4 || (points.length - 1) % 3 !== 0) return null;
+  if (points.length < 4 || (points.length - 1) % 3 !== 0) return null;
   return points;
 }
 
@@ -536,7 +536,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       next = points.filter((_, index) => index !== selectedPathPointIndex);
       selectedAfter = Math.max(0, selectedPathPointIndex - 1);
     }
-    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, cubic) } : path));
+    setVectorPaths((items) => items.map((path, index) => index === selectedPathIndex ? { ...path, d: serializeEditablePathPoints(next, cubic, isClosedEditablePath(path.d)) } : path));
     setSelectedPathPointIndex(selectedAfter);
   }
 
