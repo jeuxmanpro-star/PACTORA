@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { extractReceiptData, formatReceiptAmountInput } from "@/lib/receipt-extraction";
+import { ExpenseCreateForm } from "../expense-forms";
 
 type TextBox = {
   id: number;
@@ -15,7 +17,12 @@ type TextBox = {
 const MAX_IMAGE_BYTES = 18 * 1024 * 1024;
 const SUPPORTED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
-export function ImageTextReader() {
+export function ImageTextReader({ organizationId, currency, today, suppliers }: {
+  organizationId: string;
+  currency: string;
+  today: string;
+  suppliers: { id: string; display_name: string }[];
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
@@ -36,6 +43,24 @@ export function ImageTextReader() {
     () => boxes.filter((box) => selected.includes(box.id)).map((box) => box.text).join("\n"),
     [boxes, selected],
   );
+
+  const receipt = useMemo(
+    () => extractReceiptData(output.split("\n"), currency),
+    [output, currency],
+  );
+  const [merchantOverride, setMerchantOverride] = useState("");
+  const [dateOverride, setDateOverride] = useState(today);
+  const [totalOverride, setTotalOverride] = useState("");
+  const [currencyOverride, setCurrencyOverride] = useState(currency);
+
+  useEffect(() => {
+    setMerchantOverride(receipt.merchant?.value ?? "");
+    setDateOverride(receipt.date?.value ?? today);
+    setTotalOverride(receipt.totalMinor
+      ? formatReceiptAmountInput(receipt.totalMinor.value, receipt.currency.value)
+      : "");
+    setCurrencyOverride(receipt.currency.value);
+  }, [receipt, today]);
 
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
     const nextFile = event.currentTarget.files?.[0] ?? null;
@@ -234,6 +259,94 @@ export function ImageTextReader() {
       <p className="team-governance-note" style={{ margin: 0 }}>
         Traitement local : la reconnaissance s’exécute dans votre navigateur avec Tesseract.js. Le premier lancement télécharge le modèle de langue, qui peut ensuite être conservé dans le cache du navigateur. Aucune image n’est envoyée à un service externe par cet atelier.
       </p>
+
+      {boxes.length > 0 ? (
+        <section className="file-card" style={{ display: "grid", gap: 14, padding: 18 }}>
+          <div>
+            <p className="eyebrow">ANALYSE DU REÇU</p>
+            <h2 style={{ fontSize: 18, fontWeight: 700 }}>Champs détectés à partir de cette image</h2>
+            <p style={{ color: "var(--muted)", fontSize: 12, marginTop: 5 }}>
+              Ces propositions sont calculées depuis les lignes OCR sélectionnées, pas depuis un modèle de reçu prédéfini.
+              Vérifiez chaque valeur avant de créer une dépense.
+            </p>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,210px),1fr))", gap: 12 }}>
+            <label style={{ display: "grid", gap: 5, fontSize: 12, fontWeight: 700 }}>
+              Fournisseur / commerçant
+              <input value={merchantOverride} maxLength={180} onChange={(event) => setMerchantOverride(event.target.value)} placeholder="À confirmer" />
+              <small style={{ color: "var(--muted)", fontWeight: 400 }}>
+                {receipt.merchant ? "Confiance indicative : " + Math.round(receipt.merchant.confidence * 100) + " % · " + receipt.merchant.evidence : "Aucun nom fiable détecté."}
+              </small>
+            </label>
+            <label style={{ display: "grid", gap: 5, fontSize: 12, fontWeight: 700 }}>
+              Date du reçu
+              <input type="date" value={dateOverride} onChange={(event) => setDateOverride(event.target.value)} />
+              <small style={{ color: "var(--muted)", fontWeight: 400 }}>
+                {receipt.date ? "Détectée : " + receipt.date.evidence : "Date non détectée ; date du jour proposée."}
+              </small>
+            </label>
+            <label style={{ display: "grid", gap: 5, fontSize: 12, fontWeight: 700 }}>
+              Montant total
+              <input type="number" min="0" step="any" value={totalOverride} onChange={(event) => setTotalOverride(event.target.value)} placeholder="À saisir ou corriger" />
+              <small style={{ color: "var(--muted)", fontWeight: 400 }}>
+                {receipt.totalMinor ? "Confiance indicative : " + Math.round(receipt.totalMinor.confidence * 100) + " % · " + receipt.totalMinor.evidence : "Total non identifié automatiquement."}
+              </small>
+            </label>
+            <label style={{ display: "grid", gap: 5, fontSize: 12, fontWeight: 700 }}>
+              Devise
+              <input value={currencyOverride} maxLength={3} pattern="[A-Z]{3}" onChange={(event) => setCurrencyOverride(event.target.value.toUpperCase())} />
+              <small style={{ color: "var(--muted)", fontWeight: 400 }}>
+                {receipt.currency.confidence < 0.5 ? "Devise de l’organisation proposée par défaut." : "Devise détectée : " + receipt.currency.evidence}
+              </small>
+            </label>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 12 }}>
+            {receipt.receiptNumber ? <span>Référence : <strong>{receipt.receiptNumber.value}</strong> ({Math.round(receipt.receiptNumber.confidence * 100)} %)</span> : null}
+            {receipt.subtotalMinor ? <span>Sous-total détecté : <strong>{formatReceiptAmountInput(receipt.subtotalMinor.value, currencyOverride || currency)} {currencyOverride}</strong></span> : null}
+            {receipt.taxMinor ? <span>Taxe détectée : <strong>{formatReceiptAmountInput(receipt.taxMinor.value, currencyOverride || currency)} {currencyOverride}</strong></span> : null}
+          </div>
+          {totalOverride && merchantOverride.trim() && /^[A-Z]{3}$/.test(currencyOverride) ? (
+            <div style={{ display: "grid", gap: 10 }}>
+              <p className="team-governance-note" style={{ margin: 0 }}>
+                La dépense sera créée en brouillon avec une ligne récapitulative au montant total. Les taxes et le détail du reçu restent dans les notes OCR : vérifiez et ventilez-les dans la dépense avant approbation. Aucune conversion de devise n’est effectuée.
+              </p>
+              <ExpenseCreateForm
+                key={[merchantOverride, dateOverride, totalOverride, currencyOverride].join("|")}
+                organizationId={organizationId}
+                currency={currencyOverride}
+                today={today}
+                suppliers={suppliers}
+                initialValues={{
+                  description: "Achat chez " + merchantOverride.slice(0, 160),
+                  issueDate: dateOverride || today,
+                  category: "other",
+                  notes: [
+                    "Dépense préparée depuis une photo de reçu avec OCR local.",
+                    receipt.receiptNumber ? "Référence détectée : " + receipt.receiptNumber.value : "",
+                    receipt.subtotalMinor ? "Sous-total OCR : " + formatReceiptAmountInput(receipt.subtotalMinor.value, currencyOverride) + " " + currencyOverride : "",
+                    receipt.taxMinor ? "Taxe OCR : " + formatReceiptAmountInput(receipt.taxMinor.value, currencyOverride) + " " + currencyOverride : "",
+                    "Texte OCR à contrôler :",
+                    receipt.rawText,
+                  ].filter(Boolean).join("\n").slice(0, 5000),
+                  lines: [{
+                    description: "Montant global du reçu — détail à vérifier",
+                    quantity: "1",
+                    unitPrice: totalOverride,
+                    taxRate: "0",
+                  }],
+                }}
+              />
+            </div>
+          ) : (
+            <p className="team-governance-note" style={{ margin: 0 }}>
+              Renseignez un commerçant, un total et une devise ISO pour préparer une dépense. La création reste bloquée tant que les champs essentiels ne sont pas renseignés.
+            </p>
+          )}
+          <p className="text-xs" style={{ color: "var(--muted)" }}>
+            L’image originale reste dans ce navigateur : cette version conserve le texte OCR dans les notes de la dépense, mais ne joint pas encore automatiquement la photo au dossier.
+          </p>
+        </section>
+      ) : null}
     </section>
   );
 }

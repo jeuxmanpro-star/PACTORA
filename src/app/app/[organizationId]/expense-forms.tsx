@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useMemo, useState, type FormEvent } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import { approveExpenseAction, createExpenseAction, recordExpensePaymentAction } from "./expense-actions";
@@ -13,6 +14,14 @@ const categories = [
 ] as const;
 const methods = [["cash","Espèces"],["bank_transfer","Virement bancaire"],["mobile_money","Mobile money"],["card","Carte"],["cheque","Chèque"],["other","Autre"]] as const;
 type Line = { description: string; quantity: string; unitPrice: string; taxRate: string };
+type ExpenseFormInitialValues = {
+  description?: string;
+  issueDate?: string;
+  category?: string;
+  supplierContactId?: string;
+  notes?: string;
+  lines?: Line[];
+};
 
 function toMinor(value: string, digits: number): number | null {
   const normalized = value.trim().replace(",", ".");
@@ -25,11 +34,17 @@ function toMinor(value: string, digits: number): number | null {
   return amount >= 0n && amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
 }
 
-export function ExpenseCreateForm({ organizationId, currency, today, suppliers }: {
-  organizationId: string; currency: string; today: string; suppliers: { id: string; display_name: string }[];
+export function ExpenseCreateForm({ organizationId, currency, today, suppliers, initialValues }: {
+  organizationId: string;
+  currency: string;
+  today: string;
+  suppliers: { id: string; display_name: string }[];
+  initialValues?: ExpenseFormInitialValues;
 }) {
   const digits = currencyFractionDigits(currency);
-  const [lines, setLines] = useState<Line[]>([{ description: "", quantity: "1", unitPrice: "", taxRate: "0" }]);
+  const [lines, setLines] = useState<Line[]>(() => initialValues?.lines?.length
+    ? initialValues.lines
+    : [{ description: "", quantity: "1", unitPrice: "", taxRate: "0" }]);
   const [error, setError] = useState("");
   const [state, action, pending] = useActionState(createExpenseAction, {});
   const serialized = useMemo(() => JSON.stringify(lines.map((line) => ({
@@ -48,10 +63,10 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers }
   return <form action={action} onSubmit={validate} className="expense-form">
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="currency" value={currency}/><input type="hidden" name="lines" value={serialized}/>
     <div className="expense-form-grid">
-      <label>Intitulé de la dépense<input name="description" required minLength={2} maxLength={240} placeholder="Ex. Achat de fournitures de bureau"/></label>
-      <label>Catégorie<select name="category" defaultValue="supplies">{categories.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
-      <label>Fournisseur (facultatif)<select name="supplierContactId" defaultValue=""><option value="">Aucun fournisseur lié</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.display_name}</option>)}</select></label>
-      <label>Date de dépense<input type="date" name="issueDate" defaultValue={today} required/></label>
+      <label>Intitulé de la dépense<input name="description" defaultValue={initialValues?.description ?? ""} required minLength={2} maxLength={240} placeholder="Ex. Achat de fournitures de bureau"/></label>
+      <label>Catégorie<select name="category" defaultValue={initialValues?.category ?? "supplies"}>{categories.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <label>Fournisseur (facultatif)<select name="supplierContactId" defaultValue={initialValues?.supplierContactId ?? ""}><option value="">Aucun fournisseur lié</option>{suppliers.map(s=><option key={s.id} value={s.id}>{s.display_name}</option>)}</select></label>
+      <label>Date de dépense<input type="date" name="issueDate" defaultValue={initialValues?.issueDate ?? today} required/></label>
       <label>Échéance (facultatif)<input type="date" name="dueDate"/></label>
       <label>Devise<input value={currency} readOnly aria-label="Devise de l'organisation"/></label>
     </div>
@@ -63,8 +78,8 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers }
       <label>Taxe (%)<input type="number" min="0" max="100" step="0.001" value={line.taxRate} onChange={e=>update(index,{taxRate:e.target.value})}/></label>
       <button type="button" className="expense-remove" disabled={lines.length===1} aria-label={"Supprimer la ligne "+(index+1)} onClick={()=>setLines(current=>current.filter((_,i)=>i!==index))}>×</button>
     </div>)}</div>
-    <label className="expense-notes">Notes<textarea name="notes" maxLength={5000} rows={3} placeholder="Référence interne, contexte ou observations…"/></label>
-    {error&&<p className="auth-error" role="alert">{error}</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}</p>}
+    <label className="expense-notes">Notes<textarea name="notes" defaultValue={initialValues?.notes ?? ""} maxLength={5000} rows={3} placeholder="Référence interne, contexte ou observations…"/></label>
+    {error&&<p className="auth-error" role="alert">{error}</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}{state.expenseId&&<> · <Link href={"/app/"+organizationId+"/expenses/"+state.expenseId}>Ouvrir la dépense</Link></>}</p>}
     <button className="expense-submit" type="submit" disabled={pending}>{pending?"Enregistrement…":"Enregistrer la dépense"}</button>
   </form>;
 }

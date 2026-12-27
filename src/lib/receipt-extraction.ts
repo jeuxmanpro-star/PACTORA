@@ -1,0 +1,180 @@
+import { currencyFractionDigits } from "@/lib/money";
+
+export type ReceiptField<T> = {
+  value: T;
+  confidence: number;
+  evidence: string;
+};
+
+export type ReceiptExtraction = {
+  merchant: ReceiptField<string> | null;
+  date: ReceiptField<string> | null;
+  receiptNumber: ReceiptField<string> | null;
+  currency: ReceiptField<string>;
+  subtotalMinor: ReceiptField<number> | null;
+  taxMinor: ReceiptField<number> | null;
+  totalMinor: ReceiptField<number> | null;
+  rawText: string;
+};
+
+const CURRENCY_PATTERNS: Array<{ pattern: RegExp; currency: string; confidence: number }> = [
+  { pattern: /\bXOF\b|\bFCFA\b|\bF\s*CFA\b/i, currency: "XOF", confidence: 0.96 },
+  { pattern: /\bXAF\b/i, currency: "XAF", confidence: 0.96 },
+  { pattern: /\bEUR\b|€/i, currency: "EUR", confidence: 0.96 },
+  { pattern: /\bUSD\b|\$/i, currency: "USD", confidence: 0.94 },
+  { pattern: /\bGBP\b|£/i, currency: "GBP", confidence: 0.94 },
+];
+
+const TOTAL_LABEL = /\b(total\s*(?:ttc|g[ée]n[ée]ral|d[ûu]|pay[ée])?|net\s*[àa]\s*payer|montant\s*(?:ttc|total)|amount\s*due|grand\s*total|balance\s*due|a\s*payer)\b/i;
+const SUBTOTAL_LABEL = /\b(sous[ -]?total|subtotal|montant\s*ht|total\s*ht|net\s*ht)\b/i;
+const TAX_LABEL = /\b(tva|vat|taxe?s?|tax)\b/i;
+const NON_AMOUNT_LINE = /\b(t[ée]l[ée]phone|t[ée]l\.?|mobile|nif|ifu|siret|www\.|https?:|email|fax)\b/i;
+const HEADER_LINE = /\b(re[çc]u|facture|ticket|duplicata|original|merci|bienvenue|receipt|invoice|caisse)\b/i;
+
+function normalizeLine(value: string): string {
+  return value.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function parseDate(value: string): string | null {
+  const line = normalizeLine(value);
+  const iso = line.match(/\b(20\d{2})[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])\b/);
+  const local = line.match(/\b(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|1[0-2])[-/.](20\d{2}|\d{2})\b/);
+  let year: number, month: number, day: number;
+  if (iso) {
+    year = Number(iso[1]); month = Number(iso[2]); day = Number(iso[3]);
+  } else if (local) {
+    day = Number(local[1]); month = Number(local[2]); year = Number(local[3]);
+    if (year < 100) year += year >= 70 ? 1900 : 2000;
+  } else return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return [String(year).padStart(4, "0"), String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+}
+
+function moneyTokens(line: string): string[] {
+  const matches = line.match(/(?:\d{1,3}(?:[ .,'’]\d{3})+|\d+)(?:[,.]\d{1,2})?/g);
+  return matches ?? [];
+}
+
+function parseMoneyToken(token: string, currency: string): number | null {
+  let value = token.replace(/[\s'’]/g, "");
+  if (!/^[\d.,]+$/.test(value)) return null;
+  const comma = value.lastIndexOf(",");
+  const dot = value.lastIndexOf(".");
+  let decimalSeparator: "," | "." | null = null;
+  if (comma >= 0 && dot >= 0) {
+    const last = Math.max(comma, dot);
+    const trailing = value.length - last - 1;
+    if (trailing > 0 && trailing <= 2) decimalSeparator = value[last] as "," | ".";
+  } else if (comma >= 0 || dot >= 0) {
+    const separator = comma >= 0 ? "," : ".";
+    const index = value.lastIndexOf(separator);
+    const trailing = value.length - index - 1;
+    if (trailing > 0 && trailing <= 2) decimalSeparator = separator;
+  }
+  if (decimalSeparator) {
+    const index = value.lastIndexOf(decimalSeparator);
+    const whole = value.slice(0, index).replace(/[.,]/g, "") || "0";
+    const fraction = value.slice(index + 1).replace(/[.,]/g, "");
+    const digits = currencyFractionDigits(currency);
+    const base = BigInt(whole) * (10n ** BigInt(digits));
+    if (digits === 0) {
+      const rounded = fraction.length && Number(fraction[0]) >= 5 ? 1n : 0n;
+      const amount = BigInt(whole) + rounded;
+      return amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
+    }
+    const kept = (fraction + "0".repeat(digits)).slice(0, digits);
+    const amount = base + BigInt(kept || "0");
+    return amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
+  }
+  const whole = value.replace(/[.,]/g, "");
+  if (!/^\d+$/.test(whole)) return null;
+  const amount = BigInt(whole) * (10n ** BigInt(currencyFractionDigits(currency)));
+  return amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
+}
+
+function amountFromLine(line: string, currency: string): number | null {
+  if (NON_AMOUNT_LINE.test(line) || parseDate(line)) return null;
+  const tokens = moneyTokens(line);
+  for (let index = tokens.length - 1; index >= 0; index -= 1) {
+    const amount = parseMoneyToken(tokens[index], currency);
+    if (amount !== null && amount > 0) return amount;
+  }
+  return null;
+}
+
+function bestAmount(
+  lines: string[],
+  currency: string,
+  pattern: RegExp,
+  confidence: number,
+): ReceiptField<number> | null {
+  const candidates = lines.flatMap((line) => {
+    if (!pattern.test(line)) return [];
+    const amount = amountFromLine(line, currency);
+    return amount === null ? [] : [{ value: amount, confidence, evidence: line }];
+  });
+  return candidates.at(-1) ?? null;
+}
+
+export function formatReceiptAmountInput(minor: number, currency: string): string {
+  const digits = currencyFractionDigits(currency);
+  const value = BigInt(Math.max(0, Math.trunc(minor)));
+  if (digits === 0) return value.toString();
+  const scale = 10n ** BigInt(digits);
+  const whole = value / scale;
+  const fraction = (value % scale).toString().padStart(digits, "0");
+  return whole.toString() + "." + fraction;
+}
+
+/**
+ * Extracts receipt candidates from OCR lines. Values are suggestions with evidence,
+ * never accounting facts: callers must show them for human review before creating a record.
+ */
+export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"): ReceiptExtraction {
+  const lines = inputLines.map(normalizeLine).filter(Boolean).slice(0, 500);
+  const rawText = lines.join("\n");
+  const currencyMatch = lines.map((line) => CURRENCY_PATTERNS.find((item) => item.pattern.test(line)))
+    .find((item) => item !== undefined);
+  const currency = currencyMatch
+    ? { value: currencyMatch.currency, confidence: currencyMatch.confidence, evidence: lines.find((line) => CURRENCY_PATTERNS.some((item) => item.pattern.test(line))) ?? "" }
+    : { value: /^[A-Z]{3}$/.test(defaultCurrency) ? defaultCurrency : "XOF", confidence: 0.35, evidence: "Devise de l’organisation utilisée par défaut ; devise du reçu non détectée." };
+
+  const merchantLine = lines.slice(0, 8).find((line) =>
+    /[A-Za-zÀ-ÿ]/.test(line) && line.length >= 3 && !HEADER_LINE.test(line)
+      && !NON_AMOUNT_LINE.test(line) && !parseDate(line) && !/\d{5,}/.test(line),
+  );
+  const merchant = merchantLine ? { value: merchantLine.slice(0, 180), confidence: 0.62, evidence: merchantLine } : null;
+
+  const dateCandidate = lines.map((line) => ({ line, value: parseDate(line) }))
+    .find((item) => item.value !== null);
+  const date = dateCandidate?.value
+    ? { value: dateCandidate.value, confidence: 0.92, evidence: dateCandidate.line }
+    : null;
+
+  const receiptLine = lines.find((line) => /\b(?:n[°ºo]|no\.?|num[ée]ro|r[ée]f[ée]rence|ref\.?|ticket)\s*[:#-]?\s*[a-z0-9][a-z0-9/-]{3,}\b/i.test(line));
+  const receiptMatch = receiptLine?.match(/\b(?:n[°ºo]|no\.?|num[ée]ro|r[ée]f[ée]rence|ref\.?|ticket)\s*[:#-]?\s*([a-z0-9][a-z0-9/-]{3,})\b/i);
+  const receiptNumber = receiptMatch?.[1]
+    ? { value: receiptMatch[1].slice(0, 80), confidence: 0.84, evidence: receiptLine ?? "" }
+    : null;
+
+  const total = bestAmount(lines, currency.value, TOTAL_LABEL, 0.96);
+  const subtotal = bestAmount(lines, currency.value, SUBTOTAL_LABEL, 0.94);
+  const tax = bestAmount(lines, currency.value, TAX_LABEL, 0.88);
+  let totalMinor = total;
+  if (!totalMinor && subtotal && tax) {
+    totalMinor = {
+      value: subtotal.value + tax.value,
+      confidence: Math.min(subtotal.confidence, tax.confidence) * 0.75,
+      evidence: subtotal.evidence + " + " + tax.evidence,
+    };
+  }
+  if (!totalMinor) {
+    const fallback = lines.slice(-10).map((line) => ({ line, value: amountFromLine(line, currency.value) }))
+      .filter((item): item is { line: string; value: number } => item.value !== null)
+      .sort((a, b) => b.value - a.value)[0];
+    if (fallback) totalMinor = { value: fallback.value, confidence: 0.38, evidence: fallback.line };
+  }
+
+  return { merchant, date, receiptNumber, currency, subtotalMinor: subtotal, taxMinor: tax, totalMinor, rawText };
+}

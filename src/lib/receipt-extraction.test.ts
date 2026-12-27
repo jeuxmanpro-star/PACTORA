@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { extractReceiptData, formatReceiptAmountInput } from "./receipt-extraction";
+
+describe("receipt extraction", () => {
+  it("extracts a Burkina Faso receipt dynamically from OCR text", () => {
+    const result = extractReceiptData([
+      "SUPERMARCHE DU CENTRE",
+      "OUAGADOUGOU",
+      "FACTURE N°: AB-2026-0042",
+      "Date: 27/12/2026",
+      "Riz 5kg 4 500",
+      "Huile 1L 2 000",
+      "SOUS-TOTAL 6 500",
+      "TVA 0",
+      "TOTAL TTC 6 500 FCFA",
+    ], "XOF");
+    expect(result.merchant?.value).toBe("SUPERMARCHE DU CENTRE");
+    expect(result.date?.value).toBe("2026-12-27");
+    expect(result.receiptNumber?.value).toBe("AB-2026-0042");
+    expect(result.currency.value).toBe("XOF");
+    expect(result.subtotalMinor?.value).toBe(6500);
+    expect(result.totalMinor?.value).toBe(6500);
+    expect(result.totalMinor?.confidence).toBeGreaterThan(0.9);
+  });
+
+  it("supports decimal currencies and mixed thousands/decimal separators", () => {
+    const result = extractReceiptData([
+      "MARCHAND TEST",
+      "DATE 2026-05-03",
+      "TOTAL EUR 1.234,56",
+    ], "XOF");
+    expect(result.currency.value).toBe("EUR");
+    expect(result.totalMinor?.value).toBe(123456);
+    expect(formatReceiptAmountInput(123456, "EUR")).toBe("1234.56");
+  });
+
+  it("does not mistake phone numbers or dates for totals", () => {
+    const result = extractReceiptData([
+      "BOUTIQUE TEST",
+      "TEL: 70 00 00 00",
+      "Date: 03/04/2026",
+      "Merci de votre visite",
+    ], "XOF");
+    expect(result.totalMinor).toBeNull();
+    expect(result.date?.value).toBe("2026-04-03");
+  });
+
+  it("uses the organization currency only as an explicit low-confidence fallback", () => {
+    const result = extractReceiptData(["MAGASIN", "TOTAL 2500"], "XOF");
+    expect(result.currency).toMatchObject({ value: "XOF", confidence: 0.35 });
+    expect(result.totalMinor?.value).toBe(2500);
+  });
+
+  it("rejects invalid calendar dates", () => {
+    const result = extractReceiptData(["MARCHE", "Date: 31/02/2026", "TOTAL 1000"], "XOF");
+    expect(result.date).toBeNull();
+  });
+});
