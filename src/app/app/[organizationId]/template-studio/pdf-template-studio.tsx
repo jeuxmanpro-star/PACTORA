@@ -20,19 +20,67 @@ const categories: Array<{ id: Category; label: string }> = [
   { id: "administrative", label: "Documents administratifs" },
 ];
 
-function createStarterTemplate(): Template {
+type StarterPreset = "professional" | "minimal" | "ledger" | "editorial";
+
+const starterPresets: Array<{ id: StarterPreset; label: string }> = [
+  { id: "professional", label: "Professionnel" },
+  { id: "minimal", label: "Minimal" },
+  { id: "ledger", label: "Registre" },
+  { id: "editorial", label: "Éditorial" },
+];
+
+function textField(name: string, x: number, y: number, width: number, height: number, fontSize: number, content: string) {
+  return { name, type: "text", position: { x, y }, width, height, fontSize, content };
+}
+
+function createStarterTemplate(preset: StarterPreset = "professional"): Template {
+  const professional = [
+    textField("organization_name", 14, 15, 110, 12, 18, "Nom de votre organisation"),
+    textField("document_label", 14, 34, 90, 8, 11, "FACTURE"),
+    textField("document_number", 14, 45, 90, 8, 10, "N° FAC-0001"),
+    textField("issue_date", 14, 58, 70, 7, 9, "Date : 26/12/2026"),
+    textField("contact_name", 14, 82, 90, 8, 11, "Nom du client"),
+    textField("document_lines", 14, 105, 180, 48, 9, "Désignation — Quantité — Prix\nPrestation — 1 — 0"),
+    textField("total", 125, 170, 70, 12, 16, "TOTAL : 0 XOF"),
+    textField("notes", 14, 205, 180, 18, 9, "Conditions et informations complémentaires"),
+  ];
+  const minimal = [
+    textField("organization_name", 18, 18, 105, 14, 20, "Nom de votre organisation"),
+    textField("document_label", 18, 48, 110, 12, 16, "FACTURE"),
+    textField("document_number", 18, 63, 80, 7, 9, "N° FAC-0001"),
+    textField("issue_date", 135, 63, 58, 7, 9, "Date : 26/12/2026"),
+    textField("contact_name", 18, 88, 100, 9, 12, "Nom du client"),
+    textField("document_lines", 18, 120, 175, 48, 9, "Désignation — Quantité — Prix\nPrestation — 1 — 0"),
+    textField("total", 115, 185, 78, 14, 17, "TOTAL : 0 XOF"),
+    textField("notes", 18, 220, 175, 18, 8, "Conditions et informations complémentaires"),
+  ];
+  const ledger = [
+    textField("organization_name", 12, 12, 110, 10, 15, "Nom de votre organisation"),
+    textField("document_label", 12, 28, 90, 7, 10, "FACTURE / REGISTRE"),
+    textField("document_number", 140, 12, 55, 7, 9, "N° FAC-0001"),
+    textField("issue_date", 140, 22, 55, 6, 8, "Date : 26/12/2026"),
+    textField("contact_name", 12, 48, 90, 7, 9, "Client / Fournisseur"),
+    textField("document_lines", 12, 70, 186, 105, 8, "Désignation · Qté · Prix · Taxe · Total\nPrestation · 1 · 0 · 0 · 0"),
+    textField("subtotal", 130, 185, 65, 6, 8, "Sous-total : 0 XOF"),
+    textField("tax", 130, 193, 65, 6, 8, "Taxes : 0 XOF"),
+    textField("total", 120, 204, 75, 10, 13, "TOTAL : 0 XOF"),
+    textField("notes", 12, 230, 185, 15, 8, "Référence, mode de règlement et observations"),
+  ];
+  const editorial = [
+    textField("organization_name", 14, 14, 110, 12, 17, "Nom de votre organisation"),
+    textField("organization_address", 14, 29, 90, 6, 8, "Adresse · Ville · Pays"),
+    textField("document_label", 14, 55, 150, 20, 27, "FACTURE"),
+    textField("document_number", 14, 81, 80, 7, 9, "N° FAC-0001"),
+    textField("issue_date", 130, 81, 65, 7, 9, "Date : 26/12/2026"),
+    textField("contact_name", 14, 105, 90, 8, 11, "Nom du client"),
+    textField("document_lines", 14, 135, 182, 48, 9, "Désignation — Quantité — Prix\nPrestation — 1 — 0"),
+    textField("total", 118, 200, 78, 14, 18, "TOTAL : 0 XOF"),
+    textField("notes", 14, 232, 182, 16, 8, "Conditions et informations complémentaires"),
+  ];
+  const schemas = preset === "minimal" ? minimal : preset === "ledger" ? ledger : preset === "editorial" ? editorial : professional;
   return {
     basePdf: { width: 210, height: 297, padding: [12, 12, 12, 12] },
-    schemas: [[
-      { name: "organization_name", type: "text", position: { x: 14, y: 15 }, width: 110, height: 12, fontSize: 18, content: "Nom de votre organisation" },
-      { name: "document_label", type: "text", position: { x: 14, y: 34 }, width: 90, height: 8, fontSize: 11, content: "FACTURE" },
-      { name: "document_number", type: "text", position: { x: 14, y: 45 }, width: 90, height: 8, fontSize: 10, content: "N° FAC-0001" },
-      { name: "issue_date", type: "text", position: { x: 14, y: 58 }, width: 70, height: 7, fontSize: 9, content: "Date : 26/12/2026" },
-      { name: "contact_name", type: "text", position: { x: 14, y: 82 }, width: 90, height: 8, fontSize: 11, content: "Nom du client" },
-      { name: "document_lines", type: "text", position: { x: 14, y: 105 }, width: 180, height: 48, fontSize: 9, content: "Désignation — Quantité — Prix\nPrestation — 1 — 0" },
-      { name: "total", type: "text", position: { x: 125, y: 170 }, width: 70, height: 12, fontSize: 16, content: "TOTAL : 0 XOF" },
-      { name: "notes", type: "text", position: { x: 14, y: 205 }, width: 180, height: 18, fontSize: 9, content: "Conditions et informations complémentaires" },
-    ]],
+    schemas: [schemas],
   };
 }
 
@@ -41,6 +89,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
   const designerRef = useRef<DesignerInstance | null>(null);
   const importInputRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<Category>("invoice");
+  const [presetId, setPresetId] = useState<StarterPreset>("professional");
   const [templateName, setTemplateName] = useState("Mon modèle personnalisé");
   const [activeTemplate, setActiveTemplate] = useState<Template>(createStarterTemplate);
   const [loading, setLoading] = useState(true);
@@ -200,6 +249,15 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
             {categories.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
+        <label>Structure de départ
+          <select value={presetId} onChange={(event) => setPresetId(event.target.value as StarterPreset)}>
+            {starterPresets.map((preset) => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={() => {
+          setActiveTemplate(createStarterTemplate(presetId));
+          setNotice("Structure de départ chargée. Les modifications précédentes non enregistrées sont remplacées.");
+        }} disabled={loading}>Charger cette structure</button>
         <label>Nom du modèle
           <input value={templateName} onChange={(event) => setTemplateName(event.target.value)} maxLength={100} minLength={3} />
         </label>
