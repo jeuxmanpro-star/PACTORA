@@ -69,7 +69,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.snapshot_organization_document_template() from public, anon, authenticated;
 
@@ -87,7 +87,7 @@ create or replace function public.restore_organization_document_template_version
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = ''
 as $$
 declare
   selected_version public.organization_document_template_versions%rowtype;
