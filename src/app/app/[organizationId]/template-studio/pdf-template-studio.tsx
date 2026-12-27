@@ -357,6 +357,8 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
             objectPosition: "center center",
             readOnly: true,
           }, ...staticSchema];
+          const validation = validateCustomPdfTemplate(next);
+          if (!validation.valid) throw new Error(validation.message);
           setActiveTemplate(next);
           setNotice("Fond PDF appliqué à toutes les pages du modèle. La première page du PDF est utilisée comme papier à en-tête ; vos tableaux restent paginables.");
           return;
@@ -393,6 +395,8 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
         rotate: 0, opacity: 1, objectFit: "contain",
         objectPosition: "center center", required: false, readOnly: false,
       });
+      const validation = validateCustomPdfTemplate(next);
+      if (!validation.valid) throw new Error(validation.message);
       setActiveTemplate(next);
       setNotice("Image insérée dans la première page. Déplacez-la et redimensionnez-la dans le Designer, puis enregistrez le modèle.");
     } catch (error) {
