@@ -11,7 +11,7 @@ const {
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: createServerClient }));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient: createAdminClient }));
 
-import { submitPublicSignatureAction } from "./actions";
+import { delegatePublicSignatureAction, submitPublicSignatureAction } from "./actions";
 
 const token = "s".repeat(43);
 const organizationId = "11111111-1111-4111-8111-111111111111";
@@ -217,5 +217,37 @@ describe("public drawn-signature action", () => {
       provided_accuracy_meters: null,
       provided_captured_at: null,
     }));
+  });
+
+  it("recovers a committed delegation link when the RPC response is lost", async () => {
+    const data = new FormData();
+    data.set("token", token);
+    data.set("delegateName", "Delegate Test");
+    data.set("delegateEmail", "delegate@example.com");
+    data.set("reason", "The original signer is unavailable.");
+    data.set("delegateConsent", "on");
+    rpc.mockRejectedValue(new Error("response lost after commit"));
+    from.mockReturnValue(query({
+      data: { id: participantId, status: "pending", email: "delegate@example.com" },
+      error: null,
+    }));
+    const result = await delegatePublicSignatureAction({}, data);
+    expect(result.success).toContain("délégation est enregistrée");
+    expect(result.delegateLink).toMatch(/^\/sign\/[A-Za-z0-9_-]{43}$/);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("does not expose a delegation link when the commit outcome cannot be verified", async () => {
+    const data = new FormData();
+    data.set("token", token);
+    data.set("delegateName", "Delegate Test");
+    data.set("delegateEmail", "delegate@example.com");
+    data.set("reason", "The original signer is unavailable.");
+    data.set("delegateConsent", "on");
+    rpc.mockRejectedValue(new Error("response lost"));
+    from.mockReturnValue(query({ data: null, error: { message: "database unavailable" } }));
+    const result = await delegatePublicSignatureAction({}, data);
+    expect(result.error).toContain("incertaine");
+    expect(result.delegateLink).toBeUndefined();
   });
 });
