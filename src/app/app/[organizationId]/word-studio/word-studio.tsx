@@ -32,6 +32,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit }: { organi
       setSavedDocumentId(null);
       setLoadingInitialVersion(false);
       setInitialLoadFailed(false);
+      editorRef.current.newDocument();
       return;
     }
     setEditingDocumentId(initialVersion.documentId);
