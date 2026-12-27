@@ -5721,6 +5721,9 @@ select public.review_purchase_order_supplier_claim(
   'refund_received',null,null
 );
 select set_config('pactora.test.supplier_refund_auth_claim_id', :'supplier_refund_auth_claim_id', false);
+-- Earlier expense approval fixtures temporarily promote this account.
+-- Restore the intended regular-member role before testing refund authorization.
+select public.update_org_member(:'org_a','20000000-0000-4000-8000-000000000002','member','active');
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
 select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}',false);
 
