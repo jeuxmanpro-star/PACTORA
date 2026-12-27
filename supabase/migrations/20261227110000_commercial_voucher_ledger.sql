@@ -144,7 +144,7 @@ set search_path = pg_catalog, public
 as $$
 declare
   actor_id uuid := auth.uid();
-  issue_year integer;
+  voucher_issue_year integer;
   next_sequence bigint;
   voucher_id uuid;
   normalized_code text := upper(trim(coalesce(target_code, '')));
@@ -179,9 +179,9 @@ begin
     raise exception 'Invalid coupon discount' using errcode='22023';
   end if;
 
-  issue_year := extract(year from target_valid_from)::integer;
+  voucher_issue_year := extract(year from target_valid_from)::integer;
   insert into public.commercial_voucher_sequences(organization_id,issue_year,last_issued)
-  values(target_organization_id,issue_year,1)
+  values(target_organization_id,voucher_issue_year,1)
   on conflict(organization_id,issue_year) do update
     set last_issued=public.commercial_voucher_sequences.last_issued+1
   returning last_issued into next_sequence;
@@ -193,7 +193,7 @@ begin
   ) values (
     target_organization_id,
     case target_kind when 'purchase_voucher' then 'BA' when 'gift_voucher' then 'BC' else 'CR' end
-      || '-' || issue_year::text || '-' || lpad(next_sequence::text,5,'0'),
+      || '-' || voucher_issue_year::text || '-' || lpad(next_sequence::text,5,'0'),
     target_kind, encode(digest(normalized_code,'sha256'),'hex'), right(normalized_code,4),
     upper(target_currency),target_value_mode,target_value_minor,target_percent_basis_points,
     case when target_value_mode='stored_value' then target_value_minor else 0 end,
