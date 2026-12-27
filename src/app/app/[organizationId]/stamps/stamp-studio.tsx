@@ -135,6 +135,7 @@ export function StampStudio({ organizationId, organizationName, savedStamps, pdf
       formData.set("file", new File([png], `${stampName}.png`, { type: "image/png" }));
       const result = await saveStampAssetAction(formData);
       setMessage(result.success ?? result.error ?? "Enregistrement terminé.");
+      if (result.success) router.refresh();
     } catch { setMessage("Impossible de préparer le cachet pour la bibliothèque."); }
     finally { URL.revokeObjectURL(url); }
   }
