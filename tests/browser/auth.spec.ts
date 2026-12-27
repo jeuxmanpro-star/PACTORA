@@ -101,3 +101,12 @@ test("security response headers protect browser content and private auth pages",
   const authResponse = await page.goto("/auth/sign-in");
   expect(authResponse?.headers()["cache-control"]).toContain("no-store");
 });
+
+test("unknown routes show the branded recovery path", async ({ page }) => {
+  const response = await page.goto("/this-route-does-not-exist");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Cette page a pris un autre chemin." })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Retour à l’accueil" })).toHaveAttribute("href", "/");
+  const dimensions = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, viewport: document.documentElement.clientWidth }));
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.viewport);
+});
