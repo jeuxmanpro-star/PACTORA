@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -44,7 +45,7 @@ export async function GET(
     if (!document || document.status !== "active" || document.archived_at) return failure("Document introuvable.", 404);
 
     const { data: version, error: versionError } = await supabase.from("document_versions")
-      .select("storage_path,original_filename,mime_type,byte_size")
+      .select("storage_path,original_filename,mime_type,byte_size,checksum_sha256")
       .eq("id", versionId).eq("document_id", documentId).eq("organization_id", organizationId).maybeSingle();
     if (versionError) return failure("Téléchargement indisponible.", 503);
     if (!version) return failure("Version introuvable.", 404);
@@ -60,8 +61,13 @@ export async function GET(
     if (file.size !== Number(version.byte_size) || file.size > 25 * 1024 * 1024) {
       return failure("L’intégrité ou la taille du fichier est invalide.", 409);
     }
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const digest = createHash("sha256").update(bytes).digest("hex");
+    if (version.checksum_sha256 && digest !== version.checksum_sha256) {
+      return failure("L’empreinte de cette version ne correspond plus au fichier stocké.", 409);
+    }
 
-    return new Response(file.stream(), {
+    return new Response(bytes, {
       status: 200,
       headers: {
         ...privateHeaders,
