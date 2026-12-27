@@ -97,6 +97,18 @@ interface UsbAlternateLike { interfaceClass: number; endpoints: UsbEndpointLike[
 interface UsbInterfaceLike { interfaceNumber: number; alternates: UsbAlternateLike[] }
 interface UsbConfigurationLike { interfaces: UsbInterfaceLike[] }
 
+/** Select a writable bulk endpoint, preferring the standard USB printer class. */
+export function findThermalUsbEndpoint(configuration: UsbConfigurationLike | undefined): { interfaceNumber: number; endpointNumber: number } | null {
+  if (!configuration) return null;
+  const candidates = configuration.interfaces.flatMap((item) => item.alternates.map((alternate) => ({ item, alternate })));
+  candidates.sort((a, b) => Number(b.alternate.interfaceClass === 7) - Number(a.alternate.interfaceClass === 7));
+  for (const candidate of candidates) {
+    const endpoint = candidate.alternate.endpoints.find((entry) => entry.direction === "out" && entry.type === "bulk");
+    if (endpoint) return { interfaceNumber: candidate.item.interfaceNumber, endpointNumber: endpoint.endpointNumber };
+  }
+  return null;
+}
+
 export interface ThermalUsbDevice {
   productName?: string;
   manufacturerName?: string;
@@ -146,25 +158,19 @@ export type ConnectedThermalPrinter = ConnectedThermalUsbPrinter | ConnectedTher
 export async function requestThermalUsbPrinter(): Promise<ConnectedThermalPrinter> {
   const usb = (navigator as Navigator & { usb?: UsbApiLike }).usb;
   if (!usb) throw new Error("Cette connexion directe nécessite Chrome ou Edge sur une page HTTPS. Utilisez l’impression PDF sur les autres navigateurs.");
-  const device = await usb.requestDevice({ filters: [{ classCode: 7 }] });
+  const device = await usb.requestDevice({ filters: [{ classCode: 7 }, {}] });
   try {
     if (!device.opened) await device.open();
     if (!device.configuration) await device.selectConfiguration(1);
-    const interfaces = device.configuration?.interfaces ?? [];
-    const candidate = interfaces.map((item) => ({
-      item,
-      alternate: item.alternates.find((alternate) => alternate.interfaceClass === 7) ?? item.alternates[0],
-    })).find(({ alternate }) => alternate?.endpoints.some((endpoint) => endpoint.direction === "out" && endpoint.type === "bulk"));
-    if (!candidate?.alternate) {
+    const endpoint = findThermalUsbEndpoint(device.configuration);
+    if (!endpoint) {
       throw new Error("Cette imprimante n’expose pas de sortie USB bulk compatible. Essayez l’impression système ou un port série pris en charge.");
     }
-    const endpoint = candidate.alternate.endpoints.find((item) => item.direction === "out" && item.type === "bulk");
-    if (!endpoint) throw new Error("Aucun canal USB d’impression compatible n’a été trouvé.");
-    await device.claimInterface(candidate.item.interfaceNumber);
+    await device.claimInterface(endpoint.interfaceNumber);
     return {
       transport: "usb",
       device,
-      interfaceNumber: candidate.item.interfaceNumber,
+      interfaceNumber: endpoint.interfaceNumber,
       endpointNumber: endpoint.endpointNumber,
       name: [device.manufacturerName, device.productName].filter(Boolean).join(" ") || "Imprimante USB",
     };
