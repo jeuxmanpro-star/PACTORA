@@ -2488,3 +2488,71 @@ html[data-theme="dark"] .workspace-nav-toggle { color:var(--workspace-muted); }
 @media(prefers-reduced-motion:reduce) {
   .workspace-nav-toggle > span:last-child { transition:none; }
 }
+
+
+/* Bank reconciliation workspace — clearer hierarchy for long audit sessions. */
+.cash-page .cash-reconciliation-session {
+  display:grid; gap:20px; min-width:0; padding:clamp(16px,2.2vw,26px);
+  border:1px solid var(--line); border-radius:16px;
+  background:var(--panel,white);
+  box-shadow:0 10px 34px rgba(25,32,25,.045);
+}
+.cash-reconciliation-session > .workspace-section-heading { align-items:flex-start; gap:14px; }
+.cash-reconciliation-session > .workspace-section-heading h3 { margin:0; font:750 clamp(17px,2vw,22px)/1.3 Manrope,sans-serif; letter-spacing:-.035em; }
+.cash-reconciliation-session > .cash-total-strip {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:9px; margin:0;
+}
+.cash-reconciliation-session > .cash-total-strip article {
+  display:grid; gap:7px; min-width:0; padding:14px;
+  border:1px solid var(--line); border-radius:11px;
+  background:color-mix(in srgb,var(--panel,white) 94%,var(--ink,#20231f) 6%);
+}
+.cash-reconciliation-session > .cash-total-strip article small { color:var(--muted); font-size:9px; font-weight:800; letter-spacing:.08em; }
+.cash-reconciliation-session > .cash-total-strip article strong { overflow-wrap:anywhere; font:750 clamp(17px,2vw,23px)/1.25 Manrope,sans-serif; font-variant-numeric:tabular-nums; }
+.cash-reconciliation-session > .workspace-create {
+  display:grid; gap:13px; min-width:0; margin:0; padding:17px;
+  border:1px solid var(--line); border-radius:12px;
+  background:color-mix(in srgb,var(--panel,white) 97%,var(--ink,#20231f) 3%);
+}
+.cash-reconciliation-session > .workspace-create > h4,
+.cash-reconciliation-lines > h4 { margin:0; font:750 13px/1.4 Manrope,sans-serif; letter-spacing:-.02em; }
+.cash-reconciliation-lines { display:grid; gap:11px; min-width:0; }
+.cash-reconciliation-lines > .cash-unattributed-row {
+  grid-template-columns:minmax(0,1fr) minmax(270px,.92fr);
+  align-items:start; gap:16px; padding:16px;
+  border-radius:12px; background:var(--surface,var(--panel,white));
+}
+.cash-reconciliation-line-evidence {
+  grid-column:1/-1; display:grid; gap:10px; min-width:0;
+  padding-top:13px; border-top:1px solid var(--line);
+}
+.cash-reconciliation-line-evidence > p { margin:0; overflow-wrap:anywhere; }
+.cash-reconciliation-evidence,.cash-reconciliation-discrepancies { gap:12px; }
+.cash-reconciliation-evidence > p,.cash-reconciliation-discrepancies > p { margin:0; }
+.cash-reconciliation-import { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.cash-reconciliation-import > summary {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  min-height:43px; padding:10px 13px; cursor:pointer;
+  color:var(--ink); font-size:11px; font-weight:750; list-style:none;
+}
+.cash-reconciliation-import > summary::-webkit-details-marker { display:none; }
+.cash-reconciliation-import > summary::after { content:"+"; color:var(--muted); font-size:17px; }
+.cash-reconciliation-import[open] > summary::after { content:"−"; }
+.cash-reconciliation-import > form { padding:14px; border-top:1px solid var(--line); }
+.cash-reconciliation-session .cash-form-note { line-height:1.6; }
+.cash-reconciliation-session .cash-bank-fee-recorded { background:color-mix(in srgb,var(--panel,white) 94%,#16865a 6%); }
+@media(max-width:760px) {
+  .cash-reconciliation-lines > .cash-unattributed-row { grid-template-columns:minmax(0,1fr); }
+  .cash-reconciliation-line-evidence { grid-column:auto; }
+}
+@media(max-width:520px) {
+  .cash-page .cash-reconciliation-session { gap:15px; padding:13px; border-radius:13px; }
+  .cash-reconciliation-session > .cash-total-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cash-reconciliation-session > .cash-total-strip article { padding:11px; }
+  .cash-reconciliation-session > .workspace-create { padding:12px; }
+  .cash-reconciliation-lines > .cash-unattributed-row { padding:12px; }
+  .cash-reconciliation-session > .workspace-section-heading { display:grid; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cash-reconciliation-session *, .cash-reconciliation-session *::before, .cash-reconciliation-session *::after { scroll-behavior:auto; }
+}
