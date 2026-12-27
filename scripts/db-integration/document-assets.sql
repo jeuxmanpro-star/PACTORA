@@ -84,6 +84,21 @@ update public.organization_document_assets set display_name = 'Renamed by owner'
 select 1 / case when count(*) = 1 and min(display_name) = 'Renamed by owner' then 1 else 0 end
 from public.organization_document_assets where id = :'asset_test_id';
 
+do $asset_path_scope$
+begin
+  begin
+    insert into public.organization_document_assets (
+      organization_id, display_name, category, storage_path, mime_type, size_bytes, created_by
+    ) values (
+      current_setting('pactora.test.asset_org')::uuid, 'Forged path', 'logo',
+      current_setting('pactora.test.asset_org') || '/../other-org/forged.png', 'image/png', 10, auth.uid()
+    );
+    raise exception 'An asset with a cross-organization storage path was accepted';
+  exception when check_violation then null;
+  end;
+end;
+$asset_path_scope$;
+
 do $asset_immutable$
 begin
   begin
