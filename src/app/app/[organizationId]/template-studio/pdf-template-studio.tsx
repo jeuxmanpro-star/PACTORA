@@ -296,8 +296,13 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || "Restauration impossible.");
-      setActiveTemplate(payload.template.custom_template as Template);
-      setTemplateName(payload.template.template_name || "Modèle restauré");
+      if (payload.template.custom_template) {
+        setActiveTemplate(payload.template.custom_template as Template);
+        setTemplateName(payload.template.template_name || "Modèle restauré");
+      } else {
+        setActiveTemplate(createStarterTemplate());
+        setTemplateName(payload.template.template_name || `Modèle ${payload.template.template_id}`);
+      }
       setNotice(`Version ${version.version} restaurée. La version remplacée est conservée dans l’historique.`);
       await loadTemplateHistory();
     } catch (error) {
