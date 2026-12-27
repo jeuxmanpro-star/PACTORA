@@ -65,6 +65,7 @@ export function DocumentOutputCenter({
     const afterPrint = () => {
       setPrinting(false);
       document.body.classList.remove("pactora-printing");
+      document.getElementById("pactora-output-page-size")?.remove();
     };
     window.addEventListener("afterprint", afterPrint);
     return () => window.removeEventListener("afterprint", afterPrint);
@@ -73,7 +74,23 @@ export function DocumentOutputCenter({
   function printDocument() {
     setPrinting(true);
     document.body.classList.add("pactora-printing");
-    window.requestAnimationFrame(() => window.print());
+
+    window.requestAnimationFrame(() => {
+      const page = document.querySelector<HTMLElement>(".outputPrintPage");
+      const thermal = outputFormat === "ticket58" || outputFormat === "ticket80";
+      if (thermal && page) {
+        const widthMm = outputFormat === "ticket58" ? 58 : 80;
+        const measuredHeightMm = Math.ceil(page.getBoundingClientRect().height * 25.4 / 96) + 4;
+        let pageStyle = document.getElementById("pactora-output-page-size") as HTMLStyleElement | null;
+        if (!pageStyle) {
+          pageStyle = document.createElement("style");
+          pageStyle.id = "pactora-output-page-size";
+          document.head.appendChild(pageStyle);
+        }
+        pageStyle.textContent = `@media print { @page { size: ${widthMm}mm ${Math.max(60, measuredHeightMm)}mm; margin: 2mm; } }`;
+      }
+      window.requestAnimationFrame(() => window.print());
+    });
   }
 
   return (
