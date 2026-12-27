@@ -42,7 +42,6 @@ export function ReceiptPrinter({
     setUsbBusy(true);
     setUsbMessage("");
     try {
-      if (usbPrinter) await disconnectThermalPrinter(usbPrinter);
       const connected = await requestThermalUsbPrinter();
       setUsbPrinter(connected);
       setUsbMessage(`Connectée : ${connected.name}`);
