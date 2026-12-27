@@ -15,7 +15,7 @@ set public = false,
 create table if not exists public.organization_document_assets (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
-  display_name text not null check (char_length(display_name) between 1 and 120),
+  display_name text not null check (char_length(display_name) between 1 and 120 and length(btrim(display_name)) > 0),
   category text not null check (category in ('logo', 'signature', 'stamp', 'background', 'other')),
   storage_path text not null unique,
   mime_type text not null check (mime_type in ('image/png', 'image/jpeg', 'image/webp', 'application/pdf')),
@@ -28,7 +28,7 @@ create index if not exists organization_document_assets_org_created_idx
   on public.organization_document_assets (organization_id, created_at desc);
 
 alter table public.organization_document_assets enable row level security;
-grant select, insert, update, delete on public.organization_document_assets to authenticated;
+grant select, insert, delete on public.organization_document_assets to authenticated;\nrevoke update on public.organization_document_assets from authenticated;\ngrant update (display_name, category) on public.organization_document_assets to authenticated;
 
 drop policy if exists "Members can read organization document assets" on public.organization_document_assets;
 create policy "Members can read organization document assets"
