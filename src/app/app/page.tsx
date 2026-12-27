@@ -47,6 +47,10 @@ export default async function WorkspaceHomePage({ searchParams }: { searchParams
           <div className="workspace-create"><p className="eyebrow">NOUVEL ESPACE</p><CreateWorkspaceForm /></div>
         </section>
       )}
+      <section className="workspace-section personal-vault-entry">
+        <div className="workspace-section-heading"><div><p className="eyebrow">VOTRE ESPACE PRIVÉ</p><h2>Espace personnel</h2></div><Link className="quiet-button" href="/app/personal">Ouvrir ↗</Link></div>
+        <p>Un coffre documentaire indépendant de vos organisations, réservé à votre compte : identité, diplômes, attestations et documents personnels.</p>
+      </section>
       <section className="workspace-modules">
         <p className="eyebrow">PROCHAINS MODULES</p>
         <div><span>Documents privés</span><span>Gestion commerciale</span><span>Contrats & engagements</span><span>Signatures</span></div>

@@ -3940,3 +3940,794 @@ select public.redeem_commercial_voucher(
 select 1 / case when (:'test_member_redemption'::jsonb->>'discount_minor')::bigint=1000
   then 1 else 0 end;
 reset role;
+
+
+-- Personal vault is isolated from organization membership and other authenticated users.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+insert into public.personal_documents(owner_user_id,title,category,expires_on)
+values (auth.uid(),'Personal identity record','identity',current_date + 90)
+returning id as personal_document_id \gset
+select gen_random_uuid() as personal_version_id \gset
+select set_config('pactora.test.personal_document_id', :'personal_document_id', false);
+select set_config('pactora.test.personal_version_id', :'personal_version_id', false);
+
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf'
+);
+-- A personal upload is not readable until its immutable version is registered.
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
+
+-- Authenticated clients cannot forge immutable version metadata or invoke the registration RPC.
+do $test$
+begin
+  begin
+    insert into public.personal_document_versions(
+      id,document_id,owner_user_id,version_number,storage_path,original_filename,mime_type,byte_size,checksum_sha256
+    ) values (
+      current_setting('pactora.test.personal_version_id')::uuid,
+      current_setting('pactora.test.personal_document_id')::uuid,
+      auth.uid(), 1,
+      auth.uid()::text || '/' || current_setting('pactora.test.personal_document_id') || '/' ||
+        current_setting('pactora.test.personal_version_id') || '/identity.pdf',
+      'identity.pdf','application/pdf',1024,repeat('a',64)
+    );
+    raise exception 'An authenticated client forged an immutable personal version';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.register_personal_document_version(
+      auth.uid(),
+      current_setting('pactora.test.personal_document_id')::uuid,
+      current_setting('pactora.test.personal_version_id')::uuid,
+      auth.uid()::text || '/' || current_setting('pactora.test.personal_document_id') || '/' ||
+        current_setting('pactora.test.personal_version_id') || '/identity.pdf',
+      'identity.pdf','application/pdf',1024,repeat('a',64)
+    );
+    raise exception 'An authenticated client invoked the server-only registration RPC';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Trusted server registration allocates the first immutable version.
+reset role;
+set role service_role;
+select public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
+  :'personal_document_id'::uuid,
+  :'personal_version_id'::uuid,
+  '10000000-0000-4000-8000-000000000001/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf',
+  'identity.pdf','application/pdf',1024,repeat('a',64)
+);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+-- The second version registration receives the next sequential version number.
+-- The RPC returns 2 only when it allocates the next immutable version.
+-- The second version is also registered through the trusted server boundary.
+select gen_random_uuid() as personal_version_two_id \gset
+select set_config('pactora.test.personal_version_two_id', :'personal_version_two_id', false);
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_two_id' || '/identity-v2.pdf'
+);
+reset role;
+set role service_role;
+select 1 / case when public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
+  :'personal_document_id'::uuid,
+  :'personal_version_two_id'::uuid,
+  '10000000-0000-4000-8000-000000000001/' || :'personal_document_id' || '/' || :'personal_version_two_id' || '/identity-v2.pdf',
+  'identity-v2.pdf','application/pdf',2048,repeat('b',64)
+) = 2 then 1 else 0 end;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+
+select 1 / case when count(*) = 2 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name like auth.uid()::text || '/' || :'personal_document_id' || '/%';
+
+-- The owner can archive and restore without losing the version or event history.
+update public.personal_documents set status='archived',archived_at=now()
+where id = :'personal_document_id';
+-- Archiving hides the record from active listings but preserves owner access to retained files.
+select 1 / case when count(*) = 1 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name = auth.uid()::text || '/' || :'personal_document_id' || '/' || :'personal_version_id' || '/identity.pdf';
+select 1 / case when count(*) = 1 and min(event_type) = 'document.archived' then 1 else 0 end
+from public.personal_document_events
+where document_id = :'personal_document_id' and event_type = 'document.archived';
+update public.personal_documents set status='active',archived_at=null
+where id = :'personal_document_id';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_events
+where document_id = :'personal_document_id' and event_type = 'document.restored';
+
+-- A member of the same organization still cannot see the owner's personal vault.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_documents where id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_versions where document_id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_events where document_id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.personal_document_id') || '/%';
+
+do $test$
+begin
+  begin
+    insert into public.personal_documents(owner_user_id,title,category)
+    values ('10000000-0000-4000-8000-000000000001','Impersonated personal record','identity');
+    raise exception 'A member impersonated another personal vault owner';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- A fully unrelated account is also denied.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_documents where id = current_setting('pactora.test.personal_document_id')::uuid;
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.personal_document_id') || '/%';
+
+-- Restore the owner context and confirm immutable file versions cannot be changed/deleted.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    update public.personal_document_versions
+    set checksum_sha256=repeat('b',64)
+    where id=current_setting('pactora.test.personal_version_id')::uuid;
+    raise exception 'A personal document version checksum was mutable';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.personal_document_versions
+    where id=current_setting('pactora.test.personal_version_id')::uuid;
+    raise exception 'A personal document version was deletable';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+
+
+-- Personal document expiry reminders are private, idempotent and superseded when expiry changes.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+update public.personal_documents
+set expires_on = current_date + 7
+where id = current_setting('pactora.test.personal_document_id')::uuid;
+
+insert into public.personal_documents(owner_user_id,title,category,expires_on)
+values (auth.uid(),'Reminder supersede test','identity',current_date + 30)
+returning id as personal_reminder_supersede_document_id \gset
+select set_config('pactora.test.personal_reminder_supersede_document_id', :'personal_reminder_supersede_document_id', false);
+
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d' and superseded_at is null;
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
+  and checkpoint = 'expires_30d' and superseded_at is null;
+
+-- Re-running the scheduler cannot create duplicate reminders for the same expiry checkpoint.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d';
+
+-- An expiry edit supersedes the old pending reminder without deleting its history.
+update public.personal_documents
+set expires_on = current_date + 60
+where id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid;
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
+  and checkpoint = 'expires_30d' and superseded_at is not null;
+
+-- Restoring the previous expiry date reactivates the existing reminder without duplicating it.
+update public.personal_documents
+set expires_on = current_date + 30
+where id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid;
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select public.process_personal_document_expiry_reminders(current_date);
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_reminder_supersede_document_id')::uuid
+  and checkpoint = 'expires_30d' and superseded_at is null;
+
+-- Only the owner can acknowledge a personal expiry reminder.
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d' and superseded_at is null;
+select public.mark_personal_document_reminder_read((
+  select id from public.personal_document_reminders
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+    and checkpoint = 'expires_7d'
+));
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid
+  and checkpoint = 'expires_7d' and read_at is not null;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_reminders
+where document_id = current_setting('pactora.test.personal_document_id')::uuid;
+reset role;
+
+
+-- Personal document shares are bearer-token capabilities: hashed, bounded and revocable.
+reset role;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+insert into public.personal_document_shares(
+  owner_user_id, document_id, version_id, token_hash, permission, expires_at, max_access_count
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.personal_document_id')::uuid,
+  current_setting('pactora.test.personal_version_id')::uuid,
+  repeat('c',64), 'view', now() + interval '1 day', 2
+);
+-- Public landing-page metadata lookup is read-only and does not consume an access.
+select 1 / case when public.inspect_personal_document_share(repeat('c',64))->>'permission' = 'view'
+  then 1 else 0 end;
+select 1 / case when (
+  select access_count = 0 from public.personal_document_shares
+  where token_hash = repeat('c',64)
+) then 1 else 0 end;
+
+-- A forbidden download attempt is denied without consuming a view-only access.
+select 1 / case when public.resolve_personal_document_share(repeat('c',64), true) is null
+  then 1 else 0 end;
+select 1 / case when (
+  select access_count = 0 from public.personal_document_shares
+  where token_hash = repeat('c',64)
+) then 1 else 0 end;
+
+select 1 / case when
+  public.resolve_personal_document_share(repeat('c',64))->>'original_filename' = 'identity.pdf'
+  then 1 else 0 end;
+select 1 / case when (
+  select access_count = 1 from public.personal_document_shares
+  where token_hash = repeat('c',64)
+) then 1 else 0 end;
+
+-- Successful view and download resolutions append owner-scoped immutable events.
+select 1 / case when (
+  select count(*) = 1 from public.personal_document_share_events
+  where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64))
+    and event_type = 'viewed'
+) then 1 else 0 end;
+
+-- The resolver enforces the access cap atomically and refuses further resolutions.
+select public.resolve_personal_document_share(repeat('c',64));
+select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is null
+  then 1 else 0 end;
+
+-- A revoked token is no longer resolvable, even if its expiry is still in the future.
+update public.personal_document_shares
+set revoked_at = now()
+where token_hash = repeat('c',64);
+insert into public.personal_document_share_events(share_id, owner_user_id, document_id, event_type)
+select id, owner_user_id, document_id, 'revoked'
+from public.personal_document_shares where token_hash = repeat('c',64);
+select 1 / case when (
+  select count(*) = 3 from public.personal_document_share_events
+  where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64))
+) then 1 else 0 end;
+reset role;
+do $test$
+begin
+  begin
+    update public.personal_document_share_events
+    set metadata = '{"tampered":true}'::jsonb
+    where share_id = (select id from public.personal_document_shares where token_hash = repeat('c',64));
+    raise exception 'A share audit event was mutable';
+  exception when sqlstate '55000' then null;
+  end;
+end;
+$test$;
+set role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', false);
+select 1 / case when public.resolve_personal_document_share(repeat('c',64)) is null
+  then 1 else 0 end;
+
+-- Authenticated users cannot inspect the share ledger or invoke the privileged resolver.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when (
+  select count(*) = 3 from public.personal_document_share_events
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+) then 1 else 0 end;
+do $test$
+begin
+  begin
+    perform count(*) from public.personal_document_shares;
+    raise exception 'An authenticated user read the private share ledger';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.resolve_personal_document_share(repeat('c',64));
+    raise exception 'An authenticated user invoked the privileged share resolver';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
+select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
+select 1 / case when (
+  select count(*) = 0 from public.personal_document_share_events
+  where document_id = current_setting('pactora.test.personal_document_id')::uuid
+) then 1 else 0 end;
+reset role;
+
+
+-- Permanent personal document deletion is privileged, retry-safe, and keeps a minimal evidence tombstone.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+insert into public.personal_documents(owner_user_id,title,category)
+values (auth.uid(),'Retention test identity','identity')
+returning id as retention_document_id \gset
+select gen_random_uuid() as retention_version_id \gset
+select set_config('pactora.test.retention_document_id', :'retention_document_id', false);
+select set_config('pactora.test.retention_version_id', :'retention_version_id', false);
+
+-- Browser users cannot bypass the deletion orchestrator by changing lifecycle state directly.
+do $test$
+begin
+  begin
+    update public.personal_documents set status = 'deletion_pending'
+    where id = current_setting('pactora.test.retention_document_id')::uuid;
+    raise exception 'An authenticated owner bypassed deletion preparation';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+reset role;
+-- Keep the database owner for Storage fixture writes while presenting the trusted service JWT to SECURITY DEFINER RPCs.
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}', false);
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.retention_document_id') || '/' ||
+  current_setting('pactora.test.retention_version_id') || '/retention.pdf'
+);
+select public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid,
+  current_setting('pactora.test.retention_version_id')::uuid,
+  '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.retention_document_id') || '/' ||
+    current_setting('pactora.test.retention_version_id') || '/retention.pdf',
+  'retention.pdf','application/pdf',1024,repeat('d',64)
+);
+-- Simulate an uploaded orphan whose version registration did not complete.
+select gen_random_uuid() as retention_orphan_id \gset
+insert into storage.objects(bucket_id,name)
+values (
+  'pactora-personal-documents',
+  '10000000-0000-4000-8000-000000000001/' || current_setting('pactora.test.retention_document_id') || '/' ||
+  :'retention_orphan_id' || '/orphan.tmp'
+);
+
+insert into public.personal_document_shares(
+  owner_user_id,document_id,version_id,token_hash,permission,expires_at
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid,
+  current_setting('pactora.test.retention_version_id')::uuid,
+  repeat('e',64),'view',now() + interval '1 day'
+);
+
+-- Enter the recycle-bin lifecycle before simulating an expired recovery deadline.
+select public.trash_personal_document(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+update public.personal_documents
+set trashed_at = now() - interval '31 days',
+    purge_after = now() - interval '1 day'
+where id = current_setting('pactora.test.retention_document_id')::uuid;
+
+select 1 / case when jsonb_array_length(public.prepare_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+) -> 'storage_paths') = 2 then 1 else 0 end;
+select 1 / case when count(*) = 1 and bool_and(revoked_at is not null)
+  then 1 else 0 end
+from public.personal_document_shares
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(event_type = 'revoked')
+  then 1 else 0 end
+from public.personal_document_share_events
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(status = 'deletion_pending')
+  then 1 else 0 end
+from public.personal_documents
+where id = current_setting('pactora.test.retention_document_id')::uuid;
+
+-- Finalization must fail closed until every private Storage object is gone.
+do $test$
+begin
+  begin
+    perform public.complete_personal_document_deletion(
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.retention_document_id')::uuid
+    );
+    raise exception 'Deletion finalized while a Storage object remained';
+  exception when object_not_in_prerequisite_state then
+    null;
+  end;
+end;
+$test$;
+
+delete from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.retention_document_id') || '/%';
+select public.complete_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+-- Repeating completion is safe and leaves the tombstone unchanged.
+select public.complete_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid
+);
+select 1 / case when count(*) = 1 and bool_and(status = 'deleted')
+  and bool_and(title = 'Document supprimé') and bool_and(deleted_at is not null)
+  then 1 else 0 end
+from public.personal_documents
+where id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(checksum_sha256 = repeat('d',64))
+  then 1 else 0 end
+from public.personal_document_versions
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+select 1 / case when count(*) = 1 and bool_and(event_type = 'document.deleted')
+  then 1 else 0 end
+from public.personal_document_events
+where document_id = current_setting('pactora.test.retention_document_id')::uuid
+  and event_type = 'document.deleted';
+select 1 / case when count(*) = 0 then 1 else 0 end
+from storage.objects
+where bucket_id = 'pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.retention_document_id') || '/%';
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+do $test$
+begin
+  begin
+    update public.personal_documents set status = 'active'
+    where id = current_setting('pactora.test.retention_document_id')::uuid;
+    raise exception 'A deleted personal document was restored';
+  exception when object_not_in_prerequisite_state then
+    null;
+  end;
+end;
+$test$;
+
+-- Deletion orchestration is not executable by browser roles.
+select 1 / case when not has_function_privilege(
+  'authenticated','public.prepare_personal_document_deletion(uuid,uuid)','EXECUTE'
+) and not has_function_privilege(
+  'authenticated','public.complete_personal_document_deletion(uuid,uuid)','EXECUTE'
+) then 1 else 0 end;
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Personal document deletion is not exposed to authenticated clients.
+-- Deletion preparation revokes every active share.
+-- Deletion cannot finalize while storage objects remain.
+-- Deletion retains immutable version fingerprints.
+-- A deleted personal document cannot be restored.
+
+
+-- Integrity results are written by trusted server code and readable only by their owner.
+reset role;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}', false);
+insert into public.personal_document_integrity_checks(
+  owner_user_id,document_id,version_id,result,
+  expected_checksum_sha256,actual_checksum_sha256,
+  expected_byte_size,actual_byte_size
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.retention_document_id')::uuid,
+  current_setting('pactora.test.retention_version_id')::uuid,
+  'verified',repeat('d',64),repeat('d',64),1024,1024
+);
+
+do $test$
+begin
+  begin
+    insert into public.personal_document_integrity_checks(
+      owner_user_id,document_id,version_id,result,
+      expected_checksum_sha256,actual_checksum_sha256,
+      expected_byte_size,actual_byte_size
+    ) values (
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.retention_document_id')::uuid,
+      current_setting('pactora.test.retention_version_id')::uuid,
+      'verified',repeat('d',64),repeat('d',64),1024,1024
+    );
+    raise exception 'Integrity cooldown did not block a repeated verification';
+  exception when lock_not_available then
+    null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
+select 1 / case when count(*) = 1 and bool_and(result = 'verified')
+  then 1 else 0 end
+from public.personal_document_integrity_checks
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+
+-- Authenticated clients cannot write, update, or delete verification history.
+select 1 / case when
+  not has_table_privilege('authenticated','public.personal_document_integrity_checks','INSERT')
+  and not has_table_privilege('authenticated','public.personal_document_integrity_checks','UPDATE')
+  and not has_table_privilege('authenticated','public.personal_document_integrity_checks','DELETE')
+  and has_table_privilege('service_role','public.personal_document_integrity_checks','INSERT')
+  and not has_table_privilege('service_role','public.personal_document_integrity_checks','UPDATE')
+  and not has_table_privilege('service_role','public.personal_document_integrity_checks','DELETE')
+  then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    update public.personal_document_integrity_checks
+      set result = 'checksum_mismatch'
+      where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+    raise exception 'Authenticated user modified immutable integrity history';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"outsider@example.test"}', false);
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.personal_document_integrity_checks
+where document_id = current_setting('pactora.test.retention_document_id')::uuid;
+
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Personal document integrity ledger is owner-readable only.
+-- Personal document integrity history is immutable to authenticated users.
+-- Personal document integrity writes are restricted to trusted server code.\n-- Repeated integrity checks are throttled per version.
+reset role;
+
+-- Personal vault recycle bin: owner can restore within 30 days; purge is impossible before expiry.
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+insert into public.personal_documents(owner_user_id,title,category)
+values (auth.uid(),'Recycle bin lifecycle test','identity')
+returning id as recycle_document_id \gset
+select set_config('pactora.test.recycle_document_id', :'recycle_document_id', false);
+
+do $test$
+begin
+  begin
+    update public.personal_documents set status='trashed'
+    where id=current_setting('pactora.test.recycle_document_id')::uuid;
+    raise exception 'Authenticated owner bypassed the trash RPC';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+reset role;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"role":"service_role","sub":"10000000-0000-4000-8000-000000000001"}',false);
+select gen_random_uuid() as recycle_version_id \gset
+select set_config('pactora.test.recycle_version_id', :'recycle_version_id', false);
+insert into storage.objects(bucket_id,name)
+values ('pactora-personal-documents',
+  '10000000-0000-4000-8000-000000000001/' ||
+  current_setting('pactora.test.recycle_document_id') || '/' ||
+  current_setting('pactora.test.recycle_version_id') || '/recycle.pdf');
+select public.register_personal_document_version(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid,
+  current_setting('pactora.test.recycle_version_id')::uuid,
+  '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/' ||
+    current_setting('pactora.test.recycle_version_id') || '/recycle.pdf',
+  'recycle.pdf','application/pdf',1024,repeat('f',64)
+);
+insert into public.personal_document_shares(
+  owner_user_id,document_id,version_id,token_hash,permission,expires_at
+) values (
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid,
+  current_setting('pactora.test.recycle_version_id')::uuid,
+  repeat('a',64),'view',now()+interval '1 day'
+);
+select public.trash_personal_document(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+select 1 / case when count(*)=1 and bool_and(status='trashed')
+  and bool_and(status_before_trash='active')
+  and bool_and(purge_after > now() + interval '29 days')
+  then 1 else 0 end
+from public.personal_documents
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1 and bool_and(revoked_at is not null)
+  then 1 else 0 end
+from public.personal_document_shares
+where document_id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1 and bool_and(event_type='revoked')
+  then 1 else 0 end
+from public.personal_document_share_events
+where document_id=current_setting('pactora.test.recycle_document_id')::uuid;
+select 1 / case when count(*)=1
+  then 1 else 0 end
+from storage.objects
+where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/%';
+
+do $test$
+begin
+  begin
+    perform public.prepare_personal_document_deletion(
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.recycle_document_id')::uuid
+    );
+    raise exception 'Permanent deletion started during the recovery window';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+select 1 / case when public.restore_personal_document_from_trash(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+)='active' then 1 else 0 end;
+select 1 / case when count(*)=1 and bool_and(status='active')
+  and bool_and(status_before_trash is null) and bool_and(purge_after is null)
+  then 1 else 0 end
+from public.personal_documents
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+
+-- Move it back to trash and age the fixture to exercise the exact expiry boundary.
+select public.trash_personal_document(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+update public.personal_documents
+set trashed_at=now()-interval '31 days', purge_after=now()-interval '1 second'
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+
+do $test$
+begin
+  begin
+    perform public.restore_personal_document_from_trash(
+      '10000000-0000-4000-8000-000000000001',
+      current_setting('pactora.test.recycle_document_id')::uuid
+    );
+    raise exception 'Expired document was restored';
+  exception when object_not_in_prerequisite_state then null;
+  end;
+end;
+$test$;
+
+select public.prepare_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+delete from storage.objects
+where bucket_id='pactora-personal-documents'
+  and name like '10000000-0000-4000-8000-000000000001/' ||
+    current_setting('pactora.test.recycle_document_id') || '/%';
+select public.complete_personal_document_deletion(
+  '10000000-0000-4000-8000-000000000001',
+  current_setting('pactora.test.recycle_document_id')::uuid
+);
+select 1 / case when count(*)=1 and bool_and(status='deleted')
+  then 1 else 0 end
+from public.personal_documents
+where id=current_setting('pactora.test.recycle_document_id')::uuid;
+
+select 1 / case when not has_function_privilege(
+  'authenticated','public.trash_personal_document(uuid,uuid)','EXECUTE'
+) and not has_function_privilege(
+  'authenticated','public.restore_personal_document_from_trash(uuid,uuid)','EXECUTE'
+) then 1 else 0 end;
+
+-- Contract sentinels consumed by scripts/check-migrations.mjs.
+-- Personal document trash is a service-role transition.
+-- A personal document is recoverable for 30 days.
+-- Permanent purge is rejected before the recovery deadline.
+-- A trashed document restores to its previous active or archived state.
+-- Expired personal documents can be purged through the existing idempotent storage cleanup.
+-- Personal trash revokes shares immediately and preserves private files during recovery.
+reset role;

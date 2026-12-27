@@ -1400,6 +1400,435 @@ for (const [contract, label] of [
   ["a malformed generated pdf digest was accepted", "malformed SHA-256 rejection"],
 ]) if (!generatedDocumentArchiveTest.includes(contract)) errors.push("Generated PDF archive database test: missing " + label + ".");
 
+const personalVaultMigration = files.find((file) => file.startsWith("20261227130000_personal_document_vault"));
+if (!personalVaultMigration) {
+  errors.push("Missing isolated personal document vault migration (20261227130000).");
+} else {
+  const source = readFileSync(join(directory, personalVaultMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.personal_documents", "personal document records"],
+    ["owner_user_id uuid not null references auth.users(id)", "direct account ownership"],
+    ["create table public.personal_document_versions", "immutable personal file versions"],
+    ["create or replace function public.register_personal_document_version", "atomic owner-only version registration"],
+    ["checksum_sha256 text not null", "required server-computed file digest"],
+    ["create table public.personal_document_events", "private append-only event history"],
+    ["owner_user_id = auth.uid()", "owner-only row-level security"],
+    ["create policy pactora_personal_objects_insert_owner", "owner-only private object upload"],
+    ["create policy pactora_personal_objects_select_registered_owner", "registered-version-only private object reads"],
+    ["'pactora-personal-documents','pactora-personal-documents',false", "private personal Storage bucket"],
+    ["create trigger personal_documents_audit_change", "audited personal document lifecycle"],
+    ["create trigger personal_document_versions_audit_insert", "audited immutable version creation"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalVaultMigration + ": missing personal vault security contract: " + label + ".");
+  }
+  if (/create policy [^;]+ for delete on public\\.personal_document_versions/i.test(source)) {
+    errors.push(personalVaultMigration + ": personal document versions must not be client-deletable.");
+  }
+}
+
+const personalVaultIntegrityMigration = files.find((file) => file.startsWith("20261227130100_harden_personal_document_version_integrity"));
+if (!personalVaultIntegrityMigration) {
+  errors.push("Missing server-only personal version integrity migration (20261227130100).");
+} else {
+  const source = readFileSync(join(directory, personalVaultIntegrityMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["revoke insert on public.personal_document_versions from anon, authenticated", "revocation of direct client version inserts"],
+    ["security definer", "privileged registration boundary"],
+    ["set search_path = pg_catalog, public", "pinned privileged function search path"],
+    ["for update", "document-row lock before version allocation"],
+    ["o.bucket_id = 'pactora-personal-documents'", "verification of uploaded private object"],
+    ["p_checksum_sha256 !~", "strict server digest format validation"],
+    ["revoke all on function public.register_personal_document_version", "revocation of public RPC execution"],
+    ["to service_role", "service-role-only registration execution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalVaultIntegrityMigration + ": missing version integrity contract: " + label + ".");
+  }
+}
+const personalUploadAction = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["supabase.auth.getUser()", "verified account identity"],
+  ["hasExpectedDocumentSignature", "actual file signature validation"],
+  ["sha256Hex(bytes)", "server-computed SHA-256"],
+  ['.from("pactora-personal-documents")', "separate private personal Storage bucket"],
+  ['.eq("owner_user_id", auth.user.id)', "owner-bound lifecycle mutation"],
+]) {
+  if (!personalUploadAction.includes(contract)) errors.push("Personal vault actions: missing " + label + ".");
+}
+const personalDownloadRoute = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "versions", "[versionId]", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  [".eq(\"owner_user_id\", auth.user.id)", "owner-only download lookup"],
+  [".createSignedUrl(version.storage_path, 60", "short-lived private download URL"],
+]) {
+  if (!personalDownloadRoute.includes(contract)) errors.push("Personal vault download route: missing " + label + ".");
+}
+const personalVaultDatabaseTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["a member of the same organization still cannot see the owner's personal vault", "organization-member isolation scenario"],
+  ["a member impersonated another personal vault owner", "owner impersonation rejection"],
+  ["a fully unrelated account is also denied", "unrelated-account isolation scenario"],
+  ["the second version registration receives the next sequential version number", "atomic version numbering scenario"],
+  ["archiving hides the record from active listings but preserves owner access", "archived owner download scenario"],
+  ["a personal document version checksum was mutable", "immutable version checksum scenario"],
+  ["pactora-personal-documents", "private Storage bucket integration scenario"],
+]) {
+  if (!personalVaultDatabaseTests.includes(contract)) {
+    errors.push("Personal vault database integration suite: missing " + label + ".");
+  }
+}
+
+const personalExpiryMigration = files.find((file) => file.startsWith("20261227130200_personal_document_expiry_reminders"));
+if (!personalExpiryMigration) {
+  errors.push("Missing personal document expiry reminder migration (20261227130200).");
+} else {
+  const source = readFileSync(join(directory, personalExpiryMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create table public.personal_document_reminders", "owner-scoped reminder ledger"],
+    ["foreign key (document_id, owner_user_id)", "composite document-owner integrity"],
+    ["owner_user_id = auth.uid()", "owner-only reminder reads"],
+    ["create or replace function public.process_personal_document_expiry_reminders", "scheduled personal expiry processor"],
+    ["auth.jwt() ->> 'role','') <> 'service_role'", "service-role-only reminder processor"],
+    ["grant execute on function public.process_personal_document_expiry_reminders(date)", "scheduled processor grant"],
+    ["to service_role", "service-role-only processor grant"],
+    ["create or replace function public.mark_personal_document_reminder_read", "owner-only reminder acknowledgement"],
+    ["on conflict (owner_user_id, document_id, expires_on, checkpoint)", "idempotent expiry checkpoint"],
+    ["superseded_at = null", "reactivation after expiry restoration"],
+    ["when days_until_expiry between 28 and 30 then 'expires_30d'", "30-day pre-expiry checkpoint"],
+    ["when days_until_expiry between -31 and -30 then 'overdue_30d'", "30-day overdue checkpoint"],
+    ["d.expires_on is distinct from r.expires_on", "stale expiry reminder supersession"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalExpiryMigration + ": missing personal reminder contract: " + label + ".");
+  }
+}
+
+const personalReminderCron = readFileSync(
+  join(process.cwd(), "src", "app", "api", "cron", "contract-reminders", "route.ts"),
+  "utf8",
+);
+if (!personalReminderCron.includes('"process_personal_document_expiry_reminders"')) {
+  errors.push("Daily reminder scheduler: missing personal document expiry processor invocation.");
+}
+const personalReminderPage = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "reminders", "page.tsx"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["personal_document_reminders", "private personal reminder history"],
+  ["markPersonalDocumentReminderReadAction", "owner acknowledgement action"],
+  ["superseded_at", "hidden superseded reminders"],
+]) {
+  if (!personalReminderPage.includes(contract)) errors.push("Personal reminder UI: missing " + label + ".");
+}
+for (const [contract, label] of [
+  ["process_personal_document_expiry_reminders(current_date)", "personal expiry scheduler integration scenario"],
+  ["mark_personal_document_reminder_read", "owner reminder acknowledgement scenario"],
+  ["checkpoint = 'expires_7d' and superseded_at is null", "idempotent active expiry reminder scenario"],
+  ["checkpoint = 'expires_30d' and superseded_at is not null", "expiry-change supersession scenario"],
+  ["checkpoint = 'expires_30d' and superseded_at is null", "reminder reactivation scenario"],
+]) {
+  if (!personalVaultDatabaseTests.includes(contract)) {
+    errors.push("Personal vault database integration suite: missing " + label + ".");
+  }
+}
+const personalVaultTests = readFileSync(
+  join(process.cwd(), "src", "lib", "personal-document.test.ts"),
+  "utf8",
+);
+for (const contract of ["rejects path traversal", "accepts only the declared personal categories", "validates bounded titles"]) {
+  if (!personalVaultTests.includes(contract)) errors.push("Personal vault unit tests: missing " + contract + ".");
+}
+
+
+
+const personalSharingMigration = files.find((file) => file.startsWith("20261227130400_personal_document_secure_sharing"));
+if (!personalSharingMigration) {
+  errors.push("Missing revocable personal document sharing migration (20261227130400).");
+} else {
+  const source = readFileSync(join(directory, personalSharingMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
+  for (const [contract, label] of [
+    ["create table public.personal_document_shares", "private share capability ledger"],
+    ["token_hash text not null unique", "unique token digest only"],
+    ["foreign key (document_id, version_id, owner_user_id)", "share bound to an exact owner document version"],
+    ["expires_at <= created_at + interval '30 days'", "bounded share expiry"],
+    ["max_access_count integer not null default 20", "bounded access count"],
+    ["revoke all on public.personal_document_shares from anon, authenticated", "no direct client share ledger access"],
+    ["grant select, insert, update on public.personal_document_shares to service_role", "server-only share ledger management"],
+    ["create table public.personal_document_share_events", "append-only share audit ledger"],
+    ["grant select, insert on public.personal_document_share_events to service_role", "server-only share audit writes"],
+    ["owners can read their personal document share events", "owner-only share audit visibility"],
+    ["personal_document_share_events_immutable", "immutable share audit history"],
+    ["create or replace function public.resolve_personal_document_share", "server-only share resolver"],
+    ["create or replace function public.inspect_personal_document_share", "non-consuming public share metadata lookup"],
+    ["grant execute on function public.inspect_personal_document_share(text) to service_role", "service-role-only share metadata lookup"],
+    ["for update", "atomic access-cap enforcement"],
+    ["share_row.access_count >= share_row.max_access_count", "access limit enforcement"],
+    ["share_row.revoked_at is not null", "immediate revocation enforcement"],
+    ["grant execute on function public.resolve_personal_document_share(text, boolean) to service_role", "service-role-only public resolution"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalSharingMigration + ": missing secure sharing contract: " + label + ".");
+  }
+}
+const personalShareRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "personal-share", "[token]", "route.ts"),
+  "utf8",
+).replace(/\s+/g, " ");
+for (const [contract, label] of [
+  ["createHash(\"sha256\")", "hash-only bearer token lookup"],
+  ["resolve_personal_document_share", "privileged share resolution"],
+  ['rpc("resolve_personal_document_share"', "privileged server-side token resolution"],
+  ['share.permission !== "download"', "download permission enforcement"],
+  ['"Cache-Control": "private, no-store', "no-store shared file response"],
+  ['"Referrer-Policy": "no-referrer"', "referrer leakage prevention"],
+]) {
+  if (!personalShareRoute.includes(contract)) errors.push("Personal share route: missing " + label + ".");
+}
+const personalShareActions = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "share-actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["randomBytes(32)", "cryptographically random bearer token"],
+  ['.eq("owner_user_id", auth.user.id)', "owner-verified document and version"],
+  ['.eq("document_id", documentId.data)', "document-scoped revocation"],
+  ["revoked_at: new Date().toISOString()", "immediate share revocation"],
+]) {
+  if (!personalShareActions.includes(contract)) errors.push("Personal share actions: missing " + label + ".");
+}
+
+
+const personalDeletionMigration = files.find((file) => file.startsWith("20261227130500_personal_document_retention_and_deletion"));
+if (!personalDeletionMigration) {
+  errors.push("Missing personal document retention and permanent deletion migration (20261227130500).");
+} else {
+  const source = readFileSync(join(directory, personalDeletionMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
+  for (const [contract, label] of [
+    ["'deletion_pending','deleted'", "explicit pending and deleted lifecycle states"],
+    ["create or replace function public.prepare_personal_document_deletion", "transactional deletion preparation"],
+    ["create or replace function public.complete_personal_document_deletion", "storage-verified deletion finalization"],
+    ["grant execute on function public.prepare_personal_document_deletion(uuid,uuid) to service_role", "service-role-only preparation"],
+    ["grant execute on function public.complete_personal_document_deletion(uuid,uuid) to service_role", "service-role-only finalization"],
+    ["set revoked_at = now()", "share revocation before file removal"],
+    ["set superseded_at = coalesce(superseded_at,now())", "expiry reminder supersession"],
+    ["from storage.objects", "storage object absence verification"],
+    ["document.deletion_started", "deletion-start audit event"],
+    ["document.deleted", "deletion-completion audit event"],
+    ["old.status = 'deleted'", "immutable deleted tombstone"],
+    ["only the service role can prepare a personal document deletion", "service-role-only lifecycle transitions"],
+    ["from storage.objects o", "orphan-inclusive private object enumeration"],
+  ]) {
+    if (!source.includes(contract)) errors.push(personalDeletionMigration + ": missing deletion lifecycle contract: " + label + ".");
+  }
+}
+const personalActionsForDeletion = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["supabase.auth.getUser()", "verified user identity"],
+  ['rpc("prepare_personal_document_deletion"', "transactional deletion preparation"],
+  ["bucket.remove(batch)", "private Storage removal"],
+  ['rpc("complete_personal_document_deletion"', "verified finalization"],
+  ["pathsResult.data.slice(offset, offset + 100)", "bounded idempotent Storage batches"],
+]) {
+  if (!personalActionsForDeletion.includes(contract)) errors.push("Personal document deletion action: missing " + label + ".");
+}
+const personalDeleteUi = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "delete-button.tsx"),
+  "utf8",
+);
+for (const contract of ["window.confirm", "disabled={pending}", "deletePersonalDocumentPermanentlyAction"]) {
+  if (!personalDeleteUi.includes(contract)) errors.push("Personal document deletion UI: missing " + contract + ".");
+}
+const personalDeletionTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const [contract, label] of [
+  ["personal document deletion is not exposed to authenticated clients", "service-role-only deletion RPC grants"],
+  ["deletion preparation revokes every active share", "share revocation before deletion"],
+  ["deletion cannot finalize while storage objects remain", "fail-closed storage verification"],
+  ["deletion retains immutable version fingerprints", "retained integrity evidence"],
+  ["a deleted personal document cannot be restored", "terminal deleted state"],
+]) {
+  if (!personalDeletionTests.includes(contract)) errors.push("Personal vault deletion integration suite: missing " + label + ".");
+}
+
+
+const integrityMigration = files.find((file) => file.startsWith("20261227130600_personal_document_integrity_checks"));
+if (!integrityMigration) {
+  errors.push("Missing personal document integrity verification migration (20261227130600).");
+} else {
+  const source = readFileSync(join(directory, integrityMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
+  for (const [contract, label] of [
+    ["create table public.personal_document_integrity_checks", "append-only integrity ledger"],
+    ["enable row level security", "RLS enabled for integrity ledger"],
+    ["create policy personal_document_integrity_select_owner", "owner-only integrity history reads"],
+    ["grant insert on public.personal_document_integrity_checks to service_role", "trusted server-only integrity writes"],
+    ["grant select on public.personal_document_integrity_checks to authenticated", "owner-visible integrity history"],
+    ["checksum_mismatch", "checksum mismatch result"],
+    ["size_mismatch", "size mismatch result"],
+    ["storage_error", "storage read error result"],
+    ["personal_document_integrity_result_shape", "consistent integrity result constraints"],
+    ["create or replace function public.guard_personal_document_integrity_check_insert", "trusted integrity write guard"],
+    ["pg_advisory_xact_lock(hashtextextended(new.version_id::text, 0))", "concurrent per-version verification lock"],
+    ["interval '30 seconds'", "per-version integrity verification cooldown"],
+    ["revoke all on function public.guard_personal_document_integrity_check_insert() from public, anon, authenticated, service_role", "non-callable integrity trigger function"],
+  ]) {
+    if (!source.includes(contract)) errors.push(integrityMigration + ": missing integrity verification contract: " + label + ".");
+  }
+  if (/grant\\s+(?:all|update|delete)\\s+on\\s+public\\.personal_document_integrity_checks\\s+to\\s+(?:authenticated|service_role)/i.test(source)) {
+    errors.push(integrityMigration + ": integrity history must not be mutable.");
+  }
+}
+const integrityAction = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "actions.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["verifyPersonalDocumentVersionAction", "owner-authenticated integrity action"],
+  ['.download(version.storage_path)', "private Storage read"],
+  ["sha256Hex(bytes)", "server-side SHA-256 recomputation"],
+  ['from("personal_document_integrity_checks").insert', "append-only result registration"],
+  ['segments[0] !== auth.user.id', "owner-bound storage path validation"],
+]) {
+  if (!integrityAction.includes(contract)) errors.push("Personal document integrity action: missing " + label + ".");
+}
+const integrityUi = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "integrity-button.tsx"),
+  "utf8",
+);
+for (const contract of ["Vérifier l’intégrité", "verifyPersonalDocumentVersionAction", "role=\"alert\""]) {
+  if (!integrityUi.includes(contract)) errors.push("Personal document integrity UI: missing " + contract + ".");
+}
+const integrityTests = readFileSync(
+  join(process.cwd(), "scripts", "db-integration", "assertions.sql"),
+  "utf8",
+).toLowerCase();
+for (const contract of [
+  "personal document integrity ledger is owner-readable only",
+  "personal document integrity history is immutable to authenticated users",
+  "personal document integrity writes are restricted to trusted server code",
+  "repeated integrity checks are throttled per version",
+]) {
+  if (!integrityTests.includes(contract)) errors.push("Personal document integrity integration suite: missing " + contract + ".");
+}
+
+const recycleBinMigration = files.find((file) => file.startsWith("20261227130700_personal_document_recycle_bin"));
+if (!recycleBinMigration) {
+  errors.push("Missing personal document recycle-bin migration (20261227130700).");
+} else {
+  const source = readFileSync(join(directory, recycleBinMigration), "utf8").toLowerCase().replace(/\s+/g, " ");
+  for (const [contract, label] of [
+    ["interval '30 days'", "fixed 30-day recovery window"],
+    ["create or replace function public.trash_personal_document", "privileged trash transition"],
+    ["create or replace function public.restore_personal_document_from_trash", "privileged restore transition"],
+    ["create or replace function public.prepare_personal_document_deletion", "expiry-gated permanent purge"],
+    ["now() >= document_row.purge_after", "server-side recovery deadline enforcement"],
+    ["document.trashed", "append-only trash audit event"],
+    ["document.restored_from_trash", "append-only restore audit event"],
+    ["set revoked_at=now()", "immediate share revocation"],
+    ["grant execute on function public.trash_personal_document(uuid,uuid) to service_role", "service-role-only trash RPC"],
+    ["grant execute on function public.restore_personal_document_from_trash(uuid,uuid) to service_role", "service-role-only restore RPC"],
+  ]) {
+    if (!source.includes(contract)) errors.push(recycleBinMigration + ": missing recycle-bin contract: " + label + ".");
+  }
+}
+const recycleActions = readFileSync(join(process.cwd(), "src", "app", "app", "personal", "actions.ts"), "utf8");
+for (const [contract, label] of [
+  ['rpc("trash_personal_document"', "authenticated trash orchestration"],
+  ['rpc("restore_personal_document_from_trash"', "authenticated restore orchestration"],
+  ['rpc("prepare_personal_document_deletion"', "expiry-gated purge orchestration"],
+]) {
+  if (!recycleActions.includes(contract)) errors.push("Personal recycle-bin actions: missing " + label + ".");
+}
+const recycleDownloadRoute = readFileSync(
+  join(process.cwd(), "src", "app", "app", "personal", "[documentId]", "versions", "[versionId]", "route.ts"),
+  "utf8",
+);
+for (const contract of ['["active", "archived"].includes(document.status)', 'document.status']) {
+  if (!recycleDownloadRoute.includes(contract)) errors.push("Personal version download: missing trashed-document access denial.");
+}
+
+const recycleCron = readFileSync(join(process.cwd(), "src", "app", "api", "cron", "personal-document-purge", "route.ts"), "utf8");
+for (const contract of [
+  'request.headers.get("authorization")',
+  'process.env.CRON_SECRET',
+  'prepare_personal_document_deletion',
+  'complete_personal_document_deletion',
+  '.in("status", ["trashed", "deletion_pending"])',
+  '.lte("purge_after", new Date().toISOString())',
+  '.limit(10)',
+  'maxDuration = 60',
+]) {
+  if (!recycleCron.includes(contract)) errors.push("Personal recycle-bin cron: missing " + contract + ".");
+}
+const personalPurgeVercelConfig = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
+const personalPurgeSchedule = personalPurgeVercelConfig.schedules?.["personal-document-purge"];
+if (personalPurgeSchedule?.path !== "/api/cron/personal-document-purge" || personalPurgeSchedule?.schedule !== "43 3 * * *") {
+  errors.push("Vercel schedule: missing daily personal document purge schedule.");
+}
+
+const recycleTests = readFileSync(join(process.cwd(), "scripts", "db-integration", "assertions.sql"), "utf8").toLowerCase();
+for (const contract of [
+  "personal document trash is a service-role transition",
+  "a personal document is recoverable for 30 days",
+  "permanent purge is rejected before the recovery deadline",
+  "a trashed document restores to its previous active or archived state",
+  "expired personal documents can be purged through the existing idempotent storage cleanup",
+]) {
+  if (!recycleTests.includes(contract)) errors.push("Personal recycle-bin integration suite: missing " + contract + ".");
+}
+
+
+const personalExportPrivilegeMigration = files.find((file) => file.startsWith("20261227130300_personal_vault_export_service_access"));
+if (!personalExportPrivilegeMigration) {
+  errors.push("Missing service-role read grants for the personal vault export endpoint.");
+} else {
+  const source = readFileSync(join(directory, personalExportPrivilegeMigration), "utf8").toLowerCase();
+  for (const table of ["personal_documents", "personal_document_versions", "personal_document_events", "personal_document_reminders"]) {
+    if (!source.includes(`grant select on public.${table} to service_role`)) {
+      errors.push(personalExportPrivilegeMigration + ": missing service-role SELECT grant for " + table + ".");
+    }
+  }
+}
+
+const personalExportRoute = readFileSync(
+  join(process.cwd(), "src", "app", "api", "personal", "export", "route.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["session.auth.getUser()", "verified authenticated export owner"],
+  ['.eq("owner_user_id", ownerId)', "owner-filtered personal data export"],
+  ['.from(BUCKET).download(version.storage_path)', "private Storage source retrieval"],
+  ["sha256ArchiveEntry(bytes)", "per-version SHA-256 verification"],
+  ["MAX_EXPORT_BYTES", "bounded export size"],
+  ['"Cache-Control": "private, no-store', "non-cacheable private archive response"],
+  ["manifest.sha256", "independent manifest integrity sidecar"],
+]) {
+  if (!personalExportRoute.includes(contract)) errors.push("Personal vault export route: missing " + label + ".");
+}
+const personalArchiveBuilder = readFileSync(
+  join(process.cwd(), "src", "lib", "personal-vault-archive.ts"),
+  "utf8",
+);
+for (const [contract, label] of [
+  ["MAX_UNCOMPRESSED_BYTES", "archive size limit"],
+  ["Unsafe archive entry path", "ZIP path traversal protection"],
+  ["Duplicate archive entry path", "duplicate archive entry rejection"],
+  ["deflateRawSync", "built-in ZIP compression"],
+]) {
+  if (!personalArchiveBuilder.includes(contract)) errors.push("Personal vault archive builder: missing " + label + ".");
+}
+
+
 if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;

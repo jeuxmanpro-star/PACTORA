@@ -21,6 +21,11 @@
       "path": "/api/cron/webhook-deliveries",
       "schedule": "*/15 * * * *",
       "requestMethod": "GET"
+    },
+    "personal-document-purge": {
+      "path": "/api/cron/personal-document-purge",
+      "schedule": "43 3 * * *",
+      "requestMethod": "GET"
     }
   }
 }

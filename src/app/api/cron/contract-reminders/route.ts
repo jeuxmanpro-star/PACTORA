@@ -33,12 +33,21 @@ export async function GET(request: Request) {
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-  const [{ data: contracts, error: contractError }, { data: tasks, error: taskError }] = await Promise.all([
+  const [
+    { data: contracts, error: contractError },
+    { data: tasks, error: taskError },
+    { data: personalReminders, error: personalReminderError },
+  ] = await Promise.all([
     supabase.rpc("process_contract_obligation_reminders", { target_today: null }),
     supabase.rpc("process_organization_task_reminders", { target_today: null }),
+    supabase.rpc("process_personal_document_expiry_reminders", { target_today: null }),
   ]);
-  if (contractError || taskError) {
-    console.error("Scheduled reminder processing failed:", { contracts: contractError?.code ?? null, tasks: taskError?.code ?? null });
+  if (contractError || taskError || personalReminderError) {
+    console.error("Scheduled reminder processing failed:", {
+      contracts: contractError?.code ?? null,
+      tasks: taskError?.code ?? null,
+      personal: personalReminderError?.code ?? null,
+    });
     return NextResponse.json({ error: "Reminder processing failed." }, { status: 500 });
   }
 
@@ -67,5 +76,5 @@ export async function GET(request: Request) {
       scheduledFailed += 1;
     }
   }
-  return NextResponse.json({ ok: true, contracts, tasks, scheduled: { claimed: dueRuns?.length ?? 0, started: scheduledStarted, failed: scheduledFailed } });
+  return NextResponse.json({ ok: true, contracts, tasks, personal: personalReminders, scheduled: { claimed: dueRuns?.length ?? 0, started: scheduledStarted, failed: scheduledFailed } });
 }

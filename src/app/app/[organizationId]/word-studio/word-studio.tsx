@@ -121,7 +121,7 @@ export function WordStudio({ organizationId, initialVersion, canEdit, historical
     setLibraryLoading(true);
     setLibraryError("");
     try {
-      const response = await fetch(\`/api/organizations/\${organizationId}/document-assets\`, { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch(`/api/organizations/${organizationId}/document-assets`, { credentials: "same-origin", cache: "no-store" });
       const result = await response.json() as { error?: string; assets?: Array<{ id: string; name: string; category: string; mimeType: string; sizeBytes: number; url: string | null }> };
       if (!response.ok) throw new Error(result.error || "Impossible de charger la bibliothèque.");
       setLibraryAssets((result.assets ?? []).filter((asset) => SUPPORTED_IMAGE_TYPES.has(asset.mimeType) && asset.url));
