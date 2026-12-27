@@ -1,7 +1,7 @@
 export const CUSTOM_TEMPLATE_MAX_BYTES = 256 * 1024;
 export const CUSTOM_TEMPLATE_MAX_FIELDS = 300;
 const CUSTOM_TEMPLATE_MAX_STATIC_FIELDS = 50;
-const ALLOWED_SCHEMA_TYPES = new Set(["text", "image", "signature", "qrcode", "table"]);
+const ALLOWED_SCHEMA_TYPES = new Set(["text", "image", "signature", "qrcode", "table", "line", "rectangle", "ellipse"]);
 const FIELD_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_.-]{0,79}$/;
 
 type ValidationResult = { valid: true } | { valid: false; message: string };
