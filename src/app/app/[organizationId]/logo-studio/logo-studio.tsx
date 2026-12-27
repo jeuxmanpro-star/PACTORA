@@ -91,7 +91,7 @@ function safeSvgTransform(value: string) {
   return source;
 }
 function svgShapePath(element: Element): string | null {
-  const attr = (name: string, fallback = 0) => { const value = Number(element.getAttribute(name)); return Number.isFinite(value) ? value : fallback; };
+  const attr = (name: string, fallback = 0) => { const raw = element.getAttribute(name); if (raw === null || raw.trim() === "") return fallback; const value = Number(raw); return Number.isFinite(value) ? value : fallback; };
   const tag = element.localName.toLowerCase();
   if (tag === "path") return element.getAttribute("d");
   if (tag === "line") return `M ${attr("x1")} ${attr("y1")} L ${attr("x2")} ${attr("y2")}`;
@@ -149,7 +149,7 @@ function importSvgDocument(source: string): ImportedSvgPath[] {
     const fillRule=property("fill-rule") === "evenodd" ? "evenodd" : inheritedFillRule;
     if (["path","rect","circle","ellipse","line","polyline","polygon"].includes(tag)) {
       const d=svgShapePath(element);
-      if (!d || d.length > 12000 || !/^[MmLlHhVvAaCcSsQqTtZz0-9.,+\-\s]+$/.test(d)) return;
+      if (!d || d.length > 12000 || !/^[MmLlHhVvAaCcSsQqTtZz0-9eE.,+\-\s]+$/.test(d)) return;
       if (fill === "none" && stroke === "none") return;
       output.push({ d, color: stroke !== "none" ? stroke : "#111827", width: stroke === "none" ? 0 : strokeWidth, ...(fill !== "none" ? {fillColor:fill} : {}), fillRule, ...(transform ? {svgTransform:transform} : {}), opacity, fillOpacity, strokeOpacity });
       return;
