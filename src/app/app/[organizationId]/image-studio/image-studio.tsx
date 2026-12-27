@@ -148,7 +148,7 @@ export function ImageStudio({ organizationId, canManageAssets }: { organizationI
         </div>
         <label className="text-sm">Enregistrer comme ressource<select className="ml-2 rounded-lg border border-[var(--line)] p-2" value={assetCategory} onChange={(event) => setAssetCategory(event.target.value as "other" | "background")}><option value="other">Image réutilisable</option>{canManageAssets ? <option value="background">Fond / filigrane de document</option> : null}</select></label>
         {imageUrl && sourceFileRef.current ? (
-          <button type="button" className="button-secondary" onClick={removeBackgroundLocally} disabled={removingBackground || saving}>
+          <button type="button" className="button-primary" onClick={removeBackgroundLocally} disabled={removingBackground || saving}>
             {removingBackground ? "Détourage en cours…" : "Détourer le sujet avec l’IA"}
           </button>
         ) : null}
