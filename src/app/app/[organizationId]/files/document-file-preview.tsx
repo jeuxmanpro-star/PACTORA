@@ -25,10 +25,11 @@ function getKind(mime: string, filename: string): Kind {
  return "unsupported";
 }
 function formatBytes(bytes:number){if(bytes<1024)return bytes+" octets";if(bytes<1024*1024)return (bytes/1024).toFixed(0)+" Ko";return (bytes/1024/1024).toFixed(1)+" Mio";}
-function WordPreview({url,filename}:{url:string;filename:string}){
- const editor=useDocxEditor({loadExternalImages:false,loadEmbeddedFonts:false});const [state,setState]=useState<"loading"|"ready"|"error">("loading");
- useEffect(()=>{let active=true;fetch(url,{cache:"no-store",credentials:"same-origin"}).then(async response=>{if(!response.ok)throw new Error("Document indisponible");const blob=await response.blob();const file=new File([blob],filename,{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});await editor.importDocxFile(file);if(active)setState("ready")}).catch(()=>{if(active)setState("error")});return()=>{active=false}},[url,filename,editor]);
+function WordPreview({url,filename,byteSize}:{url:string;filename:string;byteSize:number}){
+ const editor=useDocxEditor({loadExternalImages:false,loadEmbeddedFonts:false});const [state,setState]=useState<"loading"|"ready"|"error"|"large">("loading");
+ useEffect(()=>{let active=true;if(byteSize>MAX_OFFICE_PREVIEW){setState("large");return()=>{active=false;};}fetch(url,{cache:"no-store",credentials:"same-origin"}).then(async response=>{if(!response.ok)throw new Error("Document indisponible");const length=Number(response.headers.get("content-length")||0);if(length>MAX_OFFICE_PREVIEW)throw new Error("Document trop volumineux");const blob=await response.blob();if(blob.size>MAX_OFFICE_PREVIEW)throw new Error("Document trop volumineux");const file=new File([blob],filename,{type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});await editor.importDocxFile(file);if(active)setState("ready")}).catch(()=>{if(active)setState("error")});return()=>{active=false}},[url,filename,editor,byteSize]);
  if(state==="loading")return <div className={styles.loading}>Ouverture du document Word…</div>;
+ if(state==="large")return <div className={styles.message}>Ce document Word dépasse la limite de prévisualisation de 30 Mio. Téléchargez l’original pour le consulter intégralement.</div>;
  if(state==="error")return <div className={styles.message} role="alert">La prévisualisation Word n’a pas pu être chargée. Le fichier original reste disponible au téléchargement.</div>;
  return <div className={styles.word}><DocxEditorViewer editor={editor} mode="read-only"/></div>;
 }
@@ -46,7 +47,7 @@ export function DocumentFilePreview({organizationId,documentId,versionId,filenam
    {state==="error"&&<div className={styles.message} role="alert">Le fichier n’a pas pu être chargé. Vérifiez votre accès ou téléchargez la version originale.</div>}
    {state==="large"&&<div className={styles.message}>Ce fichier dépasse la limite de prévisualisation autorisée pour ce lecteur. Téléchargez-le pour le consulter intégralement.</div>}
    {state==="ready"&&kind==="pdf"&&<div className={styles.pdf}><PDFViewer src={url} style={{height:"min(76vh,820px)",width:"100%"}}/></div>}
-   {state==="ready"&&kind==="docx"&&<WordPreview url={url} filename={filename}/>}
+   {state==="ready"&&kind==="docx"&&<WordPreview url={url} filename={filename} byteSize={byteSize}/>}
    {state==="ready"&&kind==="image"&&<div className={styles.imageStage}><img src={objectUrl} alt={filename} loading="lazy"/></div>}
    {state==="ready"&&kind==="video"&&<div className={styles.mediaStage}><video src={objectUrl} controls playsInline preload="metadata"/></div>}
    {state==="ready"&&kind==="audio"&&<div className={styles.audioStage}><div className={styles.audioDisc} aria-hidden="true">♫</div><strong>{filename}</strong><audio src={objectUrl} controls preload="metadata"/></div>}
