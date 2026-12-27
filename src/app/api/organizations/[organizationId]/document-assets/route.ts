@@ -60,7 +60,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ org
 
   const assets = await Promise.all((data ?? []).map(async (asset) => {
     const { data: signed, error: signedError } = await ctx.supabase.storage
-      .from(BUCKET).createSignedUrl(asset.storage_path, 600);
+      .from(BUCKET).createSignedUrl(asset.storage_path, 600, asset.mime_type === "application/json" ? { download: `${asset.display_name}.json` } : {});
     return {
       id: asset.id,
       name: asset.display_name,
@@ -141,7 +141,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
     await ctx.supabase.storage.from(BUCKET).remove([storagePath]);
     return NextResponse.json({ error: "La ressource n'a pas pu être enregistrée." }, { status: 500 });
   }
-  const { data: signed } = await ctx.supabase.storage.from(BUCKET).createSignedUrl(storagePath, 600);
+  const { data: signed } = await ctx.supabase.storage.from(BUCKET).createSignedUrl(storagePath, 600, mimeType === "application/json" ? { download: `${displayName}.json` } : {});
   return NextResponse.json({
     asset: {
       id: data.id,
