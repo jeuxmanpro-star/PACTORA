@@ -20,6 +20,8 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
   const [savedDocumentId, setSavedDocumentId] = useState<string | null>(initialVersion?.documentId ?? null);
   const [editingDocumentId, setEditingDocumentId] = useState<string | null>(initialVersion?.documentId ?? null);
   const [editingVersionId, setEditingVersionId] = useState<string | null>(initialVersion?.versionId ?? null);
+  const [loadingInitialVersion, setLoadingInitialVersion] = useState(Boolean(initialVersion));
+  const [initialLoadFailed, setInitialLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!initialVersion) return;
@@ -28,7 +30,7 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
       setNotice("Chargement du document depuis le coffre privé…");
       try {
         const response = await fetch(
-          `/app/${organizationId}/files/${initialVersion.documentId}/versions/${initialVersion.versionId}`,
+          `/api/organizations/${organizationId}/documents/${initialVersion.documentId}/versions/${initialVersion.versionId}/content`,
           { credentials: "same-origin", cache: "no-store" },
         );
         if (!response.ok) throw new Error("Le téléchargement sécurisé de cette version a échoué.");
@@ -37,9 +39,17 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
           throw new Error("Le document est vide ou dépasse la limite de 25 Mo.");
         }
         await editor.importDocxFile(new File([blob], initialVersion.filename, { type: DOCX_MIME }));
-        if (active) setNotice(`Version ouverte depuis le coffre : ${initialVersion.filename}`);
+        if (active) {
+          setNotice(`Version ouverte depuis le coffre : ${initialVersion.filename}`);
+          setLoadingInitialVersion(false);
+          setInitialLoadFailed(false);
+        }
       } catch (error) {
-        if (active) setNotice(error instanceof Error ? error.message : "Impossible d’ouvrir cette version Word.");
+        if (active) {
+          setNotice(error instanceof Error ? error.message : "Impossible d’ouvrir cette version Word.");
+          setLoadingInitialVersion(false);
+          setInitialLoadFailed(true);
+        }
       }
     }
     void loadSavedVersion();
@@ -60,6 +70,8 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
     }
     setSavedDocumentId(null);
     setEditingDocumentId(null);
+    setLoadingInitialVersion(false);
+    setInitialLoadFailed(false);
     setEditingVersionId(null);
     setNotice("Import du document Word en cours…");
     try {
@@ -149,6 +161,8 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
     setSavedDocumentId(null);
     setEditingDocumentId(null);
     setEditingVersionId(null);
+    setLoadingInitialVersion(false);
+    setInitialLoadFailed(false);
     editor.newDocument();
     setNotice("Nouveau document prêt.");
   }
@@ -163,8 +177,8 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
         <div className="flex flex-wrap gap-2">
           <button className="quiet-button" type="button" onClick={startNewDocument}>Nouveau</button>
           <button className="quiet-button" type="button" onClick={() => fileInputRef.current?.click()} disabled={editor.isImporting}>Importer .docx</button>
-          <button className="quiet-button" type="button" onClick={() => void saveToVault()} disabled={saving || Boolean(editor.viewOnlyReason)}>{saving ? "Enregistrement…" : "Enregistrer une copie au coffre"}</button>
-          <button className="button-primary" type="button" onClick={() => void exportDocument()} disabled={saving || Boolean(editor.viewOnlyReason)}>
+          <button className="quiet-button" type="button" onClick={() => void saveToVault()} disabled={saving || loadingInitialVersion || initialLoadFailed || Boolean(editor.viewOnlyReason)}>{loadingInitialVersion ? "Chargement…" : saving ? "Enregistrement…" : editingDocumentId ? "Enregistrer une nouvelle version" : "Enregistrer au coffre"}</button>
+          <button className="button-primary" type="button" onClick={() => void exportDocument()} disabled={saving || loadingInitialVersion || initialLoadFailed || Boolean(editor.viewOnlyReason)}>
             {saving ? "Export…" : "Exporter Word"}
           </button>
         </div>
@@ -204,6 +218,7 @@ export function WordStudio({ organizationId, initialVersion }: { organizationId:
         <button className="quiet-button" type="button" onClick={editor.toggleShowComments}>Commentaires</button>
       </div>
 
+      {initialLoadFailed && <p className="auth-error" role="alert">Le document n’a pas été chargé. Rechargez cette page avant de tenter une modification.</p>}
       {editingDocumentId && <p className="team-governance-note">Document lié au coffre · {editingVersionId ? "version chargée : " + editingVersionId.slice(0, 8) : "nouvelle version à créer"}. Chaque enregistrement ajoute une version sans écraser les précédentes.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <div><p role="status" aria-live="polite">{notice}</p>{savedDocumentId && <Link className="file-open" href={`/app/${organizationId}/files/${savedDocumentId}`}>Ouvrir dans le coffre ↗</Link>}</div>
