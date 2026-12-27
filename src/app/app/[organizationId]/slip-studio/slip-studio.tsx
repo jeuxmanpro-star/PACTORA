@@ -395,7 +395,7 @@ export function SlipStudio({ organizationId, userId, organizationName, canSave, 
       value = doc.discountValue;
       if (valueMode === "percent") {
         const normalized = value.trim().replace(",", ".");
-        if (!/^\\d{1,3}(?:\\.\\d{1,2})?$/.test(normalized)) throw new Error("Indiquez un pourcentage valide.");
+        if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(normalized)) throw new Error("Indiquez un pourcentage valide.");
         const [whole, fraction = ""] = normalized.split(".");
         percentBasisPoints = Number(whole) * 100 + Number(fraction.padEnd(2, "0") || "0");
         if (percentBasisPoints < 1 || percentBasisPoints > 10_000) throw new Error("Le pourcentage doit être compris entre 0,01 et 100 %.");
