@@ -19,6 +19,16 @@ function escapeXml(value: string) {
 type EditablePathPoint = { x: number; y: number };
 
 function getEditablePathPoints(d: string): EditablePathPoint[] | null {
+  // Single cubic segment: M start C control-1 control-2 end.
+  const cubic = d.match(/^\\s*M\\s*([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s*C\\s*([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s+([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s+([-+]?\\d*\\.?\\d+)\\s*,?\\s*([-+]?\\d*\\.?\\d+)\\s*$/i);
+  if (cubic) {
+    const values = cubic.slice(1).map(Number);
+    if (values.every(Number.isFinite)) return [
+      { x: values[0], y: values[1] }, { x: values[2], y: values[3] },
+      { x: values[4], y: values[5] }, { x: values[6], y: values[7] },
+    ];
+    return null;
+  }
   const tokens = d.match(/[ML]|[-+]?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi);
   if (!tokens || tokens.length === 0 || /[^ML0-9eE+.,\\-\\s]/i.test(d)) return null;
   const points: EditablePathPoint[] = [];
@@ -30,9 +40,7 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
       command = token.toUpperCase() as "M" | "L";
       cursor += 1;
       if (cursor + 1 >= tokens.length || /^[ML]$/i.test(tokens[cursor]) || /^[ML]$/i.test(tokens[cursor + 1])) return null;
-    } else if (!command) {
-      return null;
-    }
+    } else if (!command) return null;
     const x = Number(tokens[cursor]);
     const y = Number(tokens[cursor + 1]);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
@@ -43,7 +51,13 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
   return points.length >= 2 ? points : null;
 }
 
-function serializeEditablePathPoints(points: EditablePathPoint[]) {
+function serializeEditablePathPoints(points: EditablePathPoint[], originalPath?: string) {
+  if (originalPath && /\\bC\\b/i.test(originalPath) && points.length === 4) {
+    return "M " + points[0].x.toFixed(2) + " " + points[0].y.toFixed(2)
+      + " C " + points[1].x.toFixed(2) + " " + points[1].y.toFixed(2)
+      + " " + points[2].x.toFixed(2) + " " + points[2].y.toFixed(2)
+      + " " + points[3].x.toFixed(2) + " " + points[3].y.toFixed(2);
+  }
   return points.map((point, index) => (index === 0 ? "M " : "L ") + point.x.toFixed(2) + " " + point.y.toFixed(2)).join(" ");
 }
 
@@ -144,12 +158,12 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     setTextLayers((items) => items.map((item, index) => index === selectedTextIndex ? { ...item, ...patch } : item));
   }
 
-  function addVectorShape(shape: "circle" | "rectangle" | "triangle" | "line") {
+  function addVectorShape(shape: "circle" | "rectangle" | "triangle" | "line" | "bezier") {
     const paths = {
       circle: "M 450 70 A 80 80 0 1 1 449.9 70",
       rectangle: "M 350 85 H 550 V 215 H 350 Z",
       triangle: "M 450 65 L 560 220 H 340 Z",
-      line: "M 340 150 H 560",
+      line: "M 340 150 H 560",\n      bezier: "M 300 180 C 380 35 520 265 610 115",
     };
     setVectorPaths((items) => [...items, { d: paths[shape], color: penColor, width: penWidth, x: 0, y: 0 }]);
   }
@@ -245,7 +259,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     originHeight?: number;
     originSize?: number;
     pointIndex?: number;
-    originPoints?: EditablePathPoint[];
+    originPoints?: EditablePathPoint[];\n    originPath?: string;
   };
   const objectDrag = useRef<ObjectDrag | null>(null);
 
@@ -321,7 +335,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       pointerId: event.pointerId, kind: "path", mode: "point", index,
       startX: point.x, startY: point.y,
       originX: item.x ?? 0, originY: item.y ?? 0,
-      pointIndex, originPoints: points,
+      pointIndex, originPoints: points, originPath: item.d,
     };
   }
 
@@ -359,7 +373,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
             x: Math.max(0, Math.min(900, point.x - drag.originX)),
             y: Math.max(0, Math.min(300, point.y - drag.originY)),
           } : item);
-          setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next) } : item));
+          setVectorPaths((items) => items.map((item, index) => index === drag.index ? { ...item, d: serializeEditablePathPoints(next, drag.originPath) } : item));
         }
       } else if (drag.kind === "path") {
         updatePathLayer(drag.index, {
@@ -558,14 +572,15 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-xs">Couleur <input aria-label="Couleur du stylo" type="color" value={penColor} onChange={(event) => setPenColor(event.target.value)} /></label>
           <label className="flex items-center gap-2 text-xs">Épaisseur <input aria-label="Épaisseur du stylo" type="range" min="1" max="24" value={penWidth} onChange={(event) => setPenWidth(Number(event.target.value))} /><span>{penWidth}px</span></label>
-          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
+          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier")}>+ Courbe Bézier</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
           <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths([]); setSelectedPathIndex(null); }}>Tout effacer</button>
         </div>
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de création vectorielle. Déplacez les images et les textes directement dans la zone." className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: objectDrag.current ? "grabbing" : "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
           <rect width="900" height="300" fill="transparent" />
           {vectorPaths.map((item, index) => <g key={index} transform={`translate(${item.x ?? 0} ${item.y ?? 0})`}>
             <path d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "path", index)} />
-            {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r="6" fill="#fff" stroke="#16A36A" strokeWidth="3" style={{ cursor: "grab" }} onPointerDown={(event) => beginPathPointDrag(event, index, pointIndex)} />) : null}
+            {selectedPathIndex === index && getEditablePathPoints(item.d)?.length === 4 && /\\bC\\b/i.test(item.d) ? <g pointerEvents="none" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4 4"><line x1={(getEditablePathPoints(item.d) ?? [])[0].x} y1={(getEditablePathPoints(item.d) ?? [])[0].y} x2={(getEditablePathPoints(item.d) ?? [])[1].x} y2={(getEditablePathPoints(item.d) ?? [])[1].y} /><line x1={(getEditablePathPoints(item.d) ?? [])[3].x} y1={(getEditablePathPoints(item.d) ?? [])[3].y} x2={(getEditablePathPoints(item.d) ?? [])[2].x} y2={(getEditablePathPoints(item.d) ?? [])[2].y} /></g> : null}
+            {selectedPathIndex === index ? (getEditablePathPoints(item.d) ?? []).map((point, pointIndex) => <circle key={pointIndex} cx={point.x} cy={point.y} r={pointIndex === 0 || pointIndex === 3 ? 6 : 5} fill={pointIndex === 0 || pointIndex === 3 ? "#fff" : "#F59E0B"} stroke={pointIndex === 0 || pointIndex === 3 ? "#16A36A" : "#B45309"} strokeWidth="2.5" style={{ cursor: "grab" }} onPointerDown={(event) => beginPathPointDrag(event, index, pointIndex)} />) : null}
           </g>)}
           {imageLayers.map((item, index) => <g key={"image-" + index}>
             <image href={item.dataUrl} x={item.x} y={item.y} width={item.width} height={item.height} opacity={item.opacity} preserveAspectRatio="xMidYMid meet" style={{ cursor: "move" }} onPointerDown={(event) => beginObjectDrag(event, "image", index)} />
@@ -583,7 +598,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           </g>)}
           {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
         </svg>
-        <p className="text-[11px] text-[var(--muted)]">Astuce : déplacez les calques directement. Pour un tracé composé uniquement de segments M/L (dessin libre et certaines formes), sélectionnez-le puis faites glisser ses points verts pour modifier sa géométrie. Les tracés courbes ou complexes restent déplaçables sans altération.</p>
+        <p className="text-[11px] text-[var(--muted)]">Astuce : déplacez les calques directement. Pour un tracé composé uniquement de segments M/L (dessin libre et certaines formes), sélectionnez-le puis faites glisser ses points verts pour modifier sa géométrie. Les courbes Bézier ajoutées avec « Courbe Bézier » exposent leurs deux poignées orange et leurs deux ancres vertes ; les tracés complexes non reconnus restent déplaçables sans altération.</p>
         <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Outil texte vectoriel">
           <div className="flex items-center justify-between gap-2"><strong className="text-sm">Texte vectoriel</strong><span className="text-xs text-[var(--muted)]">{textLayers.length} calque(s)</span></div>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
