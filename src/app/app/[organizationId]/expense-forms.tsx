@@ -1,10 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useActionState, useMemo, useState, type FormEvent } from "react";
 import { currencyFractionDigits } from "@/lib/money";
 import { extractReceiptData, formatReceiptAmountInput, getReceiptAmountSuggestion, type ReceiptExtraction } from "@/lib/receipt-extraction";
 import { approveExpenseAction, createExpenseAction, recordExpensePaymentAction } from "./expense-actions";
+
+const ReceiptImagePreprocessor = dynamic(
+  () => import("./receipt-image-preprocessor").then((module) => module.ReceiptImagePreprocessor),
+  { ssr: false, loading: () => <p role="status">Chargement de l’atelier de préparation du reçu…</p> },
+);
 
 const categories = [
   ["rent", "Loyer"], ["utilities", "Eau et électricité"], ["payroll", "Personnel"],
@@ -50,6 +56,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   const [issueDate, setIssueDate] = useState(initialValues?.issueDate ?? today);
   const [supplierContactId, setSupplierContactId] = useState(initialValues?.supplierContactId ?? "");
   const [notes, setNotes] = useState(initialValues?.notes ?? "");
+  const [receiptImageForPrep, setReceiptImageForPrep] = useState<File | null>(null);
   const [ocrStatus, setOcrStatus] = useState("");
   const [ocrProgress, setOcrProgress] = useState<number | null>(null);
   const [ocrResult, setOcrResult] = useState<ReceiptExtraction | null>(null);
@@ -138,7 +145,30 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="currency" value={currency}/><input type="hidden" name="lines" value={serialized}/>
     <section className="expense-receipt-import" aria-label="Lecture automatique d'un reçu">
       <div><small>IMPORT INTELLIGENT</small><h3>Lire un reçu avec l’appareil</h3><p>Choisissez une photo. Le texte est reconnu dans votre navigateur et sert à préremplir les champs ; rien n’est enregistré sans votre validation.</p></div>
-      <label>Photo ou PDF du justificatif (facultatif)<input type="file" name="sourceEvidence" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocrBusy||pending} onChange={event=>{void scanReceipt(event.currentTarget.files?.[0]);}}/></label>
+      <label>Photo ou PDF du justificatif (facultatif)<input type="file" name="sourceEvidence" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocrBusy||pending} onChange={event=>{
+        const file=event.currentTarget.files?.[0];
+        if(!file)return;
+        if(file.type==="application/pdf"){setReceiptImageForPrep(null);void scanReceipt(file);return;}
+        if(!file.type.startsWith("image/")){setReceiptImageForPrep(null);void scanReceipt(file);return;}
+        if(file.size>6*1024*1024){setReceiptImageForPrep(null);setOcrStatus("Justificatif trop volumineux : 6 Mo maximum.");return;}
+        setReceiptImageForPrep(file);setOcrResult(null);setOcrProgress(null);
+        setOcrStatus("Photo chargée. Redressez et améliorez le reçu, puis appliquez le résultat pour lancer la lecture.");
+      }}/></label>
+      {receiptImageForPrep&&<div className="expense-receipt-preprocessor">
+        <strong>Préparer la photo avant lecture</strong>
+        <p>Corrigez la perspective, recadrez et améliorez le contraste. Le document original reste celui qui sera archivé comme justificatif.</p>
+        <ReceiptImagePreprocessor
+          key={receiptImageForPrep.name+":"+receiptImageForPrep.size+":"+receiptImageForPrep.lastModified}
+          file={receiptImageForPrep}
+          onApply={({blob,type})=>{
+            const outputType=type||"image/png";
+            const extension=outputType==="image/jpeg"?"jpg":outputType==="image/webp"?"webp":"png";
+            void scanReceipt(new File([blob],"receipt-prepared."+extension,{type:outputType}));
+          }}
+          onError={()=>setOcrStatus("La préparation de l’image a échoué. Essayez une autre photo ou saisissez les données manuellement.")}
+        />
+        <small>La version redressée sert uniquement à l’OCR. Le fichier d’origine reste joint à la dépense.</small>
+      </div>
       <small>Le fichier original sera joint automatiquement à la dépense et conservé dans le coffre privé. JPG, PNG, WebP ou PDF · 6 Mo maximum.</small>
       {ocrProgress!==null&&<progress max="100" value={ocrProgress} aria-label="Progression de la lecture"/>}
       {ocrStatus&&<p role={ocrBusy?"status":"status"}>{ocrStatus}</p>}
