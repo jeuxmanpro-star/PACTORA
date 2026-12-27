@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { WordStudio } from "./word-studio";
@@ -7,10 +8,13 @@ export const dynamic = "force-dynamic";
 
 export default async function WordStudioPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ organizationId: string }>;
+  searchParams: Promise<{ documentId?: string; versionId?: string }>;
 }) {
   const { organizationId } = await params;
+  const query = await searchParams;
   let supabase;
   try {
     supabase = await createSupabaseServerClient();
@@ -32,6 +36,24 @@ export default async function WordStudioPage({
 
   if (!organization || membership?.status !== "active") notFound();
 
+  let initialVersion: { documentId: string; versionId: string; filename: string } | null = null;
+  if (query.documentId || query.versionId) {
+    const ids = z.object({ documentId: z.string().uuid(), versionId: z.string().uuid() })
+      .safeParse({ documentId: query.documentId, versionId: query.versionId });
+    if (!ids.success) notFound();
+    const [{ data: document }, { data: version }] = await Promise.all([
+      supabase.from("documents").select("id,status,archived_at")
+        .eq("id", ids.data.documentId).eq("organization_id", organizationId).maybeSingle(),
+      supabase.from("document_versions").select("id,original_filename,mime_type")
+        .eq("id", ids.data.versionId).eq("document_id", ids.data.documentId)
+        .eq("organization_id", organizationId).maybeSingle(),
+    ]);
+    if (!document || document.status !== "active" || document.archived_at ||
+        !version || version.mime_type !== "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        !version.original_filename.toLowerCase().endsWith(".docx")) notFound();
+    initialVersion = { documentId: ids.data.documentId, versionId: ids.data.versionId, filename: version.original_filename };
+  }
+
   return (
     <WorkspaceShell
       organizationId={organizationId}
@@ -47,7 +69,7 @@ export default async function WordStudioPage({
             Ouvrez, modifiez et exportez des documents Word paginés dans votre espace de travail.
           </p>
         </section>
-        <WordStudio organizationId={organizationId} />
+        <WordStudio organizationId={organizationId} initialVersion={initialVersion} />
       </main>
     </WorkspaceShell>
   );
