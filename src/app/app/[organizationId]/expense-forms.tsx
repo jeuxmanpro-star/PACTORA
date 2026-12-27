@@ -84,7 +84,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
         },
       });
       const { data } = await worker.recognize(file);
-      const parsed = extractReceiptData(data.text.split(/\\r?\\n/), currency);
+      const parsed = extractReceiptData(data.text.split(/\r?\n/), currency);
       setOcrResult(parsed);
       const matchingSupplier = suppliers.find((supplier) =>
         supplier.display_name.trim().toLocaleLowerCase() === parsed.merchant?.value.trim().toLocaleLowerCase()
@@ -111,9 +111,9 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
       const evidence = [
         parsed.receiptNumber ? "Référence OCR : " + parsed.receiptNumber.value : "",
         parsed.totalMinor ? "Total détecté : " + formatReceiptAmountInput(parsed.totalMinor.value, parsed.currency.value) + " " + parsed.currency.value : "",
-        "Texte OCR à vérifier :\\n" + data.text.trim().slice(0, 3000),
-      ].filter(Boolean).join("\\n");
-      setNotes((current) => [current.trim(), evidence].filter(Boolean).join("\\n\\n").slice(0, 5000));
+        "Texte OCR à vérifier :\n" + data.text.trim().slice(0, 3000),
+      ].filter(Boolean).join("\n");
+      setNotes((current) => [current.trim(), evidence].filter(Boolean).join("\n\n").slice(0, 5000));
       const detected = [parsed.merchant, parsed.date, parsed.totalMinor].filter(Boolean).length;
       setOcrStatus(detected >= 2
         ? "Lecture terminée. Vérifiez chaque champ et le texte reconnu avant d’enregistrer."
