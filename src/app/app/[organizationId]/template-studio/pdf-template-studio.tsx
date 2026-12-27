@@ -180,7 +180,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
         </label>
         <div className={styles.help}>
           <strong>Champs dynamiques disponibles</strong>
-          <span>organization_name · document_label · document_number · issue_date · due_date · contact_name · contact_email · contact_phone · contact_address · subtotal · tax · total · currency · document_lines · notes · status</span>
+          <span>organization_name / company_name · document_label · document_number / invoice_number · issue_date / date · due_date · contact_name / client_name / customer_name / supplier_name · contact_email · contact_phone · contact_address · subtotal / subtotal_amount · tax / tax_amount / vat_amount · total / grand_total · currency / currency_code · document_lines / items / line_items · line_count · notes · source_label · status</span>
         </div>
       </div>
 
