@@ -31,6 +31,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-assets.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-template-versions.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/generated-document-archive.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-version-restore.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/signature-evidence.sql
 
 bash scripts/db-integration/test-numbering-concurrency.sh
 bash scripts/db-integration/test-payment-receipt-concurrency.sh
