@@ -27,6 +27,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   const [penColor, setPenColor] = useState("#4722D9");
   const [penWidth, setPenWidth] = useState(8);
   const [activePath, setActivePath] = useState<{ d: string; color: string; width: number } | null>(null);
+  const [selectedPathIndex, setSelectedPathIndex] = useState<number | null>(null);
   const drawingPointer = useRef<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -49,6 +50,29 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
       line: "M 340 150 H 560",
     };
     setVectorPaths((items) => [...items, { d: paths[shape], color: penColor, width: penWidth }]);
+  }
+
+  function updateSelectedPath(patch: Partial<{ d: string; color: string; width: number }>) {
+    if (selectedPathIndex === null) return;
+    setVectorPaths((items) => items.map((item, index) => index === selectedPathIndex ? { ...item, ...patch } : item));
+  }
+
+  function removeSelectedPath() {
+    if (selectedPathIndex === null) return;
+    setVectorPaths((items) => items.filter((_, index) => index !== selectedPathIndex));
+    setSelectedPathIndex(null);
+  }
+
+  function moveSelectedPath(direction: -1 | 1) {
+    if (selectedPathIndex === null) return;
+    const target = selectedPathIndex + direction;
+    if (target < 0 || target >= vectorPaths.length) return;
+    setVectorPaths((items) => {
+      const next = [...items];
+      [next[selectedPathIndex], next[target]] = [next[target], next[selectedPathIndex]];
+      return next;
+    });
+    setSelectedPathIndex(target);
   }
 
   function exportProject() {
@@ -215,14 +239,32 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-xs">Couleur <input aria-label="Couleur du stylo" type="color" value={penColor} onChange={(event) => setPenColor(event.target.value)} /></label>
           <label className="flex items-center gap-2 text-xs">Épaisseur <input aria-label="Épaisseur du stylo" type="range" min="1" max="24" value={penWidth} onChange={(event) => setPenWidth(Number(event.target.value))} /><span>{penWidth}px</span></label>
-          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => setVectorPaths((items) => items.slice(0, -1))}>Annuler le tracé</button>
-          <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => setVectorPaths([])}>Tout effacer</button>
+          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
+          <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths([]); setSelectedPathIndex(null); }}>Tout effacer</button>
         </div>
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de dessin vectoriel" className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
           <rect width="900" height="300" fill="transparent" />
-          {vectorPaths.map((item, index) => <path key={index} d={item.d} fill="none" stroke={item.color} strokeWidth={item.width} strokeLinecap="round" strokeLinejoin="round" />)}
+          {vectorPaths.map((item, index) => <path key={index} d={item.d} fill="none" stroke={selectedPathIndex === index ? "#16A36A" : item.color} strokeWidth={item.width + (selectedPathIndex === index ? 2 : 0)} strokeLinecap="round" strokeLinejoin="round" />)}
           {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
         </svg>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(220px,.8fr)]">
+          <div className="space-y-2">
+            <strong className="text-xs">Calques de tracés · {vectorPaths.length}</strong>
+            {vectorPaths.length ? <div className="max-h-40 space-y-1 overflow-y-auto">{vectorPaths.map((item, index) => <button key={index} type="button" aria-pressed={selectedPathIndex === index} onClick={() => setSelectedPathIndex(index)} className={selectedPathIndex === index ? "button-primary w-full text-left" : "quiet-button w-full text-left"}>Tracé {index + 1} · {item.width}px</button>)}</div> : <p className="text-xs text-[var(--muted)]">Dessinez ou ajoutez une forme pour créer votre premier calque.</p>}
+          </div>
+          <div className="space-y-2">
+            <strong className="text-xs">Modifier le calque sélectionné</strong>
+            {selectedPathIndex !== null && vectorPaths[selectedPathIndex] ? <>
+              <label className="block text-xs">Couleur <input aria-label="Couleur du tracé sélectionné" type="color" value={vectorPaths[selectedPathIndex].color} onChange={(event) => updateSelectedPath({ color: event.target.value })} /></label>
+              <label className="block text-xs">Épaisseur <input aria-label="Épaisseur du tracé sélectionné" type="range" min="1" max="24" value={vectorPaths[selectedPathIndex].width} onChange={(event) => updateSelectedPath({ width: Number(event.target.value) })} /></label>
+              <div className="flex flex-wrap gap-1">
+                <button type="button" className="quiet-button" disabled={selectedPathIndex === 0} onClick={() => moveSelectedPath(-1)}>Monter</button>
+                <button type="button" className="quiet-button" disabled={selectedPathIndex === vectorPaths.length - 1} onClick={() => moveSelectedPath(1)}>Descendre</button>
+                <button type="button" className="quiet-button" onClick={removeSelectedPath}>Supprimer</button>
+              </div>
+            </> : <p className="text-xs text-[var(--muted)]">Sélectionnez un calque pour modifier sa couleur, son épaisseur ou son ordre.</p>}
+          </div>
+        </div>
       </section>
       <p className="text-xs text-[var(--muted)]">Le SVG reste net à toutes les tailles. Les tracés libres sont conservés dans les exports.</p>
     </div>
