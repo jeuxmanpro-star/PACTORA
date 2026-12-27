@@ -1,7 +1,7 @@
 # Local development setup
 
 ## Requirements
-- Node.js 22 LTS
+- Node.js 24 LTS (required by the repository's `engines.node` and ZXing dependency)
 - npm 10 or newer
 - Docker for the local Supabase stack
 - A Supabase project for hosted authentication, PostgreSQL and private Storage (local Supabase is preferred for development)
