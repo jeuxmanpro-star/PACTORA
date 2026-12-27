@@ -2615,3 +2615,114 @@ html[data-theme="dark"] .workspace-nav-group-toggle:hover { background: rgba(255
   .workspace-nav-group-toggle { border: 1px solid ButtonText; }
   .workspace-nav-group[open] > .workspace-nav-group-toggle { color: Highlight; }
 }
+
+
+/* PACTORA workspace system pass — consistent hierarchy, surfaces and controls. */
+.workspace-content {
+  width: min(100%, 1380px);
+  padding-top: clamp(26px, 3.2vw, 46px);
+  padding-bottom: max(72px, env(safe-area-inset-bottom));
+}
+.workspace-content :where(h1,h2,h3,h4) {
+  color: var(--workspace-ink);
+  text-wrap: balance;
+}
+.workspace-content :where(h1) {
+  letter-spacing: -.055em;
+  line-height: 1.06;
+}
+.workspace-content :where(h2) {
+  letter-spacing: -.04em;
+  line-height: 1.2;
+}
+.workspace-content :where(p) {
+  text-wrap: pretty;
+}
+.workspace-content .workspace-intro {
+  padding-top: 8px;
+  padding-bottom: clamp(24px, 3vw, 38px);
+}
+.workspace-content .workspace-intro h1 {
+  font-size: clamp(32px, 4.2vw, 54px);
+  line-height: 1.04;
+}
+.workspace-content .workspace-section {
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(34, 36, 31, .035);
+}
+.workspace-content .workspace-section + .workspace-section {
+  margin-top: 20px;
+}
+.workspace-content :where(input,select,textarea) {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 9px;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.workspace-content :where(input,select,textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 24%, transparent);
+  outline-offset: 1px;
+}
+.workspace-content :where(button,.quiet-button,.primary-button) {
+  min-height: 40px;
+  border-radius: 9px;
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease;
+}
+.workspace-content :where(button,.quiet-button,.primary-button):active {
+  transform: translateY(1px);
+}
+.workspace-content :where(table) {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-content :where(th) {
+  color: var(--workspace-muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+.workspace-content :where(td,th) {
+  padding: 12px 13px;
+  border-bottom: 1px solid var(--workspace-line);
+  text-align: start;
+  vertical-align: middle;
+}
+.workspace-content :where(tbody tr:last-child td) { border-bottom: 0; }
+.workspace-content :where(tbody tr:hover) { background: color-mix(in srgb, var(--workspace-panel) 88%, var(--workspace-accent) 12%); }
+.workspace-nav-group { min-width: 0; }
+.workspace-nav-link { min-height: 42px; }
+.workspace-nav-group-toggle { min-height: 36px; }
+.workspace-globalbar {
+  min-height: 64px;
+  padding-inline: clamp(18px, 3vw, 42px);
+}
+.workspace-global-actions { gap: clamp(7px, 1.1vw, 14px); }
+.workspace-signout,.workspace-theme-switch {
+  min-height: 38px;
+}
+html[data-theme="dark"] .workspace-content .workspace-section {
+  box-shadow: 0 8px 28px rgba(0,0,0,.12);
+}
+html[data-theme="dark"] .workspace-content :where(tbody tr:hover) {
+  background: color-mix(in srgb, var(--workspace-panel) 90%, var(--workspace-accent) 10%);
+}
+@media (max-width: 900px) {
+  .workspace-content { padding-top: 28px; }
+  .workspace-content .workspace-section { padding: clamp(16px, 2.5vw, 23px); }
+}
+@media (max-width: 680px) {
+  .workspace-content { padding-top: 22px; padding-bottom: max(54px, env(safe-area-inset-bottom)); }
+  .workspace-content .workspace-intro { padding-bottom: 22px; }
+  .workspace-content .workspace-intro h1 { font-size: clamp(29px, 8vw, 40px); }
+  .workspace-content .workspace-section { border-radius: 13px; }
+  .workspace-globalbar { min-height: 54px; }
+  .workspace-global-actions { gap: 5px; }
+  .workspace-content :where(table) { min-width: 620px; }
+  .workspace-content :where(button,.quiet-button,.primary-button) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-content :where(input,select,textarea,button,.quiet-button,.primary-button) { transition: none; }
+}
