@@ -28,6 +28,7 @@ create index if not exists organization_document_assets_org_created_idx
   on public.organization_document_assets (organization_id, created_at desc);
 
 alter table public.organization_document_assets enable row level security;
+grant select, insert, update, delete on public.organization_document_assets to authenticated;
 
 drop policy if exists "Members can read organization document assets" on public.organization_document_assets;
 create policy "Members can read organization document assets"
