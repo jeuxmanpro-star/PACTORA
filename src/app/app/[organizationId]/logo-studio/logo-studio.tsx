@@ -49,7 +49,7 @@ function getEditablePathPoints(d: string): EditablePathPoint[] | null {
 }
 
 function isCubicEditablePath(d: string) {
-  return /\\bC\\b/i.test(d) && !!getEditablePathPoints(d);
+  return /\bC\b/i.test(d) && !!getEditablePathPoints(d);
 }
 
 function serializeEditablePathPoints(points: EditablePathPoint[], cubic = false) {
@@ -162,13 +162,14 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
     setTextLayers((items) => items.map((item, index) => index === selectedTextIndex ? { ...item, ...patch } : item));
   }
 
-  function addVectorShape(shape: "circle" | "rectangle" | "triangle" | "line" | "bezier") {
+  function addVectorShape(shape: "circle" | "rectangle" | "triangle" | "line" | "bezier" | "bezier-chain") {
     const paths = {
       circle: "M 450 70 A 80 80 0 1 1 449.9 70",
       rectangle: "M 350 85 H 550 V 215 H 350 Z",
       triangle: "M 450 65 L 560 220 H 340 Z",
       line: "M 340 150 H 560",
       bezier: "M 300 180 C 380 35 520 265 610 115",
+      "bezier-chain": "M 280 170 C 330 40 430 40 450 150 C 470 260 570 260 630 110",
     };
     setVectorPaths((items) => [...items, { d: paths[shape], color: penColor, width: penWidth, x: 0, y: 0 }]);
   }
@@ -649,7 +650,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-xs">Couleur <input aria-label="Couleur du stylo" type="color" value={penColor} onChange={(event) => setPenColor(event.target.value)} /></label>
           <label className="flex items-center gap-2 text-xs">Épaisseur <input aria-label="Épaisseur du stylo" type="range" min="1" max="24" value={penWidth} onChange={(event) => setPenWidth(Number(event.target.value))} /><span>{penWidth}px</span></label>
-          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier")}>+ Courbe Bézier</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
+          <button type="button" className="quiet-button" onClick={() => addVectorShape("circle")}>+ Cercle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("rectangle")}>+ Rectangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("triangle")}>+ Triangle</button><button type="button" className="quiet-button" onClick={() => addVectorShape("line")}>+ Ligne</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier")}>+ Courbe Bézier</button><button type="button" className="quiet-button" onClick={() => addVectorShape("bezier-chain")}>+ Courbe multi-segments</button><button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths((items) => items.slice(0, -1)); setSelectedPathIndex(null); }}>Annuler le tracé</button>
           <button type="button" className="quiet-button" disabled={!vectorPaths.length} onClick={() => { setVectorPaths([]); setSelectedPathIndex(null); }}>Tout effacer</button>
         </div>
         <svg viewBox="0 0 900 300" role="img" aria-label="Zone de création vectorielle. Déplacez les images et les textes directement dans la zone." className="w-full touch-none rounded-lg border border-dashed border-[var(--line)] bg-white" style={{ aspectRatio: "3 / 1", cursor: objectDrag.current ? "grabbing" : "crosshair" }} onPointerDown={beginPath} onPointerMove={extendPath} onPointerUp={endPath} onPointerCancel={endPath}>
@@ -678,7 +679,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
           </g>)}
           {activePath ? <path d={activePath.d} fill="none" stroke={activePath.color} strokeWidth={activePath.width} strokeLinecap="round" strokeLinejoin="round" /> : null}
         </svg>
-        <p className="text-[11px] text-[var(--muted)]">Astuce : déplacez les calques directement. Pour un tracé composé uniquement de segments M/L (dessin libre et certaines formes), sélectionnez-le puis faites glisser ses points verts pour modifier sa géométrie. Les courbes Bézier ajoutées avec « Courbe Bézier » exposent leurs deux poignées orange et leurs deux ancres vertes ; les tracés complexes non reconnus restent déplaçables sans altération.</p>
+        <p className="text-[11px] text-[var(--muted)]">Astuce : déplacez les calques directement. Pour un tracé composé uniquement de segments M/L (dessin libre et certaines formes), sélectionnez-le puis faites glisser ses points verts pour modifier sa géométrie. Les courbes Bézier exposent chaque ancre verte et chaque poignée orange ; ajoutez, déplacez ou supprimez les segments depuis les points d’ancrage. Les tracés complexes non reconnus restent déplaçables sans altération.</p>
         <section className="space-y-3 rounded-xl border border-[var(--line)] p-3" aria-label="Outil texte vectoriel">
           <div className="flex items-center justify-between gap-2"><strong className="text-sm">Texte vectoriel</strong><span className="text-xs text-[var(--muted)]">{textLayers.length} calque(s)</span></div>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
