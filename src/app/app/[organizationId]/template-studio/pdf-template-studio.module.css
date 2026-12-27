@@ -49,3 +49,18 @@
 .realPreviewActions strong{overflow:hidden;color:var(--ink);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 .realPreviewResult iframe{width:100%;height:min(78vh,900px);min-height:560px;border:1px solid var(--line);border-radius:9px;background:#f1f2f4}
 @media(max-width:760px){.realPreviewHeading{flex-direction:column}.realPreviewControls{width:100%;min-width:0;flex-basis:auto}.realPreviewResult iframe{min-height:440px}}
+
+
+.generatedHistory{display:grid;gap:9px;padding-top:12px;border-top:1px solid var(--line)}
+.generatedHistoryHeading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.generatedHistoryHeading strong{color:var(--ink);font-size:11px;font-weight:800}
+.generatedHistoryHeading span{color:var(--muted);font-size:10px}
+.generatedHistoryList{display:grid;gap:7px}
+.generatedHistoryItem{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface,white)}
+.generatedHistoryMeta{display:grid;min-width:0;gap:3px}
+.generatedHistoryMeta strong{color:var(--ink);font-size:10px}
+.generatedHistoryMeta span{overflow:hidden;color:var(--muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.generatedHistoryMeta code{overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.generatedHistoryItem button{flex:none;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:10px;font-weight:800;cursor:pointer}
+.generatedHistoryItem button:disabled{opacity:.5;cursor:wait}
+@media(max-width:560px){.generatedHistoryItem{align-items:flex-start}.generatedHistoryItem button{align-self:center}}
