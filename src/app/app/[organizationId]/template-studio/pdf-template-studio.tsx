@@ -331,7 +331,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           await page.render({ canvasContext: context, viewport }).promise;
           const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
           canvas.width = 0; canvas.height = 0;
-          await pdf.destroy();
+          page.cleanup();
           if (new TextEncoder().encode(dataUrl).byteLength > 180 * 1024) {
             throw new Error("Le fond PDF reste trop lourd après optimisation. Simplifiez le fichier puis réessayez.");
           }
