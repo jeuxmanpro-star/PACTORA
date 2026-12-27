@@ -7,7 +7,7 @@ export function wrapThermalText(value: string, maxWidth: number, measureText: (t
   const pushWord = (word: string) => {
     let remaining = Array.from(word);
     while (remaining.length) {
-      let candidate = line ? `${line} ${remaining.join("")}` : remaining.join("");
+      const candidate = line ? `${line} ${remaining.join("")}` : remaining.join("");
       if (measureText(candidate) <= maxWidth) {
         line = candidate;
         return;
