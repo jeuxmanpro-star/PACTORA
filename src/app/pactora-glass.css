@@ -306,3 +306,8 @@ html[data-theme="light"] .auth-liquid-v2-intro > p:last-child { color:#424d73; }
   .auth-liquid-v2-stage-centered { padding-top:18px; }
   .auth-liquid-v2-intro > p:last-child { font-size:12px; }
 }
+
+
+/* Comfortable touch and text sizing on the authentication form. */
+.auth-liquid-v2-card .auth-v2-field input { font-size:16px; }
+.auth-liquid-v2-card .auth-v2-password button { min-height:44px; padding-inline:10px; }
