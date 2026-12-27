@@ -95,6 +95,8 @@ test("security response headers protect browser content and private auth pages",
   expect(publicResponse?.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(publicResponse?.headers()["x-permitted-cross-domain-policies"]).toBe("none");
   expect(publicResponse?.headers()["permissions-policy"]).toContain("camera=(self)");
+  expect(publicResponse?.headers()["permissions-policy"]).toContain("geolocation=(self)");
+  expect(publicResponse?.headers()["permissions-policy"]).not.toContain("geolocation=()");
 
   const authResponse = await page.goto("/auth/sign-in");
   expect(authResponse?.headers()["cache-control"]).toContain("private");
