@@ -47,6 +47,24 @@ describe("stamp presets", () => {
   });
 });
 
+describe("stamp design persistence", () => {
+  it("round-trips an editable design through the private-library JSON payload", () => {
+    const original = design([
+      { ...common, id: "frame-1", type: "frame", shape: "circle", border: "double", width: 700, height: 700, strokeWidth: 14, filled: false },
+      { ...common, id: "text-1", type: "text", text: "DUPLICATA", fontSize: 48, font: "sans", bold: true, italic: false, uppercase: true, letterSpacing: 2 },
+    ], { name: "Cachet de contrôle", width: 1000, height: 1000 });
+    const stored = JSON.parse(serializeStampDesign(original)) as { design: StampDesign };
+    const restored = parseStampDesign(JSON.stringify({ design: stored.design }));
+    expect(restored).toEqual({ ok: true, design: original });
+    expect(renderStampSvg(restored.ok ? restored.design : original)).toContain("DUPLICATA");
+  });
+
+  it("rejects malformed and oversized saved design payloads", () => {
+    expect(parseStampDesign(JSON.stringify({ design: { version: 99 } })).ok).toBe(false);
+    expect(parseStampDesign("x".repeat(300_000)).ok).toBe(false);
+  });
+});
+
 describe("renderStampSvg", () => {
   it("renders a transparent standalone SVG at the requested pixel size", () => {
     const svg = renderStampSvg(design([], { width: 1200, height: 800 }), { pixelWidth: 2400 });
