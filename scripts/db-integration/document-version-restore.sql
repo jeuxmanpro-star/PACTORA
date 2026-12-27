@@ -1,9 +1,9 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
-select id as restore_test_org from public.organizations where slug = 'pactora-test-org' \\gset
-select gen_random_uuid() as restore_test_document \\gset
-select gen_random_uuid() as restore_source_version \\gset
-select gen_random_uuid() as restore_new_version \\gset
+select id as restore_test_org from public.organizations where slug = 'pactora-test-org' \gset
+select gen_random_uuid() as restore_test_document \gset
+select gen_random_uuid() as restore_source_version \gset
+select gen_random_uuid() as restore_new_version \gset
 select set_config('pactora.test.restore_doc', :'restore_test_document', false);
 select set_config('pactora.test.restore_org', :'restore_test_org', false);
 select set_config('pactora.test.restore_source', :'restore_source_version', false);
@@ -106,6 +106,4 @@ end;
 $restore_viewer$;
 
 reset role;
-delete from public.documents where id = :'restore_test_document';
-
-\\echo "DOCX restoration, optimistic concurrency, provenance and audit assertions passed."
+\echo "DOCX restoration, optimistic concurrency, provenance and audit assertions passed."
