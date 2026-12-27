@@ -35,7 +35,7 @@ function setup(overrides: { membership?: unknown; document?: unknown; version?: 
     }, error: null },
   };
   from.mockImplementation((table: string) => query(records[table]));
-  download.mockResolvedValue({ data: new Blob([docxBytes]), error: null });
+  download.mockResolvedValue({ data: new Blob([Buffer.from(docxBytes)]), error: null });
   storageFrom.mockReturnValue({ download });
   createClient.mockResolvedValue({
     auth: { getUser },
@@ -91,7 +91,7 @@ describe("authenticated DOCX content endpoint", () => {
   });
 
   it("rejects tampered bytes and unexpected sizes", async () => {
-    download.mockResolvedValue({ data: new Blob([new Uint8Array(docxBytes.length).fill(0)]), error: null });
+    download.mockResolvedValue({ data: new Blob([Buffer.alloc(docxBytes.length, 0)]), error: null });
     const response = await GET(new Request("https://pactora.test/content"), { params: Promise.resolve(ids) });
     expect(response.status).toBe(409);
     expect(await response.text()).not.toContain("org/doc/version");
