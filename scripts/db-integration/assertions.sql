@@ -5384,7 +5384,13 @@ select public.create_expense_with_lines(
   'XOF',null,'[{"description":"Supplier invoice settlement","quantity":1,"unit_price_minor":6000,"tax_rate":0}]'::jsonb
 ) as supplier_credit_expense_id \gset
 select set_config('pactora.test.supplier_credit_expense_id', :'supplier_credit_expense_id', false);
+-- The expense creator (organization owner) must not approve their own expense.
+-- Switch to the independent manager account for the approval, then return to the owner for settlement.
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claims','{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}',false);
 select public.approve_expense(:'org_a',:'supplier_credit_expense_id');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}',false);
 select public.apply_supplier_credit_note(:'org_a',:'supplier_credit_note_id',:'supplier_credit_expense_id',3000)
   as supplier_credit_allocation_one \gset
 select set_config('pactora.test.supplier_credit_allocation_one', :'supplier_credit_allocation_one', false);
