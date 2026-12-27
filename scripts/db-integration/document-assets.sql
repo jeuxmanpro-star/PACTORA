@@ -41,6 +41,21 @@ from public.organization_document_assets where id = :'asset_test_id';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_test_path';
 
+-- A regular member cannot upload to the private organization bucket.
+do $asset_storage_insert$
+begin
+  begin
+    insert into storage.objects (bucket_id, name)
+    values (
+      'organization-brand-assets',
+      current_setting('pactora.test.asset_org') || '/forbidden.png'
+    );
+    raise exception 'A regular member unexpectedly uploaded a private brand asset';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$asset_storage_insert$;
+
 -- A regular member cannot add, rename, reclassify or remove brand assets.
 do $asset_test$
 begin
