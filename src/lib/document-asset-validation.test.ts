@@ -53,6 +53,15 @@ describe("document asset validation", () => {
     const externalImage = structuredClone(validProject);
     externalImage.snapshot.json.objects[0].src = "https://example.com/image.png";
     expect(isValidImageStudioProject(encoder.encode(JSON.stringify(externalImage)))).toBe(false);
+    const nonStringSource = structuredClone(validProject);
+    (nonStringSource.snapshot.json.objects[0] as { src: unknown }).src = { url: "https://example.com/image.png" };
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(nonStringSource)))).toBe(false);
+    const invalidAdjustments = structuredClone(validProject);
+    (invalidAdjustments.snapshot as { adjustments: unknown }).adjustments = [];
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(invalidAdjustments)))).toBe(false);
+    const arrayScene = structuredClone(validProject);
+    (arrayScene.snapshot as { json: unknown }).json = [];
+    expect(isValidImageStudioProject(encoder.encode(JSON.stringify(arrayScene)))).toBe(false);
     expect(isValidImageStudioProject(encoder.encode(JSON.stringify({ version: 1, snapshot: {} })))).toBe(false);
     expect(isValidImageStudioProject(encoder.encode("<script>alert(1)</script>"))).toBe(false);
   });
