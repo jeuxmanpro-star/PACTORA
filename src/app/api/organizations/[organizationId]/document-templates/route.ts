@@ -25,6 +25,32 @@ export async function GET(request: Request, { params }: { params: Promise<{ orga
   const ctx = await contextFor(organizationId);
   if ("response" in ctx) return ctx.response;
   const url = new URL(request.url);
+  const previewCategory = url.searchParams.get("previewDocuments");
+  if (previewCategory !== null) {
+    if (!categories.includes(previewCategory)) {
+      return NextResponse.json({ error: "Catégorie de prévisualisation invalide." }, { status: 400 });
+    }
+    const documentTypes: Record<string, string[]> = {
+      invoice: ["invoice", "credit_note"],
+      receipt: ["receipt"],
+      quote: ["quote"],
+      purchase_order: ["purchase_order"],
+      deposit_slip: ["deposit_slip"],
+      voucher: ["voucher"],
+      coupon: ["coupon"],
+      administrative: ["letter", "certificate", "report", "administrative"],
+      delivery_note: ["delivery_note"],
+    };
+    const { data, error } = await ctx.supabase.from("sales_documents")
+      .select("id,document_number,document_type,status,issue_date,total_minor,currency")
+      .eq("organization_id", organizationId)
+      .in("document_type", documentTypes[previewCategory])
+      .order("issue_date", { ascending: false })
+      .limit(30);
+    if (error) return NextResponse.json({ error: "Impossible de charger les documents à prévisualiser." }, { status: 500 });
+    return NextResponse.json({ documents: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
   const historyCategory = url.searchParams.get("history");
   if (historyCategory !== null) {
     if (!categories.includes(historyCategory)) return NextResponse.json({ error: "Catégorie invalide." }, { status: 400 });
