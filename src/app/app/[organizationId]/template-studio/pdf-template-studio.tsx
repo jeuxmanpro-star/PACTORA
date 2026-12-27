@@ -451,7 +451,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
           <div>
             <p className={styles.eyebrow}>RESSOURCES DE L’ORGANISATION</p>
             <h3 id="pactora-assets-title">Bibliothèque de marque</h3>
-            <p>Logos, signatures, cachets et fonds PDF privés, réutilisables dans vos documents.</p>
+            <p>Logos, signatures, cachets et fonds PDF privés, centralisés pour votre organisation.</p>
           </div>
           {canManageTemplates ? (
             <div className={styles.assetUpload}>
