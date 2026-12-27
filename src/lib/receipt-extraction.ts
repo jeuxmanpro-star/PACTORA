@@ -176,7 +176,7 @@ export function extractReceiptData(inputLines: string[], defaultCurrency = "XOF"
   const items: ReceiptItemCandidate[] = lines.flatMap((line) => {
     if (TOTAL_LABEL.test(line) || SUBTOTAL_LABEL.test(line) || TAX_LABEL.test(line)
       || NON_AMOUNT_LINE.test(line) || IDENTIFIER_LINE.test(line) || parseDate(line)) return [];
-    const match = line.match(/^(.*?)(?:\\s+)(\\d[\\d .,'’]*(?:[,.]\\d{1,2})?)\\s*(?:FCFA|F\\s*CFA|XOF|XAF|EUR|USD|GBP)?$/i);
+    const match = line.match(/^(.*?)(?:\s+)(\d[\d .,'’]*(?:[,.]\d{1,2})?)\s*(?:FCFA|F\s*CFA|XOF|XAF|EUR|USD|GBP)?$/i);
     if (!match) return [];
     const description = normalizeLine(match[1]).replace(/[·•*-]+$/, "").trim();
     const amount = parseMoneyToken(match[2].trim(), currency.value);
