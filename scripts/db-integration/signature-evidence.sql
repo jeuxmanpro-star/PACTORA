@@ -68,13 +68,14 @@ select
     from public.signature_participants where envelope_id=:'sign_test_envelope') as preview_token_matches,
   (select mime_type from public.document_versions where id=:'sign_test_version') as preview_source_mime;
 
+select set_config('pactora.test.sign_source_checksum', :'sign_test_source_checksum', false);
 do $signature_preview_assertion$
 declare preview_count integer;
 begin
   select count(*) into preview_count
   from public.get_public_signature_preview(repeat('s',43))
   where mime_type='application/pdf'
-    and checksum_sha256=:'sign_test_source_checksum';
+    and checksum_sha256=current_setting('pactora.test.sign_source_checksum');
   if preview_count<>1 then
     raise exception 'Frozen PDF preview assertion failed (expected one matching preview, received %)', preview_count;
   end if;
