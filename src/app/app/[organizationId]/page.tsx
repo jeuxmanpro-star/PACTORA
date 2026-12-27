@@ -80,15 +80,22 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .eq("organization_id", organizationId)
       .order("created_at", { ascending: false })
       .limit(10),
-    Promise.all([
-      supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active"),
-      supabase.from("cash_account_balances").select("account_id,balance_minor").eq("organization_id", organizationId),
-      supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
-        .eq("organization_id", organizationId).eq("document_type", "invoice")
-        .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2000),
-      supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
-        .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1000),
-    ]),
+    canManageOperations
+      ? Promise.all([
+          supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active"),
+          supabase.from("cash_account_balances").select("account_id,balance_minor").eq("organization_id", organizationId),
+          supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
+            .eq("organization_id", organizationId).eq("document_type", "invoice")
+            .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2000),
+          supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
+            .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1000),
+        ])
+      : Promise.resolve([
+          { data: [], error: null },
+          { data: [], error: null },
+          { data: [], error: null },
+          { data: [], error: null },
+        ]),
   ]);
 
   const { data: contacts, error: contactsError, count: contactsCount } = contactsResult;
