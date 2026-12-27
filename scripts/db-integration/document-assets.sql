@@ -44,6 +44,19 @@ insert into public.organization_document_assets (
   :'asset_project_path', 'application/json', 8192, auth.uid()
 );
 
+-- Raster backgrounds must remain valid after adding the native JSON project category.
+select '90000000-0000-4000-8000-000000000003'::uuid as asset_background_id \gset
+select :'asset_test_org' || '/' || :'asset_background_id' || '.png' as asset_background_path \gset
+insert into storage.objects (bucket_id, name)
+values ('organization-brand-assets', :'asset_background_path');
+insert into public.organization_document_assets (
+  id, organization_id, display_name, category, storage_path,
+  mime_type, size_bytes, created_by
+) values (
+  :'asset_background_id', :'asset_test_org', 'Fond PNG', 'background',
+  :'asset_background_path', 'image/png', 4096, auth.uid()
+);
+
 -- Active members can read metadata and signed-object source rows.
 reset role;
 set role authenticated;
@@ -53,6 +66,8 @@ select 1 / case when count(*) = 1 then 1 else 0 end
 from public.organization_document_assets where id = :'asset_test_id';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from public.organization_document_assets where id = :'asset_project_id';
+select 1 / case when count(*) = 1 then 1 else 0 end
+from public.organization_document_assets where id = :'asset_background_id';
 select 1 / case when count(*) = 1 then 1 else 0 end
 from storage.objects where bucket_id = 'organization-brand-assets' and name = :'asset_test_path';
 select 1 / case when count(*) = 1 then 1 else 0 end
@@ -105,9 +120,9 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000003', false);
 select set_config('request.jwt.claims', '{"sub":"30000000-0000-4000-8000-000000000003","email":"outsider@example.test"}', false);
 select 1 / case when count(*) = 0 then 1 else 0 end
-from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id');
+from public.organization_document_assets where id in (:'asset_test_id', :'asset_project_id', :'asset_background_id');
 select 1 / case when count(*) = 0 then 1 else 0 end
-from storage.objects where bucket_id = 'organization-brand-assets' and name in (:'asset_test_path', :'asset_project_path');
+from storage.objects where bucket_id = 'organization-brand-assets' and name in (:'asset_test_path', :'asset_project_path', :'asset_background_path');
 
 reset role;
 set role authenticated;
