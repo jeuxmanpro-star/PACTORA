@@ -2860,12 +2860,12 @@ html[data-theme="dark"] .workspace-content .sales-document-card {
 
 /* Organization route fallback: keep the loading state legible at every width. */
 @media (max-width: 760px) {
-  .workspace-content[aria-label="Chargement du module"] > .workspace-section > div[style*="repeat(3"] {
+  .workspace-content[aria-label="Chargement du module"] .workspace-route-loading-metrics {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
   }
 }
 @media (max-width: 420px) {
-  .workspace-content[aria-label="Chargement du module"] > .workspace-section > div[style*="repeat(3"] {
+  .workspace-content[aria-label="Chargement du module"] .workspace-route-loading-metrics {
     grid-template-columns: minmax(0,1fr) !important;
   }
 }
