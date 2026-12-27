@@ -2974,3 +2974,85 @@ html[data-theme="dark"] .pm-skeleton {
   .workspace-global-actions :where(button, a) { min-height: 44px; }
   .workspace-signout, .workspace-theme-switch { min-height: 44px; }
 }
+
+
+/* Shared interaction and data-density layer for every organization module. */
+.workspace-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-content :is(button, a, summary, input, select, textarea, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+.workspace-content :is(button, a, summary, input, select, textarea, [role="button"]):focus-visible,
+.workspace-globalbar :is(button, a, input):focus-visible,
+.workspace-sidebar :is(a, summary):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 72%, white);
+  outline-offset: 3px;
+}
+.workspace-content :is(input, select, textarea) {
+  max-width: 100%;
+  min-width: 0;
+  border-radius: 9px;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.workspace-content :is(input, select, textarea):focus {
+  border-color: var(--workspace-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--workspace-accent) 15%, transparent);
+  outline: none;
+}
+.workspace-content :is(input, select, textarea):disabled,
+.workspace-content button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+.workspace-content table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--workspace-line) transparent;
+}
+.workspace-content table :is(th, td) {
+  min-width: 88px;
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--workspace-line);
+  text-align: start;
+  vertical-align: middle;
+}
+.workspace-content table th {
+  color: var(--workspace-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .035em;
+  white-space: nowrap;
+}
+.workspace-content table td {
+  color: var(--workspace-ink);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.workspace-content table tbody tr:last-child td { border-bottom: 0; }
+.workspace-content :is(.workspace-section, .workspace-create, .workspace-empty, .file-card, .sales-document-card, .contact-card) {
+  min-width: 0;
+}
+.workspace-content :is(.workspace-section, .workspace-create) > :last-child { min-width: 0; }
+.workspace-content :is(.workspace-section-heading, .workspace-intro) :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.workspace-content p { text-wrap: pretty; }
+.workspace-nav-link:focus-visible,
+.workspace-nav-group-toggle:focus-visible,
+.workspace-nav-toggle:focus-visible { outline-offset: -2px; }
+@media (max-width: 680px) {
+  .workspace-content table :is(th, td) { padding: 10px 11px; }
+  .workspace-content table td { font-size: 11px; }
+  .workspace-content :is(input, select, textarea) { font-size: 16px; }
+  .workspace-content :is(.workspace-section, .workspace-create) { overflow-x: clip; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-content :is(input, select, textarea) { transition: none; }
+}
