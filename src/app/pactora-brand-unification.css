@@ -42,3 +42,56 @@ html[data-theme="dark"] .auth-liquid-v2 {
 @media(prefers-reduced-motion:reduce) {
   .pactora-home .home-primary,.pactora-home .home-header-cta { transition:none!important; }
 }
+
+
+/* Finance modules share the same violet-to-blue identity as the core workspace. */
+:is(.accounting-page, .budget-page, .expense-page) {
+  --finance-accent: #572bf2;
+  --finance-accent-strong: #4520d2;
+}
+:is(.accounting-page, .budget-page, .expense-page) .eyebrow {
+  color: var(--finance-accent);
+}
+.accounting-page .accounting-intro-actions a,
+.accounting-page .accounting-chip {
+  border-color: color-mix(in srgb, var(--finance-accent) 22%, var(--line));
+}
+.accounting-page .accounting-intro-actions a:hover,
+.accounting-page .accounting-chip:hover,
+.accounting-page .accounting-button-secondary:hover {
+  border-color: color-mix(in srgb, var(--finance-accent) 48%, var(--line));
+  background: color-mix(in srgb, var(--finance-accent) 7%, var(--surface, #fff));
+  color: var(--finance-accent-strong);
+}
+.accounting-page :is(.accounting-mapping-card button, .accounting-process-form button, .accounting-chart-install button, .accounting-button) {
+  background: linear-gradient(112deg, #572bf2, #315eea);
+  box-shadow: 0 7px 18px rgba(87,43,242,.16);
+}
+.accounting-page :is(.accounting-mapping-card button, .accounting-process-form button, .accounting-chart-install button, .accounting-button):hover:not(:disabled) {
+  background: linear-gradient(112deg, #4520d2, #244bd0);
+  box-shadow: 0 10px 23px rgba(87,43,242,.22);
+}
+.accounting-page .accounting-chip.is-active {
+  border-color: var(--finance-accent);
+  background: linear-gradient(112deg, #572bf2, #315eea);
+  color: #fff;
+}
+.accounting-page :is(.accounting-button, .accounting-button-secondary, .accounting-chip, .accounting-disclosure > summary):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--finance-accent) 65%, white);
+  outline-offset: 3px;
+}
+.expense-page .expense-open-detail,
+.budget-page :is(.budget-card a, .budget-order-details summary) {
+  color: var(--finance-accent);
+}
+html[data-theme="dark"] :is(.accounting-page, .budget-page, .expense-page) {
+  --finance-accent: #b9a6ff;
+  --finance-accent-strong: #d5caff;
+}
+html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button, .accounting-process-form button, .accounting-chart-install button, .accounting-button, .accounting-chip.is-active) {
+  background: linear-gradient(112deg, #6845e8, #315eea);
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .accounting-page :is(a, button) { transition: none !important; }
+}
