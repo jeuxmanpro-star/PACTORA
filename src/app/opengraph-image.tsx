@@ -16,8 +16,8 @@ export default function OpenGraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: "58px 72px",
-        backgroundColor: "#f8f9fc",
-        color: "#151b32",
+        backgroundColor: "#fbfbfa",
+        color: "#17191d",
         fontFamily: "Arial, sans-serif",
       }}
     >
@@ -27,7 +27,7 @@ export default function OpenGraphImage() {
             width: 10,
             height: 54,
             display: "flex",
-            backgroundColor: "#5932ce",
+            backgroundColor: "#c9343a",
             borderRadius: 8,
             marginRight: 20,
           }}
@@ -36,13 +36,13 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", fontSize: 34, fontWeight: 800, letterSpacing: 3 }}>
             PACTORA
           </div>
-          <div style={{ display: "flex", fontSize: 12, fontWeight: 700, letterSpacing: 2, color: "#59627a" }}>
+          <div style={{ display: "flex", fontSize: 12, fontWeight: 700, letterSpacing: 2, color: "#737982" }}>
             ONE PLATFORM. EVERY OPERATION.
           </div>
         </div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", maxWidth: 850 }}>
-        <div style={{ display: "flex", fontSize: 17, fontWeight: 800, letterSpacing: 2, color: "#5932ce", marginBottom: 20 }}>
+        <div style={{ display: "flex", fontSize: 17, fontWeight: 800, letterSpacing: 2, color: "#c9343a", marginBottom: 20 }}>
           VOTRE ACTIVITÉ, EN HARMONIE.
         </div>
         <div style={{ display: "flex", fontSize: 58, lineHeight: 1.12, fontWeight: 800, letterSpacing: -1.5 }}>
@@ -51,12 +51,12 @@ export default function OpenGraphImage() {
         <div style={{ display: "flex", fontSize: 58, lineHeight: 1.12, fontWeight: 800, letterSpacing: -1.5 }}>
           et équipes réunis.
         </div>
-        <div style={{ display: "flex", fontSize: 22, lineHeight: 1.4, color: "#59627a", marginTop: 22 }}>
+        <div style={{ display: "flex", fontSize: 22, lineHeight: 1.4, color: "#737982", marginTop: 22 }}>
           Un espace de travail sécurisé pour faire avancer votre organisation.
         </div>
       </div>
-      <div style={{ display: "flex", flexDirection: "row", alignItems: "center", fontSize: 14, fontWeight: 700, letterSpacing: 1.1, color: "#303b5d" }}>
-        <div style={{ width: 30, height: 4, display: "flex", backgroundColor: "#5932ce", borderRadius: 3, marginRight: 12 }} />
+      <div style={{ display: "flex", flexDirection: "row", alignItems: "center", fontSize: 14, fontWeight: 700, letterSpacing: 1.1, color: "#34383e" }}>
+        <div style={{ width: 30, height: 4, display: "flex", backgroundColor: "#c9343a", borderRadius: 3, marginRight: 12 }} />
         GESTION · COLLABORATION · DOCUMENTS
       </div>
     </div>,
