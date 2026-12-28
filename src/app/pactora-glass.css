@@ -1183,3 +1183,184 @@ html[data-theme="light"] .auth-liquid-v2 {
     background:linear-gradient(145deg,rgba(255,255,255,.99),rgba(245,243,255,.97));
   }
 }
+
+/* Official PACTORA palette — single final token layer across marketing, auth and workspace. */
+:root {
+  --pactora-violet:#7428f7;
+  --pactora-indigo:#572bf2;
+  --pactora-blue:#0550e8;
+  --pactora-gradient:linear-gradient(112deg,#7428f7 0%,#572bf2 54%,#0550e8 100%);
+}
+.pactora-home {
+  --home-accent:var(--pactora-indigo);
+  --home-bg:#fbfaff;
+  --home-surface:#fff;
+  --home-ink:#171525;
+  --home-muted:#625f73;
+  --home-line:#e8e4f2;
+  --home-glass:rgba(255,255,255,.84);
+}
+html[data-theme="dark"] .pactora-home {
+  --home-accent:#b9a6ff;
+  --home-bg:#14121d;
+  --home-surface:#201d2b;
+  --home-ink:#f6f3ff;
+  --home-muted:#c0b9d1;
+  --home-line:#3a344b;
+  --home-glass:rgba(31,27,44,.9);
+}
+.home-kicker,.home-secondary span,.home-section-head h2 em,.home-approach h2 em,
+.home-module > small { color:var(--home-accent); }
+.home-header-cta,.home-primary {
+  border-color:rgba(116,40,247,.55);
+  background:var(--pactora-gradient);
+  color:#fff;
+  box-shadow:0 10px 26px rgba(87,43,242,.2);
+}
+.home-header-cta:hover,.home-primary:hover {
+  border-color:#8c68ff;
+  background:linear-gradient(112deg,#8547ff 0%,#6845ff 54%,#1766f2 100%);
+  box-shadow:0 14px 30px rgba(87,43,242,.28);
+}
+.showcase::before {
+  background:radial-gradient(ellipse at 68% 44%,rgba(116,40,247,.16),rgba(5,80,232,.09) 46%,transparent 74%);
+}
+.showcase-orbit,.showcase-orbit-two {
+  border-color:color-mix(in srgb,var(--home-accent) 18%,transparent);
+}
+.showcase-profile > span,.showcase-float > span {
+  background:color-mix(in srgb,var(--home-accent) 12%,var(--home-surface));
+  color:var(--home-accent);
+}
+.showcase-chart svg { color:var(--home-accent); }
+.showcase-tasks i { background:var(--home-accent); }
+.home-module-icon {
+  border-color:color-mix(in srgb,var(--home-accent) 20%,var(--home-line));
+  background:color-mix(in srgb,var(--home-accent) 8%,var(--home-surface));
+  color:var(--home-accent);
+}
+.workspace-frame {
+  --workspace-accent:var(--pactora-indigo);
+  --workspace-bg:#f7f7fb;
+  --workspace-panel:#fff;
+  --workspace-line:#e5e5ef;
+  --workspace-ink:#191827;
+  --workspace-muted:#626175;
+}
+.workspace-nav-link.is-active {
+  color:var(--pactora-indigo);
+  background:linear-gradient(105deg,rgba(116,40,247,.1),rgba(5,80,232,.055));
+  border-color:rgba(87,43,242,.2);
+  box-shadow:inset 2px 0 0 var(--pactora-violet);
+}
+.workspace-context-dot {
+  background:var(--pactora-violet);
+  box-shadow:0 0 0 4px rgba(116,40,247,.12);
+}
+.workspace-nav-group[open] > .workspace-nav-group-toggle,
+.workspace-nav-group-toggle:hover { color:var(--pactora-indigo); }
+.workspace-nav-search-field:focus-within {
+  border-color:rgba(116,40,247,.6);
+  box-shadow:0 0 0 3px rgba(116,40,247,.13);
+}
+html[data-theme="dark"] .workspace-frame {
+  --workspace-accent:#b9a6ff;
+  --workspace-bg:#15131f;
+  --workspace-panel:#211e2c;
+  --workspace-line:#3a3549;
+  --workspace-ink:#f5f2ff;
+  --workspace-muted:#c0b9d1;
+}
+html[data-theme="dark"] .workspace-sidebar { background:rgba(29,26,40,.94); }
+html[data-theme="dark"] .workspace-globalbar { background:rgba(24,21,34,.93); }
+html[data-theme="dark"] .workspace-nav-link.is-active {
+  color:#d9ccff;
+  background:linear-gradient(105deg,rgba(116,40,247,.2),rgba(5,80,232,.14));
+  border-color:rgba(185,166,255,.22);
+  box-shadow:inset 2px 0 0 #b9a6ff;
+}
+html[data-theme="dark"] .workspace-context-dot {
+  background:#b9a6ff;
+  box-shadow:0 0 0 4px rgba(185,166,255,.14);
+}
+
+/* Auth glass scene: keep refraction and depth, replace legacy red/earth lighting. */
+.auth-liquid-v2 {
+  background:
+    radial-gradient(ellipse at 16% 12%,rgba(116,40,247,.25),transparent 35%),
+    radial-gradient(ellipse at 88% 82%,rgba(5,80,232,.2),transparent 40%),
+    linear-gradient(132deg,#11122d 0%,#21164c 52%,#102d62 100%);
+}
+html[data-theme="light"] .auth-liquid-v2 {
+  background:
+    radial-gradient(ellipse at 16% 12%,rgba(116,40,247,.12),transparent 36%),
+    radial-gradient(ellipse at 88% 82%,rgba(5,80,232,.1),transparent 40%),
+    linear-gradient(135deg,#faf9ff 0%,#f1effb 52%,#e9eefb 100%);
+}
+html[data-theme="dark"] .auth-liquid-v2 {
+  background:
+    radial-gradient(ellipse at 16% 12%,rgba(116,40,247,.28),transparent 35%),
+    radial-gradient(ellipse at 88% 82%,rgba(5,80,232,.22),transparent 40%),
+    linear-gradient(132deg,#101126 0%,#1b1740 52%,#10264f 100%);
+}
+.auth-liquid-v2-aurora-a {
+  background:radial-gradient(circle,rgba(116,40,247,.3),rgba(87,43,242,.07) 46%,transparent 72%);
+}
+.auth-liquid-v2-aurora-b {
+  background:radial-gradient(circle,rgba(5,80,232,.24),rgba(87,43,242,.05) 48%,transparent 72%);
+}
+.auth-liquid-v2-wave {
+  box-shadow:inset 0 0 80px rgba(255,255,255,.035),0 0 70px rgba(87,43,242,.09);
+}
+.auth-liquid-v2-wave-b,.auth-liquid-v2-emblem-orbit,.auth-liquid-v2-emblem-orbit-b {
+  border-color:rgba(173,158,255,.22);
+}
+.auth-liquid-v2-emblem-glow,.auth-liquid-v2-backdrop-glow {
+  background:radial-gradient(circle,rgba(116,40,247,.2),rgba(5,80,232,.1) 48%,transparent 72%);
+}
+.auth-liquid-v2-backdrop-mark { filter:drop-shadow(0 18px 50px rgba(87,43,242,.2)); }
+.auth-liquid-v2-card-mark {
+  border-color:rgba(116,40,247,.2);
+  background:linear-gradient(145deg,#fff,#f1edff);
+}
+.auth-liquid-v2-card .auth-v2-submit {
+  background:var(--pactora-gradient);
+  box-shadow:0 13px 27px rgba(87,43,242,.23),inset 0 1px rgba(255,255,255,.28);
+}
+.auth-liquid-v2-card .auth-v2-submit:hover:not(:disabled) {
+  box-shadow:0 17px 32px rgba(87,43,242,.3),inset 0 1px rgba(255,255,255,.3);
+}
+.auth-liquid-v2-card .auth-v2-kicker,
+.auth-liquid-v2-card .auth-v2-password button,
+.auth-liquid-v2-card .auth-v2-switch a,
+.auth-liquid-v2-card .auth-v2-success a,
+.auth-liquid-v2-privacy span,
+html[data-theme="light"] .auth-liquid-v2-copy h2 em,
+html[data-theme="light"] .auth-liquid-v2-kicker,
+html[data-theme="light"] .auth-liquid-v2-proof i { color:#572bf2; }
+.auth-liquid-v2-card .auth-v2-field input:focus {
+  border-color:#572bf2;
+  outline:3px solid rgba(116,40,247,.16);
+}
+.pactora-home :is(a,button):focus-visible,
+.workspace-frame :is(a,button,input,select,textarea,summary):focus-visible,
+.auth-liquid-v2 :is(a,button,input):focus-visible {
+  outline:3px solid #572bf2;
+  outline-offset:3px;
+}
+@media(max-width:680px) {
+  .workspace-sidebar,.workspace-globalbar,
+  html[data-theme="dark"] .workspace-sidebar,
+  html[data-theme="dark"] .workspace-globalbar {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .auth-liquid-v2-card,.auth-liquid-v2-card .auth-v2-form {
+    background:#fff;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  .auth-liquid-v2-scene { opacity:.22; }
+}

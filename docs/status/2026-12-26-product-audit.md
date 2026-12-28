@@ -284,3 +284,12 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Les exécutions CI déclenchées par les commits intermédiaires ont été annulées au fur et à mesure des nouveaux pushs. Le run associé au dernier commit de code observé doit être vérifié sur le SHA courant ; les tests ajoutés ne sont pas déclarés verts avant leur exécution complète.
 - Pas de nouveau déploiement manuel déclenché. Les déploiements Git automatiques observés sont encore en file d'attente ; le dernier déploiement prêt connu ne correspond pas à ce HEAD.
 - Le raccourci de recherche a un test manuel à compléter dans le navigateur, notamment avec lecteur d'écran et navigation mobile.
+
+## Bloc cohérence de marque — 28 décembre 2026
+
+- Correction du rendu Open Graph : la valeur Satori `alignItems: "end"` a été remplacée par `"flex-end"` (commit `11e57af1`). Les échecs du navigateur provenaient de la génération de l'image sociale, pas du formulaire d'authentification.
+- L'arrière-plan Liquid Glass de l'authentification a été réaligné sur le violet/bleu (commit `a7d10be7`).
+- Consolidation finale des tokens publics, authentification et workspace sur les couleurs du symbole : violet `#7428F7`, indigo `#572BF2`, bleu `#0550E8`.
+- Les cartes de travail et formulaires restent opaques ; le verre et la réfraction sont conservés sur la couche de navigation et l'écran d'accès.
+- Références de conception : Apple Human Interface Guidelines — Materials et Adopting Liquid Glass ; W3C technique WCAG pour `prefers-reduced-motion`.
+- Validation en attente : CI sur le HEAD courant et vérification du rendu déployé. Aucun résultat de build n'est présumé.

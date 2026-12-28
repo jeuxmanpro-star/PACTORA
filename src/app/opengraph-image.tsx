@@ -43,7 +43,7 @@ export default function OpenGraphImage() {
                 display: "flex",
                 borderRadius: 8,
                 marginRight: 16,
-                backgroundImage: "linear-gradient(180deg, #b33cff 0%, #2765f0 100%)",
+                backgroundImage: "linear-gradient(180deg, #7428f7 0%, #0550e8 100%)",
               }}
             />
             <div style={{ display: "flex", flexDirection: "column" }}>
@@ -57,7 +57,7 @@ export default function OpenGraphImage() {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 600 }}>
-          <div style={{ display: "flex", marginBottom: 19, fontSize: 15, fontWeight: 800, letterSpacing: 2.1, color: "#c5a5ff" }}>
+          <div style={{ display: "flex", marginBottom: 19, fontSize: 15, fontWeight: 800, letterSpacing: 2.1, color: "#b9a6ff" }}>
             VOTRE ACTIVITÉ, EN HARMONIE.
           </div>
           <div style={{ display: "flex", fontSize: 57, lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.7 }}>
@@ -71,7 +71,7 @@ export default function OpenGraphImage() {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "row", alignItems: "center", fontSize: 12, fontWeight: 700, letterSpacing: 1, color: "#d8dcff" }}>
-          <div style={{ width: 28, height: 4, display: "flex", marginRight: 11, borderRadius: 4, backgroundImage: "linear-gradient(90deg, #b33cff 0%, #2765f0 100%)" }} />
+          <div style={{ width: 28, height: 4, display: "flex", marginRight: 11, borderRadius: 4, backgroundImage: "linear-gradient(90deg, #7428f7 0%, #0550e8 100%)" }} />
           GESTION · COLLABORATION · DOCUMENTS
         </div>
       </div>
