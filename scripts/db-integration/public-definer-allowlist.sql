@@ -136,6 +136,18 @@ BEGIN
     RAISE EXCEPTION 'Anonymous SECURITY DEFINER endpoint has an unsafe/unpinned search_path: %', bad_search_path;
   END IF;
 
+  -- The voucher-safe view must preserve caller RLS rather than execute as its owner.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'commercial_vouchers_safe'
+      AND c.reloptions @> ARRAY['security_invoker=true', 'security_barrier=true']
+  ) THEN
+    RAISE EXCEPTION 'Commercial voucher safe view must be security-invoker and security-barrier';
+  END IF;
+
   -- Neither anonymous nor authenticated clients may create objects in public.
   IF has_schema_privilege('anon', 'public', 'CREATE')
     OR has_schema_privilege('authenticated', 'public', 'CREATE') THEN
