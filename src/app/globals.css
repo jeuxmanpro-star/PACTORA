@@ -3960,3 +3960,159 @@ html[data-theme="dark"] .workspace-nav-search-field { background:rgba(255,255,25
 @media(prefers-reduced-motion:reduce) {
   .workspace-nav-search-field { transition:none; }
 }
+
+
+/* PACTORA official mark palette — violet-to-blue, with neutral mineral surfaces. */
+.workspace-frame {
+  --pactora-violet: #7428f7;
+  --pactora-indigo: #572bf2;
+  --pactora-blue: #0550e8;
+  --workspace-accent: #572bf2;
+}
+.workspace-sidebar {
+  background: rgba(250,250,253,.9);
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(14px) saturate(1.08);
+}
+.workspace-globalbar {
+  background: rgba(249,249,252,.9);
+  -webkit-backdrop-filter: blur(12px) saturate(1.08);
+  backdrop-filter: blur(12px) saturate(1.08);
+}
+.workspace-nav-link:hover {
+  border-color: color-mix(in srgb,var(--pactora-violet) 13%,transparent);
+  background: color-mix(in srgb,var(--pactora-violet) 6%,var(--workspace-panel));
+  color: var(--pactora-indigo);
+}
+.workspace-nav-link.is-active {
+  border-color: color-mix(in srgb,var(--pactora-violet) 23%,transparent);
+  background: linear-gradient(105deg,
+    color-mix(in srgb,var(--pactora-violet) 11%,var(--workspace-panel)),
+    color-mix(in srgb,var(--pactora-blue) 6%,var(--workspace-panel)));
+  color: var(--pactora-indigo);
+  box-shadow: inset 2px 0 0 var(--pactora-violet);
+}
+.workspace-nav-link.is-active > span,
+.workspace-nav-link.is-active .workspace-nav-icon { color: var(--pactora-indigo); }
+.workspace-nav-group-toggle:hover {
+  background: color-mix(in srgb,var(--pactora-violet) 6%,var(--workspace-panel));
+  color: var(--pactora-indigo);
+}
+.workspace-nav-group[open] > .workspace-nav-group-toggle {
+  color: var(--pactora-indigo);
+}
+.workspace-nav-search-field:focus-within {
+  border-color: color-mix(in srgb,var(--pactora-violet) 60%,var(--workspace-line));
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--pactora-violet) 13%,transparent);
+}
+.workspace-nav-search-field kbd {
+  min-width: 20px;
+  text-align: center;
+  background: color-mix(in srgb,var(--workspace-ink) 3%,var(--workspace-panel));
+}
+.workspace-nav-search-count { color: var(--pactora-indigo); font-weight: 650; }
+.workspace-nav-no-results {
+  border-color: color-mix(in srgb,var(--pactora-violet) 25%,var(--workspace-line));
+  background: color-mix(in srgb,var(--pactora-violet) 4%,var(--workspace-panel));
+}
+.workspace-secure-label {
+  border-color: color-mix(in srgb,var(--pactora-blue) 16%,var(--workspace-line));
+  background: color-mix(in srgb,var(--pactora-blue) 4%,var(--workspace-panel));
+}
+.workspace-content .workspace-intro .eyebrow,
+.workspace-content .workspace-onboarding-heading .eyebrow { color: var(--pactora-indigo); }
+.workspace-content .organization-mark {
+  background: linear-gradient(145deg,
+    color-mix(in srgb,var(--pactora-violet) 12%,var(--workspace-panel)),
+    color-mix(in srgb,var(--pactora-blue) 8%,var(--workspace-panel)));
+  color: var(--pactora-indigo);
+}
+.workspace-content .workspace-onboarding {
+  background: linear-gradient(135deg,
+    color-mix(in srgb,var(--pactora-violet) 5%,var(--workspace-panel)),
+    var(--workspace-panel) 58%,
+    color-mix(in srgb,var(--pactora-blue) 3%,var(--workspace-panel)));
+}
+.workspace-content .workspace-onboarding-card {
+  border-color: color-mix(in srgb,var(--pactora-violet) 12%,var(--workspace-line));
+  background: color-mix(in srgb,var(--pactora-violet) 2%,var(--workspace-panel));
+}
+.workspace-content :is(a,button,input,select,textarea,summary):focus-visible {
+  outline: 3px solid color-mix(in srgb,var(--pactora-violet) 72%,white);
+  outline-offset: 3px;
+}
+html[data-theme="dark"] .workspace-sidebar {
+  background: rgba(25,26,35,.94);
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(14px) saturate(1.08);
+}
+html[data-theme="dark"] .workspace-globalbar {
+  background: rgba(25,26,35,.91);
+  -webkit-backdrop-filter: blur(12px) saturate(1.08);
+  backdrop-filter: blur(12px) saturate(1.08);
+}
+html[data-theme="dark"] .workspace-frame { --workspace-accent: #a58bff; }
+html[data-theme="dark"] .workspace-nav-link:hover,
+html[data-theme="dark"] .workspace-nav-link.is-active {
+  border-color: rgba(165,139,255,.2);
+  background: linear-gradient(105deg,rgba(116,40,247,.17),rgba(5,80,232,.11));
+  color: #d8ccff;
+  box-shadow: inset 2px 0 0 #a58bff;
+}
+html[data-theme="dark"] .workspace-nav-link.is-active > span,
+html[data-theme="dark"] .workspace-nav-link.is-active .workspace-nav-icon,
+html[data-theme="dark"] .workspace-nav-group[open] > .workspace-nav-group-toggle {
+  color: #c9b7ff;
+}
+html[data-theme="dark"] .workspace-nav-group-toggle:hover {
+  background: rgba(116,40,247,.13);
+  color: #d8ccff;
+}
+html[data-theme="dark"] .workspace-nav-search-field:focus-within {
+  border-color: rgba(165,139,255,.62);
+  box-shadow: 0 0 0 3px rgba(116,40,247,.2);
+}
+html[data-theme="dark"] .workspace-nav-no-results {
+  border-color: rgba(165,139,255,.25);
+  background: rgba(116,40,247,.08);
+}
+html[data-theme="dark"] .workspace-secure-label {
+  border-color: rgba(91,132,255,.22);
+  background: rgba(5,80,232,.12);
+}
+html[data-theme="dark"] .workspace-content .organization-mark {
+  background: linear-gradient(145deg,rgba(116,40,247,.22),rgba(5,80,232,.13));
+  color: #d7caff;
+}
+html[data-theme="dark"] .workspace-content .workspace-onboarding {
+  background: linear-gradient(135deg,rgba(116,40,247,.12),var(--workspace-panel) 58%,rgba(5,80,232,.07));
+}
+html[data-theme="dark"] .workspace-content .workspace-onboarding-card {
+  border-color: rgba(165,139,255,.18);
+  background: rgba(116,40,247,.045);
+}
+@media(max-width:680px) {
+  .workspace-sidebar,.workspace-globalbar,
+  html[data-theme="dark"] .workspace-sidebar,
+  html[data-theme="dark"] .workspace-globalbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .workspace-nav-group-toggle {
+    border-color: var(--workspace-line);
+    background: var(--workspace-panel);
+  }
+  .workspace-nav-group[open] > .workspace-nav-group-toggle {
+    border-color: color-mix(in srgb,var(--pactora-violet) 24%,var(--workspace-line));
+    background: color-mix(in srgb,var(--pactora-violet) 7%,var(--workspace-panel));
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workspace-sidebar-brand,.workspace-nav-link,.workspace-nav-group-toggle,
+  .workspace-nav-search-field,.workspace-content .organization-card,
+  .workspace-content .file-card,.workspace-content .sales-document-card,
+  .workspace-content .contact-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}
