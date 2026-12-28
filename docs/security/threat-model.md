@@ -44,6 +44,6 @@ This is a starting checklist, not a security certification.
 
 ## Developer API rate-limit enforcement — 28 December 2026
 
-- The public RPC `consume_organization_api_rate_limit(text,integer,integer)` previously accepted the quota and window length as caller-supplied arguments. Although the Next.js API passed the intended policy (120 requests per 60 seconds), any holder of a valid API key could call the exposed RPC directly with a larger limit and a shorter window, bypassing the application's intended quota.
+- The public RPC `consume_organization_api_rate_limit(text,integer,integer)` previously accepted the quota and window length as caller-supplied arguments. The Next.js API itself still enforced its fixed 120-requests-per-60-seconds check, so direct RPC calls did not bypass that HTTP guard; however, a key holder could create independent caller-chosen quota windows and generate unnecessary writes to the internal rate-limit table, outside the intended API boundary.
 - Remediation: the Next.js authentication boundary now calls this mutation through the server-only Supabase admin client. The migration revokes `EXECUTE` from `PUBLIC`, `anon`, and `authenticated`, and grants it only to `service_role`. The API key itself remains validated by the existing hash-based RPC; resource RPCs continue using the request-scoped client.
 - Database integration tests assert that client roles cannot execute the quota RPC and that `service_role` can. The repository migration is not applied to the remote project until an authorized deployment/migration step is performed.
