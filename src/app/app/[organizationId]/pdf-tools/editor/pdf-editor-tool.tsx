@@ -1,7 +1,25 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { PDFViewer } from "@embedpdf/viewer-react";
+
+// PDFium and its viewer are intentionally split out of the editor's first paint.
+// The engine is downloaded only after the user selects a document.
+const PDFViewer = dynamic(
+  () => import("@embedpdf/viewer-react").then((module) => module.PDFViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="flex h-full min-h-[560px] items-center justify-center p-8 text-sm"
+        role="status"
+        aria-live="polite"
+      >
+        Chargement du moteur PDFium…
+      </div>
+    ),
+  },
+);
 
 const MAX_FILE_SIZE = 30 * 1024 * 1024;
 
@@ -80,8 +98,8 @@ export function PdfEditorTool() {
       />
       <p className="team-governance-note">
         Traitement local dans le navigateur avec le moteur PDFium WebAssembly.
-        Le document sélectionné n’est pas téléversé vers PACTORA. La première
-        ouverture peut nécessiter le chargement du moteur intégré à l’application.
+        Le document sélectionné n’est pas téléversé vers PACTORA. Le moteur est
+        chargé à la demande après la sélection du fichier.
         Taille maximale : 30 Mo.
       </p>
       {error ? <p className="auth-error" role="alert">{error}</p> : null}
@@ -91,12 +109,10 @@ export function PdfEditorTool() {
           style={{
             height: "min(82vh, 980px)",
             minHeight: "560px",
-            border: "1px solid rgba(255,255,255,.76)",
-            borderRadius: "22px",
-            background: "rgba(255,255,255,.58)",
-            boxShadow: "0 24px 70px rgba(39,35,29,.12), inset 0 1px 0 rgba(255,255,255,.86)",
-            backdropFilter: "blur(26px) saturate(1.18)",
-            WebkitBackdropFilter: "blur(26px) saturate(1.18)",
+            border: "1px solid var(--workspace-line, rgba(75,72,64,.16))",
+            borderRadius: "18px",
+            background: "var(--workspace-panel, #fff)",
+            boxShadow: "0 12px 36px rgba(39,35,29,.09)",
           }}
         >
           <PDFViewer
@@ -112,8 +128,7 @@ export function PdfEditorTool() {
           className="flex min-h-64 items-center justify-center rounded-2xl border border-dashed p-8 text-center"
           style={{
             borderColor: "var(--workspace-line)",
-            background: "linear-gradient(145deg, rgba(255,255,255,.72), rgba(239,237,230,.42))",
-            backdropFilter: "blur(18px) saturate(1.15)",
+            background: "var(--workspace-panel, #fff)",
           }}
         >
           <div>
