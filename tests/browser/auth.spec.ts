@@ -116,6 +116,11 @@ test("security response headers protect browser content and private auth pages",
     expect(response?.headers()["x-robots-tag"], path).toContain("noindex");
     expect(response?.headers()["referrer-policy"], path).toBe("no-referrer");
   }
+
+  // Public form pages contain tenant-authored content and must never enter shared caches.
+  const publicFormResponse = await page.goto("/f/security-regression-slug");
+  expect(publicFormResponse?.headers()["cache-control"]).toContain("no-store");
+  expect(publicFormResponse?.headers()["referrer-policy"]).toBe("no-referrer");
 });
 
 test("unknown routes show the branded recovery path", async ({ page }) => {

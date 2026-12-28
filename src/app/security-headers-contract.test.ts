@@ -34,6 +34,6 @@ describe("contrat des en-têtes HTTP de sécurité", () => {
   it("ne met pas en cache les formulaires publics accessibles par slug", () => {
     expect(config).toContain('source: "/f/:path*"');
     expect(config).toContain('Cache-Control", value: "private, no-store, max-age=0"');
-  });
+    expect(config).toContain('Referrer-Policy", value: "no-referrer"');
   });
 });
