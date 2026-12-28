@@ -143,3 +143,66 @@
     background: Canvas;
   }
 }
+
+
+/* Product-wide navigation icon states: clear active location and responsive feedback. */
+.workspace-nav-icon {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--workspace-muted);
+  transition: color .18s ease, background-color .18s ease, transform .18s cubic-bezier(.2,.75,.25,1);
+}
+.workspace-nav-icon svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: center;
+  transition: transform .18s cubic-bezier(.2,.75,.25,1);
+}
+.workspace-nav-link.is-active .workspace-nav-icon {
+  color: var(--workspace-accent);
+  background: color-mix(in srgb, var(--workspace-accent) 11%, var(--workspace-panel));
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-nav-link:hover .workspace-nav-icon {
+    color: var(--workspace-accent);
+    background: color-mix(in srgb, var(--workspace-accent) 8%, var(--workspace-panel));
+  }
+  .workspace-nav-link:hover .workspace-nav-icon svg {
+    transform: translateY(-1px) scale(1.06);
+  }
+}
+.workspace-nav-link:active .workspace-nav-icon {
+  transform: scale(.94);
+}
+.workspace-nav-group-toggle > span {
+  transition: transform .2s cubic-bezier(.2,.75,.25,1), color .2s ease;
+}
+.workspace-nav-group[open] > .workspace-nav-group-toggle > span {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-icon,
+  .workspace-nav-icon svg,
+  .workspace-nav-group-toggle > span {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .workspace-nav-link.is-active .workspace-nav-icon,
+  .workspace-nav-link:hover .workspace-nav-icon {
+    color: Highlight;
+    background: Canvas;
+    outline: 1px solid Highlight;
+  }
+}
