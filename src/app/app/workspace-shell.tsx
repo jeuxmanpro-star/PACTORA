@@ -131,6 +131,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       ] }] : []),
     ] : []),
   ];
+  const activeNavigationItem = navigationGroups.flatMap((group) => group.items).find((item) => item.key === active);
 
   return (
     <div className="workspace-frame">
@@ -160,7 +161,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       </aside>
       <div className="workspace-main-column">
         <header className="workspace-globalbar">
-          <div className="workspace-breadcrumb"><span>PACTORA</span><span>/</span><strong>{organizationName ?? "Mes espaces"}</strong></div>
+          <nav className="workspace-breadcrumb" aria-label="Fil d’Ariane"><Link href="/" className="workspace-breadcrumb-home">PACTORA</Link><span aria-hidden="true">/</span><Link href={base} className="workspace-breadcrumb-context">{organizationName ?? "Mes espaces"}</Link>{activeNavigationItem ? <><span aria-hidden="true">/</span><strong className="workspace-breadcrumb-current" aria-current="page">{activeNavigationItem.label}</strong></> : null}</nav>
           <div className="workspace-global-actions">
             {organizationId ? <CommandPalette organizationId={organizationId} canManageFinance={canManageFinance} canManageTeam={canManageTeam} canViewAudit={canViewAudit}/> : null}
             {organizationId ? <NotificationCenter organizationId={organizationId}/> : null}
