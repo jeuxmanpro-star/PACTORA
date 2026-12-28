@@ -22,6 +22,35 @@ begin
 end;
 $test$;
 
+
+-- Avoid nested wrappers: they preserve semantics but add noise and can obscure
+-- later policy review. One statement-level scalar wrapper is sufficient.
+do $test$
+declare
+  nested_policy text;
+  nested_uid_pattern constant text :=
+    '\\(\\s*SELECT\\s+\\(\\s*SELECT\\s+auth\\.uid\\(\\)(\\s+AS\\s+uid)?\\s*\\)(\\s+AS\\s+uid)?\\s*\\)';
+  nested_setting_pattern constant text :=
+    '\\(\\s*SELECT\\s+\\(\\s*SELECT\\s+current_setting\\(([^()]*)\\)(\\s+AS\\s+[a-z_][a-z0-9_]*)?\\s*\\)(\\s+AS\\s+[a-z_][a-z0-9_]*)?\\s*\\)';
+begin
+  select format('%I.%I (%I)', schemaname, tablename, policyname)
+  into nested_policy
+  from pg_catalog.pg_policies
+  where schemaname = 'public'
+    and (
+      coalesce(qual, '') ~* nested_uid_pattern
+      or coalesce(with_check, '') ~* nested_uid_pattern
+      or coalesce(qual, '') ~* nested_setting_pattern
+      or coalesce(with_check, '') ~* nested_setting_pattern
+    )
+  limit 1;
+
+  if nested_policy is not null then
+    raise exception 'Nested auth/current_setting scalar wrappers remain in RLS policy: %', nested_policy;
+  end if;
+end;
+$test$;
+
 -- Stable auth and request settings must be evaluated through statement-level scalar subqueries.
 -- This protects the performance fix from future policies that regress to per-row evaluation.
 do $test$
