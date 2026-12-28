@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 // Static contracts complement, but do not replace, browser and accessibility QA.
 const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
+const sitemap = readFileSync(new URL("./sitemap.ts", import.meta.url), "utf8");
 const styles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
 const socialImage = readFileSync(new URL("./opengraph-image.tsx", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("./manifest.ts", import.meta.url), "utf8");
@@ -16,6 +17,10 @@ describe("contrats de la page d’accueil", () => {
     for (const path of ["/auth/sign-in", "/auth/sign-up", "/fonctionnalites", "#plateforme", "#approche"]) expect(page).toContain(`href="${path}"`);
     for (const id of ["plateforme", "approche", "pour-qui", "abonnement", "denix", "faq"]) expect(page).toContain(`id="${id}"`);
   });
+  it("expose le catalogue fonctionnel dans le sitemap public", () => {
+    expect(sitemap).toContain('`${origin}/fonctionnalites`');
+  });
+
   it("présente les domaines réellement disponibles sans anciens statuts de développement", () => {
     for (const label of [
       "Illustration · données fictives",
