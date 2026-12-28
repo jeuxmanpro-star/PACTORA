@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PactoraMark } from "./pactora-mark";
 import { ThemeSwitch } from "./app/theme-switch";
+import { getPublicOrigin } from "@/lib/site-url";
 
 const modules = [
   { number: "01", title: "Documents & coffre", description: "Centralisez les fichiers de votre organisation, leurs versions et les éléments de preuve dans un espace privé.", detail: "COFFRE · VERSIONS · PREUVES", icon: "document" },
@@ -43,8 +44,42 @@ function DashboardPreview() {
 }
 
 export default function HomePage() {
+  const publicOrigin = getPublicOrigin();
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${publicOrigin}/#organization`,
+        name: "PACTORA",
+        url: publicOrigin,
+        logo: { "@type": "ImageObject", url: `${publicOrigin}/brand/symbols/pactora-symbol.svg` },
+        description: "PACTORA réunit documents, facturation, trésorerie, contrats et collaboration dans un espace de travail sécurisé pour les organisations.",
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${publicOrigin}/#website`,
+        url: publicOrigin,
+        name: "PACTORA",
+        publisher: { "@id": `${publicOrigin}/#organization` },
+        inLanguage: ["fr", "en"],
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${publicOrigin}/#software`,
+        name: "PACTORA",
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web browser",
+        url: publicOrigin,
+        publisher: { "@id": `${publicOrigin}/#organization` },
+        description: "Une plateforme de gestion qui réunit documents, facturation, trésorerie, contrats et collaboration.",
+      },
+    ],
+  };
+
   return (
     <main className="pactora-home">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <div className="home-wrap">
         <header className="home-header">
           <Link className="home-brand" href="/" aria-label="PACTORA, accueil"><PactoraMark size={42}/><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>

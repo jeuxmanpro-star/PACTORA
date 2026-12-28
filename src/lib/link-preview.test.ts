@@ -121,5 +121,12 @@ describe("social metadata integration", () => {
     expect(imageRoute).not.toContain("fetch(");
     expect(twitterRoute).toContain('from "./opengraph-image"');
     expect(twitterRoute).toContain("return OpenGraphImage();");
+    const home = readFileSync(resolve(process.cwd(), "src/app/page.tsx"), "utf8");
+    expect(home).toContain('type="application/ld+json"');
+    expect(home).toContain('"@type": "Organization"');
+    expect(home).toContain('"@type": "WebSite"');
+    expect(home).toContain('"@type": "SoftwareApplication"');
+    expect(home).toContain("/brand/symbols/pactora-symbol.svg");
+    expect(home).toContain("getPublicOrigin()");
   });
 });
