@@ -32,6 +32,14 @@ describe("contrats de la page d’accueil", () => {
     expect(styles).toContain("linear-gradient(112deg,#382078");
     expect(styles).toContain("auth-liquid-v2-card .auth-v2-submit");
   });
+
+  it("harmonise aussi le fond et les éléments décoratifs de l’authentification", () => {
+    expect(styles).toContain("Authentication backdrop follows the official violet-blue identity");
+    expect(styles).toContain("rgba(103,61,230,.22)");
+    expect(styles).toContain("linear-gradient(132deg,#11122d 0%,#21164c 52%,#102d62 100%)");
+    expect(styles).toContain("auth-liquid-v2-emblem-glow");
+    expect(styles).toContain("rgba(173,158,255,.22)");
+  });
   it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
     for (const feature of ["prefers-reduced-motion", "prefers-reduced-transparency", "prefers-contrast", "forced-colors", "@supports not", "focus-visible", 'data-theme="dark"']) expect(styles).toContain(feature);
   });
