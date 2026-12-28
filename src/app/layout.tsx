@@ -16,23 +16,10 @@ import "./pactora-accessibility.css";
 import "./image-editor-vendor.css";
 import { PactoraMotionProvider } from "@/components/motion";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
-
-function resolveMetadataBase(): URL | undefined {
-  const candidate = process.env.NEXT_PUBLIC_APP_URL
-    ?? process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ?? process.env.VERCEL_URL;
-  if (!candidate) return undefined;
-
-  try {
-    const hasScheme = candidate.startsWith("https://") || candidate.startsWith("http://");
-    return new URL(hasScheme ? candidate : `https://${candidate}`);
-  } catch {
-    return undefined;
-  }
-}
+import { getPublicBaseUrl } from "@/lib/site-url";
 
 export const metadata: Metadata = {
-  metadataBase: resolveMetadataBase(),
+  metadataBase: getPublicBaseUrl(),
   applicationName: "PACTORA",
   title: {
     default: "PACTORA — Gestion d’entreprise, facturation et documents",

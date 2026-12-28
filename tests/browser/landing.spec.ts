@@ -5,6 +5,13 @@ test("public landing page exposes useful search metadata and a clear primary jou
   page.on("pageerror", error => pageErrors.push(error.message));
 
   await page.goto("/");
+  const sitemapResponse = await page.request.get("/sitemap.xml");
+  expect(sitemapResponse.ok()).toBeTruthy();
+  const sitemap = await sitemapResponse.text();
+  expect(sitemap).toContain("/demo");
+  expect(sitemap).toContain("/demo/atelier-commercial");
+  expect(sitemap).not.toContain("/auth/");
+  expect(sitemap).not.toContain("/app/");
   await expect(page).toHaveTitle(/PACTORA.*gestion d’entreprise/i);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
@@ -34,6 +41,13 @@ test("public landing page exposes useful search metadata and a clear primary jou
   }
 
   expect(pageErrors).toEqual([]);
+
+  await page.goto("/demo");
+  await expect(page).toHaveTitle(/Démonstration interactive/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /sans créer de compte/);
+  await page.goto("/demo/atelier-commercial");
+  await expect(page).toHaveTitle(/Atelier commercial.*Démo PACTORA/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Les données restent dans votre navigateur/);
 });
 
 test("landing page theme control remains keyboard-operable", async ({ page }) => {
