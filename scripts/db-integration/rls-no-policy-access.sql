@@ -24,10 +24,17 @@ BEGIN
       OR has_table_privilege('anon', c.oid, 'INSERT')
       OR has_table_privilege('anon', c.oid, 'UPDATE')
       OR has_table_privilege('anon', c.oid, 'DELETE')
+      -- These table-level privileges bypass row policies or enable unsafe references/triggers.
+      OR has_table_privilege('anon', c.oid, 'TRUNCATE')
+      OR has_table_privilege('anon', c.oid, 'REFERENCES')
+      OR has_table_privilege('anon', c.oid, 'TRIGGER')
       OR has_table_privilege('authenticated', c.oid, 'SELECT')
       OR has_table_privilege('authenticated', c.oid, 'INSERT')
       OR has_table_privilege('authenticated', c.oid, 'UPDATE')
       OR has_table_privilege('authenticated', c.oid, 'DELETE')
+      OR has_table_privilege('authenticated', c.oid, 'TRUNCATE')
+      OR has_table_privilege('authenticated', c.oid, 'REFERENCES')
+      OR has_table_privilege('authenticated', c.oid, 'TRIGGER')
     )
   ORDER BY n.nspname, c.relname
   LIMIT 1;
