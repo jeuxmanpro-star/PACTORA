@@ -17,6 +17,7 @@ import "./workspace-visual-refresh.css";
 import "./home-institutional.css";
 import "./image-editor-vendor.css";
 import "./pactora-brand-unification.css";
+import "./recovery-ui.css";
 import { PactoraMotionProvider } from "@/components/motion";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { getPublicBaseUrl } from "@/lib/site-url";
