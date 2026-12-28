@@ -261,3 +261,23 @@ html[data-theme="dark"] .workspace-secure-label { border-color: #254936; backgro
   .workspace-content :where(button:not(:disabled), .sales-submit:not(:disabled)):active,
   .workspace-quick-card:hover { transform: none; }
 }
+
+/* Contrast refinement: small navigation metadata must remain readable in both themes. */
+.workspace-sidebar-label,
+.workspace-breadcrumb,
+.workspace-nav-group > h2,
+.workspace-nav-group-toggle {
+  color: #6f6d86;
+}
+.workspace-secure-label {
+  color: #32734f;
+}
+html[data-theme="dark"] .workspace-sidebar-label,
+html[data-theme="dark"] .workspace-breadcrumb,
+html[data-theme="dark"] .workspace-nav-group > h2,
+html[data-theme="dark"] .workspace-nav-group-toggle {
+  color: #aaa8c2;
+}
+html[data-theme="dark"] .workspace-secure-label {
+  color: #91d2ac;
+}

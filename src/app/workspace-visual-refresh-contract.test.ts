@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", import.meta.url), "utf8");
+
+function luminance(hex: string) {
+  const channels = hex.replace("#", "").match(/../g)?.map((channel) => parseInt(channel, 16) / 255);
+  if (!channels || channels.length !== 3) throw new Error("Invalid color: " + hex);
+  const linear = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(foreground: string, background: string) {
+  const pair = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (pair[0] + 0.05) / (pair[1] + 0.05);
+}
+
+describe("PACTORA workspace visual contrast", () => {
+  it("keeps small light-theme navigation text above WCAG AA contrast", () => {
+    expect(visualSystem).toContain(".workspace-sidebar-label,");
+    expect(visualSystem).toContain(".workspace-breadcrumb,");
+    expect(visualSystem).toContain(".workspace-nav-group > h2,");
+    expect(contrastRatio("#6f6d86", "#fafaff")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps small dark-theme navigation text above WCAG AA contrast", () => {
+    expect(visualSystem).toContain("html[data-theme=\"dark\"] .workspace-sidebar-label");
+    expect(contrastRatio("#aaa8c2", "#202133")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the security status label readable without changing its semantic green", () => {
+    expect(visualSystem).toContain(".workspace-secure-label {");
+    expect(contrastRatio("#32734f", "#f3fbf6")).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio("#91d2ac", "#172b22")).toBeGreaterThanOrEqual(4.5);
+  });
+});

@@ -332,3 +332,14 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Le scénario couvre la propriété d'idempotence côté base, en complément de l'unicité du pont `accounting_source_postings`.
 - Validation runtime PostgreSQL : non exécutée dans cette session ; le test est ajouté au scénario d'intégration et devra être exécuté sur la base de test avant publication.
 - Référence technique : Supabase documente les fonctions Postgres pour les opérations transactionnelles ; OWASP recommande la séparation des contextes locataires et le contrôle au niveau de la donnée.
+
+## Bloc finition visuelle — contraste des métadonnées de navigation — 28 décembre 2026
+
+- Audit des petites étiquettes de navigation, du fil d'Ariane et des groupes de modules dans le thème clair et le thème sombre.
+- Plusieurs gris hérités du refresh visuel étaient sous le seuil WCAG AA de 4,5:1 pour du texte courant (notamment le gris de fil d'Ariane #9696AA sur fond clair).
+- Ajustement des gris de métadonnées vers #6F6D86 en thème clair et #AAA8C2 en thème sombre.
+- Assombrissement du texte du statut de sécurité en thème clair (#32734F), en conservant le vert sémantique et son équivalent accessible en thème sombre.
+- Ajout de tests de contraste calculant le ratio WCAG à partir des couleurs retenues.
+- Correction limitée aux libellés de navigation et au statut ; elle conserve les surfaces neutres, le violet/indigo/bleu de marque et les animations adaptées à prefers-reduced-motion.
+- Références : WCAG 2.2, critère 1.4.3 ; recommandations Apple sur les matériaux et la hiérarchie visuelle.
+- Validation CI après push : en attente.
