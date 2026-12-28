@@ -281,3 +281,25 @@ html[data-theme="dark"] .workspace-nav-group-toggle {
 html[data-theme="dark"] .workspace-secure-label {
   color: #91d2ac;
 }
+
+/* Comfortable navigation hit areas across pointer, touch and keyboard use. */
+.workspace-nav-link {
+  min-height: 44px;
+}
+.workspace-nav-group-toggle {
+  min-height: 44px;
+}
+.workspace-nav-search-field {
+  min-height: 44px;
+}
+.workspace-nav-search-field button {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+}
+@media (max-width: 680px) {
+  .workspace-nav-link,
+  .workspace-nav-group-toggle {
+    min-height: 46px;
+  }
+}

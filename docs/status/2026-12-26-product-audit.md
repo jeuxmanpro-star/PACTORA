@@ -343,3 +343,13 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Correction limitée aux libellés de navigation et au statut ; elle conserve les surfaces neutres, le violet/indigo/bleu de marque et les animations adaptées à prefers-reduced-motion.
 - Références : WCAG 2.2, critère 1.4.3 ; recommandations Apple sur les matériaux et la hiérarchie visuelle.
 - Validation CI après push : en attente.
+
+## Bloc ergonomie tactile et navigation — 28 décembre 2026
+
+- Uniformisation des zones d'activation de la navigation : liens de modules, en-têtes repliables et champ de recherche à 44 px minimum.
+- Sur petit écran, liens et en-têtes de groupes passent à 46 px pour faciliter l'utilisation au doigt.
+- Le bouton d'effacement de recherche passe de 25 × 25 px à 36 × 36 px, sans agrandir exagérément le champ.
+- La correction est ajoutée au système visuel chargé après les anciennes feuilles CSS, afin d'éviter qu'une règle historique ne la neutralise.
+- Tests de contrat ajoutés pour verrouiller ces dimensions et le breakpoint mobile.
+- Référence : WCAG 2.2, critère 2.5.8 (cible minimum 24 × 24 CSS px) ; le choix de 44–46 px est une marge ergonomique supplémentaire, non une obligation AA. Voir https://www.w3.org/TR/WCAG22/.
+- Validation CI : déclenchée sur le nouveau commit, résultat à confirmer.
