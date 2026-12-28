@@ -20,6 +20,8 @@ describe("contrats de la page d’accueil", () => {
     ]) expect(page).toContain(label);
     expect(page).toContain("EN DÉVELOPPEMENT");
     expect(page).toContain("EN PROJET");
+    expect(styles).toContain("data:image/webp;base64,");
+    expect(styles).toContain("Generated global-operations atmosphere");
     expect(page).toContain("ne sont pas présentées comme des fonctions déjà disponibles");
   });
   it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
