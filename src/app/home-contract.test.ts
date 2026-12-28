@@ -24,6 +24,14 @@ describe("contrats de la page d’accueil", () => {
     expect(styles).toContain("Generated global-operations atmosphere");
     expect(page).toContain("ne sont pas présentées comme des fonctions déjà disponibles");
   });
+
+  it("aligne les accents de l’interface publique sur le symbole violet-bleu PACTORA", () => {
+    expect(styles).toContain("PACTORA identity alignment");
+    expect(styles).toContain("--home-accent:#673de6");
+    expect(styles).toContain("--workspace-accent:#6841df");
+    expect(styles).toContain("linear-gradient(112deg,#382078");
+    expect(styles).toContain("auth-liquid-v2-card .auth-v2-submit");
+  });
   it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
     for (const feature of ["prefers-reduced-motion", "prefers-reduced-transparency", "prefers-contrast", "forced-colors", "@supports not", "focus-visible", 'data-theme="dark"']) expect(styles).toContain(feature);
   });
