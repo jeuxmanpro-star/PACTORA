@@ -72,6 +72,7 @@ export default function HomePage() {
         "@id": `${publicOrigin}/#organization`,
         name: "PACTORA",
         url: publicOrigin,
+        parentOrganization: { "@type": "Organization", name: "Denix Production" },
         logo: { "@type": "ImageObject", url: `${publicOrigin}/brand/symbols/pactora-symbol.svg` },
         description: "PACTORA réunit documents, facturation, trésorerie, contrats et collaboration dans un espace de travail sécurisé pour les organisations.",
       },
@@ -102,7 +103,7 @@ export default function HomePage() {
       <div className="home-wrap">
         <header className="home-header">
           <Link className="home-brand" href="/" aria-label="PACTORA, accueil"><PactoraMark size={42} animated /><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>
-          <nav className="home-nav" aria-label="Navigation principale"><Link href="#plateforme">La plateforme</Link><Link href="#approche">Notre approche</Link></nav>
+          <nav className="home-nav" aria-label="Navigation principale"><Link href="#plateforme">La plateforme</Link><Link href="#pour-qui">À qui s’adresse PACTORA</Link><Link href="#abonnement">Abonnement</Link><Link href="#denix">À propos</Link></nav>
           <div className="home-header-actions"><ThemeSwitch/><Link className="home-login" href="/demo">Essayer la démo</Link><Link className="home-login" href="/auth/sign-in">Connexion</Link><Link className="home-header-cta" href="/auth/sign-up">Créer un espace <span aria-hidden="true">↗</span></Link></div>
         </header>
         <section className="home-hero">
@@ -111,7 +112,50 @@ export default function HomePage() {
         </section>
         <section className="home-modules" id="plateforme"><div className="home-section-head"><div><p className="home-kicker"><span/> L’ÉCOSYSTÈME PACTORA</p><h2>Chaque opération<br/><em>trouve sa place.</em></h2></div><p>Une vision commune pour vos documents, vos relations et vos activités, aujourd’hui et demain.</p></div><p className="home-roadmap-note"><strong>EN DÉVELOPPEMENT</strong> — Certains modules sont encore en cours de finalisation. <strong>EN PROJET</strong> — Les extensions à venir sont une feuille de route et ne sont pas présentées comme des fonctions déjà disponibles.</p><div className="home-module-grid">{modules.map(module => <article className="home-module" key={module.number}><div className="home-module-top"><span className="home-module-icon"><ModuleIcon name={module.icon}/></span><span>{module.number} / 06</span></div><h3>{module.title}</h3><p>{module.description}</p><small>{module.detail}</small></article>)}</div></section>
         <section className="home-approach" id="approche"><div><p className="home-kicker"><span/> NOTRE APPROCHE</p><h2>Plus de clarté.<br/><em>Plus de possibilités.</em></h2><p>PACTORA se construit autour d’une idée simple : vos outils devraient travailler ensemble, pour que vous puissiez vous concentrer sur ce qui compte.</p></div><div className="home-values"><div><span>01</span><strong>Un espace structuré</strong><p>Retrouvez vos opérations dans un environnement commun.</p></div><div><span>02</span><strong>Une collaboration maîtrisée</strong><p>Organisez les accès selon les besoins de votre équipe.</p></div><div><span>03</span><strong>Une plateforme évolutive</strong><p>Des outils conçus pour accompagner la suite de votre parcours.</p></div></div></section>
-        <footer className="home-footer"><Link className="home-brand" href="/"><PactoraMark size={34}/><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link><span>Conçu pour faire avancer vos idées.</span><span>© {new Date().getFullYear()} PACTORA</span></footer>
+        <section className="home-audience" id="pour-qui">
+          <div className="home-section-head"><div><p className="home-kicker"><span/> CONÇU POUR LE TRAVAIL RÉEL</p><h2>Un cadre commun<br/><em>pour chaque métier.</em></h2></div><p>PACTORA s’adresse aux organisations qui veulent structurer leurs opérations sans multiplier les outils et les fichiers dispersés.</p></div>
+          <div className="home-audience-grid">
+            <article><span>01</span><h3>Entrepreneurs & TPE</h3><p>Préparez vos devis, factures, reçus, documents et suivis clients dans un même espace.</p></article>
+            <article><span>02</span><h3>PME & équipes</h3><p>Coordonnez les responsabilités, les achats, les fournisseurs, les dossiers et les échanges internes.</p></article>
+            <article><span>03</span><h3>Associations & projets</h3><p>Organisez les pièces justificatives, les engagements, les budgets et la traçabilité des activités.</p></article>
+            <article><span>04</span><h3>Structures & institutions</h3><p>Posez un cadre de gestion partagé, avec des accès organisés selon les rôles et les besoins.</p></article>
+          </div>
+        </section>
+
+        <section className="home-subscription" id="abonnement">
+          <div className="home-subscription-copy"><p className="home-kicker"><span/> UN MODÈLE DURABLE</p><h2>Pourquoi un<br/><em>abonnement ?</em></h2><p>PACTORA est un service logiciel en évolution continue. L’abonnement contribue à financer l’hébergement, la maintenance, la sécurité, le stockage et l’amélioration régulière de la plateforme.</p><p>Il permet aussi de faire évoluer les capacités proposées selon les besoins de chaque organisation, plutôt que de vendre un logiciel figé.</p><Link className="home-secondary" href="/auth/sign-up">Découvrir PACTORA <span aria-hidden="true">↗</span></Link></div>
+          <div className="home-subscription-points">
+            <article><span>01</span><div><strong>Un service qui continue d’évoluer</strong><p>Les améliorations et correctifs sont intégrés au fil du développement.</p></div></article>
+            <article><span>02</span><div><strong>Des ressources pour votre espace</strong><p>L’hébergement, le stockage et les opérations techniques nécessitent des ressources récurrentes.</p></div></article>
+            <article><span>03</span><div><strong>Des capacités adaptées</strong><p>Les formules ont vocation à distinguer les besoins individuels, les équipes et les organisations.</p></div></article>
+            <article><span>04</span><div><strong>Une tarification expliquée</strong><p>Les conditions, limites et prix applicables devront être présentés clairement avant toute souscription ou paiement.</p></div></article>
+          </div>
+          <p className="home-pricing-note">Les tarifs et conditions définitifs sont à consulter dans l’espace de souscription lorsqu’ils seront publiés. Aucun prix fictif ni engagement non vérifié n’est annoncé sur cette page.</p>
+        </section>
+
+        <section className="home-denix" id="denix">
+          <div className="home-denix-mark"><PactoraMark size={54}/><span>DENIX PRODUCTION</span></div>
+          <div className="home-denix-copy"><p className="home-kicker"><span/> QUI SOMMES-NOUS ?</p><h2>Une vision portée<br/><em>par Denix Production.</em></h2><p>PACTORA est un projet conçu et développé par Denix Production, avec l’ambition de rendre les outils de gestion plus accessibles, plus cohérents et plus utiles aux organisations.</p><p>Notre démarche : comprendre les opérations quotidiennes, réunir les outils essentiels dans une expérience lisible et construire une plateforme qui progresse avec ses utilisateurs.</p><div className="home-denix-values"><span>Clarté dans l’usage</span><span>Rigueur dans la conception</span><span>Amélioration continue</span></div></div>
+        </section>
+
+        <section className="home-faq" id="faq">
+          <div className="home-section-head"><div><p className="home-kicker"><span/> QUESTIONS FRÉQUENTES</p><h2>Avant de<br/><em>commencer.</em></h2></div><p>Les informations essentielles pour comprendre la plateforme et son fonctionnement.</p></div>
+          <div className="home-faq-list">
+            <details><summary>PACTORA, c’est quoi exactement ?</summary><p>PACTORA est une plateforme de gestion en ligne qui rassemble des outils pour les documents, les ventes, la facturation, les relations, les achats, les contrats et le pilotage d’activité.</p></details>
+            <details><summary>À qui s’adresse la plateforme ?</summary><p>Aux entrepreneurs, petites et moyennes entreprises, équipes, associations et organisations qui souhaitent structurer leurs opérations dans un environnement commun.</p></details>
+            <details><summary>Pourquoi créer un compte ?</summary><p>Un compte permet de créer ou rejoindre un espace de travail, organiser les accès et retrouver les opérations de son organisation. Une démonstration est également accessible pour découvrir l’expérience.</p></details>
+            <details><summary>Pourquoi PACTORA fonctionne-t-il par abonnement ?</summary><p>Le modèle par abonnement contribue à financer l’hébergement, la maintenance, la sécurité, le stockage et le développement continu. Les prix et limites applicables doivent être affichés avant toute souscription.</p></details>
+            <details><summary>Mes données sont-elles accessibles à tout le monde ?</summary><p>Les espaces sont conçus autour de permissions et de contrôles d’accès. La configuration exacte des services, les conditions de conservation et les engagements applicables doivent être consultés dans la documentation contractuelle avant un usage sensible.</p></details>
+            <details><summary>Toutes les fonctionnalités sont-elles déjà disponibles ?</summary><p>Non. Certains modules sont disponibles, d’autres sont encore en finalisation ou prévus dans la feuille de route. La page de présentation distingue volontairement les capacités actuelles des évolutions futures.</p></details>
+            <details><summary>Comment découvrir PACTORA sans créer immédiatement un espace ?</summary><p>Vous pouvez ouvrir la démonstration interactive depuis le bouton « Essayer la démo ».</p></details>
+          </div>
+        </section>
+
+        <section className="home-final-cta">
+          <p className="home-kicker"><span/> LE PROCHAIN PAS COMMENCE ICI</p><h2>Donnez un cadre<br/><em>à vos opérations.</em></h2><p>Découvrez la plateforme, explorez la démonstration et créez votre espace lorsque vous êtes prêt.</p><div className="home-actions"><Link className="home-primary" href="/auth/sign-up">Créer mon espace <span aria-hidden="true">↗</span></Link><Link className="home-secondary" href="/demo">Voir la démonstration <span aria-hidden="true">↗</span></Link></div>
+        </section>
+
+        <footer className="home-footer"><Link className="home-brand" href="/"><PactoraMark size={34}/><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link><span>Une plateforme conçue par Denix Production.</span><nav aria-label="Navigation de pied de page"><Link href="#plateforme">Plateforme</Link><Link href="#abonnement">Abonnement</Link><Link href="#denix">Denix Production</Link><Link href="#faq">FAQ</Link></nav><span>© {new Date().getFullYear()} PACTORA</span></footer>
       </div>
     </main>
   );
