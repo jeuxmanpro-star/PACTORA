@@ -206,3 +206,52 @@
     outline: 1px solid Highlight;
   }
 }
+
+/* Workspace breadcrumbs: expose the current module without crowding the command bar. */
+.workspace-breadcrumb {
+  min-width: 0;
+  gap: 8px;
+  white-space: nowrap;
+}
+.workspace-breadcrumb-home,
+.workspace-breadcrumb-context,
+.workspace-breadcrumb-current {
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-breadcrumb-home {
+  flex: 0 0 auto;
+  color: var(--workspace-muted);
+  font-weight: 800;
+  text-decoration: none;
+  transition: color .16s ease;
+}
+.workspace-breadcrumb-home:hover { color: var(--workspace-ink); }
+.workspace-breadcrumb-context {
+  max-width: min(26vw, 220px);
+  color: var(--workspace-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+.workspace-breadcrumb-current {
+  max-width: min(28vw, 250px);
+  color: var(--workspace-ink);
+  font-weight: 750;
+  letter-spacing: 0;
+}
+.workspace-breadcrumb > span[aria-hidden="true"] {
+  flex: 0 0 auto;
+  color: var(--workspace-line);
+}
+@media (max-width: 520px) {
+  .workspace-breadcrumb-context,
+  .workspace-breadcrumb > span[aria-hidden="true"]:first-of-type {
+    display: none;
+  }
+  .workspace-breadcrumb-current { max-width: 32vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-breadcrumb-home { transition: none; }
+}
