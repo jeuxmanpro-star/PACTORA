@@ -9,11 +9,12 @@ const manifest = readFileSync(new URL("./manifest.ts", import.meta.url), "utf8")
 const motion = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
 const authFrame = readFileSync(new URL("./auth/auth-frame.tsx", import.meta.url), "utf8");
 const accessibility = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
+const institutional = readFileSync(new URL("./home-institutional.css", import.meta.url), "utf8");
 
 describe("contrats de la page d’accueil", () => {
   it("conserve des destinations réelles et des ancres correspondantes", () => {
     for (const path of ["/auth/sign-in", "/auth/sign-up", "#plateforme", "#approche"]) expect(page).toContain(`href="${path}"`);
-    for (const id of ["plateforme", "approche"]) expect(page).toContain(`id="${id}"`);
+    for (const id of ["plateforme", "approche", "pour-qui", "abonnement", "denix", "faq"]) expect(page).toContain(`id="${id}"`);
   });
   it("présente les domaines réellement disponibles sans anciens statuts de développement", () => {
     for (const label of [
@@ -56,6 +57,15 @@ describe("contrats de la page d’accueil", () => {
     expect(authFrame).toContain('<PactoraMark size={42} animated />');
     expect(motion).toContain("--pm-accent:var(--pactora-indigo,#572bf2)");
     expect(motion).toContain("prefers-reduced-motion");
+  });
+
+  it("présente l'identité Denix Production, les publics, l'abonnement et une FAQ sans inventer de preuves commerciales", () => {
+    for (const phrase of ["Denix Production", "Pourquoi un", "abonnement", "Entrepreneurs & TPE", "Associations & projets", "Questions fréquentes", "prix fictif", "données fictives"]) expect(page.toLowerCase()).toContain(phrase.toLowerCase());
+    expect(page).toContain('parentOrganization: { "@type": "Organization", name: "Denix Production" }');
+    expect(institutional).toContain(".home-subscription");
+    expect(institutional).toContain(".home-faq-list");
+    expect(institutional).toContain("@media (max-width:620px)");
+    expect(institutional).toContain("prefers-reduced-motion");
   });
 
   it("génère une image sociale avec les valeurs d’alignement prises en charge par Satori", () => {
