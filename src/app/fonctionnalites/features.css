@@ -45,7 +45,7 @@ html[data-theme="dark"] .features-header nav .workspace-theme-switch{border-colo
 
 /* Feature catalogue palette follows the official PACTORA violet-indigo-blue tokens. */
 .features-page { --features-accent:#572bf2; }
-html[data-theme="dark"] .features-page { --features-accent:#f08a8d; }
+html[data-theme="dark"] .features-page { --features-accent:#b9a6ff; }
 .features-page :is(a,button):focus-visible { outline:3px solid var(--features-accent); outline-offset:3px; }
 .features-page .features-primary { background:linear-gradient(112deg,#572bf2,#315eea 54%,#0550e8); }
 .features-page .features-kicker,.features-page .features-domain-top > span,.features-page .features-domain li > span { color:var(--features-accent); }
