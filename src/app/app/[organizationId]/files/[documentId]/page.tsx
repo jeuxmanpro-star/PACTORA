@@ -4,7 +4,7 @@ import { signOutAction } from "@/app/auth/actions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { StampEvidenceVerifier } from "./stamp-evidence-verifier";
 import { DocumentEvidenceTimeline } from "./document-evidence-timeline";
-import { PactDocumentEditor } from "./pact-document-editor";
+import { PactDocumentEditorLoader } from "./pact-document-editor-loader";
 import { DocumentFilePreview } from "../document-file-preview";
 import { RestoreDocxVersionButton } from "./restore-docx-version-button";
 
@@ -45,7 +45,7 @@ export default async function PrivateDocumentPage({ params }: { params: Promise<
     </section>
     {versions?.[0] && <DocumentFilePreview organizationId={organizationId} documentId={documentId} versionId={versions[0].id} filename={versions[0].original_filename} mimeType={versions[0].mime_type} byteSize={versions[0].byte_size} />}
     {versions?.some((version) => version.mime_type === "application/vnd.pactora.document") && <div className="document-export-actions"><Link className="quiet-button" href={`/api/organizations/${organizationId}/documents/pact/${documentId}/docx`} prefetch={false}>Exporter le contenu Word (.docx) ↓</Link><p className="team-governance-note">L’export Word conserve les textes, tableaux et images dans un document modifiable. La disposition absolue du canevas est réorganisée en paragraphes Word.</p></div>}
-    {versions?.some((version) => version.mime_type === "application/vnd.pactora.document") && <PactDocumentEditor organizationId={organizationId} documentId={documentId} />}
+    {versions?.some((version) => version.mime_type === "application/vnd.pactora.document") && <PactDocumentEditorLoader organizationId={organizationId} documentId={documentId} />}
 
     {canViewTimeline && <section className="workspace-section">
       <div className="workspace-section-heading">

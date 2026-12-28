@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { SlipStudio } from "./slip-studio";
+import { SlipStudioLoader } from "./slip-studio-loader";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ export default async function SlipStudioPage({ params }: { params: Promise<{ org
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="slipStudio">
     <main className="workspace-content">
       <section className="workspace-intro"><p className="eyebrow">PACTORA · OUTILS & CRÉATION</p><h1>Reçus, tickets & bons</h1><p>Composez un ticket de caisse, un reçu, un bon d’achat, un bon cadeau ou un coupon, choisissez son style et son papier, puis imprimez-le ou gardez-le en PDF.</p><p><Link href={`/app/${organizationId}/vouchers`}>Consulter le registre des bons émis →</Link></p></section>
-      <SlipStudio organizationId={organizationId} userId={auth.user.id} organizationName={organization.name} canSave={canSave} canManage={canManage} />
+      <SlipStudioLoader organizationId={organizationId} userId={auth.user.id} organizationName={organization.name} canSave={canSave} canManage={canManage} />
     </main>
   </WorkspaceShell>;
 }

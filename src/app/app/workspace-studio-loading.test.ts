@@ -24,6 +24,24 @@ describe("lazy loading of heavy workspace studios", () => {
     expect(loader).toContain("ssr: false");
   });
 
+  it("defers the receipt and voucher composer until its route is opened", () => {
+    const page = read("app/[organizationId]/slip-studio/page.tsx");
+    const loader = read("app/[organizationId]/slip-studio/slip-studio-loader.tsx");
+    expect(page).toContain("SlipStudioLoader");
+    expect(page).not.toContain('from "./slip-studio"');
+    expect(loader).toContain('import("./slip-studio")');
+    expect(loader).toContain("ssr: false");
+  });
+
+  it("defers the .pact canvas editor while preserving server-side document checks", () => {
+    const page = read("app/[organizationId]/files/[documentId]/page.tsx");
+    const loader = read("app/[organizationId]/files/[documentId]/pact-document-editor-loader.tsx");
+    expect(page).toContain("PactDocumentEditorLoader");
+    expect(page).not.toContain('from "./pact-document-editor"');
+    expect(loader).toContain('import("./pact-document-editor")');
+    expect(loader).toContain("ssr: false");
+  });
+
   it("provides an accessible loading state while a studio bundle is prepared", () => {
     const loading = read("app/workspace-studio-loading.tsx");
     expect(loading).toContain("aria-busy={true}");
