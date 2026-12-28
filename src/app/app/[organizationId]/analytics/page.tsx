@@ -8,6 +8,21 @@ import "./analytics.css";
 
 export const dynamic = "force-dynamic";
 
+const ANALYTICS_PAGE_SIZE = 1000;
+const ANALYTICS_MAX_PAGES = 50;
+
+async function fetchAnalyticsRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const rows: T[] = [];
+  for (let page = 0; page < ANALYTICS_MAX_PAGES; page++) {
+    const { data, error } = await fetchPage(page * ANALYTICS_PAGE_SIZE, (page + 1) * ANALYTICS_PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < ANALYTICS_PAGE_SIZE) return { data: rows, error: null };
+  }
+  return { data: null, error: new Error("Le volume analytique dépasse la limite de sécurité de pagination.") };
+}
+
 export default async function AnalyticsPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   let supabase;
@@ -21,13 +36,31 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
     .select("id,name,currency_code,locale,timezone").eq("id", organizationId).maybeSingle();
   if (organizationError || !organization) notFound();
 
-  const [{ data: documents, error: documentsError }, { data: expenses, error: expensesError }] = await Promise.all([
-    supabase.from("sales_documents").select("id,document_number,document_type,status,issue_date,total_minor,currency,created_at")
-      .eq("organization_id", organizationId).order("issue_date", { ascending: true }).limit(5000),
-    supabase.from("expenses").select("id,expense_number,category,description,status,issue_date,currency,total_minor")
-      .eq("organization_id", organizationId).is("archived_at", null).order("issue_date", { ascending: true }).limit(5000),
+  const reportingMonths = getLastTwelveAnalyticsMonths(
+    new Date(),
+    organization.locale || "fr-FR",
+    organization.timezone || "UTC",
+  );
+  const [firstYear, firstMonth] = reportingMonths[0].key.split("-").map(Number);
+  const [lastYear, lastMonth] = reportingMonths[reportingMonths.length - 1].key.split("-").map(Number);
+  const rangeStart = `${firstYear}-${String(firstMonth).padStart(2, "0")}-01`;
+  const rangeEnd = new Date(Date.UTC(lastYear, lastMonth, 1)).toISOString().slice(0, 10);
+
+  // Read only the twelve displayed calendar months and paginate deterministically.
+  // This avoids the previous silent 5,000-row truncation on growing workspaces.
+  const [documentsResult, expensesResult] = await Promise.all([
+    fetchAnalyticsRows((from, to) => supabase.from("sales_documents")
+      .select("id,document_number,document_type,status,issue_date,total_minor,currency,created_at")
+      .eq("organization_id", organizationId).gte("issue_date", rangeStart).lt("issue_date", rangeEnd)
+      .order("issue_date", { ascending: true }).order("id", { ascending: true }).range(from, to)),
+    fetchAnalyticsRows((from, to) => supabase.from("expenses")
+      .select("id,expense_number,category,description,status,issue_date,currency,total_minor")
+      .eq("organization_id", organizationId).is("archived_at", null).gte("issue_date", rangeStart).lt("issue_date", rangeEnd)
+      .order("issue_date", { ascending: true }).order("id", { ascending: true }).range(from, to)),
   ]);
-  const dataError = documentsError || expensesError;
+  const documents = documentsResult.data;
+  const expenses = expensesResult.data;
+  const dataError = documentsResult.error || expensesResult.error;
   const safeDocuments = dataError ? [] : (documents ?? []);
   const safeExpenses = dataError ? [] : (expenses ?? []);
   const currency = organization.currency_code;
@@ -35,11 +68,6 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
   const validExpenses = safeExpenses.filter(e => !["draft", "void"].includes(e.status) && e.currency === currency);
   const revenue = validDocuments.reduce((sum, d) => sum + BigInt(String(d.total_minor)), 0n);
   const costs = validExpenses.reduce((sum, e) => sum + BigInt(String(e.total_minor)), 0n);
-  const reportingMonths = getLastTwelveAnalyticsMonths(
-    new Date(),
-    organization.locale || "fr-FR",
-    organization.timezone || "UTC",
-  );
   const monthBuckets = reportingMonths.map(month => ({
     ...month,
     revenue: 0n,
@@ -96,8 +124,8 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
       </section>
       {dataError ? <section className="workspace-section"><p className="auth-error">Les données analytiques ne sont pas disponibles. Aucune synthèse partielle n’est affichée.</p></section> : <>
         <section className="analytics-kpis" aria-label="Indicateurs clés">
-          <article className="analytics-kpi"><span>VENTES DOCUMENTÉES</span><strong>{formatMinorAmount(revenue, currency)}</strong><small>{validDocuments.length} document(s) hors brouillons et annulations</small></article>
-          <article className="analytics-kpi"><span>CHARGES ENREGISTRÉES</span><strong>{formatMinorAmount(costs, currency)}</strong><small>{validExpenses.length} dépense(s) hors brouillons et annulations</small></article>
+          <article className="analytics-kpi"><span>VENTES DOCUMENTÉES · 12 MOIS</span><strong>{formatMinorAmount(revenue, currency)}</strong><small>{validDocuments.length} document(s) sur 12 mois, hors brouillons et annulations</small></article>
+          <article className="analytics-kpi"><span>CHARGES ENREGISTRÉES · 12 MOIS</span><strong>{formatMinorAmount(costs, currency)}</strong><small>{validExpenses.length} dépense(s) hors brouillons et annulations</small></article>
           <article className="analytics-kpi"><span>ÉCART DOCUMENTAIRE</span><strong>{formatMinorAmount(revenue - costs, currency)}</strong><small>Ventes documentées moins charges enregistrées — pas un solde de caisse</small></article>
           <article className="analytics-kpi"><span>TAUX DE CHARGES</span><strong>{expenseRate !== null ? expenseRate.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "%" : "—"}</strong><small>{revenue > 0n ? "Charges / ventes documentées" : "Disponible dès les premières ventes"}</small></article>
         </section>
