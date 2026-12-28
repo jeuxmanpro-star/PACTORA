@@ -86,10 +86,10 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 }
 
 
-/* Public demo: bring the interactive sandbox into the same violet-blue identity. */
+/* Public demo: keep the interactive sandbox aligned with the graphite-and-red identity. */
 .demo-frame {
-  --demo-accent: var(--pactora-indigo, #572bf2);
-  --demo-accent-strong: var(--pactora-blue, #0550e8);
+  --demo-accent: var(--pactora-indigo, #a92730);
+  --demo-accent-strong: var(--pactora-blue, #861e27);
   --demo-accent-soft: color-mix(in srgb, var(--pactora-violet, #7428f7) 8%, white);
   background: #f8f8fc;
   color: #191827;
