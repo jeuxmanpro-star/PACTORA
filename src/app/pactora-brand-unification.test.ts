@@ -16,4 +16,14 @@ describe("PACTORA public brand consistency", () => {
     expect(brand).toContain("@media(max-width:700px)");
     expect(brand).toContain("@media(prefers-reduced-motion:reduce)");
   });
+
+  it("keeps the public interactive demo on the official violet-blue identity and touch targets", () => {
+    expect(brand).toContain(".demo-frame {");
+    expect(brand).toContain("--demo-accent: var(--pactora-indigo, #572bf2)");
+    expect(brand).toContain("background: var(--pactora-gradient");
+    expect(brand).toContain("min-height: 44px");
+    expect(brand).toContain("scroll-snap-type: x proximity");
+    expect(brand).toContain(".demo-frame :is(a,button,input,select,textarea):focus-visible");
+    expect(brand).toContain("@media(prefers-reduced-motion:reduce)");
+  });
 });
