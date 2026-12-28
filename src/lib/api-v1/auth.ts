@@ -1,13 +1,9 @@
 import { createHash } from "node:crypto";
+import { extractApiV1Secret } from "./credentials";
+export { extractApiV1Secret } from "./credentials";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-
-const bearerPattern = /^Bearer (pact_live_[A-Za-z0-9_-]{32,})$/;
-
-export function extractApiV1Secret(request: Request): string | null {
-  return (request.headers.get("authorization") || "").match(bearerPattern)?.[1] ?? null;
-}
 
 export type ApiV1Auth = {
   ok: true;

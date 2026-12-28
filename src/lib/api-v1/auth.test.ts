@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractApiV1Secret } from "./auth";
+import { extractApiV1Secret } from "./credentials";
 
 describe("developer API bearer credentials", () => {
   it("accepts a PACTORA live key in a Bearer header", () => {
