@@ -13,7 +13,7 @@ const institutional = readFileSync(new URL("./home-institutional.css", import.me
 
 describe("contrats de la page d’accueil", () => {
   it("conserve des destinations réelles et des ancres correspondantes", () => {
-    for (const path of ["/auth/sign-in", "/auth/sign-up", "#plateforme", "#approche"]) expect(page).toContain(`href="${path}"`);
+    for (const path of ["/auth/sign-in", "/auth/sign-up", "/fonctionnalites", "#plateforme", "#approche"]) expect(page).toContain(`href="${path}"`);
     for (const id of ["plateforme", "approche", "pour-qui", "abonnement", "denix", "faq"]) expect(page).toContain(`id="${id}"`);
   });
   it("présente les domaines réellement disponibles sans anciens statuts de développement", () => {
