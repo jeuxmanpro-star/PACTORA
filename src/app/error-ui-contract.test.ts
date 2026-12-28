@@ -10,7 +10,7 @@ describe("écrans de récupération PACTORA",()=>{
   expect(styles).toContain("--workspace-accent: var(--pactora-indigo, #572bf2)");
   expect(styles).toContain("--workspace-accent: #a78bfa");
   expect(styles).toContain("var(--pactora-gradient");
-  expect(organizationError).toContain("var(--workspace-accent)");
+  expect(organizationError).toContain("workspace-route-error-actions");
 
  });
  it("fournit des actions de récupération accessibles",()=>{
