@@ -3,25 +3,11 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { getLastTwelveAnalyticsMonths } from "@/lib/analytics-periods";
+import { fetchAllPages } from "@/lib/paginated-query";
 import { AnalyticsStudio } from "./analytics-studio";
 import "./analytics.css";
 
 export const dynamic = "force-dynamic";
-
-const ANALYTICS_PAGE_SIZE = 1000;
-const ANALYTICS_MAX_PAGES = 50;
-
-async function fetchAnalyticsRows<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
-  const rows: T[] = [];
-  for (let page = 0; page < ANALYTICS_MAX_PAGES; page++) {
-    const { data, error } = await fetchPage(page * ANALYTICS_PAGE_SIZE, (page + 1) * ANALYTICS_PAGE_SIZE - 1);
-    if (error) return { data: null, error };
-    const batch = data ?? [];
-    rows.push(...batch);
-    if (batch.length < ANALYTICS_PAGE_SIZE) return { data: rows, error: null };
-  }
-  return { data: null, error: new Error("Le volume analytique dépasse la limite de sécurité de pagination.") };
-}
 
 export default async function AnalyticsPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -49,11 +35,11 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
   // Read only the twelve displayed calendar months and paginate deterministically.
   // This avoids the previous silent 5,000-row truncation on growing workspaces.
   const [documentsResult, expensesResult] = await Promise.all([
-    fetchAnalyticsRows((from, to) => supabase.from("sales_documents")
+    fetchAllPages((from, to) => supabase.from("sales_documents")
       .select("id,document_number,document_type,status,issue_date,total_minor,currency,created_at")
       .eq("organization_id", organizationId).gte("issue_date", rangeStart).lt("issue_date", rangeEnd)
       .order("issue_date", { ascending: true }).order("id", { ascending: true }).range(from, to)),
-    fetchAnalyticsRows((from, to) => supabase.from("expenses")
+    fetchAllPages((from, to) => supabase.from("expenses")
       .select("id,expense_number,category,description,status,issue_date,currency,total_minor")
       .eq("organization_id", organizationId).is("archived_at", null).gte("issue_date", rangeStart).lt("issue_date", rangeEnd)
       .order("issue_date", { ascending: true }).order("id", { ascending: true }).range(from, to)),
@@ -126,8 +112,8 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
         <section className="analytics-kpis" aria-label="Indicateurs clés">
           <article className="analytics-kpi"><span>VENTES DOCUMENTÉES · 12 MOIS</span><strong>{formatMinorAmount(revenue, currency)}</strong><small>{validDocuments.length} document(s) sur 12 mois, hors brouillons et annulations</small></article>
           <article className="analytics-kpi"><span>CHARGES ENREGISTRÉES · 12 MOIS</span><strong>{formatMinorAmount(costs, currency)}</strong><small>{validExpenses.length} dépense(s) hors brouillons et annulations</small></article>
-          <article className="analytics-kpi"><span>ÉCART DOCUMENTAIRE</span><strong>{formatMinorAmount(revenue - costs, currency)}</strong><small>Ventes documentées moins charges enregistrées — pas un solde de caisse</small></article>
-          <article className="analytics-kpi"><span>TAUX DE CHARGES</span><strong>{expenseRate !== null ? expenseRate.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "%" : "—"}</strong><small>{revenue > 0n ? "Charges / ventes documentées" : "Disponible dès les premières ventes"}</small></article>
+          <article className="analytics-kpi"><span>ÉCART DOCUMENTAIRE</span><strong>{formatMinorAmount(revenue - costs, currency)}</strong><small>Ventes documentées moins charges sur 12 mois — pas un solde de caisse</small></article>
+          <article className="analytics-kpi"><span>TAUX DE CHARGES</span><strong>{expenseRate !== null ? expenseRate.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "%" : "—"}</strong><small>{revenue > 0n ? "Charges / ventes documentées sur 12 mois" : "Disponible dès les premières ventes"}</small></article>
         </section>
         <AnalyticsStudio months={chartMonths} currency={currency} documents={recentDocs} expenses={recentExpenses} />
       </>}
