@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { dateInTimeZone } from "@/lib/date-in-time-zone";
 import { formatMinorAmount } from "@/lib/money";
 import { summarizeExpenseRegisterByCurrency } from "@/lib/expense-summary";
 import { ExpenseApprovalForm, ExpenseCreateForm, ExpensePaymentForm } from "../expense-forms";
@@ -35,8 +36,7 @@ export default async function ExpensesPage({params}:{params:Promise<{organizatio
     ])
     : [{data:[],error:null},{data:[],error:null},{data:[],error:null}];
   const registerError=expensesError??suppliersError??linesError??paymentsError??creditAllocationsError;
-  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-  const today=(todayParts.find(p=>p.type==="year")?.value??"")+"-"+(todayParts.find(p=>p.type==="month")?.value??"")+"-"+(todayParts.find(p=>p.type==="day")?.value??"");
+  const today=dateInTimeZone(new Date(),organization.timezone);
   const supplierMap=new Map((suppliers??[]).map(s=>[s.id,s.display_name]));
   const linesByExpense=new Map<string,NonNullable<typeof lines>>();
   for(const line of lines??[])linesByExpense.set(line.expense_id,[...(linesByExpense.get(line.expense_id)??[]),line]);
