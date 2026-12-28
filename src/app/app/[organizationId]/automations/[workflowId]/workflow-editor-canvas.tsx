@@ -14,7 +14,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       icon: "Database",
       templateType: NodeType.StartNode,
       isStartNode: true,
-      accent: "green",
+      accent: "violet",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, event: { type: "string", label: "Événement", options: [
         { label: "Réponse à un formulaire", value: "form.response.created" },
         { label: "Nouveau document", value: "document.created" },
@@ -43,7 +43,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       icon: "Globe",
       templateType: NodeType.StartNode,
       isStartNode: true,
-      accent: "green",
+      accent: "violet",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, method: { type: "string", label: "Méthode HTTP", options: [{ label: "POST", value: "POST" }] } }, required: ["method"] },
       defaultPropertiesData: { label: "Webhook entrant", description: "Déclenche le scénario à la réception d’une requête signée.", method: "POST" },
     }, {
@@ -89,7 +89,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       description: "Préparer une notification pour les membres de l’organisation.",
       icon: "StatusActive",
       templateType: NodeType.Node,
-      accent: "orange",
+      accent: "blue",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, message: { type: "string", label: "Message" } }, required: ["message"] },
       defaultPropertiesData: { label: "Notifier l’équipe", description: "", message: "Une action nécessite votre attention." },
     }, {
@@ -107,7 +107,7 @@ const nodeTypes: PaletteItemOrGroup[] = [
       description: "Insérer une attente avant la prochaine étape.",
       icon: "Clock",
       templateType: NodeType.Node,
-      accent: "orange",
+      accent: "blue",
       schema: { properties: { label: { type: "string" }, description: { type: "string" }, duration: { type: "number", label: "Durée", minimum: 1, maximum: 365 }, unit: { type: "string", label: "Unité", options: [{ label: "Minutes", value: "minutes" }, { label: "Heures", value: "hours" }, { label: "Jours", value: "days" }] } }, required: ["duration", "unit"] },
       defaultPropertiesData: { label: "Attendre", description: "", duration: 1, unit: "hours" },
     }],

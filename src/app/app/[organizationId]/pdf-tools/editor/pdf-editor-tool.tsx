@@ -25,7 +25,7 @@ const MAX_FILE_SIZE = 30 * 1024 * 1024;
 
 const viewerTheme = {
   preference: "system" as const,
-  accent: "#a9363d",
+  accent: "#572bf2",
   tokens: {
     radius: "14px",
     font: "Manrope, DM Sans, sans-serif",
@@ -38,7 +38,7 @@ const viewerTheme = {
     border: "rgba(75,72,64,.16)",
     text: "#272a26",
     "text-muted": "#77796f",
-    hover: "rgba(169,54,61,.08)",
+    hover: "rgba(87,43,242,.08)",
   },
   dark: {
     background: "#171a17",
@@ -48,7 +48,7 @@ const viewerTheme = {
     border: "rgba(255,255,255,.12)",
     text: "#f0f1eb",
     "text-muted": "#a6ada3",
-    hover: "rgba(255,255,255,.07)",
+    hover: "rgba(116,40,247,.16)",
   },
 };
 
