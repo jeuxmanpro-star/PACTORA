@@ -144,6 +144,30 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const pulseScore = pulseAccountIds.size === 0 ? null
     : Math.max(0, Math.min(100, Math.round(pulseCashScore + pulseReceivableScore + pulsePipelineScore)));
   const pulseBand = pulseScore === null ? "À configurer" : pulseScore >= 75 ? "Stable" : pulseScore >= 50 ? "À surveiller" : "Vigilance";
+  const setupTasks = [
+    ...(canEditOperations ? [{
+      id: "contact",
+      label: "Ajouter un premier contact",
+      detail: "Centralisez vos clients et fournisseurs.",
+      href: "#contacts",
+      done: (contactsCount ?? contacts?.length ?? 0) > 0,
+    }, {
+      id: "document",
+      label: "Créer votre premier document",
+      detail: "Préparez un devis ou une facture.",
+      href: "#operations",
+      done: (documents ?? []).length > 0,
+    }] : []),
+    ...(canManageOperations ? [{
+      id: "cash",
+      label: "Configurer la trésorerie",
+      detail: "Ajoutez un compte pour suivre vos soldes et encaissements.",
+      href: `/app/${organizationId}/cash`,
+      done: (pulseAccounts ?? []).length > 0,
+    }] : []),
+  ];
+  const setupCompleted = setupTasks.filter((task) => task.done).length;
+  const setupProgress = setupTasks.length ? Math.round(setupCompleted / setupTasks.length * 100) : 100;
 
   return (
     <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit} canManageTeam={canViewAudit} canManageFinance={canManageOperations}><main className="workspace-content workspace-dashboard">
@@ -153,6 +177,21 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         <h1>{organization.name}</h1>
         <p>Gérez les documents et les opérations de cet espace.</p>
       </section>
+      {setupTasks.length > 0 && setupCompleted < setupTasks.length && <section className="workspace-onboarding" aria-labelledby="workspace-onboarding-title">
+        <div className="workspace-onboarding-heading">
+          <div><p className="eyebrow">VOTRE ESPACE</p><h2 id="workspace-onboarding-title">Les premiers pas avec Pactora</h2><p>Quelques réglages simples pour rendre votre espace opérationnel.</p></div>
+          <div className="workspace-onboarding-progress"><strong>{setupCompleted}/{setupTasks.length}</strong><span>étapes terminées</span></div>
+        </div>
+        <div className="workspace-onboarding-track" role="progressbar" aria-label="Progression de configuration" aria-valuemin={0} aria-valuemax={100} aria-valuenow={setupProgress}><span style={{ width: `${setupProgress}%` }} /></div>
+        <ol className="workspace-onboarding-list">
+          {setupTasks.map((task, index) => <li key={task.id} className={task.done ? "is-complete" : ""}>
+            <span className="workspace-onboarding-step" aria-hidden="true">{task.done ? "✓" : String(index + 1).padStart(2, "0")}</span>
+            <div><strong>{task.label}</strong><small>{task.done ? "Cette étape est terminée." : task.detail}</small></div>
+            <Link href={task.href} aria-label={task.done ? `Consulter : ${task.label}` : `Commencer : ${task.label}`}>{task.done ? "Consulter ↗" : "Commencer ↗"}</Link>
+          </li>)}
+        </ol>
+      </section>}
+      {setupTasks.length > 0 && setupCompleted === setupTasks.length && <p className="workspace-onboarding-complete" role="status"><span aria-hidden="true">✓</span> Les bases de votre espace sont configurées. Vous pouvez poursuivre vos opérations.</p>}
       <section className="workspace-quick-actions" aria-label="Actions rapides">
         <div className="workspace-quick-intro"><p className="eyebrow">POUR ALLER PLUS VITE</p><h2>Que souhaitez-vous faire ?</h2><p>Retrouvez les actions essentielles sans parcourir tous les modules.</p></div>
         <div className="workspace-quick-grid">
@@ -165,13 +204,13 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       <section className="workspace-section" id="contacts">
         <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contactsCount ?? contacts?.length ?? 0} contact(s) actif(s)</span></div>
         {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <>
-          <div className="contact-list">{(contacts ?? []).map((contact) => (
+          {(contacts ?? []).length > 0 ? <div className="contact-list">{(contacts ?? []).map((contact) => (
           <article className="contact-card contact-card-managed" key={contact.id}>
             <span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span>
             <div className="contact-card-summary"><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p><small>{contact.email || contact.phone || "Aucune coordonnée"}</small></div>
             {canManageOperations && <ContactManagementForms organizationId={organizationId} contact={contact} />}
           </article>
-        ))}</div>
+        ))}</div> : <div className="workspace-empty workspace-empty-compact"><span className="empty-symbol" aria-hidden="true">◎</span><h3>Votre carnet est encore vide.</h3><p>Ajoutez un client ou un fournisseur pour retrouver ses coordonnées et l’utiliser directement dans vos devis et factures.</p></div>}
           {(contactsCount ?? 0) > (contacts?.length ?? 0) && <p className="team-governance-note">Aperçu des {contacts?.length ?? 0} premiers contacts. Le total complet reste disponible dans les sélecteurs de documents.</p>}
         </>}
         {canEditOperations ? <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation des contacts, mais pas leur création ou leur modification.</p>}
