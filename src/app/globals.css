@@ -3262,3 +3262,63 @@ html[data-theme="dark"] .workspace-onboarding-card:hover {
   .workspace-onboarding-card,.workspace-onboarding-arrow,.workspace-content .organization-card { transition:none; }
   .workspace-onboarding-card:hover,.workspace-content .organization-card:hover { transform:none; }
 }
+
+
+/* Desktop navigation resilience: the long module catalogue scrolls independently
+   from the workspace identity and account controls. */
+.workspace-nav-disclosure {
+  min-height: 0;
+}
+.workspace-navigation {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--workspace-line) transparent;
+  padding-right: 3px;
+}
+.workspace-navigation::-webkit-scrollbar {
+  width: 6px;
+}
+.workspace-navigation::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--workspace-muted) 38%, transparent);
+  background-clip: padding-box;
+}
+.workspace-navigation::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--workspace-muted) 62%, transparent);
+  background-clip: padding-box;
+}
+.workspace-nav-group {
+  min-width: 0;
+}
+.workspace-nav-link {
+  min-width: 0;
+}
+@media (min-width: 681px) {
+  .workspace-sidebar {
+    overflow: hidden;
+  }
+  .workspace-nav-disclosure[open] {
+    overflow: hidden;
+  }
+  .workspace-navigation {
+    flex: 1;
+  }
+}
+@media (max-height: 760px) and (min-width: 681px) {
+  .workspace-sidebar {
+    padding-top: 17px;
+    padding-bottom: 12px;
+  }
+  .workspace-sidebar-label {
+    margin-top: 20px;
+  }
+  .workspace-nav-link {
+    min-height: 35px;
+  }
+  .workspace-navigation {
+    gap: 3px;
+  }
+}
