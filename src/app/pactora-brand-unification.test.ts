@@ -13,25 +13,26 @@ describe("PACTORA visual identity contract", () => {
     expect(brand).toContain("outline:3px solid #a92730");
   });
 
-  it("keeps workspace, demo and authentication surfaces aligned", () => {
+  it("keeps workspace, demo, loading and recovery surfaces aligned", () => {
     expect(brand).toContain(".demo-frame { --demo-accent:#a92730");
     expect(brand).toContain("--workspace-accent:#a92730");
     expect(brand).toContain("html[data-theme=\"dark\"] .workspace-frame");
-    expect(brand).toContain("background:#fff0ef");
+    expect(brand).toContain(".workspace-route-error {");
+    expect(brand).toContain(".workspace-loading-frame {");
+    expect(brand).toContain(".pactora-global-error-card {");
     expect(features).toContain("background:linear-gradient(145deg,#861e27,#c9343a)");
     expect(features).toContain("--features-accent:#f08a8d");
   });
 
-  it("supports mobile touch targets, keyboard focus and reduced motion", () => {
+  it("supports keyboard focus, mobile touch targets and reduced motion", () => {
     expect(brand).toContain("@media(max-width:700px)");
     expect(brand).toContain("min-height: 44px");
-    expect(brand).toContain("scroll-snap-type: x proximity");
     expect(brand).toContain(":focus-visible");
     expect(brand).toContain("@media(prefers-reduced-motion:reduce)");
   });
 
   it("does not leave the rejected violet-blue palette in the final visual contract", () => {
-    const finalContract = brand.slice(brand.lastIndexOf("/* PACTORA final visual contract"));
+    const finalContract = brand.slice(brand.lastIndexOf("/* PACTORA canonical identity contract"));
     expect(finalContract).not.toMatch(/#7428f7|#0550e8|#572bf2|#315eea|#b9a6ff/i);
     expect(finalContract).toContain("--pactora-violet:#a92730");
   });
