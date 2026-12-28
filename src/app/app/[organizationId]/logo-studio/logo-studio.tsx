@@ -388,7 +388,7 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   function ungroupSelectedPaths() {
     const indices = selectedPathIndices.length ? selectedPathIndices : selectedPathIndex === null ? [] : [selectedPathIndex];
     const groups = new Set(indices.map(index => vectorPaths[index]?.groupId).filter((id): id is string => !!id)); if (!groups.size) return;
-    setVectorPaths(items => items.map(item => item.groupId && groups.has(item.groupId) ? (({ groupId: _groupId, ...rest }) => rest)(item) : item)); setMessage("Groupe dissocié. Les tracés restent à leur place.");
+    setVectorPaths(items => items.map(item => { if (!item.groupId || !groups.has(item.groupId)) return item; const ungrouped = { ...item }; delete ungrouped.groupId; return ungrouped; })); setMessage("Groupe dissocié. Les tracés restent à leur place.");
   }
   function alignSelectedPaths(mode: "left" | "center-x" | "right" | "top" | "center-y" | "bottom" | "distribute-x" | "distribute-y") {
     const selected = selectedPathIndices.length ? selectedPathIndices : selectedPathIndex === null ? [] : [selectedPathIndex];
@@ -447,7 +447,6 @@ export function LogoStudio({ initialName = "PACTORA", organizationId }: { initia
   }
 
   function updateImageLayer(index: number, patch: Partial<{ x: number; y: number; width: number; height: number; opacity: number }>) { setImageLayers((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)); }
-  function updatePathLayer(index: number, patch: Partial<{ x: number; y: number }>) { setVectorPaths((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)); }
 
   function moveImageLayer(index: number, direction: -1 | 1) {
     const target = index + direction;

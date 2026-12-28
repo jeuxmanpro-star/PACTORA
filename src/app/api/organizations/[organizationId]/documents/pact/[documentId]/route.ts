@@ -54,7 +54,7 @@ export async function PUT(request: Request, { params }: Context) {
   const { organizationId, documentId } = await params;
   const access = await authorized(organizationId);
   if ("error" in access) return access.error;
-  const { supabase, user, role } = access;
+  const { supabase, role } = access;
   if (role === "viewer") return NextResponse.json({ error: "Votre rôle autorise la consultation, pas la modification." }, { status: 403 });
   const declared = Number(request.headers.get("content-length") ?? 0);
   if (declared > 140 * 1024 * 1024) return NextResponse.json({ error: "Contenu trop volumineux." }, { status: 413 });

@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { createSupplierRfqToken, hashSupplierRfqToken } from "@/lib/supplier-rfq-token";
 import { createSupabaseServerClient } from "@/lib/supabase/server";

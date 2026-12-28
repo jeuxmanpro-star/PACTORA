@@ -8,8 +8,6 @@ import "./forecast.css";
 
 export const dynamic = "force-dynamic";
 type Row = { id:string; due_date:string|null; issue_date:string; total_minor:number|string; currency:string; status:string; document_number?:string; expense_number?:string; description?:string; document_type?:string };
-type Payment = { sales_document_id:string; amount_minor:number|string };
-type Refund = { sales_document_id:string; amount_minor:number|string };
 type AmountRow = { [key:string]: string | number | undefined; amount_minor?: number | string; total_minor?: number | string };
 type AccountBalance = { balance_minor:number|string; currency:string; status:string };
 

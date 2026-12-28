@@ -15,7 +15,6 @@ type Line={id:string;reconciliation_id:string;transaction_date:string;descriptio
 type Suggestion={reconciliation_id:string;line_id:string;movement_id:string;source_type:string;movement_date:string;direction:"in"|"out";amount_minor:number|string;remaining_amount_minor:number|string;currency:string;description:string;confidence_score:number;matchable:boolean;reasons:string[]};
 type Allocation={id:string;line_id:string;source_type:string;movement_id:string;amount_minor:number|string;created_at:string};
 type BankFee={id:string;line_id:string;expense_id:string;payment_id:string;amount_minor:number|string;currency:string;created_at:string};
-type DocumentOption={id:string;original_filename:string;title:string};
 type Evidence={id:string;reconciliation_id:string;line_id:string|null;document_version_id:string;label:string;created_at:string;document_versions:{original_filename:string;mime_type:string}|null};
 type Discrepancy={id:string;reconciliation_id:string;line_id:string|null;category:string;title:string;details:string;status:"open"|"resolved"|"dismissed";resolution_note:string|null;created_at:string};
 

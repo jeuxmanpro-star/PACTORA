@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createPublicFormSlug, validateOrganizationFormSchema } from "@/lib/organization-forms";
+import { validateOrganizationFormSchema } from "@/lib/organization-forms";
 
 type Context = { params: Promise<{ organizationId: string }> };
 

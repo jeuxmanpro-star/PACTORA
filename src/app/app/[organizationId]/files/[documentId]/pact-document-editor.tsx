@@ -67,7 +67,7 @@ export function PactDocumentEditor({ organizationId, documentId }: { organizatio
     const target = event.target as HTMLElement;
     const editingText = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
     const modifier = event.ctrlKey || event.metaKey;
-    if (modifier && event.key.toLowerCase() === "z" && !editingText) { event.preventDefault(); event.shiftKey ? redo() : undo(); return; }
+    if (modifier && event.key.toLowerCase() === "z" && !editingText) { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return; }
     if (modifier && event.key.toLowerCase() === "y" && !editingText) { event.preventDefault(); redo(); return; }
     if (modifier && event.key.toLowerCase() === "a" && !editingText) { event.preventDefault(); selectAllOnPage(); return; }
     if (modifier && event.key.toLowerCase() === "d" && !editingText) { event.preventDefault(); duplicateSelected(); return; }
