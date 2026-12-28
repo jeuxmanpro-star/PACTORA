@@ -19,6 +19,12 @@ test("public landing page exposes useful search metadata and a clear primary jou
   );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index/);
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "fr_BF");
+  const socialImage = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(socialImage).toBeTruthy();
+  const socialImageResponse = await page.request.get(socialImage!);
+  expect(socialImageResponse.ok()).toBeTruthy();
+  expect(socialImageResponse.headers()["content-type"]).toContain("image/png");
+  await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /PACTORA/);
   await expect(page.getByRole("heading", { name: /Votre activité/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Créer mon espace/ })).toHaveAttribute("href", "/auth/sign-up");
   await expect(page.getByRole("link", { name: "Connexion" })).toHaveAttribute("href", "/auth/sign-in");
