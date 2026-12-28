@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { dateInTimeZone } from "@/lib/date-in-time-zone";
 import { ACCOUNTING_MAPPING_KEYS, buildTrialBalanceRows, isEligibleAccountingMappingAccount, parseAccountingFilters } from "@/lib/accounting";
 import {
   createCustomAccountingAccount,
@@ -99,7 +100,7 @@ export default async function AccountingPage({
   const canManage = ["owner", "admin", "manager"].includes(membership.role);
   const { data: organization, error: orgError } = await supabase
     .from("organizations")
-    .select("id,name,currency_code")
+    .select("id,name,currency_code,timezone")
     .eq("id", organizationId)
     .maybeSingle();
   if (orgError || !organization) notFound();
@@ -177,7 +178,7 @@ export default async function AccountingPage({
   const balanceAccounts = accountRows.filter((account) => movementAccountIds.has(account.id));
   const balanceView = buildTrialBalanceRows(balanceAccounts, balanceRows, filters.currency);
   const postableAccounts = accountRows.filter((account) => account.is_active && account.is_postable);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = dateInTimeZone(new Date(), organization.timezone);
   const noticeMessage = (() => {
     if (query.saved) return "Correspondance comptable enregistrée.";
     if (query.accountCreated) return "Compte personnalisé créé et imputable dans le plan de l’organisation.";
