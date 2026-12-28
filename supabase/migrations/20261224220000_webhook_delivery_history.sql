@@ -49,5 +49,5 @@ begin
     order by d.created_at desc limit p_limit;
 end;
 $function$;
-revoke all on function public.list_organization_webhook_deliveries(uuid,uuid,integer) from public;
+revoke all on function public.list_organization_webhook_deliveries(uuid,uuid,integer) from public, anon;
 grant execute on function public.list_organization_webhook_deliveries(uuid,uuid,integer) to authenticated;

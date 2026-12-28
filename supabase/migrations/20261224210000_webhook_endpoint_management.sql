@@ -62,9 +62,9 @@ begin
 end;
 $function$;
 
-revoke all on function public.create_organization_webhook_endpoint(uuid,text,text,text,text,text[]) from public;
-revoke all on function public.list_organization_webhook_endpoints(uuid) from public;
-revoke all on function public.disable_organization_webhook_endpoint(uuid,uuid) from public;
+revoke all on function public.create_organization_webhook_endpoint(uuid,text,text,text,text,text[]) from public, anon;
+revoke all on function public.list_organization_webhook_endpoints(uuid) from public, anon;
+revoke all on function public.disable_organization_webhook_endpoint(uuid,uuid) from public, anon;
 grant execute on function public.create_organization_webhook_endpoint(uuid,text,text,text,text,text[]) to authenticated;
 grant execute on function public.list_organization_webhook_endpoints(uuid) to authenticated;
 grant execute on function public.disable_organization_webhook_endpoint(uuid,uuid) to authenticated;
