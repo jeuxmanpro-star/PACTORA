@@ -100,16 +100,18 @@ describe("external link navigation safety", () => {
 describe("social metadata integration", () => {
   it("uses an absolute canonical base for Open Graph and Twitter metadata", () => {
     const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
+    const siteUrl = readFileSync(resolve(process.cwd(), "src/lib/site-url.ts"), "utf8");
     const imageRoute = readFileSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"), "utf8");
-    const socialCard = readFileSync(resolve(process.cwd(), "src/app/social-card.tsx"), "utf8");
-    expect(layout).toContain("metadataBase: resolveMetadataBase()");
-    expect(layout).toContain("NEXT_PUBLIC_APP_URL");
+    expect(layout).toContain("metadataBase: getPublicBaseUrl()");
     expect(layout).toContain('card: "summary_large_image"');
+    expect(siteUrl).toContain("NEXT_PUBLIC_APP_URL");
+    expect(siteUrl).toContain("VERCEL_PROJECT_PRODUCTION_URL");
+    expect(siteUrl).toContain("FALLBACK_PUBLIC_ORIGIN");
     expect(imageRoute).toContain("width: 1200");
     expect(imageRoute).toContain("height: 630");
     expect(imageRoute).toContain('contentType = "image/png"');
-    expect(socialCard).toContain('backgroundColor: "#758579"');
-    expect(socialCard).toContain('backgroundColor: "#B78C58"');
-    expect(socialCard).not.toContain("#5539C8");
+    expect(imageRoute).toContain("public/brand/symbols/pactora-symbol.svg");
+    expect(imageRoute).toContain("SOCIAL_ART");
+    expect(imageRoute).toContain("VOTRE ACTIVITÉ, EN HARMONIE.");
   });
 });
