@@ -41,6 +41,16 @@ DECLARE
   ];
   actual_signature text;
   optional_signatures text[] := ARRAY['get_public_signature_request(text)'];
+  authenticated_only_signatures text[] := ARRAY[
+    'create_organization_webhook_endpoint(uuid,text,text,text,text,text[])',
+    'disable_organization_webhook_endpoint(uuid,uuid)',
+    'list_organization_webhook_deliveries(uuid,uuid,integer)',
+    'list_organization_webhook_endpoints(uuid)'
+  ];
+  service_only_signatures text[] := ARRAY[
+    'claim_due_webhook_deliveries(integer)',
+    'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)'
+  ];
   unexpected_signature text;
   bad_search_path text;
 BEGIN
@@ -68,6 +78,32 @@ BEGIN
 
     IF NOT has_function_privilege('anon', to_regprocedure('public.' || actual_signature), 'EXECUTE') THEN
       RAISE EXCEPTION 'Expected anonymous endpoint lost EXECUTE: %', actual_signature;
+    END IF;
+  END LOOP;
+
+  -- Webhook administration is authenticated-only; queue/event RPCs are service-only.
+  FOREACH actual_signature IN ARRAY authenticated_only_signatures LOOP
+    IF to_regprocedure('public.' || actual_signature) IS NULL THEN
+      RAISE EXCEPTION 'Expected authenticated webhook RPC is missing: %', actual_signature;
+    END IF;
+    IF has_function_privilege('anon', to_regprocedure('public.' || actual_signature), 'EXECUTE') THEN
+      RAISE EXCEPTION 'Webhook administration RPC is executable by anon: %', actual_signature;
+    END IF;
+    IF NOT has_function_privilege('authenticated', to_regprocedure('public.' || actual_signature), 'EXECUTE') THEN
+      RAISE EXCEPTION 'Webhook administration RPC lost authenticated EXECUTE: %', actual_signature;
+    END IF;
+  END LOOP;
+
+  FOREACH actual_signature IN ARRAY service_only_signatures LOOP
+    IF to_regprocedure('public.' || actual_signature) IS NULL THEN
+      RAISE EXCEPTION 'Expected service-only webhook RPC is missing: %', actual_signature;
+    END IF;
+    IF has_function_privilege('anon', to_regprocedure('public.' || actual_signature), 'EXECUTE')
+      OR has_function_privilege('authenticated', to_regprocedure('public.' || actual_signature), 'EXECUTE') THEN
+      RAISE EXCEPTION 'Internal webhook RPC is executable by a client role: %', actual_signature;
+    END IF;
+    IF NOT has_function_privilege('service_role', to_regprocedure('public.' || actual_signature), 'EXECUTE') THEN
+      RAISE EXCEPTION 'Internal webhook RPC lost service_role EXECUTE: %', actual_signature;
     END IF;
   END LOOP;
 
