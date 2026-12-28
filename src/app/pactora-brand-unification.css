@@ -247,3 +247,134 @@ html[data-theme="light"] .auth-liquid-v2-kicker,html[data-theme="light"] .auth-l
   .pactora-home .home-header-actions { margin-left:auto; }
   .pactora-home .home-login { min-height:44px; }
 }
+
+/* Workspace finish pass: remove the last hard-coded violet surfaces and keep the
+   same restrained brand system across navigation, cards, controls and themes. */
+.workspace-frame {
+  --workspace-bg:#f6f6f4;
+  --workspace-panel:#fff;
+  --workspace-ink:#17191d;
+  --workspace-muted:#686b72;
+  --workspace-line:#e7e5e2;
+  --workspace-accent:#a92730;
+  --workspace-accent-strong:#861e27;
+  --workspace-accent-soft:#fff1f0;
+  background:radial-gradient(ellipse at 72% -18%,rgba(169,39,48,.055),transparent 42%),var(--workspace-bg);
+  color:var(--workspace-ink);
+}
+.workspace-frame .workspace-sidebar {
+  border-right-color:#e7e5e2;
+  background:rgba(251,251,250,.96);
+  box-shadow:8px 0 30px rgba(23,25,29,.025);
+}
+.workspace-frame .workspace-globalbar {
+  border-bottom-color:#e7e5e2;
+  background:rgba(251,251,250,.94);
+  box-shadow:0 4px 20px rgba(23,25,29,.025);
+}
+.workspace-frame .workspace-sidebar-context,
+.workspace-frame .workspace-onboarding,
+.workspace-frame .pactora-pulse-card {
+  border-color:#e8e2df;
+  background:linear-gradient(135deg,#fff,#fbf8f6);
+}
+.workspace-frame .workspace-signout:hover,
+.workspace-frame .workspace-theme-switch:hover,
+.workspace-frame .workspace-sidebar-help:hover,
+.workspace-frame .workspace-content .quiet-button:hover {
+  border-color:rgba(169,39,48,.28);
+  background:#fff5f4;
+  color:#861e27;
+}
+.workspace-frame .workspace-nav-link:hover {
+  background:#fff4f3;
+  color:#861e27;
+}
+.workspace-frame .workspace-nav-link.is-active {
+  border-color:rgba(169,39,48,.16);
+  background:linear-gradient(100deg,#fff0ef,#fff8f7);
+  color:#861e27;
+  box-shadow:inset 3px 0 0 #a92730;
+}
+.workspace-frame .workspace-nav-link.is-active > span,
+.workspace-frame .workspace-quick-icon,
+.workspace-frame .workspace-onboarding-step,
+.workspace-frame .workspace-onboarding-list a,
+.workspace-frame .pulse-links a,
+.workspace-frame .workspace-content .eyebrow {
+  color:#a92730;
+}
+.workspace-frame .workspace-quick-icon {
+  background:#fff1f0;
+}
+.workspace-frame .workspace-quick-actions {
+  border-color:#e8e2df;
+  background:linear-gradient(115deg,rgba(255,255,255,.98),rgba(255,246,245,.9));
+  box-shadow:0 10px 30px rgba(23,25,29,.03);
+}
+.workspace-frame .workspace-quick-card:hover,
+.workspace-frame .workspace-content .organization-card:hover,
+.workspace-frame .workspace-content .file-card:hover,
+.workspace-frame .workspace-content .sales-document-card:hover {
+  border-color:#e5bfc0;
+  box-shadow:0 12px 28px rgba(134,30,39,.065);
+}
+.workspace-frame .workspace-nav-search-field:focus-within,
+.workspace-frame .workspace-content :where(input,select,textarea):focus-visible {
+  border-color:#a92730;
+  box-shadow:0 0 0 3px rgba(169,39,48,.12);
+}
+.workspace-frame .workspace-content :is(button,.sales-submit):focus-visible,
+.workspace-frame .workspace-globalbar :is(a,button):focus-visible,
+.workspace-frame .workspace-sidebar :is(a,button):focus-visible {
+  outline:3px solid #a92730;
+  outline-offset:3px;
+}
+html[data-theme="dark"] .workspace-frame {
+  --workspace-bg:#111212;
+  --workspace-panel:#1b1b1c;
+  --workspace-ink:#f3f1ef;
+  --workspace-muted:#b5b0ad;
+  --workspace-line:#373333;
+  --workspace-accent:#f08a8d;
+  --workspace-accent-strong:#ffb0b2;
+  --workspace-accent-soft:#302123;
+  background:radial-gradient(ellipse at 72% -18%,rgba(240,138,141,.09),transparent 42%),var(--workspace-bg);
+}
+html[data-theme="dark"] .workspace-frame .workspace-sidebar,
+html[data-theme="dark"] .workspace-frame .workspace-globalbar {
+  border-color:#373333;
+  background:rgba(24,23,24,.96);
+}
+html[data-theme="dark"] .workspace-frame .workspace-sidebar-context,
+html[data-theme="dark"] .workspace-frame .workspace-onboarding,
+html[data-theme="dark"] .workspace-frame .pactora-pulse-card,
+html[data-theme="dark"] .workspace-frame .workspace-quick-actions {
+  border-color:#403536;
+  background:linear-gradient(135deg,#211d1e,#282122);
+}
+html[data-theme="dark"] .workspace-frame .workspace-nav-link:hover,
+html[data-theme="dark"] .workspace-frame .workspace-nav-link.is-active,
+html[data-theme="dark"] .workspace-frame .workspace-quick-icon {
+  background:#302123;
+  color:#ffb0b2;
+}
+html[data-theme="dark"] .workspace-frame .workspace-nav-link.is-active {
+  border-color:rgba(240,138,141,.2);
+  box-shadow:inset 3px 0 0 #f08a8d;
+}
+html[data-theme="dark"] .workspace-frame .workspace-content .workspace-section {
+  border-color:#373333;
+  background:rgba(29,27,28,.96);
+}
+html[data-theme="dark"] .workspace-frame .workspace-content :where(input,select,textarea):focus-visible,
+html[data-theme="dark"] .workspace-frame .workspace-nav-search-field:focus-within {
+  border-color:#f08a8d;
+  box-shadow:0 0 0 3px rgba(240,138,141,.15);
+}
+html[data-theme="dark"] .workspace-frame :is(a,button):focus-visible {
+  outline-color:#f08a8d;
+}
+@media(prefers-reduced-motion:reduce) {
+  .workspace-frame :is(a,button,input,select,textarea) { transition:none!important; }
+}
