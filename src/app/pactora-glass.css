@@ -718,7 +718,7 @@ html[data-theme="dark"] .workspace-quick-card:hover,.organization-card:hover,.co
 
 
 /* Touch-first auth surfaces keep the glass language without paying for a full-page blur. */
-@media (pointer: coarse) {
+@media (pointer: coarse), (hover: none) {
   .auth-liquid-v2-card {
     -webkit-backdrop-filter: blur(18px) saturate(135%);
     backdrop-filter: blur(18px) saturate(135%);
