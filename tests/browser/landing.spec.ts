@@ -26,7 +26,10 @@ test("public landing page exposes useful search metadata and a clear primary jou
   expect(socialImageResponse.headers()["content-type"]).toContain("image/png");
   await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /PACTORA/);
   await expect(page.getByRole("heading", { name: /Votre activité/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Créer mon espace/ })).toHaveAttribute("href", "/auth/sign-up");
+  const signupLinks = page.getByRole("link", { name: /Créer mon espace/ });
+  await expect(signupLinks).toHaveCount(2);
+  await expect(signupLinks.first()).toHaveAttribute("href", "/auth/sign-up");
+  await expect(signupLinks.last()).toHaveAttribute("href", "/auth/sign-up");
   await expect(page.getByRole("link", { name: "Connexion" })).toHaveAttribute("href", "/auth/sign-in");
   await expect(page.getByRole("link", { name: /Explorer la démo interactive/ })).toHaveAttribute("href", "/demo");
   await expect(page.getByRole("figure", { name: /Illustration de l’interface PACTORA/ })).toBeVisible();
