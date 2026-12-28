@@ -53,12 +53,20 @@ export async function POST(request: Request, { params }: Context) {
   const forwarded = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
   const clientAddress = requestHeaders.get("x-real-ip") || forwarded || "unknown";
   const fingerprint = createHash("sha256").update(`${slug}|${clientAddress}|${requestHeaders.get("user-agent") || "unknown"}`).digest("hex");
-  const { data: allowed, error: limitError } = await supabase.rpc("consume_public_form_submission_limit", {
+  let admin: ReturnType<typeof createSupabaseAdminClient>;
+  try {
+    // These write-side SECURITY DEFINER RPCs are service-role-only. Never expose
+    // the caller-controlled fingerprint or the submission RPC through the anon API.
+    admin = createSupabaseAdminClient();
+  } catch {
+    return NextResponse.json({ error: "Service de soumission indisponible." }, { status: 503 });
+  }
+  const { data: allowed, error: limitError } = await admin.rpc("consume_public_form_submission_limit", {
     p_slug: slug, p_fingerprint_hash: fingerprint, p_limit: 5, p_window_seconds: 900,
   });
   if (limitError) return NextResponse.json({ error: "La protection anti-abus est temporairement indisponible." }, { status: 503 });
   if (allowed !== true) return NextResponse.json({ error: "Trop de tentatives. Réessayez dans quelques minutes." }, { status: 429, headers: { "Retry-After": "900", "Cache-Control": "no-store" } });
-  const { data, error } = await supabase.rpc("submit_public_organization_form", { p_slug: slug, p_answers: answers });
+  const { data, error } = await admin.rpc("submit_public_organization_form", { p_slug: slug, p_answers: answers });
   if (error || !data) return NextResponse.json({ error: "Impossible d'enregistrer votre réponse." }, { status: 500 });
   const submissionId = typeof data === "string" ? data : "";
   if (submissionId) {
@@ -66,7 +74,6 @@ export async function POST(request: Request, { params }: Context) {
     // a missing service-role key or an automation outage must never turn a
     // successful submission into an apparent failure for the respondent.
     try {
-      const admin = createSupabaseAdminClient();
       const { data: ownerForm, error: ownerError } = await admin.from("organization_forms")
         .select("organization_id").eq("id", publicForm.id).maybeSingle();
       if (ownerError) throw ownerError;

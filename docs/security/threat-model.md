@@ -31,3 +31,12 @@ This is a starting checklist, not a security certification.
 - Use `Referrer-Policy: no-referrer` so the public slug is not sent to third-party origins through the Referer header.
 - Public aggregate results remain intentionally public when the form owner enables them; this policy does not change the database RPC authorization or expose individual submissions.
 - These headers do not replace database authorization, output validation, rate limiting, or careful exclusion from application-managed Cache API storage.
+
+
+## Public organization form write path — 28 December 2026
+
+- The public form page submits through `POST /api/public/forms/[slug]`, which validates the published form schema and answers, computes a server-side request fingerprint, and calls the database rate limiter before inserting a response.
+- The underlying RPCs `consume_public_form_submission_limit(text,text,integer,integer)` and `submit_public_organization_form(text,jsonb)` were also directly executable by `anon` and `authenticated`. A caller could bypass the HTTP route and its rate-limit sequence by invoking the insert RPC directly; the rate-limit RPC also accepted a caller-chosen fingerprint and could be spammed to create rate-limit rows.
+- Remediation in the repository: revoke both RPCs from `PUBLIC`, `anon`, and `authenticated`; grant execution only to `service_role`; call them from the server route using the server-only Supabase admin client after validating the public form and answers.
+- The public read RPC `get_public_organization_form` remains available to anonymous visitors because the published form itself is intentionally public. Public aggregate results remain governed by the form's `publicResults` setting.
+- The migration and database integration assertions are versioned in the repository. They have **not** been applied to the connected remote Supabase project; do not confuse source-code hardening with a live database change.

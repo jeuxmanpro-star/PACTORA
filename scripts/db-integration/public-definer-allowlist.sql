@@ -19,7 +19,6 @@ DECLARE
     'authenticate_organization_api_key(text)',
     'can_upload_supplier_rfq_object(text)',
     'consume_organization_api_rate_limit(text,integer,integer)',
-    'consume_public_form_submission_limit(text,text,integer,integer)',
     'create_supplier_rfq_attachment_ticket(text,text,text,bigint)',
     'delegate_public_signature(text,text,text,text,text,text)',
     'finalize_supplier_rfq_attachment(text,text)',
@@ -35,7 +34,6 @@ DECLARE
     'resolve_payment_receipt_share_pdf(text)',
     'resolve_supplier_rfq_invitation(text)',
     'send_supplier_rfq_message_by_invitation(text,text)',
-    'submit_public_organization_form(text,jsonb)',
     'submit_supplier_rfq_quote_by_invitation(text,text,integer,date,text,jsonb)',
     'submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb)'
   ];
@@ -59,7 +57,9 @@ DECLARE
   ];
   service_only_signatures text[] := ARRAY[
     'claim_due_webhook_deliveries(integer)',
-    'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)'
+    'consume_public_form_submission_limit(text,text,integer,integer)',
+    'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)',
+    'submit_public_organization_form(text,jsonb)'
   ];
   unexpected_signature text;
   bad_search_path text;
