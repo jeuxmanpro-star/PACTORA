@@ -29,9 +29,9 @@ do $test$
 declare
   nested_policy text;
   nested_uid_pattern constant text :=
-    '\\(\\s*SELECT\\s+\\(\\s*SELECT\\s+auth\\.uid\\(\\)(\\s+AS\\s+uid)?\\s*\\)(\\s+AS\\s+uid)?\\s*\\)';
+    '\(\s*SELECT\s+\(\s*SELECT\s+auth\.uid\(\)(\s+AS\s+uid)?\s*\)(\s+AS\s+uid)?\s*\)';
   nested_setting_pattern constant text :=
-    '\\(\\s*SELECT\\s+\\(\\s*SELECT\\s+current_setting\\(([^()]*)\\)(\\s+AS\\s+[a-z_][a-z0-9_]*)?\\s*\\)(\\s+AS\\s+[a-z_][a-z0-9_]*)?\\s*\\)';
+    '\(\s*SELECT\s+\(\s*SELECT\s+current_setting\(([^()]*)\)(\s+AS\s+[a-z_][a-z0-9_]*)?\s*\)(\s+AS\s+[a-z_][a-z0-9_]*)?\s*\)';
 begin
   select format('%I.%I (%I)', schemaname, tablename, policyname)
   into nested_policy
