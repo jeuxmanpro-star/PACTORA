@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
 const sitemap = readFileSync(new URL("./sitemap.ts", import.meta.url), "utf8");
 const styles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
+const brand = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const socialImage = readFileSync(new URL("./opengraph-image.tsx", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("./manifest.ts", import.meta.url), "utf8");
 const motion = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
@@ -53,21 +54,20 @@ describe("contrats de la page d’accueil", () => {
   });
 
   it("aligne les accents de l’interface publique sur le symbole violet-bleu PACTORA", () => {
-    expect(styles).toContain("Official PACTORA palette");
-    expect(styles).toContain("--pactora-violet:#7428f7");
-    expect(styles).toContain("--pactora-indigo:#572bf2");
-    expect(styles).toContain("--pactora-blue:#0550e8");
-    expect(styles).toContain("--home-accent:var(--pactora-indigo)");
-    expect(styles).toContain("--workspace-accent:var(--pactora-indigo)");
-    expect(styles).toContain("background:var(--pactora-gradient)");
+    expect(brand).toContain("--pactora-violet:#a92730");
+    expect(brand).toContain("--pactora-indigo:#a92730");
+    expect(brand).toContain("--pactora-blue:#861e27");
+    expect(brand).toContain("--home-accent: #a92730;");
+    expect(brand).toContain("--workspace-accent:#a92730");
+    expect(brand).toContain("background:var(--pactora-gradient)");
     expect(styles).toContain("auth-liquid-v2-card .auth-v2-submit");
     expect(manifest).toContain('theme_color: "#572BF2"');
   });
 
   it("harmonise aussi le fond et les éléments décoratifs de l’authentification", () => {
     expect(styles).toContain("Auth glass scene: keep refraction and depth");
-    expect(styles).toContain("rgba(116,40,247,.25)");
-    expect(styles).toContain("linear-gradient(132deg,#11122d 0%,#21164c 52%,#102d62 100%)");
+    expect(brand).toContain("rgba(201,52,58,.12)");
+    expect(brand).toContain("linear-gradient(132deg,#111212 0%,#1b1b1c 58%,#242021 100%)");
     expect(styles).toContain("auth-liquid-v2-emblem-glow");
     expect(styles).toContain("rgba(173,158,255,.22)");
   });
@@ -76,7 +76,7 @@ describe("contrats de la page d’accueil", () => {
     expect(page).toContain("showcaseNavigation.map");
     expect(page).toContain('<PactoraMark size={42} animated />');
     expect(authFrame).toContain('<PactoraMark size={42} animated />');
-    expect(motion).toContain("--pm-accent:var(--pactora-indigo,#572bf2)");
+    expect(motion).toContain("--pm-accent:var(--workspace-accent,var(--red,#c9343a))");
     expect(motion).toContain("prefers-reduced-motion");
   });
 
