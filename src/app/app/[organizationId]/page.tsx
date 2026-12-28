@@ -2,7 +2,7 @@ import Link from "next/link";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { notFound, redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getOrganizationContext } from "@/lib/supabase/organization-context";
 import { DeferredSalesDocumentForm } from "./deferred-sales-document-form";
 import { CreateContactForm } from "./create-contact-form";
 import { ContactManagementForms } from "./contact-management-forms";
@@ -11,26 +11,17 @@ import { ActivitySignatureChart } from "./activity-signature-chart";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
-  let supabase;
-  try { supabase = await createSupabaseServerClient(); }
-  catch { redirect("/auth/sign-in"); }
-  const { data: authData } = await supabase.auth.getUser();
-  if (!authData.user) redirect("/auth/sign-in");
-
-  const [{ data: membership }, { data: organization, error: organizationError }] = await Promise.all([
-    supabase.from("organization_memberships")
-      .select("role, status")
-      .eq("organization_id", organizationId)
-      .eq("user_id", authData.user.id)
-      .maybeSingle(),
-    supabase.from("organizations")
-      .select("id, name, slug, currency_code, timezone, locale")
-      .eq("id", organizationId)
-      .maybeSingle(),
-  ]);
+  let context;
+  try {
+    context = await getOrganizationContext(organizationId);
+  } catch {
+    redirect("/auth/sign-in?error=configuration");
+  }
+  const { supabase, user, membership, organization, organizationError, membershipError, authError } = context;
+  if (authError || !user) redirect("/auth/sign-in");
   if (organizationError || !organization) notFound();
-  // Enforce tenant membership explicitly at the route boundary; do not rely on UI visibility or RLS alone.
-  if (membership?.status !== "active") notFound();
+  // Enforce tenant membership explicitly at the route boundary; the layout shares this cached check.
+  if (membershipError || membership?.status !== "active") notFound();
 
   const canViewAudit = membership?.status === "active" && ["owner", "admin"].includes(membership.role);
   const canEditOperations = membership?.status === "active" && membership.role !== "viewer";
@@ -185,7 +176,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       </section>
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
-        {canEditOperations ? <div className="workspace-create">{documentContactsError ? <p className="auth-error">Impossible de charger les contacts du sélecteur de documents.</p> : <DeferredSalesDocumentForm organizationId={organizationId} userId={authData.user.id} contacts={documentContacts ?? []} currencyCode={organization.currency_code} today={today} />}</div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
+        {canEditOperations ? <div className="workspace-create">{documentContactsError ? <p className="auth-error">Impossible de charger les contacts du sélecteur de documents.</p> : <DeferredSalesDocumentForm organizationId={organizationId} userId={user.id} contacts={documentContacts ?? []} currencyCode={organization.currency_code} today={today} />}</div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
       {canManageOperations && <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
         <div className="workspace-section-heading">
