@@ -176,5 +176,20 @@ BEGIN
     OR has_schema_privilege('authenticated', 'public', 'CREATE') THEN
     RAISE EXCEPTION 'Client roles can CREATE objects in public schema';
   END IF;
+
+  -- Privileged platform-wide policy mutation must not resolve objects through a mutable schema.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc p
+    WHERE p.oid = to_regprocedure('public.set_marketplace_commerce_policy(integer)')
+      AND p.prosecdef
+      AND EXISTS (
+        SELECT 1
+        FROM pg_catalog.unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
+        WHERE setting = 'search_path='
+      )
+  ) THEN
+    RAISE EXCEPTION 'Marketplace commerce policy RPC must be SECURITY DEFINER with an empty search_path';
+  END IF;
 END;
 $test$;
