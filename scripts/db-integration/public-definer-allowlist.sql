@@ -117,6 +117,29 @@ BEGIN
     END IF;
   END LOOP;
 
+  -- Anonymous RPCs must be granted directly to anon, never inherited from PUBLIC.
+  -- This prevents newly-added broad default grants from silently widening the API.
+  SELECT p.oid::regprocedure::text
+  INTO unexpected_signature
+  FROM pg_catalog.pg_proc p
+  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.prosecdef
+    AND has_function_privilege('anon', p.oid, 'EXECUTE')
+    AND EXISTS (
+      SELECT 1
+      FROM pg_catalog.aclexplode(
+        coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))
+      ) AS acl
+      WHERE acl.grantee = 0
+        AND acl.privilege_type = 'EXECUTE'
+    )
+  LIMIT 1;
+
+  IF unexpected_signature IS NOT NULL THEN
+    RAISE EXCEPTION 'Anonymous SECURITY DEFINER endpoint inherits EXECUTE from PUBLIC: %', unexpected_signature;
+  END IF;
+
   -- SECURITY DEFINER functions exposed to anon must never inherit a mutable search path.
   SELECT p.oid::regprocedure::text
   INTO bad_search_path
