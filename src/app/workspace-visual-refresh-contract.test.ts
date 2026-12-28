@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", import.meta.url), "utf8");
+const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
+const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 
 function luminance(hex: string) {
   const channels = hex.replace("#", "").match(/../g)?.map((channel) => parseInt(channel, 16) / 255);
@@ -40,6 +42,15 @@ describe("PACTORA workspace visual contrast", () => {
     expect(visualSystem).toContain("--workspace-bg:#111212;");
     expect(visualSystem).toContain("background:#fff3f2;");
     expect(visualSystem).toContain("background:#302123;");
+  });
+
+  it("unifies public, authentication and finance accents with the graphite-and-red identity", () => {
+    expect(brandSystem).toContain("--home-accent: #a92730;");
+    expect(brandSystem).toContain("--auth-accent:#a92730;");
+    expect(brandSystem).toContain("--finance-accent:#a92730;");
+    expect(brandSystem).not.toMatch(/#572bf2|#315eea|#b9a6ff/i);
+    expect(accessibilitySystem).toContain("--pactora-focus-ring: #a92730;");
+    expect(accessibilitySystem).toContain("--pactora-focus-ring: #f08a8d;");
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
