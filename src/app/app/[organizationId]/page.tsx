@@ -8,6 +8,7 @@ import { CreateContactForm } from "./create-contact-form";
 import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
 import { ActivitySignatureChart } from "./activity-signature-chart";
+import { fetchAllPages } from "@/lib/paginated-query";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -39,12 +40,13 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .is("archived_at", null)
       .order("display_name", { ascending: true })
       .limit(12),
-    supabase.from("business_contacts")
+    fetchAllPages((from, to) => supabase.from("business_contacts")
       .select("id, display_name, kind")
       .eq("organization_id", organizationId)
       .is("archived_at", null)
       .order("display_name", { ascending: true })
-      .limit(500),
+      .order("id", { ascending: true })
+      .range(from, to)),
     Promise.all(Array.from({ length: 6 }, async (_, index) => {
       const monthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
       const nextMonthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index + 1, 1);
@@ -68,13 +70,13 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .limit(10),
     canManageOperations
       ? Promise.all([
-          supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active"),
-          supabase.from("cash_account_balances").select("account_id,balance_minor").eq("organization_id", organizationId),
+          supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active").limit(1001),
+          supabase.from("cash_account_balances").select("account_id,balance_minor").eq("organization_id", organizationId).limit(1001),
           supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
             .eq("organization_id", organizationId).eq("document_type", "invoice")
-            .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2000),
+            .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2001),
           supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
-            .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1000),
+            .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1001),
         ])
       : Promise.resolve([
           { data: [], error: null },
@@ -103,8 +105,13 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     pulseInvoiceIds.length ? supabase.from("sales_refunds").select("sales_document_id,amount_minor")
       .eq("organization_id", organizationId).in("sales_document_id", pulseInvoiceIds) : Promise.resolve({ data: [], error: null }),
   ]);
+  const pulseTruncated = (pulseAccounts?.length ?? 0) > 1000
+    || (pulseBalances?.length ?? 0) > 1000
+    || (pulseInvoices?.length ?? 0) > 2000
+    || (pulseOpportunities?.length ?? 0) > 1000;
   const pulseError = pulseAccountsError || pulseBalancesError || pulseInvoicesError || pulseOpportunitiesError
-    || pulsePaymentsError || pulseCreditsError || pulseRefundsError;
+    || pulsePaymentsError || pulseCreditsError || pulseRefundsError
+    || (pulseTruncated ? new Error("Le volume dépasse la limite de calcul du tableau de bord.") : null);
   const pulseCurrency = organization.currency_code;
   const pulseAccountIds = new Set((pulseAccounts ?? []).filter(account => account.currency === pulseCurrency).map(account => account.id));
   const pulseCash = (pulseBalances ?? []).filter(row => pulseAccountIds.has(row.account_id))
