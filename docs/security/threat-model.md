@@ -40,3 +40,10 @@ This is a starting checklist, not a security certification.
 - Remediation in the repository: revoke both RPCs from `PUBLIC`, `anon`, and `authenticated`; grant execution only to `service_role`; call them from the server route using the server-only Supabase admin client after validating the public form and answers.
 - The public read RPC `get_public_organization_form` remains available to anonymous visitors because the published form itself is intentionally public. Public aggregate results remain governed by the form's `publicResults` setting.
 - The migration and database integration assertions are versioned in the repository. They have **not** been applied to the connected remote Supabase project; do not confuse source-code hardening with a live database change.
+
+
+## Developer API rate-limit enforcement — 28 December 2026
+
+- The public RPC `consume_organization_api_rate_limit(text,integer,integer)` previously accepted the quota and window length as caller-supplied arguments. Although the Next.js API passed the intended policy (120 requests per 60 seconds), any holder of a valid API key could call the exposed RPC directly with a larger limit and a shorter window, bypassing the application's intended quota.
+- Remediation: the Next.js authentication boundary now calls this mutation through the server-only Supabase admin client. The migration revokes `EXECUTE` from `PUBLIC`, `anon`, and `authenticated`, and grants it only to `service_role`. The API key itself remains validated by the existing hash-based RPC; resource RPCs continue using the request-scoped client.
+- Database integration tests assert that client roles cannot execute the quota RPC and that `service_role` can. The repository migration is not applied to the remote project until an authorized deployment/migration step is performed.

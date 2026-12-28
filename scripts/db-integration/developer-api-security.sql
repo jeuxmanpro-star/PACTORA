@@ -73,6 +73,21 @@ begin
 end;
 $test$;
 
+-- The fixed-window quota is server policy; clients cannot choose a larger quota or shorter window.
+do $test$
+declare
+  target regprocedure := 'public.consume_organization_api_rate_limit(text,integer,integer)'::regprocedure;
+begin
+  if has_function_privilege('anon', target, 'EXECUTE')
+    or has_function_privilege('authenticated', target, 'EXECUTE') then
+    raise exception 'API client roles can override developer API rate-limit policy';
+  end if;
+  if not has_function_privilege('service_role', target, 'EXECUTE') then
+    raise exception 'service_role cannot enforce developer API rate limits';
+  end if;
+end;
+$test$;
+
 -- Internal idempotency and quota state is never directly readable or writable by API roles.
 do $test$
 begin

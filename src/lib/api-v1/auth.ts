@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const bearerPattern = /^Bearer (pact_live_[A-Za-z0-9_-]{32,})$/;
 
@@ -73,7 +74,9 @@ export async function authenticateApiV1(request: Request): Promise<ApiV1AuthResu
       };
     }
 
-    const { data: quota, error: quotaError } = await supabase.rpc("consume_organization_api_rate_limit", {
+    // Quota parameters are policy, not client input: only the server role may mutate them.
+    const admin = createSupabaseAdminClient();
+    const { data: quota, error: quotaError } = await admin.rpc("consume_organization_api_rate_limit", {
       p_secret_hash: secretHash,
       p_limit: 120,
       p_window_seconds: 60,

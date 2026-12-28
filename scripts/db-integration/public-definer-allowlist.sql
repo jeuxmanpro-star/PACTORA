@@ -18,7 +18,6 @@ DECLARE
     'api_v1_create_business_contact_idempotent(text,text,text,text,text,text,text,text,text)',
     'authenticate_organization_api_key(text)',
     'can_upload_supplier_rfq_object(text)',
-    'consume_organization_api_rate_limit(text,integer,integer)',
     'create_supplier_rfq_attachment_ticket(text,text,text,bigint)',
     'delegate_public_signature(text,text,text,text,text,text)',
     'finalize_supplier_rfq_attachment(text,text)',
@@ -57,6 +56,7 @@ DECLARE
   ];
   service_only_signatures text[] := ARRAY[
     'claim_due_webhook_deliveries(integer)',
+    'consume_organization_api_rate_limit(text,integer,integer)',
     'consume_public_form_submission_limit(text,text,integer,integer)',
     'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)',
     'submit_public_organization_form(text,jsonb)'
@@ -91,7 +91,7 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Webhook administration is authenticated-only; queue/event RPCs are service-only.
+  -- Webhook administration is authenticated-only; internal queues and quota mutations are service-only.
   FOREACH actual_signature IN ARRAY authenticated_only_signatures LOOP
     IF to_regprocedure('public.' || actual_signature) IS NULL THEN
       RAISE EXCEPTION 'Expected authenticated webhook RPC is missing: %', actual_signature;
