@@ -1,0 +1,92 @@
+\set ON_ERROR_STOP on
+
+-- Anonymous SECURITY DEFINER RPCs are an explicit, reviewed public API surface.
+-- Keep this allowlist synchronized with the bearer-token/public-form/signature flows.
+DO $test$
+DECLARE
+  allowed_signatures text[] := ARRAY[
+    'api_v1_begin_idempotent_request(text,text,text,text,text)',
+    'api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)',
+    'api_v1_create_business_contact(text,text,text,text,text,text,text)',
+    'api_v1_create_business_contact_idempotent(text,text,text,text,text,text,text,text,text)',
+    'authenticate_organization_api_key(text)',
+    'can_upload_supplier_rfq_object(text)',
+    'consume_organization_api_rate_limit(text,integer,integer)',
+    'consume_public_form_submission_limit(text,text,integer,integer)',
+    'create_supplier_rfq_attachment_ticket(text,text,text,bigint)',
+    'delegate_public_signature(text,text,text,text,text,text)',
+    'finalize_supplier_rfq_attachment(text,text)',
+    'get_public_organization_form(text)',
+    'get_public_organization_form_results(text)',
+    'get_public_signature_request(text)',
+    'list_supplier_rfq_attachments_by_invitation(text)',
+    'list_supplier_rfq_messages_by_invitation(text)',
+    'record_public_signature(text,text,text)',
+    'record_public_signature_location(text,text,numeric,numeric,numeric,timestamp with time zone)',
+    'record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
+    'record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
+    'resolve_payment_receipt_share(text)',
+    'resolve_payment_receipt_share_pdf(text)',
+    'resolve_supplier_rfq_invitation(text)',
+    'send_supplier_rfq_message_by_invitation(text,text)',
+    'submit_public_organization_form(text,jsonb)',
+    'submit_supplier_rfq_quote_by_invitation(text,text,integer,date,text,jsonb)',
+    'submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb)'
+  ];
+  actual_signature text;
+  missing_signature text;
+  unexpected_signature text;
+  bad_search_path text;
+BEGIN
+  -- No newly-created privileged RPC may silently become an anonymous endpoint.
+  SELECT p.oid::regprocedure::text
+  INTO unexpected_signature
+  FROM pg_catalog.pg_proc p
+  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.prosecdef
+    AND has_function_privilege('anon', p.oid, 'EXECUTE')
+    AND p.oid::regprocedure::text <> ALL (allowed_signatures)
+  LIMIT 1;
+
+  IF unexpected_signature IS NOT NULL THEN
+    RAISE EXCEPTION 'Unreviewed anonymous SECURITY DEFINER endpoint: %', unexpected_signature;
+  END IF;
+
+  -- Every intentional public endpoint must remain present and callable.
+  FOREACH actual_signature IN ARRAY allowed_signatures LOOP
+    IF to_regprocedure('public.' || actual_signature) IS NULL THEN
+      RAISE EXCEPTION 'Expected public SECURITY DEFINER endpoint is missing: %', actual_signature;
+    END IF;
+
+    IF NOT has_function_privilege('anon', to_regprocedure('public.' || actual_signature), 'EXECUTE') THEN
+      RAISE EXCEPTION 'Expected anonymous endpoint lost EXECUTE: %', actual_signature;
+    END IF;
+  END LOOP;
+
+  -- SECURITY DEFINER functions exposed to anon must never inherit a mutable search path.
+  SELECT p.oid::regprocedure::text
+  INTO bad_search_path
+  FROM pg_catalog.pg_proc p
+  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND p.prosecdef
+    AND has_function_privilege('anon', p.oid, 'EXECUTE')
+    AND NOT EXISTS (
+      SELECT 1
+      FROM pg_catalog.unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
+      WHERE setting IN ('search_path=', 'search_path=""', 'search_path=pg_catalog, public')
+    )
+  LIMIT 1;
+
+  IF bad_search_path IS NOT NULL THEN
+    RAISE EXCEPTION 'Anonymous SECURITY DEFINER endpoint has an unsafe/unpinned search_path: %', bad_search_path;
+  END IF;
+
+  -- Neither anonymous nor authenticated clients may create objects in public.
+  IF has_schema_privilege('anon', 'public', 'CREATE')
+    OR has_schema_privilege('authenticated', 'public', 'CREATE') THEN
+    RAISE EXCEPTION 'Client roles can CREATE objects in public schema';
+  END IF;
+END;
+$test$;
