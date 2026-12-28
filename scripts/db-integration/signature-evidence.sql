@@ -199,5 +199,46 @@ begin
 end;
 $signature_artifact_delete_guard$;
 
+-- Expired signing links must stop resolving signer/document metadata, not merely disable the submit button.
 reset role;
-\echo "PACTORA SIGN drawn-signature and final-PDF evidence assertions passed."
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
+
+select public.create_signature_envelope(
+  :'sign_test_org', :'sign_test_document', :'sign_test_version',
+  'Expired signature privacy test', 'Expired links must not reveal signer details.',
+  now() + interval '1 day', 'parallel',
+  jsonb_build_array(jsonb_build_object(
+    'email','expired-signer@example.test',
+    'name','Expired Signer',
+    'order',1,
+    'token_hash',encode(extensions.digest(convert_to(repeat('e',43),'UTF8'),'sha256'),'hex')
+  ))
+) as expired_sign_test_envelope
+\gset
+select public.send_signature_envelope(:'sign_test_org', :'expired_sign_test_envelope');
+
+reset role;
+update public.signature_envelopes
+set expires_at=now()-interval '1 second'
+where id=:'expired_sign_test_envelope';
+
+set role anon;
+do $expired_signature_privacy$
+declare resolved_count integer;
+begin
+  if not has_function_privilege('anon',
+    'public.get_public_signature_request(text)'::regprocedure,'EXECUTE') then
+    raise exception 'Anonymous signing-link resolution grant was unexpectedly removed';
+  end if;
+  select count(*) into resolved_count
+  from public.get_public_signature_request(repeat('e',43));
+  if resolved_count<>0 then
+    raise exception 'Expired signing link still exposes signer or document metadata';
+  end if;
+end;
+$expired_signature_privacy$;
+
+reset role;
+\echo "PACTORA SIGN drawn-signature, expiry privacy and final-PDF evidence assertions passed."
