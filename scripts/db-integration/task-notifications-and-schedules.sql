@@ -115,11 +115,13 @@ begin
   end if;
 
   v_daily_now := ((date_trunc('day',now() at time zone v_timezone)+interval '12 hours') at time zone v_timezone);
-  v_weekly_now := ((date_trunc('week',now() at time zone v_timezone)+interval '12 hours') at time zone v_timezone);
+  -- The claim function processes every schedule due at the supplied instant.
+  -- Use distinct future periods so the daily assertion cannot pre-claim weekly/monthly fixtures.
+  v_weekly_now := ((date_trunc('week',now() at time zone v_timezone)+interval '7 days'+interval '12 hours') at time zone v_timezone);
   if extract(isodow from v_weekly_now at time zone v_timezone) <> 1 then
     raise exception 'Weekly schedule fixture must resolve to Monday in %: %',v_timezone,v_weekly_now;
   end if;
-  v_monthly_now := ((date_trunc('month',now() at time zone v_timezone)+interval '12 hours') at time zone v_timezone);
+  v_monthly_now := ((date_trunc('month',now() at time zone v_timezone)+interval '2 months'+interval '12 hours') at time zone v_timezone);
 
   insert into public.organization_workflows(id,organization_id,name,workflow_data,created_by,updated_by,is_enabled)
   values
