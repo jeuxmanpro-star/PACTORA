@@ -40,7 +40,7 @@ Une recherche complémentaire internationale peut être menée sur TMview : http
 - Le projet Vercel PACTORA possède le domaine `pactora-nine.vercel.app` vérifié.
 - Le déploiement production `dpl_2H7aPMAziREYT5zLZUE2CBKSAtkb` est `READY`, mais il correspond au commit `a0a4b12ae70e8fea3595fec4cddcf9d95688041f`, et non au HEAD courant.
 - Le HEAD GitHub `main` observé pendant cette revue est `b75e7f4edf7951e915127bbea69fd6fc6b34b421`; son exécution CI était encore en cours.
-- La vérification automatisée de disponibilité des domaines via l'API registrar Vercel a répondu 404. Aucune disponibilité d'enregistrement n'est donc déclarée dans cette note.
+- Vérification Vercel du 28 décembre 2026 : `pactora.net` est techniquement disponible ; prix affiché : 13,50 USD pour un an, renouvellement : 13,50 USD. Cette disponibilité technique ne lève pas le risque de marque décrit ci-dessus et ne constitue pas une validation juridique.
 - Le projet n'a pas encore de domaine personnalisé attaché.
 
 ## Règle de publication
