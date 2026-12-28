@@ -51,7 +51,12 @@ const nextConfig: NextConfig = {
       })),
     ];
   },
-  experimental: { serverActions: { bodySizeLimit: "55mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "55mb" },
+    // The workspace bundles many document editors and native processing packages.
+    // Keep production builds inside standard 8 GB CI/build containers.
+    webpackMemoryOptimizations: true,
+  },
   webpack(config, { isServer, webpack }) {
     // pdfme 6.2.8 pulls Node-only converter modules into its browser entry.
     // Those APIs are not used by the Designer canvas; keep the browser build
