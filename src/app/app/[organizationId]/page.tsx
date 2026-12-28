@@ -182,10 +182,22 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       <section className="workspace-quick-actions" aria-label="Actions rapides">
         <div className="workspace-quick-intro"><p className="eyebrow">POUR ALLER PLUS VITE</p><h2>Que souhaitez-vous faire ?</h2><p>Retrouvez les actions essentielles sans parcourir tous les modules.</p></div>
         <div className="workspace-quick-grid">
-          <a href="#operations" className="workspace-quick-card"><span className="workspace-quick-icon">＋</span><strong>Créer un document</strong><small>Devis, facture et autres pièces commerciales</small><span className="workspace-quick-arrow">↗</span></a>
-          <a href="#contacts" className="workspace-quick-card"><span className="workspace-quick-icon">◎</span><strong>Gérer les contacts</strong><small>Clients et fournisseurs de l’organisation</small><span className="workspace-quick-arrow">↗</span></a>
-          <Link href={`/app/${organizationId}/cash`} className="workspace-quick-card"><span className="workspace-quick-icon">◫</span><strong>Suivre la trésorerie</strong><small>Encaissements, décaissements et rapprochements</small><span className="workspace-quick-arrow">↗</span></Link>
-          <Link href={`/app/${organizationId}/marketplace`} className="workspace-quick-card"><span className="workspace-quick-icon">◇</span><strong>Explorer le Marketplace</strong><small>Découvrir et installer des créations .pact</small><span className="workspace-quick-arrow">↗</span></Link>
+          <a href="#operations" className="workspace-quick-card">
+            <span className="workspace-quick-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6m-3 3h6"/></svg></span>
+            <strong>Créer un document</strong><small>Devis, facture et autres pièces commerciales</small><span className="workspace-quick-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a href="#contacts" className="workspace-quick-card">
+            <span className="workspace-quick-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <strong>Gérer les contacts</strong><small>Clients et fournisseurs de l’organisation</small><span className="workspace-quick-arrow" aria-hidden="true">↗</span>
+          </a>
+          <Link href={`/app/${organizationId}/cash`} className="workspace-quick-card">
+            <span className="workspace-quick-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3m7-3v4"/></svg></span>
+            <strong>Suivre la trésorerie</strong><small>Encaissements, décaissements et rapprochements</small><span className="workspace-quick-arrow" aria-hidden="true">↗</span>
+          </Link>
+          <Link href={`/app/${organizationId}/marketplace`} className="workspace-quick-card">
+            <span className="workspace-quick-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg></span>
+            <strong>Explorer le Marketplace</strong><small>Découvrir et installer des créations .pact</small><span className="workspace-quick-arrow" aria-hidden="true">↗</span>
+          </Link>
         </div>
       </section>
       <section className="workspace-section" id="contacts">
