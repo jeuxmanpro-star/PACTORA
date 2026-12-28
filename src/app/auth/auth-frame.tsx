@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { PactoraMark } from "../pactora-mark";
 import { ThemeSwitch } from "../app/theme-switch";
-import { GlassLayer } from "@/components/liquid-glass/glass-layer";
+import { AuthGlassLayer } from "./auth-glass-layer";
 
 type AuthFrameProps = { children: ReactNode; title: string; description: string; eyebrow: string };
 
@@ -42,7 +42,7 @@ export function AuthFrame({ children, title, description, eyebrow }: AuthFramePr
         </div>
 
         <section className="auth-liquid-v2-card" data-glass-host aria-labelledby="auth-title">
-          <GlassLayer material="clear" tint={0.12} blur={2} swell={false} pull={false} optics={{ bendMode: "bezel", refraction: 1.15, dispersion: 0.24, rimShine: 0.34, light: 1.05, rim: 1.05, bevel: 1.05 }} />
+          <AuthGlassLayer />
           <div className="auth-liquid-v2-card-top">
             <span className="auth-liquid-v2-card-mark"><PactoraMark size={30} /></span>
             <span>VOTRE ESPACE PERSONNEL</span>
