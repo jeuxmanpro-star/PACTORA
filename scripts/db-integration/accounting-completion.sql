@@ -30,6 +30,53 @@ select public.set_accounting_account_mapping(:'acc_org','card_clearing',:'acc_52
 select public.set_accounting_account_mapping(:'acc_org','cheque_clearing',:'acc_58');
 select public.set_accounting_account_mapping(:'acc_org','other_treasury',:'acc_53');
 
+-- Journal idempotency: a retry returns the original journal, while a changed payload is rejected.
+select set_config('pactora.test.acc_58', :'acc_58', false);
+select set_config('pactora.test.acc_70', :'acc_70', false);
+select public.post_accounting_journal(
+  :'acc_org',current_date,'XOF','Test de rejeu idempotent',
+  jsonb_build_array(
+    jsonb_build_object('account_id',:'acc_58'::uuid,'side','debit','amount_minor',777,'memo','Rejeu'),
+    jsonb_build_object('account_id',:'acc_70'::uuid,'side','credit','amount_minor',777,'memo','Rejeu')
+  ),
+  'accounting-idempotency-replay-0001','manual',null
+) as acct_idempotent_journal \gset
+select public.post_accounting_journal(
+  :'acc_org',current_date,'XOF','Test de rejeu idempotent',
+  jsonb_build_array(
+    jsonb_build_object('account_id',:'acc_58'::uuid,'side','debit','amount_minor',777,'memo','Rejeu'),
+    jsonb_build_object('account_id',:'acc_70'::uuid,'side','credit','amount_minor',777,'memo','Rejeu')
+  ),
+  'accounting-idempotency-replay-0001','manual',null
+) as acct_idempotent_replay \gset
+select 1 / case when :'acct_idempotent_journal' = :'acct_idempotent_replay'
+  and (select count(*)=1 from public.accounting_journals
+    where organization_id=:'acc_org' and idempotency_key='accounting-idempotency-replay-0001')
+  and (select count(*)=2 from public.accounting_journal_lines
+    where journal_id=:'acct_idempotent_journal'::uuid)
+  then 1 else 0 end;
+
+do $test$
+begin
+  begin
+    perform public.post_accounting_journal(
+      current_setting('pactora.test.acct_org')::uuid,current_date,'XOF','Test de rejeu idempotent',
+      jsonb_build_array(
+        jsonb_build_object('account_id',current_setting('pactora.test.acc_58')::uuid,'side','debit','amount_minor',778,'memo','Rejeu modifié'),
+        jsonb_build_object('account_id',current_setting('pactora.test.acc_70')::uuid,'side','credit','amount_minor',778,'memo','Rejeu modifié')
+      ),
+      'accounting-idempotency-replay-0001','manual',null
+    );
+    raise exception 'A reused idempotency key accepted a changed payload';
+  exception when unique_violation then null;
+  end;
+end;
+$test$;
+select 1 / case when (select count(*)=1 from public.accounting_journals
+  where organization_id=:'acc_org' and idempotency_key='accounting-idempotency-replay-0001')
+  then 1 else 0 end;
+
+
 -- Invoice: 10 000 + 18 % = 11 800.
 select public.create_sales_document_with_lines(
   :'acc_org',null,'FAC-GL-'||substr(gen_random_uuid()::text,1,6),'invoice','XOF',

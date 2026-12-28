@@ -323,3 +323,12 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Les résultats publics restent visibles selon le réglage du formulaire ; aucune modification des permissions SQL ou de la visibilité métier n'a été faite.
 - Référence : documentation officielle Next.js sur les motifs de chemins et les en-têtes ; OWASP recommande `no-store` pour les réponses sensibles et rappelle que les mécanismes Cache API nécessitent une exclusion explicite.
 - Validation CI sur le commit : en attente après push.
+
+## Bloc comptabilité — tests de rejeu idempotent des journaux — 28 décembre 2026
+
+- Revue du pipeline de comptabilisation automatique et de la fonction `post_accounting_journal`.
+- Ajout au scénario d'intégration `scripts/db-integration/accounting-completion.sql` d'un contrôle de rejeu : une seconde soumission avec la même clé et le même contenu doit retourner le journal initial sans créer de lignes supplémentaires.
+- Ajout d'un contrôle négatif : réutiliser une clé avec un montant et un libellé différents doit être rejeté (`23505`) et ne doit pas créer de second journal.
+- Le scénario couvre la propriété d'idempotence côté base, en complément de l'unicité du pont `accounting_source_postings`.
+- Validation runtime PostgreSQL : non exécutée dans cette session ; le test est ajouté au scénario d'intégration et devra être exécuté sur la base de test avant publication.
+- Référence technique : Supabase documente les fonctions Postgres pour les opérations transactionnelles ; OWASP recommande la séparation des contextes locataires et le contrôle au niveau de la donnée.
