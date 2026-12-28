@@ -1,17 +1,7 @@
 import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "./notification-actions";
-
-function safeNotificationHref(value: string, organizationId: string): string {
-  const fallback = `/app/${encodeURIComponent(organizationId)}/notifications`;
-  try {
-    const target = new URL(value, "https://pactora.invalid");
-    if (!value.startsWith("/") || target.origin !== "https://pactora.invalid") return fallback;
-    return `${target.pathname}${target.search}${target.hash}`;
-  } catch {
-    return fallback;
-  }
-}
+import { safeNotificationHref } from "@/lib/safe-notification-href";
 
 type NotificationRow = {
   id: string;
