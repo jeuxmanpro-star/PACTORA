@@ -11,12 +11,24 @@ const motion = readFileSync(new URL("./pactora-motion.css", import.meta.url), "u
 const authFrame = readFileSync(new URL("./auth/auth-frame.tsx", import.meta.url), "utf8");
 const accessibility = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 const institutional = readFileSync(new URL("./home-institutional.css", import.meta.url), "utf8");
+const featuresPage = readFileSync(new URL("./fonctionnalites/page.tsx", import.meta.url), "utf8");
+const featuresStyles = readFileSync(new URL("./fonctionnalites/features.css", import.meta.url), "utf8");
 
 describe("contrats de la page d’accueil", () => {
   it("conserve des destinations réelles et des ancres correspondantes", () => {
     for (const path of ["/auth/sign-in", "/auth/sign-up", "/fonctionnalites", "#plateforme", "#approche"]) expect(page).toContain(`href="${path}"`);
     for (const id of ["plateforme", "approche", "pour-qui", "abonnement", "denix", "faq"]) expect(page).toContain(`id="${id}"`);
   });
+  it("présente un catalogue de fonctionnalités avec marque officielle, thème et navigation accessible", () => {
+    expect(featuresPage).toContain("<PactoraMark size={38}/>");
+    expect(featuresPage).toContain("<ThemeSwitch />");
+    expect(featuresPage).toContain("id=\"features-main\"");
+    expect(featuresPage).toContain("Passer au contenu");
+    expect(featuresStyles).toContain(".features-skip-link:focus");
+    expect(featuresStyles).toContain("focus-visible");
+    expect(featuresStyles).toContain("prefers-reduced-motion");
+  });
+
   it("expose le catalogue fonctionnel dans le sitemap public", () => {
     expect(sitemap).toContain('`${origin}/fonctionnalites`');
   });
