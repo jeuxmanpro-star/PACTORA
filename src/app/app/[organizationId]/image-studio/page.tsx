@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import "@/app/image-editor-vendor.css";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ImageStudio } from "./image-studio";
