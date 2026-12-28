@@ -23,8 +23,8 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 17, maxWidth: 610 }}>
           <div style={{ fontSize: 16, fontWeight: 800, letterSpacing: 2.5, color: "#5935c5" }}>VOTRE ACTIVITÉ, EN HARMONIE.</div>
-          <div style={{ fontSize: 51, lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.5 }}>Documents, opérations<br />et équipes réunis.</div>
-          <div style={{ fontSize: 20, lineHeight: 1.35, color: "#4c5873" }}>Un espace de travail sécurisé<br />pour faire avancer votre organisation.</div>
+          <div style={{ display: "flex", flexDirection: "column", fontSize: 51, lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.5 }}>Documents, opérations<br />et équipes réunis.</div>
+          <div style={{ display: "flex", flexDirection: "column", fontSize: 20, lineHeight: 1.35, color: "#4c5873" }}>Un espace de travail sécurisé<br />pour faire avancer votre organisation.</div>
         </div>
         <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, fontSize: 14, fontWeight: 700, letterSpacing: 1.1, color: "#303b5d" }}>
           <div style={{ width: 28, height: 3, borderRadius: 2, background: "linear-gradient(90deg, #AB2BFB, #081C71)" }} />
