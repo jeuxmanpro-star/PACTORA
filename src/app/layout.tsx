@@ -14,6 +14,7 @@ import "./pactora-glass.css";
 import "./pactora-motion.css";
 import "./pactora-accessibility.css";
 import "./workspace-visual-refresh.css";
+import "./workspace-experience.css";
 import "./home-institutional.css";
 import "./image-editor-vendor.css";
 import "./pactora-brand-unification.css";
