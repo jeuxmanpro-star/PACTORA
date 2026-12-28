@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { dateInTimeZone } from "@/lib/date-in-time-zone";
 import { formatMinorAmount } from "@/lib/money";
 import { BudgetForm } from "../budget-form";
 
@@ -61,8 +62,7 @@ export default async function BudgetsPage({ params }: { params: Promise<{ organi
     .eq("organization_id", organizationId)
     .gte("issue_date", performance?.reduce((min, row) => row.period_start < min ? row.period_start : min, "9999-12-31") ?? "9999-12-31")
     .lte("issue_date", performance?.reduce((max, row) => row.period_end > max ? row.period_end : max, "0000-01-01") ?? "0000-01-01") as { data: BudgetPurchaseOrder[] | null };
-  const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
+  const today = dateInTimeZone(new Date(), organization.timezone);
   const budgets = new Map<string, BudgetPerformance[]>();
   for (const row of performance ?? []) budgets.set(row.budget_id, [...(budgets.get(row.budget_id) ?? []), row]);
 
