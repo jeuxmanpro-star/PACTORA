@@ -1,9 +1,9 @@
 /* Keyboard focus is a product-wide interaction state, not a per-component decoration. */
 :root {
-  --pactora-focus-ring: #572bf2;
+  --pactora-focus-ring: #a92730;
 }
 html[data-theme="dark"] {
-  --pactora-focus-ring: #b9a6ff;
+  --pactora-focus-ring: #f08a8d;
 }
 
 :where(a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {
