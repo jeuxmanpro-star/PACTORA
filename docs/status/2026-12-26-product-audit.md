@@ -251,3 +251,36 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Le commit précédent `3425513682aac6c3ab647df3d8b5051c34981b0a` a une CI complète verte : typecheck, lint, tests unitaires, build production, intégration PostgreSQL et smoke tests Auth/RLS/Storage, plus tests navigateur/accessibilité.
 - Le nouveau commit CSS `4ffef7c71a783f4502c9464f57e339acf954cb2f` doit encore obtenir sa propre CI ; le résultat du commit précédent ne vaut pas validation de ce changement.
 - Aucun nouveau déploiement n'a été déclenché pendant ce bloc. Le dernier déploiement production observé est antérieur au HEAD de `main` ; il ne valide donc pas cette interface.
+
+
+## Bloc navigation intelligente et cohérence de marque — 28 décembre 2026
+
+### Livré sur `main`
+
+- Recherche de navigation enrichie avec des synonymes métier : les modules peuvent être retrouvés par leur vocabulaire d'usage, pas seulement par leur intitulé exact.
+- Normalisation des accents et de la casse : « tresorerie » retrouve « Trésorerie », « grand livre » retrouve la comptabilité, etc.
+- Raccourci clavier `/` pour placer le focus dans la recherche de navigation, sans intercepter la frappe lorsqu'un champ, un éditeur ou une boîte de dialogue est actif.
+- La touche Échap efface la recherche en cours ; le compteur de résultats reste annoncé par une région de statut.
+- Tests unitaires dédiés : accents, synonymes, phrases composées, absence de résultat et requête vide.
+- Harmonisation du workspace avec les dégradés violet → bleu du symbole officiel PACTORA, en conservant des surfaces neutres et une distinction claire entre thème clair et thème sombre.
+- Réduction du flou permanent sur la barre et la navigation ; sur mobile, le flou est supprimé pour limiter le coût de rendu.
+- États actifs, survol, focus clavier, cartes de démarrage et repères d'organisation alignés sur la palette officielle.
+
+### Commits
+
+- `8c053f4930a35b13c82e697ceea715d62013320e` — recherche et accès clavier.
+- `618ac2eadd60910e3c562bf830dc6d831f23b7a0` — utilitaires de recherche normalisée.
+- `71fc6c469cd44e97555b37de080774ebd2cb122f` — tests de recherche.
+- `9ab4348d8c4e57f7259229b476fe82dd7b7ee348` — identité violet-bleu sur le workspace.
+
+### Recherche appliquée
+
+- Modèles de sidebar composable, navigation groupée, état actif et recherche filtrée : https://ui.shadcn.com/docs/components/base/sidebar et https://ui.shadcn.com/blocks/dashboard
+- Recommandations Next.js pour limiter le JavaScript client, exploiter les composants serveur, le chargement différé et vérifier les Core Web Vitals : https://nextjs.org/docs/app/guides/production-checklist
+- Aucun composant complet tiers n'a été copié aveuglément : les patterns sont adaptés aux composants, rôles et routes existants de PACTORA.
+
+### Validation et limites
+
+- Les exécutions CI déclenchées par les commits intermédiaires ont été annulées au fur et à mesure des nouveaux pushs. Le run associé au dernier commit de code observé doit être vérifié sur le SHA courant ; les tests ajoutés ne sont pas déclarés verts avant leur exécution complète.
+- Pas de nouveau déploiement manuel déclenché. Les déploiements Git automatiques observés sont encore en file d'attente ; le dernier déploiement prêt connu ne correspond pas à ce HEAD.
+- Le raccourci de recherche a un test manuel à compléter dans le navigateur, notamment avec lecteur d'écran et navigation mobile.
