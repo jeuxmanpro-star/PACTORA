@@ -1,97 +1,86 @@
-/* Align public landing and authentication accents with PACTORA's violet workspace identity. */
-.pactora-home { --home-accent: #572bf2; }
-html[data-theme="dark"] .pactora-home { --home-accent: #b9a6ff; }
-.pactora-home .showcase::before { background:radial-gradient(ellipse at center,rgba(87,43,242,.14),rgba(5,80,232,.07) 50%,transparent 72%); }
-.pactora-home .showcase-orbit { border-color:rgba(87,43,242,.17); }
-.pactora-home .showcase-chart svg,.pactora-home .showcase-tasks i { color:#572bf2; }
-.pactora-home .showcase-tasks i { background:#572bf2; }
-.pactora-home .showcase-profile > span { background:#f0edff; color:#4520d2; }
-.pactora-home :is(a,button):focus-visible { outline:3px solid #572bf2; outline-offset:3px; }
+/* PACTORA identity unification: warm white / graphite surfaces, restrained brand red. */
+:root {
+  --pactora-brand: #a92730;
+  --pactora-brand-strong: #861e27;
+  --pactora-brand-soft: #fff1f0;
+}
+html[data-theme="dark"] {
+  --pactora-brand: #f08a8d;
+  --pactora-brand-strong: #ffb0b2;
+  --pactora-brand-soft: #302123;
+}
+.pactora-home { --home-accent: #a92730; }
+html[data-theme="dark"] .pactora-home { --home-accent: #e36a6e; }
+.pactora-home .showcase::before {
+  background:radial-gradient(ellipse at center,rgba(201,52,58,.13),rgba(201,52,58,.035) 52%,transparent 74%);
+}
+.pactora-home .showcase-orbit { border-color:rgba(169,39,48,.18); }
+.pactora-home .showcase-chart svg,.pactora-home .showcase-tasks i { color:#a92730; }
+.pactora-home .showcase-tasks i { background:#a92730; }
+.pactora-home .showcase-profile > span { background:#fff1f0; color:#861e27; }
+.pactora-home :is(a,button):focus-visible { outline:3px solid #a92730; outline-offset:3px; }
 .pactora-home .home-primary,.pactora-home .home-header-cta {
-  border-color:#4520d2; background:linear-gradient(112deg,#572bf2,#315eea);
-  box-shadow:0 9px 24px rgba(87,43,242,.2);
+  border-color:#861e27; background:linear-gradient(112deg,#a92730,#c9343a);
+  box-shadow:0 9px 24px rgba(169,39,48,.16);
 }
 .pactora-home .home-primary:hover,.pactora-home .home-header-cta:hover {
-  background:linear-gradient(112deg,#4520d2,#244bd0); box-shadow:0 13px 30px rgba(87,43,242,.26);
+  background:linear-gradient(112deg,#861e27,#a92730); box-shadow:0 13px 30px rgba(169,39,48,.22);
 }
-.auth-v2 { --auth-accent:#572bf2; --auth-soft:#f0edff; }
-html[data-theme="dark"] .auth-v2 { --auth-accent:#b9a6ff; --auth-soft:#30284e; }
+.auth-v2 { --auth-accent:#a92730; --auth-soft:#fff1f0; }
+html[data-theme="dark"] .auth-v2 { --auth-accent:#f08a8d; --auth-soft:#302123; }
 .auth-v2 .auth-v2-submit,.auth-liquid-v2-card .auth-v2-submit {
-  background:linear-gradient(112deg,#572bf2 0%,#315eea 100%);
-  box-shadow:0 13px 27px rgba(87,43,242,.22),inset 0 1px rgba(255,255,255,.28);
+  background:linear-gradient(112deg,#a92730 0%,#c9343a 100%);
+  box-shadow:0 13px 27px rgba(169,39,48,.19),inset 0 1px rgba(255,255,255,.28);
 }
 .auth-v2 .auth-v2-submit:hover:not(:disabled),.auth-liquid-v2-card .auth-v2-submit:hover:not(:disabled) {
-  background:linear-gradient(112deg,#4520d2 0%,#244bd0 100%);
-  box-shadow:0 17px 32px rgba(87,43,242,.29),inset 0 1px rgba(255,255,255,.3);
+  background:linear-gradient(112deg,#861e27 0%,#a92730 100%);
+  box-shadow:0 17px 32px rgba(169,39,48,.24),inset 0 1px rgba(255,255,255,.3);
 }
-.auth-v2 .auth-v2-kicker,.auth-v2 .auth-v2-password button,.auth-v2 .auth-v2-switch a,.auth-v2 .auth-v2-success a { color:#572bf2; }
+.auth-v2 .auth-v2-kicker,.auth-v2 .auth-v2-password button,.auth-v2 .auth-v2-switch a,.auth-v2 .auth-v2-success a { color:#a92730; }
 .auth-v2 .auth-v2-field input:focus,.auth-liquid-v2-card .auth-v2-field input:focus {
-  border-color:#572bf2; outline:3px solid rgba(87,43,242,.16);
+  border-color:#a92730; outline:3px solid rgba(169,39,48,.16);
 }
-.auth-liquid-v2-card-mark { border-color:rgba(87,43,242,.18); background:linear-gradient(145deg,#fff,#f0edff); }
+.auth-liquid-v2-card-mark { border-color:rgba(169,39,48,.18); background:linear-gradient(145deg,#fff,#fff1f0); }
 html[data-theme="light"] .auth-liquid-v2 {
-  background:radial-gradient(ellipse at 15% 10%,rgba(116,40,247,.24),transparent 35%),radial-gradient(ellipse at 88% 80%,rgba(5,80,232,.15),transparent 38%),linear-gradient(135deg,#faf9ff 0%,#f1effb 52%,#e9eefb 100%);
+  background:radial-gradient(ellipse at 15% 10%,rgba(201,52,58,.12),transparent 35%),radial-gradient(ellipse at 88% 80%,rgba(169,39,48,.07),transparent 38%),linear-gradient(135deg,#fbfbfa 0%,#f5f3f1 55%,#efeeeb 100%);
 }
 html[data-theme="dark"] .auth-liquid-v2 {
-  background:radial-gradient(ellipse at 16% 12%,rgba(116,40,247,.28),transparent 35%),radial-gradient(ellipse at 88% 82%,rgba(5,80,232,.22),transparent 40%),linear-gradient(132deg,#101126 0%,#1b1740 52%,#10264f 100%);
+  background:radial-gradient(ellipse at 16% 12%,rgba(227,106,110,.13),transparent 35%),radial-gradient(ellipse at 88% 82%,rgba(169,39,48,.12),transparent 40%),linear-gradient(132deg,#111212 0%,#1b1b1c 58%,#242021 100%);
+}
+:is(.accounting-page, .budget-page, .expense-page) {
+  --finance-accent:#a92730;
+  --finance-accent-strong:#861e27;
+}
+:is(.accounting-page, .budget-page, .expense-page) .eyebrow { color:var(--finance-accent); }
+.accounting-page .accounting-intro-actions a,.accounting-page .accounting-chip {
+  border-color:color-mix(in srgb,var(--finance-accent) 22%,var(--line));
+}
+.accounting-page .accounting-intro-actions a:hover,.accounting-page .accounting-chip:hover,.accounting-page .accounting-button-secondary:hover {
+  border-color:color-mix(in srgb,var(--finance-accent) 48%,var(--line));
+  background:color-mix(in srgb,var(--finance-accent) 7%,var(--surface,#fff)); color:var(--finance-accent-strong);
+}
+.accounting-page :is(.accounting-mapping-card button,.accounting-process-form button,.accounting-chart-install button,.accounting-button) {
+  background:linear-gradient(112deg,#a92730,#c9343a); box-shadow:0 7px 18px rgba(169,39,48,.16);
+}
+.accounting-page :is(.accounting-mapping-card button,.accounting-process-form button,.accounting-chart-install button,.accounting-button):hover:not(:disabled) {
+  background:linear-gradient(112deg,#861e27,#a92730); box-shadow:0 10px 23px rgba(169,39,48,.22);
+}
+.accounting-page .accounting-chip.is-active { border-color:var(--finance-accent); background:linear-gradient(112deg,#a92730,#c9343a); color:#fff; }
+.accounting-page :is(.accounting-button,.accounting-button-secondary,.accounting-chip,.accounting-disclosure > summary):focus-visible {
+  outline:3px solid color-mix(in srgb,var(--finance-accent) 72%,white); outline-offset:3px;
+}
+.expense-page .expense-open-detail,.budget-page :is(.budget-card a,.budget-order-details summary) { color:var(--finance-accent); }
+html[data-theme="dark"] :is(.accounting-page,.budget-page,.expense-page) {
+  --finance-accent:#f08a8d; --finance-accent-strong:#ffb0b2;
+}
+html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.accounting-process-form button,.accounting-chart-install button,.accounting-button,.accounting-chip.is-active) {
+  background:linear-gradient(112deg,#a92730,#c9343a); color:#fff;
 }
 @media(max-width:700px) {
   .pactora-home .home-hero { padding-top:54px; padding-bottom:64px; }
   .pactora-home .home-header { min-height:76px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .pactora-home .home-primary,.pactora-home .home-header-cta { transition:none!important; }
-}
-
-
-/* Finance modules share the same violet-to-blue identity as the core workspace. */
-:is(.accounting-page, .budget-page, .expense-page) {
-  --finance-accent: #572bf2;
-  --finance-accent-strong: #4520d2;
-}
-:is(.accounting-page, .budget-page, .expense-page) .eyebrow {
-  color: var(--finance-accent);
-}
-.accounting-page .accounting-intro-actions a,
-.accounting-page .accounting-chip {
-  border-color: color-mix(in srgb, var(--finance-accent) 22%, var(--line));
-}
-.accounting-page .accounting-intro-actions a:hover,
-.accounting-page .accounting-chip:hover,
-.accounting-page .accounting-button-secondary:hover {
-  border-color: color-mix(in srgb, var(--finance-accent) 48%, var(--line));
-  background: color-mix(in srgb, var(--finance-accent) 7%, var(--surface, #fff));
-  color: var(--finance-accent-strong);
-}
-.accounting-page :is(.accounting-mapping-card button, .accounting-process-form button, .accounting-chart-install button, .accounting-button) {
-  background: linear-gradient(112deg, #572bf2, #315eea);
-  box-shadow: 0 7px 18px rgba(87,43,242,.16);
-}
-.accounting-page :is(.accounting-mapping-card button, .accounting-process-form button, .accounting-chart-install button, .accounting-button):hover:not(:disabled) {
-  background: linear-gradient(112deg, #4520d2, #244bd0);
-  box-shadow: 0 10px 23px rgba(87,43,242,.22);
-}
-.accounting-page .accounting-chip.is-active {
-  border-color: var(--finance-accent);
-  background: linear-gradient(112deg, #572bf2, #315eea);
-  color: #fff;
-}
-.accounting-page :is(.accounting-button, .accounting-button-secondary, .accounting-chip, .accounting-disclosure > summary):focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--finance-accent) 65%, white);
-  outline-offset: 3px;
-}
-.expense-page .expense-open-detail,
-.budget-page :is(.budget-card a, .budget-order-details summary) {
-  color: var(--finance-accent);
-}
-html[data-theme="dark"] :is(.accounting-page, .budget-page, .expense-page) {
-  --finance-accent: #b9a6ff;
-  --finance-accent-strong: #d5caff;
-}
-html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button, .accounting-process-form button, .accounting-chart-install button, .accounting-button, .accounting-chip.is-active) {
-  background: linear-gradient(112deg, #6845e8, #315eea);
-  color: #fff;
-}
-@media (prefers-reduced-motion: reduce) {
-  .accounting-page :is(a, button) { transition: none !important; }
+  .pactora-home .home-primary,.pactora-home .home-header-cta,
+  .accounting-page :is(a,button) { transition:none!important; }
 }
