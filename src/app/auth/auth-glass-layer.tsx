@@ -12,7 +12,7 @@ export function AuthGlassLayer() {
 
   useEffect(() => {
     const query = window.matchMedia("(pointer: coarse)");
-    const update = () => setTouchFirst(query.matches);
+    const update = () => setTouchFirst(query.matches || navigator.maxTouchPoints > 0);
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
