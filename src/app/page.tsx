@@ -109,8 +109,8 @@ export default function HomePage() {
   };
 
   return (
-    <main className="pactora-home" id="home-main" tabIndex={-1}>
-      <a className="home-skip-link" href="#home-main">Passer au contenu</a>
+    <main className="pactora-home">
+      <a className="home-skip-link" href="#home-content">Passer au contenu</a>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <div className="home-wrap">
         <header className="home-header">
@@ -118,7 +118,7 @@ export default function HomePage() {
           <nav className="home-nav" aria-label="Navigation principale"><Link href="#plateforme">La plateforme</Link><Link href="/fonctionnalites">Fonctionnalités</Link><Link href="#pour-qui">À qui s’adresse PACTORA</Link><Link href="#approche">Notre approche</Link><Link href="#abonnement">Abonnement</Link><Link href="#denix">À propos</Link></nav>
           <div className="home-header-actions"><ThemeSwitch/><Link className="home-login" href="/demo">Essayer la démo</Link><Link className="home-login" href="/auth/sign-in">Connexion</Link><Link className="home-header-cta" href="/auth/sign-up">Créer un espace <span aria-hidden="true">↗</span></Link></div>
         </header>
-        <section className="home-hero">
+        <section className="home-hero" id="home-content" tabIndex={-1}>
           <div className="home-hero-copy"><p className="home-kicker"><span/> UNE PLATEFORME, TOUTES VOS OPÉRATIONS</p><h1>Votre activité,<br/><span>en harmonie.</span></h1><p className="home-lead">Documents, facturation, relations et engagements : réunissez l’essentiel de votre travail dans un espace pensé pour avancer ensemble.</p><div className="home-actions"><Link className="home-primary" href="/auth/sign-up">Créer mon espace <span aria-hidden="true">↗</span></Link><Link className="home-secondary" href="/demo">Explorer la démo interactive <span aria-hidden="true">↗</span></Link></div><div className="home-assurance"><span><i>✓</i> Organisé par espace</span><span><i>✓</i> Pensé pour vos équipes</span></div></div>
           <DashboardPreview />
         </section>
