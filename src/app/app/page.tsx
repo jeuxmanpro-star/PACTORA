@@ -59,17 +59,17 @@ export default async function WorkspaceHomePage({ searchParams }: { searchParams
         </div>
         <div className="workspace-onboarding-grid">
           <Link className="workspace-onboarding-card" href="#create-workspace">
-            <span className="workspace-onboarding-index">01</span>
+            <span className="workspace-onboarding-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="7" height="7" rx="1.7"/><rect x="13.5" y="4" width="7" height="7" rx="1.7"/><rect x="3.5" y="14" width="7" height="6" rx="1.7"/><path d="M13.5 17h7m-3.5-3v6"/></svg></span>
             <span className="workspace-onboarding-copy"><strong>Créer une organisation</strong><small>Centralisez vos documents, vos équipes et vos opérations.</small></span>
             <span className="workspace-onboarding-arrow" aria-hidden="true">↗</span>
           </Link>
           <Link className="workspace-onboarding-card" href="/app/personal">
-            <span className="workspace-onboarding-index">02</span>
+            <span className="workspace-onboarding-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span>
             <span className="workspace-onboarding-copy"><strong>Ouvrir votre coffre privé</strong><small>Conservez vos pièces personnelles dans un espace séparé.</small></span>
             <span className="workspace-onboarding-arrow" aria-hidden="true">↗</span>
           </Link>
           <Link className="workspace-onboarding-card" href="/app/personal-finance">
-            <span className="workspace-onboarding-index">03</span>
+            <span className="workspace-onboarding-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 19.5h17"/><path d="M6 16V11m6 5V5m6 11V8"/><path d="m4.5 8 6-4 5 3 4-3"/></svg></span>
             <span className="workspace-onboarding-copy"><strong>Suivre vos finances</strong><small>Retrouvez votre journal et vos repères financiers personnels.</small></span>
             <span className="workspace-onboarding-arrow" aria-hidden="true">↗</span>
           </Link>
