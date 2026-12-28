@@ -24,6 +24,8 @@ describe("contrats de la page d’accueil", () => {
     expect(featuresPage).toContain("<ThemeSwitch />");
     expect(featuresPage).toContain("id=\"features-main\"");
     expect(featuresPage).toContain("Passer au contenu");
+    expect(featuresPage).toContain('canonical: "/fonctionnalites"');
+    expect(featuresPage).toContain("openGraph:");
     expect(featuresStyles).toContain(".features-skip-link:focus");
     expect(featuresStyles).toContain("background:var(--paper,#fbfbfa)");
     expect(featuresStyles).toContain("--features-accent:#b9a6ff");
