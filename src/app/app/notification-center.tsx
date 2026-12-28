@@ -2,6 +2,17 @@ import Link from "next/link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { markAllNotificationsReadAction, markNotificationReadAction } from "./notification-actions";
 
+function safeNotificationHref(value: string, organizationId: string): string {
+  const fallback = `/app/${encodeURIComponent(organizationId)}/notifications`;
+  try {
+    const target = new URL(value, "https://pactora.invalid");
+    if (!value.startsWith("/") || target.origin !== "https://pactora.invalid") return fallback;
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
 type NotificationRow = {
   id: string;
   organization_id: string;
@@ -72,7 +83,7 @@ export async function NotificationCenter({ organizationId }: { organizationId: s
                   <time dateTime={item.created_at}>{relativeTime(item.created_at)}</time>
                 </div>
                 <div className="notification-item-actions">
-                  <Link href={item.href}>Ouvrir</Link>
+                  <Link href={safeNotificationHref(item.href, organizationId)}>Ouvrir</Link>
                   {!item.read_at ? (
                     <form action={markNotificationReadAction}>
                       <input type="hidden" name="notificationId" value={item.id}/>
