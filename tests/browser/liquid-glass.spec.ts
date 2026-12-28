@@ -27,9 +27,17 @@ test("touch-first authentication avoids the WebGL canvas and keeps the lightweig
 
   const card = page.locator(".auth-liquid-v2-card[data-glass-host]");
   await expect(card).toBeVisible();
+  await expect(card.locator("canvas[aria-hidden='true']")).toHaveCount(0);
   await expect(card).not.toHaveAttribute("data-glass-ready", "");
-  const blur = await card.evaluate(element => getComputedStyle(element).backdropFilter);
-  if (capabilities.coarsePointer || capabilities.noHover) expect(blur).toContain("18px");
+  const surface = await card.evaluate(element => ({
+    blur: getComputedStyle(element).backdropFilter,
+    background: getComputedStyle(element).backgroundImage,
+  }));
+  if (capabilities.coarsePointer || capabilities.noHover) {
+    // Touch devices intentionally skip backdrop sampling to protect GPU and battery.
+    expect(surface.blur).toBe("none");
+    expect(surface.background).toContain("linear-gradient");
+  }
 });
 
 test("high-contrast authentication keeps an opaque, readable glass fallback", async ({ page }) => {
