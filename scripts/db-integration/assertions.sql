@@ -3861,6 +3861,11 @@ select 1 / case when exists(
 ) then 1 else 0 end;
 select 1 / case when not has_table_privilege('authenticated','public.commercial_vouchers','SELECT')
   then 1 else 0 end;
+select 1 / case when
+  has_column_privilege('authenticated','public.commercial_vouchers','id','SELECT')
+  and not has_column_privilege('authenticated','public.commercial_vouchers','code_hash','SELECT')
+  and not has_column_privilege('anon','public.commercial_vouchers','id','SELECT')
+  then 1 else 0 end;
 
 select 1 / case when (public.quote_commercial_voucher(
   :'org_a','PACTORA-GIFT-0001','XOF',4000
