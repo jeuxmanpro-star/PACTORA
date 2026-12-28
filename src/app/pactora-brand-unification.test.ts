@@ -16,6 +16,7 @@ describe("PACTORA public brand consistency", () => {
     expect(brand).toContain('html[data-theme="dark"] .pactora-home');
     expect(brand).toContain("@media(max-width:700px)");
     expect(brand).toContain("@media(prefers-reduced-motion:reduce)");
+    expect(brand).not.toMatch(/#7428f7|#0550e8|rgba\\(116,40,247|rgba\\(87,43,242/i);
   });
 
   it("keeps the public interactive demo on the official graphite-and-red identity and touch targets", () => {
