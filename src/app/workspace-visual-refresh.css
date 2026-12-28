@@ -1,4 +1,4 @@
-/* PACTORA workspace visual system — violet/indigo identity, consistent contrast and responsive density. */
+/* PACTORA workspace visual system — neutral surfaces, graphite and restrained brand red. */
 .workspace-frame {
   --workspace-bg: #f5f6fc;
   --workspace-panel: #ffffff;
@@ -303,3 +303,50 @@ html[data-theme="dark"] .workspace-secure-label {
     min-height: 46px;
   }
 }
+
+/* Brand alignment: neutral black/white surfaces with restrained PACTORA red accents. */
+.workspace-frame {
+  --workspace-bg:#f6f6f4; --workspace-panel:#fff; --workspace-ink:#191919;
+  --workspace-muted:#686868; --workspace-line:#e7e7e4;
+  --workspace-accent:#c9343a; --workspace-accent-strong:#a92730; --workspace-accent-soft:#fff1f0;
+  background:linear-gradient(180deg,rgba(201,52,58,.035),transparent 260px),var(--workspace-bg);
+}
+.workspace-sidebar,.workspace-globalbar { border-color:#e7e7e4; background:rgba(255,255,255,.94); box-shadow:0 5px 22px rgba(20,20,20,.025); }
+.workspace-sidebar-context { border-color:#e8e5e3; background:linear-gradient(135deg,#fff,#faf8f7); }
+.workspace-signout:hover,.workspace-theme-switch:hover { border-color:rgba(201,52,58,.3); background:#fff6f5; color:#a92730; }
+.workspace-content .workspace-intro h1 { color:#191919; }
+.workspace-content .eyebrow,.workspace-breadcrumb-home { color:#b72d34; }
+.workspace-content .workspace-section { border-color:#e7e7e4; background:rgba(255,255,255,.97); box-shadow:0 9px 30px rgba(20,20,20,.035); }
+.workspace-content .workspace-section-heading h2 { color:#202020; }
+.workspace-content .workspace-create,.workspace-content .workspace-empty { border-color:#e9e3e1; background:#fffafa; }
+.workspace-content .organization-card:hover,.workspace-content .file-card:hover,.workspace-content .sales-document-card:hover { border-color:#e4b9b8; box-shadow:0 12px 28px rgba(90,30,30,.065); }
+.workspace-nav-link:hover { background:#fff3f2; color:#a92730; }
+.workspace-nav-link.is-active { border-color:#f0d2d0; background:linear-gradient(100deg,#fff0ef,#fff9f8); color:#a92730; box-shadow:inset 3px 0 0 #c9343a; }
+.workspace-nav-link.is-active > span { color:#b72d34; }
+.workspace-nav-search-field:focus-within { border-color:#d78b8d; box-shadow:0 0 0 3px rgba(201,52,58,.09); }
+.workspace-quick-actions { border-color:#e9e5e2; background:linear-gradient(115deg,#fff,#faf7f5); box-shadow:0 10px 28px rgba(30,20,20,.035); }
+.workspace-quick-card:hover { border-color:#e4b9b8; box-shadow:0 10px 22px rgba(90,30,30,.065); }
+.workspace-quick-icon { background:#fff0ef; color:#b72d34; }
+.workspace-onboarding,.pactora-pulse-card { border-color:#e9e5e2; background:linear-gradient(135deg,#fff,#faf8f7); }
+.workspace-onboarding-track span,.pulse-score-track span { background:linear-gradient(90deg,#d75b5f,#b72d34); }
+.workspace-onboarding-step,.workspace-onboarding-list a,.pulse-links a { color:#b72d34; }
+.workspace-onboarding-list a:hover,.pulse-links a:hover { color:#8e2028; }
+.workspace-content .quiet-button:hover { border-color:#e4b9b8; background:#fff6f5; color:#a92730; }
+.workspace-content :where(input,select,textarea):focus-visible { border-color:#d78b8d; box-shadow:0 0 0 3px rgba(201,52,58,.10); }
+html[data-theme="dark"] .workspace-frame {
+  --workspace-bg:#111212; --workspace-panel:#1b1c1c; --workspace-ink:#f4f3f1;
+  --workspace-muted:#aaa9a6; --workspace-line:#343433;
+  --workspace-accent:#e36a6e; --workspace-accent-strong:#f08a8d; --workspace-accent-soft:#342022;
+  background:radial-gradient(ellipse at 72% -18%,rgba(201,52,58,.10),transparent 42%),var(--workspace-bg);
+}
+html[data-theme="dark"] .workspace-sidebar,html[data-theme="dark"] .workspace-globalbar { border-color:#343433; background:rgba(22,23,23,.96); }
+html[data-theme="dark"] .workspace-sidebar-context,html[data-theme="dark"] .workspace-nav-search-field,html[data-theme="dark"] .workspace-signout,html[data-theme="dark"] .workspace-theme-switch,html[data-theme="dark"] .workspace-content .quiet-button { border-color:#3c3a39; background:#222323; color:#e6e3e0; }
+html[data-theme="dark"] .workspace-breadcrumb strong,html[data-theme="dark"] .workspace-content .workspace-intro h1,html[data-theme="dark"] .workspace-content .workspace-section-heading h2 { color:#f4f3f1; }
+html[data-theme="dark"] .workspace-nav-link { color:#c4c1bd; }
+html[data-theme="dark"] .workspace-nav-link:hover,html[data-theme="dark"] .workspace-nav-link.is-active { border-color:#583033; background:#302123; color:#ffd8d7; }
+html[data-theme="dark"] .workspace-nav-link.is-active { box-shadow:inset 3px 0 0 #e36a6e; }
+html[data-theme="dark"] .workspace-content .workspace-section,html[data-theme="dark"] .workspace-content .organization-card,html[data-theme="dark"] .workspace-content .file-card,html[data-theme="dark"] .workspace-content .sales-document-card,html[data-theme="dark"] .workspace-content .contact-card { border-color:#343433; background:#1b1c1c; color:#f4f3f1; }
+html[data-theme="dark"] .workspace-content .workspace-create,html[data-theme="dark"] .workspace-content .workspace-empty,html[data-theme="dark"] .workspace-quick-actions,html[data-theme="dark"] .workspace-quick-card,html[data-theme="dark"] .workspace-onboarding,html[data-theme="dark"] .pactora-pulse-card { border-color:#3c3a39; background:#222323; color:#f4f3f1; }
+html[data-theme="dark"] .workspace-quick-icon { background:#392426; color:#f08a8d; }
+html[data-theme="dark"] .workspace-quick-card:hover { background:#302123; }
+html[data-theme="dark"] .workspace-content .quiet-button:hover { border-color:#704044; background:#302123; color:#ffd8d7; }

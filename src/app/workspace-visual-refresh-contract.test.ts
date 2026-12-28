@@ -34,6 +34,14 @@ describe("PACTORA workspace visual contrast", () => {
     expect(contrastRatio("#91d2ac", "#172b22")).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("uses neutral graphite and restrained brand red instead of violet", () => {
+    expect(visualSystem).toContain("--workspace-accent:#c9343a;");
+    expect(visualSystem).toContain("--workspace-bg:#f6f6f4;");
+    expect(visualSystem).toContain("--workspace-bg:#111212;");
+    expect(visualSystem).toContain("background:#fff3f2;");
+    expect(visualSystem).toContain("background:#302123;");
+  });
+
   it("keeps navigation and search controls comfortably operable", () => {
     expect(visualSystem).toContain(".workspace-nav-link {\n  min-height: 44px;");
     expect(visualSystem).toContain(".workspace-nav-group-toggle {\n  min-height: 44px;");
