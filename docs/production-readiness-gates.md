@@ -1,0 +1,70 @@
+# PACTORA — portes de sortie avant production
+
+Dernière vérification : 28 décembre 2026. Ce document décrit les contrôles réellement observés dans les environnements connectés. Il ne constitue pas une attestation de conformité juridique ou de sécurité.
+
+## 1. Données et résidence — blocage avant données clients
+
+- Le seul projet Supabase PACTORA visible est `pactora-dev`, projet `iuwnpzmosyoeixdtlbae`, région `eu-west-1` (Irlande), statut `ACTIVE_HEALTHY`.
+- Les variables Vercel de l’environnement **Production** pointent actuellement `NEXT_PUBLIC_SUPABASE_URL` vers ce projet de développement.
+- Aucun projet Supabase PACTORA séparé, explicitement désigné comme production, n'a été trouvé dans l'organisation connectée.
+- Supabase indique que le projet, Postgres, Auth et Storage sont hébergés dans la région primaire choisie ; les sauvegardes, journaux, fonctions et sous-traitants doivent aussi être pris en compte dans l'analyse de localisation.
+
+**Décision de lancement :** ne pas ouvrir l'inscription à des clients ni collecter leurs documents réels sur cette configuration avant d'avoir validé la base de production, la cartographie des flux, les sous-traitants, les clauses contractuelles et les formalités applicables aux transferts internationaux.
+
+## 2. Cadre burkinabè des données personnelles
+
+La loi n° 037-2026/ALP du 3 août 2026, promulguée par le décret n° 2026-1034/PF du 22 septembre 2026, remplace la loi n° 001-2021/AN.
+
+Points à intégrer à l'analyse de conformité de PACTORA :
+
+- Article 13 : informer les personnes, au plus tard lors de la collecte, notamment sur l'identité du responsable, les finalités, les catégories de données, les destinataires, les droits, la durée de conservation, les transferts étrangers et le consentement lorsqu'il est requis.
+- Articles 22 à 25 : registre des traitements pour les traitements à grande échelle, sécurité et confidentialité, notification de certaines violations dans les 48 heures, protection des données dès la conception.
+- Articles 34 à 37 : formalités préalables ; l'article 37 soumet notamment les transferts vers un pays étranger à autorisation préalable.
+- Articles 46 à 48 : conditions des transferts internationaux, garanties, clauses de confidentialité et de réversibilité, mesures techniques et organisationnelles.
+- Article 67 : délai transitoire de six mois à compter de l'entrée en vigueur de la loi.
+
+**Action requise :** faire confirmer par un conseil compétent et l'autorité burkinabè compétente le régime applicable au traitement de PACTORA, au transfert vers l'Irlande et aux sous-traitants. Ne pas présenter une politique de confidentialité générique comme une preuve de conformité.
+
+Sources officielles :
+- Texte promulgué : https://cil.bf/wp-content/uploads/2026/10/DECRET-N%C2%B02026-1034-PF.pdf
+- Portail législatif de la CIL : https://cil.bf/?page_id=1017
+
+## 3. Sécurité Supabase — audit approfondi obligatoire
+
+Le contrôle Supabase du projet `pactora-dev` a signalé :
+
+| Contrôle | Résultat observé | Traitement |
+|---|---:|---|
+| Fonctions SECURITY DEFINER exécutables par `anon` | 31 | Revoir fonction par fonction ; certaines sont des API publiques à jeton |
+| Fonctions SECURITY DEFINER exécutables par `authenticated` | 162 | Vérifier authentification, autorisation tenant, search_path et privilèges |
+| Protection contre mots de passe compromis | Désactivée | Activer si le plan Supabase et la configuration le permettent |
+| Tables RLS activé sans politique | 37 | Vérifier qu'il s'agit bien de tables internes non exposées |
+| Clés étrangères sans index | 303 | Prioriser les relations sollicitées par les parcours fréquents |
+| Index inutilisés | 109 | Mesurer avant toute suppression ; ne pas supprimer à l'aveugle |
+
+Ces alertes sont des constats de l'outil, pas la preuve que chaque fonction est exploitable. Plusieurs fonctions exposées sont conçues pour les API à secret, signatures publiques ou portails fournisseurs. **Ne pas appliquer un REVOKE global** : cela casserait des parcours légitimes. Vérifier chaque fonction, ses grants, ses contrôles internes et ses tests d'accès négatifs.
+
+Référence : https://supabase.com/docs/guides/database/database-linter
+
+## 4. Publication et exploitation
+
+- La dernière livraison Vercel observée pour le commit `309bac9` était encore `QUEUED` lors du contrôle ; aucun succès de build n'est attesté ici.
+- Le domaine personnalisé PACTORA n'est pas configuré.
+- Le domaine ne doit pas être acheté avant la recherche d'antériorité de marque et la vérification des conflits de nom.
+- Le paiement marchand CinetPay n'est pas activable sans identifiants marchands, configuration de production, validation du webhook et tests de rapprochement.
+- Les coordonnées légales exactes de l'opérateur (dénomination, forme, siège, RCCM/IFU si applicables, contact) doivent être confirmées avant de publier des mentions légales.
+
+## 5. Ordre de sortie recommandé
+
+1. Confirmer l'entité opératrice et ses coordonnées légales.
+2. Valider avec un conseil le régime de la loi 037-2026/ALP, les formalités et le transfert international vers les prestataires retenus.
+3. Décider de l'architecture de production et du lieu d'hébergement ; créer un projet de production distinct seulement après validation des coûts et du cadre juridique.
+4. Finaliser l'audit des fonctions privilégiées, RLS, Storage, Auth, secrets, sauvegardes et journalisation.
+5. Exécuter le build et les tests complets sur le commit exact destiné à la production.
+6. Valider les paiements réels, les remboursements, les webhooks et les conditions d'abonnement.
+7. Publier les mentions légales, la politique de confidentialité, les conditions de service et la politique de conservation, après vérification juridique.
+8. Vérifier la marque, acheter le domaine, configurer DNS/TLS et tester les parcours publics et authentifiés.
+
+## 6. Règle de communication produit
+
+Ne pas annoncer comme disponibles les modules encore en développement, les paiements non activés, les garanties de disponibilité non mesurées ou une conformité non validée. Les pages publiques doivent distinguer clairement les fonctionnalités opérationnelles, les fonctions en finalisation et la feuille de route.
