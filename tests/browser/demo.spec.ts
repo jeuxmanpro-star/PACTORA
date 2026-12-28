@@ -32,11 +32,11 @@ test("public demo lets visitors explore core modules and create a local invoice"
     { name: "Contrats", heading: "Contrats", action: "Créer un contrat", feedback: "Nouveau contrat" },
   ];
 
-  for (const module of modules) {
-    await page.getByRole("button", { name: new RegExp(module.name) }).click();
-    await expect(page.getByRole("heading", { name: module.heading })).toBeVisible();
-    await page.getByRole("button", { name: new RegExp(module.action) }).click();
-    await expect(page.getByRole("status")).toContainText(module.feedback);
+  for (const workspaceModule of modules) {
+    await page.getByRole("button", { name: new RegExp(workspaceModule.name) }).click();
+    await expect(page.getByRole("heading", { name: workspaceModule.heading })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(workspaceModule.action) }).click();
+    await expect(page.getByRole("status")).toContainText(workspaceModule.feedback);
   }
 
   expect(pageErrors).toEqual([]);
