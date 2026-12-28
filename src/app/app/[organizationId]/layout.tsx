@@ -11,12 +11,7 @@ export default async function OrganizationAccessLayout({
 }) {
   const { organizationId } = await params;
 
-  let context;
-  try {
-    context = await getOrganizationContext(organizationId);
-  } catch {
-    redirect("/auth/sign-in?error=configuration");
-  }
+  const context = await getOrganizationContext(organizationId).catch(() => redirect("/auth/sign-in?error=configuration"));
 
   if (context.authError || !context.user) redirect("/auth/sign-in");
 
