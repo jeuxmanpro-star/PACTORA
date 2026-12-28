@@ -293,3 +293,9 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Les cartes de travail et formulaires restent opaques ; le verre et la réfraction sont conservés sur la couche de navigation et l'écran d'accès.
 - Références de conception : Apple Human Interface Guidelines — Materials et Adopting Liquid Glass ; W3C technique WCAG pour `prefers-reduced-motion`.
 - Validation en attente : CI sur le HEAD courant et vérification du rendu déployé. Aucun résultat de build n'est présumé.
+
+### Contrats de marque et manifeste installable
+
+- Le manifeste PWA reprend le fond clair neutre et la couleur principale officielle `#572BF2`.
+- Les tests de contrat protègent désormais les trois tokens `#7428F7`, `#572BF2`, `#0550E8`, les surfaces d'authentification, et la valeur Satori `flex-end` de l'image sociale.
+- Ces assertions évitent une régression silencieuse entre le logo, le site public, l'écran d'accès, l'application installée et les images de partage.

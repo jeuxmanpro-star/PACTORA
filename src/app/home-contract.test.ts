@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 // Static contracts complement, but do not replace, browser and accessibility QA.
 const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
+const socialImage = readFileSync(new URL("./opengraph-image.tsx", import.meta.url), "utf8");
+const manifest = readFileSync(new URL("./manifest.ts", import.meta.url), "utf8");
 
 describe("contrats de la page d’accueil", () => {
   it("conserve des destinations réelles et des ancres correspondantes", () => {
@@ -26,20 +28,29 @@ describe("contrats de la page d’accueil", () => {
   });
 
   it("aligne les accents de l’interface publique sur le symbole violet-bleu PACTORA", () => {
-    expect(styles).toContain("PACTORA identity alignment");
-    expect(styles).toContain("--home-accent:#673de6");
-    expect(styles).toContain("--workspace-accent:#6841df");
-    expect(styles).toContain("linear-gradient(112deg,#382078");
+    expect(styles).toContain("Official PACTORA palette");
+    expect(styles).toContain("--pactora-violet:#7428f7");
+    expect(styles).toContain("--pactora-indigo:#572bf2");
+    expect(styles).toContain("--pactora-blue:#0550e8");
+    expect(styles).toContain("--home-accent:var(--pactora-indigo)");
+    expect(styles).toContain("--workspace-accent:var(--pactora-indigo)");
+    expect(styles).toContain("background:var(--pactora-gradient)");
     expect(styles).toContain("auth-liquid-v2-card .auth-v2-submit");
+    expect(manifest).toContain('theme_color: "#572BF2"');
   });
 
   it("harmonise aussi le fond et les éléments décoratifs de l’authentification", () => {
-    expect(styles).toContain("Authentication backdrop follows the official violet-blue identity");
-    expect(styles).toContain("rgba(103,61,230,.22)");
+    expect(styles).toContain("Auth glass scene: keep refraction and depth");
+    expect(styles).toContain("rgba(116,40,247,.25)");
     expect(styles).toContain("linear-gradient(132deg,#11122d 0%,#21164c 52%,#102d62 100%)");
     expect(styles).toContain("auth-liquid-v2-emblem-glow");
     expect(styles).toContain("rgba(173,158,255,.22)");
   });
+  it("génère une image sociale avec les valeurs d’alignement prises en charge par Satori", () => {
+    expect(socialImage).toContain('alignItems: "flex-end"');
+    expect(socialImage).not.toContain('alignItems: "end"');
+  });
+
   it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
     for (const feature of ["prefers-reduced-motion", "prefers-reduced-transparency", "prefers-contrast", "forced-colors", "@supports not", "focus-visible", 'data-theme="dark"']) expect(styles).toContain(feature);
   });
