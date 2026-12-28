@@ -144,3 +144,35 @@ html[data-theme="dark"] .workspace-content :where(.auth-error) {
 html[data-theme="dark"] .workspace-content :where(thead th) {
   background: color-mix(in srgb, var(--workspace-panel) 88%, #000);
 }
+
+
+/* Dense finance registers stay usable on narrow screens without crushing columns. */
+.workspace-content :where(.budget-table-wrap, .expense-table-wrap, .accounting-table-wrap, .accounting-lines-details) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--workspace-accent) 42%, var(--workspace-line)) transparent;
+}
+.workspace-content :where(.budget-table-wrap, .expense-table-wrap, .accounting-table-wrap) {
+  border: 1px solid var(--workspace-line);
+  border-radius: 12px;
+}
+.workspace-content :where(.budget-table-wrap table, .expense-table-wrap table, .accounting-table-wrap table, .accounting-lines-details table) {
+  min-width: 640px;
+}
+.workspace-content :where(thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.workspace-content :where(.budget-table-wrap, .expense-table-wrap, .accounting-table-wrap):focus-within {
+  outline: 2px solid color-mix(in srgb, var(--workspace-accent) 44%, transparent);
+  outline-offset: 2px;
+}
+@media (max-width: 680px) {
+  .workspace-content :where(.budget-table-wrap, .expense-table-wrap, .accounting-table-wrap) {
+    border-radius: 10px;
+    scrollbar-width: auto;
+  }
+}
