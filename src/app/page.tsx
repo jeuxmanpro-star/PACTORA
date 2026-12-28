@@ -5,13 +5,22 @@ import { ThemeSwitch } from "./app/theme-switch";
 import { getPublicOrigin } from "@/lib/site-url";
 
 export const metadata: Metadata = {
+  title: "PACTORA — Gestion d’entreprise, facturation et documents",
+  description: "PACTORA réunit documents, devis, factures, trésorerie, contrats et collaboration dans un espace de travail sécurisé pour les organisations.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "PACTORA — Une plateforme pour vos opérations",
+    title: "PACTORA — Gestion d’entreprise, facturation et documents",
     description: "Documents, facturation, trésorerie, contrats et collaboration réunis dans un espace de travail conçu par Denix Production.",
     url: "/",
     type: "website",
+    siteName: "PACTORA",
     locale: "fr_BF",
+    images: [{
+      url: "/opengraph-image",
+      width: 1200,
+      height: 630,
+      alt: "PACTORA — Une plateforme de gestion pour les organisations",
+    }],
   },
 };
 
