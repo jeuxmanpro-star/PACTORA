@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { PdfTemplateStudio } from "./pdf-template-studio";
+import { PdfTemplateStudioLoader } from "./pdf-template-studio-loader";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +44,7 @@ export default async function PdfTemplateStudioPage({
           <h1>Studio de modèles PDF</h1>
           <p>Concevez des modèles réutilisables pour vos factures, devis, reçus et documents professionnels.</p>
         </section>
-        <PdfTemplateStudio organizationId={organizationId} canManageTemplates={canManageTemplates} />
+        <PdfTemplateStudioLoader organizationId={organizationId} canManageTemplates={canManageTemplates} />
       </main>
     </WorkspaceShell>
   );
