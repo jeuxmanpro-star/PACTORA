@@ -3120,3 +3120,145 @@ html[data-theme="dark"] body {
   background:var(--paper);
   color:var(--ink);
 }
+
+
+/* Workspace home onboarding — actionable cards with clear hierarchy. */
+.workspace-content .workspace-onboarding {
+  display:grid;
+  grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);
+  gap:clamp(22px,4vw,52px);
+  align-items:start;
+  margin:12px 0 56px;
+  padding:clamp(22px,3vw,34px);
+  border:1px solid var(--workspace-line);
+  border-radius:18px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--workspace-accent) 5%,var(--workspace-panel)),var(--workspace-panel) 56%);
+  box-shadow:0 12px 32px rgba(25,26,29,.035),inset 0 1px rgba(255,255,255,.72);
+}
+.workspace-onboarding-heading .eyebrow {
+  margin:0 0 11px;
+  color:var(--workspace-accent);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.13em;
+}
+.workspace-onboarding-heading h2 {
+  max-width:300px;
+  margin:0 0 10px;
+  color:var(--workspace-ink);
+  font:750 clamp(23px,2.5vw,32px)/1.14 Manrope,sans-serif;
+  letter-spacing:-.045em;
+}
+.workspace-onboarding-heading > p:last-child {
+  max-width:330px;
+  margin:0;
+  color:var(--workspace-muted);
+  font-size:12px;
+  line-height:1.75;
+}
+.workspace-onboarding-grid {
+  display:grid;
+  grid-template-columns:1fr;
+  gap:9px;
+}
+.workspace-onboarding-card {
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) 24px;
+  gap:13px;
+  align-items:center;
+  min-width:0;
+  min-height:74px;
+  padding:13px 15px;
+  border:1px solid var(--workspace-line);
+  border-radius:12px;
+  background:var(--workspace-panel);
+  color:var(--workspace-ink);
+  box-shadow:0 2px 8px rgba(25,26,29,.025);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.workspace-onboarding-card:hover {
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--workspace-accent) 35%,var(--workspace-line));
+  box-shadow:0 10px 22px rgba(25,26,29,.07);
+}
+.workspace-onboarding-icon {
+  display:grid;
+  width:42px;
+  height:42px;
+  place-items:center;
+  border:1px solid color-mix(in srgb,var(--workspace-accent) 16%,var(--workspace-line));
+  border-radius:12px;
+  background:color-mix(in srgb,var(--workspace-accent) 8%,var(--workspace-panel));
+  color:var(--workspace-accent);
+}
+.workspace-onboarding-icon svg { width:20px; height:20px; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.workspace-onboarding-copy { display:grid; min-width:0; gap:5px; }
+.workspace-onboarding-copy strong { font:700 12px/1.35 Manrope,sans-serif; }
+.workspace-onboarding-copy small { color:var(--workspace-muted); font-size:10px; line-height:1.55; }
+.workspace-onboarding-arrow { color:var(--workspace-accent); font-size:17px; text-align:center; transition:transform .16s ease; }
+.workspace-onboarding-card:hover .workspace-onboarding-arrow { transform:translate(2px,-2px); }
+.workspace-content .organization-card {
+  min-height:76px;
+  border-radius:12px;
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.workspace-content .organization-card:hover {
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--workspace-accent) 32%,var(--workspace-line));
+  box-shadow:0 9px 24px rgba(25,26,29,.06);
+}
+.workspace-content .workspace-empty {
+  background:color-mix(in srgb,var(--workspace-panel) 86%,var(--workspace-bg));
+}
+.workspace-content .personal-vault-entry {
+  padding:24px;
+  border:1px solid var(--workspace-line);
+  border-radius:16px;
+  background:var(--workspace-panel);
+}
+.workspace-content .personal-vault-entry > p:last-child {
+  max-width:720px;
+  margin:0;
+  color:var(--workspace-muted);
+  font-size:12px;
+  line-height:1.75;
+}
+html[data-theme="dark"] .workspace-content .workspace-onboarding {
+  background:linear-gradient(135deg,rgba(225,122,112,.08),var(--workspace-panel) 62%);
+  box-shadow:0 12px 32px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.045);
+}
+html[data-theme="dark"] .workspace-onboarding-card {
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+html[data-theme="dark"] .workspace-onboarding-card:hover {
+  box-shadow:0 10px 22px rgba(0,0,0,.22);
+}
+@media(max-width:900px) {
+  .workspace-content .workspace-onboarding {
+    grid-template-columns:1fr;
+    gap:22px;
+  }
+  .workspace-onboarding-heading h2 { max-width:none; }
+  .workspace-onboarding-heading > p:last-child { max-width:620px; }
+}
+@media(max-width:600px) {
+  .workspace-content .workspace-onboarding {
+    margin:4px 0 36px;
+    padding:18px;
+    border-radius:15px;
+  }
+  .workspace-onboarding-card {
+    grid-template-columns:38px minmax(0,1fr) 18px;
+    gap:10px;
+    min-height:76px;
+    padding:11px;
+  }
+  .workspace-onboarding-icon { width:38px; height:38px; }
+  .workspace-onboarding-copy strong { font-size:11px; }
+  .workspace-onboarding-copy small { font-size:9px; }
+  .workspace-content .personal-vault-entry { padding:18px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .workspace-onboarding-card,.workspace-onboarding-arrow,.workspace-content .organization-card { transition:none; }
+  .workspace-onboarding-card:hover,.workspace-content .organization-card:hover { transform:none; }
+}
