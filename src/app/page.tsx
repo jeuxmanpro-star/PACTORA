@@ -11,6 +11,7 @@ export const metadata: Metadata = {
     description: "Documents, facturation, trésorerie, contrats et collaboration réunis dans un espace de travail conçu par Denix Production.",
     url: "/",
     type: "website",
+    locale: "fr_BF",
   },
 };
 
