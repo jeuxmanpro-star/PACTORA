@@ -18,6 +18,18 @@ type WorkspaceShellProps = {
 
 type WorkspaceIconName = "overview" | "personal" | "personalFinance" | "analytics" | "notifications" | "files" | "contacts" | "crm" | "contracts" | "procurement" | "communications" | "chat" | "tasks" | "receipts" | "expenses" | "budgets" | "cash" | "receivables" | "accounting" | "atelier" | "marketplace" | "pdf" | "slipStudio" | "templateStudio" | "pdfOcr" | "sign" | "imageStudio" | "imageText" | "logoStudio" | "backgroundRemoval" | "signatureStudio" | "qrStudio" | "barcodeStudio" | "forms" | "automations" | "stamps" | "pactFormat" | "activity" | "developer" | "team" | "subscription" | "settings";
 
+type WorkspaceNavigationItem = {
+  label: string;
+  href: string;
+  key: NonNullable<WorkspaceShellProps["active"]>;
+  icon: WorkspaceIconName;
+};
+
+type WorkspaceNavigationGroup = {
+  label: string;
+  items: WorkspaceNavigationItem[];
+};
+
 const workspaceIconPaths: Record<WorkspaceIconName, ReactNode> = {
   overview: <><path d="m3.5 10 8.5-7 8.5 7v10.5a1 1 0 0 1-1 1h-5.2v-7h-4.6v7H4.5a1 1 0 0 1-1-1V10Z"/></>,
   personal: <><circle cx="12" cy="8" r="3.2"/><path d="M5 20c.5-3.7 2.8-5.5 7-5.5s6.5 1.8 7 5.5M19 4v4M17 6h4"/></>,
@@ -69,7 +81,7 @@ function WorkspaceNavIcon({ name }: { name: WorkspaceIconName }) {
 
 export async function WorkspaceShell({ children, organizationId, organizationName, active = "overview", canViewAudit = false, canManageTeam = false, canManageFinance = false }: WorkspaceShellProps) {
   const base = organizationId ? `/app/${organizationId}` : "/app";
-  const navigationGroups = [
+  const navigationGroups: WorkspaceNavigationGroup[] = [
     { label: "Espace", items: [
       { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
       { label: "Espace personnel", href: "/app/personal", key: "personal", icon: "personal" as const },
