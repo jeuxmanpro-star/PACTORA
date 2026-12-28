@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { WordStudio } from "./word-studio";
+import { WordStudioLoader } from "./word-studio-loader";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +74,7 @@ export default async function WordStudioPage({
             Ouvrez, modifiez et exportez des documents Word paginés dans votre espace de travail.
           </p>
         </section>
-        <WordStudio organizationId={organizationId} initialVersion={initialVersion} canEdit={membership.role !== "viewer" && !historicalVersion} historicalVersion={historicalVersion} />
+        <WordStudioLoader organizationId={organizationId} initialVersion={initialVersion} canEdit={membership.role !== "viewer" && !historicalVersion} historicalVersion={historicalVersion} />
       </main>
     </WorkspaceShell>
   );
