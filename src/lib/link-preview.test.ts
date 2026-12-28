@@ -111,10 +111,11 @@ describe("social metadata integration", () => {
     expect(imageRoute).toContain("width: 1200");
     expect(imageRoute).toContain("height: 630");
     expect(imageRoute).toContain('contentType = "image/png"');
-    expect(imageRoute).toContain("public/brand/symbols/pactora-symbol.svg");
-    expect(imageRoute).toContain("SOCIAL_ART");
+    expect(imageRoute).toContain("<svg width=\"72\" height=\"64\"");
+    expect(imageRoute).toContain("M146.096,272.252");
+    expect(imageRoute).not.toContain("data:image/webp;base64,");
     expect(imageRoute).toContain("VOTRE ACTIVITÉ, EN HARMONIE.");
     expect(twitterRoute).toContain('from "./opengraph-image"');
-    expect(twitterRoute).toContain("default");
+    expect(twitterRoute).toContain("return OpenGraphImage();");
   });
 });
