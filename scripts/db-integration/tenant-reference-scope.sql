@@ -26,12 +26,6 @@ begin
     raise exception 'Supplier offers must bind the supplier contact to the offer organization';
   end if;
 
-  select with_check into policy_check
-  from pg_catalog.pg_policies
-  where schemaname = 'public'
-    and tablename = 'supplier_profiles'
-    and policyname in ('supplier_profiles_create_managers', 'supplier_profiles_update_managers')
-    and policy_check is null;
   -- Assert both profile write paths explicitly below.
   if not exists (
     select 1 from pg_catalog.pg_policies
