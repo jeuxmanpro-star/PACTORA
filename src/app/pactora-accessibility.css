@@ -1,6 +1,13 @@
 /* Keyboard focus is a product-wide interaction state, not a per-component decoration. */
+:root {
+  --pactora-focus-ring: #572bf2;
+}
+html[data-theme="dark"] {
+  --pactora-focus-ring: #b9a6ff;
+}
+
 :where(a, button, input, select, textarea, summary, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 2px solid var(--pactora-focus-ring, var(--red, #c9343a));
+  outline: 3px solid var(--pactora-focus-ring);
   outline-offset: 3px;
   scroll-margin-block: 1rem;
 }
@@ -10,7 +17,7 @@
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--pactora-focus-ring, var(--red, #c9343a)) 22%, transparent);
+  background: color-mix(in srgb, var(--pactora-focus-ring) 22%, transparent);
 }
 
 @media (forced-colors: active) {

@@ -8,6 +8,7 @@ const socialImage = readFileSync(new URL("./opengraph-image.tsx", import.meta.ur
 const manifest = readFileSync(new URL("./manifest.ts", import.meta.url), "utf8");
 const motion = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
 const authFrame = readFileSync(new URL("./auth/auth-frame.tsx", import.meta.url), "utf8");
+const accessibility = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 
 describe("contrats de la page d’accueil", () => {
   it("conserve des destinations réelles et des ancres correspondantes", () => {
