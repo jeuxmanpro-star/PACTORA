@@ -208,7 +208,7 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 select public.create_signature_envelope(
   :'sign_test_org', :'sign_test_document', :'sign_test_version',
   'Expired signature privacy test', 'Expired links must not reveal signer details.',
-  now() + interval '1 day', 'parallel',
+  now() + interval '1 second', 'parallel',
   jsonb_build_array(jsonb_build_object(
     'email','expired-signer@example.test',
     'name','Expired Signer',
@@ -219,11 +219,10 @@ select public.create_signature_envelope(
 \gset
 select public.send_signature_envelope(:'sign_test_org', :'expired_sign_test_envelope');
 
+-- Respect the table's invariant that expiry is after creation. Let the short-lived
+-- envelope expire naturally instead of mutating its protected timestamp.
+select pg_sleep(2);
 reset role;
-update public.signature_envelopes
-set expires_at=now()-interval '1 second'
-where id=:'expired_sign_test_envelope';
-
 set role anon;
 do $expired_signature_privacy$
 declare resolved_count integer;
