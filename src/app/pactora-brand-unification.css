@@ -385,3 +385,39 @@ html[data-theme="dark"] { --pactora-violet:#b9a6ff; --pactora-indigo:#b9a6ff; --
 .pactora-home .home-primary,.pactora-home .home-header-cta { background:linear-gradient(112deg,#572bf2,#315eea); }
 .auth-v2 .auth-v2-submit,.auth-liquid-v2-card .auth-v2-submit { background:var(--pactora-gradient); }
 .demo-primary-button { background:var(--pactora-gradient); }
+
+
+/* Keep every legacy accent alias and working surface on the official palette. */
+:root { --red:var(--pactora-violet); --red-dark:var(--pactora-indigo); --soft-red:#f0edff; }
+html[data-theme="dark"] { --red:var(--pactora-violet); --red-dark:var(--pactora-indigo); --soft-red:#2d2845; }
+.pactora-home { --home-accent:var(--pactora-violet); }
+html[data-theme="dark"] .pactora-home { --home-accent:var(--pactora-violet); }
+.workspace-frame { background:radial-gradient(ellipse at 72% -18%,rgba(87,43,242,.055),transparent 42%),var(--workspace-bg); }
+.workspace-frame .workspace-signout:hover,
+.workspace-frame .workspace-theme-switch:hover,
+.workspace-frame .workspace-sidebar-help:hover,
+.workspace-frame .workspace-content .quiet-button:hover,
+.workspace-frame .workspace-nav-link:hover { border-color:rgba(87,43,242,.28); background:#f0edff; color:#4520d2; }
+.workspace-frame .workspace-nav-link.is-active { border-color:rgba(87,43,242,.16); background:linear-gradient(100deg,#f0edff,#f8f6ff); }
+.workspace-frame .workspace-quick-actions { background:linear-gradient(115deg,rgba(255,255,255,.98),rgba(247,245,255,.9)); }
+.workspace-frame .workspace-quick-card:hover,
+.workspace-frame .workspace-content .organization-card:hover,
+.workspace-frame .workspace-content .file-card:hover,
+.workspace-frame .workspace-content .sales-document-card:hover { border-color:#d7ccff; box-shadow:0 12px 28px rgba(87,43,242,.065); }
+.workspace-frame .workspace-nav-search-field:focus-within,
+.workspace-frame .workspace-content :where(input,select,textarea):focus-visible { box-shadow:0 0 0 3px rgba(87,43,242,.12); }
+html[data-theme="dark"] .workspace-frame { background:radial-gradient(ellipse at 72% -18%,rgba(185,166,255,.09),transparent 42%),var(--workspace-bg); }
+html[data-theme="dark"] .workspace-frame .workspace-sidebar-context,
+html[data-theme="dark"] .workspace-frame .workspace-onboarding,
+html[data-theme="dark"] .workspace-frame .pactora-pulse-card,
+html[data-theme="dark"] .workspace-frame .workspace-quick-actions { border-color:#403b55; background:linear-gradient(135deg,#211f2b,#28243a); }
+html[data-theme="dark"] .workspace-frame .workspace-content :where(input,select,textarea):focus-visible,
+html[data-theme="dark"] .workspace-frame .workspace-nav-search-field:focus-within { box-shadow:0 0 0 3px rgba(185,166,255,.15); }
+.demo-nav button.is-active { background:rgba(87,43,242,.08); box-shadow:inset 2px 0 0 #7428f7; }
+.demo-primary-button { box-shadow:0 8px 20px rgba(87,43,242,.16); }
+.demo-primary-button:hover { box-shadow:0 12px 26px rgba(87,43,242,.22); }
+.auth-liquid-v2-card .auth-v2-field input:focus { outline:3px solid rgba(87,43,242,.16); }
+.auth-liquid-v2-emblem-orbit,.auth-liquid-v2-emblem-orbit-b { border-color:rgba(87,43,242,.2); }
+.auth-liquid-v2-emblem-glow,.auth-liquid-v2-backdrop-glow { background:radial-gradient(circle,rgba(49,94,234,.18),rgba(87,43,242,.08) 48%,transparent 72%); }
+.auth-liquid-v2-backdrop-mark { filter:drop-shadow(0 18px 50px rgba(87,43,242,.16)); }
+.auth-liquid-v2-wave { box-shadow:inset 0 0 80px rgba(255,255,255,.035),0 0 70px rgba(87,43,242,.08); }
