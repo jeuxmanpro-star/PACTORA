@@ -41,3 +41,11 @@ html[data-theme="dark"] .features-skip-link{background:#f7f7f8;color:#17191d}
 html[data-theme="dark"] .features-header nav .workspace-theme-switch{border-color:color-mix(in srgb,currentColor 22%,transparent)}
 @media(max-width:600px){.features-header nav .workspace-theme-switch{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.features-skip-link{transition:none}}
+
+
+/* Feature catalogue palette follows the same graphite and restrained-red design tokens. */
+.features-page { --features-accent:#a92730; }
+html[data-theme="dark"] .features-page { --features-accent:#f08a8d; }
+.features-page :is(a,button):focus-visible { outline:3px solid var(--features-accent); outline-offset:3px; }
+.features-page .features-primary { background:linear-gradient(112deg,#861e27,#a92730 54%,#c9343a); }
+.features-page .features-kicker,.features-page .features-domain-top > span,.features-page .features-domain li > span { color:var(--features-accent); }
