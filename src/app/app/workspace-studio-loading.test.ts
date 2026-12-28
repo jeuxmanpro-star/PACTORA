@@ -44,7 +44,7 @@ describe("lazy loading of heavy workspace studios", () => {
 
   it("provides an accessible loading state while a studio bundle is prepared", () => {
     const loading = read("app/workspace-studio-loading.tsx");
-    expect(loading).toContain("aria-busy={true}");
+    expect(loading).toContain("aria-busy="true"");
     expect(loading).toContain('role="status"');
   });
 });
