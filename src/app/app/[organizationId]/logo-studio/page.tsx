@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { LogoStudio } from "./logo-studio";
+import { LogoStudioLoader } from "./logo-studio-loader";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +17,6 @@ export default async function LogoStudioPage({ params }: { params: Promise<{ org
   ]);
   if (!organization || membership?.status !== "active") notFound();
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="logoStudio">
-    <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA · IDENTITÉ VISUELLE</p><h1>Studio de logos</h1><p>Créez des signatures visuelles originales et exportez-les en SVG ou PNG haute définition.</p></section><LogoStudio initialName={organization.name} organizationId={organizationId} /></main>
+    <main className="workspace-content"><section className="workspace-intro"><p className="eyebrow">PACTORA · IDENTITÉ VISUELLE</p><h1>Studio de logos</h1><p>Créez des signatures visuelles originales et exportez-les en SVG ou PNG haute définition.</p></section><LogoStudioLoader initialName={organization.name} organizationId={organizationId} /></main>
   </WorkspaceShell>;
 }
