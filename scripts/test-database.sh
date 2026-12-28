@@ -34,6 +34,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-template-versions.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/generated-document-archive.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-version-restore.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/signature-evidence.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/supplier-rfq-storage-security.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/marketplace-report-review-scope.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/internal-sequence-access.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/profile-read-policy.sql

@@ -1,0 +1,97 @@
+\set ON_ERROR_STOP on
+
+-- Storage upload tickets are one-use, short-lived bearer capabilities.
+begin;
+set role service_role;
+
+select id as rfq_upload_test_org
+from public.organizations
+where slug = 'pactora-test-org'
+\gset
+
+insert into public.supplier_rfqs (
+  organization_id, rfq_number, title, currency, status, created_by
+) values (
+  :'rfq_upload_test_org', 'RFQ-UPLOAD-SECURITY-TEST', 'Upload ticket security test',
+  'XOF', 'open', '10000000-0000-4000-8000-000000000001'
+) returning id as rfq_upload_test_rfq
+\gset
+
+insert into public.business_contacts (
+  organization_id, kind, display_name, email, created_by
+) values (
+  :'rfq_upload_test_org', 'supplier', 'Upload Security Supplier',
+  'rfq-upload-security@example.test', '10000000-0000-4000-8000-000000000001'
+) returning id as rfq_upload_test_supplier
+\gset
+
+insert into public.supplier_rfq_suppliers (
+  organization_id, rfq_id, supplier_contact_id, response_status
+) values (
+  :'rfq_upload_test_org', :'rfq_upload_test_rfq',
+  :'rfq_upload_test_supplier', 'invited'
+);
+
+insert into public.supplier_rfq_invitation_links (
+  organization_id, rfq_id, supplier_contact_id, token_hash, created_by, expires_at
+) values (
+  :'rfq_upload_test_org', :'rfq_upload_test_rfq',
+  :'rfq_upload_test_supplier', repeat('d', 64),
+  '10000000-0000-4000-8000-000000000001', now() + interval '1 day'
+) returning id as rfq_upload_test_invitation
+\gset
+
+insert into public.supplier_rfq_attachment_upload_tickets (
+  organization_id, rfq_id, supplier_contact_id, invitation_link_id,
+  object_path, original_name, mime_type, byte_size, expires_at
+) values (
+  :'rfq_upload_test_org', :'rfq_upload_test_rfq',
+  :'rfq_upload_test_supplier', :'rfq_upload_test_invitation',
+  'supplier-rfq/security-test/active.pdf', 'active.pdf',
+  'application/pdf', 1024, now() + interval '15 minutes'
+);
+
+insert into public.supplier_rfq_attachment_upload_tickets (
+  organization_id, rfq_id, supplier_contact_id, invitation_link_id,
+  object_path, original_name, mime_type, byte_size, expires_at
+) values (
+  :'rfq_upload_test_org', :'rfq_upload_test_rfq',
+  :'rfq_upload_test_supplier', :'rfq_upload_test_invitation',
+  'supplier-rfq/security-test/expired.pdf', 'expired.pdf',
+  'application/pdf', 1024, now() - interval '1 second'
+);
+
+insert into public.supplier_rfq_attachment_upload_tickets (
+  organization_id, rfq_id, supplier_contact_id, invitation_link_id,
+  object_path, original_name, mime_type, byte_size, expires_at, consumed_at
+) values (
+  :'rfq_upload_test_org', :'rfq_upload_test_rfq',
+  :'rfq_upload_test_supplier', :'rfq_upload_test_invitation',
+  'supplier-rfq/security-test/consumed.pdf', 'consumed.pdf',
+  'application/pdf', 1024, now() + interval '15 minutes', now()
+);
+
+reset role;
+set role anon;
+
+do $rfq_upload_ticket_security$
+begin
+  if not public.can_upload_supplier_rfq_object('supplier-rfq/security-test/active.pdf') then
+    raise exception 'A valid, unused upload ticket was rejected';
+  end if;
+  if public.can_upload_supplier_rfq_object('supplier-rfq/security-test/expired.pdf') then
+    raise exception 'An expired upload ticket still authorizes anonymous Storage writes';
+  end if;
+  if public.can_upload_supplier_rfq_object('supplier-rfq/security-test/consumed.pdf') then
+    raise exception 'A consumed upload ticket still authorizes anonymous Storage writes';
+  end if;
+  if public.can_upload_supplier_rfq_object('supplier-rfq/security-test/unknown.pdf') then
+    raise exception 'An unknown upload path unexpectedly received authorization';
+  end if;
+end;
+$rfq_upload_ticket_security$;
+
+reset role;
+rollback;
+
+\echo "Supplier RFQ one-time upload ticket expiry and replay assertions passed."
