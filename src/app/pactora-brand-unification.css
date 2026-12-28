@@ -90,7 +90,7 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 .demo-frame {
   --demo-accent: var(--pactora-indigo, #a92730);
   --demo-accent-strong: var(--pactora-blue, #861e27);
-  --demo-accent-soft: color-mix(in srgb, var(--pactora-violet, #7428f7) 8%, white);
+  --demo-accent-soft: color-mix(in srgb, var(--pactora-violet, #a92730) 8%, white);
   background: #f8f8fc;
   color: #191827;
 }
@@ -103,7 +103,7 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
   background: #fbfaff;
 }
 .demo-workspace-avatar,.demo-avatar {
-  background: color-mix(in srgb, var(--pactora-violet, #7428f7) 10%, white);
+  background: color-mix(in srgb, var(--pactora-violet, #a92730) 10%, white);
   color: var(--demo-accent);
 }
 .demo-workspace-switch small,.demo-nav-caption { color: #77758b; }
@@ -111,7 +111,7 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 .demo-nav button > span { color: #8a87a0; }
 .demo-nav button.is-active {
   border: 1px solid color-mix(in srgb, var(--pactora-violet, #7428f7) 17%, transparent);
-  background: linear-gradient(105deg,rgba(116,40,247,.1),rgba(5,80,232,.055));
+  background: linear-gradient(105deg,rgba(169,39,48,.08),rgba(201,52,58,.04));
   color: var(--demo-accent);
   box-shadow: inset 2px 0 0 var(--pactora-violet, #7428f7);
 }
@@ -135,13 +135,13 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 .demo-primary-button {
   min-height: 44px;
   border: 1px solid transparent;
-  background: var(--pactora-gradient,linear-gradient(112deg,#7428f7,#0550e8));
-  box-shadow: 0 8px 20px rgba(87,43,242,.16);
+  background: var(--pactora-gradient,linear-gradient(112deg,#861e27,#c9343a));
+  box-shadow: 0 8px 20px rgba(169,39,48,.16);
   transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
 .demo-primary-button:hover {
-  background: var(--pactora-gradient,linear-gradient(112deg,#7428f7,#0550e8));
-  box-shadow: 0 12px 26px rgba(87,43,242,.24);
+  background: var(--pactora-gradient,linear-gradient(112deg,#861e27,#c9343a));
+  box-shadow: 0 12px 26px rgba(169,39,48,.22);
   filter: brightness(1.06);
 }
 .demo-primary-button:active { transform: translateY(0) scale(.985); }
@@ -149,7 +149,7 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 .demo-panel-heading > button,.demo-contact-card > button { color: var(--demo-accent); }
 .demo-search:focus {
   border-color: color-mix(in srgb, var(--demo-accent) 60%, white);
-  box-shadow: 0 0 0 3px rgba(116,40,247,.12);
+  box-shadow: 0 0 0 3px rgba(169,39,48,.12);
 }
 .demo-contact-avatar,.demo-feature-icon {
   background: color-mix(in srgb, var(--demo-accent) 9%, white);
