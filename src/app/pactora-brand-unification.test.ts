@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 const brand = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
+const features = readFileSync(new URL("./fonctionnalites/features.css", import.meta.url), "utf8");
 describe("PACTORA public brand consistency", () => {
   it("uses the graphite and red identity on the public landing page", () => {
     expect(brand).toContain(".pactora-home { --home-accent: #a92730; }");
@@ -26,4 +27,13 @@ describe("PACTORA public brand consistency", () => {
     expect(brand).toContain(".demo-frame :is(a,button,input,select,textarea):focus-visible");
     expect(brand).toContain("@media(prefers-reduced-motion:reduce)");
   });
+  it("keeps the workspace shell and feature catalogue on the same brand system", () => {
+    expect(brand).toContain("--workspace-accent:#a92730;");
+    expect(brand).toContain("--workspace-bg:#f6f6f4;");
+    expect(brand).toContain("html[data-theme=\"dark\"] .workspace-frame");
+    expect(brand).toContain("outline:3px solid #a92730");
+    expect(features).toContain("background:linear-gradient(145deg,#861e27,#c9343a)");
+    expect(features).toContain("--features-accent:#f08a8d");
+  });
+
 });
