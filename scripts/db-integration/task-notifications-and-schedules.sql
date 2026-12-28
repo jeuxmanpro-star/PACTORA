@@ -25,7 +25,9 @@ declare
   v_weekly_now timestamptz;
   v_monthly_now timestamptz;
 begin
-  select o.id,m.user_id,coalesce(nullif(o.timezone,''),'UTC')
+  select o.id,m.user_id,
+    case when exists(select 1 from pg_timezone_names z where z.name=o.timezone)
+      then o.timezone else 'UTC' end
     into v_org,v_owner,v_timezone
   from public.organizations o
   join public.organization_memberships m on m.organization_id=o.id
@@ -114,6 +116,9 @@ begin
 
   v_daily_now := ((date_trunc('day',now() at time zone v_timezone)+interval '12 hours') at time zone v_timezone);
   v_weekly_now := ((date_trunc('week',now() at time zone v_timezone)+interval '12 hours') at time zone v_timezone);
+  if extract(isodow from v_weekly_now at time zone v_timezone) <> 1 then
+    raise exception 'Weekly schedule fixture must resolve to Monday in %: %',v_timezone,v_weekly_now;
+  end if;
   v_monthly_now := ((date_trunc('month',now() at time zone v_timezone)+interval '12 hours') at time zone v_timezone);
 
   insert into public.organization_workflows(id,organization_id,name,workflow_data,created_by,updated_by,is_enabled)
