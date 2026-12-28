@@ -1,0 +1,44 @@
+/* Align public landing and authentication accents with PACTORA's violet workspace identity. */
+.pactora-home { --home-accent: #572bf2; }
+html[data-theme="dark"] .pactora-home { --home-accent: #b9a6ff; }
+.pactora-home .showcase::before { background:radial-gradient(ellipse at center,rgba(87,43,242,.14),rgba(5,80,232,.07) 50%,transparent 72%); }
+.pactora-home .showcase-orbit { border-color:rgba(87,43,242,.17); }
+.pactora-home .showcase-chart svg,.pactora-home .showcase-tasks i { color:#572bf2; }
+.pactora-home .showcase-tasks i { background:#572bf2; }
+.pactora-home .showcase-profile > span { background:#f0edff; color:#4520d2; }
+.pactora-home :is(a,button):focus-visible { outline:3px solid #572bf2; outline-offset:3px; }
+.pactora-home .home-primary,.pactora-home .home-header-cta {
+  border-color:#4520d2; background:linear-gradient(112deg,#572bf2,#315eea);
+  box-shadow:0 9px 24px rgba(87,43,242,.2);
+}
+.pactora-home .home-primary:hover,.pactora-home .home-header-cta:hover {
+  background:linear-gradient(112deg,#4520d2,#244bd0); box-shadow:0 13px 30px rgba(87,43,242,.26);
+}
+.auth-v2 { --auth-accent:#572bf2; --auth-soft:#f0edff; }
+html[data-theme="dark"] .auth-v2 { --auth-accent:#b9a6ff; --auth-soft:#30284e; }
+.auth-v2 .auth-v2-submit,.auth-liquid-v2-card .auth-v2-submit {
+  background:linear-gradient(112deg,#572bf2 0%,#315eea 100%);
+  box-shadow:0 13px 27px rgba(87,43,242,.22),inset 0 1px rgba(255,255,255,.28);
+}
+.auth-v2 .auth-v2-submit:hover:not(:disabled),.auth-liquid-v2-card .auth-v2-submit:hover:not(:disabled) {
+  background:linear-gradient(112deg,#4520d2 0%,#244bd0 100%);
+  box-shadow:0 17px 32px rgba(87,43,242,.29),inset 0 1px rgba(255,255,255,.3);
+}
+.auth-v2 .auth-v2-kicker,.auth-v2 .auth-v2-password button,.auth-v2 .auth-v2-switch a,.auth-v2 .auth-v2-success a { color:#572bf2; }
+.auth-v2 .auth-v2-field input:focus,.auth-liquid-v2-card .auth-v2-field input:focus {
+  border-color:#572bf2; outline:3px solid rgba(87,43,242,.16);
+}
+.auth-liquid-v2-card-mark { border-color:rgba(87,43,242,.18); background:linear-gradient(145deg,#fff,#f0edff); }
+html[data-theme="light"] .auth-liquid-v2 {
+  background:radial-gradient(ellipse at 15% 10%,rgba(116,40,247,.24),transparent 35%),radial-gradient(ellipse at 88% 80%,rgba(5,80,232,.15),transparent 38%),linear-gradient(135deg,#faf9ff 0%,#f1effb 52%,#e9eefb 100%);
+}
+html[data-theme="dark"] .auth-liquid-v2 {
+  background:radial-gradient(ellipse at 16% 12%,rgba(116,40,247,.28),transparent 35%),radial-gradient(ellipse at 88% 82%,rgba(5,80,232,.22),transparent 40%),linear-gradient(132deg,#101126 0%,#1b1740 52%,#10264f 100%);
+}
+@media(max-width:700px) {
+  .pactora-home .home-hero { padding-top:54px; padding-bottom:64px; }
+  .pactora-home .home-header { min-height:76px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pactora-home .home-primary,.pactora-home .home-header-cta { transition:none!important; }
+}
