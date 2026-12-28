@@ -3403,3 +3403,193 @@ html[data-theme="dark"] .workspace-onboarding-card:hover {
 @media (prefers-reduced-motion: reduce) {
   .workspace-loading * { animation: none !important; }
 }
+
+
+/* Dashboard finish pass: stronger hierarchy, readable action cards and consistent surfaces. */
+.workspace-dashboard .workspace-intro {
+  padding: 48px 0 34px;
+  border-bottom: 0;
+}
+.workspace-dashboard .workspace-intro h1 {
+  font-size: clamp(34px, 5vw, 52px);
+  letter-spacing: -.055em;
+  line-height: 1.04;
+}
+.workspace-dashboard .workspace-intro > p:last-child {
+  max-width: 620px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.workspace-dashboard .workspace-quick-actions {
+  gap: 24px;
+  margin: 0 0 16px;
+  padding: 24px;
+  border-radius: 18px;
+  border-color: var(--workspace-line);
+  background: linear-gradient(125deg, var(--surface-raised, rgba(255,255,255,.92)), var(--surface-muted, rgba(120,120,140,.045)));
+  box-shadow: 0 12px 34px rgba(30, 34, 32, .045);
+}
+.workspace-dashboard .workspace-quick-intro h2 {
+  font-size: 22px;
+  letter-spacing: -.045em;
+}
+.workspace-dashboard .workspace-quick-intro > p:last-child {
+  max-width: 270px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.workspace-dashboard .workspace-quick-grid {
+  gap: 10px;
+}
+.workspace-dashboard .workspace-quick-card {
+  min-height: 76px;
+  grid-template-columns: 36px minmax(0,1fr) 16px;
+  gap: 5px 11px;
+  padding: 14px;
+  border-radius: 13px;
+  background: var(--surface-raised, rgba(255,255,255,.84));
+}
+.workspace-dashboard .workspace-quick-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent, #98784e);
+  box-shadow: 0 8px 22px rgba(30,34,32,.07);
+}
+.workspace-dashboard .workspace-quick-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent, #98784e) 55%, transparent);
+  outline-offset: 3px;
+}
+.workspace-dashboard .workspace-quick-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 19px;
+}
+.workspace-dashboard .workspace-quick-card strong {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.workspace-dashboard .workspace-quick-card small {
+  font-size: 10px;
+  line-height: 1.5;
+}
+.workspace-dashboard .workspace-section {
+  padding: 36px 0;
+  border-bottom: 1px solid var(--workspace-line);
+}
+.workspace-dashboard .workspace-section-heading {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.workspace-dashboard .workspace-section-heading h2 {
+  font-size: clamp(21px, 2.4vw, 26px);
+  letter-spacing: -.04em;
+}
+.workspace-dashboard .workspace-section-heading > span {
+  font-size: 12px;
+}
+.workspace-dashboard .contact-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 10px;
+}
+.workspace-dashboard .contact-card {
+  min-width: 0;
+  padding: 15px;
+  border-radius: 12px;
+  background: var(--surface-raised, #fff);
+}
+.workspace-dashboard .contact-card h3 {
+  font-size: 14px;
+}
+.workspace-dashboard .contact-card p,
+.workspace-dashboard .contact-card small {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.workspace-dashboard .workspace-create {
+  padding: 22px;
+  border-radius: 14px;
+  border-color: var(--workspace-line);
+  background: var(--surface-raised, #fff);
+}
+.workspace-dashboard .sales-document-list {
+  gap: 10px;
+}
+.workspace-dashboard .sales-document-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border-color: var(--workspace-line);
+  background: var(--surface-raised, #fff);
+  transition: border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.workspace-dashboard .sales-document-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent, #98784e);
+  box-shadow: 0 7px 20px rgba(30,34,32,.055);
+}
+.workspace-dashboard .pactora-pulse-card {
+  padding: 22px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 16px;
+  background: var(--surface-raised, rgba(255,255,255,.65));
+}
+@media (max-width: 680px) {
+  .workspace-dashboard .workspace-intro {
+    padding: 32px 0 24px;
+  }
+  .workspace-dashboard .workspace-quick-actions {
+    padding: 16px;
+    border-radius: 15px;
+  }
+  .workspace-dashboard .workspace-quick-grid {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 8px;
+  }
+  .workspace-dashboard .workspace-quick-card {
+    min-height: 82px;
+    grid-template-columns: 30px minmax(0,1fr);
+    gap: 5px 8px;
+    padding: 10px;
+  }
+  .workspace-dashboard .workspace-quick-icon {
+    grid-row: 1 / span 2;
+    width: 29px;
+    height: 29px;
+    font-size: 16px;
+  }
+  .workspace-dashboard .workspace-quick-card strong {
+    font-size: 11px;
+  }
+  .workspace-dashboard .workspace-quick-card small {
+    grid-column: 2;
+    font-size: 9px;
+  }
+  .workspace-dashboard .workspace-quick-arrow {
+    display: none;
+  }
+  .workspace-dashboard .workspace-section {
+    padding: 28px 0;
+  }
+  .workspace-dashboard .workspace-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .workspace-dashboard .workspace-create {
+    padding: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .workspace-dashboard .workspace-quick-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-dashboard .workspace-quick-card,
+  .workspace-dashboard .sales-document-card {
+    transition: none;
+  }
+  .workspace-dashboard .workspace-quick-card:hover,
+  .workspace-dashboard .sales-document-card:hover {
+    transform: none;
+  }
+}

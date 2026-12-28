@@ -146,7 +146,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const pulseBand = pulseScore === null ? "À configurer" : pulseScore >= 75 ? "Stable" : pulseScore >= 50 ? "À surveiller" : "Vigilance";
 
   return (
-    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit} canManageTeam={canViewAudit} canManageFinance={canManageOperations}><main className="workspace-content">
+    <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="overview" canViewAudit={canViewAudit} canManageTeam={canViewAudit} canManageFinance={canManageOperations}><main className="workspace-content workspace-dashboard">
       <WorkspaceModuleRail organizationId={organizationId} active="overview" showOperations={canViewAudit} />
       <section className="workspace-intro">
         <p className="eyebrow">ORGANISATION / {organization.slug.toUpperCase()}</p>
