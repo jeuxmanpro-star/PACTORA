@@ -1,7 +1,18 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { PactoraMark } from "./pactora-mark";
 import { ThemeSwitch } from "./app/theme-switch";
 import { getPublicOrigin } from "@/lib/site-url";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "PACTORA — Une plateforme pour vos opérations",
+    description: "Documents, facturation, trésorerie, contrats et collaboration réunis dans un espace de travail conçu par Denix Production.",
+    url: "/",
+    type: "website",
+  },
+};
 
 const modules = [
   { number: "01", title: "Documents & coffre", description: "Centralisez les fichiers de votre organisation, leurs versions et les éléments de preuve dans un espace privé.", detail: "COFFRE · VERSIONS · PREUVES", icon: "document" },
@@ -98,7 +109,8 @@ export default function HomePage() {
   };
 
   return (
-    <main className="pactora-home">
+    <main className="pactora-home" id="home-main" tabIndex={-1}>
+      <a className="home-skip-link" href="#home-main">Passer au contenu</a>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <div className="home-wrap">
         <header className="home-header">
