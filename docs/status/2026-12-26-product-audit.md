@@ -353,3 +353,27 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Tests de contrat ajoutés pour verrouiller ces dimensions et le breakpoint mobile.
 - Référence : WCAG 2.2, critère 2.5.8 (cible minimum 24 × 24 CSS px) ; le choix de 44–46 px est une marge ergonomique supplémentaire, non une obligation AA. Voir https://www.w3.org/TR/WCAG22/.
 - Validation CI : déclenchée sur le nouveau commit, résultat à confirmer.
+
+## Bloc calendrier métier et ergonomie des registres financiers — 28 décembre 2026
+
+### Livré sur main
+
+- Création de `src/lib/date-in-time-zone.ts` pour calculer une date métier `YYYY-MM-DD` à partir du fuseau IANA de l'organisation, plutôt que du fuseau UTC du serveur.
+- Le formulaire d'écriture comptable utilise maintenant le fuseau de l'organisation ; le chargement de l'organisation inclut son champ `timezone`.
+- Les modules Budgets et Dépenses utilisent le même helper, en remplacement de leurs formatages `Intl.DateTimeFormat` dupliqués.
+- Tests unitaires couvrant le changement de jour entre UTC, `America/Los_Angeles`, `Africa/Ouagadougou` et `Asia/Tokyo`, ainsi que les dates et fuseaux invalides.
+- Les registres budgétaires, de dépenses et comptables gardent leurs colonnes lisibles sur petit écran via un défilement horizontal contrôlé, sans écraser les données.
+- Les en-têtes des tableaux restent visibles pendant le défilement ; les barres de défilement et états de focus utilisent l'accent du workspace.
+- Les modules Comptabilité, Budgets et Dépenses utilisent maintenant les accents officiels violet → bleu, avec adaptation du thème sombre et des préférences de mouvement réduit.
+
+### Recherche appliquée
+
+- MDN confirme l'usage de `Intl.DateTimeFormat` et `formatToParts()` pour extraire les éléments calendaires dans un fuseau nommé : https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/formatToParts
+- Le guide Chrome Modern Web Guidance recommande de préserver la structure sémantique des tableaux, le contexte des en-têtes et une adaptation responsive sans compresser les colonnes : https://developer.chrome.com/docs/modern-web-guidance/guides/ui-atoms/responsive-table
+- Les styles sont adaptés aux composants existants PACTORA ; aucune bibliothèque UI supplémentaire n'est ajoutée.
+
+### Validation et limites
+
+- Les tests unitaires sont ajoutés, mais doivent encore être confirmés par le workflow CI du SHA courant.
+- Le helper suppose que le fuseau IANA enregistré sur l'organisation est valide ; une valeur invalide provoquera une erreur explicite plutôt qu'une date silencieusement erronée.
+- La recette visuelle réelle reste à faire sur petits écrans et sur le build déployé.
