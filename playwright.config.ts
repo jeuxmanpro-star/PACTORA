@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/browser",
   // Keep browser runs predictable on CI: desktop and mobile share one Next.js server.
-  fullyParallel: false,\n  workers: process.env.CI ? 2 : undefined,
+  fullyParallel: false,
+  workers: process.env.CI ? 2 : undefined,
   timeout: 90_000,
   expect: { timeout: 20_000 },
   forbidOnly: Boolean(process.env.CI),
