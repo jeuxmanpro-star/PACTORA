@@ -20,8 +20,8 @@ import { getPublicBaseUrl } from "@/lib/site-url";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F8F9FC" },
-    { media: "(prefers-color-scheme: dark)", color: "#12141A" },
+    { media: "(prefers-color-scheme: light)", color: "#FBFBFA" },
+    { media: "(prefers-color-scheme: dark)", color: "#17191D" },
   ],
   viewportFit: "cover",
 };
