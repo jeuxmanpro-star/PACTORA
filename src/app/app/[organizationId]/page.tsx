@@ -11,12 +11,7 @@ import { ActivitySignatureChart } from "./activity-signature-chart";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
-  let context;
-  try {
-    context = await getOrganizationContext(organizationId);
-  } catch {
-    redirect("/auth/sign-in?error=configuration");
-  }
+  const context = await getOrganizationContext(organizationId).catch(() => redirect("/auth/sign-in?error=configuration"));
   const { supabase, user, membership, organization, organizationError, membershipError, authError } = context;
   if (authError || !user) redirect("/auth/sign-in");
   if (organizationError || !organization) notFound();
