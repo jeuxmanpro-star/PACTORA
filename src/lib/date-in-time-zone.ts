@@ -17,7 +17,7 @@ export function dateInTimeZone(date: Date, timeZone: string): string {
     day: "2-digit",
   }).formatToParts(date);
 
-  const values = new Map(parts.map((part) => [part.type, part.value]));
+  const values = new Map<string, string>(parts.map((part) => [part.type, part.value] as const));
   const year = values.get("year");
   const month = values.get("month");
   const day = values.get("day");
