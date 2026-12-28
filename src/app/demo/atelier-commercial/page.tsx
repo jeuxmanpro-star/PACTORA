@@ -6,7 +6,7 @@ import styles from "./atelier-commercial.module.css";
 
 type Kind = "quote" | "invoice" | "credit";
 type Line = { id: string; description: string; quantity: number; unitPrice: number; taxRate: number };
-type SavedDocument = { id: string; kind: Kind; number: string; client: string; date: string; total: number; currency: string; status: string; lines: Line[] };
+type SavedDocument = { id: string; kind: Kind; number: string; client: string; clientEmail: string; clientAddress: string; date: string; dueDate: string; notes: string; total: number; currency: string; status: string; lines: Line[] };
 const STORAGE_KEY = "pactora-demo-sales-v1";
 const makeLine = (): Line => ({ id: Math.random().toString(36).slice(2, 10), description: "", quantity: 1, unitPrice: 0, taxRate: 18 });
 const money = (amount: number, currency: string) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: currency === "XOF" ? "XOF" : "EUR", maximumFractionDigits: currency === "XOF" ? 0 : 2 }).format(amount);
@@ -61,7 +61,11 @@ export default function DemoCommercialWorkshop() {
       kind,
       number: referencePrefix + "-DEMO-" + nextNumber,
       client: client.trim(),
+      clientEmail: clientEmail.trim(),
+      clientAddress: clientAddress.trim(),
       date: issueDate,
+      dueDate,
+      notes: notes.trim(),
       total: validLines.reduce((sum, line) => sum + line.quantity * line.unitPrice * (1 + line.taxRate / 100), 0),
       currency,
       status: "Brouillon",
@@ -84,8 +88,10 @@ export default function DemoCommercialWorkshop() {
     const anchor = document.createElement("a");
     anchor.href = url;
     anchor.download = "pactora-demo-documents.json";
+    document.body.appendChild(anchor);
     anchor.click();
-    URL.revokeObjectURL(url);
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -163,7 +169,7 @@ export default function DemoCommercialWorkshop() {
 
       <section className={styles.history}>
         <div className={styles.sectionTitle}><div><p className={styles.eyebrow}>04 · HISTORIQUE LOCAL</p><h2>Vos brouillons de démonstration</h2></div><span>{saved.length} document(s)</span></div>
-        {saved.length ? <div className={styles.savedList}>{saved.map((record) => <article className={styles.savedRow} key={record.id}><div><strong>{record.number}</strong><span>{record.kind === "quote" ? "Devis" : record.kind === "invoice" ? "Facture" : "Avoir"} · {record.client}</span></div><strong>{money(record.total, record.currency)}</strong><span className={styles.status}>{record.status}</span>{record.kind === "quote" ? <button type="button" onClick={() => convertToInvoice(record)}>Convertir en facture</button> : null}</article>)}</div> : <p className={styles.empty}>Aucun brouillon enregistré. Créez votre premier devis ou votre première facture.</p>}
+        {saved.length ? <div className={styles.savedList}>{saved.map((record) => <article className={styles.savedRow} key={record.id}><div><strong>{record.number}</strong><span>{record.kind === "quote" ? "Devis" : record.kind === "invoice" ? "Facture" : "Avoir"} · {record.client}</span><small>{record.clientEmail || "Sans e-mail"} · {record.dueDate ? `Échéance ${record.dueDate}` : "Sans échéance"}</small></div><strong>{money(record.total, record.currency)}</strong><span className={styles.status}>{record.status}</span>{record.kind === "quote" ? <button type="button" onClick={() => convertToInvoice(record)}>Convertir en facture</button> : null}</article>)}</div> : <p className={styles.empty}>Aucun brouillon enregistré. Créez votre premier devis ou votre première facture.</p>}
       </section>
       <footer className={styles.footer}><span>PACTORA · ATELIER COMMERCIAL</span><Link href="/demo">Retour à la démo principale ↗</Link></footer>
     </main>
