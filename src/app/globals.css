@@ -3322,3 +3322,84 @@ html[data-theme="dark"] .workspace-onboarding-card:hover {
     gap: 3px;
   }
 }
+
+
+/* Organization dashboard route fallback: preserve the workspace's visual rhythm
+   while tenant-scoped data and operational indicators are being prepared. */
+.workspace-loading {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  min-height: 100dvh;
+  color: var(--workspace-ink, #292a27);
+  background: var(--workspace-canvas, #f7f6f2);
+}
+.workspace-loading-sidebar {
+  padding: 27px 18px;
+  border-right: 1px solid var(--workspace-line, rgba(40,40,35,.1));
+  background: var(--workspace-panel, #fff);
+}
+.workspace-loading-brand {
+  width: 132px;
+  height: 29px;
+  margin: 0 0 42px 5px;
+  border-radius: 8px;
+}
+.workspace-loading-nav { display: grid; gap: 12px; }
+.workspace-loading-nav span {
+  display: block;
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+}
+.workspace-loading-main {
+  width: min(100%, 1320px);
+  margin: 0 auto;
+  padding: 42px clamp(22px,4vw,58px) 70px;
+}
+.workspace-loading-heading { display: grid; justify-items: start; gap: 13px; padding: 15px 0 34px; }
+.workspace-loading-line,.workspace-loading-brand,.workspace-loading-nav span,
+.workspace-loading-actions article,.workspace-loading-actions i,
+.workspace-loading-actions span,.workspace-loading-actions small,
+.workspace-loading-grid article,.workspace-loading-grid span,
+.workspace-loading-grid strong,.workspace-loading-grid small,
+.workspace-loading-panel span {
+  background: linear-gradient(100deg,rgba(125,125,115,.09) 20%,rgba(125,125,115,.16) 38%,rgba(125,125,115,.09) 58%);
+  background-size: 220% 100%;
+  animation: pactora-dashboard-shimmer 1.5s ease-in-out infinite;
+}
+.workspace-loading-kicker { width: 150px; height: 9px; border-radius: 9px; }
+.workspace-loading-title { width: min(470px,72vw); height: 48px; border-radius: 10px; }
+.workspace-loading-subtitle { width: min(320px,65vw); height: 12px; border-radius: 8px; }
+.workspace-loading-actions { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.workspace-loading-actions article { display: grid; grid-template-columns: 32px 1fr; gap: 9px; min-height: 86px; padding: 13px; border: 1px solid var(--workspace-line,rgba(40,40,35,.1)); border-radius: 12px; background-color: var(--workspace-panel,#fff); }
+.workspace-loading-actions i { grid-row: span 2; width: 30px; height: 30px; border-radius: 9px; }
+.workspace-loading-actions span { align-self: end; width: 82%; height: 10px; border-radius: 6px; }
+.workspace-loading-actions small { width: 100%; height: 7px; border-radius: 6px; }
+.workspace-loading-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 25px; }
+.workspace-loading-grid article { display: grid; gap: 13px; padding: 20px; border: 1px solid var(--workspace-line,rgba(40,40,35,.1)); border-radius: 12px; background-color: var(--workspace-panel,#fff); }
+.workspace-loading-grid span { width: 54%; height: 8px; border-radius: 5px; }
+.workspace-loading-grid strong { width: 76%; height: 24px; border-radius: 6px; }
+.workspace-loading-grid small { width: 63%; height: 8px; border-radius: 5px; }
+.workspace-loading-panel { display: grid; gap: 12px; margin-top: 24px; padding: 23px; border: 1px solid var(--workspace-line,rgba(40,40,35,.1)); border-radius: 12px; background: var(--workspace-panel,#fff); }
+.workspace-loading-panel span { height: 13px; border-radius: 6px; }
+.workspace-loading-panel span:nth-child(2n) { width: 82%; }
+.workspace-loading-status { margin-top: 22px; color: var(--workspace-muted,#777); font-size: 11px; }
+@keyframes pactora-dashboard-shimmer { to { background-position: -220% 0; } }
+@media (max-width: 900px) {
+  .workspace-loading { grid-template-columns: 72px minmax(0,1fr); }
+  .workspace-loading-sidebar { padding-inline: 12px; }
+  .workspace-loading-brand { width: 34px; margin-left: 6px; }
+  .workspace-loading-nav span { height: 31px; }
+  .workspace-loading-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .workspace-loading { display: block; }
+  .workspace-loading-sidebar { display: none; }
+  .workspace-loading-main { padding: 25px 17px 48px; }
+  .workspace-loading-title { height: 37px; }
+  .workspace-loading-grid { grid-template-columns: 1fr; }
+  .workspace-loading-grid article { min-height: 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-loading * { animation: none !important; }
+}
