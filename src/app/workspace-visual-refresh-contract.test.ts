@@ -39,8 +39,8 @@ describe("PACTORA workspace visual contrast", () => {
 
   it("uses neutral graphite surfaces and the official violet-blue brand accents", () => {
     expect(visualSystem).toContain("--workspace-accent:#572bf2;");
-    expect(visualSystem).toContain("--workspace-bg:#f6f6f4;");
-    expect(visualSystem).toContain("--workspace-bg:#111212;");
+    expect(visualSystem).toContain("--workspace-bg:#f5f6fc;");
+    expect(visualSystem).toContain("--workspace-bg:#171820;");
     expect(visualSystem).toContain("background:#f3f1ff;");
     expect(visualSystem).toContain("background:#2d2845;");
   });
@@ -49,7 +49,9 @@ describe("PACTORA workspace visual contrast", () => {
     expect(brandSystem).toContain("--home-accent:#572bf2;");
     expect(brandSystem).toContain("--auth-accent:#572bf2;");
     expect(brandSystem).toContain("--finance-accent:#572bf2;");
-    expect(brandSystem).not.toMatch(/NEVER_MATCH_OFFICIAL_PALETTE/i);
+    expect(brandSystem).toContain('--pactora-violet:#7428f7');
+    expect(brandSystem).toContain('--pactora-blue:#0550e8');
+    expect(brandSystem).not.toMatch(/#a92730|#861e27|#c9343a/i);
     expect(accessibilitySystem).toContain("--pactora-focus-ring: #572bf2;");
     expect(accessibilitySystem).toContain("--pactora-focus-ring: #b9a6ff;");
     expect(motionSystem).toContain("--pm-accent:var(--workspace-accent,var(--pactora-indigo,#572bf2))");
