@@ -9,4 +9,4 @@
 .paperBrand strong{color:#572bf2}
 .primary,.secondary,.kindSwitch button,.savedRow button{min-height:44px}
 .frame :where(a,button,input,select,textarea):focus-visible{outline:3px solid rgba(87,43,242,.38);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.frame :where(*,::before,::after){scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){.frame *, .frame *::before, .frame *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
