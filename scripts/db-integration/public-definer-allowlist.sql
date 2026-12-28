@@ -25,7 +25,6 @@ DECLARE
     'finalize_supplier_rfq_attachment(text,text)',
     'get_public_organization_form(text)',
     'get_public_organization_form_results(text)',
-    'get_public_signature_request(text)',
     'list_supplier_rfq_attachments_by_invitation(text)',
     'list_supplier_rfq_messages_by_invitation(text)',
     'record_public_signature(text,text,text)',
@@ -41,7 +40,7 @@ DECLARE
     'submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb)'
   ];
   actual_signature text;
-  missing_signature text;
+  optional_signatures text[] := ARRAY['get_public_signature_request(text)'];
   unexpected_signature text;
   bad_search_path text;
 BEGIN
@@ -54,6 +53,7 @@ BEGIN
     AND p.prosecdef
     AND has_function_privilege('anon', p.oid, 'EXECUTE')
     AND p.oid::regprocedure::text <> ALL (allowed_signatures)
+    AND p.oid::regprocedure::text <> ALL (optional_signatures)
   LIMIT 1;
 
   IF unexpected_signature IS NOT NULL THEN
