@@ -1,6 +1,8 @@
 import "./features.css";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PactoraMark } from "../pactora-mark";
+import { ThemeSwitch } from "../app/theme-switch";
 
 export const metadata: Metadata = {
   title: "Fonctionnalités",
@@ -54,11 +56,12 @@ const domains = [
 
 export default function FeaturesPage() {
   return (
-    <main className="features-page">
+    <a className="features-skip-link" href="#features-main">Passer au contenu</a>
+    <main className="features-page" id="features-main" tabIndex={-1}>
       <div className="features-shell">
         <header className="features-header">
-          <Link href="/" className="features-brand" aria-label="PACTORA, accueil"><span className="features-symbol">P</span><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>
-          <nav aria-label="Navigation des fonctionnalités"><Link href="/">Accueil</Link><Link href="/demo">Démonstration</Link><Link href="/auth/sign-in">Connexion</Link><Link className="features-nav-cta" href="/auth/sign-up">Créer un espace ↗</Link></nav>
+          <Link href="/" className="features-brand" aria-label="PACTORA, accueil"><PactoraMark size={38}/><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>
+          <nav aria-label="Navigation des fonctionnalités"><Link href="/">Accueil</Link><Link href="/demo">Démonstration</Link><Link href="/auth/sign-in">Connexion</Link><Link className="features-nav-cta" href="/auth/sign-up">Créer un espace ↗</Link><ThemeSwitch /></nav>
         </header>
 
         <section className="features-hero">
