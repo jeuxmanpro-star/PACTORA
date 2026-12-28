@@ -63,6 +63,14 @@ describe("contrats de la page d’accueil", () => {
     expect(socialImage).not.toContain('alignItems: "end"');
   });
 
+  it("utilise un indicateur de focus global dans la palette officielle, y compris en thème sombre", () => {
+    expect(accessibility).toContain("--pactora-focus-ring: #572bf2");
+    expect(accessibility).toContain("--pactora-focus-ring: #b9a6ff");
+    expect(accessibility).toContain("outline: 3px solid var(--pactora-focus-ring)");
+    expect(accessibility).not.toContain("var(--red, #c9343a)");
+    expect(accessibility).toContain("outline-color: Highlight");
+  });
+
   it("prévoit des surfaces opaques et les préférences d’accessibilité", () => {
     for (const feature of ["prefers-reduced-motion", "prefers-reduced-transparency", "prefers-contrast", "forced-colors", "@supports not", "focus-visible", 'data-theme="dark"']) expect(styles).toContain(feature);
   });
