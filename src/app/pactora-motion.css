@@ -116,7 +116,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .workspace-onboarding-card {
-    animation: pactora-onboarding-enter .48s cubic-bezier(.2,.75,.25,1) both;
+    animation: pactora-onboarding-enter .48s cubic-bezier(.2,.75,.25,1) backwards;
   }
   .workspace-onboarding-card:nth-child(2) { animation-delay: 65ms; }
   .workspace-onboarding-card:nth-child(3) { animation-delay: 130ms; }
