@@ -103,7 +103,7 @@ export default function HomePage() {
       <div className="home-wrap">
         <header className="home-header">
           <Link className="home-brand" href="/" aria-label="PACTORA, accueil"><PactoraMark size={42} animated /><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>
-          <nav className="home-nav" aria-label="Navigation principale"><Link href="#plateforme">La plateforme</Link><Link href="#pour-qui">À qui s’adresse PACTORA</Link><Link href="#abonnement">Abonnement</Link><Link href="#denix">À propos</Link></nav>
+          <nav className="home-nav" aria-label="Navigation principale"><Link href="#plateforme">La plateforme</Link><Link href="#pour-qui">À qui s’adresse PACTORA</Link><Link href="#approche">Notre approche</Link><Link href="#abonnement">Abonnement</Link><Link href="#denix">À propos</Link></nav>
           <div className="home-header-actions"><ThemeSwitch/><Link className="home-login" href="/demo">Essayer la démo</Link><Link className="home-login" href="/auth/sign-in">Connexion</Link><Link className="home-header-cta" href="/auth/sign-up">Créer un espace <span aria-hidden="true">↗</span></Link></div>
         </header>
         <section className="home-hero">
