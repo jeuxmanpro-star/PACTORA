@@ -372,7 +372,7 @@ body { background: var(--paper); }
   --workspace-ink: #252621;
   --workspace-muted: #85867d;
   --workspace-line: #e7e3da;
-  --workspace-accent: #758579;
+  --workspace-accent: var(--pactora-indigo, #572bf2);
   min-height: 100vh;
   display: grid;
   grid-template-columns: 248px minmax(0,1fr);
@@ -430,7 +430,7 @@ html[data-theme="dark"] .workspace-frame {
   --workspace-ink: #eeeDE6;
   --workspace-muted: #a6a79d;
   --workspace-line: #383c37;
-  --workspace-accent: #a4b2a5;
+  --workspace-accent: #a78bfa;
   background: var(--workspace-bg);
   color: var(--workspace-ink);
 }
@@ -2925,7 +2925,7 @@ html[data-theme="dark"] .workspace-route-error {
   background:transparent; color:var(--workspace-ink); font:700 13px Manrope,sans-serif;
   text-decoration:none; cursor:pointer;
 }
-.workspace-route-error-actions button { border-color:var(--workspace-ink); background:var(--workspace-ink); color:var(--workspace-panel); }
+.workspace-route-error-actions button { border-color:var(--pactora-indigo, #572bf2); background:var(--pactora-gradient, linear-gradient(112deg,#7428f7 0%,#572bf2 54%,#0550e8 100%)); color:#fff; }
 .workspace-route-error-actions :is(button,a):focus-visible { outline:3px solid var(--workspace-accent); outline-offset:3px; }
 
 /* PACTORA route-loading skeletons: visible in both themes and quiet for reduced motion. */
