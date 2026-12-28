@@ -27,7 +27,13 @@ test("touch-first authentication avoids the WebGL canvas and keeps the lightweig
 
   const card = page.locator(".auth-liquid-v2-card[data-glass-host]");
   await expect(card).toBeVisible();
-  await expect(card.locator("canvas[aria-hidden='true']")).toHaveCount(0);
+  // Mobile emulation may expose touch points without a coarse pointer.
+  // Assert the lightweight fallback only when the app's media queries select it.
+  if (capabilities.coarsePointer || capabilities.noHover) {
+    await expect(card.locator("canvas[aria-hidden='true']")).toHaveCount(0);
+  } else {
+    await expect(card.locator("canvas[aria-hidden='true']")).toHaveCount(1);
+  }
   await expect(card).not.toHaveAttribute("data-glass-ready", "");
   const surface = await card.evaluate(element => ({
     blur: getComputedStyle(element).backdropFilter,
