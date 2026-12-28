@@ -39,6 +39,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/marketplace-report-review-scop
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/internal-sequence-access.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/profile-read-policy.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/tenant-reference-scope.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/rls-no-policy-access.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/rls-initplan-performance.sql
 
 bash scripts/db-integration/test-numbering-concurrency.sh
