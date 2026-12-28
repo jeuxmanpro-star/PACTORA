@@ -114,7 +114,8 @@ describe("social metadata integration", () => {
     expect(imageRoute).toContain("PACTORA");
     expect(imageRoute).toContain("ONE PLATFORM. EVERY OPERATION.");
     expect(imageRoute).toContain("#10112f");
-    expect(imageRoute).toContain("#b33cff");
+    expect(imageRoute).toContain("#7428f7");
+    expect(imageRoute).toContain("#0550e8");
     expect(imageRoute).toContain("VOTRE ACTIVITÉ, EN HARMONIE.");
     expect(imageRoute).toContain("Documents,");
     expect(imageRoute).toContain("Une vue d’ensemble.");
