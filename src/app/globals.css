@@ -3076,3 +3076,47 @@ html[data-theme="dark"] .pm-skeleton {
   flex: 0 0 34px;
   border-radius: 9px;
 }
+
+
+/* Final global palette: PACTORA red, graphite, ivory and muted brass.
+   Keep legacy semantic token names for component compatibility. */
+:root {
+  color-scheme:light;
+  --ink:#191a1d;
+  --muted:#686a70;
+  --line:#e5e1d9;
+  --paper:#fbfaf7;
+  --red:#bd3438;
+  --red-dark:#9e292f;
+  --soft-red:#faeeee;
+  --sage:#858c7a;
+  --glass-bg:rgba(255,254,250,.76);
+  --glass-border:rgba(255,255,255,.84);
+  --glass-shadow:0 24px 70px rgba(35,30,25,.1),inset 0 1px 0 rgba(255,255,255,.86);
+  --brand-violet:#bd3438;
+  --brand-blue:#b99a61;
+  --brand-violet-soft:rgba(189,52,56,.09);
+  --brand-blue-soft:rgba(185,154,97,.12);
+}
+html[data-theme="dark"] {
+  color-scheme:dark;
+  --ink:#f4f2ed;
+  --muted:#b9b7b0;
+  --line:#393a3c;
+  --paper:#151619;
+  --red:#e17a70;
+  --red-dark:#c85b55;
+  --soft-red:rgba(225,122,112,.13);
+  --sage:#a7ad9a;
+  --glass-bg:rgba(31,32,35,.82);
+  --glass-border:rgba(255,255,255,.12);
+  --glass-shadow:0 24px 70px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);
+  --brand-violet:#e17a70;
+  --brand-blue:#c8ad7b;
+  --brand-violet-soft:rgba(225,122,112,.13);
+  --brand-blue-soft:rgba(200,173,123,.14);
+}
+html[data-theme="dark"] body {
+  background:var(--paper);
+  color:var(--ink);
+}
