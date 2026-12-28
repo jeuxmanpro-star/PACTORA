@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
@@ -18,9 +18,22 @@ import { PactoraMotionProvider } from "@/components/motion";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { getPublicBaseUrl } from "@/lib/site-url";
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F8F9FC" },
+    { media: "(prefers-color-scheme: dark)", color: "#12141A" },
+  ],
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   metadataBase: getPublicBaseUrl(),
   applicationName: "PACTORA",
+  appleWebApp: {
+    capable: true,
+    title: "PACTORA",
+    statusBarStyle: "black-translucent",
+  },
   title: {
     default: "PACTORA — Gestion d’entreprise, facturation et documents",
     template: "%s · PACTORA",
