@@ -29,7 +29,7 @@ describe("contrats de la page d’accueil", () => {
     expect(featuresPage).toContain("openGraph:");
     expect(featuresStyles).toContain(".features-skip-link:focus");
     expect(featuresStyles).toContain("background:var(--paper,#fbfbfa)");
-    expect(featuresStyles).toContain("--features-accent:#b9a6ff");
+    expect(featuresStyles).toContain("--features-accent:#a92730");
     expect(featuresStyles).toContain("focus-visible");
     expect(featuresStyles).toContain("prefers-reduced-motion");
   });
@@ -53,7 +53,7 @@ describe("contrats de la page d’accueil", () => {
     expect(page).toContain("ne sont pas présentées comme des fonctions déjà disponibles");
   });
 
-  it("aligne les accents de l’interface publique sur le symbole violet-bleu PACTORA", () => {
+  it("aligne les accents publics sur le système graphite et rouge PACTORA", () => {
     expect(brand).toContain("--pactora-violet:#a92730");
     expect(brand).toContain("--pactora-indigo:#a92730");
     expect(brand).toContain("--pactora-blue:#861e27");
@@ -61,7 +61,8 @@ describe("contrats de la page d’accueil", () => {
     expect(brand).toContain("--workspace-accent:#a92730");
     expect(brand).toContain("background:var(--pactora-gradient)");
     expect(styles).toContain("auth-liquid-v2-card .auth-v2-submit");
-    expect(manifest).toContain('theme_color: "#572BF2"');
+    expect(manifest).toContain('theme_color: "#A92730"');
+    expect(brand).toContain("--demo-accent:#a92730");
   });
 
   it("harmonise aussi le fond et les éléments décoratifs de l’authentification", () => {
@@ -69,7 +70,7 @@ describe("contrats de la page d’accueil", () => {
     expect(brand).toContain("rgba(201,52,58,.12)");
     expect(brand).toContain("linear-gradient(132deg,#111212 0%,#1b1b1c 58%,#242021 100%)");
     expect(styles).toContain("auth-liquid-v2-emblem-glow");
-    expect(styles).toContain("rgba(173,158,255,.22)");
+    expect(brand).toContain("rgba(169,39,48,.2)");
   });
   it("utilise des icônes SVG cohérentes et une animation de marque discrète", () => {
     expect(page).toContain("function ShowcaseNavIcon");
@@ -95,8 +96,8 @@ describe("contrats de la page d’accueil", () => {
   });
 
   it("utilise un indicateur de focus global dans la palette officielle, y compris en thème sombre", () => {
-    expect(accessibility).toContain("--pactora-focus-ring: #572bf2");
-    expect(accessibility).toContain("--pactora-focus-ring: #b9a6ff");
+    expect(accessibility).toContain("--pactora-focus-ring: #a92730");
+    expect(accessibility).toContain("--pactora-focus-ring: #f08a8d");
     expect(accessibility).toContain("outline: 3px solid var(--pactora-focus-ring)");
     expect(accessibility).not.toContain("var(--red, #c9343a)");
     expect(accessibility).toContain("outline-color: Highlight");
