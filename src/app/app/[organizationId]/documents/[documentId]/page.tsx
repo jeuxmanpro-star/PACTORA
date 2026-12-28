@@ -148,6 +148,9 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
           subtitle={getDocumentTypeLabel(document.document_type)}
           documentNumber={document.document_number}
           issueDate={document.issue_date}
+          recipientName={contact?.display_name ?? null}
+          recipientDetails={[contact?.email, contact?.phone, contact?.address].filter(Boolean).join(" · ") || null}
+          dueDate={document.due_date}
           items={(lines ?? []).map((line) => ({
             label: line.description,
             quantity: String(line.quantity),
