@@ -46,3 +46,13 @@ Une recherche complémentaire internationale peut être menée sur TMview : http
 ## Règle de publication
 
 Ne pas acheter un domaine uniquement parce qu'il est disponible. Le nom doit être distinctif, juridiquement vérifié, cohérent avec le produit et disponible sur les canaux importants. Ne pas modifier la marque dans le code tant que le choix du nouveau nom n'a pas été validé.
+
+## Proposition de domaine `pactora.net` — vérification du 28 décembre 2026
+
+- Le contrôle de disponibilité en lecture seule du registrar Vercel retourne `available: true` pour `pactora.net`. Cette réponse ne réserve pas le domaine et sa disponibilité peut changer.
+- Le projet Vercel PACTORA ne possède pas actuellement `pactora.net` parmi ses domaines attachés.
+- Un index historique de CuteStat, daté d'avril 2025, décrit un site `pactora.net` sous le titre « Pactora - AI-Powered Contract Automation », avec une création en avril 2025 et une expiration annoncée en avril 2026. Ces données sont historiques et ne remplacent pas un relevé RDAP actuel : https://pactora.net.cutestat.com/
+- L'outil officiel ICANN Lookup utilise RDAP pour consulter les données d'enregistrement disponibles auprès des registres et registrars : https://lookup.icann.org/en/lookup?name=pactora.net
+- Le nom Pactora est déjà exploité par plusieurs logiciels B2B dans des secteurs proches (contrats, finance, opérations). L'ancien usage indexé de `pactora.net` était lui-même lié à l'automatisation contractuelle.
+- **Recommandation : ne pas acheter `pactora.net` à ce stade**, même si le contrôle Vercel indique une disponibilité technique. Faire vérifier le signe verbal et les variantes par une recherche d'antériorité OAPI avant toute dépense ou annonce de marque.
+- Aucun achat, réservation, ajout à Vercel ou changement de marque n'a été effectué.
