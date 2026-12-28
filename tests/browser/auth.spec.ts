@@ -5,7 +5,7 @@ test("navigation, password visibility, error feedback and theme persistence", as
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
-  await page.getByRole("link", { name: "Créer mon espace" }).click();
+  await page.getByRole("link", { name: "Créer mon espace" }).first().click();
   await expect(page.getByRole("heading", { name: "Créez votre compte." })).toBeVisible();
   const password = page.getByLabel("Mot de passe", { exact: true });
   await expect(password).toHaveAttribute("type", "password");
