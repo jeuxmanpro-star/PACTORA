@@ -45,7 +45,17 @@ DECLARE
     'create_organization_webhook_endpoint(uuid,text,text,text,text,text[])',
     'disable_organization_webhook_endpoint(uuid,uuid)',
     'list_organization_webhook_deliveries(uuid,uuid,integer)',
-    'list_organization_webhook_endpoints(uuid)'
+    'list_organization_webhook_endpoints(uuid)',
+    'advance_marketplace_pact_install_atomic(uuid,text,text,text,text,bigint,uuid,text,text)',
+    'approve_expense(uuid,uuid)',
+    'create_commercial_voucher(uuid,text,text,character varying,text,bigint,integer,bigint,date,date,integer,text,text,text)',
+    'create_expense_with_lines(uuid,uuid,text,text,date,date,character varying,text,jsonb)',
+    'publish_marketplace_pact_package(uuid,uuid,uuid,text,text,text,text,text,text,text,text,bigint)',
+    'register_docx_document_version_atomic(uuid,uuid,uuid,uuid,text,text,bigint,text)',
+    'register_marketplace_pact_install(uuid,uuid,uuid,uuid,text,text,bigint,text,text)',
+    'register_pact_document_version_atomic(uuid,uuid,uuid,text,text,bigint,text,integer,text,text)',
+    'register_pispi_invoice_payment_request(uuid,text,text,bigint,text,text)',
+    'update_pispi_invoice_payment_request(uuid,text,text,text)'
   ];
   service_only_signatures text[] := ARRAY[
     'claim_due_webhook_deliveries(integer)',
