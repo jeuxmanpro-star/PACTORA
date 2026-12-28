@@ -1,8 +1,10 @@
 \set ON_ERROR_STOP on
 
 -- Storage upload tickets are one-use, short-lived bearer capabilities.
+-- Seed fixture rows as the database owner: service_role is intentionally not
+-- granted broad table access in this schema and is not needed for test setup.
 begin;
-set role service_role;
+set role postgres;
 
 select id as rfq_upload_test_org
 from public.organizations
