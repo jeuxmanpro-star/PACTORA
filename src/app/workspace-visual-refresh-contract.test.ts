@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", import.meta.url), "utf8");
 const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
+const motionSystem = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
 
 function luminance(hex: string) {
   const channels = hex.replace("#", "").match(/../g)?.map((channel) => parseInt(channel, 16) / 255);
@@ -51,6 +52,7 @@ describe("PACTORA workspace visual contrast", () => {
     expect(brandSystem).not.toMatch(/#572bf2|#315eea|#b9a6ff/i);
     expect(accessibilitySystem).toContain("--pactora-focus-ring: #a92730;");
     expect(accessibilitySystem).toContain("--pactora-focus-ring: #f08a8d;");
+    expect(motionSystem).toContain("--pm-accent:var(--workspace-accent,var(--red,#c9343a))");
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
