@@ -1,0 +1,107 @@
+/* Institutional marketing site — clear hierarchy, honest claims, responsive reading. */
+.pactora-home .home-audience,
+.pactora-home .home-subscription,
+.pactora-home .home-denix,
+.pactora-home .home-faq,
+.pactora-home .home-final-cta { margin-top: clamp(76px,10vw,136px); }
+.pactora-home .home-audience-grid {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:32px;
+}
+.pactora-home .home-audience-grid article {
+  min-width:0; min-height:210px; padding:23px 20px; border:1px solid var(--home-line);
+  border-radius:16px; background:var(--home-surface); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.pactora-home .home-audience-grid article > span,
+.pactora-home .home-subscription-points article > span {
+  display:inline-flex; width:32px; height:32px; align-items:center; justify-content:center;
+  border:1px solid color-mix(in srgb,var(--home-accent) 24%,var(--home-line));
+  border-radius:10px; color:var(--home-accent); font-size:10px; font-weight:800;
+}
+.pactora-home .home-audience-grid h3 { margin:24px 0 9px; font-size:16px; letter-spacing:-.035em; }
+.pactora-home .home-audience-grid p,.pactora-home .home-subscription-points p {
+  margin:0; color:var(--home-muted); font-size:12px; line-height:1.75;
+}
+.pactora-home .home-subscription {
+  display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:clamp(32px,7vw,90px);
+  padding:clamp(28px,5vw,64px); border:1px solid var(--home-line); border-radius:24px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--home-accent) 5%,var(--home-surface)),var(--home-surface) 58%);
+}
+.pactora-home .home-subscription-copy h2,.pactora-home .home-denix-copy h2,.pactora-home .home-final-cta h2 {
+  margin:0 0 18px; font-size:clamp(32px,4vw,52px); line-height:1.08; letter-spacing:-.06em;
+}
+.pactora-home .home-subscription-copy > p:not(.home-kicker),.pactora-home .home-denix-copy > p:not(.home-kicker),
+.pactora-home .home-final-cta > p:not(.home-kicker) { max-width:560px; color:var(--home-muted); font-size:14px; line-height:1.85; }
+.pactora-home .home-subscription-copy .home-secondary { display:inline-flex; margin-top:12px; }
+.pactora-home .home-subscription-points { display:grid; gap:0; align-content:center; }
+.pactora-home .home-subscription-points article {
+  display:grid; grid-template-columns:38px minmax(0,1fr); gap:15px; padding:18px 0;
+  border-bottom:1px solid var(--home-line);
+}
+.pactora-home .home-subscription-points article:first-child { border-top:1px solid var(--home-line); }
+.pactora-home .home-subscription-points strong { display:block; margin:2px 0 6px; font-size:13px; }
+.pactora-home .home-pricing-note {
+  grid-column:1/-1; margin:0; padding-top:16px; border-top:1px solid var(--home-line);
+  color:var(--home-muted); font-size:11px; line-height:1.7;
+}
+.pactora-home .home-denix {
+  display:grid; grid-template-columns:minmax(180px,.65fr) minmax(0,1.35fr); gap:clamp(30px,8vw,110px);
+  align-items:center; padding:clamp(28px,5vw,68px) 0; border-top:1px solid var(--home-line); border-bottom:1px solid var(--home-line);
+}
+.pactora-home .home-denix-mark {
+  display:grid; justify-items:start; gap:17px; color:var(--home-accent); font-size:10px; font-weight:800; letter-spacing:.17em;
+}
+.pactora-home .home-denix-values { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
+.pactora-home .home-denix-values span {
+  padding:9px 12px; border:1px solid var(--home-line); border-radius:999px;
+  color:var(--home-muted); font-size:10px; font-weight:650;
+}
+.pactora-home .home-faq-list { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:32px; align-items:start; }
+.pactora-home .home-faq-list details {
+  min-width:0; padding:19px 20px; border:1px solid var(--home-line); border-radius:13px;
+  background:var(--home-surface);
+}
+.pactora-home .home-faq-list summary {
+  position:relative; padding-right:24px; color:var(--home-ink); font-size:13px; font-weight:750; line-height:1.55; cursor:pointer; list-style:none;
+}
+.pactora-home .home-faq-list summary::-webkit-details-marker { display:none; }
+.pactora-home .home-faq-list summary::after {
+  content:"+"; position:absolute; top:-3px; right:0; color:var(--home-accent); font-size:20px; font-weight:400;
+}
+.pactora-home .home-faq-list details[open] summary::after { content:"−"; }
+.pactora-home .home-faq-list details p { margin:13px 0 0; color:var(--home-muted); font-size:12px; line-height:1.8; }
+.pactora-home .home-final-cta {
+  display:flex; flex-direction:column; align-items:center; padding:clamp(42px,7vw,84px) 24px;
+  border:1px solid color-mix(in srgb,var(--home-accent) 18%,var(--home-line)); border-radius:24px;
+  background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--home-accent) 10%,transparent),transparent 68%),var(--home-surface);
+  text-align:center;
+}
+.pactora-home .home-final-cta .home-kicker { justify-content:center; }
+.pactora-home .home-final-cta > p:not(.home-kicker) { margin-bottom:24px; }
+.pactora-home .home-final-cta .home-actions { justify-content:center; }
+.pactora-home .home-footer nav { display:flex; flex-wrap:wrap; gap:15px; }
+.pactora-home .home-footer nav a { color:var(--home-muted); font-size:11px; }
+.pactora-home .home-footer nav a:hover { color:var(--home-accent); }
+@media (hover:hover) and (pointer:fine) {
+  .pactora-home .home-audience-grid article:hover { transform:translateY(-3px); border-color:color-mix(in srgb,var(--home-accent) 35%,var(--home-line)); box-shadow:0 14px 32px rgba(30,20,60,.06); }
+}
+@media (max-width:900px) {
+  .pactora-home .home-audience-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pactora-home .home-subscription { grid-template-columns:1fr; }
+  .pactora-home .home-denix { grid-template-columns:1fr; gap:28px; }
+}
+@media (max-width:620px) {
+  .pactora-home .home-audience-grid,.pactora-home .home-faq-list { grid-template-columns:1fr; }
+  .pactora-home .home-audience-grid article { min-height:0; }
+  .pactora-home .home-subscription { padding:23px 19px; border-radius:17px; }
+  .pactora-home .home-subscription-points article { padding:15px 0; }
+  .pactora-home .home-denix { padding:30px 0; }
+  .pactora-home .home-final-cta { align-items:stretch; padding:36px 20px; text-align:left; }
+  .pactora-home .home-final-cta .home-kicker { justify-content:flex-start; }
+  .pactora-home .home-final-cta .home-actions { align-items:stretch; flex-direction:column; }
+  .pactora-home .home-footer { align-items:flex-start; flex-direction:column; gap:16px; }
+  .pactora-home .home-footer nav { gap:12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .pactora-home .home-audience-grid article { transition:none; }
+  .pactora-home .home-audience-grid article:hover { transform:none; }
+}
