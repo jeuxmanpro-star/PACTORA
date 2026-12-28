@@ -21,7 +21,7 @@ type WorkspaceIconName = "overview" | "personal" | "personalFinance" | "analytic
 type WorkspaceNavigationItem = {
   label: string;
   href: string;
-  key: NonNullable<WorkspaceShellProps["active"]>;
+  key: string;
   icon: WorkspaceIconName;
 };
 
