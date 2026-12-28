@@ -30,3 +30,116 @@
 @media(max-width:900px){.motion-lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.motion-lab-state-grid{grid-template-columns:1fr 1fr}.motion-lab-state-grid>:last-child{grid-column:1/-1}}
 @media(max-width:640px){.motion-lab-page{width:calc(100% - 32px);padding-top:30px}.motion-lab-header{align-items:flex-start;flex-direction:column}.motion-lab-controls{width:100%}.motion-lab-charts{grid-template-columns:1fr}.motion-lab-state-grid{grid-template-columns:1fr}.motion-lab-state-grid>:last-child{grid-column:auto}.motion-lab-footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.motion-lab-page *{scroll-behavior:auto}}
+
+
+/* Workspace onboarding: custom inline iconography and restrained interaction motion. */
+.workspace-onboarding-grid {
+  perspective: 900px;
+}
+.workspace-onboarding-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transform: translateZ(0);
+  transition:
+    transform .24s cubic-bezier(.2,.75,.25,1),
+    border-color .24s ease,
+    box-shadow .24s ease,
+    background-color .24s ease;
+}
+.workspace-onboarding-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(112deg, transparent 22%, color-mix(in srgb, var(--workspace-accent) 7%, transparent) 48%, transparent 72%);
+  transform: translateX(-65%);
+  transition: opacity .24s ease, transform .5s cubic-bezier(.2,.75,.25,1);
+}
+.workspace-onboarding-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--workspace-accent) 22%, var(--workspace-line));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--workspace-accent) 8%, var(--workspace-panel));
+  color: var(--workspace-accent);
+  box-shadow: inset 0 1px rgba(255,255,255,.55);
+  transition: transform .24s cubic-bezier(.2,.75,.25,1), background-color .24s ease, border-color .24s ease;
+}
+.workspace-onboarding-icon svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .24s cubic-bezier(.2,.75,.25,1);
+}
+.workspace-onboarding-arrow {
+  transition: transform .24s cubic-bezier(.2,.75,.25,1), color .2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-onboarding-card:hover {
+    transform: translateY(-4px) rotateX(1deg);
+    border-color: color-mix(in srgb, var(--workspace-accent) 38%, var(--workspace-line));
+    box-shadow: 0 18px 38px rgba(28, 30, 48, .09);
+  }
+  .workspace-onboarding-card:hover::after,
+  .workspace-onboarding-card:focus-visible::after {
+    opacity: 1;
+    transform: translateX(65%);
+  }
+  .workspace-onboarding-card:hover .workspace-onboarding-icon {
+    transform: translateY(-2px) rotate(-4deg);
+    border-color: color-mix(in srgb, var(--workspace-accent) 44%, var(--workspace-line));
+    background: color-mix(in srgb, var(--workspace-accent) 13%, var(--workspace-panel));
+  }
+  .workspace-onboarding-card:hover .workspace-onboarding-icon svg {
+    transform: scale(1.07);
+  }
+  .workspace-onboarding-card:hover .workspace-onboarding-arrow {
+    transform: translate(3px,-3px);
+    color: var(--workspace-accent);
+  }
+}
+.workspace-onboarding-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 58%, white);
+  outline-offset: 3px;
+}
+@media (max-width: 680px) {
+  .workspace-onboarding-icon { width: 40px; height: 40px; flex-basis: 40px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-onboarding-card {
+    animation: pactora-onboarding-enter .48s cubic-bezier(.2,.75,.25,1) both;
+  }
+  .workspace-onboarding-card:nth-child(2) { animation-delay: 65ms; }
+  .workspace-onboarding-card:nth-child(3) { animation-delay: 130ms; }
+}
+@keyframes pactora-onboarding-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-onboarding-card,
+  .workspace-onboarding-card::after,
+  .workspace-onboarding-icon,
+  .workspace-onboarding-icon svg,
+  .workspace-onboarding-arrow {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+@media (forced-colors: active) {
+  .workspace-onboarding-icon {
+    border: 1px solid ButtonText;
+    color: ButtonText;
+    background: Canvas;
+  }
+}
