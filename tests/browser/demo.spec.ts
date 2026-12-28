@@ -22,7 +22,8 @@ test("public demo lets visitors explore core modules and create a local invoice"
   await expect(page.getByRole("heading", { name: "Facturation" })).toBeVisible();
   await expect(page.getByText("FAC-DÉMO-004")).toBeVisible();
   await expect(page.getByText("Client de démonstration")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("uniquement à cet aperçu local");
+  await expect(page.getByRole("status")).toContainText("Facture d’essai ajoutée localement");
+  await expect(page.getByRole("status")).toContainText("n’a pas été enregistrée sur les serveurs PACTORA");
 
   const modules = [
     { name: "Contacts", heading: "Contacts", action: "Nouveau contact", feedback: "Ajout de contact" },
@@ -47,18 +48,26 @@ test("commercial workshop saves, converts and restores local demo documents", as
 
   await page.goto("/demo/atelier-commercial");
   await page.getByLabel("Nom du client").fill("Atelier de test");
+  await page.getByLabel("E-mail du client").fill("contact@atelier-test.example");
+  await page.getByLabel("Adresse du client").fill("Ouagadougou, Burkina Faso");
+  await page.getByLabel("Date d’échéance / validité").fill("2027-01-15");
+  await page.getByLabel("Notes et conditions").fill("Paiement à réception.");
   await page.getByLabel("Désignation").fill("Prestation de conseil");
   await page.getByLabel("Prix unitaire").fill("10000");
   await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
 
   await expect(page.getByText("DEV-DEMO-0001", { exact: true })).toHaveCount(2);
-  await expect(page.getByText("Atelier de test", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Atelier de test/)).toBeVisible();
+  await expect(page.getByText(/contact@atelier-test\.example/)).toBeVisible();
+  await expect(page.getByText(/Échéance 2027-01-15/)).toBeVisible();
   await page.getByRole("button", { name: "Convertir en facture" }).click();
   await expect(page.getByText("FAC-DEMO-0001", { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("DEV-DEMO-0001", { exact: true })).toHaveCount(2);
   await expect(page.getByText("FAC-DEMO-0001", { exact: true })).toBeVisible();
-  await expect(page.getByText("Atelier de test", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Atelier de test/)).toBeVisible();
+  await expect(page.getByText(/contact@atelier-test\.example/)).toBeVisible();
+  await expect(page.getByText(/Échéance 2027-01-15/)).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
