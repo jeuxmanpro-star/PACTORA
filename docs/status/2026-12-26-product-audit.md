@@ -377,3 +377,28 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Les tests unitaires sont ajoutés, mais doivent encore être confirmés par le workflow CI du SHA courant.
 - Le helper suppose que le fuseau IANA enregistré sur l'organisation est valide ; une valeur invalide provoquera une erreur explicite plutôt qu'une date silencieusement erronée.
 - La recette visuelle réelle reste à faire sur petits écrans et sur le build déployé.
+
+
+## Bloc stabilisation CI et préparation du domaine — 28 décembre 2026
+
+### Correction CI livrée sur main
+
+- Le workflow a révélé un échec ESLint isolé dans `tests/browser/demo.spec.ts` : la variable locale `module` entrait en conflit avec la règle Next.js `@next/next/no-assign-module-variable`.
+- Renommage en `workspaceModule` sans modifier les scénarios Playwright ni les données de démonstration.
+- Commit correctif : `b4329ea2e4d0930794f3cec9a2ed22dc3e4dd671`.
+- Sur le run qui a révélé l'anomalie, les migrations PostgreSQL, les tests d'intégration SQL et le typecheck ont réussi ; ESLint a échoué sur cette seule erreur. Les tests unitaires et le build ont été ignorés par arrêt anticipé du job.
+- Le workflow a été relancé sur des commits plus récents de `main`. Le résultat complet doit être confirmé sur le SHA courant ; aucune réussite globale n'est présumée ici.
+
+### Recherche et disponibilité du domaine
+
+- Vérification en lecture seule via le registre utilisé par Vercel le 28 décembre 2026 : `pactora.net` est indiqué disponible, non premium, à 13,50 USD pour un an ; le renouvellement affiché est également de 13,50 USD.
+- `pactora.com`, `pactora.io` et `pactora.app` sont indiqués indisponibles dans la même vérification.
+- Ce résultat ne réserve pas le domaine et peut changer ; refaire la vérification au moment de l'enregistrement.
+- Le domaine n'est pas encore acheté ni rattaché au projet. Aucun achat ni aucune modification DNS n'a été effectué.
+
+### État Vercel observé
+
+- Le dernier déploiement de production observé sur le SHA `e7d006d5` est passé à l'état `READY`.
+- Le HEAD GitHub a depuis avancé au-delà de ce SHA ; le dernier commit doit encore obtenir son propre déploiement validé.
+- Le projet indique toujours `live: false` et la protection SSO est activée pour les previews. Aucun changement de protection ni publication publique n'a été effectué.
+- Après acquisition du domaine par le titulaire responsable, ajouter `pactora.net` et `www.pactora.net` au projet, appliquer exactement les valeurs DNS affichées par Vercel, puis vérifier le certificat TLS. Ne pas remplacer les enregistrements MX/TXT existants sans les sauvegarder.
