@@ -1,0 +1,64 @@
+import { expect, test } from "@playwright/test";
+
+test("public demo lets visitors explore core modules and create a local invoice", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/demo");
+  await expect(page.getByText("APERÇU INTERACTIF")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bonjour." })).toBeVisible();
+
+  await page.getByRole("button", { name: /Facturation/ }).click();
+  await expect(page.getByRole("heading", { name: "Facturation" })).toBeVisible();
+  await page.getByPlaceholder("Rechercher une facture…").fill("Kaya");
+  await expect(page.getByText("FAC-2026-018")).toBeVisible();
+  await expect(page.getByText("FAC-2026-017")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Créer une facture" }).click();
+  const invoiceDialog = page.getByRole("dialog");
+  await invoiceDialog.getByLabel("Nom du client").fill("Client de démonstration");
+  await invoiceDialog.getByLabel("Montant (FCFA)").fill("123456");
+  await invoiceDialog.getByRole("button", { name: "Ajouter à la démo" }).click();
+  await expect(page.getByRole("heading", { name: "Facturation" })).toBeVisible();
+  await expect(page.getByText("FAC-DÉMO-004")).toBeVisible();
+  await expect(page.getByText("Client de démonstration")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("uniquement à cet aperçu local");
+
+  const modules = [
+    { name: "Contacts", heading: "Contacts", action: "Nouveau contact", feedback: "Ajout de contact" },
+    { name: "Documents", heading: "Documents", action: "Ajouter un document", feedback: "Import de document" },
+    { name: "Signatures", heading: "Signatures", action: "Demander une signature", feedback: "Nouvelle demande de signature" },
+    { name: "Contrats", heading: "Contrats", action: "Créer un contrat", feedback: "Nouveau contrat" },
+  ];
+
+  for (const module of modules) {
+    await page.getByRole("button", { name: new RegExp(module.name) }).click();
+    await expect(page.getByRole("heading", { name: module.heading })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp(module.action) }).click();
+    await expect(page.getByRole("status")).toContainText(module.feedback);
+  }
+
+  expect(pageErrors).toEqual([]);
+});
+
+test("commercial workshop saves, converts and restores local demo documents", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/demo/atelier-commercial");
+  await page.getByLabel("Nom du client").fill("Atelier de test");
+  await page.getByLabel("Désignation").fill("Prestation de conseil");
+  await page.getByLabel("Prix unitaire").fill("10000");
+  await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
+
+  await expect(page.getByText("DEV-DEMO-0001", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("Atelier de test", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Convertir en facture" }).click();
+  await expect(page.getByText("FAC-DEMO-0001", { exact: true })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("DEV-DEMO-0001", { exact: true })).toHaveCount(2);
+  await expect(page.getByText("FAC-DEMO-0001", { exact: true })).toBeVisible();
+  await expect(page.getByText("Atelier de test", { exact: true })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
