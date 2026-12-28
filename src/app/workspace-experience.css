@@ -1,0 +1,146 @@
+/* Shared workspace experience layer.
+   Keep module-specific layouts intact while making common controls, data views and
+   feedback states predictable across the product. */
+.workspace-content {
+  min-width: 0;
+  scroll-margin-top: 1rem;
+}
+.workspace-content :where(.workspace-section, .workspace-quick-actions, .workspace-onboarding, .pactora-pulse-card) {
+  scroll-margin-top: 1.25rem;
+}
+.workspace-content :where(.workspace-section-heading, .sales-lines-heading) {
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.workspace-content :where(.workspace-section-heading > div, .workspace-quick-intro) {
+  min-width: 0;
+}
+.workspace-content :where(input, select, textarea) {
+  max-width: 100%;
+  color: var(--workspace-ink);
+  accent-color: var(--workspace-accent);
+}
+.workspace-content :where(input, select, textarea)::placeholder {
+  color: var(--workspace-muted);
+  opacity: .82;
+}
+.workspace-content :where(input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: .68;
+}
+.workspace-content :where(button, a, input, select, textarea, summary) {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--workspace-accent) 12%, transparent);
+}
+.workspace-content :where(button, .quiet-button, .add-line-button, .sales-submit) {
+  touch-action: manipulation;
+}
+.workspace-content :where(.auth-error, [role="alert"]) {
+  border-radius: 9px;
+}
+.workspace-content :where(.auth-error) {
+  color: #a92532;
+}
+html[data-theme="dark"] .workspace-content :where(.auth-error) {
+  color: #ff9ba5;
+}
+.workspace-content :where(.team-governance-note, .pulse-method-note) {
+  max-width: 78ch;
+  line-height: 1.7;
+}
+.workspace-content :where(.workspace-empty, .workspace-empty-compact) {
+  text-wrap: pretty;
+}
+.workspace-content :where(table) {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--workspace-ink);
+  font-variant-numeric: tabular-nums;
+}
+.workspace-content :where(thead th) {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-panel) 92%, var(--workspace-bg));
+  color: var(--workspace-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .055em;
+  text-align: left;
+  white-space: nowrap;
+}
+.workspace-content :where(tbody td) {
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--workspace-line);
+  font-size: 12px;
+  vertical-align: middle;
+}
+.workspace-content :where(tbody tr:last-child td) {
+  border-bottom: 0;
+}
+.workspace-content :where(tbody tr) {
+  transition: background-color .14s ease;
+}
+.workspace-content :where(tbody tr:hover) {
+  background: color-mix(in srgb, var(--workspace-accent) 4%, var(--workspace-panel));
+}
+.workspace-content :where(code, kbd) {
+  font-variant-numeric: tabular-nums;
+}
+.workspace-content :where(.document-status, .status-badge, [data-status]) {
+  font-variant-numeric: tabular-nums;
+}
+.workspace-content :where(.workspace-create, .workspace-empty, .contact-card, .sales-document-card) {
+  min-width: 0;
+}
+.workspace-content :where(.contact-card-summary, .sales-document-card > div) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace-content :where(.contact-card-summary small) {
+  display: block;
+  margin-top: 5px;
+  color: var(--workspace-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.workspace-content :where(a, button) {
+  text-underline-offset: .18em;
+}
+.workspace-content :where(a:not([class])) {
+  color: var(--workspace-accent);
+  text-decoration: underline;
+}
+@media (max-width: 680px) {
+  .workspace-content :where(.workspace-section-heading) {
+    align-items: flex-start;
+  }
+  .workspace-content :where(.workspace-section-heading > span, .workspace-section-heading .pulse-total) {
+    max-width: 100%;
+  }
+  .workspace-content :where(input, select, textarea) {
+    font-size: max(16px, 1em);
+  }
+  .workspace-content :where(thead th, tbody td) {
+    padding: 11px 12px;
+  }
+  .workspace-content :where(.workspace-header-actions) {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .workspace-content :where(.workspace-header-actions > a) {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-content :where(tbody tr) {
+    transition: none !important;
+  }
+}
+html[data-theme="dark"] .workspace-content :where(thead th) {
+  background: color-mix(in srgb, var(--workspace-panel) 88%, #000);
+}
