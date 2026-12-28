@@ -120,7 +120,7 @@ export default function OpenGraphImage() {
           </div>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 22, padding: 15, borderRadius: 12, backgroundColor: "#f5f6fc" }}>
             <div style={{ display: "flex", marginBottom: 13, fontSize: 11, fontWeight: 700, color: "#444861" }}>Une plateforme, plusieurs outils.</div>
-            <div style={{ display: "flex", flexDirection: "row", alignItems: "end", height: 58 }}>
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "flex-end", height: 58 }}>
               <div style={{ display: "flex", width: 26, height: 21, marginRight: 10, borderRadius: 5, backgroundColor: "#c6b5ff" }} />
               <div style={{ display: "flex", width: 26, height: 35, marginRight: 10, borderRadius: 5, backgroundColor: "#9a83f4" }} />
               <div style={{ display: "flex", width: 26, height: 29, marginRight: 10, borderRadius: 5, backgroundColor: "#7b78ef" }} />
