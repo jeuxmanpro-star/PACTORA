@@ -852,3 +852,17 @@ html[data-theme="light"] .auth-liquid-v2-proof i { color:#a92730; }
     backdrop-filter:none;
   }
 }
+
+/* Workspace and landing palette now follow the same restrained red / paper / charcoal system. */
+.pactora-home { --home-accent:#c9343a; }
+html[data-theme="dark"] .pactora-home { --home-accent:#e0a19c; }
+.workspace-frame { --workspace-accent:#c9343a; }
+html[data-theme="dark"] .workspace-frame { --workspace-accent:#e0a19c; }
+.workspace-nav-link.is-active { color:var(--workspace-accent); background:color-mix(in srgb,var(--workspace-accent) 9%,var(--workspace-panel)); border-color:color-mix(in srgb,var(--workspace-accent) 14%,var(--workspace-line)); }
+.workspace-context-dot { background:var(--workspace-accent); box-shadow:0 0 0 4px color-mix(in srgb,var(--workspace-accent) 12%,transparent); }
+html[data-theme="dark"] .workspace-nav-link.is-active { color:var(--workspace-accent); background:color-mix(in srgb,var(--workspace-accent) 14%,var(--workspace-panel)); }
+.pactora-home a:focus-visible,.pactora-home button:focus-visible,.workspace-frame a:focus-visible,.workspace-frame button:focus-visible,.workspace-frame summary:focus-visible { outline-color:var(--workspace-accent,#c9343a); }
+.showcase-chart svg { color:var(--home-accent); }
+.showcase-tasks i { background:var(--home-accent); }
+.showcase-orbit,.showcase-orbit-two { border-color:color-mix(in srgb,var(--home-accent) 14%,transparent); }
+.showcase-profile > span { background:color-mix(in srgb,var(--home-accent) 12%,var(--home-surface)); color:var(--home-accent); }
