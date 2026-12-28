@@ -184,3 +184,41 @@ Inventaire GitHub au snapshot : 895 fichiers suivis, 395 sous `src/app/`, 148 so
 6. Obtenir les revues juridiques, comptables et sécurité adaptées au Burkina Faso avant commercialisation.
 7. Réaliser un audit fonctionnel complet actualisé avant de recalculer un pourcentage global d'avancement.
 
+## Mise à jour de suivi — 28 décembre 2026
+
+Snapshot de code après les derniers blocs UI, impression et sécurité : `72ffb06ad371a88961412ed78f7c0b964ebbc5ea`.
+
+### Nouveaux travaux intégrés sur main
+
+- Navigation workspace : 42 pictogrammes SVG distincts, chacun associé à une famille de modules.
+- Micro-interactions de navigation et de raccourcis : survol, états actifs, focus clavier, transitions mesurées et respect de `prefers-reduced-motion`.
+- Fil d’Ariane accessible dans la barre supérieure : organisation et module courant, avec adaptation aux petits écrans.
+- Impression thermique des documents commerciaux : le ticket d’une facture peut désormais présenter le client, ses coordonnées disponibles et son échéance dans l’aperçu et dans la trame ESC/POS.
+- Centre de notifications : validation des destinations stockées, en n’acceptant que des chemins relatifs de même origine ; destinations externes ou ambiguës remplacées par l’historique des notifications.
+- Tests unitaires ajoutés pour les destinations de notifications : chemins internes, paramètres/hash, URLs absolues, protocol-relative, antislashs et schémas non HTTP.
+
+### Recherche et références techniques
+
+- Les recommandations Motion pour React ont été utilisées pour les interactions clavier/souris et la prise en compte des préférences de mouvement réduit : https://motion.dev/docs/react-gestures et https://motion.dev/docs/react-accessibility
+- Les principes OWASP de validation des destinations et de refus des redirections non fiables ont guidé le durcissement des liens de notifications : https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
+- Les composants du projet restent adaptés à PACTORA ; aucun code propriétaire tiers n'a été copié.
+
+### État des validations au snapshot
+
+- Les tests unitaires du transport thermique et de l'encodage ESC/POS existaient déjà ; les nouveaux tests de validation de liens viennent d'être ajoutés mais ne sont pas encore confirmés verts.
+- Le workflow GitHub CI #6520 est en attente et ne retourne pas encore de jobs exécutés. Aucun succès CI n'est annoncé.
+- Vercel indique un déploiement de production en cours sur le commit `46bff47189f87effccf1b19ba70e233cf1e11788`, antérieur au snapshot courant. Les logs disponibles s'arrêtent au début de la compilation de production. Le projet est encore indiqué `live: false`.
+- La protection SSO est activée. Le seul domaine vérifié listé par l'API des domaines est `pactora-nine.vercel.app` ; aucun domaine personnalisé acheté/connecté n'est constaté.
+- Aucun test physique sur un modèle d'imprimante donné n'est affirmé.
+
+### Blocages de lancement toujours ouverts
+
+1. Obtenir une CI complète verte sur un SHA courant et stable.
+2. Obtenir un build Vercel réussi sur le SHA courant, puis vérifier l'alias de production et l'accès attendu.
+3. Ajouter les secrets de production manquants directement dans Vercel ; ne jamais les transmettre dans une conversation.
+4. Confirmer le fournisseur transactionnel d'e-mails, ses domaines d'envoi et ses tests en staging.
+5. Ajouter et vérifier le domaine personnalisé après son achat par un adulte responsable.
+6. Effectuer une recette E2E avec plusieurs organisations et rôles, puis tester sauvegarde et restauration.
+7. Faire les vérifications juridiques, fiscales et comptables locales avant commercialisation.
+
+**Règle de mesure :** ces commits augmentent le périmètre livré, mais ne justifient pas de recalculer mécaniquement le pourcentage global de 63 % de l'audit du 26 décembre. Un nouveau pourcentage exige une nouvelle grille complète et des validations actualisées.
