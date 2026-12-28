@@ -4116,3 +4116,18 @@ html[data-theme="dark"] .workspace-content .workspace-onboarding-card {
     transform: none !important;
   }
 }
+
+/* Dashboard shortcuts use the official mark accent and crisp vector artwork. */
+.workspace-dashboard .workspace-quick-icon {
+  color: var(--pactora-indigo, #572bf2);
+  background: color-mix(in srgb, var(--pactora-violet, #7428f7) 9%, var(--workspace-panel));
+}
+.workspace-dashboard .workspace-quick-icon > svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+html[data-theme="dark"] .workspace-dashboard .workspace-quick-icon {
+  color: #c9b7ff;
+  background: rgba(116,40,247,.16);
+}
