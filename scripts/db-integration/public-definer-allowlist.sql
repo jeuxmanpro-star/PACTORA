@@ -1,12 +1,19 @@
 \set ON_ERROR_STOP on
 
--- Anonymous SECURITY DEFINER RPCs are an explicit, reviewed public API surface.
+-- Anonymous SECURITY DEFINER RPCs are an explicit, reviewed public API surface, including hash-authenticated developer API v1 endpoints.
 -- Keep this allowlist synchronized with the bearer-token/public-form/signature flows.
 DO $test$
 DECLARE
   allowed_signatures text[] := ARRAY[
     'api_v1_begin_idempotent_request(text,text,text,text,text)',
     'api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)',
+    'api_v1_get_organization_form(text,uuid)',
+    'api_v1_get_sales_document(text,uuid)',
+    'api_v1_list_business_contacts(text,integer,integer)',
+    'api_v1_list_events(text,integer,integer)',
+    'api_v1_list_form_submissions(text,uuid,integer,integer)',
+    'api_v1_list_organization_forms(text,integer,integer)',
+    'api_v1_list_sales_documents(text,integer,integer)',
     'api_v1_create_business_contact(text,text,text,text,text,text,text)',
     'api_v1_create_business_contact_idempotent(text,text,text,text,text,text,text,text,text)',
     'authenticate_organization_api_key(text)',
