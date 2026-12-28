@@ -25,6 +25,8 @@ describe("contrats de la page d’accueil", () => {
     expect(featuresPage).toContain("id=\"features-main\"");
     expect(featuresPage).toContain("Passer au contenu");
     expect(featuresStyles).toContain(".features-skip-link:focus");
+    expect(featuresStyles).toContain("background:var(--paper,#fbfbfa)");
+    expect(featuresStyles).toContain("--features-accent:#b9a6ff");
     expect(featuresStyles).toContain("focus-visible");
     expect(featuresStyles).toContain("prefers-reduced-motion");
   });
