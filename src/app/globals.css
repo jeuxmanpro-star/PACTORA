@@ -3881,3 +3881,28 @@ html[data-theme="dark"] .workspace-content .organization-mark {
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .workspace-globalbar { background: var(--workspace-bg); }
 }
+
+
+/* Mobile navigation keeps group controls visible so every module remains reachable. */
+@media (max-width: 680px) {
+  .workspace-nav-group-toggle {
+    display: flex;
+    min-height: 36px;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    padding: 0 11px;
+    border: 1px solid var(--workspace-line);
+    border-radius: 999px;
+    background: rgba(255,255,255,.48);
+    color: var(--workspace-muted);
+    font-size: 8px;
+    letter-spacing: .06em;
+  }
+  .workspace-nav-group[open] > .workspace-nav-group-toggle {
+    border-color: rgba(117,133,121,.28);
+    background: rgba(117,133,121,.1);
+    color: var(--workspace-ink);
+  }
+  html[data-theme="dark"] .workspace-nav-group-toggle { background: rgba(255,255,255,.035); }
+}
