@@ -186,7 +186,9 @@ BEGIN
       AND EXISTS (
         SELECT 1
         FROM pg_catalog.unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
-        WHERE setting = 'search_path='
+        -- PostgreSQL stores an empty GUC value in proconfig as search_path="".
+        WHERE split_part(setting, '=', 1) = 'search_path'
+          AND btrim(split_part(setting, '=', 2), '"') = ''
       )
   ) THEN
     RAISE EXCEPTION 'Marketplace commerce policy RPC must be SECURITY DEFINER with an empty search_path';
