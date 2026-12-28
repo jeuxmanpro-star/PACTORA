@@ -98,10 +98,11 @@ describe("external link navigation safety", () => {
 });
 
 describe("social metadata integration", () => {
-  it("uses an absolute canonical base for Open Graph and Twitter metadata", () => {
+  it("uses an absolute canonical base and one branded image for Open Graph and Twitter", () => {
     const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
     const siteUrl = readFileSync(resolve(process.cwd(), "src/lib/site-url.ts"), "utf8");
     const imageRoute = readFileSync(resolve(process.cwd(), "src/app/opengraph-image.tsx"), "utf8");
+    const twitterRoute = readFileSync(resolve(process.cwd(), "src/app/twitter-image.tsx"), "utf8");
     expect(layout).toContain("metadataBase: getPublicBaseUrl()");
     expect(layout).toContain('card: "summary_large_image"');
     expect(siteUrl).toContain("NEXT_PUBLIC_APP_URL");
@@ -113,5 +114,7 @@ describe("social metadata integration", () => {
     expect(imageRoute).toContain("public/brand/symbols/pactora-symbol.svg");
     expect(imageRoute).toContain("SOCIAL_ART");
     expect(imageRoute).toContain("VOTRE ACTIVITÉ, EN HARMONIE.");
+    expect(twitterRoute).toContain('from "./opengraph-image"');
+    expect(twitterRoute).toContain("default");
   });
 });
