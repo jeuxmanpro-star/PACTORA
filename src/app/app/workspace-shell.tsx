@@ -5,6 +5,7 @@ import { PactoraMark } from "@/app/pactora-mark";
 import { ThemeSwitch } from "./theme-switch";
 import { NotificationCenter } from "./notification-center";
 import { CommandPalette } from "./command-palette";
+import { WorkspaceNavigation } from "./workspace-navigation";
 
 type WorkspaceShellProps = {
   children: ReactNode;
@@ -153,18 +154,16 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         <div className="workspace-sidebar-label">ESPACE DE TRAVAIL</div>
         <details className="workspace-nav-disclosure" open>
           <summary className="workspace-nav-toggle"><span>Navigation</span><span aria-hidden="true">⌄</span></summary>
-          <nav className="workspace-navigation" aria-label="Navigation principale">
-            {navigationGroups.map((group) => (
-              <details className="workspace-nav-group" key={group.label} open={group.items.some((item) => active === item.key)}>
-                <summary className="workspace-nav-group-toggle">{group.label}<span aria-hidden="true">⌄</span></summary>
-                {group.items.map((item) => (
-                  <Link key={item.key} href={item.href} className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"} aria-current={active === item.key ? "page" : undefined}>
-                    <span className="workspace-nav-icon"><WorkspaceNavIcon name={item.icon} /></span>{item.label}
-                  </Link>
-                ))}
-              </details>
-            ))}
-          </nav>
+          <WorkspaceNavigation
+            groups={navigationGroups.map((group) => ({
+              ...group,
+              items: group.items.map((item) => ({
+                ...item,
+                icon: <WorkspaceNavIcon name={item.icon} />,
+              })),
+            }))}
+            active={active}
+          />
         </details>
         <div className="workspace-sidebar-bottom">
           <div className="workspace-sidebar-context"><span className="workspace-context-dot" /><div><small>ORGANISATION ACTIVE</small><strong>{organizationName ?? "Mes espaces"}</strong></div></div>
