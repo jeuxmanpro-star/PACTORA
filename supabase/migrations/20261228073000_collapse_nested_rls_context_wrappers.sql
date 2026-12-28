@@ -9,9 +9,9 @@ declare
   check_expression text;
   alter_statement text;
   nested_uid_pattern constant text :=
-    '\\(\\s*SELECT\\s+\\(\\s*SELECT\\s+auth\\.uid\\(\\)(\\s+AS\\s+uid)?\\s*\\)(\\s+AS\\s+uid)?\\s*\\)';
+    '\(\s*SELECT\s+\(\s*SELECT\s+auth\.uid\(\)(\s+AS\s+uid)?\s*\)(\s+AS\s+uid)?\s*\)';
   nested_setting_pattern constant text :=
-    '\\(\\s*SELECT\\s+\\(\\s*SELECT\\s+current_setting\\(([^()]*)\\)(\\s+AS\\s+[a-z_][a-z0-9_]*)?\\s*\\)(\\s+AS\\s+[a-z_][a-z0-9_]*)?\\s*\\)';
+    '\(\s*SELECT\s+\(\s*SELECT\s+current_setting\(([^()]*)\)(\s+AS\s+[a-z_][a-z0-9_]*)?\s*\)(\s+AS\s+[a-z_][a-z0-9_]*)?\s*\)';
 begin
   for policy_row in
     select schemaname, tablename, policyname, qual, with_check
@@ -32,7 +32,7 @@ begin
         using_expression := regexp_replace(using_expression, nested_uid_pattern, '(SELECT auth.uid())', 'gi');
       end loop;
       while using_expression ~* nested_setting_pattern loop
-        using_expression := regexp_replace(using_expression, nested_setting_pattern, '(SELECT current_setting(\\1))', 'gi');
+        using_expression := regexp_replace(using_expression, nested_setting_pattern, '(SELECT current_setting(\1))', 'gi');
       end loop;
     end if;
 
@@ -41,7 +41,7 @@ begin
         check_expression := regexp_replace(check_expression, nested_uid_pattern, '(SELECT auth.uid())', 'gi');
       end loop;
       while check_expression ~* nested_setting_pattern loop
-        check_expression := regexp_replace(check_expression, nested_setting_pattern, '(SELECT current_setting(\\1))', 'gi');
+        check_expression := regexp_replace(check_expression, nested_setting_pattern, '(SELECT current_setting(\1))', 'gi');
       end loop;
     end if;
 
