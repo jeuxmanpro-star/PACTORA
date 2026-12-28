@@ -84,3 +84,107 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
   .pactora-home .home-primary,.pactora-home .home-header-cta,
   .accounting-page :is(a,button) { transition:none!important; }
 }
+
+
+/* Public demo: bring the interactive sandbox into the same violet-blue identity. */
+.demo-frame {
+  --demo-accent: var(--pactora-indigo, #572bf2);
+  --demo-accent-strong: var(--pactora-blue, #0550e8);
+  --demo-accent-soft: color-mix(in srgb, var(--pactora-violet, #7428f7) 8%, white);
+  background: #f8f8fc;
+  color: #191827;
+}
+.demo-sidebar {
+  border-color: #e8e6f0;
+  background: rgba(255,255,255,.94);
+}
+.demo-workspace-switch,.demo-plan {
+  border-color: #e8e6f0;
+  background: #fbfaff;
+}
+.demo-workspace-avatar,.demo-avatar {
+  background: color-mix(in srgb, var(--pactora-violet, #7428f7) 10%, white);
+  color: var(--demo-accent);
+}
+.demo-workspace-switch small,.demo-nav-caption { color: #77758b; }
+.demo-nav button { color: #68667b; }
+.demo-nav button > span { color: #8a87a0; }
+.demo-nav button.is-active {
+  border: 1px solid color-mix(in srgb, var(--pactora-violet, #7428f7) 17%, transparent);
+  background: linear-gradient(105deg,rgba(116,40,247,.1),rgba(5,80,232,.055));
+  color: var(--demo-accent);
+  box-shadow: inset 2px 0 0 var(--pactora-violet, #7428f7);
+}
+.demo-nav button.is-active > span { color: var(--demo-accent); }
+.demo-nav button i {
+  background: color-mix(in srgb, var(--pactora-blue, #0550e8) 8%, white);
+  color: var(--demo-accent-strong);
+}
+.demo-plan > span,.demo-back-link:hover { color: var(--demo-accent); }
+.demo-topbar { border-color: #e8e6f0; }
+.demo-demo-pill {
+  border-color: color-mix(in srgb, var(--demo-accent) 18%, white);
+  background: color-mix(in srgb, var(--demo-accent) 6%, white);
+  color: var(--demo-accent);
+}
+.demo-notice {
+  border-color: color-mix(in srgb, var(--demo-accent) 14%, white);
+  background: #fbfaff;
+}
+.demo-notice span,.demo-eyebrow { color: var(--demo-accent); }
+.demo-primary-button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  background: var(--pactora-gradient,linear-gradient(112deg,#7428f7,#0550e8));
+  box-shadow: 0 8px 20px rgba(87,43,242,.16);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.demo-primary-button:hover {
+  background: var(--pactora-gradient,linear-gradient(112deg,#7428f7,#0550e8));
+  box-shadow: 0 12px 26px rgba(87,43,242,.24);
+  filter: brightness(1.06);
+}
+.demo-primary-button:active { transform: translateY(0) scale(.985); }
+.demo-mini-bar i,.demo-sparkline i { background: color-mix(in srgb, var(--demo-accent) 58%, white); }
+.demo-panel-heading > button,.demo-contact-card > button { color: var(--demo-accent); }
+.demo-search:focus {
+  border-color: color-mix(in srgb, var(--demo-accent) 60%, white);
+  box-shadow: 0 0 0 3px rgba(116,40,247,.12);
+}
+.demo-contact-avatar,.demo-feature-icon {
+  background: color-mix(in srgb, var(--demo-accent) 9%, white);
+  color: var(--demo-accent);
+}
+.demo-contact-card > button:hover,.demo-shortcuts > button:hover {
+  border-color: color-mix(in srgb, var(--demo-accent) 35%, white);
+  background: color-mix(in srgb, var(--demo-accent) 5%, white);
+  color: var(--demo-accent);
+}
+.demo-feature-tags span {
+  border-color: color-mix(in srgb, var(--demo-accent) 18%, white);
+  background: color-mix(in srgb, var(--demo-accent) 4%, white);
+  color: var(--demo-accent);
+}
+.demo-frame :is(a,button,input,select,textarea):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--demo-accent) 70%, white);
+  outline-offset: 3px;
+}
+@media(max-width:700px) {
+  .demo-nav {
+    gap: 6px;
+    padding: 4px 2px 8px;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .demo-nav button {
+    min-height: 44px;
+    scroll-snap-align: start;
+  }
+  .demo-search { min-height: 44px; font-size: 16px; }
+  .demo-shortcuts > button { min-height: 44px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .demo-primary-button { transition: none; }
+  .demo-primary-button:hover { filter: none; }
+}
