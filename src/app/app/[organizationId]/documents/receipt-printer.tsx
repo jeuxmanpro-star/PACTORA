@@ -13,6 +13,9 @@ export function ReceiptPrinter({
   subtitle,
   documentNumber,
   issueDate,
+  recipientName,
+  recipientDetails,
+  dueDate,
   items,
   subtotal,
   tax,
@@ -24,6 +27,9 @@ export function ReceiptPrinter({
   subtitle: string;
   documentNumber: string;
   issueDate: string;
+  recipientName?: string | null;
+  recipientDetails?: string | null;
+  dueDate?: string | null;
   items: ReceiptPrinterLine[];
   subtotal: string;
   tax: string;
@@ -154,7 +160,15 @@ export function ReceiptPrinter({
         const labelWidth = Math.max(48, contentWidth - amountWidth - 18);
         return { labelLines: wrap(label, labelWidth), amount: item.amount };
       });
-      const headerRows = [title, subtitle, `DOCUMENT ${documentNumber}`, issueDate].flatMap(value => wrap(value, contentWidth));
+      const headerRows = [
+        title,
+        subtitle,
+        ...(recipientName ? [`CLIENT : ${recipientName}`] : []),
+        ...(recipientDetails ? [recipientDetails] : []),
+        `DOCUMENT ${documentNumber}`,
+        issueDate,
+        ...(dueDate ? [`ÉCHÉANCE : ${dueDate}`] : []),
+      ].flatMap(value => wrap(value, contentWidth));
       const footerRows = wrap(footer, contentWidth);
       const itemLineCount = itemRows.reduce((total, item) => total + item.labelLines.length, 0);
       const effectiveSummaryRows = summaryRows ?? [{ label: "Sous-total", value: subtotal }, { label: "Taxes", value: tax }, { label: "TOTAL", value: total, emphasis: true }];
@@ -185,8 +199,11 @@ export function ReceiptPrinter({
       };
       centered(title, "bold 30px monospace");
       centered(subtitle);
+      if (recipientName) centered(`CLIENT : ${recipientName}`, "18px monospace");
+      if (recipientDetails) centered(recipientDetails, "16px monospace");
       centered(`DOCUMENT ${documentNumber}`, "18px monospace");
       centered(issueDate, "18px monospace");
+      if (dueDate) centered(`ÉCHÉANCE : ${dueDate}`, "16px monospace");
       y += 10;
       context.fillRect(padding, y, contentWidth, 2); y += 18;
       context.font = "20px monospace";
@@ -268,6 +285,13 @@ export function ReceiptPrinter({
             <span>DOCUMENT {documentNumber}</span>
             <span>{issueDate}</span>
           </header>
+          {(recipientName || recipientDetails || dueDate) && (
+            <div className={styles.recipient}>
+              {recipientName ? <strong>CLIENT : {recipientName}</strong> : null}
+              {recipientDetails ? <span>{recipientDetails}</span> : null}
+              {dueDate ? <span>ÉCHÉANCE : {dueDate}</span> : null}
+            </div>
+          )}
           <div className={styles.rule} />
           <div className={styles.items}>
             {items.map((item, index) => (
