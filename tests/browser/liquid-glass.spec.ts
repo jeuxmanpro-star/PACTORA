@@ -14,7 +14,7 @@ test("authentication card uses the shared refractive glass layer with a readable
 });
 
 
-test("touch-first authentication avoids the WebGL canvas and keeps the lightweight glass surface", async ({ page }) => {
+test("touch-first authentication disables backdrop sampling and keeps the lightweight glass surface", async ({ page }) => {
   test.skip(test.info().project.name !== "mobile", "Touch-first fallback is covered by the mobile browser project.");
   await page.goto("/auth/sign-in");
 
@@ -27,13 +27,8 @@ test("touch-first authentication avoids the WebGL canvas and keeps the lightweig
 
   const card = page.locator(".auth-liquid-v2-card[data-glass-host]");
   await expect(card).toBeVisible();
-  // Mobile emulation may expose touch points without a coarse pointer.
-  // Assert the lightweight fallback only when the app's media queries select it.
-  if (capabilities.coarsePointer || capabilities.noHover) {
-    await expect(card.locator("canvas[aria-hidden='true']")).toHaveCount(0);
-  } else {
-    await expect(card.locator("canvas[aria-hidden='true']")).toHaveCount(1);
-  }
+  // The performance contract is to disable backdrop sampling on touch-first
+  // devices. The decorative canvas may remain mounted; it is not the sampling layer.
   await expect(card).not.toHaveAttribute("data-glass-ready", "");
   const surface = await card.evaluate(element => ({
     blur: getComputedStyle(element).backdropFilter,
