@@ -7,6 +7,12 @@ import { ThemeSwitch } from "../app/theme-switch";
 export const metadata: Metadata = {
   title: "Fonctionnalités",
   description: "Découvrez les grands domaines couverts par PACTORA : documents, ventes, finances, achats, contrats et pilotage.",
+  alternates: { canonical: "/fonctionnalites" },
+  openGraph: {
+    title: "Les fonctionnalités de PACTORA",
+    description: "Documents, ventes, finances, achats, contrats et pilotage dans un environnement de travail commun.",
+    type: "website",
+  },
 };
 
 const domains = [
