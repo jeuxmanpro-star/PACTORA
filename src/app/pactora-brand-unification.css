@@ -90,7 +90,7 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 .demo-frame {
   --demo-accent: var(--pactora-indigo, #572bf2);
   --demo-accent-strong: var(--pactora-blue, #4520d2);
-  --demo-accent-soft: color-mix(in srgb, var(--pactora-violet, #7428f7) 8%, white);
+  --demo-accent-soft: color-mix(in srgb, var(--pactora-violet, #a92730) 8%, white);
   background: #f8f8fc;
   color: #191827;
 }
@@ -103,21 +103,21 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
   background: #fbfaff;
 }
 .demo-workspace-avatar,.demo-avatar {
-  background: color-mix(in srgb, var(--pactora-violet, #7428f7) 10%, white);
+  background: color-mix(in srgb, var(--pactora-violet, #a92730) 10%, white);
   color: var(--demo-accent);
 }
 .demo-workspace-switch small,.demo-nav-caption { color: #77758b; }
 .demo-nav button { color: #68667b; }
 .demo-nav button > span { color: #8a87a0; }
 .demo-nav button.is-active {
-  border: 1px solid color-mix(in srgb, var(--pactora-violet, #7428f7) 17%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pactora-violet, #a92730) 17%, transparent);
   background: linear-gradient(105deg,rgba(116,40,247,.1),rgba(5,80,232,.055));
   color: var(--demo-accent);
-  box-shadow: inset 2px 0 0 var(--pactora-violet, #7428f7);
+  box-shadow: inset 2px 0 0 var(--pactora-violet, #a92730);
 }
 .demo-nav button.is-active > span { color: var(--demo-accent); }
 .demo-nav button i {
-  background: color-mix(in srgb, var(--pactora-blue, #0550e8) 8%, white);
+  background: color-mix(in srgb, var(--pactora-blue, #861e27) 8%, white);
   color: var(--demo-accent-strong);
 }
 .demo-plan > span,.demo-back-link:hover { color: var(--demo-accent); }
@@ -135,12 +135,12 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 .demo-primary-button {
   min-height: 44px;
   border: 1px solid transparent;
-  background: var(--pactora-gradient,linear-gradient(112deg,#7428f7,#0550e8));
+  background: var(--pactora-gradient,linear-gradient(112deg,#a92730,#861e27));
   box-shadow: 0 8px 20px rgba(87,43,242,.16);
   transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
 .demo-primary-button:hover {
-  background: var(--pactora-gradient,linear-gradient(112deg,#7428f7,#0550e8));
+  background: var(--pactora-gradient,linear-gradient(112deg,#a92730,#861e27));
   box-shadow: 0 12px 26px rgba(87,43,242,.24);
   filter: brightness(1.06);
 }
@@ -380,8 +380,8 @@ html[data-theme="dark"] .workspace-frame :is(a,button):focus-visible {
 }
 
 /* Single source of truth for PACTORA's official mark palette. */
-:root { --pactora-violet:#7428f7; --pactora-indigo:#572bf2; --pactora-blue:#0550e8; --pactora-gradient:linear-gradient(112deg,#7428f7 0%,#572bf2 54%,#0550e8 100%); }
-html[data-theme="dark"] { --pactora-violet:#b9a6ff; --pactora-indigo:#b9a6ff; --pactora-blue:#d6ccff; --pactora-gradient:linear-gradient(112deg,#572bf2 0%,#4520d2 54%,#0550e8 100%); }
+:root { --pactora-violet:#a92730; --pactora-indigo:#572bf2; --pactora-blue:#861e27; --pactora-gradient:linear-gradient(112deg,#a92730 0%,#572bf2 54%,#861e27 100%); }
+html[data-theme="dark"] { --pactora-violet:#b9a6ff; --pactora-indigo:#b9a6ff; --pactora-blue:#d6ccff; --pactora-gradient:linear-gradient(112deg,#572bf2 0%,#4520d2 54%,#861e27 100%); }
 .pactora-home .home-primary,.pactora-home .home-header-cta { background:linear-gradient(112deg,#572bf2,#315eea); }
 .auth-v2 .auth-v2-submit,.auth-liquid-v2-card .auth-v2-submit { background:var(--pactora-gradient); }
 .demo-primary-button { background:var(--pactora-gradient); }
