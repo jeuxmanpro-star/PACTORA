@@ -222,3 +222,32 @@ Snapshot de code après les derniers blocs UI, impression et sécurité : `72ffb
 7. Faire les vérifications juridiques, fiscales et comptables locales avant commercialisation.
 
 **Règle de mesure :** ces commits augmentent le périmètre livré, mais ne justifient pas de recalculer mécaniquement le pourcentage global de 63 % de l'audit du 26 décembre. Un nouveau pourcentage exige une nouvelle grille complète et des validations actualisées.
+
+
+## Bloc interface workspace — 28 décembre 2026
+
+Commit d'interface : `4ffef7c71a783f4502c9464f57e339acf954cb2f`.
+
+### Ajustements livrés sur main
+
+- Harmonisation visuelle de l'espace de travail autour des tons minéraux PACTORA : ivoire, argile et sauge ; pas de remplacement de la marque ni de dérive vers une palette générique.
+- Hiérarchie de navigation clarifiée : groupes, libellés, état actif mieux lisible, repère latéral discret et retours d'interaction.
+- Barre supérieure plus calme : fil d'Ariane, actions et verre dépoli moins coûteux visuellement.
+- Cartes d'organisation, de fichiers et de documents : rayon, contraste, profondeur et survol affinés.
+- Cartes de démarrage rendues cohérentes avec le reste du workspace, y compris le thème sombre.
+- États de focus clavier renforcés, couleurs système forcées prises en compte, animations neutralisées avec `prefers-reduced-motion`.
+- Adaptations étroites : navigation mobile compacte, fil d'Ariane raccourci et cartes empilées.
+
+### Références de conception et décisions
+
+- Les patterns de navigation composable et de dashboard shadcn/ui servent de référence de structure, sans introduire une dépendance supplémentaire ni remplacer les composants PACTORA.
+- La checklist officielle Next.js est utilisée comme garde-fou : limiter le JavaScript client, charger les éléments lourds à la demande, préserver les états de chargement/erreur, contrôler accessibilité, sécurité et Core Web Vitals.
+- Le flou de la barre persistante a été réduit par rapport à la valeur précédente ; l'effet verre reste contextuel et ne doit pas devenir un coût permanent sur tout l'écran.
+
+Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/docs/components/base/sidebar ; https://nextjs.org/docs/app/guides/production-checklist
+
+### Validation
+
+- Le commit précédent `3425513682aac6c3ab647df3d8b5051c34981b0a` a une CI complète verte : typecheck, lint, tests unitaires, build production, intégration PostgreSQL et smoke tests Auth/RLS/Storage, plus tests navigateur/accessibilité.
+- Le nouveau commit CSS `4ffef7c71a783f4502c9464f57e339acf954cb2f` doit encore obtenir sa propre CI ; le résultat du commit précédent ne vaut pas validation de ce changement.
+- Aucun nouveau déploiement n'a été déclenché pendant ce bloc. Le dernier déploiement production observé est antérieur au HEAD de `main` ; il ne valide donc pas cette interface.
