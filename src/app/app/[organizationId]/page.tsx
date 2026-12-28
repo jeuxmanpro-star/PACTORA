@@ -9,6 +9,7 @@ import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
 import { ActivitySignatureChart } from "./activity-signature-chart";
 import { fetchAllPages } from "@/lib/paginated-query";
+import { buildWorkspaceSetupTasks } from "@/lib/workspace-onboarding";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -144,28 +145,14 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const pulseScore = pulseAccountIds.size === 0 ? null
     : Math.max(0, Math.min(100, Math.round(pulseCashScore + pulseReceivableScore + pulsePipelineScore)));
   const pulseBand = pulseScore === null ? "À configurer" : pulseScore >= 75 ? "Stable" : pulseScore >= 50 ? "À surveiller" : "Vigilance";
-  const setupTasks = [
-    ...(canEditOperations ? [{
-      id: "contact",
-      label: "Ajouter un premier contact",
-      detail: "Centralisez vos clients et fournisseurs.",
-      href: "#contacts",
-      done: (contactsCount ?? contacts?.length ?? 0) > 0,
-    }, {
-      id: "document",
-      label: "Créer votre premier document",
-      detail: "Préparez un devis ou une facture.",
-      href: "#operations",
-      done: (documents ?? []).length > 0,
-    }] : []),
-    ...(canManageOperations ? [{
-      id: "cash",
-      label: "Configurer la trésorerie",
-      detail: "Ajoutez un compte pour suivre vos soldes et encaissements.",
-      href: `/app/${organizationId}/cash`,
-      done: (pulseAccounts ?? []).length > 0,
-    }] : []),
-  ];
+  const setupTasks = buildWorkspaceSetupTasks({
+    organizationId,
+    canEditOperations,
+    canManageOperations,
+    contactsCount: contactsCount ?? contacts?.length ?? 0,
+    hasDocuments: (documents ?? []).length > 0,
+    hasCashAccount: (pulseAccounts ?? []).length > 0,
+  });
   const setupCompleted = setupTasks.filter((task) => task.done).length;
   const setupProgress = setupTasks.length ? Math.round(setupCompleted / setupTasks.length * 100) : 100;
 
