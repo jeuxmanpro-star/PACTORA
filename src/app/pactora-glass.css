@@ -866,3 +866,176 @@ html[data-theme="dark"] .workspace-nav-link.is-active { color:var(--workspace-ac
 .showcase-tasks i { background:var(--home-accent); }
 .showcase-orbit,.showcase-orbit-two { border-color:color-mix(in srgb,var(--home-accent) 14%,transparent); }
 .showcase-profile > span { background:color-mix(in srgb,var(--home-accent) 12%,var(--home-surface)); color:var(--home-accent); }
+
+
+/* PACTORA brand system — final application-wide token alignment.
+   Glass is reserved for chrome; data-entry and financial surfaces stay opaque. */
+.pactora-home {
+  --home-bg:#fbfaf7;
+  --home-surface:#fff;
+  --home-ink:#191a1d;
+  --home-muted:#62646a;
+  --home-line:#e5e1d9;
+  --home-glass:rgba(255,255,255,.82);
+  --home-accent:#bd3438;
+  color:var(--home-ink);
+}
+html[data-theme="dark"] .pactora-home {
+  --home-bg:#151619;
+  --home-surface:#202226;
+  --home-ink:#f5f3ee;
+  --home-muted:#b9b8b2;
+  --home-line:#393a3c;
+  --home-glass:rgba(32,34,38,.88);
+  --home-accent:#e17a70;
+}
+.home-header-cta,.home-primary {
+  border-color:#252629;
+  background:#202124;
+  color:#fff;
+  box-shadow:0 8px 22px rgba(26,25,23,.14);
+}
+.home-header-cta:hover,.home-primary:hover {
+  border-color:#9e292f;
+  background:#a92c32;
+  box-shadow:0 12px 28px rgba(169,44,50,.2);
+}
+html[data-theme="dark"] .home-header-cta,
+html[data-theme="dark"] .home-primary {
+  border-color:#e8e2d8;
+  background:#f1eee7;
+  color:#1b1b1b;
+}
+html[data-theme="dark"] .home-header-cta:hover,
+html[data-theme="dark"] .home-primary:hover {
+  border-color:#e17a70;
+  background:#e17a70;
+  color:#171719;
+}
+.showcase::before {
+  background:radial-gradient(ellipse at center,rgba(189,52,56,.12),rgba(190,166,119,.08) 48%,transparent 72%);
+}
+.showcase-orbit { border-color:rgba(157,62,55,.14); }
+.showcase-orbit-two { border-color:rgba(157,62,55,.09); }
+.showcase-profile > span {
+  background:#f2e7d9;
+  color:#8f302f;
+}
+.showcase-chart svg { color:#bd3438; }
+.showcase-tasks i { background:#b99a61; }
+.showcase-float > span {
+  background:color-mix(in srgb,#bd3438 11%,var(--home-surface));
+  color:var(--home-accent);
+}
+.home-module:hover {
+  box-shadow:0 16px 35px rgba(45,32,27,.08);
+}
+.pactora-home a:focus-visible,
+.pactora-home button:focus-visible,
+.workspace-frame a:focus-visible,
+.workspace-frame button:focus-visible,
+.workspace-frame summary:focus-visible,
+.auth-liquid-v2 a:focus-visible,
+.auth-liquid-v2 button:focus-visible {
+  outline:3px solid #c34a43;
+  outline-offset:3px;
+  box-shadow:0 0 0 2px var(--home-surface, #fff);
+}
+.workspace-frame {
+  --workspace-bg:#f8f7f3;
+  --workspace-panel:#fff;
+  --workspace-line:#e5e1d9;
+  --workspace-ink:#1b1b1d;
+  --workspace-muted:#66666a;
+  --workspace-accent:#bd3438;
+}
+.workspace-sidebar {
+  background:rgba(255,255,255,.88);
+  border-color:var(--workspace-line);
+}
+.workspace-nav-link { min-height:44px; }
+.workspace-nav-link.is-active {
+  color:#a52d32;
+  background:rgba(189,52,56,.09);
+  border-color:rgba(189,52,56,.16);
+}
+.workspace-context-dot {
+  background:#bd3438;
+  box-shadow:0 0 0 4px rgba(189,52,56,.12);
+}
+.workspace-nav-group-toggle,
+.workspace-nav-toggle {
+  min-height:40px;
+}
+.workspace-globalbar {
+  background:rgba(250,249,246,.9);
+  border-color:var(--workspace-line);
+}
+.workspace-theme-switch,.workspace-signout {
+  min-height:44px;
+  border-radius:10px;
+}
+html[data-theme="dark"] .workspace-frame {
+  --workspace-bg:#151619;
+  --workspace-panel:#202226;
+  --workspace-line:#393a3c;
+  --workspace-ink:#f4f2ed;
+  --workspace-muted:#b9b8b2;
+  --workspace-accent:#e17a70;
+}
+html[data-theme="dark"] .workspace-sidebar {
+  background:rgba(29,30,33,.94);
+}
+html[data-theme="dark"] .workspace-nav-link.is-active {
+  color:#f0aaa0;
+  background:rgba(225,122,112,.13);
+  border-color:rgba(225,122,112,.2);
+}
+html[data-theme="dark"] .workspace-globalbar {
+  background:rgba(24,25,28,.92);
+}
+html[data-theme="dark"] .workspace-context-dot {
+  background:#e17a70;
+  box-shadow:0 0 0 4px rgba(225,122,112,.13);
+}
+.auth-liquid-v2-backdrop-mark {
+  filter:drop-shadow(0 18px 50px rgba(189,52,56,.12));
+}
+.auth-liquid-v2-backdrop-glow {
+  background:radial-gradient(circle,rgba(189,52,56,.16),rgba(185,154,97,.08) 48%,transparent 72%);
+}
+@media(max-width:800px) {
+  .home-header { flex-wrap:wrap; }
+  .home-header-actions { gap:10px; }
+  .workspace-globalbar { gap:10px; }
+}
+@media(max-width:600px) {
+  .home-header-actions { gap:7px; }
+  .home-login { min-height:40px; display:inline-flex; align-items:center; padding-inline:7px; }
+  .home-header-cta { display:none; }
+  .workspace-global-actions { gap:7px; }
+  .workspace-theme-switch,.workspace-signout { min-height:44px; }
+  .workspace-nav-link { min-height:46px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .pactora-home *,
+  .pactora-home *::before,
+  .pactora-home *::after,
+  .workspace-frame *,
+  .workspace-frame *::before,
+  .workspace-frame *::after {
+    scroll-behavior:auto !important;
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+  .home-header-cta:hover,.home-primary:hover,.home-module:hover,
+  .workspace-nav-link:hover { transform:none; }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .workspace-sidebar,.workspace-globalbar,.showcase-float,.home-approach {
+    background:var(--workspace-panel,#fff);
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
