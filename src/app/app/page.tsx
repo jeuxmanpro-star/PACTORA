@@ -44,16 +44,36 @@ export default async function WorkspaceHomePage({ searchParams }: { searchParams
           ) : (
             <div className="workspace-empty"><span className="empty-symbol">＋</span><h3>Votre premier espace vous attend.</h3><p>Créez une organisation pour commencer à structurer vos documents et vos opérations.</p></div>
           )}
-          <div className="workspace-create"><p className="eyebrow">NOUVEL ESPACE</p><CreateWorkspaceForm /></div>
+          <div className="workspace-create" id="create-workspace"><p className="eyebrow">NOUVEL ESPACE</p><CreateWorkspaceForm /></div>
         </section>
       )}
       <section className="workspace-section personal-vault-entry">
         <div className="workspace-section-heading"><div><p className="eyebrow">VOTRE ESPACE PRIVÉ</p><h2>Espace personnel</h2></div><Link className="quiet-button" href="/app/personal">Ouvrir ↗</Link></div>
         <p>Un coffre documentaire indépendant de vos organisations, réservé à votre compte : identité, diplômes, attestations et documents personnels.</p>
       </section>
-      <section className="workspace-modules">
-        <p className="eyebrow">PROCHAINS MODULES</p>
-        <div><span>Documents privés</span><span>Gestion commerciale</span><span>Contrats & engagements</span><span>Signatures</span></div>
+      <section className="workspace-onboarding" aria-labelledby="workspace-onboarding-title">
+        <div className="workspace-onboarding-heading">
+          <p className="eyebrow">POUR COMMENCER</p>
+          <h2 id="workspace-onboarding-title">Votre espace prend forme.</h2>
+          <p>Choisissez une première action. Vous pourrez compléter votre organisation au fil de votre activité.</p>
+        </div>
+        <div className="workspace-onboarding-grid">
+          <Link className="workspace-onboarding-card" href="#create-workspace">
+            <span className="workspace-onboarding-index">01</span>
+            <span className="workspace-onboarding-copy"><strong>Créer une organisation</strong><small>Centralisez vos documents, vos équipes et vos opérations.</small></span>
+            <span className="workspace-onboarding-arrow" aria-hidden="true">↗</span>
+          </Link>
+          <Link className="workspace-onboarding-card" href="/app/personal">
+            <span className="workspace-onboarding-index">02</span>
+            <span className="workspace-onboarding-copy"><strong>Ouvrir votre coffre privé</strong><small>Conservez vos pièces personnelles dans un espace séparé.</small></span>
+            <span className="workspace-onboarding-arrow" aria-hidden="true">↗</span>
+          </Link>
+          <Link className="workspace-onboarding-card" href="/app/personal-finance">
+            <span className="workspace-onboarding-index">03</span>
+            <span className="workspace-onboarding-copy"><strong>Suivre vos finances</strong><small>Retrouvez votre journal et vos repères financiers personnels.</small></span>
+            <span className="workspace-onboarding-arrow" aria-hidden="true">↗</span>
+          </Link>
+        </div>
       </section>
     </main></WorkspaceShell>
   );
