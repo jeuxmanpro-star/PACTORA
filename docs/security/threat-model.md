@@ -32,7 +32,6 @@ This is a starting checklist, not a security certification.
 - Public aggregate results remain intentionally public when the form owner enables them; this policy does not change the database RPC authorization or expose individual submissions.
 - These headers do not replace database authorization, output validation, rate limiting, or careful exclusion from application-managed Cache API storage.
 
-
 ## Public organization form write path — 28 December 2026
 
 - The public form page submits through `POST /api/public/forms/[slug]`, which validates the published form schema and answers, computes a server-side request fingerprint, and calls the database rate limiter before inserting a response.
@@ -41,9 +40,15 @@ This is a starting checklist, not a security certification.
 - The public read RPC `get_public_organization_form` remains available to anonymous visitors because the published form itself is intentionally public. Public aggregate results remain governed by the form's `publicResults` setting.
 - The migration and database integration assertions are versioned in the repository. The migration has now been applied and verified on the connected **development** project `pactora-dev`; PostgreSQL confirms `anon=false`, `authenticated=false`, and `service_role=true`. This is not a production database: no separate production Supabase project has been provisioned.
 
-
 ## Developer API rate-limit enforcement — 28 December 2026
 
 - The public RPC `consume_organization_api_rate_limit(text,integer,integer)` previously accepted the quota and window length as caller-supplied arguments. The Next.js API itself still enforced its fixed 120-requests-per-60-seconds check, so direct RPC calls did not bypass that HTTP guard; however, a key holder could create independent caller-chosen quota windows and generate unnecessary writes to the internal rate-limit table, outside the intended API boundary.
 - Remediation: the Next.js authentication boundary now calls this mutation through the server-only Supabase admin client. The migration revokes `EXECUTE` from `PUBLIC`, `anon`, and `authenticated`, and grants it only to `service_role`. The API key itself remains validated by the existing hash-based RPC; resource RPCs continue using the request-scoped client.
 - Database integration tests assert that client roles cannot execute the quota RPC and that `service_role` can. The migration has now been applied to `pactora-dev` and verified directly in PostgreSQL: `anon` and `authenticated` cannot execute the quota RPC, while `service_role` can. The Supabase advisor count for anonymous SECURITY DEFINER functions dropped from 32 to 31. Production remains a separate, unprovisioned environment.
+
+## Public signature link expiry — 28 December 2026
+
+- The public signing-request resolver remains callable by anonymous visitors because it is protected by a high-entropy bearer token; removing anonymous execution would break legitimate signer access.
+- The resolver now returns no row once the envelope expires or leaves the `sent` / `in_progress` states. This prevents an expired link from disclosing signer name, email, document title, or envelope metadata even if the browser continues calling the resolver.
+- Invalid token lengths are rejected before hashing; the resolver uses SHA-256 over the provided bearer token and a fixed `search_path`.
+- Migration `20261228140000_hide_expired_public_signature_metadata.sql` is committed on `main` and has been applied to `pactora-dev`. Direct PostgreSQL verification confirmed the anonymous grant remains available and an expired/nonexistent token resolves to zero rows. The repository integration script also includes an expired-link privacy assertion. Production remains unverified until a separate production Supabase project exists.
