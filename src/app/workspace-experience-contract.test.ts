@@ -25,4 +25,11 @@ describe("PACTORA shared workspace experience", () => {
     expect(experience).toContain(".auth-error");
     expect(experience).toContain(".team-governance-note, .pulse-method-note");
   });
+
+  it("keeps dense financial registers scrollable without collapsing columns", () => {
+    expect(experience).toContain(".budget-table-wrap, .expense-table-wrap, .accounting-table-wrap");
+    expect(experience).toContain("overscroll-behavior-inline: contain");
+    expect(experience).toContain("position: sticky");
+    expect(experience).toContain("min-width: 640px");
+  });
 });
