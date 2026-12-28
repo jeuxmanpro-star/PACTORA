@@ -62,6 +62,7 @@ const domains = [
 
 export default function FeaturesPage() {
   return (
+    <>
     <a className="features-skip-link" href="#features-main">Passer au contenu</a>
     <main className="features-page" id="features-main" tabIndex={-1}>
       <div className="features-shell">
@@ -106,5 +107,6 @@ export default function FeaturesPage() {
         <footer className="features-footer"><Link href="/">PACTORA</Link><span>Conçu par Denix Production.</span><Link href="/#denix">À propos de Denix Production</Link><span>© {new Date().getFullYear()} PACTORA</span></footer>
       </div>
     </main>
+    </>
   );
 }
