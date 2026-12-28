@@ -13,6 +13,7 @@ import "./globals.css";
 import "./pactora-glass.css";
 import "./pactora-motion.css";
 import "./pactora-accessibility.css";
+import "./workspace-visual-refresh.css";
 import "./image-editor-vendor.css";
 import { PactoraMotionProvider } from "@/components/motion";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
