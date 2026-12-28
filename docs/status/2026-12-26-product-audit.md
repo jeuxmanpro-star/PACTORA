@@ -299,3 +299,10 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Le manifeste PWA reprend le fond clair neutre et la couleur principale officielle `#572BF2`.
 - Les tests de contrat protègent désormais les trois tokens `#7428F7`, `#572BF2`, `#0550E8`, les surfaces d'authentification, et la valeur Satori `flex-end` de l'image sociale.
 - Ces assertions évitent une régression silencieuse entre le logo, le site public, l'écran d'accès, l'application installée et les images de partage.
+
+### Finition visuelle de la vitrine et micro-interactions
+
+- Remplacement des glyphes Unicode approximatifs dans la prévisualisation du workspace par cinq icônes SVG dédiées (vue d'ensemble, documents, facturation, contacts, contrats).
+- Activation de l'animation d'arrivée du symbole officiel sur l'en-tête public et l'en-tête d'authentification ; l'animation existante est neutralisée lorsque `prefers-reduced-motion` est actif.
+- Les composants de mouvement et de visualisation utilisent désormais l'indigo officiel comme accent par défaut, au lieu de l'ancien rouge.
+- Contrats de tests ajoutés pour verrouiller les icônes SVG, l'animation accessible et l'accent des composants de mouvement.

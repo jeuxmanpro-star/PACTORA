@@ -6,6 +6,8 @@ const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
 const socialImage = readFileSync(new URL("./opengraph-image.tsx", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("./manifest.ts", import.meta.url), "utf8");
+const motion = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
+const authFrame = readFileSync(new URL("./auth/auth-frame.tsx", import.meta.url), "utf8");
 
 describe("contrats de la page d’accueil", () => {
   it("conserve des destinations réelles et des ancres correspondantes", () => {
@@ -46,6 +48,15 @@ describe("contrats de la page d’accueil", () => {
     expect(styles).toContain("auth-liquid-v2-emblem-glow");
     expect(styles).toContain("rgba(173,158,255,.22)");
   });
+  it("utilise des icônes SVG cohérentes et une animation de marque discrète", () => {
+    expect(page).toContain("function ShowcaseNavIcon");
+    expect(page).toContain("showcaseNavigation.map");
+    expect(page).toContain('<PactoraMark size={42} animated />');
+    expect(authFrame).toContain('<PactoraMark size={42} animated />');
+    expect(motion).toContain("--pm-accent:var(--pactora-indigo,#572bf2)");
+    expect(motion).toContain("prefers-reduced-motion");
+  });
+
   it("génère une image sociale avec les valeurs d’alignement prises en charge par Satori", () => {
     expect(socialImage).toContain('alignItems: "flex-end"');
     expect(socialImage).not.toContain('alignItems: "end"');

@@ -22,7 +22,7 @@ export function AuthFrame({ children, title, description, eyebrow }: AuthFramePr
 
       <header className="auth-liquid-v2-header">
         <Link href="/" className="auth-liquid-v2-brand">
-          <span className="auth-liquid-v2-brand-mark"><PactoraMark size={42} /></span>
+          <span className="auth-liquid-v2-brand-mark"><PactoraMark size={42} animated /></span>
           <span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span>
         </Link>
         <div className="auth-liquid-v2-header-actions">

@@ -24,6 +24,25 @@ function ModuleIcon({ name }: { name: typeof modules[number]["icon"] }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
+const showcaseNavigation = [
+  { label: "Vue d’ensemble", icon: "overview" },
+  { label: "Documents", icon: "documents" },
+  { label: "Facturation", icon: "invoice" },
+  { label: "Contacts", icon: "contacts" },
+  { label: "Contrats", icon: "contracts" },
+] as const;
+
+function ShowcaseNavIcon({ name }: { name: typeof showcaseNavigation[number]["icon"] }) {
+  const icons = {
+    overview: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></>,
+    documents: <><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6M9 15.5h6"/></>,
+    invoice: <><path d="M5 3.5h14v17l-3-1.5-4 1.5-4-1.5-3 1.5z"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/></>,
+    contacts: <><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.4-3.2 2.3-5 5.5-5s5.1 1.8 5.5 5M16 5.5a3 3 0 0 1 0 5.8M16.5 14c2.3.5 3.6 2.2 4 5"/></>,
+    contracts: <><path d="M5 3.5h14v17H5zM8 8h8M8 11.5h8M8 15h4"/><path d="m14 17 1.5 1.5L19 15"/></>,
+  };
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
+}
+
 function DashboardPreview() {
   return (
     <figure className="showcase" aria-label="Illustration de l’interface PACTORA avec des données fictives">
@@ -32,7 +51,7 @@ function DashboardPreview() {
       <div className="showcase-window" aria-hidden="true">
         <div className="showcase-top"><div className="showcase-dots"><i/><i/><i/></div><span>VOTRE ESPACE DE TRAVAIL</span><span>•••</span></div>
         <div className="showcase-layout">
-          <div className="showcase-sidebar"><div className="showcase-logo"><PactoraMark size={28}/><strong>PACTORA</strong></div><small>ESPACE DE TRAVAIL</small>{["Vue d’ensemble", "Documents", "Facturation", "Contacts", "Contrats"].map((label, index) => <div key={label} className={index === 0 ? "showcase-nav selected" : "showcase-nav"}><span>{["◫", "▤", "▧", "◉", "▱"][index]}</span>{label}</div>)}<div className="showcase-profile"><span>O</span><div><b>Organisation</b><small>Espace professionnel</small></div></div></div>
+          <div className="showcase-sidebar"><div className="showcase-logo"><PactoraMark size={28}/><strong>PACTORA</strong></div><small>ESPACE DE TRAVAIL</small>{showcaseNavigation.map((item, index) => <div key={item.label} className={index === 0 ? "showcase-nav selected" : "showcase-nav"}><ShowcaseNavIcon name={item.icon}/>{item.label}</div>)}<div className="showcase-profile"><span>O</span><div><b>Organisation</b><small>Espace professionnel</small></div></div></div>
           <div className="showcase-content"><div className="showcase-bar"><span>Mon espace <b> / </b> Vue d’ensemble</span><span>◌ &nbsp; ☼</span></div><div className="showcase-inner"><div className="showcase-welcome"><div><small>VOTRE ACTIVITÉ</small><h3>Tout avance, ensemble.</h3><p>Une vue claire sur vos opérations.</p></div><span>✳</span></div><div className="showcase-metrics"><div><small>Documents</small><strong>128</strong><span>dans votre espace</span></div><div><small>Contacts</small><strong>34</strong><span>clients et fournisseurs</span></div><div><small>À suivre</small><strong>03</strong><span>opérations en cours</span></div></div><div className="showcase-detail"><div className="showcase-chart"><div><strong>Votre activité</strong><small>6 derniers mois</small></div><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0 76 C35 75 42 64 67 65 S103 39 130 48 163 42 183 34 224 43 241 23 278 28 300 8" fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke"/></svg><div className="showcase-chart-labels"><span>JAN</span><span>FÉV</span><span>MAR</span><span>AVR</span><span>MAI</span><span>JUIN</span></div></div><div className="showcase-tasks"><strong>À retrouver</strong><p><i/> Documents</p><p><i/> Factures</p><p><i/> Contacts</p></div></div></div></div>
         </div>
       </div>
@@ -82,7 +101,7 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       <div className="home-wrap">
         <header className="home-header">
-          <Link className="home-brand" href="/" aria-label="PACTORA, accueil"><PactoraMark size={42}/><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>
+          <Link className="home-brand" href="/" aria-label="PACTORA, accueil"><PactoraMark size={42} animated /><span>PACTORA<small>ONE PLATFORM. EVERY OPERATION.</small></span></Link>
           <nav className="home-nav" aria-label="Navigation principale"><Link href="#plateforme">La plateforme</Link><Link href="#approche">Notre approche</Link></nav>
           <div className="home-header-actions"><ThemeSwitch/><Link className="home-login" href="/demo">Essayer la démo</Link><Link className="home-login" href="/auth/sign-in">Connexion</Link><Link className="home-header-cta" href="/auth/sign-up">Créer un espace <span aria-hidden="true">↗</span></Link></div>
         </header>

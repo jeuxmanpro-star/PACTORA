@@ -1364,3 +1364,16 @@ html[data-theme="light"] .auth-liquid-v2-proof i { color:#572bf2; }
   }
   .auth-liquid-v2-scene { opacity:.22; }
 }
+
+/* Compact showcase icons use the same line language as the real workspace. */
+.showcase-nav > svg {
+  display:block;
+  width:14px;
+  height:14px;
+  flex:0 0 14px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.55;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
