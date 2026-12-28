@@ -369,6 +369,13 @@ export function ReceiptPrinter({
         preview={
           <article className={styles.paper}>
             <header className={styles.receiptHeader}><strong>{title}</strong><span>{subtitle}</span><span>DOCUMENT {documentNumber}</span><span>{issueDate}</span></header>
+            {(recipientName || recipientDetails || dueDate) && (
+              <div className={styles.recipient}>
+                {recipientName ? <strong>CLIENT : {recipientName}</strong> : null}
+                {recipientDetails ? <span>{recipientDetails}</span> : null}
+                {dueDate ? <span>ÉCHÉANCE : {dueDate}</span> : null}
+              </div>
+            )}
             <div className={styles.rule}/>
             <div className={styles.items}>{items.map((item,index)=><div className={styles.item} key={index}><span>{item.quantity ? item.quantity + " × " : ""}{item.label}</span><strong>{item.amount}</strong></div>)}</div>
             <div className={styles.rule}/>

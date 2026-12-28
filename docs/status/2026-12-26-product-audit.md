@@ -306,3 +306,10 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Activation de l'animation d'arrivée du symbole officiel sur l'en-tête public et l'en-tête d'authentification ; l'animation existante est neutralisée lorsque `prefers-reduced-motion` est actif.
 - Les composants de mouvement et de visualisation utilisent désormais l'indigo officiel comme accent par défaut, au lieu de l'ancien rouge.
 - Contrats de tests ajoutés pour verrouiller les icônes SVG, l'animation accessible et l'accent des composants de mouvement.
+
+## Bloc cohérence des sorties facture et reçu — 28 décembre 2026
+
+- Correction de l'aperçu PDF du centre de sortie : il affiche maintenant les mêmes informations de destinataire (nom et coordonnées) et la même échéance que le ticket visible et le rendu ESC/POS.
+- Les trois sorties (aperçu du ticket, impression directe USB/série et aperçu du centre PDF) ne doivent plus diverger sur ces informations métier.
+- Ajout d'un test de contrat qui exige ces champs dans les deux rendus visuels et dans le moteur d'impression directe.
+- Limite restante : aucun essai physique ne peut être déclaré sans imprimante connectée ; le test matériel doit être effectué sur le poste équipé.
