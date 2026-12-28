@@ -313,3 +313,13 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Les trois sorties (aperçu du ticket, impression directe USB/série et aperçu du centre PDF) ne doivent plus diverger sur ces informations métier.
 - Ajout d'un test de contrat qui exige ces champs dans les deux rendus visuels et dans le moteur d'impression directe.
 - Limite restante : aucun essai physique ne peut être déclaré sans imprimante connectée ; le test matériel doit être effectué sur le poste équipé.
+
+## Bloc sécurité des formulaires publics — 28 décembre 2026
+
+- Revue des routes publiques dynamiques : `/f/[slug]` et `/f/[slug]/results` servent les formulaires d'organisation et leurs résultats agrégés à partir d'un slug non devinable.
+- Découverte : le service worker excluait déjà `/f/` de son interception, mais la politique HTTP de `next.config.ts` n'appliquait pas encore explicitement `no-store` à ces pages.
+- Correction : ajout de `Cache-Control: private, no-store, max-age=0` et `Referrer-Policy: no-referrer` sur `/f/:path*`.
+- Test de contrat ajouté pour empêcher la régression.
+- Les résultats publics restent visibles selon le réglage du formulaire ; aucune modification des permissions SQL ou de la visibilité métier n'a été faite.
+- Référence : documentation officielle Next.js sur les motifs de chemins et les en-têtes ; OWASP recommande `no-store` pour les réponses sensibles et rappelle que les mécanismes Cache API nécessitent une exclusion explicite.
+- Validation CI sur le commit : en attente après push.

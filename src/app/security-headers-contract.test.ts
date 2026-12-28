@@ -27,6 +27,13 @@ describe("contrat des en-têtes HTTP de sécurité", () => {
     for (const route of ['"/sign/:path*"', '"/supplier/:path*"', '"/receipt-share"', '"/share/:path*"', '"/invite/:path*"']) {
       expect(config).toContain(route);
     }
+    expect(config).toContain('source: "/f/:path*"');
     expect(config).toContain('Referrer-Policy", value: "no-referrer"');
+  });
+
+  it("ne met pas en cache les formulaires publics accessibles par slug", () => {
+    expect(config).toContain('source: "/f/:path*"');
+    expect(config).toContain('Cache-Control", value: "private, no-store, max-age=0"');
+  });
   });
 });

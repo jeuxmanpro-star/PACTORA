@@ -23,3 +23,11 @@ This is a starting checklist, not a security certification.
 - Minimize personal data and define retention/deletion behavior.
 - Log security events without logging secrets or document contents.
 - Add dependency and secret scanning to CI before production credentials are introduced.
+
+## Public forms and unguessable slugs
+
+- The public form routes `/f/[slug]` and `/f/[slug]/results` resolve tenant-authored form content and aggregated results from an unguessable public slug.
+- These pages must not be stored in browser or shared HTTP caches. The application service worker already bypasses `/f/`; the HTTP response policy now also sets `Cache-Control: private, no-store, max-age=0`.
+- Use `Referrer-Policy: no-referrer` so the public slug is not sent to third-party origins through the Referer header.
+- Public aggregate results remain intentionally public when the form owner enables them; this policy does not change the database RPC authorization or expose individual submissions.
+- These headers do not replace database authorization, output validation, rate limiting, or careful exclusion from application-managed Cache API storage.

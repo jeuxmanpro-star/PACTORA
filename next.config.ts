@@ -40,6 +40,15 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
         ],
       },
+      // Public forms use unguessable slugs and may display tenant-authored content.
+      // Keep their HTML out of browser/shared caches and prevent slug leakage via Referer.
+      {
+        source: "/f/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
       // Token-bearing public portals must never be cached or indexed by shared infrastructure.
       ...["/sign/:path*", "/supplier/:path*", "/supplier-rfq", "/receipt-share", "/share/:path*", "/invite/:path*"].map((source) => ({
         source,
