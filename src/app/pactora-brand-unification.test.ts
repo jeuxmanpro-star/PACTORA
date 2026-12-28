@@ -38,3 +38,15 @@ describe("PACTORA public brand consistency", () => {
   });
 
 });
+
+
+describe("PACTORA brand token integrity", () => {
+  it("keeps the final cascade on the official violet-indigo-blue palette", () => {
+    const finalTokens = brand.slice(brand.lastIndexOf("/* Single source of truth"));
+    expect(finalTokens).toContain("--pactora-violet:#7428f7");
+    expect(finalTokens).toContain("--pactora-indigo:#572bf2");
+    expect(finalTokens).toContain("--pactora-blue:#0550e8");
+    expect(finalTokens).toContain("linear-gradient(112deg,#7428f7 0%,#572bf2 54%,#0550e8 100%)");
+    expect(finalTokens).not.toMatch(/#a92730|#861e27|#c9343a/i);
+  });
+});

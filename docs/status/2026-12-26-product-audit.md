@@ -402,3 +402,15 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Le HEAD GitHub a depuis avancé au-delà de ce SHA ; le dernier commit doit encore obtenir son propre déploiement validé.
 - Le projet indique toujours `live: false` et la protection SSO est activée pour les previews. Aucun changement de protection ni publication publique n'a été effectué.
 - Après acquisition du domaine par le titulaire responsable, ajouter `pactora.net` et `www.pactora.net` au projet, appliquer exactement les valeurs DNS affichées par Vercel, puis vérifier le certificat TLS. Ne pas remplacer les enregistrements MX/TXT existants sans les sauvegarder.
+
+
+## Bloc cohérence de marque et cascade CSS — 28 décembre 2026
+
+- Audit de la cascade réelle : les feuilles chargées après `globals.css` contenaient des règles finales graphite/rouge qui remplaçaient les couleurs violet-indigo-bleu déjà présentes dans les styles de base.
+- Harmonisation de la vitrine, de l'authentification, de la démonstration, des modules financiers, du workspace et du catalogue de fonctionnalités autour des tokens officiels `#7428F7`, `#572BF2` et `#0550E8`.
+- Le thème sombre utilise des variantes lavande lisibles et conserve des surfaces graphite neutres ; les couleurs sémantiques de succès, avertissement et erreur restent distinctes des couleurs de marque.
+- Correction d'une propriété CSS auto-référente dans le catalogue de fonctionnalités : `--features-accent:var(--features-accent)` est remplacée par un fallback explicite vers le token de marque.
+- La couleur de thème de l'application installable et les anneaux de focus suivent désormais l'accent de marque.
+- Renforcement des tests de contrat pour empêcher le retour d'une cascade rouge contradictoire et vérifier les tokens finaux réellement chargés.
+- Références de méthode : WCAG 2.2, critère 1.4.3 (contraste minimum 4,5:1 pour le texte courant) ; documentation Next.js sur l'ordre et la fusion des métadonnées.
+- Validation CI sur le nouveau commit : à confirmer ; aucune réussite globale n'est présumée.

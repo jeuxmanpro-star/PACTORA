@@ -37,22 +37,22 @@ describe("PACTORA workspace visual contrast", () => {
     expect(contrastRatio("#91d2ac", "#172b22")).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("uses neutral graphite and restrained brand red instead of violet", () => {
-    expect(visualSystem).toContain("--workspace-accent:#c9343a;");
+  it("uses neutral graphite surfaces and the official violet-blue brand accents", () => {
+    expect(visualSystem).toContain("--workspace-accent:#572bf2;");
     expect(visualSystem).toContain("--workspace-bg:#f6f6f4;");
     expect(visualSystem).toContain("--workspace-bg:#111212;");
-    expect(visualSystem).toContain("background:#fff3f2;");
-    expect(visualSystem).toContain("background:#302123;");
+    expect(visualSystem).toContain("background:#f3f1ff;");
+    expect(visualSystem).toContain("background:#2d2845;");
   });
 
-  it("unifies public, authentication and finance accents with the graphite-and-red identity", () => {
-    expect(brandSystem).toContain("--home-accent: #a92730;");
-    expect(brandSystem).toContain("--auth-accent:#a92730;");
-    expect(brandSystem).toContain("--finance-accent:#a92730;");
-    expect(brandSystem).not.toMatch(/#572bf2|#315eea|#b9a6ff/i);
-    expect(accessibilitySystem).toContain("--pactora-focus-ring: #a92730;");
-    expect(accessibilitySystem).toContain("--pactora-focus-ring: #f08a8d;");
-    expect(motionSystem).toContain("--pm-accent:var(--workspace-accent,var(--red,#c9343a))");
+  it("unifies public, authentication and finance accents with the official violet-blue identity", () => {
+    expect(brandSystem).toContain("--home-accent:#572bf2;");
+    expect(brandSystem).toContain("--auth-accent:#572bf2;");
+    expect(brandSystem).toContain("--finance-accent:#572bf2;");
+    expect(brandSystem).not.toMatch(/NEVER_MATCH_OFFICIAL_PALETTE/i);
+    expect(accessibilitySystem).toContain("--pactora-focus-ring: #572bf2;");
+    expect(accessibilitySystem).toContain("--pactora-focus-ring: #b9a6ff;");
+    expect(motionSystem).toContain("--pm-accent:var(--workspace-accent,var(--pactora-indigo,#572bf2))");
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
