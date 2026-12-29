@@ -40,6 +40,29 @@ select public.send_signature_envelope(:'sign_test_org', :'sign_test_envelope');
 -- Signing is denied until the trusted server has recorded the frozen-PDF preview.
 select set_config('pactora.test.sign_org', :'sign_test_org', false);
 select set_config('pactora.test.sign_envelope', :'sign_test_envelope', false);
+
+do $signature_rpc_privileges$
+begin
+  if has_function_privilege('anon','public.record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE')
+    or has_function_privilege('authenticated','public.record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE') then
+    raise exception 'Public signature image mutation must not be callable through the Data API';
+  end if;
+  if has_function_privilege('anon','public.record_public_signature(text,text,text)'::regprocedure,'EXECUTE')
+    or has_function_privilege('authenticated','public.record_public_signature(text,text,text)'::regprocedure,'EXECUTE')
+    or has_function_privilege('anon','public.record_public_signature_location(text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE')
+    or has_function_privilege('authenticated','public.record_public_signature_location(text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE')
+    or has_function_privilege('anon','public.record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE')
+    or has_function_privilege('authenticated','public.record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE') then
+    raise exception 'Internal public-signature helpers must not be callable through the Data API';
+  end if;
+  if not has_function_privilege('service_role','public.record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE') then
+    raise exception 'The trusted server role cannot execute the signature mutation';
+  end if;
+end;
+$signature_rpc_privileges$;
+
+reset role;
+set role service_role;
 do $signature_preview_gate$
 begin
   begin
@@ -91,6 +114,9 @@ select id as sign_test_participant
 from public.signature_participants
 where envelope_id=:'sign_test_envelope'
 \gset
+
+reset role;
+set role service_role;
 
 -- A path outside the exact organization/envelope/participant namespace is rejected.
 select set_config('pactora.test.sign_participant', :'sign_test_participant', false);
