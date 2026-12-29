@@ -12,6 +12,7 @@ import "@fontsource/manrope/latin-800.css";
 import "./globals.css";
 import "./pactora-glass.css";
 import "./pactora-motion.css";
+import "./workspace-loading.css";
 import "./pactora-accessibility.css";
 import "./pactora-brand-unification.css";
 import "./recovery-ui.css";
