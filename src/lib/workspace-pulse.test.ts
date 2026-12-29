@@ -32,6 +32,7 @@ describe("calculateWorkspacePulse", () => {
     expect(result.receivables).toBe(145000n);
     expect(result.overdue).toBe(65000n);
     expect(result.pipeline).toBe(100000n);
+    expect(result.opportunityCount).toBe(1);
   });
 
   it("does not invent a score before a matching cash account exists", () => {
@@ -77,5 +78,14 @@ describe("calculateWorkspacePulse", () => {
     });
     expect(result.receivables).toBe(0n);
     expect(result.overdue).toBe(0n);
+  });
+
+  it("does not count opportunities held in another currency", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      opportunities: [{ currency_code: "EUR", amount_minor: "900000", probability: 80 }],
+    });
+    expect(result.pipeline).toBe(0n);
+    expect(result.opportunityCount).toBe(0);
   });
 });
