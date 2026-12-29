@@ -634,3 +634,12 @@ Les recommandations de Harvard Digital Accessibility Services et de l'US Web Des
 - Test de contrat livré dans `src/app/workspace-mobile-shell.test.ts`.
 - La vérification visuelle réelle sur appareils et navigateurs reste à effectuer ; le test de contrat ne remplace pas une recette à 320/375/768/1440 px.
 - La CI du SHA courant doit terminer avant de déclarer la phase validée.
+
+
+## Renforcement du circuit de signature publique — 29 décembre 2026
+
+- Les mutations de signature dessinée sont exécutées depuis l'action serveur Next.js avec le client Supabase privilégié ; le navigateur ne reçoit plus de droit RPC direct sur les fonctions de mutation.
+- Les fonctions internes de signature sont réservées au rôle serveur de confiance. La résolution publique du lien reste séparée et disponible pour le parcours anonyme par jeton.
+- Le test unitaire de l'action publique utilise maintenant explicitement le client admin pour le RPC et vérifie que le client Supabase de session n'est pas appelé pour cette mutation.
+- Le test d'intégration SQL vérifie les droits d'exécution du rôle serveur sur la mutation principale et ses trois helpers internes, en plus de vérifier le refus pour les rôles anon/authenticated.
+- Limite : l'exécution réelle de la suite SQL dépend d'une base Supabase locale/intégration avec toutes les migrations appliquées. La CI du SHA courant est en attente ; ce bloc n'est pas déclaré validé en production.
