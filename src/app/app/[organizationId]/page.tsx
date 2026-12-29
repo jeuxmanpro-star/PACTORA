@@ -42,27 +42,11 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .is("archived_at", null)
       .order("display_name", { ascending: true })
       .limit(12),
-    Promise.all(Array.from({ length: 6 }, async (_, index) => {
-      const monthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
-      const nextMonthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index + 1, 1);
-      const key = `${monthStart.getFullYear()}-${String(monthStart.getMonth() + 1).padStart(2, "0")}`;
-      const { count, error } = await supabase.from("sales_documents")
-        .select("id", { count: "exact", head: true })
-        .eq("organization_id", organizationId)
-        .gte("created_at", monthStart.toISOString())
-        .lt("created_at", nextMonthStart.toISOString());
-      return {
-        key,
-        label: monthStart.toLocaleDateString(organization.locale, { month: "short" }).replace(".", ""),
-        count: count ?? 0,
-        error,
-      };
-    })),
-    supabase.from("sales_documents")
-      .select("id, document_number, document_type, status, issue_date, total_minor, currency")
-      .eq("organization_id", organizationId)
-      .order("created_at", { ascending: false })
-      .limit(10),
+    supabase.rpc("get_organization_monthly_document_activity", {
+      p_organization_id: organizationId,
+      p_from: new Date(Date.UTC(activityStart.getFullYear(), activityStart.getMonth(), 1)).toISOString().slice(0, 10),
+      p_to: new Date(Date.UTC(activityStart.getFullYear(), activityStart.getMonth() + 6, 1)).toISOString().slice(0, 10),
+    }),
     canManageOperations
       ? Promise.all([
           supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active").limit(1001),
@@ -83,10 +67,17 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
 
   const { data: contacts, error: contactsError, count: contactsCount } = contactsResult;
   const { data: documents, error: documentsError } = documentsResult;
+  const { data: monthlyActivityRows, error: activityError } = monthlyActivityResults;
   const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
     { data: pulseInvoices, error: pulseInvoicesError }, { data: pulseOpportunities, error: pulseOpportunitiesError }] = pulseResults;
-  const activityError = monthlyActivityResults.find((month) => month.error)?.error ?? null;
-  const monthlyActivity = monthlyActivityResults.map(({ key, label, count }) => ({ key, label, count }));
+  const monthlyActivity = (monthlyActivityRows ?? []).map((month) => {
+    const monthDate = new Date(month.month_start + "T00:00:00.000Z");
+    return {
+      key: month.month_start,
+      label: monthDate.toLocaleDateString(organization.locale, { month: "short", timeZone: "UTC" }).replace(".", ""),
+      count: Number(month.document_count) || 0,
+    };
+  });
   const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
   const pulseCurrency = organization.currency_code;
   const setupTasks = buildWorkspaceSetupTasks({
