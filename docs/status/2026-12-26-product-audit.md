@@ -443,3 +443,29 @@ Les cartes ne fabriquent pas de chiffres : si les données de contacts ou d’ac
 Cette évolution complète la palette de commandes et la recherche sans introduire de dépendance UI supplémentaire. Les motifs d’interface sont inspirés des principes de hiérarchie, de regroupement et de navigation clavier documentés par shadcn/ui, adaptés aux composants existants de PACTORA.
 
 **Validation :** modifications présentes sur `main`. Le run CI du dernier SHA doit encore terminer ; aucune validation de build, de tests ou de rendu navigateur n'est revendiquée avant le résultat.
+
+
+## Bloc finition visuelle du tableau de bord — 29 décembre 2026
+
+### Réalisation
+
+- Ajout de `src/app/workspace-dashboard-finish.css`, une couche de finition dédiée à l’accueil d’organisation, chargée après les feuilles de style existantes pour éviter que les anciennes règles ne l’écrasent.
+- Mise en place d’une hiérarchie visuelle plus nette : en-tête d’organisation, trois cartes de repères, progression de configuration, actions rapides, puis sections métier.
+- Les cartes de contacts, documents et configuration disposent maintenant d’une hauteur, d’une typographie, d’un contraste et d’un comportement au survol cohérents ; les chiffres restent tabulaires et les erreurs de données continuent d’afficher un état indisponible plutôt qu’un faux zéro.
+- Harmonisation des surfaces claires et sombres, des bordures, des ombres légères et des accents violet-indigo-bleu. Pas de néon, pas de grands effets décoratifs, pas de transparence derrière les formulaires ou les données financières.
+- Adaptation du tableau de bord aux écrans intermédiaires et mobiles : grille des repères réorganisée, sections moins denses, commandes conservées accessibles et animations désactivées lorsque l’utilisateur demande une réduction du mouvement.
+- Aucun changement aux calculs financiers, aux requêtes Supabase, aux rôles ou aux autorisations : ce bloc est strictement une finition de présentation.
+
+### Fichiers et commits
+
+- `src/app/workspace-dashboard-finish.css` — nouvelle couche de style du tableau de bord.
+- `src/app/layout.tsx` — chargement de cette couche en dernier.
+- Commits : `a48943f6d7a597bcb9f7b25ee4be12ebdd0e6489` et `2d2bf87eac692ab81ccab5e735c59e75378dddb7`.
+
+### Validation à acquérir
+
+- Vérifier le workflow CI déclenché sur le dernier SHA, puis corriger tout échec.
+- Contrôler le rendu réel sur grands écrans, tablette et mobile, en thèmes clair et sombre, avec données présentes, vides et en erreur.
+- Confirmer que les styles chargés en dernier ne créent pas de régression dans les pages de modules partageant les classes communes.
+
+Aucun déploiement de production n’a été déclenché par ce bloc.
