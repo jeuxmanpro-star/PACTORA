@@ -70,7 +70,7 @@ export function FeedbackForm({ organizationId, initialFeedback }: {
       if (typeof result.feedbackId === "string" && typeof result.createdAt === "string") {
         setHistory((current) => [{
           id: result.feedbackId as string,
-          category, rating, message: message.trim(), status: "new",
+          category, rating, message: message.trim(), status: "new" as const,
           created_at: result.createdAt as string, page_path: window.location.pathname,
         }, ...current].slice(0, 10));
       }
