@@ -95,7 +95,7 @@ function tableField(name: string, x: number, y: number, width: number, height: n
     headStyles: {
       fontName: "Roboto", fontSize: 8, characterSpacing: 0,
       alignment: "left", verticalAlignment: "middle", lineHeight: 1,
-      fontColor: "#FFFFFF", borderColor: "#C9343A", backgroundColor: "#C9343A",
+      fontColor: "#FFFFFF", borderColor: "#572BF2", backgroundColor: "#572BF2",
       borderWidth: { top: 0.2, right: 0.2, bottom: 0.2, left: 0.2 },
       padding: { top: 3, right: 3, bottom: 3, left: 3 },
     },
@@ -345,7 +345,7 @@ export function PdfTemplateStudio({ organizationId, canManageTemplates }: { orga
         domContainer: container,
         template: activeTemplate,
         plugins,
-        options: { zoomLevel: 0.85, sidebarOpen: true, lang: "fr", theme: { token: { colorPrimary: "#C9343A", colorPrimaryBg: "#FCEBED", colorWhite: "#FFFFFF" } } },
+        options: { zoomLevel: 0.85, sidebarOpen: true, lang: "fr", theme: { token: { colorPrimary: "#572BF2", colorPrimaryBg: "#F0EDFF", colorWhite: "#FFFFFF" } } },
       }) as DesignerInstance;
       designerRef.current = instance;
       setNotice("Éditeur prêt : textes, images, signatures, QR codes et tableaux sont disponibles.");
