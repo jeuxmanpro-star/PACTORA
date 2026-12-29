@@ -14,6 +14,16 @@ function authorized(request: Request, secret: string): boolean {
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
 
+function privateJson(body: Record<string, unknown>, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 type ClaimedDelivery = {
   id: string;
   event_id: string;
@@ -27,16 +37,16 @@ type ClaimedDelivery = {
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret) return NextResponse.json({ error: "Webhook worker is not configured." }, { status: 503 });
-  if (!authorized(request, secret)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  if (!process.env.WEBHOOK_ENCRYPTION_KEY) return NextResponse.json({ error: "Webhook encryption is not configured." }, { status: 503 });
-  if (!isSupabaseAdminConfigured()) return NextResponse.json({ error: "Webhook worker requires server-side Supabase admin configuration." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  if (!secret) return privateJson({ error: "Webhook worker is not configured." }, 503);
+  if (!authorized(request, secret)) return privateJson({ error: "Unauthorized." }, 401);
+  if (!process.env.WEBHOOK_ENCRYPTION_KEY) return privateJson({ error: "Webhook encryption is not configured." }, 503);
+  if (!isSupabaseAdminConfigured()) return privateJson({ error: "Webhook worker requires server-side Supabase admin configuration." }, 503);
 
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin.rpc("claim_due_webhook_deliveries", { p_limit: 10 });
   if (error) {
     console.error("Webhook delivery claim failed:", error.code);
-    return NextResponse.json({ error: "Unable to claim webhook deliveries." }, { status: 500 });
+    return privateJson({ error: "Unable to claim webhook deliveries." }, 500);
   }
 
   const deliveries = (data ?? []) as ClaimedDelivery[];
@@ -107,11 +117,11 @@ export async function GET(request: Request) {
     else retrying += 1;
   }
 
-  return NextResponse.json({
+  return privateJson({
     ok: true,
     claimed: deliveries.length,
     delivered,
     retrying,
     failed,
-  }, { headers: { "Cache-Control": "no-store" } });
+  });
 }
