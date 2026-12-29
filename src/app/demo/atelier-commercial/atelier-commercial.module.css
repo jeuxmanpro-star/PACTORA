@@ -134,3 +134,15 @@
 :global(html[data-theme="dark"]) .footer {
   border-color: #3b4552;
 }
+
+
+/* Specificity-safe contrast corrections for the history count and row actions. */
+.history .sectionTitle > span {
+  color: #404b5c;
+}
+:global(html[data-theme="dark"]) .history .sectionTitle > span {
+  color: #c4cbd0;
+}
+:global(html[data-theme="dark"]) .lineHeading button {
+  color: #d6ccff;
+}
