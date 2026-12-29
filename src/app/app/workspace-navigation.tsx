@@ -65,7 +65,12 @@ export function WorkspaceNavigation({
             aria-controls="workspace-navigation-results"
             autoComplete="off"
             spellCheck={false}
-            onKeyDown={(event) => { if (event.key === "Escape" && query) { event.preventDefault(); setQuery(""); } }}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !query) return;
+              event.preventDefault();
+              event.stopPropagation();
+              setQuery("");
+            }}
           />
           {query ? (
             <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche">×</button>
