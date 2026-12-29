@@ -64,3 +64,35 @@
 }
 @media (prefers-reduced-motion: reduce) { .agenda-calendar-controls button { transition: none; } }
 html[data-theme="dark"] .agenda-calendar-card, html[data-theme="dark"] .agenda-day-panel, html[data-theme="dark"] .agenda-overview article { background: var(--workspace-panel, #202328); }
+
+
+/* A bounded calendar query must never look like a complete schedule. */
+.agenda-source-overflow {
+  margin: 14px 0;
+  padding: 12px 15px;
+  border: 1px solid color-mix(in srgb, #4722d9 24%, var(--line, #e7e5e1));
+  border-radius: 12px;
+  background: color-mix(in srgb, #4722d9 6%, var(--surface, #fff));
+  color: var(--foreground, #222);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.agenda-source-overflow::before {
+  content: "!";
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: #4722d9;
+  color: #fff;
+  font-weight: 800;
+}
+html[data-theme="dark"] .agenda-source-overflow {
+  border-color: color-mix(in srgb, #b9a6ff 28%, var(--line, #373333));
+  background: color-mix(in srgb, #b9a6ff 10%, var(--surface, #1b1b1c));
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda-source-overflow { scroll-behavior: auto; }
+}
