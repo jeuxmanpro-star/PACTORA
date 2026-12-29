@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const visual = readFileSync(new URL("./workspace-visual-refresh.css", import.meta.url), "utf8");
 const shell = readFileSync(new URL("./app/workspace-shell.tsx", import.meta.url), "utf8");
+const navigation = readFileSync(new URL("./app/workspace-navigation.tsx", import.meta.url), "utf8");
 
 describe("PACTORA mobile workspace chrome", () => {
   it("reflows the global bar instead of forcing the breadcrumb and actions onto one row", () => {
@@ -14,7 +15,7 @@ describe("PACTORA mobile workspace chrome", () => {
 
   it("contains the expanded module navigation in a touch-scrollable region", () => {
     expect(shell).toContain('className="workspace-nav-disclosure"');
-    expect(shell).toContain('className="workspace-navigation"');
+    expect(navigation).toContain('className="workspace-navigation"');
     expect(visual).toContain("max-height: min(44svh, 340px)");
     expect(visual).toContain("overscroll-behavior: contain");
     expect(visual).toContain("-webkit-overflow-scrolling: touch");
