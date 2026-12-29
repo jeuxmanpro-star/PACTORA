@@ -24,7 +24,7 @@ export function PactoraWaterfallChart({items,ariaLabel,valueFormat=number,height
   const bars=items.map((item,i)=>{const start=item.total?0:running,end=item.total?n(item.value):running+n(item.value);running=end;return {item,start,end,low:Math.min(start,end),high:Math.max(start,end),i};});
   const min=Math.min(0,...bars.map(x=>x.low)),max=Math.max(1,...bars.map(x=>x.high)),y=(v:number)=>16+(max-v)/(max-min||1)*(chartHeight-48),step=930/Math.max(1,items.length),bw=Math.min(58,step*.58);
   return <Frame label={ariaLabel} rows={[["Étape","Variation","Cumul"],...bars.map(b=>[b.item.label,valueFormat(b.item.value),valueFormat(b.end)])]}>
-    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{[0,.25,.5,.75,1].map(t=><line key={t} x1="40" x2="985" y1={16+t*(height-48)} y2={16+t*(height-48)} className="pc-grid"/>)}
+    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{[0,.25,.5,.75,1].map(t=><line key={t} x1="40" x2="985" y1={16+t*(chartHeight-48)} y2={16+t*(chartHeight-48)} className="pc-grid"/>)}
     {bars.map(b=>{const x=48+b.i*step+(step-bw)/2,top=y(b.high),h=Math.max(2,y(b.low)-top);return <g key={b.item.label}><rect x={x} y={top} width={bw} height={h} rx="5" fill={b.item.color||(b.item.total?"#111B38":b.item.value>=0?"#4722D9":"#B45B65")}/><text x={x+bw/2} y={Math.max(12,top-5)} textAnchor="middle" className="pc-value">{valueFormat(b.item.value)}</text><text x={x+bw/2} y={chartHeight-7} textAnchor="middle" className="pc-label">{b.item.label}</text></g>;})}</svg>
   </Frame>;
 }
