@@ -1,6 +1,6 @@
 /* Keyboard focus is a product-wide interaction state, not a per-component decoration. */
 :root {
-  --pactora-focus-ring: #572bf2;
+  --pactora-focus-ring: #4722d9;
 }
 html[data-theme="dark"] {
   --pactora-focus-ring: #b9a6ff;
