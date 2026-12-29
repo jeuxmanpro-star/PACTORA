@@ -14,7 +14,7 @@ describe("contrat des en-têtes HTTP de sécurité", () => {
     expect(config).toContain('X-Permitted-Cross-Domain-Policies", value: "none"');
     expect(config).toContain("Permissions-Policy");
     expect(config).toContain('camera=(self), microphone=(), geolocation=(self), payment=(), usb=(self), serial=(self)');
-    expect(config).not.toMatch(/usb=\(\)|serial=\(\)/);
+    expect(config).not.toMatch(/usb=\\(\\)|serial=\\(\\)|bluetooth=/);
   });
 
   it("empêche la mise en cache partagée et l’indexation des espaces privés et des API", () => {
