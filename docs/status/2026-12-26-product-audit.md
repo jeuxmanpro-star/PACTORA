@@ -746,3 +746,16 @@ Commits :
 - `43337e85213597f09fa46fe7d1b703a17deb8172` — style de l'état restreint.
 
 Tests Vitest, build et rendu navigateur non encore confirmés par CI.
+
+## Mise à jour — 29 décembre 2026 : finition tactile du workspace
+
+Commit : `7255bcc68a90e5e51c1499e1759647b76428ab3c`.
+
+- Les commandes principales de la navigation, le déclencheur de groupes, la déconnexion et les actions de la barre globale passent à une hauteur minimale de 44 px sur les appareils tactiles.
+- Le bouton d'effacement de recherche reçoit une zone interactive de 44 × 44 px, un état de survol cohérent avec l'accent officiel et un focus clavier visible.
+- Les liens de navigation et la déconnexion ont un retour d'appui discret, sans mouvement lorsque `prefers-reduced-motion` est actif.
+- Les surfaces restent neutres ; l'accent violet-indigo reste réservé aux états actifs et aux retours d'interaction.
+
+Références de conception : WCAG 2.2, critère 2.5.8 (minimum 24 × 24 CSS px, avec exceptions) ; recommandations Next.js de limiter les composants client et de vérifier les optimisations en build de production. Sources : https://www.w3.org/TR/WCAG22/#target-size-minimum et https://nextjs.org/docs/app/guides/production-checklist.
+
+Limites : ce commit CSS n'est pas une preuve de conformité WCAG complète. Il reste à mesurer les autres composants et à valider le rendu réel sur appareils et navigateurs. La CI doit être lue sur le SHA exact après le push.
