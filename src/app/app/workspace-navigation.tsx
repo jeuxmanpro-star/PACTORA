@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { matchesWorkspaceNavigationQuery, normalizeWorkspaceSearchText, WORKSPACE_NAVIGATION_ALIASES } from "@/lib/workspace-navigation-search";
 import Link from "next/link";
 
@@ -22,6 +22,7 @@ export function WorkspaceNavigation({
   active: string;
 }) {
   const [query, setQuery] = useState("");
+  const searchInputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const normalizedQuery = normalizeWorkspaceSearchText(query);
   const visibleGroups = useMemo(
@@ -52,15 +53,16 @@ export function WorkspaceNavigation({
   return (
     <>
       <div className="workspace-nav-search">
-        <label className="workspace-nav-search-field">
+        <label className="sr-only" htmlFor={searchInputId}>Rechercher un module dans la navigation</label>
+        <div className="workspace-nav-search-field">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" /><path d="m16 16 4.2 4.2" /></svg>
           <input
+            id={searchInputId}
             ref={inputRef}
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Rechercher un module…"
-            aria-label="Rechercher un module dans la navigation"
             aria-keyshortcuts="/"
             aria-controls="workspace-navigation-results"
             autoComplete="off"
@@ -75,7 +77,7 @@ export function WorkspaceNavigation({
           {query ? (
             <button type="button" onClick={() => setQuery("")} aria-label="Effacer la recherche">×</button>
           ) : <kbd>/</kbd>}
-        </label>
+        </div>
         {normalizedQuery ? (
           <p className="workspace-nav-search-count" role="status">
             {resultCount} module{resultCount > 1 ? "s" : ""} trouvé{resultCount > 1 ? "s" : ""}
