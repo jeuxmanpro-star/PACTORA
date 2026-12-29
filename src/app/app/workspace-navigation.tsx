@@ -122,6 +122,12 @@ export function WorkspaceNavigation({
                 href={item.href}
                 className={active === item.key ? "workspace-nav-link is-active" : "workspace-nav-link"}
                 aria-current={active === item.key ? "page" : undefined}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  if (window.matchMedia("(max-width: 680px)").matches) {
+                    event.currentTarget.closest(".workspace-nav-disclosure")?.removeAttribute("open");
+                  }
+                }}
               >
                 <span className="workspace-nav-icon">{item.icon}</span>{item.label}
               </Link>
