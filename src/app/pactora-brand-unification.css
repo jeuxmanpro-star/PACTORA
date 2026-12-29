@@ -309,15 +309,15 @@ html[data-theme="light"] .auth-liquid-v2-kicker,html[data-theme="light"] .auth-l
 }
 .workspace-frame .workspace-quick-actions {
   border-color:#e8e2df;
-  background:linear-gradient(115deg,rgba(255,255,255,.98),rgba(255,246,245,.9));
+  background:linear-gradient(115deg,rgba(255,255,255,.98),rgba(247,245,255,.9));
   box-shadow:0 10px 30px rgba(23,25,29,.03);
 }
 .workspace-frame .workspace-quick-card:hover,
 .workspace-frame .workspace-content .organization-card:hover,
 .workspace-frame .workspace-content .file-card:hover,
 .workspace-frame .workspace-content .sales-document-card:hover {
-  border-color:#e5bfc0;
-  box-shadow:0 12px 28px rgba(134,30,39,.065);
+  border-color:rgba(87,43,242,.25);
+  box-shadow:0 12px 28px rgba(87,43,242,.065);
 }
 .workspace-frame .workspace-nav-search-field:focus-within,
 .workspace-frame .workspace-content :where(input,select,textarea):focus-visible {
@@ -339,7 +339,7 @@ html[data-theme="dark"] .workspace-frame {
   --workspace-accent:#b9a6ff;
   --workspace-accent-strong:#d6ccff;
   --workspace-accent-soft:#2d2845;
-  background:radial-gradient(ellipse at 72% -18%,rgba(240,138,141,.09),transparent 42%),var(--workspace-bg);
+  background:radial-gradient(ellipse at 72% -18%,rgba(87,43,242,.09),transparent 42%),var(--workspace-bg);
 }
 html[data-theme="dark"] .workspace-frame .workspace-sidebar,
 html[data-theme="dark"] .workspace-frame .workspace-globalbar {
@@ -360,7 +360,7 @@ html[data-theme="dark"] .workspace-frame .workspace-quick-icon {
   color:#d6ccff;
 }
 html[data-theme="dark"] .workspace-frame .workspace-nav-link.is-active {
-  border-color:rgba(240,138,141,.2);
+  border-color:rgba(185,166,255,.2);
   box-shadow:inset 3px 0 0 #b9a6ff;
 }
 html[data-theme="dark"] .workspace-frame .workspace-content .workspace-section {
@@ -370,7 +370,7 @@ html[data-theme="dark"] .workspace-frame .workspace-content .workspace-section {
 html[data-theme="dark"] .workspace-frame .workspace-content :where(input,select,textarea):focus-visible,
 html[data-theme="dark"] .workspace-frame .workspace-nav-search-field:focus-within {
   border-color:#b9a6ff;
-  box-shadow:0 0 0 3px rgba(240,138,141,.15);
+  box-shadow:0 0 0 3px rgba(185,166,255,.15);
 }
 html[data-theme="dark"] .workspace-frame :is(a,button):focus-visible {
   outline-color:#b9a6ff;
