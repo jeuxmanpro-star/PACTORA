@@ -7,10 +7,10 @@ import { PACTOR_AI_CONSENT_VERSION } from "@/lib/pactor-ai-shared";
 type Message = { role: "user" | "assistant"; content: string };
 type AssistantDocument = { versionId: string; title: string; filename: string; versionNumber: number; mimeType: string };
 const suggestions = ["Fais le point sur mes ventes et mes dépenses.", "Quels documents récents dois-je surveiller ?", "Explique-moi comment mieux utiliser PACTORA.", "Quels indicateurs dois-je suivre cette semaine ?"];
-const dataNotice = "Le nom de l'organisation, sa devise, vos messages et un instantané limité des ventes et dépenses sont transmis au fournisseur IA configuré. Seuls les nombres, montants, dates, statuts et références récentes sont envoyés ; aucun contenu de fichier ni coordonnées personnelles ne sont inclus. N'envoyez pas de secrets, mots de passe ou données de paiement.";
+const dataNotice = "Le nom de l’organisation, sa devise, vos messages et un instantané limité des ventes et dépenses sont transmis au fournisseur IA configuré. Si vous sélectionnez un document, son texte extrait est également transmis pour cette question. Les coordonnées personnelles et les fichiers non sélectionnés ne sont pas inclus. N’envoyez pas de secrets, mots de passe ou données de paiement.";
 
-export function AssistantWorkspace({ organizationId, organizationName, currency, canManageAi, aiEnabled, providerConfigured, modelName }: {
-  organizationId: string; organizationName: string; currency: string; canManageAi: boolean; aiEnabled: boolean; providerConfigured: boolean; modelName: string | null;
+export function AssistantWorkspace({ organizationId, organizationName, currency, canManageAi, aiEnabled, providerConfigured, modelName, documents }: {
+  organizationId: string; organizationName: string; currency: string; canManageAi: boolean; aiEnabled: boolean; providerConfigured: boolean; modelName: string | null; documents: AssistantDocument[];
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
