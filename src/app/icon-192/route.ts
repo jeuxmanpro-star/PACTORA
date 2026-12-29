@@ -10,7 +10,7 @@ export function GET() {
     createElement(
       "div",
       { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#FBFBFA" } },
-      PactoraIconArtwork(false),
+      createElement(PactoraIconArtwork, { maskable: false }),
     ),
     { width: 192, height: 192 },
   );
