@@ -43,3 +43,12 @@
 .analytics-sr-table{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(max-width:620px){.analytics-chart-types{width:100%;border-radius:12px}.analytics-heatmap{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.analytics-heat-cell{min-height:76px}.analytics-line-plot{height:230px}.analytics-axis-labels span{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.analytics-bar,.analytics-chart-types button{transition:none!important}}
+
+
+/* Live treemap and operation timeline in the analytics workspace. */
+.analytics-advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+.analytics-advanced-grid>.analytics-chart-panel{min-width:0;overflow:hidden}
+.analytics-advanced-grid .pc-frame{margin-top:18px}
+.analytics-advanced-grid .pc-timeline{max-height:380px;overflow:auto}
+.analytics-advanced-grid .pc-svg{max-height:340px}
+@media(max-width:760px){.analytics-advanced-grid{grid-template-columns:minmax(0,1fr)}}
