@@ -517,3 +517,31 @@ html[data-theme="dark"] .pactora-global-error-kicker { color:#b9a6ff; }
 @media(prefers-reduced-motion:reduce) {
   .pactora-home *, .workspace-frame *, .demo-frame *, .auth-v2 * { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+
+/* Final interaction states keep the complete official violet-indigo-blue ramp. */
+.pactora-home .home-primary:hover:not(:disabled),
+.pactora-home .home-header-cta:hover,
+.auth-v2 .auth-v2-submit:hover:not(:disabled),
+.auth-liquid-v2-card .auth-v2-submit:hover:not(:disabled),
+.demo-primary-button:hover,
+.workspace-route-error-actions button:hover:not(:disabled),
+.pactora-global-error-actions button:hover:not(:disabled),
+.accounting-page :is(.accounting-mapping-card button,.accounting-process-form button,.accounting-chart-install button,.accounting-button):hover:not(:disabled) {
+  border-color:var(--pactora-blue);
+  background:linear-gradient(112deg,#8547ff 0%,#6845ff 54%,#1766f2 100%);
+}
+.pactora-home .home-primary:active:not(:disabled),
+.pactora-home .home-header-cta:active,
+.auth-v2 .auth-v2-submit:active:not(:disabled),
+.auth-liquid-v2-card .auth-v2-submit:active:not(:disabled),
+.demo-primary-button:active {
+  background:linear-gradient(112deg,#572bf2 0%,#4d38bd 54%,#0550e8 100%);
+}
+html[data-theme="dark"] .pactora-home :is(a,button):focus-visible,
+html[data-theme="dark"] .demo-frame :is(a,button,input,select,textarea):focus-visible,
+html[data-theme="dark"] .workspace-frame :is(a,button,input,select,textarea):focus-visible,
+html[data-theme="dark"] .auth-v2 :is(a,button,input):focus-visible,
+html[data-theme="dark"] .auth-liquid-v2 :is(a,button,input):focus-visible {
+  outline-color:#b9a6ff;
+}
