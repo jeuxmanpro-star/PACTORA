@@ -4,7 +4,7 @@ Date: 29 décembre 2026
 
 ## Livré sur main
 
-Ajout de fallbacks de navigation dédiés à 22 modules métier et studios :
+Ajout de fallbacks de navigation dédiés à 39 modules métier et studios :
 - Studio analytique : indicateurs et graphiques.
 - Comptabilité : journaux et balances.
 - CRM : contacts et opportunités.
@@ -12,7 +12,9 @@ Ajout de fallbacks de navigation dédiés à 22 modules métier et studios :
 - Marketplace .pact : catalogue communautaire.
 - Budgets, trésorerie, dépenses, achats, créances, contrats et signatures.
 - Paramètres, équipe et accès, communications, formulaires et notifications.
-- Studios image, logo et modèles, automatisations et messagerie.
+- Studios image, logo, modèles, PDF, texte, QR, codes-barres, signature, bordereaux et création.
+- Activité, tâches, espace développeur, format .pact, reçus, bons et avoirs.
+- Prévisions et rapprochement de trésorerie.
 
 Chaque route réutilise `WorkspaceStudioLoading`, un composant serveur partagé qui fournit un squelette, un libellé de région, `aria-busy` et une annonce `role=status`. Le fallback général de l'espace de travail reste le filet de sécurité pour les autres routes.
 
