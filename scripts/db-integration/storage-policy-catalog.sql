@@ -172,7 +172,7 @@ begin
       )
       and not (
         coalesce(p.qual, '') || ' ' || coalesce(p.with_check, '')
-      ) ~ 'bucket_id = ''pactora-[a-z-]+'''
+      ) ~ 'bucket_id = ''(pactora-[a-z-]+|organization-[a-z-]+)'''
   ) then
     raise exception 'A PACTORA Storage policy is missing an explicit bucket_id predicate';
   end if;
