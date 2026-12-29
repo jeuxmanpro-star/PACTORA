@@ -8,8 +8,8 @@ type Message = { role: "user" | "assistant"; content: string };
 const suggestions = ["Fais le point sur mes ventes et mes dépenses.", "Quels documents récents dois-je surveiller ?", "Explique-moi comment mieux utiliser PACTORA.", "Quels indicateurs dois-je suivre cette semaine ?"];
 const dataNotice = "Le nom de l'organisation, sa devise, vos messages et un instantané limité des ventes et dépenses sont transmis au fournisseur IA configuré. Seuls les nombres, montants, dates, statuts et références récentes sont envoyés ; aucun contenu de fichier ni coordonnées personnelles ne sont inclus. N'envoyez pas de secrets, mots de passe ou données de paiement.";
 
-export function AssistantWorkspace({ organizationId, organizationName, currency, canManageAi, aiEnabled, providerConfigured }: {
-  organizationId: string; organizationName: string; currency: string; canManageAi: boolean; aiEnabled: boolean; providerConfigured: boolean;
+export function AssistantWorkspace({ organizationId, organizationName, currency, canManageAi, aiEnabled, providerConfigured, modelName }: {
+  organizationId: string; organizationName: string; currency: string; canManageAi: boolean; aiEnabled: boolean; providerConfigured: boolean; modelName: string | null;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -84,6 +84,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
           <h2>PACTOR-AI <span>CORE</span></h2><span className={"pactor-ai-status" + (aiEnabled && providerConfigured ? " is-enabled" : "")}><i /> {status}</span>
         </div><p>{organizationName} · Devise de référence : {currency}</p></div>
         <span className="pactor-ai-readonly">LECTURE SEULE</span>
+        {modelName ? <span className="pactor-ai-model" title="Identifiant exact du modèle configuré côté serveur">MODÈLE · {modelName}</span> : null}
         {canManageAi && aiEnabled && <button type="button" className="pactor-ai-disable" onClick={() => void updateConsent(false)} disabled={consentBusy}>{consentBusy ? "…" : "Désactiver"}</button>}
       </header>
 
