@@ -24,6 +24,23 @@ const routes = [
   ["automations", "Automatisations", "flux et déclencheurs"],
   ["chat", "Messagerie", "conversations"],
   ["notifications", "Notifications", "centre de notifications"],
+  ["activity", "Activité", "journal des activités"],
+  ["atelier", "Atelier de création", "espace de travail créatif"],
+  ["background-removal", "Détourage", "outil de détourage"],
+  ["barcode-studio", "Studio codes-barres", "outils de codes-barres"],
+  ["pdf-tools", "Outils PDF", "traitement PDF"],
+  ["qr-studio", "Studio QR", "codes QR"],
+  ["signature-studio", "Studio de signature", "outils de signature"],
+  ["stamps", "Cachets et tampons", "cachets et tampons"],
+  ["slip-studio", "Studio de bordereaux", "bordereaux"],
+  ["word-studio", "Studio texte", "espace de rédaction"],
+  ["pact-format", "Format .pact", "format .pact"],
+  ["receipts", "Reçus", "reçus"],
+  ["vouchers", "Bons et avoirs", "bons et avoirs"],
+  ["tasks", "Tâches", "tâches et échéances"],
+  ["developer", "Espace développeur", "API et intégrations"],
+  ["cash/forecast", "Prévisions de trésorerie", "prévisions de trésorerie"],
+  ["cash/reconciliation", "Rapprochement bancaire", "rapprochement bancaire"],
 ] as const;
 
 describe("chargements contextuels des modules prioritaires", () => {
