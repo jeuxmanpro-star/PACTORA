@@ -9,9 +9,9 @@ const premiumDashboard = readFileSync(new URL("./workspace-dashboard-premium.css
 describe("PACTORA workspace design-system activation", () => {
   it("loads workspace-only visual layers once, inside the authenticated app route tree", () => {
     const layers = [
+      "../workspace-experience.css",
       "../workspace-visual-refresh.css",
       "../workspace-dashboard-finish.css",
-      "../workspace-experience.css",
       "../workspace-brand-final.css",
       "../workspace-dashboard-premium.css",
     ];

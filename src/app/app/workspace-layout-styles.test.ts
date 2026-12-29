@@ -16,6 +16,7 @@ describe("workspace global stylesheet entrypoint", () => {
       "../workspace-visual-refresh.css",
       "../workspace-dashboard-finish.css",
       "../workspace-brand-final.css",
+      "../workspace-dashboard-premium.css",
     ]);
 
     for (const stylesheet of imports) {
@@ -31,11 +32,13 @@ describe("workspace global stylesheet entrypoint", () => {
     const visual = layoutSource.indexOf("../workspace-visual-refresh.css");
     const dashboard = layoutSource.indexOf("../workspace-dashboard-finish.css");
     const brand = layoutSource.indexOf("../workspace-brand-final.css");
+    const premium = layoutSource.indexOf("../workspace-dashboard-premium.css");
 
     expect(shared).toBeGreaterThan(-1);
     expect(visual).toBeGreaterThan(shared);
     expect(dashboard).toBeGreaterThan(visual);
     expect(brand).toBeGreaterThan(dashboard);
+    expect(premium).toBeGreaterThan(brand);
   });
 
   it("provides visible keyboard focus and system reduced-motion fallbacks", () => {
