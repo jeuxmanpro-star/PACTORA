@@ -2249,6 +2249,7 @@ if (!monthlyActivityMigration) {
     ["sd.organization_id = p_organization_id", "organization scope"],
     ["sd.created_at >= (p_from::timestamp at time zone 'utc')", "UTC lower date boundary"],
     ["sd.created_at < (p_to::timestamp at time zone 'utc')", "exclusive UTC upper date boundary"],
+    ["p_to <= (p_from + interval '13 months')::date", "thirteen-month maximum aggregate window"],
     ["revoke all on function public.get_organization_monthly_document_activity", "public execution revoked"],
     ["grant execute on function public.get_organization_monthly_document_activity", "authenticated execution granted"]
   ]) {
