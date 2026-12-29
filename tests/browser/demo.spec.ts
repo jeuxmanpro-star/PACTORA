@@ -39,7 +39,48 @@ test("public demo lets visitors explore core modules and create a local invoice"
   ];
 
   for (const workspaceModule of modules) {
-    const moduleButton = demoNavigation.getByRole("button", { name: workspaceModule.name, exact: true });
+    const moduleButton = demoNavigation.getByRole("button", { name: new RegExp(`${workspaceModule.name}import { expect, test } from "@playwright/test";
+
+test("public demo lets visitors explore core modules and create a local invoice", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/demo");
+  await expect(page.getByText("APERÇU INTERACTIF")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bonjour." })).toBeVisible();
+
+  const demoNavigation = page.getByRole("navigation", { name: "Navigation de démonstration" });
+  const invoicesNavigationButton = demoNavigation.getByRole("button", { name: "Facturation" });
+  await invoicesNavigationButton.scrollIntoViewIfNeeded();
+  await invoicesNavigationButton.click();
+  await expect(page.getByRole("heading", { name: "Facturation" })).toBeVisible();
+  await page.getByPlaceholder("Rechercher une facture…").fill("Kaya");
+  await expect(page.getByText("FAC-2026-018")).toBeVisible();
+  await expect(page.getByText("FAC-2026-017")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Créer une facture" }).click();
+  const invoiceDialog = page.getByRole("dialog");
+  await invoiceDialog.getByLabel("Nom du client").fill("Client de démonstration");
+  await invoiceDialog.getByLabel("Montant (FCFA)").fill("123456");
+  const submitInvoice = invoiceDialog.getByRole("button", { name: "Ajouter à la démo" });
+  await submitInvoice.scrollIntoViewIfNeeded();
+  await expect(submitInvoice).toBeInViewport();
+  await submitInvoice.click();
+  await expect(page.getByRole("heading", { name: "Facturation" })).toBeVisible();
+  await expect(page.getByText("FAC-DÉMO-004")).toBeVisible();
+  await expect(page.getByText("Client de démonstration")).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Facture d’essai ajoutée localement");
+  await expect(page.getByRole("status")).toContainText("n’a pas été enregistrée sur les serveurs PACTORA");
+
+  const modules = [
+    { name: "Contacts", heading: "Contacts", action: "Nouveau contact", feedback: "Ajout de contact" },
+    { name: "Documents", heading: "Documents", action: "Ajouter un document", feedback: "Import de document" },
+    { name: "Signatures", heading: "Signatures", action: "Demander une signature", feedback: "Nouvelle demande de signature" },
+    { name: "Contrats", heading: "Contrats", action: "Créer un contrat", feedback: "Nouveau contrat" },
+  ];
+
+  for (const workspaceModule of modules) {
+    ) });
     await moduleButton.scrollIntoViewIfNeeded();
     await moduleButton.click();
     await expect(page.getByRole("heading", { name: workspaceModule.heading, exact: true })).toBeVisible();
