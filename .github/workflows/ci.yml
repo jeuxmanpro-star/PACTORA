@@ -11,8 +11,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # Let the current main-branch quality run finish; a newer push must not erase its test result.
+  # Preserve running and pending quality runs; the default single pending slot cancels older queued commits.
   cancel-in-progress: false
+  queue: max
 
 jobs:
   quality:
