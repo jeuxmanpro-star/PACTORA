@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/auth/actions";
 import { PactoraMark } from "@/app/pactora-mark";
@@ -175,7 +176,11 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
           <nav className="workspace-breadcrumb" aria-label="Fil d’Ariane"><Link href="/" className="workspace-breadcrumb-home">PACTORA</Link><span aria-hidden="true">/</span><Link href={base} className="workspace-breadcrumb-context">{organizationName ?? "Mes espaces"}</Link>{activeNavigationItem ? <><span aria-hidden="true">/</span><strong className="workspace-breadcrumb-current" aria-current="page">{activeNavigationItem.label}</strong></> : null}</nav>
           <div className="workspace-global-actions">
             {organizationId ? <CommandPalette organizationId={organizationId} canManageFinance={canManageFinance} canManageTeam={canManageTeam} canViewAudit={canViewAudit}/> : null}
-            {organizationId ? <NotificationCenter organizationId={organizationId}/> : null}
+            {organizationId ? (
+              <Suspense fallback={<span className="notification-center-placeholder" role="status">Chargement des notifications…</span>}>
+                <NotificationCenter organizationId={organizationId} />
+              </Suspense>
+            ) : null}
             <ThemeSwitch />
             <span className="workspace-secure-label"><i /> Espace sécurisé</span>
             <form action={signOutAction}><button className="workspace-signout" type="submit">Déconnexion <span aria-hidden="true">↗</span></button></form>
