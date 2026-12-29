@@ -8,15 +8,15 @@ Ce nom désigne notre couche produit (instructions, contexte PACTORA, connecteur
 
 ## Choix de modèle recommandé
 
-Candidat open-weight principal à évaluer : **Qwen/Qwen3.6-35B-A3B** (licence Apache-2.0 sur sa fiche Hugging Face). Il possède une capacité multimodale et des usages agentiques / tool-calling documentés par Qwen. Son service peut être exposé via une API compatible OpenAI, par exemple avec vLLM ou SGLang.
+Candidat open-weight principal à évaluer : **Qwen/Qwen4-35B-A3B** (Ollama : `qwen4:35b-a3b`) (licence Apache-2.0 sur sa fiche Hugging Face). Il possède une capacité multimodale et des usages agentiques / tool-calling documentés par Qwen. Son service peut être exposé via une API compatible OpenAI, par exemple avec vLLM ou SGLang.
 
 - Prototype local léger : sélectionner un modèle Qwen de petite taille réellement pris en charge par le runtime et mesurer le français, les appels d'outils et la qualité avant de le proposer.
-- Préproduction/production : évaluer Qwen3.6-35B-A3B sur un serveur GPU adapté. Les recettes officielles publiées indiquent des configurations multi-GPU pour les paramètres de service fournis ; ce n'est donc pas une inférence gratuite ou réaliste sur Vercel.
+- Préproduction/production : évaluer Qwen4-35B-A3B sur un serveur GPU adapté. Les recettes officielles publiées indiquent des configurations multi-GPU pour les paramètres de service fournis ; ce n'est donc pas une inférence gratuite ou réaliste sur Vercel.
 - Fournisseur géré : possible derrière la même interface compatible OpenAI, mais le coût, la résidence des données, la rétention et les conditions de traitement doivent être vérifiés avant activation.
 
 Références :
 - Qwen-Agent (Apache-2.0), framework open source avec function calling, MCP et RAG : https://github.com/QwenLM/Qwen-Agent
-- Qwen3.6-35B-A3B (Apache-2.0) : https://huggingface.co/Qwen/Qwen3.6-35B-A3B
+- Qwen4-35B-A3B (Apache-2.0) : https://huggingface.co/Qwen/Qwen4-35B-A3B
 - vLLM API compatible OpenAI et tool calling : https://docs.vllm.ai/en/latest/serving/openai_compatible_server/
 - Ollama tool calling et structured outputs : https://docs.ollama.com/capabilities/tool-calling et https://docs.ollama.com/capabilities/structured-outputs
 - Human-in-the-loop LangGraph : https://docs.langchain.com/oss/javascript/langgraph/interrupts
@@ -85,9 +85,9 @@ La première tranche reste en lecture seule et **désactivée par défaut**. Ell
 
 ### Hébergement du modèle
 
-Qwen3.6-35B-A3B est un modèle open-weight, pas un service gratuit. Son poids publié représente environ 72 Go avant optimisations. vLLM expose une API compatible OpenAI, mais la clé API ne protège pas tous les chemins : l'endpoint de production doit rester derrière un reverse proxy authentifié, TLS, filtrage réseau et supervision.
+Qwen4-35B-A3B est un modèle open-weight, pas un service gratuit. Son poids publié représente environ 72 Go avant optimisations. vLLM expose une API compatible OpenAI, mais la clé API ne protège pas tous les chemins : l'endpoint de production doit rester derrière un reverse proxy authentifié, TLS, filtrage réseau et supervision.
 
-Références : [fiche Qwen](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), [serveur compatible OpenAI vLLM](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/).
+Références : [fiche Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B), [serveur compatible OpenAI vLLM](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/).
 
 Le moteur n'est pas configuré et aucune donnée n'a été envoyée à un modèle. Avant ouverture : conditions de traitement/rétention du fournisseur, coût par token, E2E inter-organisations et évaluation du modèle.
 
@@ -131,4 +131,4 @@ Le copilote peut désormais recevoir la référence d'une version de document ex
 - L'extraction est synchrone et bornée ; une file de traitement asynchrone sera nécessaire pour les documents volumineux et les lots.
 - Les tests unitaires couvrent les limites d'extraction et les signatures de fichiers ; les tests d'intégration Supabase inter-organisations et la validation sur des fichiers réels restent des gates de release.
 
-Le modèle de référence a été actualisé : **Qwen3.6-35B-A3B** (Ollama `qwen3.6:35b`), fiche Hugging Face Apache-2.0 et variante Ollama publiée. Ce modèle reste un candidat à benchmarker, pas une garantie de coût nul ou de performance. Références : https://huggingface.co/Qwen/Qwen3.6-35B-A3B et https://ollama.com/library/qwen3.6:35b.
+Le modèle de référence a été actualisé : **Qwen4-35B-A3B** (Ollama `qwen3.6:35b`), fiche Hugging Face Apache-2.0 et variante Ollama publiée. Ce modèle reste un candidat à benchmarker, pas une garantie de coût nul ou de performance. Références : https://huggingface.co/Qwen/Qwen4-35B-A3B et https://ollama.com/library/qwen3.6:35b.
