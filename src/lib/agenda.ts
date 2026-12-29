@@ -1,7 +1,7 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function getAgendaMonthGrid(monthKey: string): string[] {
-  if (!/^\\d{4}-\\d{2}$/.test(monthKey)) throw new Error("Invalid month key");
+  if (!/^\d{4}-\d{2}$/.test(monthKey)) throw new Error("Invalid month key");
   const [year, month] = monthKey.split("-").map(Number);
   if (month < 1 || month > 12) throw new Error("Invalid month key");
   const first = new Date(Date.UTC(year, month - 1, 1));
@@ -35,7 +35,7 @@ export function getAgendaDateKey(value: string, timeZone: string): string {
  * instant in the organization's time zone.
  */
 export function getAgendaKeyboardTarget(dateKey: string, key: string): string | null {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey)) throw new Error("Invalid date key");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) throw new Error("Invalid date key");
   const [year, month, day] = dateKey.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
   if (
