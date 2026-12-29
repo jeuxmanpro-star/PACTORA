@@ -258,3 +258,25 @@ html[data-theme="dark"] .demo-page-heading p:last-child {
 /* The overview's "Tout voir" action remains legible on both demo surfaces. */
 .demo-panel-heading > button { color: #47664a; }
 html[data-theme="dark"] .demo-panel-heading > button { color: #d6e6d3; }
+
+
+/* Final contrast overrides for the sidebar's low-emphasis labels and links.
+   The html qualifier wins over the legacy demo palette without weakening it. */
+html:not([data-theme="dark"]) .demo-workspace-switch > span:nth-child(2) > small,
+html:not([data-theme="dark"]) .demo-nav-caption,
+html:not([data-theme="dark"]) .demo-plan > small,
+html:not([data-theme="dark"]) .demo-back-link {
+  color: #586258 !important;
+}
+html:not([data-theme="dark"]) .demo-panel-heading > button {
+  color: #365b3b !important;
+}
+html[data-theme="dark"] .demo-workspace-switch > span:nth-child(2) > small,
+html[data-theme="dark"] .demo-nav-caption,
+html[data-theme="dark"] .demo-plan > small,
+html[data-theme="dark"] .demo-back-link {
+  color: #d0d7e1 !important;
+}
+html[data-theme="dark"] .demo-panel-heading > button {
+  color: #f0f5f0 !important;
+}
