@@ -47,6 +47,11 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       p_from: new Date(Date.UTC(activityStart.getFullYear(), activityStart.getMonth(), 1)).toISOString().slice(0, 10),
       p_to: new Date(Date.UTC(activityStart.getFullYear(), activityStart.getMonth() + 6, 1)).toISOString().slice(0, 10),
     }),
+    supabase.from("sales_documents")
+      .select("id, document_number, document_type, status, issue_date, total_minor, currency")
+      .eq("organization_id", organizationId)
+      .order("created_at", { ascending: false })
+      .limit(10),
     canManageOperations
       ? Promise.all([
           supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active").limit(1001),
