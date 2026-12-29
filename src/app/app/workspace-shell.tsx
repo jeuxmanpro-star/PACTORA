@@ -169,7 +169,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
           />
         </details>
         <div className="workspace-sidebar-bottom">
-          <div className="workspace-sidebar-context"><span className="workspace-context-dot" /><div><small>ORGANISATION ACTIVE</small><strong>{organizationName ?? "Mes espaces"}</strong></div></div>
+          <div className="workspace-sidebar-context"><span className="workspace-context-dot" /><div><small>{organizationId ? "ORGANISATION ACTIVE" : "ESPACE PERSONNEL"}</small><strong>{organizationName ?? "Mes espaces"}</strong></div></div>
           <Link href="/" className="workspace-sidebar-help">← Site PACTORA</Link>
         </div>
       </aside>
