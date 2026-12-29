@@ -39,7 +39,8 @@ test("public demo lets visitors explore core modules and create a local invoice"
   ];
 
   for (const workspaceModule of modules) {
-    const moduleButton = demoNavigation.getByRole("button", { name: workspaceModule.name, exact: true });
+    // Navigation buttons include a decorative glyph in their accessible name.
+    const moduleButton = demoNavigation.getByRole("button", { name: new RegExp(workspaceModule.name) });
     await moduleButton.scrollIntoViewIfNeeded();
     await moduleButton.click();
     await expect(page.getByRole("heading", { name: workspaceModule.heading, exact: true })).toBeVisible();
