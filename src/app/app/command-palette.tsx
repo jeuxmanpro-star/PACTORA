@@ -172,9 +172,10 @@ export function CommandPalette({
             <h2 id="pactora-command-title" className="sr-only">Recherche et actions rapides</h2>
             <div className="pactora-command-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-              <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Rechercher un module ou une action…" aria-label="Rechercher une commande" aria-controls="pactora-command-results" aria-activedescendant={visibleCommands[activeIndex] ? `pactora-command-option-${visibleCommands[activeIndex].id}` : undefined} />
+              <input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={onInputKeyDown} placeholder="Rechercher un module ou une action…" aria-label="Rechercher une commande" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-haspopup="listbox" aria-controls="pactora-command-results" aria-activedescendant={visibleCommands[activeIndex] ? `pactora-command-option-${visibleCommands[activeIndex].id}` : undefined} />
               <kbd>ESC</kbd>
             </div>
+            <p className="sr-only" role="status" aria-live="polite">{filtered.length} résultat{filtered.length > 1 ? "s" : ""}</p>
             <div id="pactora-command-results" className="pactora-command-results" role="listbox" aria-label="Commandes disponibles">
               {groups.map(({ group, items }) => (
                 <div className="pactora-command-group" key={group}>
