@@ -57,7 +57,7 @@ export default function DemoPage() {
         <p className="demo-nav-caption">ESPACE DE TRAVAIL</p>
         <nav className="demo-nav" aria-label="Navigation de démonstration">
           {navigation.map((item) => (
-            <button key={item.key} type="button" aria-label={item.label} aria-current={active === item.key ? "page" : undefined} onClick={() => { setActive(item.key); setNotice(""); }} className={active === item.key ? "is-active" : ""}>
+            <button key={item.key} type="button" aria-current={active === item.key ? "page" : undefined} onClick={() => { setActive(item.key); setNotice(""); }} className={active === item.key ? "is-active" : ""}>
               <span>{item.icon}</span>{item.label}{item.key === "invoices" ? <i>3</i> : null}
             </button>
           ))}
