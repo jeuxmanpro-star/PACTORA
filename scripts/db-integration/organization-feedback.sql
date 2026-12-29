@@ -14,8 +14,11 @@ BEGIN
     RAISE EXCEPTION 'organization_feedback grants exceed the client access contract';
   END IF;
   IF NOT has_table_privilege('authenticated', feedback_oid, 'SELECT')
-    OR NOT has_table_privilege('authenticated', feedback_oid, 'INSERT') THEN
-    RAISE EXCEPTION 'authenticated must be able to submit and read own organization feedback';
+    OR NOT has_column_privilege('authenticated', feedback_oid, 'organization_id', 'INSERT')
+    OR NOT has_column_privilege('authenticated', feedback_oid, 'message', 'INSERT')
+    OR has_column_privilege('authenticated', feedback_oid, 'status', 'INSERT')
+    OR has_column_privilege('authenticated', feedback_oid, 'created_at', 'INSERT') THEN
+    RAISE EXCEPTION 'authenticated must be able to submit allowed feedback fields and read own feedback';
   END IF;
   SELECT count(*) INTO policy_count FROM pg_catalog.pg_policies
   WHERE schemaname = 'public' AND tablename = 'organization_feedback' AND cmd IN ('SELECT', 'INSERT');

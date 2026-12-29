@@ -18,10 +18,12 @@ create index organization_feedback_org_created_idx on public.organization_feedba
 create index organization_feedback_user_created_idx on public.organization_feedback (user_id, created_at desc);
 alter table public.organization_feedback enable row level security;
 revoke all on public.organization_feedback from anon, authenticated;
-grant select, insert on public.organization_feedback to authenticated;
+grant select on public.organization_feedback to authenticated;
+grant insert (organization_id, user_id, category, rating, message, page_path)
+  on public.organization_feedback to authenticated;
 create policy organization_feedback_select_own on public.organization_feedback
 for select to authenticated using (
-  user_id = (select auth.uid()) and exists (
+  user_id = (select auth.uid()) and status = 'new' and exists (
     select 1 from public.organization_memberships membership
     where membership.organization_id = organization_feedback.organization_id
       and membership.user_id = (select auth.uid()) and membership.status = 'active'
