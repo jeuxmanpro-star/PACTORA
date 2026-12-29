@@ -8,7 +8,7 @@ export type AgendaEvent = {
   id: string;
   title: string;
   date: string;
-  kind: "task" | "invoice";
+  kind: "task" | "invoice" | "obligation";
   status: string;
   priority: string;
   href: string;
@@ -88,7 +88,7 @@ export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEve
   return (
     <section className="agenda-layout" aria-label="Calendrier des échéances">
       <div className="agenda-overview">
-        <article><span>ÉCHÉANCES DU MOIS</span><strong>{monthEvents.length}</strong><small>Tâches et factures à suivre</small></article>
+        <article><span>ÉCHÉANCES DU MOIS</span><strong>{monthEvents.length}</strong><small>Tâches, factures et engagements à suivre</small></article>
         <article><span>EN RETARD</span><strong>{overdueCount}</strong><small>Échéances non clôturées</small></article>
         <article><span>AUJOURD’HUI</span><strong>{byDate.get(today)?.length ?? 0}</strong><small>Événements prévus ce jour</small></article>
       </div>
@@ -133,7 +133,7 @@ export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEve
                     >
                       <span>{date.getDate()}</span>
                       <i className="agenda-day-dots" aria-hidden="true">
-                        {items.slice(0, 3).map((item) => <b key={item.id} className={item.kind === "invoice" ? "is-invoice" : "is-task"} />)}
+                        {items.slice(0, 3).map((item) => <b key={item.id} className={item.kind === "invoice" ? "is-invoice" : item.kind === "obligation" ? "is-obligation" : "is-task"} />)}
                       </i>
                       {items.length > 3 && <small>+{items.length - 3}</small>}
                     </button>;
@@ -142,13 +142,13 @@ export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEve
               );
             })}
           </div>
-          <footer className="agenda-legend"><span><i className="is-task" /> Tâches</span><span><i className="is-invoice" /> Factures</span></footer>
+          <footer className="agenda-legend"><span><i className="is-task" /> Tâches</span><span><i className="is-invoice" /> Factures</span><span><i className="is-obligation" /> Contrats</span></footer>
         </section>
         <aside className="agenda-day-panel">
           <div className="agenda-day-panel-head"><p className="eyebrow">ÉCHÉANCES DU JOUR</p><h2>{formatDay(selectedDate)}</h2><span>{selectedEvents.length} élément(s)</span></div>
           {selectedEvents.length ? <ul>
             {selectedEvents.map((event) => <li key={event.id} className={"agenda-event is-" + event.kind}>
-              <span className="agenda-event-type">{event.kind === "task" ? "TÂCHE" : "FACTURE"}</span>
+              <span className="agenda-event-type">{event.kind === "task" ? "TÂCHE" : event.kind === "invoice" ? "FACTURE" : "ENGAGEMENT"}</span>
               <strong>{event.title}</strong>
               <small>{event.detail}</small>
               <span className="agenda-event-status">{event.status.replaceAll("_", " ")}</span>
