@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 import { deliverWebhook } from "@/lib/webhooks/delivery";
 
 export const runtime = "nodejs";
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
   if (!secret) return NextResponse.json({ error: "Webhook worker is not configured." }, { status: 503 });
   if (!authorized(request, secret)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   if (!process.env.WEBHOOK_ENCRYPTION_KEY) return NextResponse.json({ error: "Webhook encryption is not configured." }, { status: 503 });
+  if (!isSupabaseAdminConfigured()) return NextResponse.json({ error: "Webhook worker requires server-side Supabase admin configuration." }, { status: 503, headers: { "Cache-Control": "no-store" } });
 
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin.rpc("claim_due_webhook_deliveries", { p_limit: 10 });
