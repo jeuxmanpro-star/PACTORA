@@ -69,7 +69,13 @@ describe("PACTOR-AI provider boundary", () => {
     })?.apiKey).toBe("server-secret");
   });
 
-  it("extracts plain-text and text-part responses from compatible providers", () => {
+
+  it("accepts only a UUID as an optional document version reference", () => {
+    const versionId = "33333333-3333-4333-8333-333333333333";
+    expect(parsePactorAIRequestBody({ message: "Résume ce document", documentVersionId: versionId })?.documentVersionId).toBe(versionId);
+    expect(parsePactorAIRequestBody({ message: "Résume ce document", documentVersionId: "../other-tenant/file.pdf" })?.documentVersionId).toBeNull();
+  });
+\n  it("extracts plain-text and text-part responses from compatible providers", () => {
     expect(extractPactorAIReply({ choices: [{ message: { content: "  Bonjour  " } }] })).toBe("Bonjour");
     expect(extractPactorAIReply({ choices: [{ message: { content: [{ type: "text", text: "Bonjour" }, { type: "image" }] } }] })).toBe("Bonjour");
     expect(extractPactorAIReply({ choices: [{ message: { content: "" } }] })).toBeNull();
@@ -86,6 +92,7 @@ describe("PACTOR-AI provider boundary", () => {
     });
     expect(parsed?.message).toBe("Fais le point.");
     expect(parsed?.consentVersion).toBe("2026-12-29-v1");
+    expect(parsed?.documentVersionId).toBeNull();
     expect(parsed?.history).toHaveLength(3);
     expect(parsed?.history[0].content).toHaveLength(2_000);
     expect(parsed?.history.reduce((total, item) => total + item.content.length, 0)).toBeLessThanOrEqual(6_000);
