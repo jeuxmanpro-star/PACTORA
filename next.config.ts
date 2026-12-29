@@ -15,8 +15,8 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
-          // LOCUS captures geolocation only after explicit user consent and a direct action.
-          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self), payment=(), usb=(), serial=(), bluetooth=()" },
+          // LOCUS uses geolocation only after explicit consent. Thermal receipts use same-origin WebUSB/Web Serial after a user-initiated browser permission prompt.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(self), payment=(), usb=(self), serial=(self), bluetooth=()" },
         ],
       },
       {
