@@ -44,7 +44,6 @@ comment on table public.organization_feedback is
 create or replace function public.enforce_organization_feedback_rate_limit()
 returns trigger
 language plpgsql
-security definer
 set search_path = pg_catalog, public
 as $$
 declare

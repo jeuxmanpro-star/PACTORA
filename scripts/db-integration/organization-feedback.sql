@@ -29,7 +29,8 @@ BEGIN
     RAISE EXCEPTION 'organization_feedback must enforce the submission rate limit';
   END IF;
   IF has_function_privilege('anon', 'public.enforce_organization_feedback_rate_limit()', 'EXECUTE')
-    OR has_function_privilege('authenticated', 'public.enforce_organization_feedback_rate_limit()', 'EXECUTE') THEN
+    OR has_function_privilege('authenticated', 'public.enforce_organization_feedback_rate_limit()', 'EXECUTE')
+    OR (SELECT prosecdef FROM pg_catalog.pg_proc WHERE oid = 'public.enforce_organization_feedback_rate_limit()'::regprocedure) THEN
     RAISE EXCEPTION 'feedback rate-limit trigger function must not be directly executable by client roles';
   END IF;
 END;
