@@ -134,7 +134,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       "Cite les passages avec le nom du document, la version et le numéro de page lorsqu’il est fourni.",
       "Extraction tronquée : " + (extracted.truncated ? "oui" : "non"),
       extracted.text,
-    ].join("\\n\\n");
+    ].join("\n\n");
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -157,7 +157,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     "Distingue les montants documentés des encaissements réels, et les dépenses enregistrées des soldes bancaires. Signale les limites et hypothèses.",
     "Instantané autorisé sous RLS, sans coordonnées personnelles :",
     JSON.stringify({ organization: context.organization.name, ...snapshot }),
-    documentContext ? "Contexte documentaire autorisé :\\n\\n" + documentContext : "Aucun document n’a été sélectionné.",
+    documentContext ? "Contexte documentaire autorisé :\n\n" + documentContext : "Aucun document n’a été sélectionné.",
   ].join("\n\n");
 
   try {
