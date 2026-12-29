@@ -1,5 +1,5 @@
 "use client";
-import { useId, type ReactNode, type CSSProperties } from "react";
+import { useId, type ReactNode } from "react";
 
 export type PactoraChartDatum = { label: string; value: number; color?: string };
 const COLORS = ["#4722D9","#174FDC","#7185C8","#8B78D5","#3B6F91","#9AA7C5"];
