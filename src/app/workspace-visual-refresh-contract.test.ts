@@ -54,7 +54,7 @@ describe("PACTORA workspace visual contrast", () => {
   });
 
   it("uses neutral graphite surfaces and the official violet-blue brand accents", () => {
-    expect(visualSystem).toContain("--workspace-accent:#572bf2;");
+    expect(visualSystem).toContain("--workspace-accent:#4722d9;");
     expect(visualSystem).toContain("--workspace-bg:#f5f6fc;");
     expect(visualSystem).toContain("--workspace-bg:#171820;");
     expect(visualSystem).toContain("background:#f3f1ff;");
@@ -62,27 +62,27 @@ describe("PACTORA workspace visual contrast", () => {
   });
 
   it("unifies public, authentication and finance accents with the official violet-blue identity", () => {
-    expect(brandSystem).toContain("--home-accent:#572bf2;");
-    expect(brandSystem).toContain("--auth-accent:#572bf2;");
-    expect(brandSystem).toContain("--finance-accent:#572bf2;");
-    expect(brandSystem).toContain('--pactora-violet:#7428f7');
-    expect(brandSystem).toContain('--pactora-blue:#0550e8');
+    expect(brandSystem).toContain("--home-accent:#4722d9;");
+    expect(brandSystem).toContain("--auth-accent:#4722d9;");
+    expect(brandSystem).toContain("--finance-accent:#4722d9;");
+    expect(brandSystem).toContain('--pactora-violet:#4722d9');
+    expect(brandSystem).toContain('--pactora-blue:#174fdc');
     expect(brandSystem).not.toMatch(/#a92730|#861e27|#c9343a/i);
-    expect(accessibilitySystem).toContain("--pactora-focus-ring: #572bf2;");
+    expect(accessibilitySystem).toContain("--pactora-focus-ring: #4722d9;");
     expect(accessibilitySystem).toContain("--pactora-focus-ring: #b9a6ff;");
-    expect(motionSystem).toContain("--pm-accent:var(--workspace-accent,var(--pactora-indigo,#572bf2))");
+    expect(motionSystem).toContain("--pm-accent:var(--workspace-accent,var(--pactora-indigo,#4722d9))");
   });
 
   it("uses the official PACTORA palette in the PDF template designer and generated table headers", () => {
-    expect(pdfTemplateStudio).toContain('backgroundColor: "#572BF2"');
-    expect(pdfTemplateStudio).toContain('colorPrimary: "#572BF2"');
+    expect(pdfTemplateStudio).toContain('backgroundColor: "#4722D9"');
+    expect(pdfTemplateStudio).toContain('colorPrimary: "#4722D9"');
     expect(pdfTemplateStudio).toContain('colorPrimaryBg: "#F0EDFF"');
     expect(pdfTemplateStudio).not.toMatch(/#C9343A|#FCEBED/i);
   });
 
   it("keeps CRM, chat, accounting, analytics, vouchers and personal finance on the official brand accent", () => {
     const moduleStyles = [chatStyles, accountingStyles, voucherStyles, analyticsStyles, personalFinanceStyles, crmStyles, stampStudioStyles, receivablesStyles, documentPresentationStyles, documentPreviewStyles].join("\n");
-    expect(moduleStyles).toContain("#572bf2");
+    expect(moduleStyles).toContain("#4722d9");
     expect(moduleStyles).not.toMatch(/#c9343a|#a92730|#b33a42|#9b8152|#6b7651|rgba\(201,\s*52,\s*58/i);
     expect(chatStyles).toContain("#f0edff");
   });
@@ -90,7 +90,7 @@ describe("PACTORA workspace visual contrast", () => {
   it("keeps the public landing page on the neutral violet-blue brand palette", () => {
     expect(globalStyles).toContain("--red-dark:#4722d9;");
     expect(globalStyles).toContain("--soft-red:#f0edff;");
-    expect(globalStyles).toContain("--brand-gold:#0550e8;");
+    expect(globalStyles).toContain("--brand-gold:#174fdc;");
     expect(globalStyles).toContain(".hero-v2 .eyebrow { color: var(--brand-red);");
     expect(globalStyles).toContain(".preview-progress span { display: block; width: 67%; height: 100%; border-radius: inherit; background: var(--brand-red); }");
     expect(homeStyles).not.toMatch(/#9e292f|#faeeee|#b99a61|#c8ad7b/i);
@@ -101,12 +101,12 @@ describe("PACTORA workspace visual contrast", () => {
     expect(pdfEditorTheme).toContain('canvas: "#eef0f6"');
     expect(pdfEditorTheme).toContain('background: "#171820"');
     expect(pdfEditorTheme).toContain('canvas: "#111218"');
-    expect(pdfEditorTheme).toContain('accent: "#572bf2"');
+    expect(pdfEditorTheme).toContain('accent: "#4722d9"');
     expect(pdfEditorTheme).not.toMatch(/#f3f1eb|#e9e7e0|#171a17|#101310|#272a26|#77796f/i);
   });
 
   it("uses the official blue accent in the Liquid Glass showcase", () => {
-    expect(glassStyles).toContain(".showcase-tasks i { background:#0550e8; }");
+    expect(glassStyles).toContain(".showcase-tasks i { background:#174fdc; }");
     expect(glassStyles).not.toContain("#b99a61");
   });
 
