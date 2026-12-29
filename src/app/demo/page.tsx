@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PactoraMark } from "@/app/pactora-mark";
 
 type ModuleKey = "overview" | "invoices" | "contacts" | "documents" | "signatures" | "contracts";
@@ -36,6 +36,15 @@ export default function DemoPage() {
   const title = navigation.find((item) => item.key === active)?.label ?? "Vue d’ensemble";
   const filteredInvoices = useMemo(() => demoInvoices.filter((invoice) => `${invoice.id} ${invoice.client}`.toLowerCase().includes(search.toLowerCase())), [demoInvoices, search]);
 
+  useEffect(() => {
+    if (!createInvoiceOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setCreateInvoiceOpen(false);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [createInvoiceOpen]);
+
   function simulate(action: string) {
     setNotice(action + " — action simulée dans le mode démonstration. Aucune donnée réelle n’a été créée.");
   }
@@ -69,10 +78,10 @@ export default function DemoPage() {
           <div className="demo-notice"><span>APERÇU INTERACTIF</span> Vous explorez un environnement fictif. Les données et actions ne sont pas connectées à un compte réel.</div>
           {notice ? <div className="demo-feedback" role="status">{notice}<button type="button" onClick={() => setNotice("")} aria-label="Fermer">×</button></div> : null}
           {createInvoiceOpen ? (
-            <div className="demo-modal-backdrop">
-              <section className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-invoice-title">
+            <div className="demo-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setCreateInvoiceOpen(false); }}>
+              <section className="demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-invoice-title" aria-describedby="demo-invoice-description">
                 <div className="demo-panel-heading"><div><p className="demo-eyebrow">MODE DÉMONSTRATION</p><h2 id="demo-invoice-title">Créer une facture d’essai</h2></div><button type="button" onClick={() => setCreateInvoiceOpen(false)} aria-label="Fermer">×</button></div>
-                <p className="demo-modal-copy">Cette facture sera ajoutée uniquement à cet aperçu local. Aucun document réel ne sera émis.</p>
+                <p className="demo-modal-copy" id="demo-invoice-description">Cette facture sera ajoutée uniquement à cet aperçu local. Aucun document réel ne sera émis.</p>
                 <form className="demo-modal-form" onSubmit={(event) => {
                   event.preventDefault();
                   const form = new FormData(event.currentTarget);
