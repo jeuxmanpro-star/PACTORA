@@ -37,10 +37,6 @@ export default function DemoCommercialWorkshop() {
     setLoaded(true);
   }, []);
 
-  useEffect(() => {
-    if (loaded) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-  }, [loaded, saved]);
-
   const subtotal = useMemo(() => lines.reduce((sum, line) => sum + Math.max(0, line.quantity) * Math.max(0, line.unitPrice), 0), [lines]);
   const tax = useMemo(() => lines.reduce((sum, line) => sum + Math.max(0, line.quantity) * Math.max(0, line.unitPrice) * Math.max(0, line.taxRate) / 100, 0), [lines]);
   const total = subtotal + tax;
@@ -71,15 +67,27 @@ export default function DemoCommercialWorkshop() {
       status: "Brouillon",
       lines: validLines,
     };
-    setSaved((current) => [record, ...current]);
-    setNotice(record.number + " enregistré dans ce navigateur uniquement. Aucun document réel n’a été émis.");
+    const nextSaved = [record, ...saved];
+    setSaved(nextSaved);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSaved));
+      setNotice(record.number + " enregistré dans ce navigateur uniquement. Aucun document réel n’a été émis.");
+    } catch {
+      setNotice(record.number + " ajouté à l’aperçu, mais le navigateur n’a pas pu conserver la sauvegarde locale. Exportez vos données avant de quitter.");
+    }
   }
 
   function convertToInvoice(record: SavedDocument) {
     const nextNumber = String(saved.filter((item) => item.kind === "invoice").length + 1).padStart(4, "0");
     const invoice: SavedDocument = { ...record, id: "demo-" + Date.now().toString(36), kind: "invoice", number: "FAC-DEMO-" + nextNumber, date: today(), status: "Brouillon" };
-    setSaved((current) => [invoice, ...current]);
-    setNotice(record.number + " a été converti en " + invoice.number + " dans la démo.");
+    const nextSaved = [invoice, ...saved];
+    setSaved(nextSaved);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSaved));
+      setNotice(record.number + " a été converti en " + invoice.number + " dans la démo.");
+    } catch {
+      setNotice(invoice.number + " ajouté à l’aperçu, mais la sauvegarde locale a échoué. Exportez vos données avant de quitter.");
+    }
   }
 
   function exportJson() {

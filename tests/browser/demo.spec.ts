@@ -71,8 +71,10 @@ test("commercial workshop saves, converts and restores local demo documents", as
   await page.reload();
   await expect(page.getByText("DEV-DEMO-0001", { exact: true })).toHaveCount(2);
   await expect(page.getByText("FAC-DEMO-0001", { exact: true })).toBeVisible();
-  await expect(page.locator("[class*=savedRow]").getByText(/Atelier de test/)).toHaveCount(2);
-  await expect(page.getByText(/contact@atelier-test\.example/)).toBeVisible();
-  await expect(page.getByText(/Échéance 2027-01-15/)).toBeVisible();
+  const restoredRows = page.locator("[class*=savedRow]").filter({ hasText: "Atelier de test" });
+  await expect(restoredRows).toHaveCount(2);
+  await expect(restoredRows.nth(0).getByText(/contact@atelier-test\\.example/)).toBeVisible();
+  await expect(restoredRows.nth(1).getByText(/contact@atelier-test\\.example/)).toBeVisible();
+  await expect(restoredRows.nth(0).getByText(/Échéance 2027-01-15/)).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
