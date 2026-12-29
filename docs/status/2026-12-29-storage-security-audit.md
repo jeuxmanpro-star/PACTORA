@@ -191,3 +191,25 @@ La protection contre les mots de passe compromis est un réglage Auth de la plat
 Le workflow `52539884057` a confirmé le job Supabase Auth/RLS/Storage, mais le job qualité a échoué sur l'assertion de lecture directe du registre privé décrite ci-dessus ; le job navigateur a aussi révélé des contrastes insuffisants sur la démo en mode sombre. Les corrections correspondantes sont sur `main`. Le nouveau workflow associé au HEAD doit terminer avant que la phase soit déclarée verte.
 
 Aucune migration distante n'a été appliquée et aucun projet Supabase de production n'a été créé.
+
+
+## 11. Tables RLS sans politique — contrôle d'exposition réel (29 décembre 2026)
+
+Le Security Advisor remonte 37 tables publiques avec RLS activé et sans politique. Ce signal est informatif : il faut vérifier que les rôles API ne disposent d'aucun privilège de table, sinon l'absence de politique n'est pas une preuve suffisante d'isolation.
+
+Une requête catalogue en lecture seule sur `pactora-dev` a examiné les 37 tables et les privilèges effectifs de `anon`, `authenticated` et `service_role` :
+
+- 37/37 n'accordent aucun privilège de table à `anon`.
+- 37/37 n'accordent aucun privilège de table à `authenticated`.
+- Aucun accès indirect par `PUBLIC` n'est apparu : `has_table_privilege` évalue les privilèges effectifs hérités, pas seulement les grants directs.
+- Plusieurs tables sont réservées à `service_role` ; quatre tables du portail fournisseur ne donnent même pas de privilège direct à `service_role`, ce qui évite de transformer le rôle serveur général en accès direct à ces registres.
+
+Le test de non-régression `scripts/db-integration/rls-no-policy-access.sql` est bien exécuté par `scripts/test-database.sh`. Il échoue si une table publique avec RLS et sans politique obtient un privilège client, y compris `TRUNCATE`, `REFERENCES` ou `TRIGGER`. Il s'appuie sur `has_table_privilege`, ce qui couvre aussi les droits hérités de `PUBLIC`.
+
+Ce contrôle valide l'absence d'accès direct aux tables, pas la sécurité de toutes les fonctions `SECURITY DEFINER` qui peuvent lire ou modifier ces tables. Les corps des RPC exposées doivent continuer à être audités séparément et à vérifier leur jeton, leur portée organisationnelle et leur autorisation.
+
+Références de méthode : [Supabase Production Security Checklist](https://supabase.com/docs/guides/security/production-checklist) et [OWASP Multi-Tenant Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html).
+
+### Validation
+
+Contrôle catalogue effectué en lecture seule le 29 décembre 2026. Aucun grant, aucune politique et aucune migration distante n'a été modifié pendant cette vérification.
