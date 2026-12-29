@@ -23,7 +23,7 @@ grant insert (organization_id, user_id, category, rating, message, page_path)
   on public.organization_feedback to authenticated;
 create policy organization_feedback_select_own on public.organization_feedback
 for select to authenticated using (
-  user_id = (select auth.uid()) and status = 'new' and exists (
+  user_id = (select auth.uid()) and exists (
     select 1 from public.organization_memberships membership
     where membership.organization_id = organization_feedback.organization_id
       and membership.user_id = (select auth.uid()) and membership.status = 'active'
@@ -31,7 +31,7 @@ for select to authenticated using (
 );
 create policy organization_feedback_insert_active_member on public.organization_feedback
 for insert to authenticated with check (
-  user_id = (select auth.uid()) and exists (
+  user_id = (select auth.uid()) and status = 'new' and exists (
     select 1 from public.organization_memberships membership
     where membership.organization_id = organization_feedback.organization_id
       and membership.user_id = (select auth.uid()) and membership.status = 'active'
