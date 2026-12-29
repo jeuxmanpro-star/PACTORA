@@ -58,3 +58,58 @@ export function getAgendaKeyboardTarget(dateKey: string, key: string): string | 
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
+
+
+export type ContractAgendaObligation = {
+  id: string;
+  contract_id: string;
+  title: string;
+  status: string;
+  due_date: string | null;
+  obligation_type: string;
+};
+
+export type ContractAgendaRecord = {
+  id: string;
+  contract_number: string;
+  status: string;
+};
+
+export function getContractObligationAgendaEvents(
+  organizationId: string,
+  obligations: ContractAgendaObligation[],
+  contracts: ContractAgendaRecord[],
+) {
+  const activeContracts = new Map(
+    contracts.filter((contract) => contract.status === "active")
+      .map((contract) => [contract.id, contract.contract_number]),
+  );
+  const typeLabels: Record<string, string> = {
+    deliverable: "Livrable",
+    payment: "Paiement",
+    milestone: "Jalon",
+    compliance: "Conformité",
+    renewal: "Renouvellement",
+    other: "Engagement",
+  };
+
+  return obligations.flatMap((obligation) => {
+    const contractNumber = activeContracts.get(obligation.contract_id);
+    if (
+      !contractNumber ||
+      !obligation.due_date ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(obligation.due_date) ||
+      !["open", "in_progress"].includes(obligation.status)
+    ) return [];
+    return [{
+      id: "obligation-" + obligation.id,
+      title: obligation.title,
+      date: obligation.due_date,
+      kind: "obligation" as const,
+      status: obligation.status,
+      priority: "normal",
+      href: "/app/" + organizationId + "/contracts/" + obligation.contract_id,
+      detail: "Contrat " + contractNumber + " · " + (typeLabels[obligation.obligation_type] ?? "Engagement"),
+    }];
+  });
+}
