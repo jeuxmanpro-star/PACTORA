@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getOrganizationContext } from "@/lib/supabase/organization-context";
 import { formatMinorAmount } from "@/lib/money";
 import { getLastTwelveAnalyticsMonths } from "@/lib/analytics-periods";
 import { fetchAllPages } from "@/lib/paginated-query";
@@ -11,15 +11,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AnalyticsPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
-  let supabase;
-  try { supabase = await createSupabaseServerClient(); } catch { redirect("/auth/sign-in"); }
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/auth/sign-in");
-  const { data: membership } = await supabase.from("organization_memberships").select("role,status")
-    .eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle();
-  if (membership?.status !== "active") notFound();
-  const { data: organization, error: organizationError } = await supabase.from("organizations")
-    .select("id,name,currency_code,locale,timezone").eq("id", organizationId).maybeSingle();
+  const context = await getOrganizationContext(organizationId).catch(() =>
+    redirect("/auth/sign-in?error=configuration"),
+  );
+  const { supabase, user, membership, organization, authError, membershipError, organizationError } = context;
+  if (authError || !user) redirect("/auth/sign-in");
+  if (membershipError || membership?.status !== "active") notFound();
   if (organizationError || !organization) notFound();
 
   const reportingMonths = getLastTwelveAnalyticsMonths(
