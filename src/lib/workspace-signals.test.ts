@@ -61,4 +61,40 @@ describe("buildWorkspaceSignals", () => {
     expect(signals.every((signal) => signal.href.startsWith("/app/org-123/"))).toBe(true);
     expect(signals.map((signal) => signal.priority)).toEqual([1, 1, 2]);
   });
+
+  it("surfaces the nearest overdue obligation from an active contract", () => {
+    const signals = buildWorkspaceSignals(
+      { ...pulse, overdue: 0n },
+      "org-123",
+      {
+        today: "2026-12-29",
+        obligations: [
+          { id: "later", contract_id: "contract-a", title: "Livraison finale", status: "open", due_date: "2027-01-20", obligation_type: "deliverable" },
+          { id: "late", contract_id: "contract-a", title: "Rapport mensuel", status: "in_progress", due_date: "2026-12-20", obligation_type: "compliance" },
+        ],
+        contracts: [{ id: "contract-a", contract_number: "CTR-2026-001", status: "active" }],
+      },
+    );
+    expect(signals[0]).toMatchObject({
+      id: "contract-obligation-late",
+      tone: "attention",
+      priority: 1,
+      href: "/app/org-123/contracts/contract-a",
+    });
+  });
+
+  it("ignores obligations belonging to inactive or missing contracts", () => {
+    const signals = buildWorkspaceSignals(
+      { ...pulse, overdue: 0n },
+      "org-123",
+      {
+        today: "2026-12-29",
+        obligations: [
+          { id: "inactive", contract_id: "contract-closed", title: "Ancien engagement", status: "open", due_date: "2026-12-28", obligation_type: "other" },
+        ],
+        contracts: [{ id: "contract-closed", contract_number: "CTR-OLD", status: "closed" }],
+      },
+    );
+    expect(signals.some((signal) => signal.id.startsWith("contract-obligation-"))).toBe(false);
+  });
 });
