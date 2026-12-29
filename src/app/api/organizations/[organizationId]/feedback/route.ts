@@ -28,5 +28,5 @@ export async function POST(request: Request, { params }: RouteContext) {
     return NextResponse.json({ error: "Limite atteinte : cinq retours maximum par heure. Réessayez plus tard." }, { status: 429 });
   }
   if (error || !data) return NextResponse.json({ error: "Votre retour n’a pas pu être enregistré. Réessayez." }, { status: 500 });
-  return NextResponse.json({ saved: true, feedbackId: data.id }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ saved: true, feedbackId: data.id, createdAt: data.created_at }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
