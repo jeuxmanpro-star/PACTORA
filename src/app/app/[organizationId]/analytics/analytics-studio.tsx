@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from "react";
 import { formatMinorAmount } from "@/lib/money";
+import { PactoraChartState, PactoraTimeline, PactoraTreemap } from "@/components/motion";
 
 type Month = { key: string; label: string; revenue: string; expenses: string; documents: number; expenseCount: number };
 type RecordItem = { number: string; date: string; amount: string; status: string; type?: string; description?: string };
@@ -64,6 +65,37 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
   const circumference = 2 * Math.PI * 70;
   const revenueShare = donutTotal > 0n && series !== "expenses" ? ratio(totals.revenue, donutTotal) : 0;
   const expenseShare = donutTotal > 0n && series !== "revenue" ? ratio(totals.expenses, donutTotal) : 0;
+  const operationMix = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of documents) {
+      const label = item.type?.replaceAll("_", " ") || "Documents commerciaux";
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    for (const item of expenses) {
+      const label = item.description?.trim() || "Dépenses";
+      counts.set(label, (counts.get(label) ?? 0) + 1);
+    }
+    return [...counts.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 12);
+  }, [documents, expenses]);
+  const recentOperations = useMemo(() => [
+    ...documents.map((item, index) => ({
+      id: `document-${item.number}-${index}`,
+      date: item.date,
+      title: item.number,
+      description: `${item.type?.replaceAll("_", " ") || "Document"} · ${item.status}`,
+      tone: "brand" as const,
+    })),
+    ...expenses.map((item, index) => ({
+      id: `expense-${item.number}-${index}`,
+      date: item.date,
+      title: item.number,
+      description: `Dépense · ${item.description || item.status}`,
+      tone: "warning" as const,
+    })),
+  ].sort((a, b) => {
+    const left = Date.parse(a.date), right = Date.parse(b.date);
+    return Number.isFinite(left) && Number.isFinite(right) ? right - left : b.date.localeCompare(a.date);
+  }).slice(0, 8), [documents, expenses]);
   const exportCsv = () => {
     const rows = [["Période", "Ventes documentées (unités mineures)", "Charges enregistrées (unités mineures)", "Nombre de documents", "Nombre de dépenses"],
       ...visible.map(month => [month.key, month.revenue, month.expenses, month.documents, month.expenseCount])];
@@ -142,6 +174,17 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
       </div>}
       <div className="analytics-chart-footer"><span>Total ventes : <strong>{money(totals.revenue, currency)}</strong></span><span>Total charges : <strong>{money(totals.expenses, currency)}</strong></span></div>
       <table className="analytics-sr-table"><caption>Données sources du graphique</caption><thead><tr><th>Période</th><th>Ventes</th><th>Charges</th><th>Documents</th><th>Dépenses</th></tr></thead><tbody>{visible.map(month=><tr key={month.key}><th>{month.label}</th><td>{money(BigInt(month.revenue),currency)}</td><td>{money(BigInt(month.expenses),currency)}</td><td>{month.documents}</td><td>{month.expenseCount}</td></tr>)}</tbody></table>
+    </section>
+
+    <section className="analytics-advanced-grid" aria-label="Répartition et chronologie des opérations">
+      <article className="analytics-chart-panel">
+        <div className="analytics-panel-head"><div><p className="eyebrow">COMPOSITION</p><h2>Répartition des opérations</h2><p>Volume par type de document et catégorie de dépense.</p></div></div>
+        {operationMix.length ? <PactoraTreemap ariaLabel="Répartition du volume des opérations par catégorie" items={operationMix} /> : <PactoraChartState state="empty" />}
+      </article>
+      <article className="analytics-chart-panel">
+        <div className="analytics-panel-head"><div><p className="eyebrow">ACTIVITÉ</p><h2>Chronologie récente</h2><p>Derniers documents et dépenses enregistrés.</p></div></div>
+        {recentOperations.length ? <PactoraTimeline ariaLabel="Chronologie des opérations récentes" items={recentOperations} /> : <PactoraChartState state="empty" />}
+      </article>
     </section>
     <section className="analytics-insight-grid">
       <article className="analytics-insight-card"><p className="eyebrow">LECTURE DE LA PÉRIODE</p><h3>{totals.revenue >= totals.expenses ? "Les ventes documentées dépassent les charges." : "Les charges enregistrées dépassent les ventes."}</h3><p>{totals.revenue === 0n && totals.expenses === 0n ? "Aucune opération éligible sur cette période. Les graphiques se rempliront à mesure que vos documents et dépenses seront enregistrés." : "Écart documentaire : " + money(totals.revenue - totals.expenses, currency) + ". Cette comparaison ne tient pas lieu de résultat comptable ni de trésorerie disponible."}</p></article>
