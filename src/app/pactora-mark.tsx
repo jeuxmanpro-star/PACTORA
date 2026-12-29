@@ -13,7 +13,7 @@ export function PactoraMark({ size = 42, animated = false, className = "" }: Pac
         alt=""
         width={size}
         height={size}
-        className="pactora-mark-image"
+        className={`pactora-mark pactora-mark-image ${animated ? "pactora-mark--animated" : ""}`}
         draggable={false}
       />
     </span>
