@@ -90,7 +90,7 @@ export function calculateWorkspacePulse(input: {
   const receivableScore = receivables === 0n
     ? 35
     : Math.max(0, 35 - Number(overdue * 35n / receivables));
-  const pipelineScore = input.opportunities.length === 0 ? 10 : pipeline > 0n ? 25 : 15;
+  const pipelineScore = matchingOpportunities.length === 0 ? 10 : pipeline > 0n ? 25 : 15;
   const score = accountIds.size === 0
     ? null
     : Math.max(0, Math.min(100, Math.round(cashScore + receivableScore + pipelineScore)));
