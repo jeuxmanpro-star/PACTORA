@@ -77,7 +77,22 @@ export function WorkspaceNavigation({
           </p>
         ) : null}
       </div>
-      <nav id="workspace-navigation-results" className="workspace-navigation" aria-label="Navigation principale">
+      <nav
+        id="workspace-navigation-results"
+        className="workspace-navigation"
+        aria-label="Navigation principale"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          const group = event.target instanceof HTMLElement
+            ? event.target.closest<HTMLDetailsElement>("details.workspace-nav-group")
+            : null;
+          if (!group?.open) return;
+          group.open = false;
+          group.querySelector("summary")?.focus();
+          event.preventDefault();
+          event.stopPropagation();
+        }}
+      >
         {visibleGroups.map((group) => (
           <details
             className="workspace-nav-group"
