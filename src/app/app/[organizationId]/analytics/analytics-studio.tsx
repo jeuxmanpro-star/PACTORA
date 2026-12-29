@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from "react";
 import { formatMinorAmount } from "@/lib/money";
-import { PactoraChartState, PactoraTimeline, PactoraTreemap } from "@/components/motion";
+import { PactoraChartState, PactoraHeatmap, PactoraProgressRing, PactoraSparkline, PactoraTimeline, PactoraTreemap, PactoraWaterfallChart } from "@/components/motion";
 
 type Month = { key: string; label: string; revenue: string; expenses: string; documents: number; expenseCount: number };
 type RecordItem = { number: string; date: string; amount: string; status: string; type?: string; description?: string };
@@ -78,6 +78,13 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
     }
     return [...counts.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 12);
   }, [documents, expenses]);
+  const activeMonths = visible.filter(month => month.documents + month.expenseCount > 0).length;
+  const sparkValues = (values: bigint[]) => {
+    const peak = values.reduce((largest, value) => value > largest ? value : largest, 0n);
+    return values.map(value => peak > 0n ? Number(value * 1000n / peak) : 0);
+  };
+  const revenueTrend = sparkValues(visible.map(month => BigInt(month.revenue)));
+  const expenseTrend = sparkValues(visible.map(month => BigInt(month.expenses)));
   const recentOperations = useMemo(() => [
     ...documents.map((item, index) => ({
       id: `document-${item.number}-${index}`,
@@ -177,19 +184,30 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
       <div className="analytics-data-access"><button type="button" className="analytics-data-toggle" aria-expanded={showDataTable} aria-controls="analytics-source-data" onClick={() => setShowDataTable(value => !value)}>{showDataTable ? "Masquer les données détaillées" : "Afficher les données détaillées"} <span aria-hidden="true">{showDataTable ? "−" : "+"}</span></button><div id="analytics-source-data" className="analytics-data-table-wrap" hidden={!showDataTable}><table className="analytics-data-table"><caption>Données sources du graphique — {period} derniers mois</caption><thead><tr><th scope="col">Période</th><th scope="col">Ventes</th><th scope="col">Charges</th><th scope="col">Documents</th><th scope="col">Dépenses</th></tr></thead><tbody>{visible.map(month=><tr key={month.key}><th scope="row">{month.label}</th><td>{money(BigInt(month.revenue),currency)}</td><td>{money(BigInt(month.expenses),currency)}</td><td>{month.documents}</td><td>{month.expenseCount}</td></tr>)}</tbody></table></div></div>
     </section>
 
-    <section className="analytics-advanced-grid" aria-label="Répartition et chronologie des opérations">
+    <section className="analytics-advanced-grid" aria-label="Répartition, activité et chronologie des opérations">
       <article className="analytics-chart-panel">
         <div className="analytics-panel-head"><div><p className="eyebrow">COMPOSITION</p><h2>Répartition des opérations</h2><p>Volume par type de document et catégorie de dépense.</p></div></div>
         {operationMix.length ? <PactoraTreemap ariaLabel="Répartition du volume des opérations par catégorie" items={operationMix} /> : <PactoraChartState state="empty" />}
       </article>
       <article className="analytics-chart-panel">
-        <div className="analytics-panel-head"><div><p className="eyebrow">ACTIVITÉ</p><h2>Chronologie récente</h2><p>Derniers documents et dépenses enregistrés.</p></div></div>
+        <div className="analytics-panel-head"><div><p className="eyebrow">ACTIVITÉ CUMULÉE</p><h2>Progression des opérations</h2><p>Documents et dépenses comptabilisés chaque mois, puis cumulés.</p></div></div>
+        {visible.some(month => month.documents + month.expenseCount > 0) ? <PactoraWaterfallChart ariaLabel="Progression cumulée du nombre de documents et dépenses par mois" items={[
+          ...visible.map(month => ({ label: month.label, value: month.documents + month.expenseCount })),
+          { label: "Total", value: visible.reduce((sum, month) => sum + month.documents + month.expenseCount, 0), total: true },
+        ]} valueFormat={value => new Intl.NumberFormat("fr-FR").format(value)} /> : <PactoraChartState state="empty" />}
+      </article>
+      <article className="analytics-chart-panel">
+        <div className="analytics-panel-head"><div><p className="eyebrow">INTENSITÉ MENSUELLE</p><h2>Carte thermique d’activité</h2><p>Comparaison du volume de documents et de dépenses.</p></div></div>
+        {visible.some(month => month.documents + month.expenseCount > 0) ? <PactoraHeatmap ariaLabel="Carte thermique des documents et dépenses par mois" rows={["Documents", "Dépenses"]} columns={visible.map(month => month.label)} values={[visible.map(month => month.documents), visible.map(month => month.expenseCount)]} /> : <PactoraChartState state="empty" />}
+      </article>
+      <article className="analytics-chart-panel">
+        <div className="analytics-panel-head"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Chronologie</h2><p>Derniers documents et dépenses enregistrés.</p></div></div>
         {recentOperations.length ? <PactoraTimeline ariaLabel="Chronologie des opérations récentes" items={recentOperations} /> : <PactoraChartState state="empty" />}
       </article>
     </section>
     <section className="analytics-insight-grid">
       <article className="analytics-insight-card"><p className="eyebrow">LECTURE DE LA PÉRIODE</p><h3>{totals.revenue >= totals.expenses ? "Les ventes documentées dépassent les charges." : "Les charges enregistrées dépassent les ventes."}</h3><p>{totals.revenue === 0n && totals.expenses === 0n ? "Aucune opération éligible sur cette période. Les graphiques se rempliront à mesure que vos documents et dépenses seront enregistrés." : "Écart documentaire : " + money(totals.revenue - totals.expenses, currency) + ". Cette comparaison ne tient pas lieu de résultat comptable ni de trésorerie disponible."}</p></article>
-      <article className="analytics-insight-card"><p className="eyebrow">COUVERTURE DES DONNÉES</p><h3>{visible.reduce((sum, month) => sum + month.documents + month.expenseCount, 0)} opérations sur la période</h3><p>{visible.filter(month => month.documents + month.expenseCount > 0).length} mois avec activité sur {period}. Les brouillons et documents annulés sont exclus.</p></article>
+      <article className="analytics-insight-card"><p className="eyebrow">COUVERTURE & TENDANCES</p><h3>{visible.reduce((sum, month) => sum + month.documents + month.expenseCount, 0)} opérations sur la période</h3><p>{activeMonths} mois avec activité sur {period}. Les brouillons et documents annulés sont exclus.</p><div className="analytics-coverage-visuals"><div><PactoraProgressRing value={activeMonths / period} label={`${activeMonths}/${period}`} size={82} /><small>Mois actifs</small></div><div className="analytics-mini-trends"><div><span>Ventes</span><PactoraSparkline values={revenueTrend} ariaLabel="Tendance relative des ventes documentées" /></div><div><span>Charges</span><PactoraSparkline values={expenseTrend} ariaLabel="Tendance relative des charges enregistrées" color="#8c9991" /></div></div></div></article>
     </section>
     <section className="analytics-record-grid">
       <article className="analytics-record-panel"><div className="analytics-panel-head"><div><p className="eyebrow">VENTES</p><h2>Documents récents</h2></div><span>{documents.length}</span></div>
