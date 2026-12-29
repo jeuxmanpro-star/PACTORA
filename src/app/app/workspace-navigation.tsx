@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { matchesWorkspaceNavigationQuery, normalizeWorkspaceSearchText } from "@/lib/workspace-navigation-search";
+import { matchesWorkspaceNavigationQuery, normalizeWorkspaceSearchText, WORKSPACE_NAVIGATION_ALIASES } from "@/lib/workspace-navigation-search";
 import Link from "next/link";
 
 type NavigationItem = {
@@ -12,36 +12,7 @@ type NavigationItem = {
 };
 type NavigationGroup = { label: string; items: NavigationItem[] };
 
-const navigationAliases: Record<string, string[]> = {
-  overview: ["accueil", "dashboard", "tableau de bord", "home"],
-  personal: ["coffre personnel", "mes documents"],
-  personalFinance: ["budget personnel", "depenses personnelles"],
-  analytics: ["rapports", "statistiques", "indicateurs", "reporting"],
-  files: ["fichier", "pdf", "coffre", "archivage"],
-  contacts: ["client", "fournisseur", "carnet d'adresses"],
-  crm: ["prospect", "lead", "opportunite", "vente"],
-  contracts: ["juridique", "engagement", "echeance"],
-  procurement: ["achat", "commande", "reception fournisseur"],
-  communications: ["message", "email", "courrier"],
-  receipts: ["recu", "quittance", "preuve de paiement"],
-  expenses: ["frais", "depense", "note de frais"],
-  budgets: ["enveloppe", "prevision budgetaire"],
-  cash: ["banque", "caisse", "encaissement", "decaissement", "tresorerie"],
-  receivables: ["impaye", "retard", "relance", "facture a encaisser"],
-  accounting: ["comptabilite", "journal", "ecriture comptable", "grand livre"],
-  marketplace: ["extension", "plugin", "modele", "boutique"],
-  pdf: ["fusion pdf", "editeur pdf", "outils pdf"],
-  pdfOcr: ["reconnaissance de texte", "extraction texte"],
-  sign: ["signature electronique", "signer", "paraphe"],
-  qrStudio: ["qr", "code qr"],
-  barcodeStudio: ["code barre", "ean"],
-  forms: ["sondage", "collecte", "questionnaire"],
-  automations: ["workflow", "regle", "declencheur"],
-  activity: ["audit", "historique", "preuve"],
-  team: ["membre", "role", "permission", "utilisateur"],
-  subscription: ["facturation abonnement", "offre", "plan"],
-  settings: ["configuration", "preference"],
-};
+
 
 export function WorkspaceNavigation({
   groups,
@@ -58,7 +29,7 @@ export function WorkspaceNavigation({
       .map((group) => ({
         ...group,
         items: group.items.filter((item) =>
-          matchesWorkspaceNavigationQuery(item.label, normalizedQuery, navigationAliases[item.key]),
+          matchesWorkspaceNavigationQuery(item.label, normalizedQuery, WORKSPACE_NAVIGATION_ALIASES[item.key]),
         ),
       }))
       .filter((group) => group.items.length > 0),
