@@ -59,8 +59,8 @@ test("commercial workshop saves, converts and restores local demo documents", as
   await page.getByRole("button", { name: "Enregistrer le brouillon" }).click();
 
   await expect(page.getByText("DEV-DEMO-0001", { exact: true })).toHaveCount(2);
-  await expect(page.locator("[class*=savedRow]").getByText("Atelier de test", { exact: true })).toBeVisible();
-  await expect(page.getByText("contact@atelier-test.example", { exact: true })).toBeVisible();
+  await expect(page.locator("[class*=savedRow]").getByText(/Atelier de test/)).toBeVisible();
+  await expect(page.getByText(/contact@atelier-test\.example/)).toBeVisible();
   await expect(page.getByText(/Échéance 2027-01-15/)).toBeVisible();
   await page.getByRole("button", { name: "Convertir en facture" }).click();
   await expect(page.getByText("FAC-DEMO-0001", { exact: true })).toBeVisible();

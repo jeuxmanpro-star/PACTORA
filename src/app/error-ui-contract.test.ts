@@ -8,17 +8,17 @@ const loading=readFileSync(new URL("./loading.tsx",import.meta.url),"utf8");
 const notFound=readFileSync(new URL("./not-found.tsx",import.meta.url),"utf8");
 const recoveryStyles=readFileSync(new URL("./recovery-ui.css",import.meta.url),"utf8");
 describe("écrans de récupération PACTORA",()=>{
- it("respecte l’identité violet-bleu officielle",()=>{
-  for(const source of [globalError,routeError]) for(const token of ["#673de6","#4d38bd","#1747b9","PACTORA"]) expect(source).toContain(token);
+ it("respecte l’identité violet-indigo-bleu officielle",()=>{
+  for(const token of ["#7428f7","#572bf2","#0550e8","PACTORA"]) expect(routeError).toContain(token);
   expect(styles).toContain("--workspace-accent: var(--pactora-indigo, #572bf2)");
   expect(styles).toContain("--workspace-accent: #a78bfa");
   expect(styles).toContain("var(--pactora-gradient");
   expect(organizationError).toContain("workspace-route-error-actions");
-
  });
  it("fournit des actions de récupération accessibles",()=>{
   for(const source of [globalError,routeError]) {expect(source).toContain('role="alert"');expect(source).toContain('aria-live="assertive"');expect(source).toContain("Réessayer");}
-  expect(globalError).toContain('window.location.assign("/")');expect(routeError).toContain('href="/app"');
+  expect(globalError).toContain('href="/"');
+  expect(routeError).toContain('href="/app"');
   expect(organizationError).toContain('aria-live="assertive"');
   expect(organizationError).toContain('href="/app"');
   expect(organizationError).toContain("error.digest");

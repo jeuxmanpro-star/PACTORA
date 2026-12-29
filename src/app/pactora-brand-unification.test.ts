@@ -5,24 +5,26 @@ const brand = readFileSync(new URL("./pactora-brand-unification.css", import.met
 const features = readFileSync(new URL("./fonctionnalites/features.css", import.meta.url), "utf8");
 
 describe("PACTORA visual identity contract", () => {
-  it("uses the graphite-and-red identity on the public site and primary actions", () => {
-    expect(brand).toContain("--pactora-violet:#a92730");
-    expect(brand).toContain("linear-gradient(112deg,#861e27 0%,#a92730 54%,#c9343a 100%)");
-    expect(brand).toContain(".pactora-home { --home-accent:#a92730; }");
+  it("uses the official violet-indigo-blue identity on public and primary surfaces", () => {
+    expect(brand).toContain("--pactora-violet:#7428f7");
+    expect(brand).toContain("--pactora-indigo:#572bf2");
+    expect(brand).toContain("--pactora-blue:#0550e8");
+    expect(brand).toContain("linear-gradient(112deg,#7428f7 0%,#572bf2 54%,#0550e8 100%)");
+    expect(brand).toContain(".pactora-home { --home-accent:#572bf2; }");
     expect(brand).toContain(".auth-v2 .auth-v2-submit");
-    expect(brand).toContain("outline:3px solid #a92730");
+    expect(brand).toContain("outline:3px solid #572bf2");
   });
 
   it("keeps workspace, demo, loading and recovery surfaces aligned", () => {
-    expect(brand).toContain(".demo-frame { --demo-accent:#a92730");
-    expect(brand).toContain("--workspace-accent:#a92730");
+    expect(brand).toContain(".demo-frame { --demo-accent:#572bf2");
+    expect(brand).toContain("--workspace-accent:#572bf2");
     expect(brand).toContain("html[data-theme=\"dark\"] .workspace-frame");
     expect(brand).toContain(".workspace-route-error {");
     expect(brand).toContain(".workspace-loading-frame {");
-    expect(brand).toContain(".pactora-global-error-card {");
-    expect(features).toContain(".features-page { --features-accent:#a92730; }");
-    expect(features).toContain("background:linear-gradient(145deg,#861e27,#c9343a)");
-    expect(features).toContain("--features-accent:#f08a8d");
+    expect(brand).toContain(".pactora-global-error-kicker");
+    expect(features).toContain(".features-page { --features-accent:#572bf2; }");
+    expect(features).toContain("linear-gradient(145deg,#7428f7,#0550e8)");
+    expect(features).toContain("--features-accent:#b9a6ff");
   });
 
   it("supports keyboard focus, mobile touch targets and reduced motion", () => {
@@ -32,9 +34,9 @@ describe("PACTORA visual identity contract", () => {
     expect(brand).toContain("@media(prefers-reduced-motion:reduce)");
   });
 
-  it("does not leave the rejected violet-blue palette in the final visual contract", () => {
+  it("does not reintroduce the superseded red palette in the final identity contract", () => {
     const finalContract = brand.slice(brand.lastIndexOf("/* PACTORA canonical identity contract"));
-    expect(finalContract).not.toMatch(/#7428f7|#0550e8|#572bf2|#315eea|#b9a6ff/i);
-    expect(finalContract).toContain("--pactora-violet:#a92730");
+    expect(finalContract).not.toMatch(/#a92730|#861e27|#c9343a|#f08a8d/i);
+    expect(finalContract).toContain("--pactora-violet:#7428f7");
   });
 });
