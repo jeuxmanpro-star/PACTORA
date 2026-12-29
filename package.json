@@ -71,16 +71,17 @@
   },
   "overrides": {
     "next": {
-      "postcss": "^8.5.23"
+      "postcss": "8.5.35"
     },
     "fabric": {
       "jsdom": {
         "parse5": "^8.1.1"
       }
     },
-    "@huggingface/transformers": {
-      "sharp": "^0.35.6"
-    },
-    "tar": "^8.2.3"
+    "@huggingface/transformers": "4.3.2",
+    "tar": "^8.2.3",
+    "i18next": "26.3.4",
+    "jsdom": "27.0.1",
+    "parse5": "8.1.1"
   }
 }
