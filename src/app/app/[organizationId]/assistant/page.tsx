@@ -33,7 +33,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ orga
   const documentIds = (documentRows ?? []).map((document) => document.id);
   const { data: versionRows } = documentIds.length ? await context.supabase
     .from("document_versions")
-    .select("id,document_id,version_number,mime_type,original_filename,created_at")
+    .select("id,document_id,version_number,mime_type,original_filename,created_at,byte_size")
     .eq("organization_id", organizationId)
     .in("document_id", documentIds)
     .order("version_number", { ascending: false })
@@ -41,7 +41,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ orga
   const documentTitles = new Map((documentRows ?? []).map((document) => [document.id, document.title]));
   const seenDocuments = new Set<string>();
   const assistantDocuments = (versionRows ?? []).flatMap((version) => {
-    if (seenDocuments.has(version.document_id) || !["application/pdf", "text/plain", "text/csv"].includes(version.mime_type)) return [];
+    if (seenDocuments.has(version.document_id) || !["application/pdf", "text/plain", "text/csv"].includes(version.mime_type) || Number(version.byte_size) < 1 || Number(version.byte_size) > 10 * 1024 * 1024) return [];
     seenDocuments.add(version.document_id);
     return [{
       versionId: version.id,
