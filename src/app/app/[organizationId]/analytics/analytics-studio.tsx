@@ -134,8 +134,8 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         </div>
       </div>
       {chart !== "heatmap" && <div className="analytics-legend">
-        <button type="button" className={series === "revenue" ? "is-muted" : ""} aria-pressed={series !== "revenue"} onClick={() => setSeries(series === "revenue" ? "both" : "revenue")}><i className="legend-revenue"/>Ventes</button>
-        <button type="button" className={series === "expenses" ? "is-muted" : ""} aria-pressed={series !== "expenses"} onClick={() => setSeries(series === "expenses" ? "both" : "expenses")}><i className="legend-expenses"/>Charges</button>
+        <button type="button" className={series === "revenue" ? "is-muted" : ""} aria-pressed={series !== "expenses"} onClick={() => setSeries(series === "revenue" ? "both" : "revenue")}><i className="legend-revenue"/>Ventes</button>
+        <button type="button" className={series === "expenses" ? "is-muted" : ""} aria-pressed={series !== "revenue"} onClick={() => setSeries(series === "expenses" ? "both" : "expenses")}><i className="legend-expenses"/>Charges</button>
       </div>}
       {(chart === "area" || chart === "line") && <div className={"analytics-line-plot " + (chart === "area" ? "is-area" : "is-line")} role="img" aria-label={`${chart === "area" ? "Graphique en aires" : "Courbes"} des ventes et charges mensuelles. ${chartSeriesDescription}`}>
         <div className="analytics-gridlines"><span/><span/><span/><span/></div>
