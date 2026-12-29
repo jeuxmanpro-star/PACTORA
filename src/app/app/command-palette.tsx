@@ -29,6 +29,7 @@ export function CommandPalette({
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const activeOptionRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -135,6 +136,11 @@ export function CommandPalette({
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    activeOptionRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, open, visibleCommands.length]);
+
   const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -184,7 +190,7 @@ export function CommandPalette({
                     itemIndex += 1;
                     const index = itemIndex;
                     return (
-                      <button id={`pactora-command-option-${item.id}`} className={index === activeIndex ? "pactora-command-item is-active" : "pactora-command-item"} type="button" role="option" aria-selected={index === activeIndex} key={item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => navigate(item.href)}>
+                      <button id={`pactora-command-option-${item.id}`} className={index === activeIndex ? "pactora-command-item is-active" : "pactora-command-item"} type="button" role="option" aria-selected={index === activeIndex} ref={index === activeIndex ? activeOptionRef : undefined} key={item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => navigate(item.href)}>
                         <span className="pactora-command-item-mark" aria-hidden="true">{item.group === "Actions rapides" ? "＋" : "↗"}</span>
                         <span className="pactora-command-item-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
                         {index === activeIndex ? <kbd>↵</kbd> : null}
