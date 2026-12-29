@@ -52,3 +52,15 @@
 .analytics-advanced-grid .pc-timeline{max-height:380px;overflow:auto}
 .analytics-advanced-grid .pc-svg{max-height:340px}
 @media(max-width:760px){.analytics-advanced-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Analytics: new chart suite cards and compact trend indicators. */
+.analytics-coverage-visuals{display:flex;align-items:center;gap:22px;margin-top:18px;flex-wrap:wrap}
+.analytics-coverage-visuals>div:first-child{display:grid;justify-items:center;gap:6px}
+.analytics-coverage-visuals>div:first-child>small,.analytics-mini-trends span{font-size:10px;color:var(--muted,#777)}
+.analytics-mini-trends{display:grid;gap:12px;flex:1 1 180px;min-width:0}
+.analytics-mini-trends>div{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:10px}
+.analytics-mini-trends .pc-sparkline{width:100%;height:32px;min-width:0}
+.analytics-advanced-grid .pc-frame{max-width:100%;overflow-x:auto}
+.analytics-advanced-grid .pc-heatmap{min-width:460px}
+.analytics-advanced-grid .pc-svg{width:100%;height:auto}
+@media(max-width:620px){.analytics-coverage-visuals{gap:16px}.analytics-mini-trends{flex-basis:140px}.analytics-advanced-grid .pc-heatmap{min-width:420px}}
