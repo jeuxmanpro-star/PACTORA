@@ -15,7 +15,6 @@ import "./pactora-motion.css";
 import "./pactora-accessibility.css";
 import "./workspace-visual-refresh.css";
 import "./workspace-experience.css";
-import "./home-institutional.css";
 import "./pactora-brand-unification.css";
 import "./recovery-ui.css";
 import "./workspace-dashboard-finish.css";

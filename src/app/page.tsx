@@ -1,3 +1,4 @@
+import "./home-institutional.css";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { PactoraMark } from "./pactora-mark";
