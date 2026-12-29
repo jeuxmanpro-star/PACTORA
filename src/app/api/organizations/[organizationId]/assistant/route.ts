@@ -106,7 +106,7 @@ export async function POST(request: Request, { params }: RouteContext) {
   try {
     const response = await fetch(config.baseUrl + "/chat/completions", {
       method: "POST",
-      headers: { Authorization: "Bearer " + config.apiKey, "Content-Type": "application/json" },
+      headers: { ...(config.apiKey ? { Authorization: "Bearer " + config.apiKey } : {}), "Content-Type": "application/json" },
       body: JSON.stringify({ model: config.model, messages: [{ role: "system", content: systemPrompt }, ...input.history, { role: "user", content: input.message }], temperature: 0.2, max_tokens: 900, stream: false }),
       signal: AbortSignal.timeout(25_000), cache: "no-store",
     });
