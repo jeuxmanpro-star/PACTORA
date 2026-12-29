@@ -129,3 +129,48 @@ html[data-theme="dark"] .pactor-ai-model {
   .pactor-ai-card-head { flex-wrap: wrap; }
   .pactor-ai-head-copy { flex-basis: calc(100% - 60px); }
 }
+
+
+.pactor-ai-document-context {
+  display: grid;
+  gap: 7px;
+  margin: 0 clamp(16px, 3vw, 28px) 14px;
+  padding: 14px;
+  border: 1px solid var(--workspace-border, #e5e7eb);
+  border-radius: 12px;
+  background: var(--workspace-surface, #fff);
+}
+.pactor-ai-document-context label {
+  color: var(--workspace-ink, #303747);
+  font-size: 12px;
+  font-weight: 750;
+}
+.pactor-ai-document-context select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid var(--workspace-border, #dfe3eb);
+  border-radius: 9px;
+  color: var(--workspace-ink, #303747);
+  background: var(--workspace-bg, #fff);
+  font: inherit;
+  font-size: 12px;
+}
+.pactor-ai-document-context small {
+  color: var(--workspace-muted, #697386);
+  font-size: 11px;
+  line-height: 1.5;
+}
+html[data-theme="dark"] .pactor-ai-document-context {
+  border-color: #414c5a;
+  background: #1a2029;
+}
+html[data-theme="dark"] .pactor-ai-document-context label { color: #e3e9f2; }
+html[data-theme="dark"] .pactor-ai-document-context select {
+  border-color: #414c5a;
+  color: #e3e9f2;
+  background: #252d38;
+}
+@media (max-width: 680px) {
+  .pactor-ai-document-context { margin-right: 12px; margin-left: 12px; }
+}
