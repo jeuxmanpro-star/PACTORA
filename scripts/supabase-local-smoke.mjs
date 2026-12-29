@@ -45,7 +45,7 @@ async function signUp(client, label, email = `pactora-${label}-${suffix}@example
 }
 
 const ownerId = await signUp(owner, "owner");
-await signUp(outsider, "outsider");
+const outsiderId = await signUp(outsider, "outsider");
 console.log("PASS Auth: two independent local users signed up.");
 
 const { data: profile, error: profileError } = await owner
@@ -63,6 +63,54 @@ const { data: organizationId, error: organizationError } = await owner.rpc("crea
 });
 if (organizationError) throw new Error(`Organization RPC failed: ${organizationError.message}`);
 assert(organizationId, "Organization RPC returned no identifier.");
+
+const feedbackPayload = {
+  organization_id: organizationId,
+  user_id: ownerId,
+  category: "idea",
+  rating: 5,
+  message: "Le suivi des échéances améliore clairement notre organisation.",
+};
+const { data: ownFeedback, error: ownFeedbackError } = await owner
+  .from("organization_feedback")
+  .insert(feedbackPayload)
+  .select("id,status")
+  .single();
+if (ownFeedbackError) throw new Error(`Owner feedback insert failed: ${ownFeedbackError.message}`);
+assert(ownFeedback.status === "new", "Feedback must start in the new state.");
+
+const { data: outsiderFeedback, error: outsiderFeedbackError } = await outsider
+  .from("organization_feedback")
+  .select("id")
+  .eq("id", ownFeedback.id);
+if (outsiderFeedbackError) throw new Error(`Outsider feedback read failed: ${outsiderFeedbackError.message}`);
+assert(outsiderFeedback?.length === 0, "RLS exposed another user's organization feedback.");
+
+const { error: outsiderFeedbackInsertError } = await outsider.from("organization_feedback").insert({
+  ...feedbackPayload,
+  user_id: outsiderId,
+  message: "A user without membership must not submit feedback.",
+});
+assert(outsiderFeedbackInsertError, "A non-member unexpectedly submitted organization feedback.");
+
+const { error: feedbackStatusUpdateError } = await owner.from("organization_feedback")
+  .update({ status: "resolved" }).eq("id", ownFeedback.id);
+assert(feedbackStatusUpdateError, "A client unexpectedly changed feedback triage status.");
+
+for (let index = 0; index < 4; index += 1) {
+  const { error } = await owner.from("organization_feedback").insert({
+    ...feedbackPayload,
+    message: "Additional test feedback number " + String(index + 2) + " for the rate-limit check.",
+  });
+  if (error) throw new Error(`Feedback rate-limit setup failed at entry ${index + 2}: ${error.message}`);
+}
+const { error: rateLimitedFeedbackError } = await owner.from("organization_feedback").insert({
+  ...feedbackPayload,
+  message: "This sixth entry must be blocked by the per-user hourly feedback limit.",
+});
+assert(rateLimitedFeedbackError?.message?.includes("feedback_rate_limited"),
+  "The sixth feedback submission was not blocked by the hourly rate limit.");
+console.log("PASS Feedback: own-row RLS, non-member denial, append-only client access and five-per-hour limit.");
 
 const { data: ownerOrganizations, error: ownerOrgError } = await owner
   .from("organizations")
