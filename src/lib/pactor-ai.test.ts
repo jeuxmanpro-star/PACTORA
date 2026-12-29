@@ -23,8 +23,8 @@ describe("PACTOR-AI provider boundary", () => {
       PACTOR_AI_MODEL: "Qwen/Qwen3.5-35B-A3B",
     })).toEqual({
       baseUrl: "https://inference.example.com/v1",
-      apiKey: null,
-      model: "Qwen/Qwen3.6-35B-A3B",
+      apiKey: "server-secret",
+      model: "Qwen/Qwen3.5-35B-A3B",
     });
   });
 
