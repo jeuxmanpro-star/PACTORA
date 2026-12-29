@@ -47,3 +47,14 @@ export function sumCrmStageAmountsByCurrency(
 ): { currency: string; amount: bigint }[] {
   return sumByCurrency(opportunities, (item) => BigInt(String(item.amount_minor)));
 }
+
+const POSTGRES_BIGINT_MAX = 9_223_372_036_854_775_807n;
+
+export function isValidCrmAmountMinor(value: string): boolean {
+  if (!/^\\d+$/.test(value)) return false;
+  try {
+    return BigInt(value) <= POSTGRES_BIGINT_MAX;
+  } catch {
+    return false;
+  }
+}
