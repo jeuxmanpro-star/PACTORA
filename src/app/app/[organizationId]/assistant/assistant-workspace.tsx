@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PACTOR_AI_CONSENT_VERSION } from "@/lib/pactor-ai-shared";
 
 type Message = { role: "user" | "assistant"; content: string };
+type AssistantDocument = { versionId: string; title: string; filename: string; versionNumber: number; mimeType: string };
 const suggestions = ["Fais le point sur mes ventes et mes dépenses.", "Quels documents récents dois-je surveiller ?", "Explique-moi comment mieux utiliser PACTORA.", "Quels indicateurs dois-je suivre cette semaine ?"];
 const dataNotice = "Le nom de l'organisation, sa devise, vos messages et un instantané limité des ventes et dépenses sont transmis au fournisseur IA configuré. Seuls les nombres, montants, dates, statuts et références récentes sont envoyés ; aucun contenu de fichier ni coordonnées personnelles ne sont inclus. N'envoyez pas de secrets, mots de passe ou données de paiement.";
 
@@ -14,6 +15,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
+  const [documentVersionId, setDocumentVersionId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [consentError, setConsentError] = useState("");
@@ -49,7 +51,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
     try {
       const response = await fetch("/api/organizations/" + organizationId + "/assistant", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history, consentVersion: PACTOR_AI_CONSENT_VERSION }),
+        body: JSON.stringify({ message, history, consentVersion: PACTOR_AI_CONSENT_VERSION, documentVersionId: documentVersionId || null }),
         cache: "no-store", signal: AbortSignal.timeout(30_000),
       });
       const payload = await response.json().catch(() => ({}));
@@ -98,6 +100,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
         </> : canManageAi ? <p className="pactor-ai-config-note">Le moteur IA n’est pas configuré côté serveur. Aucun message ni aucune donnée ne sera transmis. Configurez l’URL et le nom du modèle côté serveur. La clé API est facultative pour un moteur auto-hébergé.</p> : <p className="pactor-ai-config-note">Seul un propriétaire ou administrateur de l’organisation peut activer le traitement par le fournisseur IA. Aucune donnée n’est envoyée tant que cette activation n’a pas eu lieu.</p>}
       </section> : !providerConfigured ? <p className="pactor-ai-config-note" role="status">PACTOR-AI est autorisé par l’organisation, mais le moteur n’est pas configuré côté serveur. Aucune requête n’est envoyée.</p> : <>
         <p className="pactor-ai-data-notice">{dataNotice}</p>
+        <div className="pactor-ai-document-context"><label htmlFor="pactor-ai-document">Document à analyser (facultatif)</label><select id="pactor-ai-document" value={documentVersionId} onChange={(event) => setDocumentVersionId(event.target.value)} disabled={busy}><option value="">Aucun document — contexte métier uniquement</option>{documents.map((document) => <option key={document.versionId} value={document.versionId}>{document.title} · v{document.versionNumber} · {document.filename}</option>)}</select><small>Les documents sont lus depuis le coffre privé après vérification des droits de votre organisation. PDF, TXT et CSV sont pris en charge dans cette première version.</small></div>
         {messages.length === 0 ? <div className="pactor-ai-welcome">
           <span className="pactor-ai-orbit" aria-hidden="true"><i /><b /><em /></span><p className="pactor-ai-eyebrow">VOTRE ASSISTANT MÉTIER</p>
           <h2>Bonjour. Que souhaitez-vous comprendre ?</h2><p>Je peux analyser les ventes et les dépenses enregistrées, expliquer les indicateurs et vous guider dans les modules de PACTORA.</p>
@@ -117,7 +120,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
           <textarea id="pactor-ai-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Posez une question sur votre activité ou sur PACTORA…" rows={2} maxLength={2_000} disabled={busy} />
           <div className="pactor-ai-composer-foot"><span>{draft.length}/2 000 · Une question à la fois</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Analyse…" : "Envoyer"} <span aria-hidden="true">↗</span></button></div>
         </form>
-        <p className="pactor-ai-disclaimer">Les réponses sont générées par IA et peuvent contenir des erreurs. Les données présentées sont limitées à cette organisation. Les actions automatiques et la lecture du contenu intégral des fichiers ne sont pas activées dans cette première version.</p>
+        <p className="pactor-ai-disclaimer">Les réponses sont générées par IA et peuvent contenir des erreurs. Les données présentées sont limitées à cette organisation. Les actions automatiques ne sont pas activées. La lecture documentaire est limitée au fichier explicitement sélectionné et autorisé.</p>
       </>}
       {consentError && <div className="pactor-ai-error" role="alert">{consentError}</div>}
     </section>
