@@ -154,6 +154,9 @@ select public.record_public_signature_with_image(
 ) as signed_envelope
 \gset
 
+-- The RPC is executed as service_role, but evidence tables remain private.
+-- Inspect the resulting rows as the database owner, not as the service client.
+reset role;
 select 1 / case when
   :'signed_envelope'::uuid=:'sign_test_envelope'::uuid
   and exists (
