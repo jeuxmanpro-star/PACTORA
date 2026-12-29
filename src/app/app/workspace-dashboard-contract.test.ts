@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const dashboard = readFileSync(new URL("./[organizationId]/page.tsx", import.meta.url), "utf8");
+const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css", import.meta.url), "utf8");
+const rootLayout = readFileSync(new URL("../layout.tsx", import.meta.url), "utf8");
 
 describe("dashboard quick-action navigation", () => {
   it("uses consistent decorative SVG icons instead of font-dependent glyphs", () => {
@@ -22,5 +24,34 @@ describe("dashboard quick-action navigation", () => {
     expect(dashboard).toContain('href="#contacts"');
     expect(dashboard).toContain('/cash');
     expect(dashboard).toContain('/marketplace');
+  });
+});
+
+
+describe("dashboard visual finish and accessibility", () => {
+  it("loads the dashboard finish layer after shared workspace styles", () => {
+    const sharedStylesIndex = rootLayout.indexOf('import "./workspace-experience.css"');
+    const finishStylesIndex = rootLayout.indexOf('import "./workspace-dashboard-finish.css"');
+    expect(sharedStylesIndex).toBeGreaterThan(-1);
+    expect(finishStylesIndex).toBeGreaterThan(sharedStylesIndex);
+  });
+
+  it("keeps dashboard summary cards responsive on tablet and mobile", () => {
+    expect(dashboardStyles).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
+    expect(dashboardStyles).toContain("@media (max-width: 900px)");
+    expect(dashboardStyles).toContain("@media (max-width: 680px)");
+    expect(dashboardStyles).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
+  });
+
+  it("provides visible keyboard focus, forced-colors fallback and reduced motion", () => {
+    expect(dashboardStyles).toContain(".workspace-dashboard-summary > a:focus-visible");
+    expect(dashboardStyles).toContain("@media (forced-colors: active)");
+    expect(dashboardStyles).toContain("outline: 2px solid Highlight");
+    expect(dashboardStyles).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+
+  it("preserves the dark theme dashboard surfaces", () => {
+    expect(dashboardStyles).toContain('html[data-theme="dark"] .workspace-dashboard');
+    expect(dashboardStyles).toContain("var(--workspace-panel)");
   });
 });
