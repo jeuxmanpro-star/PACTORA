@@ -37,8 +37,15 @@ export async function WorkspacePulseSection({
   sourceError,
 }: WorkspacePulseSectionProps) {
   const invoiceIds = invoices.map((invoice) => invoice.id);
-  const [{ data: payments, error: paymentsError }, { data: credits, error: creditsError },
-    { data: refunds, error: refundsError }] = await Promise.all([
+  const horizon = new Date(`${today}T00:00:00.000Z`);
+  horizon.setUTCDate(horizon.getUTCDate() + 30);
+  const horizonDate = horizon.toISOString().slice(0, 10);
+
+  const [{ data: payments, error: paymentsError },
+    { data: credits, error: creditsError },
+    { data: refunds, error: refundsError },
+    { data: obligations, error: obligationsError, count: obligationsCount },
+    { data: contracts, error: contractsError, count: contractsCount }] = await Promise.all([
     invoiceIds.length ? supabase.from("sales_payments").select("sales_document_id,amount_minor")
       .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
     invoiceIds.length ? supabase.from("sales_documents").select("credited_invoice_id,total_minor")
@@ -46,10 +53,19 @@ export async function WorkspacePulseSection({
       .in("credited_invoice_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
     invoiceIds.length ? supabase.from("sales_refunds").select("sales_document_id,amount_minor")
       .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
+    supabase.from("contract_obligations").select("id,contract_id,title,status,due_date,obligation_type", { count: "exact" })
+      .eq("organization_id", organizationId).in("status", ["open", "in_progress"])
+      .not("due_date", "is", null).lte("due_date", horizonDate)
+      .order("due_date", { ascending: true }).limit(501),
+    supabase.from("contracts").select("id,contract_number,status", { count: "exact" })
+      .eq("organization_id", organizationId).eq("status", "active").limit(501),
   ]);
 
   const pulseError = sourceError || paymentsError || creditsError || refundsError
     || truncated ? new Error("Les sources financières sont indisponibles ou dépassent la limite de calcul.") : null;
+  const contractSignalError = Boolean(obligationsError || contractsError)
+    || (obligationsCount ?? 0) > 500 || (contractsCount ?? 0) > 500
+    || (obligations?.length ?? 0) > 500 || (contracts?.length ?? 0) > 500;
   const pulse = calculateWorkspacePulse({
     currency,
     today,
@@ -80,10 +96,14 @@ export async function WorkspacePulseSection({
         <section className="pactora-signal" aria-labelledby="pactora-signal-title">
           <div className="pactora-signal-heading">
             <div><p className="eyebrow">PACTORA SIGNAL · RADAR OPÉRATIONNEL</p><h3 id="pactora-signal-title">Les prochaines actions utiles</h3></div>
-            <span>Basé sur les données disponibles</span>
+            <span>{contractSignalError ? "Couverture contrats indisponible" : "Finances et contrats actifs"}</span>
           </div>
           <ol className="pactora-signal-list">
-            {buildWorkspaceSignals(pulse, organizationId).map((signal) => (
+            {buildWorkspaceSignals(pulse, organizationId, contractSignalError ? undefined : {
+              today,
+              obligations: obligations ?? [],
+              contracts: contracts ?? [],
+            }).map((signal) => (
               <li className={`pactora-signal-item is-${signal.tone}`} key={signal.id}>
                 <span className="pactora-signal-priority" aria-hidden="true">{signal.tone === "attention" ? "!" : signal.tone === "positive" ? "✓" : "↗"}</span>
                 <div><strong>{signal.title}</strong><p>{signal.detail}</p></div>
