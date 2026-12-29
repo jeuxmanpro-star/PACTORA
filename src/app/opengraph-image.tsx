@@ -2,14 +2,14 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
 export const alt =
-  "PACTORA — Votre activité en harmonie. Documents, opérations et équipes réunis dans un espace de travail.";
+  "PACTORA — Documents, opérations et équipes réunis dans un espace de travail clair.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /**
- * Branded social artwork rendered by the application itself.
- * Keep to Satori's stable flexbox and typography subset: no remote assets,
- * runtime image decoding, SVG parsing, or fabricated product metrics.
+ * Public share artwork follows the product identity: neutral surfaces,
+ * graphite typography and restrained violet/blue accents. The preview is
+ * illustrative and deliberately contains no fabricated business metrics.
  */
 export default function OpenGraphImage() {
   return new ImageResponse(
@@ -19,114 +19,106 @@ export default function OpenGraphImage() {
         height: "100%",
         display: "flex",
         flexDirection: "row",
-        padding: "54px 58px",
-        backgroundImage: "linear-gradient(118deg, #10112f 0%, #21145d 52%, #123d94 100%)",
-        color: "#ffffff",
+        alignItems: "center",
+        padding: "58px 64px",
+        backgroundColor: "#F7F8FC",
+        color: "#111B38",
         fontFamily: "Arial, sans-serif",
       }}
     >
       <div
         style={{
-          width: "55%",
+          width: "52%",
+          height: "100%",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          paddingRight: 24,
+          paddingRight: 36,
         }}
       >
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
-            <div
-              style={{
-                width: 8,
-                height: 48,
-                display: "flex",
-                borderRadius: 8,
-                marginRight: 16,
-                backgroundImage: "linear-gradient(180deg, #7428f7 0%, #0550e8 100%)",
-              }}
-            />
+            <div style={{ display: "flex", width: 7, height: 42, marginRight: 15, borderRadius: 8, backgroundColor: "#4722D9" }} />
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", fontSize: 34, fontWeight: 800, letterSpacing: 3 }}>
-                PACTORA
-              </div>
-              <div style={{ display: "flex", marginTop: 7, fontSize: 11, fontWeight: 700, letterSpacing: 1.7, color: "#c9c5ff" }}>
+              <div style={{ display: "flex", fontSize: 31, fontWeight: 800, letterSpacing: 3 }}>PACTORA</div>
+              <div style={{ display: "flex", marginTop: 5, fontSize: 10, fontWeight: 700, letterSpacing: 1.8, color: "#68728A" }}>
                 ONE PLATFORM. EVERY OPERATION.
               </div>
             </div>
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", maxWidth: 600 }}>
-          <div style={{ display: "flex", marginBottom: 19, fontSize: 15, fontWeight: 800, letterSpacing: 2.1, color: "#b9a6ff" }}>
+
+        <div style={{ display: "flex", flexDirection: "column", maxWidth: 580 }}>
+          <div style={{ display: "flex", marginBottom: 18, fontSize: 13, fontWeight: 800, letterSpacing: 2, color: "#4722D9" }}>
             VOTRE ACTIVITÉ, EN HARMONIE.
           </div>
-          <div style={{ display: "flex", fontSize: 57, lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.7 }}>
-            Documents,
+          <div style={{ display: "flex", fontSize: 55, lineHeight: 1.08, fontWeight: 800, letterSpacing: -2.1 }}>
+            Tout votre travail.
           </div>
-          <div style={{ display: "flex", fontSize: 57, lineHeight: 1.08, fontWeight: 800, letterSpacing: -1.7, color: "#c7b5ff" }}>
-            opérations et équipes.
+          <div style={{ display: "flex", fontSize: 55, lineHeight: 1.08, fontWeight: 800, letterSpacing: -2.1 }}>
+            Un seul espace.
           </div>
-          <div style={{ display: "flex", marginTop: 22, maxWidth: 520, fontSize: 20, lineHeight: 1.45, color: "#e1e4ff" }}>
-            Un espace de travail clair pour organiser et faire avancer votre organisation.
+          <div style={{ display: "flex", marginTop: 20, maxWidth: 500, fontSize: 19, lineHeight: 1.5, color: "#68728A" }}>
+            Documents, opérations et équipes réunis dans un espace de travail clair.
           </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "row", alignItems: "center", fontSize: 12, fontWeight: 700, letterSpacing: 1, color: "#d8dcff" }}>
-          <div style={{ width: 28, height: 4, display: "flex", marginRight: 11, borderRadius: 4, backgroundImage: "linear-gradient(90deg, #7428f7 0%, #0550e8 100%)" }} />
-          GESTION · COLLABORATION · DOCUMENTS
+
+        <div style={{ display: "flex", flexDirection: "row", alignItems: "center", fontSize: 11, fontWeight: 700, letterSpacing: 1, color: "#68728A" }}>
+          <div style={{ display: "flex", width: 26, height: 3, marginRight: 10, borderRadius: 4, backgroundColor: "#174FDC" }} />
+          GESTION · DOCUMENTS · COLLABORATION
         </div>
       </div>
+
       <div
         style={{
-          width: "45%",
+          width: "48%",
+          height: "88%",
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
-          padding: 20,
-          borderRadius: 30,
-          backgroundImage: "linear-gradient(145deg, rgba(148,115,255,.28) 0%, rgba(27,94,220,.24) 100%)",
-          border: "1px solid rgba(218,220,255,.3)",
+          padding: 19,
+          border: "1px solid #E5E8F1",
+          borderRadius: 27,
+          backgroundColor: "#FFFFFF",
+          boxShadow: "0 24px 70px rgba(17,27,56,.08)",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", padding: 22, borderRadius: 20, backgroundColor: "#f9faff", color: "#171832", boxShadow: "0 22px 50px rgba(4,7,35,.28)" }}>
-          <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 16, borderBottom: "1px solid #e7e8f4" }}>
-            <div style={{ display: "flex", fontSize: 12, fontWeight: 800, letterSpacing: 1.2, color: "#45318f" }}>
-              ESPACE DE TRAVAIL
-            </div>
-            <div style={{ display: "flex", flexDirection: "row" }}>
-              <div style={{ width: 7, height: 7, marginRight: 5, borderRadius: 8, backgroundColor: "#8c6af1" }} />
-              <div style={{ width: 7, height: 7, marginRight: 5, borderRadius: 8, backgroundColor: "#5c7fe9" }} />
-              <div style={{ width: 7, height: 7, borderRadius: 8, backgroundColor: "#c5c9dd" }} />
+        <div style={{ display: "flex", flexDirection: "column", padding: 22, border: "1px solid #E9EBF2", borderRadius: 18, backgroundColor: "#FFFFFF" }}>
+          <div style={{ display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 15, borderBottom: "1px solid #E9EBF2" }}>
+            <div style={{ display: "flex", fontSize: 11, fontWeight: 800, letterSpacing: 1.4, color: "#68728A" }}>ESPACE DE TRAVAIL</div>
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center" }}>
+              <div style={{ display: "flex", width: 7, height: 7, marginRight: 5, borderRadius: 8, backgroundColor: "#4722D9" }} />
+              <div style={{ display: "flex", width: 7, height: 7, marginRight: 5, borderRadius: 8, backgroundColor: "#174FDC" }} />
+              <div style={{ display: "flex", width: 7, height: 7, borderRadius: 8, backgroundColor: "#D7DBE7" }} />
             </div>
           </div>
-          <div style={{ display: "flex", marginTop: 19, fontSize: 23, fontWeight: 800 }}>
-            Une vue d’ensemble.
-          </div>
-          <div style={{ display: "flex", marginTop: 6, fontSize: 12, color: "#777b91" }}>
-            Les éléments essentiels, réunis.
-          </div>
-          <div style={{ display: "flex", flexDirection: "row", marginTop: 21 }}>
-            <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: 12, marginRight: 8, borderRadius: 12, backgroundColor: "#f0edff" }}>
-              <div style={{ display: "flex", fontSize: 10, color: "#6852b5" }}>DOCUMENTS</div>
-              <div style={{ display: "flex", marginTop: 8, fontSize: 17, fontWeight: 800, color: "#31215f" }}>Centralisés</div>
+          <div style={{ display: "flex", marginTop: 20, fontSize: 22, fontWeight: 800 }}>Vos pôles, en un regard.</div>
+          <div style={{ display: "flex", marginTop: 6, fontSize: 12, color: "#7A8294" }}>Une interface organisée autour de votre activité.</div>
+
+          <div style={{ display: "flex", flexDirection: "row", marginTop: 22 }}>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: 12, marginRight: 8, border: "1px solid #E9E7F7", borderRadius: 11, backgroundColor: "#F8F7FF" }}>
+              <div style={{ display: "flex", fontSize: 10, fontWeight: 700, color: "#4722D9" }}>DOCUMENTS</div>
+              <div style={{ display: "flex", marginTop: 8, fontSize: 14, fontWeight: 800 }}>Devis & factures</div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: 12, marginRight: 8, borderRadius: 12, backgroundColor: "#edf2ff" }}>
-              <div style={{ display: "flex", fontSize: 10, color: "#4565b5" }}>OPÉRATIONS</div>
-              <div style={{ display: "flex", marginTop: 8, fontSize: 17, fontWeight: 800, color: "#203a78" }}>Structurées</div>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: 12, marginRight: 8, border: "1px solid #E3EAF8", borderRadius: 11, backgroundColor: "#F6F9FF" }}>
+              <div style={{ display: "flex", fontSize: 10, fontWeight: 700, color: "#174FDC" }}>FINANCES</div>
+              <div style={{ display: "flex", marginTop: 8, fontSize: 14, fontWeight: 800 }}>Suivi & flux</div>
             </div>
-            <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: 12, borderRadius: 12, backgroundColor: "#f3edff" }}>
-              <div style={{ display: "flex", fontSize: 10, color: "#7653b6" }}>ÉQUIPES</div>
-              <div style={{ display: "flex", marginTop: 8, fontSize: 17, fontWeight: 800, color: "#43256f" }}>En lien</div>
+            <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: 12, border: "1px solid #E9EBF2", borderRadius: 11, backgroundColor: "#FAFAFC" }}>
+              <div style={{ display: "flex", fontSize: 10, fontWeight: 700, color: "#68728A" }}>ÉQUIPES</div>
+              <div style={{ display: "flex", marginTop: 8, fontSize: 14, fontWeight: 800 }}>Accès & tâches</div>
             </div>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", marginTop: 22, padding: 15, borderRadius: 12, backgroundColor: "#f5f6fc" }}>
-            <div style={{ display: "flex", marginBottom: 13, fontSize: 11, fontWeight: 700, color: "#444861" }}>Une plateforme, plusieurs outils.</div>
+
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 21, padding: 15, border: "1px solid #E9EBF2", borderRadius: 11, backgroundColor: "#FBFCFE" }}>
+            <div style={{ display: "flex", marginBottom: 13, fontSize: 11, fontWeight: 700, color: "#414B61" }}>Une vue structurée de votre activité.</div>
             <div style={{ display: "flex", flexDirection: "row", alignItems: "flex-end", height: 58 }}>
-              <div style={{ display: "flex", width: 26, height: 21, marginRight: 10, borderRadius: 5, backgroundColor: "#c6b5ff" }} />
-              <div style={{ display: "flex", width: 26, height: 35, marginRight: 10, borderRadius: 5, backgroundColor: "#9a83f4" }} />
-              <div style={{ display: "flex", width: 26, height: 29, marginRight: 10, borderRadius: 5, backgroundColor: "#7b78ef" }} />
-              <div style={{ display: "flex", width: 26, height: 48, marginRight: 10, borderRadius: 5, backgroundColor: "#527ce9" }} />
-              <div style={{ display: "flex", width: 26, height: 42, marginRight: 10, borderRadius: 5, backgroundColor: "#3264d7" }} />
-              <div style={{ display: "flex", width: 26, height: 56, borderRadius: 5, backgroundColor: "#284bb4" }} />
+              <div style={{ display: "flex", width: 24, height: 21, marginRight: 10, borderRadius: 4, backgroundColor: "#D8D1F8" }} />
+              <div style={{ display: "flex", width: 24, height: 34, marginRight: 10, borderRadius: 4, backgroundColor: "#B6A7F0" }} />
+              <div style={{ display: "flex", width: 24, height: 28, marginRight: 10, borderRadius: 4, backgroundColor: "#9581E8" }} />
+              <div style={{ display: "flex", width: 24, height: 45, marginRight: 10, borderRadius: 4, backgroundColor: "#6D69DF" }} />
+              <div style={{ display: "flex", width: 24, height: 38, marginRight: 10, borderRadius: 4, backgroundColor: "#4776DF" }} />
+              <div style={{ display: "flex", width: 24, height: 55, borderRadius: 4, backgroundColor: "#174FDC" }} />
             </div>
           </div>
         </div>
