@@ -10,11 +10,33 @@ const hidden = "pc-sr-only";
 const safeHeight = (value:number) => Math.max(120, Math.min(720, Number.isFinite(value) ? Math.round(value) : 250));
 const safeSize = (value:number) => Math.max(40, Math.min(320, Number.isFinite(value) ? Math.round(value) : 112));
 
-function Frame({label,rows,children}:{label:string;rows:(string|number)[][];children:ReactNode}) {
-  const id=useId();
-  return <figure className="pc-frame"><figcaption id={id} className={hidden}>{label}</figcaption>{children}
-    <div className={hidden}><table><caption>{label}</caption><thead><tr>{(rows[0]||[]).map((x,i)=><th key={i} scope="col">{x}</th>)}</tr></thead><tbody>{rows.slice(1).map((r,i)=><tr key={i}>{r.map((x,j)=>j===0?<th key={j} scope="row">{x}</th>:<td key={j}>{x}</td>)}</tr>)}</tbody></table></div>
-  </figure>;
+function Frame({ label, rows, children }: { label: string; rows: (string | number)[][]; children: ReactNode }) {
+  const id = useId();
+  return (
+    <figure className="pc-frame" aria-labelledby={id}>
+      <figcaption id={id} className={hidden}>{label}</figcaption>
+      {children}
+      <div className={hidden}>
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>{(rows[0] || []).map((value, index) => <th key={index} scope="col">{value}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.slice(1).map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                {row.map((value, columnIndex) => (
+                  columnIndex === 0
+                    ? <th key={columnIndex} scope="row">{value}</th>
+                    : <td key={columnIndex}>{value}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
 }
 
 export function PactoraWaterfallChart({items,ariaLabel,valueFormat=number,height=250}:{items:(PactoraChartDatum&{total?:boolean})[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
