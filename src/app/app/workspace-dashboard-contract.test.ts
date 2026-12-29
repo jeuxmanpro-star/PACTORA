@@ -112,3 +112,12 @@ describe("organization route parameter validation", () => {
     expect(layout).toContain("notFound();");
   });
 });
+
+
+describe("workspace context labeling", () => {
+  it("does not label a personal workspace as an active organization", () => {
+    const shell = readFileSync(new URL("./workspace-shell.tsx", import.meta.url), "utf8");
+    expect(shell).toContain('{organizationId ? "ORGANISATION ACTIVE" : "ESPACE PERSONNEL"}');
+    expect(shell).toContain('{organizationName ?? "Mes espaces"}');
+  });
+});
