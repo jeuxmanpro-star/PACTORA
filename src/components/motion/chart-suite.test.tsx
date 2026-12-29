@@ -44,7 +44,7 @@ describe("PACTORA advanced chart suite", () => {
   it("handles a flat sparkline and exposes explicit chart states", () => {
     const spark=renderToStaticMarkup(<PactoraSparkline values={[4,4,4]}/>);
     const empty=renderToStaticMarkup(<PactoraChartState state="empty"/>);
-    expect(spark).toContain("M0,28L50,28L100,28");
+    expect(spark).toContain("M0,4L50,4L100,4");
     expect(empty).toContain("Aucune donnée à afficher");
   });
 });
