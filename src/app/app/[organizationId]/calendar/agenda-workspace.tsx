@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { getAgendaMonthGrid } from "@/lib/agenda";
+import { getAgendaKeyboardTarget, getAgendaMonthGrid } from "@/lib/agenda";
 
 export type AgendaEvent = {
   id: string;
@@ -33,6 +33,9 @@ export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEve
     return new Date(year, month - 1, 1);
   });
   const [selectedDate, setSelectedDate] = useState(today);
+  const [focusedDate, setFocusedDate] = useState(today);
+  const dayButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const restoreGridFocus = useRef(false);
   const grid = useMemo(() => getAgendaMonthGrid(monthKey(visibleMonth)), [visibleMonth]);
   const byDate = useMemo(() => {
     const map = new Map<string, AgendaEvent[]>();
@@ -43,15 +46,43 @@ export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEve
   const monthEvents = events.filter((event) => event.date.startsWith(monthKey(visibleMonth)));
   const overdueCount = events.filter((event) => event.date < today && !["completed", "cancelled", "paid", "void"].includes(event.status)).length;
 
+  useEffect(() => {
+    if (!restoreGridFocus.current) return;
+    restoreGridFocus.current = false;
+    dayButtonRefs.current.get(focusedDate)?.focus();
+  }, [focusedDate, visibleMonth]);
+
+  function selectDate(dateKey: string, restoreFocus = false) {
+    setSelectedDate(dateKey);
+    setFocusedDate(dateKey);
+    const date = new Date(dateKey + "T12:00:00");
+    if (monthKey(date) !== monthKey(visibleMonth)) {
+      setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    }
+    restoreGridFocus.current = restoreFocus;
+  }
+
+  function handleDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, day: string) {
+    const nextDate = getAgendaKeyboardTarget(day, event.key);
+    if (!nextDate) return;
+    event.preventDefault();
+    selectDate(nextDate, true);
+  }
+
   function shiftMonth(delta: number) {
     const next = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + delta, 1);
+    const firstDay = next.getFullYear() + "-" + String(next.getMonth() + 1).padStart(2, "0") + "-01";
     setVisibleMonth(next);
-    setSelectedDate(next.getFullYear() + "-" + String(next.getMonth() + 1).padStart(2, "0") + "-01");
+    setSelectedDate(firstDay);
+    setFocusedDate(firstDay);
+    restoreGridFocus.current = false;
   }
   function goToday() {
     const [year, month] = today.split("-").map(Number);
     setVisibleMonth(new Date(year, month - 1, 1));
     setSelectedDate(today);
+    setFocusedDate(today);
+    restoreGridFocus.current = false;
   }
 
   return (
@@ -71,28 +102,44 @@ export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEve
               <button type="button" onClick={() => shiftMonth(1)} aria-label="Mois suivant">→</button>
             </div>
           </header>
-          <div className="agenda-grid" role="grid" aria-label={formatMonth(visibleMonth)}>
-            {weekDays.map((day) => <div className="agenda-weekday" role="columnheader" key={day}>{day}</div>)}
-            {grid.map((day) => {
-              const date = new Date(day + "T12:00:00");
-              const inMonth = monthKey(date) === monthKey(visibleMonth);
-              const items = byDate.get(day) ?? [];
-              const selected = day === selectedDate;
-              return <button
-                type="button"
-                role="gridcell"
-                key={day}
-                aria-label={formatDay(day) + ", " + items.length + " échéance(s)"}
-                aria-pressed={selected}
-                className={"agenda-day" + (inMonth ? "" : " is-outside") + (selected ? " is-selected" : "") + (day === today ? " is-today" : "")}
-                onClick={() => setSelectedDate(day)}
-              >
-                <span>{date.getDate()}</span>
-                <i className="agenda-day-dots" aria-hidden="true">
-                  {items.slice(0, 3).map((item) => <b key={item.id} className={item.kind === "invoice" ? "is-invoice" : "is-task"} />)}
-                </i>
-                {items.length > 3 && <small>+{items.length - 3}</small>}
-              </button>;
+          <div className="agenda-grid" role="grid" aria-label={formatMonth(visibleMonth)} aria-rowcount={7} aria-colcount={7}>
+            <div className="agenda-weekdays" role="row">
+              {weekDays.map((day) => <div className="agenda-weekday" role="columnheader" key={day}>{day}</div>)}
+            </div>
+            {Array.from({ length: 6 }, (_, weekIndex) => {
+              const week = grid.slice(weekIndex * 7, weekIndex * 7 + 7);
+              return (
+                <div className="agenda-week-row" role="row" key={week[0]}>
+                  {week.map((day) => {
+                    const date = new Date(day + "T12:00:00");
+                    const inMonth = monthKey(date) === monthKey(visibleMonth);
+                    const items = byDate.get(day) ?? [];
+                    const selected = day === selectedDate;
+                    return <button
+                      type="button"
+                      role="gridcell"
+                      key={day}
+                      ref={(element) => {
+                        if (element) dayButtonRefs.current.set(day, element);
+                        else dayButtonRefs.current.delete(day);
+                      }}
+                      tabIndex={day === focusedDate ? 0 : -1}
+                      aria-label={formatDay(day) + ", " + items.length + " échéance(s)"}
+                      aria-selected={selected}
+                      aria-current={day === today ? "date" : undefined}
+                      className={"agenda-day" + (inMonth ? "" : " is-outside") + (selected ? " is-selected" : "") + (day === today ? " is-today" : "")}
+                      onClick={() => selectDate(day)}
+                      onKeyDown={(event) => handleDayKeyDown(event, day)}
+                    >
+                      <span>{date.getDate()}</span>
+                      <i className="agenda-day-dots" aria-hidden="true">
+                        {items.slice(0, 3).map((item) => <b key={item.id} className={item.kind === "invoice" ? "is-invoice" : "is-task"} />)}
+                      </i>
+                      {items.length > 3 && <small>+{items.length - 3}</small>}
+                    </button>;
+                  })}
+                </div>
+              );
             })}
           </div>
           <footer className="agenda-legend"><span><i className="is-task" /> Tâches</span><span><i className="is-invoice" /> Factures</span></footer>
