@@ -87,8 +87,6 @@ end;
 $$;
 revoke all on function public.submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb) from public,authenticated;
 grant execute on function public.submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb) to anon;
-revoke all on function public.submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb) from public,authenticated;
-grant execute on function public.submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb) to anon;
 
 create or replace function public.create_supplier_rfq_attachment_ticket(target_token_hash text,target_name text,target_mime text,target_size bigint)
 returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
