@@ -119,7 +119,7 @@ export function buildCashForecastSankey(
   startingBalance: string,
   buckets: Pick<CashForecastBucket, "inflow" | "outflow" | "balance">[],
 ): CashForecastSankeyData | null {
-  if (!/^-?\\d{1,19}$/.test(startingBalance)) return null;
+  if (!/^-?[0-9]{1,19}$/.test(startingBalance)) return null;
 
   const opening = BigInt(startingBalance);
   const inflows = buckets.reduce((sum, bucket) => sum + bucket.inflow, 0n);
