@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient, isSupabaseAdminConfigured } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateWebhookSecret } from "@/lib/automations/webhook-signature";
 import { encryptWebhookSecretParts } from "@/lib/webhooks/secret-crypto";
@@ -23,6 +23,7 @@ export async function GET(request: Request, { params }: Context) {
   if (!uuid.test(organizationId) || !uuid.test(workflowId)) return NextResponse.json({ error: "Scénario introuvable." }, { status: 404 });
   const access = await getAccess(organizationId);
   if ("response" in access) return access.response;
+  if (!isSupabaseAdminConfigured()) return NextResponse.json({ error: "Le service webhook nécessite une configuration Supabase serveur." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   const admin = createSupabaseAdminClient();
   const [{ data: workflow }, { data: endpoints, error }] = await Promise.all([
     access.supabase.from("organization_workflows").select("workflow_data")
@@ -77,6 +78,7 @@ export async function POST(request: Request, { params }: Context) {
     return NextResponse.json({ error: "Le déclencheur webhook n’existe pas dans ce scénario enregistré." }, { status: 422 });
   }
 
+  if (!isSupabaseAdminConfigured()) return NextResponse.json({ error: "Le service webhook nécessite une configuration Supabase serveur." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   const secret = generateWebhookSecret();
   let encryptedSecret: ReturnType<typeof encryptWebhookSecretParts>;
   try { encryptedSecret = encryptWebhookSecretParts(secret); }
@@ -114,6 +116,7 @@ export async function DELETE(request: Request, { params }: Context) {
   if (access.role === "viewer") return NextResponse.json({ error: "Votre rôle ne permet pas de révoquer un webhook." }, { status: 403 });
   const triggerNodeId = new URL(request.url).searchParams.get("triggerNodeId") ?? "";
   if (!triggerNodeId || triggerNodeId.length > 160) return NextResponse.json({ error: "Déclencheur webhook invalide." }, { status: 422 });
+  if (!isSupabaseAdminConfigured()) return NextResponse.json({ error: "Le service webhook nécessite une configuration Supabase serveur." }, { status: 503, headers: { "Cache-Control": "no-store" } });
   const { data, error } = await createSupabaseAdminClient().from("organization_workflow_webhook_endpoints")
     .update({ is_enabled: false, revoked_at: new Date().toISOString(), updated_at: new Date().toISOString() })
     .eq("organization_id", organizationId).eq("workflow_id", workflowId).eq("trigger_node_id", triggerNodeId)
