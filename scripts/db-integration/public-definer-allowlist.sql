@@ -28,6 +28,7 @@ DECLARE
     'resolve_payment_receipt_share(text)',
     'resolve_payment_receipt_share_pdf(text)',
     'resolve_supplier_rfq_invitation(text)',
+    'record_public_signature_location(text,text,numeric,numeric,numeric,timestamp with time zone)',
     'send_supplier_rfq_message_by_invitation(text,text)',
     'submit_supplier_rfq_quote_by_invitation(text,text,integer,date,text,jsonb)',
     'submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb)'
@@ -57,7 +58,6 @@ DECLARE
     'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)',
     'submit_public_organization_form(text,jsonb)',
     'record_public_signature(text,text,text)',
-    'record_public_signature_location(text,text,numeric,numeric,numeric,timestamp with time zone)',
     'record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
     'record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamp with time zone)'
   ];
