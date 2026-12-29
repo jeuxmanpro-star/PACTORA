@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-$ github.workflow $-$ github.ref $
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   # Keep the active validation running; only obsolete pending runs are replaced.
   cancel-in-progress: false
 
