@@ -255,3 +255,43 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace-breadcrumb-home { transition: none; }
 }
+
+
+/* Advanced data visualisations — shared geometry, semantic colour and reduced-motion support. */
+.pc-frame{min-width:0;width:100%;margin:0;color:var(--ink,#17191d)}
+.pc-svg{display:block;width:100%;height:auto;overflow:visible;min-width:0}
+.pc-grid{stroke:var(--line,#e8e9ec);stroke-dasharray:3 5;stroke-width:1}
+.pc-label,.pc-value{fill:var(--muted,#737982);font-size:12px}
+.pc-value{fill:var(--ink,#17191d);font-size:11px;font-weight:650}
+.pc-tile{fill:#fff;font-size:17px;font-weight:650}
+.pc-tile-value{fill:#fff;font-size:13px;font-weight:600}
+.pc-funnel{display:grid;gap:13px;padding:12px 2px}
+.pc-funnel-row{display:grid;grid-template-columns:minmax(76px,1fr) minmax(80px,2.4fr) auto 58px;gap:12px;align-items:center;font-size:12px}
+.pc-funnel-row>span{color:var(--muted,#737982);overflow-wrap:anywhere}
+.pc-funnel-row>div{height:13px;border-radius:99px;background:var(--line,#e8e9ec);overflow:hidden}
+.pc-funnel-row>div>i{display:block;height:100%;border-radius:inherit;transition:width .55s cubic-bezier(.2,0,0,1)}
+.pc-funnel-row>b{font-variant-numeric:tabular-nums}
+.pc-funnel-row>small{color:var(--muted,#737982);text-align:right}
+.pc-heatmap{display:grid;gap:5px;min-width:0;overflow-x:auto;padding:5px 0}
+.pc-heatmap-row{display:grid;grid-template-columns:minmax(76px,1.2fr) repeat(var(--pc-columns,7),minmax(28px,1fr));gap:5px;min-width:350px}
+.pc-heatmap-head{font-size:10px;color:var(--muted,#737982);text-align:center}
+.pc-heatmap-row>b{align-self:center;font-size:11px;color:var(--muted,#737982);font-weight:600}
+.pc-heatmap-row>span{display:grid;min-height:34px;place-items:center;border-radius:5px;background:color-mix(in srgb,#4722D9 calc(var(--pc-i,0)*82%),var(--workspace-panel,#fff));color:color-mix(in srgb,var(--ink,#17191d) calc((1 - var(--pc-i,0))*100%),#fff);font-size:10px;font-variant-numeric:tabular-nums}
+.pc-timeline{list-style:none;margin:0;padding:5px 0 5px 22px;border-left:1px solid var(--line,#e8e9ec);display:grid;gap:20px}
+.pc-timeline li{position:relative;display:grid;gap:4px}
+.pc-timeline li:before{content:"";position:absolute;left:-27px;top:4px;width:9px;height:9px;border-radius:50%;background:#4722D9;box-shadow:0 0 0 4px var(--workspace-panel,#fff),0 0 0 5px var(--line,#e8e9ec)}
+.pc-timeline li[data-tone=success]:before{background:#21865a}.pc-timeline li[data-tone=warning]:before{background:#b77b1b}.pc-timeline li[data-tone=danger]:before{background:#b3261e}
+.pc-timeline time{font-size:10px;color:var(--muted,#737982)}.pc-timeline strong{font-size:13px}.pc-timeline p{margin:0;color:var(--muted,#737982);font-size:12px}
+.pc-sparkline{display:block;width:100%;max-width:112px;height:32px;overflow:visible}
+.pc-progress{position:relative;display:grid;place-items:center;flex:none}
+.pc-progress svg{width:100%;height:100%;transform:rotate(-90deg)}
+.pc-progress-track,.pc-progress-value{fill:none;stroke-width:7}
+.pc-progress-track{stroke:var(--line,#e8e9ec)}
+.pc-progress-value{stroke:#4722D9;stroke-linecap:round;transition:stroke-dashoffset .65s cubic-bezier(.2,0,0,1)}
+.pc-progress[data-tone=success] .pc-progress-value{stroke:#21865a}.pc-progress[data-tone=warning] .pc-progress-value{stroke:#b77b1b}.pc-progress[data-tone=danger] .pc-progress-value{stroke:#b3261e}
+.pc-progress strong{position:absolute;font-size:13px;font-variant-numeric:tabular-nums}
+.pc-chart-state{min-height:150px;display:grid;place-content:center;justify-items:center;gap:8px;padding:24px;border:1px dashed var(--line,#e8e9ec);border-radius:12px;color:var(--muted,#737982);text-align:center}
+.pc-chart-state>span{font-size:25px;color:var(--pm-accent,#4722D9)}.pc-chart-state p{margin:0;font-size:13px}
+.pc-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:600px){.pc-funnel-row{grid-template-columns:minmax(65px,1fr) minmax(50px,1.8fr) auto;gap:7px}.pc-funnel-row>small{display:none}.pc-value,.pc-label{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.pc-funnel-row>div>i,.pc-progress-value{transition:none!important}}
