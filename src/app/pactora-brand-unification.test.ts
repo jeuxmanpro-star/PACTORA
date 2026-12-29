@@ -8,24 +8,24 @@ const glassStyles = readFileSync(new URL("./pactora-glass.css", import.meta.url)
 
 describe("PACTORA visual identity contract", () => {
   it("uses the official violet-indigo-blue identity on public and primary surfaces", () => {
-    expect(brand).toContain("--pactora-violet:#7428f7");
-    expect(brand).toContain("--pactora-indigo:#572bf2");
-    expect(brand).toContain("--pactora-blue:#0550e8");
-    expect(brand).toContain("linear-gradient(112deg,#7428f7 0%,#572bf2 54%,#0550e8 100%)");
-    expect(brand).toContain(".pactora-home { --home-accent:#572bf2; }");
+    expect(brand).toContain("--pactora-violet:#4722d9");
+    expect(brand).toContain("--pactora-indigo:#4722d9");
+    expect(brand).toContain("--pactora-blue:#174fdc");
+    expect(brand).toContain("linear-gradient(112deg,#4722d9 0%,#4722d9 54%,#174fdc 100%)");
+    expect(brand).toContain(".pactora-home { --home-accent:#4722d9; }");
     expect(brand).toContain(".auth-v2 .auth-v2-submit");
-    expect(brand).toContain("outline:3px solid #572bf2");
+    expect(brand).toContain("outline:3px solid #4722d9");
   });
 
   it("keeps workspace, demo, loading and recovery surfaces aligned", () => {
-    expect(brand).toContain(".demo-frame { --demo-accent:#572bf2");
-    expect(brand).toContain("--workspace-accent:#572bf2");
+    expect(brand).toContain(".demo-frame { --demo-accent:#4722d9");
+    expect(brand).toContain("--workspace-accent:#4722d9");
     expect(brand).toContain("html[data-theme=\"dark\"] .workspace-frame");
     expect(brand).toContain(".workspace-route-error {");
     expect(brand).toContain(".workspace-loading-frame {");
     expect(brand).toContain(".pactora-global-error-kicker");
-    expect(features).toContain(".features-page { --features-accent:#572bf2; }");
-    expect(features).toContain("linear-gradient(145deg,#7428f7,#0550e8)");
+    expect(features).toContain(".features-page { --features-accent:#4722d9; }");
+    expect(features).toContain("linear-gradient(145deg,#4722d9,#174fdc)");
     expect(features).toContain("--features-accent:#b9a6ff");
   });
 
@@ -52,7 +52,7 @@ describe("PACTORA visual identity contract", () => {
   it("does not reintroduce the superseded red palette in the final identity contract", () => {
     const finalContract = brand.slice(brand.lastIndexOf("/* PACTORA canonical identity contract"));
     expect(finalContract).not.toMatch(/#a92730|#861e27|#c9343a|#f08a8d/i);
-    expect(finalContract).toContain("--pactora-violet:#7428f7");
+    expect(finalContract).toContain("--pactora-violet:#4722d9");
   });
 
 
