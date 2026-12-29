@@ -546,3 +546,32 @@ Cette évolution ne remplace pas les politiques RLS déjà présentes : elle ren
 - Référence responsive : WCAG 2.2, critère 1.4.10, vérification du reflow à 320 pixels CSS : https://www.w3.org/WAI/WCAG22/Understanding/reflow
 - Commit : `bdfba38427a72e26fc57baacee91a0566e6e90af`.
 - Validation CI de ce commit : à vérifier ; aucun succès n'est présumé.
+
+
+## Finition du rail transversal des modules — 29 décembre 2026
+
+### Réalisation sur `main`
+
+- Remplacement des glyphes typographiques hétérogènes par huit icônes SVG dessinées dans le langage linéaire déjà utilisé par la navigation principale.
+- Les icônes sont décoratives pour les technologies d'assistance ; les liens conservent leurs libellés visibles et leur état de page courant.
+- Refonte de la grille du rail : quatre colonnes sur grand écran, deux sur tablette et mobile, puis une colonne sous 350 px pour éviter les libellés écrasés.
+- Amélioration des surfaces, du contraste, de l'état actif, du focus clavier et du survol, en réutilisant les variables de thème PACTORA plutôt que d'ajouter une dépendance d'icônes.
+- Respect de `prefers-reduced-motion` et prise en charge des couleurs forcées.
+
+### Recherche de référence
+
+- WCAG 2.2 : les fonctions doivent rester utilisables au clavier (critère 2.1.1) et les cibles tactiles doivent respecter la taille minimale ou les exceptions prévues (critère 2.5.8) : https://www.w3.org/TR/WCAG22/
+- Cette finition garde les liens de navigation comme liens natifs ; elle n'imite pas un menu applicatif ARIA lorsqu'il s'agit d'une navigation de pages.
+
+### Fichiers et commits
+
+- `src/app/app/workspace-module-rail.tsx` — icônes SVG cohérentes et liens conservés.
+- `src/app/app/workspace-module-rail.module.css` — grille responsive, états visuels, focus et thèmes.
+- Commits : `d81174bca9b4866d2f6168b1f23970538aa43a19` et `4f1983e62e3b42667846e34870b06312f56e3fe3`.
+
+### Validation à acquérir
+
+- CI déclenchée sur le dernier SHA : statut à contrôler.
+- Revue navigateur réelle à 320 px, 375 px, tablette et bureau, en thèmes clair et sombre.
+- Vérifier le rail sur chaque parcours qui l'affiche ; aucune validation visuelle en navigateur n'est déclarée dans ce bloc.
+- Aucun déploiement de production déclenché.
