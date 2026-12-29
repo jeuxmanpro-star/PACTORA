@@ -433,3 +433,42 @@ html[data-theme="dark"] .workspace-dashboard-summary .workspace-summary-card {
   .workspace-dashboard-summary .workspace-summary-card { transition: none; }
   .workspace-dashboard-summary .workspace-summary-card[href]:hover { transform: none; }
 }
+
+
+/* Final interaction layer: visible keyboard focus, stable viewport sizing and
+   reduced-motion support across every workspace module. */
+.workspace-frame {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.workspace-main-column,
+.workspace-content-anchor,
+.workspace-content {
+  min-width: 0;
+}
+.workspace-frame :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 76%, white);
+  outline-offset: 3px;
+}
+.workspace-frame :where(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+.workspace-frame :where(button, a) {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--workspace-accent) 14%, transparent);
+}
+@media (forced-colors: active) {
+  .workspace-frame :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-frame *,
+  .workspace-frame *::before,
+  .workspace-frame *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
