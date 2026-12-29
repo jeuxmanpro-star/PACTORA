@@ -4172,3 +4172,17 @@ html[data-theme="dark"] .workspace-dashboard .workspace-quick-icon {
     touch-action: manipulation;
   }
 }
+
+
+/* Reserve the notification control footprint while its server data streams in. */
+.notification-center-placeholder {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
