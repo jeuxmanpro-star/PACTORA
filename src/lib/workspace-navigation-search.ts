@@ -13,9 +13,9 @@ export function matchesWorkspaceNavigationQuery(
 ): boolean {
   if (!query) return true;
   const normalizedQuery = normalizeWorkspaceSearchText(query);
-  return [label, ...aliases].some((value) =>
-    normalizeWorkspaceSearchText(value).includes(normalizedQuery),
-  );
+  const searchable = [label, ...aliases].map(normalizeWorkspaceSearchText);
+  const words = normalizedQuery.split(/\\s+/).filter(Boolean);
+  return words.every((word) => searchable.some((value) => value.includes(word)));
 }
 
 /** Scores a command against every word typed by the user, ignoring French accents. */
