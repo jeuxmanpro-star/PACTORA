@@ -369,7 +369,7 @@ export default async function AccountingPage({
                         <details className="accounting-disclosure accounting-lines-details">
                           <summary>Consulter les lignes ({lines.length})</summary>
                           {lines.length > 0 ? (
-                            <div className="accounting-table-wrap">
+                            <div className="accounting-table-wrap" role="region" aria-label={`Lignes de la pièce comptable ${j.journal_number}`} tabIndex={0}>
                               <table className="accounting-table">
                                 <thead><tr><th>Compte</th><th>Intitulé / note</th><th>Débit</th><th>Crédit</th></tr></thead>
                                 <tbody>
