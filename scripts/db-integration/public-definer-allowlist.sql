@@ -39,7 +39,6 @@ DECLARE
     'cash_account_available_balance(uuid,date)',
     'match_cash_reconciliation_line(uuid,uuid,text,uuid)',
     'publish_marketplace_pact_package_with_offer(uuid,uuid,uuid,text,text,text,text,text,text,text,text,bigint,text,text,bigint)',
-    'publish_marketplace_pact_package_with_pricing(uuid,uuid,uuid,text,text,text,text,text,text,text,text,bigint,text,bigint,text)',
     'create_organization_webhook_endpoint(uuid,text,text,text,text,text[])',
     'disable_organization_webhook_endpoint(uuid,uuid)',
     'list_organization_webhook_deliveries(uuid,uuid,integer)',
