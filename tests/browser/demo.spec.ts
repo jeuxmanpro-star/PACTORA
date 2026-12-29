@@ -18,7 +18,9 @@ test("public demo lets visitors explore core modules and create a local invoice"
   const invoiceDialog = page.getByRole("dialog");
   await invoiceDialog.getByLabel("Nom du client").fill("Client de démonstration");
   await invoiceDialog.getByLabel("Montant (FCFA)").fill("123456");
-  await invoiceDialog.getByRole("button", { name: "Ajouter à la démo" }).click();
+  const submitInvoice = invoiceDialog.getByRole("button", { name: "Ajouter à la démo" });
+  await submitInvoice.scrollIntoViewIfNeeded();
+  await submitInvoice.click();
   await expect(page.getByRole("heading", { name: "Facturation" })).toBeVisible();
   await expect(page.getByText("FAC-DÉMO-004")).toBeVisible();
   await expect(page.getByText("Client de démonstration")).toBeVisible();
@@ -60,7 +62,7 @@ test("commercial workshop saves, converts and restores local demo documents", as
 
   await expect(page.getByText("DEV-DEMO-0001", { exact: true })).toHaveCount(2);
   await expect(page.locator("[class*=savedRow]").getByText(/Atelier de test/)).toBeVisible();
-  await expect(page.getByText(/contact@atelier-test\.example/)).toBeVisible();
+  await expect(page.getByText("contact@atelier-test.example", { exact: true })).toBeVisible();
   await expect(page.getByText(/Échéance 2027-01-15/)).toBeVisible();
   await page.getByRole("button", { name: "Convertir en facture" }).click();
   await expect(page.getByText("FAC-DEMO-0001", { exact: true })).toBeVisible();
