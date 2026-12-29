@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { WorkspaceShell } from "@/components/workspace/workspace-shell";
+import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
 import { getPactorAIConfig } from "@/lib/pactor-ai";
 import { PACTOR_AI_CONSENT_VERSION } from "@/lib/pactor-ai-shared";
