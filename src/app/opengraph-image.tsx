@@ -112,7 +112,7 @@ export default function OpenGraphImage() {
 
           <div style={{ display: "flex", flexDirection: "column", marginTop: 21, padding: 15, border: "1px solid #E9EBF2", borderRadius: 11, backgroundColor: "#FBFCFE" }}>
             <div style={{ display: "flex", marginBottom: 13, fontSize: 11, fontWeight: 700, color: "#414B61" }}>Une vue structurée de votre activité.</div>
-            <div style={{ display: "flex", flexDirection: "row", alignItems: "flex-end", height: 58 }}>
+            <div style={{ display: "flex", flexDirection: "row", alignItems: "center", height: 58 }}>
               <div style={{ display: "flex", width: 24, height: 21, marginRight: 10, borderRadius: 4, backgroundColor: "#D8D1F8" }} />
               <div style={{ display: "flex", width: 24, height: 34, marginRight: 10, borderRadius: 4, backgroundColor: "#B6A7F0" }} />
               <div style={{ display: "flex", width: 24, height: 28, marginRight: 10, borderRadius: 4, backgroundColor: "#9581E8" }} />
