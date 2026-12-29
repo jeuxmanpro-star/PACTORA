@@ -24,7 +24,6 @@ declare
     'public.register_marketplace_pact_install(uuid,uuid,uuid,uuid,text,text,bigint,text,text)',
     'public.register_marketplace_pact_payment_attempt(uuid,text,text)',
     'public.review_marketplace_creator_payout_request(uuid,text,text,text,text)',
-    'public.set_marketplace_commerce_policy(integer)',
     'public.set_marketplace_pact_checkout_url(uuid,text)',
     'public.set_marketplace_pact_offer(uuid,text,text,bigint)',
     'public.set_marketplace_pact_pricing(uuid,text,bigint,text)'
