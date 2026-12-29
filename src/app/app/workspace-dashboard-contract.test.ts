@@ -74,3 +74,17 @@ describe("workspace module rail accessibility", () => {
   });
 });
 
+
+
+describe("workspace shell streaming", () => {
+  it("streams the notification query without blocking the workspace shell", () => {
+    const shell = readFileSync(new URL("./workspace-shell.tsx", import.meta.url), "utf8");
+    const styles = readFileSync(new URL("../globals.css", import.meta.url), "utf8");
+    expect(shell).toContain('import { Suspense } from "react"');
+    expect(shell).toContain("<Suspense fallback=");
+    expect(shell).toContain('className="notification-center-placeholder"');
+    expect(shell).toContain("<NotificationCenter organizationId={organizationId} />");
+    expect(styles).toContain(".notification-center-placeholder");
+    expect(styles).toContain("min-height: 36px");
+  });
+});
