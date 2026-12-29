@@ -341,3 +341,18 @@
   .pm-chart__path{stroke-dasharray:none!important;stroke-dashoffset:0!important}
   .pm-kpi:hover{transform:none!important;box-shadow:none!important}
 }
+
+/* Dark-theme refinements for reusable motion and data feedback components. */
+html[data-theme="dark"] .pm-skeleton {
+  background: linear-gradient(90deg, var(--pm-track) 20%, rgba(255,255,255,.11) 45%, var(--pm-track) 70%);
+  background-size: 220% 100%;
+}
+html[data-theme="dark"] .pm-status--success { color: #78d6a6; background: rgba(24,115,75,.18); }
+html[data-theme="dark"] .pm-status--warning { color: #f0c46d; background: rgba(148,96,12,.2); }
+html[data-theme="dark"] .pm-status--danger { color: #ff9b92; background: rgba(179,38,30,.2); }
+html[data-theme="dark"] .pm-status--info { color: #8fc5f3; background: rgba(53,106,154,.2); }
+html[data-theme="dark"] .pm-toast>b { background: rgba(24,115,75,.2); color: #78d6a6; }
+html[data-theme="dark"] .pm-toast--error>b { background: rgba(179,38,30,.2); color: #ff9b92; }
+@media (prefers-reduced-motion: reduce) {
+  .pm-kpi:hover { transform: none; }
+}
