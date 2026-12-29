@@ -306,3 +306,13 @@
 .motion-lab-progress-row{display:flex;align-items:center;justify-content:space-around;gap:12px;flex-wrap:wrap;padding:20px 0}
 .motion-lab-timeline-card{margin-top:12px}
 @media(max-width:760px){.motion-lab-advanced-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Once-per-month startup reveal. It is an overlay, never an input-blocking gate. */
+.pactora-startup-splash{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;pointer-events:none;background:var(--workspace-bg,#fff);color:var(--workspace-ink,#111B38);opacity:1}
+.pactora-startup-splash__brand{display:grid;justify-items:center;gap:15px;font:800 15px/1 Manrope,Arial,sans-serif;letter-spacing:.2em}
+.pactora-startup-splash[data-phase=enter] .pactora-startup-splash__brand{animation:pactora-startup-enter .68s cubic-bezier(.2,.8,.2,1) both}
+.pactora-startup-splash[data-phase=leave]{animation:pactora-startup-leave .34s cubic-bezier(.4,0,1,1) both}
+@keyframes pactora-startup-enter{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pactora-startup-leave{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.pactora-startup-splash{display:none!important}.pactora-startup-splash *{animation:none!important}}
