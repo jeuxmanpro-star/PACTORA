@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { PactoraMark } from "@/app/pactora-mark";
-import "@/app/demo-accessibility.css";
 
 type ModuleKey = "overview" | "invoices" | "contacts" | "documents" | "signatures" | "contracts";
 
