@@ -43,6 +43,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/profile-read-policy.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/tenant-reference-scope.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/rls-no-policy-access.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/rls-initplan-performance.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/organization-feedback.sql
 
 bash scripts/db-integration/test-numbering-concurrency.sh
 bash scripts/db-integration/test-payment-receipt-concurrency.sh

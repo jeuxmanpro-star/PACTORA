@@ -1,0 +1,29 @@
+import { NextResponse } from "next/server";
+import { getOrganizationContext } from "@/lib/supabase/organization-context";
+import { parseFeedbackSubmission } from "@/lib/feedback";
+export const dynamic = "force-dynamic";
+type RouteContext = { params: Promise<{ organizationId: string }> };
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function POST(request: Request, { params }: RouteContext) {
+  const { organizationId } = await params;
+  if (!uuidPattern.test(organizationId)) return NextResponse.json({ error: "Espace introuvable." }, { status: 404 });
+  const context = await getOrganizationContext(organizationId).catch(() => null);
+  if (!context || context.authError || !context.user) return NextResponse.json({ error: "Authentification requise." }, { status: 401 });
+  if (context.membershipError || context.membership?.status !== "active" || !context.organization) {
+    return NextResponse.json({ error: "Accès refusé à cet espace." }, { status: 403 });
+  }
+  let raw: string;
+  try { raw = await request.text(); } catch { return NextResponse.json({ error: "Corps de requête illisible." }, { status: 400 }); }
+  if (new TextEncoder().encode(raw).byteLength > 5_000) return NextResponse.json({ error: "Retour trop volumineux." }, { status: 413 });
+  let value: unknown;
+  try { value = JSON.parse(raw); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  const submission = parseFeedbackSubmission(value);
+  if (!submission) return NextResponse.json({ error: "Vérifiez le type de retour, la note et le message (10 à 3 000 caractères)." }, { status: 400 });
+  const { data, error } = await context.supabase.from("organization_feedback").insert({
+    organization_id: organizationId, user_id: context.user.id, category: submission.category,
+    rating: submission.rating, message: submission.message, page_path: submission.pagePath,
+  }).select("id,created_at").single();
+  if (error || !data) return NextResponse.json({ error: "Votre retour n’a pas pu être enregistré. Réessayez." }, { status: 500 });
+  return NextResponse.json({ saved: true, feedbackId: data.id }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+}
