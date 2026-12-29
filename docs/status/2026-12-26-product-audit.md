@@ -805,3 +805,40 @@ Références techniques : [Next.js — CSS](https://nextjs.org/docs/app/getting-
 ### Validation
 
 La CI du SHA précédent `fc8268dcabf6fc881b06e93d7ae556565b1f86d3` a déjà passé audit des dépendances, migrations PostgreSQL, tests de sécurité SQL, TypeScript, lint, tests unitaires et build de production. Les tests Supabase Auth/RLS/Storage et navigateur étaient encore en cours. Le nouveau SHA doit valider cette optimisation et refaire l'ensemble du workflow.
+
+
+## Phase produit — PACTORA Signal, radar opérationnel explicable (29 décembre 2026)
+
+### Livré sur `main`
+
+- Ajout de `src/lib/workspace-signals.ts`, un moteur de règles déterministes qui transforme les indicateurs déjà calculés par PACTORA Pulse en une courte liste d'actions prioritaires.
+- Les signaux couvrent le solde de trésorerie négatif, les créances échues, les créances encore ouvertes, l'absence de compte dans la devise de référence et l'absence d'opportunités CRM dans cette devise.
+- Chaque signal contient une explication, une priorité et un lien vers le module source de l'organisation.
+- La liste est plafonnée à trois éléments, triée par priorité et limitée aux routes de l'organisation courante.
+- Le tableau de bord présente désormais « PACTORA Signal — Les prochaines actions utiles » sous les indicateurs Pulse.
+- Le composant ne modifie aucune donnée, n'exécute aucune opération financière et ne prétend pas utiliser une IA. Il fonctionne sans clé API, sans coût d'inférence et sans transmettre de données à un fournisseur externe.
+- Ajout de tests unitaires pour les priorités, les cas sans compte, le solde négatif, l'état positif et l'isolation des liens par organisation.
+- Styles adaptés au thème clair/sombre, aux écrans étroits et aux préférences de mouvement réduit.
+
+### Recherche et choix produit
+
+- Les tableaux de bord ERPNext documentent des vues intégrées autour de la comptabilité, des créances, des achats, des ventes et des indicateurs d'activité ; PACTORA Signal reprend le principe de pilotage transversal, mais conserve les règles et les routes propres au produit.
+- WebLLM est une piste open source Apache-2.0 pour l'inférence dans le navigateur via WebGPU, sans serveur d'inférence ; sa prise en charge du function-calling reste indiquée comme en cours et la disponibilité dépend du navigateur et du matériel. Il ne doit donc pas être utilisé comme unique moteur d'actions critiques.
+- Transformers.js est une autre base Apache-2.0 pour les tâches locales de texte, vision et audio, avec WebGPU ou WASM. Le téléchargement initial des modèles, leur licence individuelle et les limites matérielles restent à traiter.
+- ERPNext est GPLv3 : ses idées fonctionnelles peuvent être étudiées, mais l'import de son code dans ce SaaS propriétaire nécessiterait une analyse de compatibilité de licence. Aucun code ERPNext n'a été copié.
+- Les fonctionnalités de revue contractuelle observées sur `pactora.fr` et de récupération de revenus observées sur `pactora.app` appartiennent à d'autres services portant le même nom ; elles ne prouvent pas une affiliation avec ce dépôt. Elles constituent un risque de confusion de marque à examiner avant le choix définitif du domaine et le lancement commercial.
+
+Références :
+- WebLLM : https://github.com/mlc-ai/web-llm
+- Transformers.js : https://github.com/huggingface/transformers.js
+- ERPNext et licence : https://github.com/frappe/erpnext
+- Politique de licence Frappe : https://docs.frappe.io/legal/others/license-and-trademark
+- Pactora.fr : https://pactora.fr/
+- Pactora.app : https://www.pactora.app/
+
+### Validation et limites
+
+- Commits de code et test : `f841438c53e787ab9da1d157d91caa811162ca54`, `ed2e23c8f83ef594759f9191618e6b6793d34261`, `bff20125632525b151be18b332dbc06fd26d0473`.
+- La couche CSS et le présent rapport sont enregistrés dans des commits distincts après le bloc applicatif.
+- Les tests, le lint, le typecheck et le build doivent être contrôlés sur le SHA final de cette phase ; aucun résultat vert n'est revendiqué ici.
+- Les signaux sont des règles de triage métier, pas un diagnostic comptable ni un conseil financier. Ils ne voient que les lignes déjà chargées par Pulse ; les limites de pagination et de sources restent applicables.
