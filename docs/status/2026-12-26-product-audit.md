@@ -718,3 +718,31 @@ Un test de contrat `workspace-design-system-activation.test.ts` garantit que ces
 - Layout activant les styles : commit `24a4b9b900e0f0f84961f8754e5ba99b4fd8aa0e`.
 - Test d'activation : commit `10e152b7ad76503b802518817b8483c859ed5615`.
 - La compilation, les tests Vitest et le rendu réel en navigateur restent à confirmer par CI ; aucune validation visuelle en production n'est revendiquée.
+
+## Raccourcis du tableau de bord adaptés aux rôles — 29 décembre 2026
+
+### Problèmes corrigés
+
+- Le raccourci Trésorerie était rendu comme un lien actif même pour les rôles sans permission de gestion financière, alors que la navigation principale masquait déjà ces modules.
+- Le bouton « Coffre privé » menait en réalité aux documents de l'organisation : son libellé était trompeur.
+
+### Modifications sur `main`
+
+- Le raccourci Trésorerie est maintenant un vrai lien uniquement lorsque `canManageOperations` est vrai.
+- Pour les autres rôles, une carte informative non cliquable explique que la trésorerie est réservée aux responsables financiers.
+- Le raccourci vers le coffre de fichiers de l'organisation s'appelle maintenant « Documents ».
+- Un style distinct, discret et non interactif est appliqué à la carte restreinte.
+- Ajout de `organization-dashboard-permissions.test.ts` pour empêcher la régression de ces règles d'interface.
+
+### Référence de conception
+
+Le dashboard-01 de shadcn/ui sépare les cartes de synthèse, la visualisation et le tableau de données ; cette phase conserve cette composition existante et corrige les actions contextuelles plutôt que d'importer une architecture étrangère : https://ui.shadcn.com/blocks/dashboard
+
+### Validation
+
+Commits :
+- `c153710486e005a00b1ef7b7ae834870927c7e43` — correction des raccourcis et des libellés.
+- `62069a4b9e84d9ad5fd1c590277868965f4be1da` — test de contrat.
+- `43337e85213597f09fa46fe7d1b703a17deb8172` — style de l'état restreint.
+
+Tests Vitest, build et rendu navigateur non encore confirmés par CI.
