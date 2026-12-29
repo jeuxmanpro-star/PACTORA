@@ -4,12 +4,15 @@ Date: 29 décembre 2026
 
 ## Livré sur main
 
-Ajout de fallbacks de navigation dédiés à cinq modules à forte valeur opérationnelle :
+Ajout de fallbacks de navigation dédiés à 22 modules métier et studios :
 - Studio analytique : indicateurs et graphiques.
 - Comptabilité : journaux et balances.
 - CRM : contacts et opportunités.
 - Documents : bibliothèque documentaire.
 - Marketplace .pact : catalogue communautaire.
+- Budgets, trésorerie, dépenses, achats, créances, contrats et signatures.
+- Paramètres, équipe et accès, communications, formulaires et notifications.
+- Studios image, logo et modèles, automatisations et messagerie.
 
 Chaque route réutilise `WorkspaceStudioLoading`, un composant serveur partagé qui fournit un squelette, un libellé de région, `aria-busy` et une annonce `role=status`. Le fallback général de l'espace de travail reste le filet de sécurité pour les autres routes.
 
@@ -22,4 +25,4 @@ Next.js documente `loading.tsx` comme convention de streaming par segment. Les f
 
 ## Validation
 
-Un test de contrat vérifie que chaque route prioritaire possède son propre fallback et un libellé fonctionnel pertinent. La CI du HEAD doit être verte avant de considérer la phase validée. Les mesures réelles de Core Web Vitals et l'audit visuel mobile restent à effectuer après un déploiement accessible.
+Un test de contrat paramétré vérifie les 22 routes, leur fallback partagé et leur libellé fonctionnel pertinent. La CI du HEAD doit être verte avant de considérer la phase validée. Les mesures réelles de Core Web Vitals et l'audit visuel mobile restent à effectuer après un déploiement accessible.
