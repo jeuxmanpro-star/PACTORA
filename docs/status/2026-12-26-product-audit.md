@@ -612,3 +612,25 @@ Les recommandations de Harvard Digital Accessibility Services et de l'US Web Des
 - Références complémentaires : W3C WAI sur les libellés de formulaires et les noms accessibles : https://www.w3.org/WAI/tutorials/forms/labels/ et https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/
 - Commit : `08c14ac9fb98e1670e584807aca41ee85381d249`.
 - CI déclenchée sur ce SHA : run #6956 en attente au moment de la mise à jour. La correction n'est pas déclarée testée tant que le run n'a pas terminé.
+
+## Bloc responsive du chrome mobile — 29 décembre 2026
+
+### Livré sur `main`
+
+- La barre globale du workspace passe en grille à une colonne sous 680 px : le fil d'Ariane et les actions ne se disputent plus la même ligne étroite.
+- Les segments de contexte et de page active sont bornés et tronqués proprement, sans pousser la fenêtre hors écran.
+- Les actions globales peuvent revenir à la ligne ; sur les écrans de 380 px et moins, elles s'alignent à gauche avec des cibles tactiles d'au moins 40 px.
+- La navigation des modules ouverte est contenue dans une zone défilante de hauteur limitée, avec inertie tactile et confinement du défilement.
+- Ajout de tests de contrat pour la barre globale, le fil d'Ariane, la navigation tactile et le breakpoint très étroit.
+
+### Recherche utilisée
+
+- W3C WCAG 2.2 — Reflow : le contenu courant doit se réorganiser à 320 CSS px ; les tableaux et grilles qui ont réellement besoin de deux dimensions peuvent conserver un défilement dédié : https://www.w3.org/WAI/WCAG22/Understanding/reflow
+- W3C — techniques CSS Flexbox et Grid pour réorganiser les zones au lieu de forcer le défilement horizontal : https://www.w3.org/WAI/WCAG21/Techniques/css/C31 et https://www.w3.org/WAI/WCAG21/Techniques/css/C32
+
+### Validation
+
+- CSS livré dans `src/app/workspace-visual-refresh.css`.
+- Test de contrat livré dans `src/app/workspace-mobile-shell.test.ts`.
+- La vérification visuelle réelle sur appareils et navigateurs reste à effectuer ; le test de contrat ne remplace pas une recette à 320/375/768/1440 px.
+- La CI du SHA courant doit terminer avant de déclarer la phase validée.
