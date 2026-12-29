@@ -12,21 +12,30 @@ stable
 security invoker
 set search_path = pg_catalog, public
 as $$
-  with months as (
+  with valid_range as (
+    select p_from as from_date, p_to as to_date
+    where p_from is not null
+      and p_to is not null
+      and p_to > p_from
+      and p_to <= (p_from + interval '13 months')::date
+  ),
+  months as (
     select pg_catalog.generate_series(
-      pg_catalog.date_trunc('month', p_from::timestamp),
-      pg_catalog.date_trunc('month', (p_to - 1)::timestamp),
+      pg_catalog.date_trunc('month', valid_range.from_date::timestamp),
+      pg_catalog.date_trunc('month', (valid_range.to_date - 1)::timestamp),
       interval '1 month'
     )::date as month_start
+    from valid_range
   ),
   activity as (
     select
       pg_catalog.date_trunc('month', sd.created_at at time zone 'UTC')::date as month_start,
       pg_catalog.count(*) as document_count
     from public.sales_documents sd
+    cross join valid_range
     where sd.organization_id = p_organization_id
-      and sd.created_at >= (p_from::timestamp at time zone 'UTC')
-      and sd.created_at < (p_to::timestamp at time zone 'UTC')
+      and sd.created_at >= (valid_range.from_date::timestamp at time zone 'UTC')
+      and sd.created_at < (valid_range.to_date::timestamp at time zone 'UTC')
     group by 1
   )
   select months.month_start, coalesce(activity.document_count, 0)
