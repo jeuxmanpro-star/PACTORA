@@ -11,6 +11,14 @@ select public.create_sales_document_with_lines(
   '[{"description":"Dashboard aggregate test","quantity":1,"unit_price_minor":100,"tax_rate":0}]'::jsonb
 );
 
+select count(*) as directly_visible_documents, min(created_at) as earliest_created_at, max(created_at) as latest_created_at
+from public.sales_documents where organization_id = :'org_a';
+select * from public.get_organization_monthly_document_activity(
+  :'org_a',
+  (date_trunc('month', current_date)::date - interval '5 months')::date,
+  (date_trunc('month', current_date)::date + interval '1 month')::date
+) order by month_start;
+
 -- The owner sees exactly six month buckets and the one document created above.
 select 1 / case when count(*) = 6 and sum(document_count) = 1 then 1 else 0 end
 from public.get_organization_monthly_document_activity(
