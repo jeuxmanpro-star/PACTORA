@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", import.meta.url), "utf8");
 const globalStyles = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+const glassStyles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
 const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 const motionSystem = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
@@ -91,6 +92,11 @@ describe("PACTORA workspace visual contrast", () => {
     expect(globalStyles).toContain(".hero-v2 .eyebrow { color: var(--brand-red);");
     expect(globalStyles).toContain(".preview-progress span { display: block; width: 67%; height: 100%; border-radius: inherit; background: var(--brand-red); }");
     expect(globalStyles).not.toMatch(/#9e292f|#faeeee|#b99a61|#c8ad7b/i);
+  });
+
+  it("uses the official blue accent in the Liquid Glass showcase", () => {
+    expect(glassStyles).toContain(".showcase-tasks i { background:#0550e8; }");
+    expect(glassStyles).not.toContain("#b99a61");
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
