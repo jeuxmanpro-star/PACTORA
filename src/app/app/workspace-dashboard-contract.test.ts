@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const dashboard = readFileSync(new URL("./[organizationId]/page.tsx", import.meta.url), "utf8");
 const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css", import.meta.url), "utf8");
 const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
-const rootLayout = readFileSync(new URL("../layout.tsx", import.meta.url), "utf8");
+const workspaceLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
 
 describe("dashboard quick-action navigation", () => {
   it("uses consistent decorative SVG icons instead of font-dependent glyphs", () => {
@@ -31,10 +31,12 @@ describe("dashboard quick-action navigation", () => {
 
 describe("dashboard visual finish and accessibility", () => {
   it("loads the dashboard finish layer after shared workspace styles", () => {
-    const sharedStylesIndex = rootLayout.indexOf('import "./workspace-experience.css"');
-    const finishStylesIndex = rootLayout.indexOf('import "./workspace-dashboard-finish.css"');
+    const sharedStylesIndex = workspaceLayout.indexOf('import "../workspace-experience.css"');
+    const visualRefreshIndex = workspaceLayout.indexOf('import "../workspace-visual-refresh.css"');
+    const finishStylesIndex = workspaceLayout.indexOf('import "../workspace-dashboard-finish.css"');
     expect(sharedStylesIndex).toBeGreaterThan(-1);
-    expect(finishStylesIndex).toBeGreaterThan(sharedStylesIndex);
+    expect(visualRefreshIndex).toBeGreaterThan(sharedStylesIndex);
+    expect(finishStylesIndex).toBeGreaterThan(visualRefreshIndex);
   });
 
   it("keeps dashboard summary cards responsive on tablet and mobile", () => {
