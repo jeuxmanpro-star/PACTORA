@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const brand = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const features = readFileSync(new URL("./fonctionnalites/features.css", import.meta.url), "utf8");
+const globalStyles = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
+const glassStyles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
 
 describe("PACTORA visual identity contract", () => {
   it("uses the official violet-indigo-blue identity on public and primary surfaces", () => {
@@ -37,6 +39,12 @@ describe("PACTORA visual identity contract", () => {
   it("does not reintroduce superseded red or rose identity surfaces anywhere", () => {
     expect(brand).not.toMatch(/#c9343a|#a92730|#861e27|#fff0ef|#fff4f3|#fff5f4|#fff8f7|#ffc0bd/i);
     expect(brand).not.toContain("graphite-and-red identity");
+  });
+
+  it("keeps keyboard focus indicators on the official brand accent", () => {
+    const focusRules = [...globalStyles, ...glassStyles].join("\\n").match(/[^{}]*(?::focus-visible|:focus)[^{}]*\\{[^{}]*\\}/g) ?? [];
+    expect(focusRules.join("\\n")).not.toMatch(/#c9343a|rgba\\(201,\\s*52,\\s*58/i);
+    expect(focusRules.join("\\n")).not.toMatch(/var\\(--brand-red/);
   });
 
   it("does not reintroduce the superseded red palette in the final identity contract", () => {
