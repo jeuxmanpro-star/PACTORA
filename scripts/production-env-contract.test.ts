@@ -54,7 +54,7 @@ describe("production deployment environment gate", () => {
   it("requires PACTOR-AI server variables as a complete HTTPS-only group", () => {
     const env: Record<string, string> = validProductionEnv();
     env.PACTOR_AI_API_BASE_URL = "https://inference.example.com/v1";
-    expect(validateProductionEnvironment(env).join("\\n")).toContain("must be configured together");
+    expect(validateProductionEnvironment(env).join("\n")).toContain("must be configured together");
     env.PACTOR_AI_API_KEY = "p".repeat(32);
     env.PACTOR_AI_MODEL = "Qwen/Qwen3.6-35B-A3B";
     expect(validateProductionEnvironment(env)).toEqual([]);

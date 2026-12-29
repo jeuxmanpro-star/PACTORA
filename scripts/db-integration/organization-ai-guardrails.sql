@@ -86,6 +86,9 @@ select 1 / case when
   and not has_function_privilege('anon', 'public.set_organization_ai_consent(uuid,boolean,text)'::regprocedure, 'EXECUTE')
   and has_function_privilege('service_role', 'public.consume_organization_ai_request_quota(uuid,uuid)'::regprocedure, 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.consume_organization_ai_request_quota(uuid,uuid)'::regprocedure, 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.get_pactor_ai_workspace_snapshot(uuid,text,date,date)'::regprocedure, 'EXECUTE')
+  and not has_function_privilege('anon', 'public.get_pactor_ai_workspace_snapshot(uuid,text,date,date)'::regprocedure, 'EXECUTE')
+  and not (select p.prosecdef from pg_catalog.pg_proc p where p.oid = 'public.get_pactor_ai_workspace_snapshot(uuid,text,date,date)'::regprocedure)
   then 1 else 0 end;
 select 1 / case when
   not has_table_privilege('authenticated', 'public.organization_ai_settings', 'SELECT')

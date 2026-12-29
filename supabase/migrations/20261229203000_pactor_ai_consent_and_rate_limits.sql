@@ -112,8 +112,8 @@ begin
   if not exists (select 1 from public.organization_ai_settings s where s.organization_id = p_organization_id and s.provider_enabled and s.consent_version = '2026-12-29-v1') then
     raise exception 'PACTOR-AI is not enabled for this organization' using errcode = '42501';
   end if;
-  v_user_window := pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch from v_now) / 600) * 600);
-  v_org_window := pg_catalog.to_timestamp(pg_catalog.floor(extract(epoch from v_now) / 3600) * 3600);
+  v_user_window := pg_catalog.to_timestamp((pg_catalog.floor(extract(epoch from v_now) / 600) * 600)::double precision);
+  v_org_window := pg_catalog.to_timestamp((pg_catalog.floor(extract(epoch from v_now) / 3600) * 3600)::double precision);
   insert into public.organization_ai_user_rate_limits (organization_id, user_id, window_started_at, request_count)
   values (p_organization_id, p_user_id, v_user_window, 1)
   on conflict (organization_id, user_id, window_started_at) do update

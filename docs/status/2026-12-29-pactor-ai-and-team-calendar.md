@@ -64,3 +64,16 @@ Après revue du calendrier et du formulaire de tâche, un risque de décalage a 
 - Tests unitaires ajoutés pour les dates impossibles.
 
 Ces changements sont livrés sur `main`. Le statut CI du SHA final doit encore être confirmé avant de considérer la phase validée.
+
+
+## Durcissement PACTOR-AI Core — 29 décembre 2026
+
+- Activation par consentement explicite au niveau de l'organisation, réservé au propriétaire ou administrateur ; état et événements stockés côté base.
+- Quotas atomiques distribués : 10 requêtes / 10 minutes / utilisateur et 100 / heure / organisation. La mutation est réservée à `service_role`, les compteurs ne sont pas accessibles aux clients.
+- Corps de requête limité à 80 Ko, message à 2 000 caractères, historique à huit messages ; réponses privées et non mises en cache.
+- Instantané financier exécuté en `SECURITY INVOKER` sous RLS. Comptes de période exacts, sommes d'échantillon explicitement bornées aux 40 dernières lignes, montants mineurs sérialisés en texte.
+- Vérification du consentement et du quota avant toute transmission au fournisseur.
+- Le contrôle de production accepte `SUPABASE_SECRET_KEY` ou l'ancien `SUPABASE_SERVICE_ROLE_KEY`. Les variables PACTOR-AI sont optionnelles, mais doivent être configurées en groupe complet avec endpoint HTTPS.
+- La CI laisse désormais terminer le run actif (`cancel-in-progress: false`) et utilise `npm ci` avec cache indexé par `package-lock.json`.
+
+Aucun fournisseur IA n'a été configuré, aucune donnée n'a été envoyée à un modèle et aucune migration distante n'a été appliquée.

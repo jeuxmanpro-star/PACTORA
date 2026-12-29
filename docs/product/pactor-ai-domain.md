@@ -69,4 +69,24 @@ En développement seulement, un endpoint Ollama local en HTTP est autorisé. En 
 
 La route Assistant et son API fournissent un premier copilote en lecture seule. Le contexte envoyé au modèle est limité aux métadonnées de ventes et de dépenses de l'organisation active. Le modèle ne peut pas exécuter d'action et n'accède pas au contenu des fichiers privés. Le fournisseur reste désactivé tant que les trois variables serveur ne sont pas configurées.
 
-Avant l'ouverture aux clients : ajouter une limitation de débit distribuée et un budget par organisation, une politique de rétention, une évaluation du fournisseur, un historique serveur, une recette RLS inter-tenant et une validation sécurité/consentement pour chaque connecteur.
+Avant l'ouverture aux clients : ajouter une comptabilisation réelle des tokens et des coûts, vérifier les conditions de traitement et de rétention du fournisseur, terminer les tests E2E RLS inter-organisations et l'évaluation du modèle. Les quotas de requêtes et le consentement organisationnel sont désormais livrés dans la Phase A.
+
+
+## Phase A — gouvernance, consentement et quotas livrés
+
+La première tranche reste en lecture seule et **désactivée par défaut**. Elle ne transmet aucune donnée tant que le fournisseur serveur n'est pas configuré et qu'un propriétaire ou administrateur n'a pas activé explicitement le traitement pour l'organisation.
+
+- Consentement organisationnel versionné (`2026-12-29-v1`), avec journal d'activation et de révocation.
+- Activation réservée aux rôles `owner` et `admin`; les appels de données restent sous session utilisateur et RLS.
+- Quotas atomiques : 10 requêtes par utilisateur sur 10 minutes et 100 par organisation sur une heure. La RPC de quota est réservée à `service_role`; les tables de compteur ne sont pas lisibles par les clients. Ces plafonds ne remplacent pas une comptabilisation monétaire des tokens.
+- Corps HTTP limité à 80 Ko, message à 2 000 caractères et historique à huit échanges.
+- Instantané financier exécuté en `SECURITY INVOKER` sous RLS. Les comptes de période sont exacts pour la devise ; les sommes portent uniquement sur les 40 enregistrements les plus récents. Les montants mineurs sont sérialisés en texte pour préserver la précision des `bigint`.
+- Aucun contenu de fichier, coordonnées personnelles, secret ou donnée de paiement n'est inclus. Les conversations ne sont pas persistées par PACTORA ; les réponses sont privées et `no-store`.
+
+### Hébergement du modèle
+
+Qwen3.6-35B-A3B est un modèle open-weight, pas un service gratuit. Son poids publié représente environ 72 Go avant optimisations. vLLM expose une API compatible OpenAI, mais la clé API ne protège pas tous les chemins : l'endpoint de production doit rester derrière un reverse proxy authentifié, TLS, filtrage réseau et supervision.
+
+Références : [fiche Qwen](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), [serveur compatible OpenAI vLLM](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/).
+
+Le moteur n'est pas configuré et aucune donnée n'a été envoyée à un modèle. Avant ouverture : conditions de traitement/rétention du fournisseur, coût par token, E2E inter-organisations et évaluation du modèle.

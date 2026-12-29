@@ -62,7 +62,7 @@ export function validateProductionEnvironment(env) {
       try {
         const aiUrl = new URL(env.PACTOR_AI_API_BASE_URL.trim());
         if (aiUrl.protocol !== "https:") errors.push("PACTOR_AI_API_BASE_URL must use HTTPS in production.");
-        if (aiUrl.username || aiUrl.password || aiUrl.search || aiUrl.hash || !aiUrl.pathname.replace(/\\/+$/, "").endsWith("/v1")) {
+        if (aiUrl.username || aiUrl.password || aiUrl.search || aiUrl.hash || !aiUrl.pathname.replace(/\/+$/, "").endsWith("/v1")) {
           errors.push("PACTOR_AI_API_BASE_URL must be a clean OpenAI-compatible /v1 endpoint.");
         }
       } catch {
