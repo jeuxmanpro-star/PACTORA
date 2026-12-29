@@ -327,7 +327,7 @@ export default async function AccountingPage({
                 ))}
               </div>
               {balanceView.rows.length > 0 ? (
-                <div className="accounting-table-wrap">
+                <div className="accounting-table-wrap" role="region" aria-label={`Balance des comptes en ${filters.currency}`} tabIndex={0}>
                   <table className="accounting-table">
                     <thead><tr><th>Compte</th><th>Intitulé</th><th>Débit ({filters.currency})</th><th>Crédit ({filters.currency})</th><th>Solde sens normal ({filters.currency})</th></tr></thead>
                     <tbody>
