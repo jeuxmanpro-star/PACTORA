@@ -22,6 +22,12 @@ describe("workspace navigation search", () => {
     expect(matchesWorkspaceNavigationQuery("Contrats", "trésorerie")).toBe(false);
   });
 
+  it("matches partial multi-word phrases even when users omit connector words", () => {
+    expect(matchesWorkspaceNavigationQuery("Vue d’ensemble", "tableau bord", ["dashboard", "tableau de bord"])).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Dépenses personnelles", "depenses perso", ["budget personnel"])).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Contrats", "contrat coffre", ["juridique", "engagement"])).toBe(false);
+  });
+
   it("shows every item when the query is empty", () => {
     expect(matchesWorkspaceNavigationQuery("Contrats", "")).toBe(true);
   });
