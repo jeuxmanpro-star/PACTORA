@@ -5,7 +5,7 @@ export default function Loading() {
     <main className="pactora-loading" aria-busy="true" aria-live="polite" aria-label="Chargement de PACTORA">
       <section className="pactora-loading-inner">
         <header className="pactora-loading-header">
-          <PactoraMark size={38} />
+          <PactoraMark size={38} animated />
           <strong>PACTORA</strong>
           <span>Préparation de votre espace…</span>
         </header>
