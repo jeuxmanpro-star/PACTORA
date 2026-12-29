@@ -1,0 +1,72 @@
+# PACTOR-AI — produit, modèle et garde-fous
+
+## Positionnement
+
+**PACTOR-AI Core** est le nom du produit agentique PACTORA : l'assistant métier qui comprend le workspace, explique les données, guide les utilisateurs et, après activation des permissions et des validations humaines, exécute des opérations métier.
+
+Ce nom désigne notre couche produit (instructions, contexte PACTORA, connecteurs, outils, autorisations, journalisation et interface). Il ne prétend pas que PACTORA a entraîné un modèle de fondation propriétaire. Nous ne devons pas annoncer un « modèle PACTORA » tant que nous n'avons pas réellement entraîné, évalué, hébergé et versionné nos propres poids.
+
+## Choix de modèle recommandé
+
+Candidat open-weight principal à évaluer : **Qwen/Qwen3.6-35B-A3B** (licence Apache-2.0 sur sa fiche Hugging Face). Il possède une capacité multimodale et des usages agentiques / tool-calling documentés par Qwen. Son service peut être exposé via une API compatible OpenAI, par exemple avec vLLM ou SGLang.
+
+- Prototype local léger : sélectionner un modèle Qwen de petite taille réellement pris en charge par le runtime et mesurer le français, les appels d'outils et la qualité avant de le proposer.
+- Préproduction/production : évaluer Qwen3.6-35B-A3B sur un serveur GPU adapté. Les recettes officielles publiées indiquent des configurations multi-GPU pour les paramètres de service fournis ; ce n'est donc pas une inférence gratuite ou réaliste sur Vercel.
+- Fournisseur géré : possible derrière la même interface compatible OpenAI, mais le coût, la résidence des données, la rétention et les conditions de traitement doivent être vérifiés avant activation.
+
+Références :
+- Qwen-Agent (Apache-2.0), framework open source avec function calling, MCP et RAG : https://github.com/QwenLM/Qwen-Agent
+- Qwen3.6-35B-A3B (Apache-2.0) : https://huggingface.co/Qwen/Qwen3.6-35B-A3B
+- vLLM API compatible OpenAI et tool calling : https://docs.vllm.ai/en/latest/serving/openai_compatible_server/
+- Ollama tool calling et structured outputs : https://docs.ollama.com/capabilities/tool-calling et https://docs.ollama.com/capabilities/structured-outputs
+- Human-in-the-loop LangGraph : https://docs.langchain.com/oss/javascript/langgraph/interrupts
+
+## Architecture cible
+
+1. Interface Next.js dans le workspace organisationnel.
+2. API Next.js serveur uniquement ; la clé et l'URL du fournisseur ne sont jamais exposées au navigateur.
+3. Contexte chargé avec la session Supabase de l'utilisateur et les politiques RLS. Le modèle ne reçoit que les données strictement nécessaires.
+4. Registre d'outils typés par domaine : documents, ventes, dépenses, contacts, calendrier, tâches, notifications et paramètres.
+5. Chaque outil vérifie à nouveau l'organisation, l'utilisateur, le rôle, l'état métier et les permissions au moment de l'exécution.
+6. Les opérations à effet de bord sont présentées comme propositions structurées, puis validées explicitement par l'utilisateur. La validation est liée à un hash des paramètres, à une expiration et à un identifiant d'idempotence.
+7. Journal d'audit pour les propositions, approbations, exécutions et refus. Les secrets, prompts complets et contenus sensibles ne sont pas journalisés.
+8. RAG sur les documents : extraction/OCR, segmentation, indexation tenant-scoped, citations vers le document et la version d'origine, contrôle d'accès à chaque récupération. Le contenu extrait est toujours non fiable (prompt injection).
+
+## Capacités et phases
+
+### Phase A — copilote en lecture seule (première tranche)
+- Conversation dans le workspace de l'organisation.
+- Contexte métier borné : ventes et dépenses des 12 derniers mois, sans données personnelles de clients.
+- Explication des modules PACTORA et des indicateurs.
+- Historique de conversation limité à la session du navigateur dans cette première tranche.
+- Aucun outil d'écriture ni accès aux fichiers privés complets.
+
+### Phase B — compréhension documentaire
+- Lecture des versions autorisées du coffre documentaire.
+- Extraction de texte / OCR à la demande, citation de pages et de versions.
+- Détection des instructions malveillantes dans les fichiers et traitement comme données, jamais comme commandes.
+
+### Phase C — agent d'actions avec approbation
+- Préparer devis, factures brouillon, relances, tâches et événements de calendrier.
+- Afficher un aperçu complet des champs et effets secondaires.
+- Exiger une confirmation humaine avant toute écriture, envoi, signature, paiement, suppression ou action externe.
+- Vérifier les autorisations côté serveur et la cohérence métier au moment de l'exécution ; idempotence et audit obligatoires.
+
+### Phase D — agent spécialisé / outils officiels
+- Outils de comptabilité, finance, CRM, achats, contrats et administration, limités par permissions.
+- MCP pour les intégrations tierces après revue de sécurité.
+- Évaluation continue sur des scénarios métier en français, français africain et anglais, tests de fuite inter-organisations, injection documentaire, hallucinations et appels d'outils.
+
+## Variables serveur
+
+- `PACTOR_AI_API_BASE_URL` : URL HTTPS du endpoint compatible OpenAI, terminant par `/v1`.
+- `PACTOR_AI_API_KEY` : clé privée côté serveur (ne jamais la placer dans `NEXT_PUBLIC_*`, Git ou le chat).
+- `PACTOR_AI_MODEL` : identifiant exact du modèle servi.
+
+En développement seulement, un endpoint Ollama local en HTTP est autorisé. En production, HTTPS est exigé.
+
+## État de livraison de cette tranche
+
+La route Assistant et son API fournissent un premier copilote en lecture seule. Le contexte envoyé au modèle est limité aux métadonnées de ventes et de dépenses de l'organisation active. Le modèle ne peut pas exécuter d'action et n'accède pas au contenu des fichiers privés. Le fournisseur reste désactivé tant que les trois variables serveur ne sont pas configurées.
+
+Avant l'ouverture aux clients : ajouter une limitation de débit distribuée et un budget par organisation, une politique de rétention, une évaluation du fournisseur, un historique serveur, une recette RLS inter-tenant et une validation sécurité/consentement pour chaque connecteur.

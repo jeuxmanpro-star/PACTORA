@@ -12,13 +12,13 @@ type WorkspaceShellProps = {
   children: ReactNode;
   organizationId?: string;
   organizationName?: string;
-  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "accounting" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "tasks" | "receipts" | "slipStudio" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText" | "templateStudio" | "subscription" | "personal";
+  active?: "overview" | "files" | "contacts" | "activity" | "team" | "settings" | "budgets" | "expenses" | "cash" | "contracts" | "procurement" | "stamps" | "notifications" | "automations" | "analytics" | "pdf" | "receivables" | "accounting" | "communications" | "crm" | "marketplace" | "pactFormat" | "imageStudio" | "logoStudio" | "backgroundRemoval" | "qrStudio" | "barcodeStudio" | "forms" | "developer" | "chat" | "assistant" | "tasks" | "receipts" | "slipStudio" | "personalFinance" | "signatureStudio" | "sign" | "atelier" | "pdfOcr" | "imageText" | "templateStudio" | "subscription" | "personal";
   canViewAudit?: boolean;
   canManageTeam?: boolean;
   canManageFinance?: boolean;
 };
 
-type WorkspaceIconName = "overview" | "personal" | "personalFinance" | "analytics" | "notifications" | "files" | "contacts" | "crm" | "contracts" | "procurement" | "communications" | "chat" | "tasks" | "receipts" | "expenses" | "budgets" | "cash" | "receivables" | "accounting" | "atelier" | "marketplace" | "pdf" | "slipStudio" | "templateStudio" | "pdfOcr" | "sign" | "imageStudio" | "imageText" | "logoStudio" | "backgroundRemoval" | "signatureStudio" | "qrStudio" | "barcodeStudio" | "forms" | "automations" | "stamps" | "pactFormat" | "activity" | "developer" | "team" | "subscription" | "settings";
+type WorkspaceIconName = "overview" | "personal" | "personalFinance" | "analytics" | "notifications" | "files" | "contacts" | "crm" | "contracts" | "procurement" | "communications" | "chat" | "assistant" | "tasks" | "receipts" | "expenses" | "budgets" | "cash" | "receivables" | "accounting" | "atelier" | "marketplace" | "pdf" | "slipStudio" | "templateStudio" | "pdfOcr" | "sign" | "imageStudio" | "imageText" | "logoStudio" | "backgroundRemoval" | "signatureStudio" | "qrStudio" | "barcodeStudio" | "forms" | "automations" | "stamps" | "pactFormat" | "activity" | "developer" | "team" | "subscription" | "settings";
 
 type WorkspaceNavigationItem = {
   label: string;
@@ -45,6 +45,7 @@ const workspaceIconPaths: Record<WorkspaceIconName, ReactNode> = {
   procurement: <><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.5L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></>,
   communications: <><path d="M4 5.5h16v11H9l-5 3zM8 9h8M8 12.5h5"/></>,
   chat: <><path d="M4 4.5h16v12H9l-5 3z"/><path d="M8 9h8M8 12.5h5"/></>,
+  assistant: <><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4.2"/></>,
   tasks: <><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/></>,
   receipts: <><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4zM9 8h6M9 11.5h6M9 15h4"/></>,
   expenses: <><path d="M4 5.5h16v15H4zM8 3.5v4M16 3.5v4M4 10h16M8 14h3M8 17h6"/></>,
@@ -102,6 +103,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
         { label: "Achats", href: `${base}/procurement`, key: "procurement", icon: "procurement" as const },
         { label: "Communications", href: `${base}/communications`, key: "communications", icon: "communications" as const },
         { label: "Chat d’équipe", href: `${base}/chat`, key: "chat", icon: "chat" as const },
+        { label: "PACTOR-AI", href: `${base}/assistant`, key: "assistant", icon: "assistant" as const },
         { label: "Tâches", href: `${base}/tasks`, key: "tasks", icon: "tasks" as const },
         { label: "Reçus de paiement", href: `${base}/receipts`, key: "receipts", icon: "receipts" as const },
       ] },
