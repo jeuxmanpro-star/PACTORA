@@ -34,7 +34,7 @@ export function PactoraFunnelChart({stages,ariaLabel,valueFormat=number}:{stages
   const max=Math.max(1,...stages.map(x=>Math.max(0,n(x.value))));
   const conversion=(current:number,previous:number)=>previous>0?`${Math.round(Math.max(0,n(current))/previous*100)} %`:"—";
   return <Frame label={ariaLabel} rows={[["Étape","Volume","Conversion précédente"],...stages.map((s,i)=>[s.label,valueFormat(s.value),i?conversion(s.value,stages[i-1]!.value):"100 %"])]}>
-    <div className="pc-funnel" role="img" aria-label={ariaLabel}>{stages.map((s,i)=><div className="pc-funnel-row" key={s.label}><span>{s.label}</span><div><i style={{width:`${Math.max(0,n(s.value))/max*100}%`,background:color(i,s.color)}}/></div><b>{valueFormat(s.value)}</b><small>{i?`${Math.round(s.value/Math.max(1,stages[i-1]!.value)*100)} %`:"100 %"}</small></div>)}</div>
+    <div className="pc-funnel" role="img" aria-label={ariaLabel}>{stages.map((s,i)=><div className="pc-funnel-row" key={s.label}><span>{s.label}</span><div><i style={{width:`${Math.max(0,n(s.value))/max*100}%`,background:color(i,s.color)}}/></div><b>{valueFormat(s.value)}</b><small>{i?conversion(s.value,stages[i-1]!.value):"100 %"}</small></div>)}</div>
   </Frame>;
 }
 
