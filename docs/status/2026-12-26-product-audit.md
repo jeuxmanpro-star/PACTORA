@@ -536,3 +536,13 @@ Cette évolution ne remplace pas les politiques RLS déjà présentes : elle ren
 - Conservation du comportement natif HTML `details/summary`, sans introduire un faux rôle ARIA `menu`, et maintien des liens Next.js pour la navigation côté client.
 - Références : WAI-ARIA Authoring Practices, Disclosure Pattern et exemple de navigation par divulgation ; documentation Next.js sur `Link` et la navigation App Router.
 - Validation automatisée : les changements précédents sur les surfaces publiques (commit `fa3346d`) ont passé les trois groupes CI. Le correctif navigation est soumis à une nouvelle exécution CI ; aucune réussite n'est déclarée avant la fin de celle-ci.
+
+
+## Ajustement du clavier de recherche mobile — 29 décembre 2026
+
+- Correction d'un conflit de propagation clavier : lorsque le champ de recherche contient du texte, le premier appui sur `Escape` efface maintenant la recherche sans fermer simultanément le panneau de navigation.
+- Le second appui, lorsque le champ est vide, reste disponible pour fermer le groupe ou le panneau de navigation et replacer le focus sur son contrôle de divulgation.
+- Référence W3C : le modèle de navigation par divulgation recommande de fermer le panneau avec `Escape` et de replacer le focus sur son déclencheur ; la recherche doit toutefois pouvoir être effacée sans déclencher cette fermeture au même appui : https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/
+- Référence responsive : WCAG 2.2, critère 1.4.10, vérification du reflow à 320 pixels CSS : https://www.w3.org/WAI/WCAG22/Understanding/reflow
+- Commit : `bdfba38427a72e26fc57baacee91a0566e6e90af`.
+- Validation CI de ce commit : à vérifier ; aucun succès n'est présumé.
