@@ -68,11 +68,16 @@ export function FeedbackForm({ organizationId, initialFeedback }: {
       const result = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
       if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "Enregistrement impossible. Réessayez.");
       if (typeof result.feedbackId === "string" && typeof result.createdAt === "string") {
-        setHistory((current) => [{
-          id: result.feedbackId as string,
-          category, rating, message: message.trim(), status: "new" as const,
-          created_at: result.createdAt as string, page_path: window.location.pathname,
-        }, ...current].slice(0, 10));
+        const createdEntry: FeedbackEntry = {
+          id: result.feedbackId,
+          category,
+          rating,
+          message: message.trim(),
+          status: "new",
+          created_at: result.createdAt,
+          page_path: window.location.pathname,
+        };
+        setHistory((current): FeedbackEntry[] => [createdEntry, ...current].slice(0, 10));
       }
       setMessage("");
       setSuccess(true);
