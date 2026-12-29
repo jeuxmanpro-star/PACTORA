@@ -10,6 +10,11 @@ describe("task calendar dates", () => {
     expect(taskDueDateKey("2026-12-29")).toBe("2026-12-29");
   });
 
+  it("rejects impossible date-only values instead of displaying a shifted date", () => {
+    expect(taskDueDateKey("2026-02-30")).toBeNull();
+    expect(taskDueDateKey("2026-13-01")).toBeNull();
+  });
+
   it("converts timestamp values to the browser's local calendar day", () => {
     expect(taskDueDateKey("not-a-date")).toBeNull();
     expect(taskDueDateKey(null)).toBeNull();
