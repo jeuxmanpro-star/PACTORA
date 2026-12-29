@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 
 const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
 
-describe("CI quality-run concurrency contract", () => {
-  it("never cancels an active quality run when a newer commit is pushed", () => {
+describe("CI latest-commit validation contract", () => {
+  it("supersedes stale in-flight runs when a newer commit is pushed", () => {
     expect(workflow).toContain("group: ci-");
-    expect(workflow).toContain("cancel-in-progress: false");
+    expect(workflow).toContain("cancel-in-progress: true");
   });
 
-  it("keeps only the newest pending run so stale commits do not delay validation of current main", () => {
+  it("does not queue stale runs ahead of the current main commit", () => {
     expect(workflow).not.toContain("queue: max");
-    expect(workflow).not.toContain("cancel-in-progress: true");
+    expect(workflow).toContain("Prioritize the newest commit on each ref");
   });
 });
