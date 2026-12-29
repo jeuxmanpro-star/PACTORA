@@ -15,14 +15,14 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
   if (context.organizationError || !context.organization) notFound();
 
   const canViewContracts = ["owner", "admin", "manager"].includes(context.membership.role);
-  const [{ data: tasks, error: tasksError, count: tasksCount }, { data: invoices, error: invoicesError, count: invoicesCount },
-    { data: obligations, error: obligationsError, count: obligationsCount }, { data: contracts, error: contractsError, count: contractsCount }] = await Promise.all([
+  const [{ data: tasks, error: tasksError }, { data: invoices, error: invoicesError },
+    { data: obligations, error: obligationsError }, { data: contracts, error: contractsError }] = await Promise.all([
     context.supabase.from("organization_tasks")
       .select("id,title,status,priority,due_at,assigned_to", { count: "exact" })
       .eq("organization_id", organizationId)
       .not("due_at", "is", null)
       .order("due_at", { ascending: true })
-      .limit(250),
+      .limit(251),
     context.supabase.from("sales_documents")
       .select("id,document_number,status,due_date,total_minor,currency", { count: "exact" })
       .eq("organization_id", organizationId)
@@ -49,10 +49,10 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
   ]);
 
   const sourceOverflow = hasAgendaSourceOverflow({
-    tasks: tasksCount ?? 0,
-    invoices: invoicesCount ?? 0,
-    obligations: obligationsCount ?? 0,
-    contracts: contractsCount ?? 0,
+    tasks: tasks?.length ?? 0,
+    invoices: invoices?.length ?? 0,
+    obligations: obligations?.length ?? 0,
+    contracts: contracts?.length ?? 0,
   });
 
   const timeZone = context.organization.timezone || "UTC";
