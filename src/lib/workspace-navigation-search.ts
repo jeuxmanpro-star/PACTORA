@@ -1,7 +1,7 @@
 export function normalizeWorkspaceSearchText(value: string): string {
   return value
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("fr")
     .trim();
 }
@@ -32,7 +32,7 @@ export function scoreWorkspaceCommandMatch(
   const normalizedDescription = normalizeWorkspaceSearchText(description);
   const normalizedKeywords = keywords.map(normalizeWorkspaceSearchText);
   const searchable = [normalizedLabel, normalizedDescription, ...normalizedKeywords];
-  const words = normalizedQuery.split(/\\s+/).filter(Boolean);
+  const words = normalizedQuery.split(/\s+/).filter(Boolean);
 
   if (!words.every((word) => searchable.some((value) => value.includes(word)))) {
     return null;
