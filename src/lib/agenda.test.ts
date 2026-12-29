@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAgendaDateKey, getAgendaKeyboardTarget, getAgendaMonthGrid } from "./agenda";
+import { getAgendaDateKey, getAgendaKeyboardTarget, getAgendaMonthGrid, hasAgendaSourceOverflow } from "./agenda";
 
 describe("organization agenda dates", () => {
   it("builds a Monday-first six-week grid for February 2027", () => {
@@ -93,5 +93,19 @@ describe("contract obligation agenda events", () => {
     expect(getContractObligationAgendaEvents("org-1", [
       { id: "bad", contract_id: "active-contract", title: "Invalid", status: "open", due_date: "2026-02-30", obligation_type: "other" },
     ], contracts)).toEqual([]);
+  });
+});
+
+
+describe("agenda source completeness", () => {
+  it("does not flag a complete result at the documented query limits", () => {
+    expect(hasAgendaSourceOverflow({ tasks: 250, invoices: 250, obligations: 500, contracts: 500 })).toBe(false);
+  });
+
+  it("flags any source whose exact count exceeds its loaded limit", () => {
+    expect(hasAgendaSourceOverflow({ tasks: 251, invoices: 0, obligations: 0, contracts: 0 })).toBe(true);
+    expect(hasAgendaSourceOverflow({ tasks: 0, invoices: 251, obligations: 0, contracts: 0 })).toBe(true);
+    expect(hasAgendaSourceOverflow({ tasks: 0, invoices: 0, obligations: 501, contracts: 0 })).toBe(true);
+    expect(hasAgendaSourceOverflow({ tasks: 0, invoices: 0, obligations: 0, contracts: 501 })).toBe(true);
   });
 });
