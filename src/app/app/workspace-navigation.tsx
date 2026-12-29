@@ -96,7 +96,7 @@ export function WorkspaceNavigation({
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   if (window.matchMedia("(max-width: 680px)").matches) {
-                    event.currentTarget.closest(".workspace-nav-disclosure")?.removeAttribute("open");
+                    event.currentTarget.closest("details.workspace-nav-group")?.removeAttribute("open");
                   }
                 }}
               >
