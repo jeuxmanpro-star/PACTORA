@@ -68,3 +68,15 @@ html[data-theme="dark"] .pactor-ai-workspace { background: var(--workspace-panel
 html[data-theme="dark"] .pactor-ai-message > div { background: #1a1e26; }
 html[data-theme="dark"] .pactor-ai-message.is-user > div { background: #25345d; }
 html[data-theme="dark"] .pactor-ai-composer { background: #1a1e26; }
+
+
+/* Conversation controls and honest workspace connection state. */
+.pactor-ai-status i { background: #2563eb; }
+.pactor-ai-conversation-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px clamp(18px, 4vw, 52px) 0; color: var(--workspace-muted, #697386); font-size: 11px; }
+.pactor-ai-conversation-tools button, .pactor-ai-copy { min-height: 32px; padding: 5px 9px; border: 1px solid var(--workspace-border, #e5e7eb); border-radius: 8px; color: var(--workspace-muted, #697386); background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+.pactor-ai-conversation-tools button:hover, .pactor-ai-copy:hover { border-color: rgb(71 34 217 / 40%); color: #4722d9; background: rgb(71 34 217 / 5%); }
+.pactor-ai-copy { display: inline-flex; min-height: 28px; margin-top: 10px; align-items: center; }
+.pactor-ai-conversation-tools button:focus-visible, .pactor-ai-copy:focus-visible { outline: 2px solid #572bf2; outline-offset: 3px; }
+@media (max-width: 680px) {
+  .pactor-ai-conversation-tools { padding-right: 14px; padding-left: 14px; }
+}
