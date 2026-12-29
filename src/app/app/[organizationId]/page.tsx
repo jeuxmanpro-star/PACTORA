@@ -219,7 +219,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           <div className="pulse-signal-grid">
             <article><span>TRÉSORERIE AFFECTÉE</span><strong>{formatMinorAmount(pulse.cash, pulseCurrency)}</strong><small>{pulse.accountCount} compte(s) actif(s) · {pulseCurrency}</small></article>
             <article><span>CRÉANCES OUVERTES</span><strong>{formatMinorAmount(pulse.receivables, pulseCurrency)}</strong><small>{formatMinorAmount(pulse.overdue, pulseCurrency)} en retard</small></article>
-            <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulse.pipeline, pulseCurrency)}</strong><small>{(pulseOpportunities ?? []).length} opportunité(s) active(s)</small></article>
+            <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulse.pipeline, pulseCurrency)}</strong><small>{pulse.opportunityCount} opportunité(s) active(s)</small></article>
           </div>
           {pulse.score !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulse.score} sur 100`}><span style={{ width: pulse.score + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
           <p className="pulse-method-note">Indice bêta indicatif calculé à partir des soldes de trésorerie connus, des créances nettes après paiements/avoirs/remboursements et du pipeline CRM pondéré. Il n’intègre pas encore les dettes fournisseurs, les échéances contractuelles ni les engagements hors trésorerie : ce n’est pas un diagnostic comptable. Devise analysée : {pulseCurrency}.</p>
