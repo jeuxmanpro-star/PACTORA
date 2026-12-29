@@ -86,7 +86,7 @@ html[data-theme="dark"] .accounting-page :is(.accounting-mapping-card button,.ac
 }
 
 
-/* Public demo: keep the interactive sandbox aligned with the graphite-and-red identity. */
+/* Public demo: keep the interactive sandbox aligned with the official violet-indigo-blue identity. */
 .demo-frame {
   --demo-accent: var(--pactora-indigo, #572bf2);
   --demo-accent-strong: var(--pactora-blue, #4520d2);
@@ -283,16 +283,16 @@ html[data-theme="light"] .auth-liquid-v2-kicker,html[data-theme="light"] .auth-l
 .workspace-frame .workspace-sidebar-help:hover,
 .workspace-frame .workspace-content .quiet-button:hover {
   border-color:rgba(87,43,242,.28);
-  background:#fff5f4;
+  background:#f7f5ff;
   color:#4520d2;
 }
 .workspace-frame .workspace-nav-link:hover {
-  background:#fff4f3;
+  background:#f7f5ff;
   color:#4520d2;
 }
 .workspace-frame .workspace-nav-link.is-active {
   border-color:rgba(87,43,242,.16);
-  background:linear-gradient(100deg,#fff0ef,#fff8f7);
+  background:linear-gradient(100deg,#f0edff,#f8f6ff);
   color:#4520d2;
   box-shadow:inset 3px 0 0 #572bf2;
 }
