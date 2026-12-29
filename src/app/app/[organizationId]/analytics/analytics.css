@@ -37,7 +37,7 @@
 .analytics-donut-legend small{grid-column:3;grid-row:1/3;color:var(--muted,#777)}
 .analytics-donut-legend p{color:var(--muted,#777);font-size:12px}
 .analytics-heatmap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:20px 0}
-.analytics-heat-cell{display:grid;gap:7px;min-height:88px;align-content:center;justify-items:center;padding:12px 6px;border:1px solid var(--analytics-line);border-radius:12px;background:color-mix(in srgb,var(--accent,#572bf2) calc(var(--heat)*100%),var(--surface,#fff));}
+.analytics-heat-cell{display:grid;gap:7px;min-height:88px;align-content:center;justify-items:center;padding:12px 6px;border:1px solid var(--analytics-line);border-radius:12px;background:color-mix(in srgb,var(--accent,#572bf2) var(--heat),var(--surface,#fff));}
 .analytics-heat-cell strong{font-size:clamp(18px,2vw,24px);font-variant-numeric:tabular-nums}
 .analytics-heat-cell span{color:var(--muted,#777);font-size:11px;text-transform:capitalize}
 .analytics-sr-table{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
