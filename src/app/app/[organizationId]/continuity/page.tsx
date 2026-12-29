@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAgendaDateKey } from "@/lib/agenda";
 import { buildContinuitySummary, sortContinuityEvents, type ContinuityEvent } from "@/lib/continuity";
 import "./continuity.css";
 
@@ -34,7 +35,7 @@ export default async function ContinuityPage({ params }: { params: Promise<{ org
   const dateParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = [dateParts.find((part) => part.type === "year")?.value, dateParts.find((part) => part.type === "month")?.value, dateParts.find((part) => part.type === "day")?.value].join("-");
   const events: ContinuityEvent[] = [
-    ...(tasks ?? []).slice(0, SOURCE_LIMIT).map((task) => ({ id: "task-" + task.id, kind: "task" as const, title: task.title, description: "Échéance de tâche", date: task.due_at!.slice(0, 10), status: task.status, href: `/app/${organizationId}/tasks` })),
+    ...(tasks ?? []).slice(0, SOURCE_LIMIT).map((task) => ({ id: "task-" + task.id, kind: "task" as const, title: task.title, description: "Échéance de tâche", date: getAgendaDateKey(task.due_at!, organization.timezone || "UTC"), status: task.status, href: `/app/${organizationId}/tasks` })),
     ...(invoices ?? []).slice(0, SOURCE_LIMIT).map((invoice) => ({ id: "invoice-" + invoice.id, kind: "invoice" as const, title: "Facture " + invoice.document_number, description: "Facturation client", date: invoice.due_date!, status: invoice.status, href: `/app/${organizationId}/receivables` })),
     ...(obligations ?? []).slice(0, SOURCE_LIMIT).map((obligation) => ({ id: "obligation-" + obligation.id, kind: "obligation" as const, title: obligation.title, description: "Obligation contractuelle", date: obligation.due_date!, status: obligation.status, href: `/app/${organizationId}/contracts` })),
   ];
