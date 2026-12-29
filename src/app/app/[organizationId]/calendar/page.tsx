@@ -18,13 +18,13 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
   const [{ data: tasks, error: tasksError }, { data: invoices, error: invoicesError },
     { data: obligations, error: obligationsError }, { data: contracts, error: contractsError }] = await Promise.all([
     context.supabase.from("organization_tasks")
-      .select("id,title,status,priority,due_at,assigned_to", { count: "exact" })
+      .select("id,title,status,priority,due_at,assigned_to")
       .eq("organization_id", organizationId)
       .not("due_at", "is", null)
       .order("due_at", { ascending: true })
       .limit(251),
     context.supabase.from("sales_documents")
-      .select("id,document_number,status,due_date,total_minor,currency", { count: "exact" })
+      .select("id,document_number,status,due_date,total_minor,currency")
       .eq("organization_id", organizationId)
       .in("status", ["sent", "overdue", "partially_paid"])
       .not("due_date", "is", null)
@@ -32,7 +32,7 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
       .limit(250),
     canViewContracts
       ? context.supabase.from("contract_obligations")
-          .select("id,contract_id,title,status,due_date,obligation_type", { count: "exact" })
+          .select("id,contract_id,title,status,due_date,obligation_type")
           .eq("organization_id", organizationId)
           .in("status", ["open", "in_progress"])
           .not("due_date", "is", null)
@@ -41,7 +41,7 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
       : Promise.resolve({ data: [], error: null, count: null }),
     canViewContracts
       ? context.supabase.from("contracts")
-          .select("id,contract_number,status", { count: "exact" })
+          .select("id,contract_number,status")
           .eq("organization_id", organizationId)
           .eq("status", "active")
           .limit(500)
