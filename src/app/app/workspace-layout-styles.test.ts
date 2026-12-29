@@ -8,7 +8,7 @@ const layoutSource = readFileSync(layoutPath, "utf8");
 
 describe("workspace global stylesheet entrypoint", () => {
   it("resolves every workspace stylesheet imported by the App Router layout", () => {
-    const imports = [...layoutSource.matchAll(/^import\\s+["'](\\.\\.\\/[^"']+\\.css)["'];?$/gm)]
+    const imports = [...layoutSource.matchAll(/^import\s+["'](\.\.\/[^"']+\.css)["'];?$/gm)]
       .map((match) => match[1]);
 
     expect(imports).toEqual([
