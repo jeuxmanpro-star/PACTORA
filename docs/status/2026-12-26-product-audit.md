@@ -414,3 +414,18 @@ Références : https://ui.shadcn.com/blocks/dashboard ; https://ui.shadcn.com/do
 - Renforcement des tests de contrat pour empêcher le retour d'une cascade rouge contradictoire et vérifier les tokens finaux réellement chargés.
 - Références de méthode : WCAG 2.2, critère 1.4.3 (contraste minimum 4,5:1 pour le texte courant) ; documentation Next.js sur l'ordre et la fusion des métadonnées.
 - Validation CI sur le nouveau commit : à confirmer ; aucune réussite globale n'est présumée.
+
+## Bloc UX — recherche de commandes et navigation (29 décembre 2026)
+
+Le dépôt a été relu avant modification : la palette de commandes existante est conservée (pas de remplacement par une dépendance externe), et sa logique de recherche est désormais partagée avec le moteur de normalisation déjà utilisé par la navigation latérale.
+
+- Recherche de commandes insensible aux accents et à la casse : « tresorerie » retrouve « Trésorerie », « depenses » retrouve « Dépenses ».
+- Tous les mots saisis doivent correspondre à un même item, ce qui évite les résultats trop larges.
+- Classement déterministe : les correspondances dans le libellé passent avant celles des mots-clés.
+- Échap efface d'abord la recherche, puis ferme la palette lorsque le champ est vide ; l'événement ne ferme plus des interfaces sans rapport lorsque la palette est fermée.
+- Le champ expose le rôle combobox, la relation au listbox, l'option active et une annonce du nombre de résultats pour les technologies d'assistance.
+- Tests unitaires ajoutés pour les accents, les requêtes multi-mots, les non-correspondances et le classement.
+
+Référence UX étudiée : documentation shadcn/ui Command et Dialog, notamment le modèle clavier, le focus actif annoncé via `aria-activedescendant`, les groupes et le retour du focus après fermeture. Le projet garde son implémentation légère actuelle au lieu d'ajouter une dépendance simplement pour reproduire ces comportements.
+
+**Validation :** les changements sont poussés sur `main`. La CI du SHA courant doit être vérifiée après exécution ; aucune réussite de tests n'est déclarée à ce stade.
