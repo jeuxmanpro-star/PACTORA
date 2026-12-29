@@ -38,14 +38,14 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
           .not("due_date", "is", null)
           .order("due_date", { ascending: true })
           .limit(500)
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null, count: null }),
     canViewContracts
       ? context.supabase.from("contracts")
           .select("id,contract_number,status", { count: "exact" })
           .eq("organization_id", organizationId)
           .eq("status", "active")
           .limit(500)
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], error: null, count: null }),
   ]);
 
   const sourceOverflow = hasAgendaSourceOverflow({
