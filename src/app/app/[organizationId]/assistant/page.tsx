@@ -62,7 +62,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ orga
           <p>Comprenez vos données et les outils PACTORA dans un espace conversationnel sécurisé.</p>
         </section>
         <AssistantWorkspace organizationId={organizationId} organizationName={context.organization.name}
-          currency={context.organization.currency_code || "XOF"} canManageAi={canManageAi} aiEnabled={aiEnabled} providerConfigured={providerConfigured} modelName={aiConfig?.model ?? null} />
+          currency={context.organization.currency_code || "XOF"} canManageAi={canManageAi} aiEnabled={aiEnabled} providerConfigured={providerConfigured} modelName={aiConfig?.model ?? null} documents={assistantDocuments} />
       </main>
     </WorkspaceShell>
   );
