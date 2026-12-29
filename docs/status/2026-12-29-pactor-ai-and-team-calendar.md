@@ -53,3 +53,14 @@ Branche : `main`
 ## Validation
 
 Les commits de cette phase sont présents sur `main`. Les tests unitaires calendrier ont été ajoutés ; le résultat CI complet du SHA final reste à confirmer.
+
+## Correctif de cohérence des dates — 29 décembre 2026
+
+Après revue du calendrier et du formulaire de tâche, un risque de décalage a été corrigé :
+
+- Les valeurs date-only sont validées comme de vraies dates civiles ; des valeurs impossibles telles que `2026-02-30` ou un mois 13 sont rejetées.
+- Le formulaire d'édition, les libellés d'échéance et la grille mensuelle utilisent maintenant la même conversion locale de date.
+- La journée courante est exposée avec `aria-current="date"` dans la grille, en complément de la sélection clavier/souris.
+- Tests unitaires ajoutés pour les dates impossibles.
+
+Ces changements sont livrés sur `main`. Le statut CI du SHA final doit encore être confirmé avant de considérer la phase validée.
