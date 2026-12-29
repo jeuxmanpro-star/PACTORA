@@ -643,3 +643,25 @@ Les recommandations de Harvard Digital Accessibility Services et de l'US Web Des
 - Le test unitaire de l'action publique utilise maintenant explicitement le client admin pour le RPC et vérifie que le client Supabase de session n'est pas appelé pour cette mutation.
 - Le test d'intégration SQL vérifie les droits d'exécution du rôle serveur sur la mutation principale et ses trois helpers internes, en plus de vérifier le refus pour les rôles anon/authenticated.
 - Limite : l'exécution réelle de la suite SQL dépend d'une base Supabase locale/intégration avec toutes les migrations appliquées. La CI du SHA courant est en attente ; ce bloc n'est pas déclaré validé en production.
+
+## Phase UX — navigation mobile et accessibilité (29 décembre 2026)
+
+### Changement livré sur `main`
+
+- La navigation mobile conserve désormais ses groupes fonctionnels sous forme de sections repliables au lieu d'aplatir tous les modules dans une seule bande horizontale.
+- Le groupe actif reste ouvert ; les autres groupes sont accessibles en un geste et peuvent être parcourus dans une zone à hauteur plafonnée avec défilement vertical.
+- Les cibles de navigation mobiles conservent une hauteur minimale de 44 px.
+- Les états de focus clavier sont renforcés pour les liens et les en-têtes de groupes.
+- Les adaptations respectent le thème sombre, les préférences de mouvement réduit et le mode couleurs forcées.
+- Le changement est isolé dans la feuille de cohérence de marque déjà chargée après les feuilles générales ; aucune nouvelle dépendance n'a été ajoutée.
+
+### Contrôle de livraison
+
+- Commit de code : `d36fab7cec87f052ced072bfc835135fa48e5142`.
+- Une exécution CI est déclenchée automatiquement par le push ; elle doit être contrôlée sur le SHA exact avant de qualifier ce bloc de validé.
+- Le contrôle de statut Vercel sur le HEAD précédant ce changement signalait toujours une limite de création de déploiements (build rate limit). Aucun déploiement forcé ni contournement de quota n'a été lancé.
+- Le parcours mobile réel, les tests navigateur et le rendu sur appareils physiques restent à vérifier.
+
+### Effet sur l'estimation produit
+
+Ce correctif améliore un sous-ensemble de l'expérience responsive et de l'accessibilité. Il ne justifie pas à lui seul de relever de façon significative la moyenne produit. La grille des 18 domaines et son estimation globale de 63 % restent inchangées jusqu'à une réévaluation complète, appuyée par des tests et une recette des parcours.
