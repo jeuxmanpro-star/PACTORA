@@ -88,4 +88,58 @@ describe("calculateWorkspacePulse", () => {
     expect(result.pipeline).toBe(0n);
     expect(result.opportunityCount).toBe(0);
   });
+
+  it("reopens only the refunded cash portion after a credit note", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      invoices: [{ id: "part-paid", total_minor: "1000", currency: "XOF", due_date: "2026-12-28" }],
+      payments: [{ sales_document_id: "part-paid", amount_minor: "800" }],
+      credits: [{ credited_invoice_id: "part-paid", total_minor: "300" }],
+      refunds: [{ sales_document_id: "part-paid", amount_minor: "200" }],
+      opportunities: [],
+    });
+    expect(result.receivables).toBe(100n);
+    expect(result.overdue).toBe(100n);
+  });
+
+  it("does not let unrelated ledger rows alter an invoice balance", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      invoices: [{ id: "target", total_minor: "1000", currency: "XOF", due_date: "2026-12-30" }],
+      payments: [{ sales_document_id: "other", amount_minor: "900" }],
+      credits: [{ credited_invoice_id: "other", total_minor: "800" }, { credited_invoice_id: null, total_minor: "100" }],
+      refunds: [{ sales_document_id: "other", amount_minor: "700" }],
+      opportunities: [],
+    });
+    expect(result.receivables).toBe(1000n);
+    expect(result.overdue).toBe(0n);
+  });
+
+  it("treats an unknown due date as not overdue rather than guessing a past date", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      invoices: [{ id: "undated", total_minor: "500", currency: "XOF", due_date: null }],
+      payments: [],
+      credits: [],
+      refunds: [],
+      opportunities: [],
+    });
+    expect(result.receivables).toBe(500n);
+    expect(result.overdue).toBe(0n);
+  });
+
+  it("keeps a negative cash position visible instead of converting it to zero", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      balances: [{ account_id: "cash-xof", balance_minor: "-2500" }],
+      invoices: [],
+      payments: [],
+      credits: [],
+      refunds: [],
+      opportunities: [],
+    });
+    expect(result.cash).toBe(-2500n);
+    expect(result.score).toBe(45);
+    expect(result.band).toBe("Vigilance");
+  });
 });
