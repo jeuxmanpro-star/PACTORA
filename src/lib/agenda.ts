@@ -101,6 +101,9 @@ export function getContractObligationAgendaEvents(
       !/^\d{4}-\d{2}-\d{2}$/.test(obligation.due_date) ||
       !["open", "in_progress"].includes(obligation.status)
     ) return [];
+    const [year, month, day] = obligation.due_date.split("-").map(Number);
+    const due = new Date(Date.UTC(year, month - 1, day));
+    if (due.getUTCFullYear() !== year || due.getUTCMonth() !== month - 1 || due.getUTCDate() !== day) return [];
     return [{
       id: "obligation-" + obligation.id,
       title: obligation.title,
