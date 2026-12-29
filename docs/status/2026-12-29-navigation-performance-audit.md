@@ -35,7 +35,9 @@ Une vérification indépendante du catalogue a trouvé 312 clés étrangères pu
 
 Les compteurs `pg_stat_user_tables` montrent actuellement de très petits volumes de données (la plupart des tables avec 0–1 ligne estimée). Les compteurs d'index et de scans ne sont donc pas représentatifs d'une charge réelle de production. **Aucun index n'a été ajouté ni supprimé** : ajouter des centaines d'index sans requêtes chaudes ni mesure de charge augmenterait les coûts d'écriture et de stockage sans bénéfice prouvé.
 
-Le projet dispose de `pg_stat_statements` selon la documentation Supabase, mais l'extension et les statistiques de requêtes doivent être extraites et analysées dans une session de mesure appropriée. Le prochain test utile est un parcours de charge staging avec k6, puis comparaison des requêtes lentes et plans `EXPLAIN`.
+L'extension `pg_stat_statements 1.11` est installée. Son extraction montre que les premières lignes sont dominées par l'introspection du schéma, les outils Supabase et les tests d'intégration ; aucune requête métier réellement chaude ne ressort avec le volume actuel. Sur la fenêtre de journaux analysée, aucune erreur HTTP 5xx à la gateway, aucune erreur d'exécution Edge Function et aucun avertissement/échec Auth n'ont été trouvés.
+
+Le prochain test utile est un parcours de charge staging avec k6, puis comparaison des requêtes lentes et plans `EXPLAIN`.
 
 ## Références techniques consultées
 
