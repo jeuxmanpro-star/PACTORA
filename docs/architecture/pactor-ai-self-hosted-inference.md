@@ -12,9 +12,8 @@ Le connecteur actuel utilise l'API compatible OpenAI `/v1/chat/completions`. L'U
 
 **Qwen4-35B-A3B** (identifiant de service Ollama : `qwen4:35b-a3b`) est le candidat de référence à évaluer pour PACTOR-AI Core :
 
-- modèle publié sous Apache-2.0 sur Hugging Face ;
+- modèle open-weight publié sous Apache-2.0 sur Hugging Face ;
 - modèle multimodal (texte/image), 35B paramètres au total et environ 3,8B activés par token, avec embeddings n-gram supplémentaires et contexte natif annoncé de 1 million de tokens ;
-- modèle open-weight publié sous Apache-2.0 ;
 - variante Ollama `qwen4:35b-a3b` publiée autour de 37 Go (Q4_K_M) ; prévoir le stockage et la mémoire GPU/RAM correspondants ;
 - Qwen-Agent (Apache-2.0) fournit function calling, MCP et RAG. vLLM documente un parseur d'appels d'outils `qwen4` pour Qwen4 ; PACTORA devra néanmoins garder sa propre liste blanche d'outils, ses contrôles d'accès et ses validations humaines.
 
@@ -41,7 +40,7 @@ Variables serveur :
 - `PACTOR_AI_API_KEY=` (facultative)
 - `PACTOR_AI_MODEL=qwen4:35b-a3b`
 
-Un modèle open-weight ne signifie pas une inférence gratuite : le GPU/CPU, la mémoire, le stockage, l'électricité et l'exploitation ont un coût. Le modèle Ollama Q4 est un téléchargement d'environ 37 Go ; il ne doit pas être exécuté dans le runtime Next.js/Vercel ni sur une petite VM. Le service d'inférence doit être isolé sur un serveur GPU dédié. Il faut prévoir un serveur d'inférence dédié et dimensionné, ou choisir une variante plus petite après benchmark.
+Un modèle open-weight ne signifie pas une inférence gratuite : le GPU/CPU, la mémoire, le stockage, l'électricité et l'exploitation ont un coût. Le modèle Ollama Q4 est un téléchargement d'environ 37 Go ; il ne doit pas être exécuté dans le runtime Next.js/Vercel ni sur une petite VM. Le service d'inférence doit être isolé sur un serveur GPU dédié. Le déploiement de référence nécessite un serveur d'inférence dédié et dimensionné ; une variante plus petite doit être benchmarkée séparément avant tout choix.
 
 ## Sécurité et limites actuelles
 
@@ -49,9 +48,9 @@ Un modèle open-weight ne signifie pas une inférence gratuite : le GPU/CPU, la 
 - L'accès reste derrière l'authentification et l'appartenance active à l'organisation.
 - Le consentement PACTOR-AI est explicite, versionné et réservé aux owners/admins.
 - Quotas organisation/utilisateur et taille des messages sont contrôlés.
-- Les données injectées dans le prompt sont un instantané borné sous RLS, sans contenu intégral de documents.
+- Les données métier injectées dans le prompt sont un instantané borné sous RLS. Le texte d'un seul document explicitement sélectionné peut aussi être extrait et transmis, après contrôle de version, statut, organisation, taille, chemin de stockage et empreinte.
 - La version actuelle est strictement en lecture seule : aucune facture, écriture, signature, suppression ou envoi n'est exécuté.
-- Aucun fichier client n'est encore indexé pour la recherche documentaire dans cette livraison.
+- Aucun index documentaire persistant, recherche multi-documents ou historique conversationnel serveur n'est encore livré.
 
 ## Prochaines étapes nécessaires avant un agent qui agit
 
