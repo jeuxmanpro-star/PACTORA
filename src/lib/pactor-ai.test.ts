@@ -75,7 +75,8 @@ describe("PACTOR-AI provider boundary", () => {
     expect(parsePactorAIRequestBody({ message: "Résume ce document", documentVersionId: versionId })?.documentVersionId).toBe(versionId);
     expect(parsePactorAIRequestBody({ message: "Résume ce document", documentVersionId: "../other-tenant/file.pdf" })?.documentVersionId).toBeNull();
   });
-\n  it("extracts plain-text and text-part responses from compatible providers", () => {
+
+  it("extracts plain-text and text-part responses from compatible providers", () => {
     expect(extractPactorAIReply({ choices: [{ message: { content: "  Bonjour  " } }] })).toBe("Bonjour");
     expect(extractPactorAIReply({ choices: [{ message: { content: [{ type: "text", text: "Bonjour" }, { type: "image" }] } }] })).toBe("Bonjour");
     expect(extractPactorAIReply({ choices: [{ message: { content: "" } }] })).toBeNull();
