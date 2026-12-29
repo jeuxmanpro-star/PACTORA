@@ -35,7 +35,7 @@ describe("PACTORA shared workspace experience", () => {
   });
 
   it("makes module discovery keyboard-accessible and announces live results", () => {
-    expect(navigation).toContain('aria-label="Rechercher un module dans la navigation"');
+    expect(navigation).toContain("<label className=\"sr-only\" htmlFor={searchInputId}>Rechercher un module dans la navigation</label>");
     expect(navigation).toContain('aria-keyshortcuts="/"');
     expect(navigation).toContain('event.key !== "/"');
     expect(navigation).toContain('event.key !== "Escape"');
