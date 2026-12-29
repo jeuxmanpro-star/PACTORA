@@ -21,3 +21,15 @@ revoke all on function public.record_public_signature_location(
 revoke all on function public.record_public_signature(
   text,text,text
 ) from public, anon, authenticated;
+
+grant execute on function public.record_public_signature_with_optional_location(
+  text,text,text,text,numeric,numeric,numeric,timestamptz
+) to service_role;
+
+grant execute on function public.record_public_signature_location(
+  text,text,numeric,numeric,numeric,timestamptz
+) to service_role;
+
+grant execute on function public.record_public_signature(
+  text,text,text
+) to service_role;
