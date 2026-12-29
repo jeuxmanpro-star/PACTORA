@@ -32,7 +32,7 @@ describe("organization analytics visualization suite", () => {
 
   it("exposes exact chart values to assistive technology and groups period controls", () => {
     expect(studio).toContain("chartSeriesDescription");
-    expect(studio).toContain("role=\"img\" aria-label={`Histogramme");
+    expect(studio).toContain("aria-label={`${chart === \"bar\" ? \"Histogramme\"");
     expect(studio).toContain("Carte thermique des documents et dépenses par mois.");
     expect(studio).toContain("role=\"group\" aria-label=\"Période\"");
   });
