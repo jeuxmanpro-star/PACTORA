@@ -922,7 +922,7 @@ html[data-theme="dark"] .home-primary:hover {
   color:#572bf2;
 }
 .showcase-chart svg { color:#572bf2; }
-.showcase-tasks i { background:#b99a61; }
+.showcase-tasks i { background:#0550e8; }
 .showcase-float > span {
   background:color-mix(in srgb,#572bf2 11%,var(--home-surface));
   color:var(--home-accent);
