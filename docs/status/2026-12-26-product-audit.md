@@ -575,3 +575,29 @@ Cette évolution ne remplace pas les politiques RLS déjà présentes : elle ren
 - Revue navigateur réelle à 320 px, 375 px, tablette et bureau, en thèmes clair et sombre.
 - Vérifier le rail sur chaque parcours qui l'affiche ; aucune validation visuelle en navigateur n'est déclarée dans ce bloc.
 - Aucun déploiement de production déclenché.
+
+
+## Bloc UX analytics accessible — 29 décembre 2026
+
+### Livrables intégrés sur `main`
+
+- Le Studio analytique propose maintenant une commande explicite « Afficher les données détaillées » sous le graphique.
+- Le tableau expose les mêmes données que les visualisations : période, ventes documentées, charges enregistrées, nombre de documents et nombre de dépenses.
+- Le contrôle expose son état avec `aria-expanded`, relie la zone au bouton avec `aria-controls`, et reste utilisable au clavier avec un indicateur de focus visible.
+- Le tableau utilise des en-têtes de colonnes et de lignes explicites, des nombres alignés et des libellés de période. Sur petit écran, son conteneur permet le défilement horizontal sans déformer le tableau.
+- L'affichage du tableau est facultatif : il ne surcharge pas le graphique par défaut, mais rend les valeurs précises consultables sans dépendre de la seule représentation visuelle.
+
+### Recherche et critères retenus
+
+Les recommandations de Harvard Digital Accessibility Services et de l'US Web Design System convergent sur des graphiques simples, des titres et descriptions explicites, et une alternative tabulaire pour les données détaillées. La mise en œuvre conserve donc les graphiques existants et ajoute une vue de données HTML sémantique, plutôt que de remplacer le moteur graphique.
+
+- Harvard — Data Visualizations, Charts, and Graphs: https://accessibility.huit.harvard.edu/data-viz-charts-graphs
+- US Web Design System — Data visualizations: https://designsystem.digital.gov/components/data-visualizations/
+- Next.js — Accessibility and route announcements: https://nextjs.org/docs/14/architecture/accessibility
+
+### Validation et limites
+
+- Modifications effectuées directement sur `main` dans `analytics-studio.tsx` et `analytics.css`.
+- Les contrôles CI du nouveau SHA doivent encore être vérifiés avant de déclarer le bloc validé.
+- Aucun résultat de test local, de test navigateur ou de recette Supabase n'est revendiqué pour cette modification.
+- Ce bloc améliore l'accessibilité et l'accès aux chiffres détaillés ; il ne constitue pas une validation comptable des données ni une recette complète du module analytique.
