@@ -3,10 +3,11 @@
 import Link from "next/link";
 import styles from "./workspace-module-rail.module.css";
 
-type ModuleKey = "overview" | "tasks" | "receipts" | "treasury" | "billing" | "contracts" | "documents" | "operations";
+type ModuleKey = "overview" | "continuity" | "tasks" | "receipts" | "treasury" | "billing" | "contracts" | "documents" | "operations";
 
 const modules: { key: ModuleKey; label: string; detail: string; path: string }[] = [
   { key: "overview", label: "Dashboard", detail: "Vue globale", path: "" },
+  { key: "continuity", label: "Continuity", detail: "Chronologie des engagements", path: "/continuity" },
   { key: "tasks", label: "Tâches", detail: "Suivi opérationnel", path: "/tasks" },
   { key: "receipts", label: "Reçus", detail: "Encaissements justifiés", path: "/receipts" },
   { key: "treasury", label: "Trésorerie", detail: "Comptes & flux", path: "/cash" },
@@ -20,6 +21,7 @@ function ModuleIcon({ name }: { name: ModuleKey }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const drawings: Record<ModuleKey, React.ReactNode> = {
     overview: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/></>,
+    continuity: <><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="7" cy="5" r="1.5" fill="currentColor"/><circle cx="17" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="19" r="1.5" fill="currentColor"/></>,
     tasks: <><path d="m4 6 1.5 1.5L8 5"/><path d="M11 6h9M4 12l1.5 1.5L8 11"/><path d="M11 12h9M4 18l1.5 1.5L8 17"/><path d="M11 18h9"/></>,
     receipts: <><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h4"/></>,
     treasury: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 14h3M16 14h.01"/></>,
