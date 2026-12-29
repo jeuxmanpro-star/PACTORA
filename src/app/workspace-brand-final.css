@@ -150,3 +150,77 @@ html[data-theme="dark"] .workspace-frame :is(a, button, input, select, textarea,
     outline: 2px solid Highlight;
   }
 }
+
+/* Touch-first finishing pass: predictable targets and feedback in the workspace
+   chrome. The 44px controls exceed WCAG 2.2's 24px minimum and are easier to
+   operate on phones without changing the desktop density. */
+@media (hover: none), (pointer: coarse) {
+  .workspace-frame .workspace-nav-link,
+  .workspace-frame .workspace-nav-group-toggle,
+  .workspace-frame .workspace-nav-toggle,
+  .workspace-frame .workspace-signout,
+  .workspace-frame .workspace-global-actions :is(button, a),
+  .workspace-frame .workspace-nav-search-field > button {
+    min-block-size: 44px;
+  }
+
+  .workspace-frame .workspace-nav-search-field > button {
+    min-inline-size: 44px;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .workspace-frame .workspace-nav-link {
+    padding-inline: 12px;
+  }
+
+  .workspace-frame .workspace-global-actions {
+    gap: 8px;
+  }
+}
+
+.workspace-frame .workspace-nav-link,
+.workspace-frame .workspace-nav-group-toggle,
+.workspace-frame .workspace-nav-toggle,
+.workspace-frame .workspace-signout {
+  transition:
+    color .16s ease,
+    background-color .16s ease,
+    border-color .16s ease,
+    box-shadow .16s ease,
+    transform .16s ease;
+}
+
+.workspace-frame .workspace-nav-link:active,
+.workspace-frame .workspace-signout:active {
+  transform: translateY(1px);
+}
+
+.workspace-frame .workspace-nav-search-field > button {
+  border-radius: 8px;
+  color: var(--workspace-muted);
+}
+
+.workspace-frame .workspace-nav-search-field > button:hover {
+  background: color-mix(in srgb, var(--workspace-accent) 8%, transparent);
+  color: var(--workspace-accent);
+}
+
+.workspace-frame .workspace-nav-search-field > button:focus-visible {
+  outline: 3px solid var(--workspace-accent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-frame .workspace-nav-link,
+  .workspace-frame .workspace-nav-group-toggle,
+  .workspace-frame .workspace-nav-toggle,
+  .workspace-frame .workspace-signout {
+    transition: none !important;
+  }
+
+  .workspace-frame .workspace-nav-link:active,
+  .workspace-frame .workspace-signout:active {
+    transform: none;
+  }
+}
