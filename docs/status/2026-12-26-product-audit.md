@@ -526,3 +526,12 @@ Cette évolution ne remplace pas les politiques RLS déjà présentes : elle ren
 - Correctif de tokenisation poussé sur `main` : `7f6a46adc49433e36ca7007c7aa6eca48dc85220`.
 - Le run déclenché sur le SHA précédent avait révélé une régression de recherche multi-termes ; le run du correctif est en attente de résultat au moment de cette mise à jour.
 - Aucun déploiement de production déclenché.
+
+
+## Bloc navigation mobile et clavier — 29 décembre 2026
+
+- Correction du sélecteur de fermeture mobile : le lien de navigation cible désormais le véritable conteneur `details.workspace-nav-group` (l'ancien sélecteur `.workspace-nav-disclosure` ne correspondait à aucun élément du composant).
+- Ajout de la fermeture au clavier avec `Escape` depuis un lien d'un groupe ouvert, avec restitution du focus sur son élément `summary`.
+- Conservation du comportement natif de divulgation HTML (`details/summary`) et des liens Next.js, sans introduire un faux rôle ARIA `menu`.
+- Références de conception : WAI-ARIA Authoring Practices, Disclosure Pattern et exemple de navigation par divulgation ; documentation Next.js sur `Link` et la navigation côté client.
+- Validation automatisée : commit sur `main`, CI GitHub Actions déclenchée ; la réussite des jobs reste à confirmer. Les tests navigateur authentifiés de la navigation privée n'ont pas été exécutés manuellement dans cette session.
