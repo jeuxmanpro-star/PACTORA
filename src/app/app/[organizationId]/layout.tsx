@@ -11,6 +11,9 @@ export default async function OrganizationAccessLayout({
 }) {
   const { organizationId } = await params;
 
+  // Reject non-UUID route segments before they reach PostgREST's UUID casts.
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(organizationId)) notFound();
+
   const context = await getOrganizationContext(organizationId).catch(() => redirect("/auth/sign-in?error=configuration"));
 
   if (context.authError || !context.user) redirect("/auth/sign-in");
