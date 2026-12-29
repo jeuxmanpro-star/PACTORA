@@ -16,8 +16,13 @@ type TaskComment = { id: string; task_id: string; author_user_id: string; author
 const statusLabels: Record<Task["status"], string> = { open: "À faire", in_progress: "En cours", completed: "Terminée", cancelled: "Annulée" };
 const priorityLabels: Record<Task["priority"], string> = { low: "Basse", normal: "Normale", high: "Haute" };
 const eventLabels: Record<string, string> = { created: "Tâche créée", updated: "Informations modifiées", status_changed: "Statut modifié", assigned: "Tâche affectée", unassigned: "Affectation retirée", deadline_changed: "Échéance modifiée" };
-const dateValue = (value: string | null) => value ? new Date(value).toISOString().slice(0, 10) : "";
-const dueLabel = (value: string | null) => value ? new Date(value).toLocaleDateString("fr-FR") : "Sans échéance";
+const dateValue = (value: string | null) => taskDueDateKey(value) ?? "";
+const dueLabel = (value: string | null) => {
+  const key = taskDueDateKey(value);
+  if (!key) return "Sans échéance";
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day, 12).toLocaleDateString("fr-FR");
+};
 
 export function TaskManager({ organizationId, initialTasks, members, canEdit }: {
   organizationId: string; initialTasks: Task[]; members: Member[]; canEdit: boolean;
@@ -65,6 +70,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
   }, [filtered]);
   const selectedDayTasks = tasksByCalendarDate.get(selectedCalendarDate) ?? [];
   const undatedTaskCount = filtered.filter(task => !task.due_at).length;
+  const todayCalendarDate = calendarDateKey(new Date());
 
   async function request(path: string, method: "POST" | "PATCH", body: Record<string, unknown>) {
     const response = await fetch(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -245,7 +251,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
               const dayTasks = tasksByCalendarDate.get(key) ?? [];
               const inMonth = day.getMonth() === calendarMonth.getMonth();
               const selected = key === selectedCalendarDate;
-              return <button key={key} type="button" onClick={() => setSelectedCalendarDate(key)} aria-pressed={selected} aria-label={day.toLocaleDateString("fr-FR", { dateStyle: "full" }) + ", " + dayTasks.length + " tâche(s)"}
+              return <button key={key} type="button" onClick={() => setSelectedCalendarDate(key)} aria-pressed={selected} aria-current={key === todayCalendarDate ? "date" : undefined} aria-label={day.toLocaleDateString("fr-FR", { dateStyle: "full" }) + ", " + dayTasks.length + " tâche(s)"}
                 className={"min-h-20 overflow-hidden rounded-lg border p-1.5 text-left transition-colors sm:min-h-24 sm:p-2 " + (selected ? "border-[#7428F7] bg-[#7428F7]/10" : "border-[var(--line)] hover:border-[#7428F7]") + (inMonth ? "" : " opacity-45")}>
                 <span className={"block text-xs font-semibold tabular-nums " + (selected ? "text-[#7428F7]" : "")}>{day.getDate()}</span>
                 <span className="mt-1 block space-y-1">{dayTasks.slice(0, 2).map(task => <span key={task.id} className={"block truncate rounded px-1 py-0.5 text-[10px] " + (task.status === "completed" ? "bg-emerald-500/10 text-emerald-700" : task.priority === "high" ? "bg-rose-500/10 text-rose-700" : "bg-[var(--surface)] text-[var(--muted)]")}>{task.title}</span>)}{dayTasks.length > 2 ? <span className="block text-[10px] text-[var(--muted)]">+{dayTasks.length - 2} autres</span> : null}</span>
