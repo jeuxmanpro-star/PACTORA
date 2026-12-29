@@ -1,1 +1,36 @@
 .rail{display:grid;gap:12px;margin:0 0 26px;padding:15px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,var(--surface-raised,var(--surface)),var(--surface));box-shadow:0 8px 28px rgba(20,24,40,.035)}.heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.eyebrow{font-size:9px;font-weight:800;letter-spacing:.15em;color:var(--muted)}.caption{font-size:10px;color:var(--muted)}.items{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.item,.active{position:relative;display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--surface);transition:border-color .18s ease,background .18s ease,transform .18s ease}.item:hover,.active:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--workspace-accent,#758579) 42%,transparent)}.active{border-color:color-mix(in srgb,var(--workspace-accent,#758579) 38%,transparent);background:color-mix(in srgb,var(--workspace-accent,#758579) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--workspace-accent,#758579) 7%,transparent)}.mark{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:var(--surface-raised,rgba(120,120,140,.09));font-size:15px;color:var(--ink)}.active .mark{background:color-mix(in srgb,var(--workspace-accent,#758579) 15%,transparent);color:var(--workspace-accent,#758579)}.copy{display:grid;gap:3px;min-width:0}.copy strong{font-size:10px;font-weight:760;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.copy small{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.arrow{margin-left:auto;font-size:10px;color:var(--muted);opacity:.6}@media(max-width:900px){.items{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.rail{padding:11px}.heading{align-items:flex-start;flex-direction:column;gap:3px}.items{grid-template-columns:repeat(2,minmax(0,1fr))}.item,.active{padding:9px 8px}.copy strong{font-size:10px}}@media(prefers-reduced-motion:reduce){.item,.active{transition:none}.item:hover,.active:hover{transform:none}}
+
+/* Keyboard and touch refinement for the cross-module shortcut rail. */
+.item,
+.active {
+  min-height: 48px;
+}
+.item:focus-visible,
+.active:focus-visible {
+  z-index: 1;
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent, #572bf2) 72%, white);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .item:focus-visible,
+  .active:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .item:hover,
+  .active:hover {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .active {
+    transition: none !important;
+  }
+  .item:hover,
+  .active:hover {
+    transform: none;
+  }
+}
