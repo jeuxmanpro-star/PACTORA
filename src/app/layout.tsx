@@ -16,6 +16,7 @@ import "./workspace-loading.css";
 import "./pactora-accessibility.css";
 import "./pactora-brand-unification.css";
 import "./recovery-ui.css";
+import "./demo-accessibility.css";
 import { PactoraMotionProvider, PactoraSplash } from "@/components/motion";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { getPublicBaseUrl } from "@/lib/site-url";
