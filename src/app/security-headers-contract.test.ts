@@ -10,6 +10,7 @@ describe("contrat des en-têtes HTTP de sécurité", () => {
     expect(config).toContain('X-Content-Type-Options", value: "nosniff"');
     expect(config).toContain('Strict-Transport-Security", value: "max-age=31536000"');
     expect(config).toContain('X-Frame-Options", value: "SAMEORIGIN"');
+    expect(config).toContain("frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
     expect(config).toContain('Referrer-Policy", value: "strict-origin-when-cross-origin"');
     expect(config).toContain('X-Permitted-Cross-Domain-Policies", value: "none"');
     expect(config).toContain("Permissions-Policy");

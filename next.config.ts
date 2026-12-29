@@ -13,6 +13,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // A narrow CSP baseline adds clickjacking and document-base protections without guessing script/style allowlists.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Permitted-Cross-Domain-Policies", value: "none" },
           // LOCUS uses geolocation only after explicit consent. Thermal receipts use same-origin WebUSB/Web Serial after a user-initiated browser permission prompt.
