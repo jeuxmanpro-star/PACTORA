@@ -438,6 +438,10 @@ select public.record_public_signature_with_optional_location(
   'Je consens explicitement à partager la position de mon terminal pour cette signature.',
   12.345678,-1.234567,25,now()
 ) as locus_atomic_signed_envelope_id \gset
+
+-- Verify the evidence as the database test owner: service_role may execute the
+-- mutation RPC but intentionally has no direct SELECT grant on evidence tables.
+reset role;
 select 1 / case when :'locus_atomic_signed_envelope_id'::uuid=:'locus_atomic_envelope_id'::uuid
   and exists(select 1 from public.signature_location_evidence e
     join public.signature_participants p on p.id=e.participant_id
