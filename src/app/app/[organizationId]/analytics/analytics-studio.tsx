@@ -5,7 +5,7 @@ import { formatMinorAmount } from "@/lib/money";
 import { PactoraChartState, PactoraHeatmap, PactoraProgressRing, PactoraSparkline, PactoraTimeline, PactoraTreemap, PactoraWaterfallChart } from "@/components/motion";
 
 type Month = { key: string; label: string; revenue: string; expenses: string; documents: number; expenseCount: number };
-type RecordItem = { number: string; date: string; amount: string; status: string; type?: string; description?: string };
+type RecordItem = { number: string; date: string; amount: string; status: string; type?: string; description?: string; category?: string | null };
 type Props = { months: Month[]; currency: string; documents: RecordItem[]; expenses: RecordItem[] };
 type ChartKind = "area" | "line" | "bar" | "stacked" | "donut" | "heatmap";
 
@@ -60,6 +60,11 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
     return combined > largest ? combined : largest;
   }, 1n);
   const maxActivity = Math.max(1, ...visible.map(month => month.documents + month.expenseCount));
+  const chartSeriesDescription = visible.map(month => [
+    month.label,
+    ...(series !== "expenses" ? [`ventes ${money(BigInt(month.revenue), currency)}`] : []),
+    ...(series !== "revenue" ? [`charges ${money(BigInt(month.expenses), currency)}`] : []),
+  ].join(" : ")).join(". ");
   const revenuePoints = linePoints(visible.map(month => BigInt(month.revenue)), max);
   const expensePoints = linePoints(visible.map(month => BigInt(month.expenses)), max);
   const donutTotal = (series === "expenses" ? 0n : totals.revenue) + (series === "revenue" ? 0n : totals.expenses);
@@ -73,7 +78,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
       counts.set(label, (counts.get(label) ?? 0) + 1);
     }
     for (const item of expenses) {
-      const label = item.description?.trim() || "Dépenses";
+      const label = item.category?.replaceAll("_", " ").trim() || "Dépenses";
       counts.set(label, (counts.get(label) ?? 0) + 1);
     }
     return [...counts.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 12);
@@ -121,7 +126,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         <button type="button" className="analytics-export" onClick={exportCsv}>↓ Exporter CSV</button>
       </div>
       <div className="analytics-toolbar">
-        <div className="analytics-segments" aria-label="Période">
+        <div className="analytics-segments" role="group" aria-label="Période">
           {[3, 6, 12].map(monthCount => <button key={monthCount} type="button" aria-pressed={period === monthCount} className={period === monthCount ? "is-selected" : ""} onClick={() => setPeriod(monthCount)}>{monthCount} mois</button>)}
         </div>
         <div className="analytics-chart-types" role="group" aria-label="Type de visualisation">
@@ -132,7 +137,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         <button type="button" className={series === "revenue" ? "is-muted" : ""} aria-pressed={series !== "revenue"} onClick={() => setSeries(series === "revenue" ? "both" : "revenue")}><i className="legend-revenue"/>Ventes</button>
         <button type="button" className={series === "expenses" ? "is-muted" : ""} aria-pressed={series !== "expenses"} onClick={() => setSeries(series === "expenses" ? "both" : "expenses")}><i className="legend-expenses"/>Charges</button>
       </div>}
-      {(chart === "area" || chart === "line") && <div className={"analytics-line-plot " + (chart === "area" ? "is-area" : "is-line")} role="img" aria-label={chart === "area" ? "Graphique en aires des ventes et charges mensuelles" : "Courbes des ventes et charges mensuelles"}>
+      {(chart === "area" || chart === "line") && <div className={"analytics-line-plot " + (chart === "area" ? "is-area" : "is-line")} role="img" aria-label={`${chart === "area" ? "Graphique en aires" : "Courbes"} des ventes et charges mensuelles. ${chartSeriesDescription}`}>
         <div className="analytics-gridlines"><span/><span/><span/><span/></div>
         <svg viewBox="0 0 960 232" preserveAspectRatio="none" aria-hidden="true">
           {series !== "expenses" && chart === "area" && <polygon points={"28,208 " + pointString(revenuePoints) + " 932,208"} className="analytics-area-revenue"/>}
@@ -144,7 +149,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         </svg>
         <div className="analytics-axis-labels">{visible.map(month=><span key={month.key}>{month.label}</span>)}</div>
       </div>}
-      {(chart === "bar" || chart === "stacked") && <div className={"analytics-plot " + (chart === "bar" ? "is-bar" : "is-stacked")}>
+      {(chart === "bar" || chart === "stacked") && <div className={"analytics-plot " + (chart === "bar" ? "is-bar" : "is-stacked")} role="img" aria-label={`${chart === "bar" ? "Histogramme" : "Histogramme empilé"} des ventes et charges mensuelles. ${chartSeriesDescription}`}>
         <div className="analytics-gridlines"><span/><span/><span/><span/></div>
         <div className="analytics-columns" style={{gridTemplateColumns:`repeat(${visible.length},minmax(0,1fr))`}}>{visible.map(month => {
           const revenue = BigInt(month.revenue);
@@ -177,7 +182,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
           {donutTotal === 0n && <p>Aucune donnée positive sur cette période.</p>}
         </div>
       </div>}
-      {chart === "heatmap" && <div className="analytics-heatmap" role="img" aria-label="Carte thermique du nombre de documents et dépenses par mois">
+      {chart === "heatmap" && <div className="analytics-heatmap" role="img" aria-label={`Carte thermique des documents et dépenses par mois. ${visible.map(month => `${month.label} : ${month.documents} document(s), ${month.expenseCount} dépense(s)`).join(". ")}`}>
         {visible.map(month => { const count=month.documents+month.expenseCount; const intensity=count===0?6:16+(count/maxActivity)*84; return <div key={month.key} className="analytics-heat-cell" style={{"--heat":intensity+"%"} as CSSProperties} title={month.label+" : "+count+" opération(s)"}><strong>{count}</strong><span>{month.label}</span></div>; })}
       </div>}
       <div className="analytics-chart-footer"><span>Total ventes : <strong>{money(totals.revenue, currency)}</strong></span><span>Total charges : <strong>{money(totals.expenses, currency)}</strong></span></div>
