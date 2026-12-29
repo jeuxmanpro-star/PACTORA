@@ -30,7 +30,7 @@ describe("metadata publique et portée internationale", () => {
 describe("rendu des aperçus sociaux", () => {
   it("uses only flex alignment values supported by the Satori image renderer", () => {
     const supported = new Set(["stretch", "center", "flex-start", "flex-end", "baseline", "normal"]);
-    const values = [...socialImage.matchAll(/alignItems:\\s*["']([^"']+)["']/g)].map((match) => match[1]);
+    const values = [...socialImage.matchAll(/alignItems:\s*["']([^"']+)["']/g)].map((match) => match[1]);
     expect(values.length).toBeGreaterThan(0);
     expect(values.every((value) => supported.has(value))).toBe(true);
   });
