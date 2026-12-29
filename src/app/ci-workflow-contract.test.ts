@@ -3,15 +3,14 @@ import { describe, expect, it } from "vitest";
 
 const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
 
-describe("CI quality-run queue contract", () => {
-  it("keeps in-progress runs alive and queues pending validations instead of replacing them", () => {
+describe("CI quality-run concurrency contract", () => {
+  it("never cancels an active quality run when a newer commit is pushed", () => {
     expect(workflow).toContain("group: ci-");
     expect(workflow).toContain("cancel-in-progress: false");
-    expect(workflow).toMatch(/concurrency:[\s\S]*?queue: max/);
   });
 
-  it("keeps a bounded GitHub-supported queue rather than disabling concurrency control", () => {
-    expect(workflow).toContain("queue: max");
+  it("keeps only the newest pending run so stale commits do not delay validation of current main", () => {
+    expect(workflow).not.toContain("queue: max");
     expect(workflow).not.toContain("cancel-in-progress: true");
   });
 });

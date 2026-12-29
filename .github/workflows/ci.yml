@@ -11,9 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # Preserve running and pending quality runs; the default single pending slot cancels older queued commits.
+  # Keep an active quality run; let only the newest pending commit replace stale pending runs.
   cancel-in-progress: false
-  queue: max
 
 jobs:
   quality:

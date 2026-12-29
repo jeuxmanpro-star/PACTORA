@@ -1,20 +1,18 @@
-# PACTORA — fiabilisation de la file CI
+# PACTORA — politique de concurrence CI
 
 Date : 29 décembre 2026  
 Branche : `main`
 
-## Problème observé
+## Décision
 
-Les exécutions CI successives de `main` étaient fréquemment annulées avant de produire un résultat exploitable. Le workflow avait déjà `cancel-in-progress: false`, ce qui protège un run en cours, mais GitHub Actions conserve par défaut une seule exécution en attente dans un groupe de concurrence : une nouvelle exécution en attente remplace alors la précédente.
+Le workflow CI garde `cancel-in-progress: false` : une exécution déjà commencée continue jusqu'à son résultat, même si un nouveau commit arrive.
 
-## Bloc livré
+Le groupe de concurrence conserve le comportement GitHub par défaut pour les exécutions en attente : une seule exécution pending est gardée et un push plus récent remplace une exécution pending devenue obsolète. C'est intentionnel sur `main` : le commit courant doit être validé sans faire attendre toute une file de builds complets sur des commits intermédiaires déjà dépassés.
 
-- Activation de `queue: max` dans le groupe CI existant.
-- Conservation de `cancel-in-progress: false` : les validations déjà commencées ne sont pas interrompues par un push ultérieur.
-- Ajout d'un test de contrat Vitest qui protège ces deux réglages.
+La variante GitHub `queue: max` a été évaluée puis retirée : elle aurait conservé jusqu'à 100 validations pending, mais aurait aussi fait passer des commits obsolètes avant le SHA courant. Les annulations visibles dans l'historique concernent des exécutions pending remplacées, pas l'interruption du run actif.
 
-GitHub documente une file de concurrence pouvant contenir jusqu'à 100 exécutions en attente avec `queue: max`. Au-delà, les exécutions supplémentaires sont rejetées ; ce n'est donc pas une file illimitée. La fonctionnalité n'est pas combinable avec `cancel-in-progress: true`. Référence : https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+## Garde-fou
 
-## Validation restante
+`src/app/ci-workflow-contract.test.ts` protège le comportement : le run actif n'est pas annulé, les commits pending obsolètes ne s'accumulent pas et le workflow ne réactive pas `cancel-in-progress: true`.
 
-Le test de contrat sera exécuté par la CI du commit. Il faut ensuite vérifier le résultat du run associé au SHA exact. Ce changement ne rend pas les tests applicatifs verts par lui-même ; il évite surtout de perdre les résultats des validations en attente pendant une série de commits.
+Référence GitHub : https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
