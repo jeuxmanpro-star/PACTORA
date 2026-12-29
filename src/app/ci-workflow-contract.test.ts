@@ -15,7 +15,7 @@ describe("CI latest-commit validation contract", () => {
   });
 
   it("installs dependencies once and runs every validation suite in the same job", () => {
-    expect(workflow.match(/npm ci --legacy-peer-deps/g)).toHaveLength(1);
+    expect(workflow.match(/run: npm install .*--legacy-peer-deps/g)).toHaveLength(1);
     expect(workflow).toContain("npm run test:db");
     expect(workflow).toContain("npm run typecheck");
     expect(workflow).toContain("npm run lint");
@@ -23,6 +23,6 @@ describe("CI latest-commit validation contract", () => {
     expect(workflow).toContain("npm run build");
     expect(workflow).toContain("npm run test:supabase:local");
     expect(workflow).toContain("npm run test:browser");
-    expect(workflow).toContain("cache-dependency-path: package-lock.json");
+    expect(workflow).toContain("cache-dependency-path: package.json");
   });
 });
