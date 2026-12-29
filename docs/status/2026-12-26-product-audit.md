@@ -505,3 +505,24 @@ Cette évolution ne remplace pas les politiques RLS déjà présentes : elle ren
 - CI du SHA courant : en attente de démarrage/retour au dernier contrôle ; tests non déclarés réussis.
 - Contrôle navigateur avec données réelles, devises multiples et comptes de démonstration : encore requis.
 - Le statut Vercel signale toujours une limite de création/build côté compte ; aucun déploiement de production n'a été déclenché par ce bloc.
+
+
+## Bloc recherche navigation et correction de régression — 29 décembre 2026
+
+### Réalisation sur `main`
+
+- Centralisation du vocabulaire français de recherche des modules et extension des synonymes métier et créatifs.
+- Recherche multi-termes : chaque mot saisi doit pouvoir correspondre au libellé ou à un alias, même si l'utilisateur omet les accents ou certains mots de liaison.
+- Correction d'une régression détectée dans le découpage des termes : l'expression régulière traitait l'antislash comme un caractère littéral au lieu de séparer sur les espaces. Le correctif rétablit la tokenisation attendue ; le test existant sur les recherches partielles multi-mots couvre ce cas.
+- Le contrôle CI du commit précédent a révélé un test de contrat visuel trop large : il inspectait toute la feuille globale, y compris des styles historiques qui ne s'appliquent pas à la vitrine. Le contrat a été recentré sur les styles de la vitrine dans un commit ultérieur.
+
+### Références de méthode
+
+- Playwright recommande l'intégration de scans axe-core aux tests navigateur pour détecter notamment les problèmes de contraste, d'étiquetage et de structure : https://playwright.dev/docs/accessibility-testing
+- WCAG 2.2 demande que les contenus puissent se réorganiser à 320 pixels CSS sans perte d'information ni défilement horizontal général : https://www.w3.org/WAI/WCAG22/Understanding/reflow
+
+### Validation
+
+- Correctif de tokenisation poussé sur `main` : `7f6a46adc49433e36ca7007c7aa6eca48dc85220`.
+- Le run déclenché sur le SHA précédent avait révélé une régression de recherche multi-termes ; le run du correctif est en attente de résultat au moment de cette mise à jour.
+- Aucun déploiement de production déclenché.
