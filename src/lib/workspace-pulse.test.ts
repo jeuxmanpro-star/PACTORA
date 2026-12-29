@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { calculateWorkspacePulse } from "./workspace-pulse";
+
+const base = {
+  currency: "XOF",
+  today: "2026-12-29",
+  accounts: [{ id: "cash-xof", currency: "XOF" }, { id: "cash-eur", currency: "EUR" }],
+  balances: [
+    { account_id: "cash-xof", balance_minor: "125000" },
+    { account_id: "cash-eur", balance_minor: "900000" },
+    { account_id: "unknown", balance_minor: "7000" },
+  ],
+  invoices: [
+    { id: "inv-1", total_minor: "100000", currency: "XOF", due_date: "2026-12-20" },
+    { id: "inv-2", total_minor: "80000", currency: "XOF", due_date: "2027-01-10" },
+    { id: "inv-eur", total_minor: "500000", currency: "EUR", due_date: "2026-12-01" },
+  ],
+  payments: [{ sales_document_id: "inv-1", amount_minor: "30000" }],
+  credits: [{ credited_invoice_id: "inv-1", total_minor: "10000" }],
+  refunds: [{ sales_document_id: "inv-1", amount_minor: "5000" }],
+  opportunities: [
+    { currency_code: "XOF", amount_minor: "200000", probability: 50 },
+    { currency_code: "EUR", amount_minor: "900000", probability: 80 },
+  ],
+};
+
+describe("calculateWorkspacePulse", () => {
+  it("uses only the organisation currency and nets payments, credits and refunds", () => {
+    const result = calculateWorkspacePulse(base);
+    expect(result.accountCount).toBe(1);
+    expect(result.cash).toBe(125000n);
+    expect(result.receivables).toBe(145000n);
+    expect(result.overdue).toBe(65000n);
+    expect(result.pipeline).toBe(100000n);
+  });
+
+  it("does not invent a score before a matching cash account exists", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      accounts: [{ id: "cash-eur", currency: "EUR" }],
+    });
+    expect(result.score).toBeNull();
+    expect(result.band).toBe("À configurer");
+  });
+
+  it("keeps arithmetic exact for large minor-unit amounts", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      invoices: [{ id: "large", total_minor: "9007199254740993000", currency: "XOF", due_date: null }],
+      payments: [],
+      credits: [],
+      refunds: [],
+      opportunities: [{ currency_code: "XOF", amount_minor: "9007199254740993000", probability: 33 }],
+    });
+    expect(result.receivables).toBe(9007199254740993000n);
+    expect(result.pipeline).toBe(2972375754064527690n);
+  });
+
+  it("ignores invoices that are fully settled or over-credited", () => {
+    const result = calculateWorkspacePulse({
+      ...base,
+      invoices: [{ id: "settled", total_minor: "1000", currency: "XOF", due_date: "2026-01-01" }],
+      payments: [{ sales_document_id: "settled", amount_minor: "1200" }],
+      credits: [],
+      refunds: [],
+      opportunities: [],
+    });
+    expect(result.receivables).toBe(0n);
+    expect(result.overdue).toBe(0n);
+  });
+});
