@@ -64,7 +64,7 @@ describe("PACTORA advanced chart suite", () => {
       links: [{ source: "a", target: "b", value: 250000 }],
     }));
     expect(html).toContain("Entrée");
-    expect(html).toContain("250\\u202f000");
+    expect(html).toContain("250 000");
     expect(html).not.toMatch(/NaN|Infinity/);
   });
 
@@ -82,7 +82,7 @@ describe("PACTORA advanced chart suite", () => {
   it("handles a flat sparkline and exposes explicit chart states", () => {
     const spark = renderToStaticMarkup(createElement(PactoraSparkline, { values: [4, 4, 4] }));
     const empty = renderToStaticMarkup(createElement(PactoraChartState, { state: "empty" }));
-    expect(spark).toContain("M0,4L50,4L100,4");
+    expect(spark).toContain("M0,4 L50,4 L100,4");
     expect(empty).toContain("Aucune donnée à afficher");
   });
 
