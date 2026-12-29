@@ -37,7 +37,7 @@ describe("PACTORA visual identity contract", () => {
   });
 
   it("does not reintroduce superseded red or rose identity surfaces anywhere", () => {
-    expect(brand).not.toMatch(/#c9343a|#a92730|#861e27|#fff0ef|#fff4f3|#fff5f4|#fff8f7|#ffc0bd/i);
+    expect(brand).not.toMatch(/#c9343a|#a92730|#861e27|#fff0ef|#fff4f3|#fff5f4|#fff6f5|#fff8f7|#ffc0bd|#e5bfc0|rgba\\(134,30,39|rgba\\(240,138,141/i);
     expect(brand).not.toContain("graphite-and-red identity");
   });
 
