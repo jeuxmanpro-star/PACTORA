@@ -22,9 +22,11 @@ const categories = [
 const categoryLabels: Record<FeedbackEntry["category"], string> = {
   bug: "Problème", idea: "Idée", usability: "Expérience", other: "Autre",
 };
+const feedbackStatuses = ["new", "reviewing", "resolved", "closed"] as const;
 const statusLabels: Record<FeedbackEntry["status"], string> = {
   new: "Reçu", reviewing: "En cours d’examen", resolved: "Traité", closed: "Clôturé",
 };
+type FeedbackInitial = Omit<FeedbackEntry, "category" | "status"> & { category: string; status: string };
 
 function formatFeedbackDate(value: string) {
   const date = new Date(value);
@@ -34,7 +36,7 @@ function formatFeedbackDate(value: string) {
 
 export function FeedbackForm({ organizationId, initialFeedback }: {
   organizationId: string;
-  initialFeedback: FeedbackEntry[];
+  initialFeedback: FeedbackInitial[];
 }) {
   const [category, setCategory] = useState<FeedbackEntry["category"]>("usability");
   const [rating, setRating] = useState(4);
@@ -42,7 +44,11 @@ export function FeedbackForm({ organizationId, initialFeedback }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
-  const [history, setHistory] = useState(initialFeedback);
+  const [history, setHistory] = useState<FeedbackEntry[]>(() => initialFeedback.map((entry) => ({
+    ...entry,
+    category: categories.some((item) => item.value === entry.category) ? entry.category as FeedbackEntry["category"] : "other",
+    status: feedbackStatuses.includes(entry.status as FeedbackEntry["status"]) ? entry.status as FeedbackEntry["status"] : "new",
+  })));
   const remaining = 3000 - message.length;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
