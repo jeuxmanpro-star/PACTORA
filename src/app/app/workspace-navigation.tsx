@@ -83,12 +83,13 @@ export function WorkspaceNavigation({
         aria-label="Navigation principale"
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
-          const group = event.target instanceof HTMLElement
-            ? event.target.closest<HTMLDetailsElement>("details.workspace-nav-group")
-            : null;
-          if (!group?.open) return;
-          group.open = false;
-          group.querySelector("summary")?.focus();
+          const target = event.target instanceof HTMLElement ? event.target : null;
+          const group = target?.closest<HTMLDetailsElement>("details.workspace-nav-group");
+          const disclosure = target?.closest<HTMLDetailsElement>("details.workspace-nav-disclosure");
+          const openDisclosure = group?.open ? group : disclosure?.open ? disclosure : null;
+          if (!openDisclosure) return;
+          openDisclosure.open = false;
+          openDisclosure.querySelector("summary")?.focus();
           event.preventDefault();
           event.stopPropagation();
         }}
@@ -111,7 +112,7 @@ export function WorkspaceNavigation({
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   if (window.matchMedia("(max-width: 680px)").matches) {
-                    event.currentTarget.closest("details.workspace-nav-group")?.removeAttribute("open");
+                    event.currentTarget.closest("details.workspace-nav-disclosure")?.removeAttribute("open");
                   }
                 }}
               >
