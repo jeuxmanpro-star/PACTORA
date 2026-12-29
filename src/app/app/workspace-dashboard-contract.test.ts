@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const dashboard = readFileSync(new URL("./[organizationId]/page.tsx", import.meta.url), "utf8");
-const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css", import.meta.url), "utf8");\nconst dashboardPremiumStyles = readFileSync(new URL("../workspace-dashboard-premium.css", import.meta.url), "utf8");
+const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css", import.meta.url), "utf8");
+const dashboardPremiumStyles = readFileSync(new URL("../workspace-dashboard-premium.css", import.meta.url), "utf8");
 const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
 const workspaceLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
 
