@@ -27,7 +27,7 @@ Les advisories Supabase du projet de développement signalent :
 
 Ces nombres sont des surfaces d'exposition à examiner, pas la preuve que chaque fonction est vulnérable. Le dépôt contient une allowlist explicite des endpoints anonymes dans `scripts/db-integration/public-definer-allowlist.sql` : API v1 protégée par secret, signature publique par jeton, portails fournisseurs par invitation et liens de partage à jeton.
 
-Le contrôle du catalogue a identifié exactement **22 RPC Marketplace exécutables par authenticated** dont le réglage est encore `search_path=public` dans la base connectée. La migration `20261229114000_pin_marketplace_rpc_search_paths.sql` est présente sur `main` et remplace ce réglage par `pg_catalog, public`. Elle n'était pas encore appliquée au projet de développement lors de ce contrôle. Le test `public-definer-allowlist.sql` refuse désormais tout chemin non approuvé pour les fonctions SECURITY DEFINER appelables par les rôles clients.
+Le contrôle du catalogue a identifié exactement **22 RPC Marketplace SECURITY DEFINER exécutables par authenticated** avec `search_path=public`. La migration `20261229114000_pin_marketplace_rpc_search_paths.sql` a ensuite été appliquée au projet de développement `pactora-dev`. Une vérification SQL post-migration confirme **22/22 fonctions avec `search_path=pg_catalog, public` et 0/22 restant sur `search_path=public`**. Le test `public-definer-allowlist.sql` refuse désormais tout chemin non approuvé pour les fonctions SECURITY DEFINER appelables par les rôles clients.
 
 ### Protection des mots de passe compromis
 
@@ -52,7 +52,7 @@ Les contrôles Supabase `get_issues` de type performance et health n'ont retourn
 
 1. Ne pas révoquer globalement l'exécution des 31 endpoints anonymes : vérifier leurs secrets/jetons, leurs limites, leurs contrôles d'organisation et leurs tests négatifs.
 2. Ne pas ouvrir les 37 tables internes sans politique : conserver l'absence de privilèges clients et le test de non-régression existant.
-3. Appliquer la migration de pinning des 22 RPC Marketplace uniquement dans un environnement de test/staging autorisé, puis vérifier le résultat avec les advisories et les tests SQL avant toute application en production.
+3. Migration de pinning des 22 RPC Marketplace appliquée au projet de développement et vérifiée (22/22). Rejouer les contrôles et tests d'intégration sur un SHA CI stable avant d'envisager son application sur une future base de production.
 4. Activer la protection des mots de passe compromis dans Auth après validation de la configuration.
 5. Poursuivre l'audit Storage par bucket, type MIME, taille maximale, politiques d'objets, chemins locataires et scénarios de suppression/rétention.
 
