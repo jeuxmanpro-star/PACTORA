@@ -842,3 +842,32 @@ Références :
 - La couche CSS et le présent rapport sont enregistrés dans des commits distincts après le bloc applicatif.
 - Les tests, le lint, le typecheck et le build doivent être contrôlés sur le SHA final de cette phase ; aucun résultat vert n'est revendiqué ici.
 - Les signaux sont des règles de triage métier, pas un diagnostic comptable ni un conseil financier. Ils ne voient que les lignes déjà chargées par Pulse ; les limites de pagination et de sources restent applicables.
+
+
+## Phase expérience feedback — historique personnel et suivi des retours (29 décembre 2026)
+
+### Livré sur `main`
+
+- La page Feedback charge les dix derniers retours de l'utilisateur connecté pour l'organisation courante.
+- La lecture est filtrée par `organization_id` et `user_id`, et reste soumise à la politique RLS existante qui n'autorise la lecture que de ses propres retours.
+- Le formulaire ajoute un historique personnel avec catégorie, note, message, date, page d'origine et état (`new`, `reviewing`, `resolved`, `closed`).
+- Après enregistrement, la réponse API renvoie l'identifiant et l'horodatage ; l'entrée apparaît immédiatement dans l'historique sans rechargement.
+- Le formulaire gère aussi les réponses JSON illisibles, le compteur de caractères accessible, les messages de succès/erreur et les états d'envoi.
+- Mise en page à deux colonnes sur grand écran, empilée sur mobile, palette violet/bleu, focus visible et prise en compte de la réduction des animations.
+- Aucun accès aux retours d'autres membres n'est ajouté ; aucune permission de lecture globale ni de triage client n'est accordée.
+
+### Recherche et réutilisation responsable
+
+- Les pages produits de Pactora.fr mettent en avant l'analyse contractuelle, les risques de clauses, les workflows d'équipe et le suivi d'obligations : https://pactora.fr/.
+- Pactora.app se concentre sur la détection d'écarts de prix/éligibilité, la récupération de revenus, les motifs d'exception et les worklists : https://www.pactora.app/.
+- Ces services sont des homonymes sans affiliation établie avec ce dépôt. Leurs propositions sont utilisées comme points de comparaison produit, pas comme preuve de propriété commune.
+- FullCalendar Standard est sous MIT pour l'usage commercial, mais ses extensions Premium sont soumises à une licence commerciale distincte : https://fullcalendar.io/license.
+- Tremor Raw propose des composants React de dashboard sous Apache-2.0 : https://github.com/tremorlabs/tremor.
+- WebLLM est Apache-2.0 et exécute des modèles dans le navigateur via WebGPU ; la compatibilité dépend du navigateur/matériel et le function-calling est encore annoncé comme en développement : https://github.com/mlc-ai/web-llm.
+- Ces bibliothèques sont des candidats de référence. Aucun paquet ni code tiers n'a été ajouté dans cette phase ; l'interface analytique existante reste propriétaire et adaptée au système de design PACTORA.
+
+### Validation
+
+- Commits : `cb87c5c866995f6e6a0e21b9768470c9c979ae87`, `06624acd27a96b029cd30a14cf7dc597bd2a962f`, `cfc94339348d51430b89ab7bd992ae0ca3ff89f9`, `1892e03c3262e45d53a9b99051fcb2339e66ff5e`.
+- Le workflow CI du SHA final doit être vérifié avant de revendiquer un passage des tests.
+- Les statuts affichés dans l'historique sont ceux retournés par la base ; le traitement opérationnel des retours reste réservé au rôle serveur/administration, et n'est pas fourni par cette page.
