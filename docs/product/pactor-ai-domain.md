@@ -90,3 +90,24 @@ Qwen3.6-35B-A3B est un modèle open-weight, pas un service gratuit. Son poids pu
 Références : [fiche Qwen](https://huggingface.co/Qwen/Qwen3.6-35B-A3B), [serveur compatible OpenAI vLLM](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/).
 
 Le moteur n'est pas configuré et aucune donnée n'a été envoyée à un modèle. Avant ouverture : conditions de traitement/rétention du fournisseur, coût par token, E2E inter-organisations et évaluation du modèle.
+
+
+## Option locale sans clé API — WebLLM + Qwen3
+
+Une voie sans compte fournisseur ni clé API utilisateur est techniquement viable pour un assistant local facultatif :
+
+- Runtime : `@mlc-ai/web-llm`, licence Apache-2.0, exécute le modèle dans le navigateur via WebGPU et propose une interface de chat compatible OpenAI.
+- Modèle de départ à évaluer : `Qwen3-0.6B-q4f16_1-MLC`, modèle Qwen3-0.6B sous licence Apache-2.0. La liste officielle WebLLM estime environ 1,4 Go de VRAM et un contexte de 4K pour ce modèle.
+- Le chargement du modèle se fait à la demande, avec progression visible, cache local et exécution dans un Web Worker afin de ne pas bloquer l'interface. Le premier téléchargement peut prendre du temps.
+- Pré-requis : navigateur compatible WebGPU, GPU et mémoire suffisants. Le mode local doit être facultatif ; si WebGPU ou la mémoire manquent, l'application doit expliquer la limite et rester utilisable sans IA.
+- Ce modèle de 0,6 milliard de paramètres est un point de départ léger, pas un substitut crédible à un grand modèle pour l'analyse comptable, la lecture complexe de contrats ou la planification d'actions sensibles. Il ne doit pas décider ni exécuter d'opérations métier.
+- Les données envoyées au modèle local restent dans le navigateur. Les données organisationnelles doivent toutefois être récupérées par des routes PACTORA authentifiées, tenant-scoped et soumises à RLS ; ne jamais donner au modèle un accès direct à Supabase.
+- Toute action future reste une proposition structurée contrôlée côté serveur, vérifiée par rôle, avec aperçu exact et confirmation humaine. La capacité technique de function calling du runtime ne remplace pas ces contrôles.
+
+Cette option répond à l'objectif « pas de clé API à créer » pour un mode local, mais elle implique un téléchargement de modèle et une dépendance au matériel du client. Elle ne rend pas l'inférence gratuite en général : elle déplace le coût vers le GPU, l'énergie, le stockage et le temps de l'utilisateur. Aucun paquet ni modèle n'est encore installé dans le bundle de production ; la prochaine tranche doit commencer par un prototype isolé et des mesures sur navigateurs compatibles avant toute activation générale.
+
+Références vérifiées le 29 décembre 2026 :
+- WebLLM, licence Apache-2.0 et exécution locale WebGPU : https://github.com/mlc-ai/web-llm
+- Catalogue officiel WebLLM, estimation VRAM de Qwen3-0.6B : https://webllm.mlc.ai/models/
+- Documentation WebLLM, chargement asynchrone, téléchargement initial et cache : https://webllm.mlc.ai/docs/user/basic_usage.html
+- Qwen3-0.6B, licence Apache-2.0 : https://huggingface.co/Qwen/Qwen3-0.6B
