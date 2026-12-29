@@ -10,7 +10,7 @@ describe("dashboard quick-action navigation", () => {
   it("uses consistent decorative SVG icons instead of font-dependent glyphs", () => {
     const quickActions = dashboard.split('className="workspace-quick-grid"')[1]?.split("</div>")[0] ?? "";
     expect(quickActions).toContain('aria-hidden="true"');
-    expect((quickActions.match(/<svg\b/g) ?? []).length).toBe(4);
+    expect((quickActions.match(/<svg\b/g) ?? []).length).toBe(5);
     expect(quickActions).not.toMatch(/>\s*[＋◎◫◇]\s*</u);
   });
 
