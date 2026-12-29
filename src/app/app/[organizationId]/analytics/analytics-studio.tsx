@@ -44,6 +44,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
   const [period, setPeriod] = useState(12);
   const [chart, setChart] = useState<ChartKind>("area");
   const [series, setSeries] = useState<"both" | "revenue" | "expenses">("both");
+  const [showDataTable, setShowDataTable] = useState(false);
   const visible = useMemo(() => months.slice(-period), [months, period]);
   const totals = visible.reduce((sum, month) => ({
     revenue: sum.revenue + BigInt(month.revenue),
@@ -173,7 +174,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         {visible.map(month => { const count=month.documents+month.expenseCount; const intensity=count===0?6:16+(count/maxActivity)*84; return <div key={month.key} className="analytics-heat-cell" style={{"--heat":intensity+"%"} as CSSProperties} title={month.label+" : "+count+" opération(s)"}><strong>{count}</strong><span>{month.label}</span></div>; })}
       </div>}
       <div className="analytics-chart-footer"><span>Total ventes : <strong>{money(totals.revenue, currency)}</strong></span><span>Total charges : <strong>{money(totals.expenses, currency)}</strong></span></div>
-      <table className="analytics-sr-table"><caption>Données sources du graphique</caption><thead><tr><th>Période</th><th>Ventes</th><th>Charges</th><th>Documents</th><th>Dépenses</th></tr></thead><tbody>{visible.map(month=><tr key={month.key}><th>{month.label}</th><td>{money(BigInt(month.revenue),currency)}</td><td>{money(BigInt(month.expenses),currency)}</td><td>{month.documents}</td><td>{month.expenseCount}</td></tr>)}</tbody></table>
+      <div className="analytics-data-access"><button type="button" className="analytics-data-toggle" aria-expanded={showDataTable} aria-controls="analytics-source-data" onClick={() => setShowDataTable(value => !value)}>{showDataTable ? "Masquer les données détaillées" : "Afficher les données détaillées"} <span aria-hidden="true">{showDataTable ? "−" : "+"}</span></button><div id="analytics-source-data" className="analytics-data-table-wrap" hidden={!showDataTable}><table className="analytics-data-table"><caption>Données sources du graphique — {period} derniers mois</caption><thead><tr><th scope="col">Période</th><th scope="col">Ventes</th><th scope="col">Charges</th><th scope="col">Documents</th><th scope="col">Dépenses</th></tr></thead><tbody>{visible.map(month=><tr key={month.key}><th scope="row">{month.label}</th><td>{money(BigInt(month.revenue),currency)}</td><td>{money(BigInt(month.expenses),currency)}</td><td>{month.documents}</td><td>{month.expenseCount}</td></tr>)}</tbody></table></div></div>
     </section>
 
     <section className="analytics-advanced-grid" aria-label="Répartition et chronologie des opérations">
