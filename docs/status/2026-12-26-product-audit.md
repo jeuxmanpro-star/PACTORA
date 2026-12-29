@@ -429,3 +429,17 @@ Le dépôt a été relu avant modification : la palette de commandes existante e
 Référence UX étudiée : documentation shadcn/ui Command et Dialog, notamment le modèle clavier, le focus actif annoncé via `aria-activedescendant`, les groupes et le retour du focus après fermeture. Le projet garde son implémentation légère actuelle au lieu d'ajouter une dépendance simplement pour reproduire ces comportements.
 
 **Validation :** les changements sont poussés sur `main`. La CI du SHA courant doit être vérifiée après exécution ; aucune réussite de tests n'est déclarée à ce stade.
+
+## Bloc interface — synthèse de l’espace organisation (29 décembre 2026)
+
+La page d’accueil d’une organisation présente maintenant trois repères visibles immédiatement après son en-tête :
+
+- nombre exact de contacts actifs, avec lien vers le carnet ;
+- volume exact de documents créés sur les six derniers mois, avec lien vers la signature d’activité ;
+- progression réelle des étapes de mise en place, avec une barre accessible.
+
+Les cartes ne fabriquent pas de chiffres : si les données de contacts ou d’activité sont indisponibles, l’interface affiche un tiret et un libellé explicite au lieu de présenter zéro comme une valeur réelle. Les cartes utilisent les variables de surface et de contraste du workspace, restent sobres, passent en deux colonnes puis une colonne sur les petits écrans, et respectent `prefers-reduced-motion`.
+
+Cette évolution complète la palette de commandes et la recherche sans introduire de dépendance UI supplémentaire. Les motifs d’interface sont inspirés des principes de hiérarchie, de regroupement et de navigation clavier documentés par shadcn/ui, adaptés aux composants existants de PACTORA.
+
+**Validation :** modifications présentes sur `main`. Le run CI du dernier SHA doit encore terminer ; aucune validation de build, de tests ou de rendu navigateur n'est revendiquée avant le résultat.
