@@ -21,6 +21,7 @@ export type WorkspacePulse = {
   receivables: bigint;
   overdue: bigint;
   pipeline: bigint;
+  opportunityCount: number;
   score: number | null;
   band: "À configurer" | "Stable" | "À surveiller" | "Vigilance";
 };
@@ -96,5 +97,5 @@ export function calculateWorkspacePulse(input: {
     : Math.max(0, Math.min(100, Math.round(cashScore + receivableScore + pipelineScore)));
   const band = score === null ? "À configurer" : score >= 75 ? "Stable" : score >= 50 ? "À surveiller" : "Vigilance";
 
-  return { accountCount: accountIds.size, cash, receivables, overdue, pipeline, score, band };
+  return { accountCount: accountIds.size, cash, receivables, overdue, pipeline, opportunityCount: matchingOpportunities.length, score, band };
 }
