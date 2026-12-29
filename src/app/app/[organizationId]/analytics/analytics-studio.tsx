@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { formatMinorAmount } from "@/lib/money";
 
 type Month = { key: string; label: string; revenue: string; expenses: string; documents: number; expenseCount: number };
@@ -138,7 +138,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         </div>
       </div>}
       {chart === "heatmap" && <div className="analytics-heatmap" role="img" aria-label="Carte thermique du nombre de documents et dépenses par mois">
-        {visible.map(month => { const count=month.documents+month.expenseCount; const intensity=count===0?6:16+(count/maxActivity)*84; return <div key={month.key} className="analytics-heat-cell" style={{"--heat":intensity+"%"} as React.CSSProperties} title={month.label+" : "+count+" opération(s)"}><strong>{count}</strong><span>{month.label}</span></div>; })}
+        {visible.map(month => { const count=month.documents+month.expenseCount; const intensity=count===0?6:16+(count/maxActivity)*84; return <div key={month.key} className="analytics-heat-cell" style={{"--heat":intensity+"%"} as CSSProperties} title={month.label+" : "+count+" opération(s)"}><strong>{count}</strong><span>{month.label}</span></div>; })}
       </div>}
       <div className="analytics-chart-footer"><span>Total ventes : <strong>{money(totals.revenue, currency)}</strong></span><span>Total charges : <strong>{money(totals.expenses, currency)}</strong></span></div>
       <table className="analytics-sr-table"><caption>Données sources du graphique</caption><thead><tr><th>Période</th><th>Ventes</th><th>Charges</th><th>Documents</th><th>Dépenses</th></tr></thead><tbody>{visible.map(month=><tr key={month.key}><th>{month.label}</th><td>{money(BigInt(month.revenue),currency)}</td><td>{money(BigInt(month.expenses),currency)}</td><td>{month.documents}</td><td>{month.expenseCount}</td></tr>)}</tbody></table>
