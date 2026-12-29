@@ -39,3 +39,29 @@ for insert to authenticated with check (
 );
 comment on table public.organization_feedback is
   'Private organization-scoped user feedback. Submissions are append-only for client roles; triage is server/admin-only.';
+
+-- Serialize submissions per user and cap feedback spam to five entries per rolling hour.
+create or replace function public.enforce_organization_feedback_rate_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  recent_count integer;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.user_id::text, 0));
+  select count(*)::integer into recent_count
+  from public.organization_feedback
+  where user_id = new.user_id
+    and created_at >= now() - interval '1 hour';
+  if recent_count >= 5 then
+    raise exception using errcode = 'P0001', message = 'feedback_rate_limited';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.enforce_organization_feedback_rate_limit() from public, anon, authenticated;
+create trigger organization_feedback_rate_limit
+before insert on public.organization_feedback
+for each row execute function public.enforce_organization_feedback_rate_limit();

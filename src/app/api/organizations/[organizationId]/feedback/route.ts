@@ -24,6 +24,9 @@ export async function POST(request: Request, { params }: RouteContext) {
     organization_id: organizationId, user_id: context.user.id, category: submission.category,
     rating: submission.rating, message: submission.message, page_path: submission.pagePath,
   }).select("id,created_at").single();
+  if (error?.message?.includes("feedback_rate_limited")) {
+    return NextResponse.json({ error: "Limite atteinte : cinq retours maximum par heure. Réessayez plus tard." }, { status: 429 });
+  }
   if (error || !data) return NextResponse.json({ error: "Votre retour n’a pas pu être enregistré. Réessayez." }, { status: 500 });
   return NextResponse.json({ saved: true, feedbackId: data.id }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
