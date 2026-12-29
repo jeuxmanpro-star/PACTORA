@@ -106,7 +106,7 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
       </div>}
       {(chart === "bar" || chart === "stacked") && <div className={"analytics-plot " + (chart === "bar" ? "is-bar" : "is-stacked")}>
         <div className="analytics-gridlines"><span/><span/><span/><span/></div>
-        <div className="analytics-columns">{visible.map(month => {
+        <div className="analytics-columns" style={{gridTemplateColumns:`repeat(${visible.length},minmax(0,1fr))`}}>{visible.map(month => {
           const revenue = BigInt(month.revenue);
           const expenseTotal = BigInt(month.expenses);
           return <div className="analytics-month" key={month.key}>
@@ -155,6 +155,6 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         {expenses.length ? expenses.map(expense => <div className="analytics-record" key={expense.number}><div><strong>{expense.number}</strong><small>{expense.description} · {expense.date}</small></div><b>{money(BigInt(expense.amount), currency)}</b></div>) : <p className="analytics-empty">Aucune dépense éligible.</p>}
       </article>
     </section>
-    <p className="analytics-disclaimer">Périmètre : 5 000 derniers documents et 5 000 dernières dépenses de l’organisation, dans la devise principale. Les devises secondaires ne sont jamais additionnées. Les montants représentent les totaux documentaires, pas les paiements encaissés ou décaissés. L’export CSV conserve les montants en unités monétaires mineures pour éviter toute perte de précision.</p>
+    <p className="analytics-disclaimer">Périmètre : tous les documents et dépenses éligibles sur les 12 mois affichés, dans la devise principale. Les devises secondaires ne sont jamais additionnées. Les montants représentent les totaux documentaires, pas les paiements encaissés ou décaissés. L’export CSV conserve les montants en unités monétaires mineures pour éviter toute perte de précision.</p>
   </div>;
 }
