@@ -116,3 +116,16 @@ export function getContractObligationAgendaEvents(
     }];
   });
 }
+
+
+export type AgendaSourceCounts = {
+  tasks: number;
+  invoices: number;
+  obligations: number;
+  contracts: number;
+};
+
+/** True when one of the bounded agenda reads omitted additional source rows. */
+export function hasAgendaSourceOverflow(counts: AgendaSourceCounts): boolean {
+  return counts.tasks > 250 || counts.invoices > 250 || counts.obligations > 500 || counts.contracts > 500;
+}
