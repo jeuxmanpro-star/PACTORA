@@ -90,6 +90,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
   const recentExpenses = [...validExpenses].reverse().slice(0, 6).map(expense => ({
     number: expense.expense_number,
     description: expense.description,
+    category: expense.category,
     date: expense.issue_date,
     amount: String(expense.total_minor),
     status: expense.status,
