@@ -56,6 +56,16 @@ describe("calculateWorkspacePulse", () => {
     expect(result.pipeline).toBe(2972375754064527690n);
   });
 
+  it("does not reward a pipeline that exists only in another currency", () => {
+    const withForeignPipeline = calculateWorkspacePulse({
+      ...base,
+      opportunities: [{ currency_code: "EUR", amount_minor: "900000", probability: 80 }],
+    });
+    const withoutPipeline = calculateWorkspacePulse({ ...base, opportunities: [] });
+    expect(withForeignPipeline.pipeline).toBe(0n);
+    expect(withForeignPipeline.score).toBe(withoutPipeline.score);
+  });
+
   it("ignores invoices that are fully settled or over-credited", () => {
     const result = calculateWorkspacePulse({
       ...base,
