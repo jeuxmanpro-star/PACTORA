@@ -7,6 +7,8 @@ const n = (v:number) => Number.isFinite(v) ? v : 0;
 const number = (v:number) => new Intl.NumberFormat("fr-FR",{maximumFractionDigits:1}).format(n(v));
 const color = (i:number, c?:string) => c || COLORS[i % COLORS.length]!;
 const hidden = "pc-sr-only";
+const safeHeight = (value:number) => Math.max(120, Math.min(720, Number.isFinite(value) ? Math.round(value) : 250));
+const safeSize = (value:number) => Math.max(40, Math.min(320, Number.isFinite(value) ? Math.round(value) : 112));
 
 function Frame({label,rows,children}:{label:string;rows:(string|number)[][];children:ReactNode}) {
   const id=useId();
@@ -16,16 +18,19 @@ function Frame({label,rows,children}:{label:string;rows:(string|number)[][];chil
 }
 
 export function PactoraWaterfallChart({items,ariaLabel,valueFormat=number,height=250}:{items:(PactoraChartDatum&{total?:boolean})[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
+  if (!items.length) return <PactoraChartState state="empty" />;
+  const chartHeight=safeHeight(height);
   let running=0;
   const bars=items.map((item,i)=>{const start=item.total?0:running,end=item.total?n(item.value):running+n(item.value);running=end;return {item,start,end,low:Math.min(start,end),high:Math.max(start,end),i};});
-  const min=Math.min(0,...bars.map(x=>x.low)),max=Math.max(1,...bars.map(x=>x.high)),y=(v:number)=>16+(max-v)/(max-min||1)*(height-48),step=930/Math.max(1,items.length),bw=Math.min(58,step*.58);
+  const min=Math.min(0,...bars.map(x=>x.low)),max=Math.max(1,...bars.map(x=>x.high)),y=(v:number)=>16+(max-v)/(max-min||1)*(chartHeight-48),step=930/Math.max(1,items.length),bw=Math.min(58,step*.58);
   return <Frame label={ariaLabel} rows={[["Étape","Variation","Cumul"],...bars.map(b=>[b.item.label,valueFormat(b.item.value),valueFormat(b.end)])]}>
-    <svg viewBox={`0 0 1000 ${height}`} className="pc-svg" role="img" aria-label={ariaLabel}>{[0,.25,.5,.75,1].map(t=><line key={t} x1="40" x2="985" y1={16+t*(height-48)} y2={16+t*(height-48)} className="pc-grid"/>)}
-    {bars.map(b=>{const x=48+b.i*step+(step-bw)/2,top=y(b.high),h=Math.max(2,y(b.low)-top);return <g key={b.item.label}><rect x={x} y={top} width={bw} height={h} rx="5" fill={b.item.color||(b.item.total?"#111B38":b.item.value>=0?"#4722D9":"#B45B65")}/><text x={x+bw/2} y={Math.max(12,top-5)} textAnchor="middle" className="pc-value">{valueFormat(b.item.value)}</text><text x={x+bw/2} y={height-7} textAnchor="middle" className="pc-label">{b.item.label}</text></g>;})}</svg>
+    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{[0,.25,.5,.75,1].map(t=><line key={t} x1="40" x2="985" y1={16+t*(height-48)} y2={16+t*(height-48)} className="pc-grid"/>)}
+    {bars.map(b=>{const x=48+b.i*step+(step-bw)/2,top=y(b.high),h=Math.max(2,y(b.low)-top);return <g key={b.item.label}><rect x={x} y={top} width={bw} height={h} rx="5" fill={b.item.color||(b.item.total?"#111B38":b.item.value>=0?"#4722D9":"#B45B65")}/><text x={x+bw/2} y={Math.max(12,top-5)} textAnchor="middle" className="pc-value">{valueFormat(b.item.value)}</text><text x={x+bw/2} y={chartHeight-7} textAnchor="middle" className="pc-label">{b.item.label}</text></g>;})}</svg>
   </Frame>;
 }
 
 export function PactoraFunnelChart({stages,ariaLabel,valueFormat=number}:{stages:PactoraChartDatum[];ariaLabel:string;valueFormat?:(v:number)=>string}) {
+  if (!stages.length) return <PactoraChartState state="empty" />;
   const max=Math.max(1,...stages.map(x=>Math.max(0,n(x.value))));
   return <Frame label={ariaLabel} rows={[["Étape","Volume","Conversion précédente"],...stages.map((s,i)=>[s.label,valueFormat(s.value),i?`${Math.round(s.value/Math.max(1,stages[i-1]!.value)*100)} %`:"100 %"])]}>
     <div className="pc-funnel" role="img" aria-label={ariaLabel}>{stages.map((s,i)=><div className="pc-funnel-row" key={s.label}><span>{s.label}</span><div><i style={{width:`${Math.max(0,n(s.value))/max*100}%`,background:color(i,s.color)}}/></div><b>{valueFormat(s.value)}</b><small>{i?`${Math.round(s.value/Math.max(1,stages[i-1]!.value)*100)} %`:"100 %"}</small></div>)}</div>
@@ -33,6 +38,7 @@ export function PactoraFunnelChart({stages,ariaLabel,valueFormat=number}:{stages
 }
 
 export function PactoraHeatmap({rows,columns,values,ariaLabel,valueFormat=number}:{rows:string[];columns:string[];values:number[][];ariaLabel:string;valueFormat?:(v:number)=>string}) {
+  if (!rows.length || !columns.length) return <PactoraChartState state="empty" />;
   const max=Math.max(1,...values.flat().map(n));
   return <Frame label={ariaLabel} rows={[["Catégorie",...columns],...rows.map((r,i)=>[r,...columns.map((_,j)=>valueFormat(values[i]?.[j]??0))])]}>
     <div className="pc-heatmap" role="img" aria-label={ariaLabel} style={{"--pc-columns":columns.length} as CSSProperties}><div className="pc-heatmap-row pc-heatmap-head"><b/>{columns.map(c=><span key={c}>{c}</span>)}</div>
@@ -50,40 +56,47 @@ function layoutTreemap(items:PactoraChartDatum[],W:number,H:number):Rect[] {
   for(const q of a){const side=Math.min(w,h);if(!row.length||worst([...row,q],side)<=worst(row,side))row.push(q);else{flush(row);row=[q];}}if(row.length)flush(row);return out;
 }
 export function PactoraTreemap({items,ariaLabel,valueFormat=number,height=280}:{items:PactoraChartDatum[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
-  const rects=layoutTreemap(items,1000,height),total=items.reduce((s,x)=>s+Math.max(0,n(x.value)),0);
+  if (!items.length) return <PactoraChartState state="empty" />;
+  const chartHeight=safeHeight(height);
+  const rects=layoutTreemap(items,1000,chartHeight),total=items.reduce((s,x)=>s+Math.max(0,n(x.value)),0);
   return <Frame label={ariaLabel} rows={[["Catégorie","Valeur","Part"],...items.map(x=>[x.label,valueFormat(x.value),`${Math.round(Math.max(0,x.value)/Math.max(1,total)*100)} %`])]}>
-    <svg viewBox={`0 0 1000 ${height}`} className="pc-svg" role="img" aria-label={ariaLabel}>{rects.map(r=><g key={r.item.label}><rect x={r.x+3} y={r.y+3} width={Math.max(0,r.w-6)} height={Math.max(0,r.h-6)} rx="8" fill={color(r.i,r.item.color)}/>{r.w>110&&r.h>34?<text x={r.x+12} y={r.y+24} className="pc-tile">{r.item.label}</text>:null}{r.w>110&&r.h>56?<text x={r.x+12} y={r.y+44} className="pc-tile-value">{valueFormat(r.item.value)}</text>:null}<title>{r.item.label}: {valueFormat(r.item.value)}</title></g>)}</svg>
+    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{rects.map(r=><g key={r.item.label}><rect x={r.x+3} y={r.y+3} width={Math.max(0,r.w-6)} height={Math.max(0,r.h-6)} rx="8" fill={color(r.i,r.item.color)}/>{r.w>110&&r.h>34?<text x={r.x+12} y={r.y+24} className="pc-tile">{r.item.label}</text>:null}{r.w>110&&r.h>56?<text x={r.x+12} y={r.y+44} className="pc-tile-value">{valueFormat(r.item.value)}</text>:null}<title>{r.item.label}: {valueFormat(r.item.value)}</title></g>)}</svg>
   </Frame>;
 }
 
 export type PactoraSankeyNode={id:string;label:string;column:number};
 export type PactoraSankeyLink={source:string;target:string;value:number};
 export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=300}:{nodes:PactoraSankeyNode[];links:PactoraSankeyLink[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
-  const cols=Math.max(1,...nodes.map(x=>x.column+1)),totals=new Map(nodes.map(x=>[x.id,Math.max(0,links.filter(l=>l.source===x.id).reduce((s,l)=>s+l.value,0),links.filter(l=>l.target===x.id).reduce((s,l)=>s+l.value,0))]));
+  if (!nodes.length || !links.some(link => Number.isFinite(link.value) && link.value > 0)) return <PactoraChartState state="empty" />;
+  const chartHeight=safeHeight(height);
+  const cols=Math.max(1,...nodes.map(x=>x.column+1)),totals=new Map(nodes.map(x=>[x.id,Math.max(0,links.filter(l=>l.source===x.id).reduce((s,l)=>s+Math.max(0,n(l.value)),0),links.filter(l=>l.target===x.id).reduce((s,l)=>s+Math.max(0,n(l.value)),0))]));
   const columnGroups=Array.from({length:cols},(_,column)=>nodes.filter(x=>x.column===column));
   const largestColumn=Math.max(1,...columnGroups.map(group=>group.reduce((s,x)=>s+(totals.get(x.id)||0),0)));
   const tallestColumn=Math.max(1,...columnGroups.map(group=>group.length));
-  const scale=Math.min((height-24)/largestColumn,(height-24)/(18*tallestColumn));
+  const scale=Math.min((chartHeight-24)/largestColumn,(chartHeight-24)/(18*tallestColumn));
   const nodeHeight=(id:string)=>Math.max(18,(totals.get(id)||0)*scale);
-  const laid=nodes.map(node=>{const group=columnGroups[node.column]||[],idx=group.findIndex(x=>x.id===node.id),gap=12,total=group.reduce((s,x)=>s+nodeHeight(x.id),0)+gap*Math.max(0,group.length-1);let y=(height-total)/2;for(let i=0;i<idx;i++)y+=nodeHeight(group[i]!.id)+gap;return {...node,x:25+node.column*950/Math.max(1,cols-1),y,h:nodeHeight(node.id)};});
+  const laid=nodes.map(node=>{const group=columnGroups[node.column]||[],idx=group.findIndex(x=>x.id===node.id),gap=12,total=group.reduce((s,x)=>s+nodeHeight(x.id),0)+gap*Math.max(0,group.length-1);let y=(chartHeight-total)/2;for(let i=0;i<idx;i++)y+=nodeHeight(group[i]!.id)+gap;return {...node,x:25+node.column*950/Math.max(1,cols-1),y,h:nodeHeight(node.id)};});
   const byId=new Map(laid.map(x=>[x.id,x]));
   return <Frame label={ariaLabel} rows={[["Origine","Destination","Valeur"],...links.map(l=>[byId.get(l.source)?.label||l.source,byId.get(l.target)?.label||l.target,valueFormat(l.value)])]}>
-    <svg viewBox={`0 0 1000 ${height}`} className="pc-svg" role="img" aria-label={ariaLabel}>{links.map((l,i)=>{const a=byId.get(l.source),b=byId.get(l.target);if(!a||!b)return null;return <path key={i} d={`M ${a.x+12} ${a.y+a.h/2} C ${(a.x+b.x)/2} ${a.y+a.h/2}, ${(a.x+b.x)/2} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`} fill="none" stroke={color(i)} strokeWidth={Math.max(2,Math.min(28,l.value*scale))} opacity=".35"><title>{`${a.label} → ${b.label}: ${valueFormat(l.value)}`}</title></path>;})}{laid.map(x=><g key={x.id}><rect x={x.x} y={x.y} width="12" height={x.h} rx="4" fill="#4722D9"/><text x={x.x+18} y={x.y+x.h/2+4} className="pc-label">{x.label}</text></g>)}</svg>
+    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{links.map((l,i)=>{const a=byId.get(l.source),b=byId.get(l.target);if(!a||!b)return null;return <path key={i} d={`M ${a.x+12} ${a.y+a.h/2} C ${(a.x+b.x)/2} ${a.y+a.h/2}, ${(a.x+b.x)/2} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`} fill="none" stroke={color(i)} strokeWidth={Math.max(2,Math.min(28,l.value*scale))} opacity=".35"><title>{`${a.label} → ${b.label}: ${valueFormat(l.value)}`}</title></path>;})}{laid.map(x=><g key={x.id}><rect x={x.x} y={x.y} width="12" height={x.h} rx="4" fill="#4722D9"/><text x={x.x+18} y={x.y+x.h/2+4} className="pc-label">{x.label}</text></g>)}</svg>
   </Frame>;
 }
 
 export function PactoraTimeline({items,ariaLabel}:{items:{id:string;title:string;date:string;description?:string;tone?:"brand"|"success"|"warning"|"danger"}[];ariaLabel:string}) {
+  if (!items.length) return <PactoraChartState state="empty" />;
   return <Frame label={ariaLabel} rows={[["Date","Événement","Détail"],...items.map(x=>[x.date,x.title,x.description||"—"])]}><ol className="pc-timeline">{items.map(x=><li key={x.id} data-tone={x.tone||"brand"}><time>{x.date}</time><strong>{x.title}</strong>{x.description&&<p>{x.description}</p>}</li>)}</ol></Frame>;
 }
 
 export function PactoraSparkline({values,ariaLabel="Tendance",color:stroke="#4722D9"}:{values:number[];ariaLabel?:string;color?:string}) {
+  if (!values.length) return <PactoraChartState state="empty" />;
   const vals=values.map(n),min=Math.min(0,...vals),max=Math.max(1,...vals),range=max-min||1,points=vals.map((v,i)=>[values.length<2?50:i/(values.length-1)*100,28-(v-min)/range*24]),d=points.map((p,i)=>`${i?"L":"M"}${p[0]},${p[1]}`).join(" ");
   return <svg className="pc-sparkline" viewBox="0 0 100 32" role="img" aria-label={ariaLabel}><path d={d} fill="none" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 
 export function PactoraProgressRing({value,label,size=112,tone="brand"}:{value:number;label?:string;size?:number;tone?:"brand"|"success"|"warning"|"danger"}) {
-  const pct=Math.max(0,n(value)*100),shown=Math.min(100,pct),r=(size-12)/2,c=2*Math.PI*r;
-  return <div className="pc-progress" data-tone={pct>100?"danger":tone} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(shown)} aria-valuetext={`${Math.round(pct)} %`} style={{width:size,height:size}}><svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true"><circle cx={size/2} cy={size/2} r={r} className="pc-progress-track"/><circle cx={size/2} cy={size/2} r={r} className="pc-progress-value" strokeDasharray={c} strokeDashoffset={c*(1-shown/100)} transform={`rotate(-90 ${size/2} ${size/2})`}/></svg><strong>{label||`${Math.round(pct)} %`}</strong></div>;
+  const safeRingSize=safeSize(size);
+  const pct=Math.max(0,n(value)*100),shown=Math.min(100,pct),r=(safeRingSize-12)/2,c=2*Math.PI*r;
+  return <div className="pc-progress" data-tone={pct>100?"danger":tone} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(shown)} aria-valuetext={`${Math.round(pct)} %`} style={{width:safeRingSize,height:safeRingSize}}><svg viewBox={`0 0 ${safeRingSize} ${safeRingSize}`} aria-hidden="true"><circle cx={safeRingSize/2} cy={safeRingSize/2} r={r} className="pc-progress-track"/><circle cx={size/2} cy={size/2} r={r} className="pc-progress-value" strokeDasharray={c} strokeDashoffset={c*(1-shown/100)} transform={`rotate(-90 ${safeRingSize/2} ${safeRingSize/2})`}/></svg><strong>{label||`${Math.round(pct)} %`}</strong></div>;
 }
 
 export function PactoraChartState({state,message,action}:{state:"loading"|"empty"|"error";message?:string;action?:ReactNode}) {
