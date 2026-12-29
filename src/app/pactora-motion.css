@@ -295,3 +295,14 @@
 .pc-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(max-width:600px){.pc-funnel-row{grid-template-columns:minmax(65px,1fr) minmax(50px,1.8fr) auto;gap:7px}.pc-funnel-row>small{display:none}.pc-value,.pc-label{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.pc-funnel-row>div>i,.pc-progress-value{transition:none!important}}
+
+
+/* Motion & Brand System v1 — advanced visualisation layouts */
+.motion-lab-data-note{margin:-5px 0 18px;color:var(--muted,#737982);font-size:12px;line-height:1.6}
+.motion-lab-advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.motion-lab-advanced-grid>.motion-lab-demo-card{min-width:0;overflow:hidden}
+.motion-lab-advanced-grid .pc-frame{margin-top:12px}
+.motion-lab-advanced-grid .pc-svg{max-height:320px}
+.motion-lab-progress-row{display:flex;align-items:center;justify-content:space-around;gap:12px;flex-wrap:wrap;padding:20px 0}
+.motion-lab-timeline-card{margin-top:12px}
+@media(max-width:760px){.motion-lab-advanced-grid{grid-template-columns:minmax(0,1fr)}}
