@@ -40,19 +40,7 @@ export const metadata: Metadata = {
     template: "%s · PACTORA",
   },
   description:
-    "PACTORA réunit documents, devis, factures, trésorerie, contrats et collaboration dans un espace de travail sécurisé pour les organisations.",
-  keywords: [
-    "PACTORA",
-    "gestion d’entreprise",
-    "facturation",
-    "devis et factures",
-    "gestion documentaire",
-    "trésorerie",
-    "gestion des contrats",
-    "collaboration d’équipe",
-    "Burkina Faso",
-    "Afrique francophone",
-  ],
+    "Centralisez devis, factures, paiements, trésorerie, achats, contrats et documents dans une plateforme de gestion sécurisée pour entreprises et équipes.",
   category: "business",
   creator: "PACTORA",
   publisher: "PACTORA",
@@ -69,7 +57,6 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
-    locale: "fr_BF",
     siteName: "PACTORA",
     title: "PACTORA — Gestion d’entreprise, facturation et documents",
     description:
