@@ -1,0 +1,22 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const route = readFileSync(new URL("./route.ts", import.meta.url), "utf8");
+
+describe("webhook worker response security", () => {
+  it("marks every worker response as private and non-cacheable", () => {
+    const helper = route.match(/function privateJson[\s\S]*?\n}\n/);
+    expect(helper?.[0]).toContain('"Cache-Control": "no-store"');
+    expect(helper?.[0]).toContain('"X-Content-Type-Options": "nosniff"');
+    expect(route).not.toMatch(/return NextResponse\.json/);
+    expect((route.match(/return privateJson\(/g) ?? []).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("rejects missing admin configuration before constructing the privileged client", () => {
+    const configurationGuard = route.indexOf("if (!isSupabaseAdminConfigured())");
+    const clientCreation = route.indexOf("const admin = createSupabaseAdminClient()");
+    expect(configurationGuard).toBeGreaterThan(-1);
+    expect(clientCreation).toBeGreaterThan(configurationGuard);
+    expect(route.slice(configurationGuard, clientCreation)).toContain("privateJson(");
+  });
+});
