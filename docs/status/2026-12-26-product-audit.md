@@ -759,3 +759,27 @@ Commit : `7255bcc68a90e5e51c1499e1759647b76428ab3c`.
 Références de conception : WCAG 2.2, critère 2.5.8 (minimum 24 × 24 CSS px, avec exceptions) ; recommandations Next.js de limiter les composants client et de vérifier les optimisations en build de production. Sources : https://www.w3.org/TR/WCAG22/#target-size-minimum et https://nextjs.org/docs/app/guides/production-checklist.
 
 Limites : ce commit CSS n'est pas une preuve de conformité WCAG complète. Il reste à mesurer les autres composants et à valider le rendu réel sur appareils et navigateurs. La CI doit être lue sur le SHA exact après le push.
+
+## Phase interface — tableau de bord organisation (29 décembre 2026)
+
+Commits :
+- `90002068750a58fcc9d9a59769f321ca81aacbb3` — nouvelle couche de finition visuelle `workspace-dashboard-premium.css`.
+- `dbfb46d85fec011ed3084f372ddb6fc0725a9213` — chargement de cette couche après les styles de marque existants.
+
+Travail livré :
+- Hiérarchie plus nette de l'en-tête d'organisation, des repères et des cartes de synthèse, sans inventer de chiffres.
+- Liste de configuration rendue plus lisible avec étapes, progression, états terminés et liens d'action.
+- Raccourcis d'action réorganisés en cartes cohérentes, y compris l'état non cliquable réservé aux rôles sans accès.
+- Cartes de contacts, documents récents et indicateurs Pulse harmonisées avec les surfaces PACTORA.
+- Mise en page dédiée pour tablette et mobile, gestion des textes longs et des montants, états de statut plus lisibles en clair et en sombre.
+- Animations limitées et neutralisées avec `prefers-reduced-motion`.
+
+Recherche et adaptation :
+- Le modèle retenu est celui de sections de tableau de bord composables et accessibles présenté par shadcn/ui Blocks : https://ui.shadcn.com/blocks/dashboard.
+- Seuls les principes de composition, de densité et de hiérarchie ont été adaptés au code existant ; aucun bloc propriétaire ni dépendance externe n'a été copié.
+- Les données continuent d'être produites par les lectures Supabase existantes et les contrôles de rôle déjà présents.
+
+Validation restante :
+- Vérifier le rendu sur navigateurs et largeurs réelles, notamment mobile étroit et mode sombre.
+- Attendre la CI sur le SHA final, puis corriger toute régression détectée.
+- Cette phase améliore le tableau de bord d'organisation ; elle ne signifie pas que tous les modules sont visuellement finalisés ni que le produit est prêt à publier.
