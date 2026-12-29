@@ -10,16 +10,17 @@ Le connecteur actuel utilise l'API compatible OpenAI `/v1/chat/completions`. L'U
 
 ## Modèle de référence proposé
 
-**Qwen3.6-35B-A3B** (identifiant de service Ollama : `qwen3.6:35b`) est le candidat de référence à évaluer pour PACTOR-AI Core :
+**Qwen4-35B-A3B** (identifiant de service Ollama : `qwen4:35b-a3b`) est le candidat de référence à évaluer pour PACTOR-AI Core :
 
 - modèle publié sous Apache-2.0 sur Hugging Face ;
-- modèle multimodal et orienté raisonnement/usage d'outils dans l'écosystème Qwen ;
-- variante Ollama 35B listée autour de 22 Go selon le format/quantification ;
-- Qwen-Agent est Apache-2.0 et fournit function calling, MCP, RAG et intégration avec des serveurs compatibles OpenAI.
+- modèle multimodal (texte/image), 35B paramètres au total et environ 3,8B activés par token, avec embeddings n-gram supplémentaires et contexte natif annoncé de 1 million de tokens ;
+- modèle open-weight publié sous Apache-2.0 ;
+- variante Ollama `qwen4:35b-a3b` publiée autour de 37 Go (Q4_K_M) ; prévoir le stockage et la mémoire GPU/RAM correspondants ;
+- Qwen-Agent (Apache-2.0) fournit function calling, MCP et RAG. vLLM documente un parseur d'appels d'outils `qwen4` pour Qwen4 ; PACTORA devra néanmoins garder sa propre liste blanche d'outils, ses contrôles d'accès et ses validations humaines.
 
 Liens vérifiés :
-- Modèle : https://huggingface.co/Qwen/Qwen3.6-35B-A3B
-- Ollama : https://ollama.com/library/qwen3.6
+- Modèle : https://huggingface.co/Qwen/Qwen4-35B-A3B
+- Ollama : https://ollama.com/library/qwen4
 - Qwen-Agent : https://github.com/QwenLM/Qwen-Agent
 
 Ce nom est un candidat technique précis, pas une promesse de performance. Il faut mesurer la latence, la qualité en français/anglais, l'extraction de tableaux et les tool calls sur un jeu d'essai PACTORA avant de le déclarer modèle de production.
@@ -29,7 +30,7 @@ Ce nom est un candidat technique précis, pas une promesse de performance. Il fa
 Exemple de serveur privé Ollama :
 
 ```bash
-ollama pull qwen3.6:35b
+ollama pull qwen4:35b-a3b
 ollama serve
 ```
 
@@ -38,9 +39,9 @@ Pour PACTORA, exposer uniquement un proxy HTTPS privé/authentifié entre l'appl
 Variables serveur :
 - `PACTOR_AI_API_BASE_URL=https://<endpoint-prive>/v1`
 - `PACTOR_AI_API_KEY=` (facultative)
-- `PACTOR_AI_MODEL=qwen3.6:35b`
+- `PACTOR_AI_MODEL=qwen4:35b-a3b`
 
-Un modèle open-weight ne signifie pas une inférence gratuite : le GPU/CPU, la mémoire, le stockage, l'électricité et l'exploitation ont un coût. Un modèle 35B quantifié reste trop lourd pour la plupart des hébergements web généralistes. Il faut prévoir un serveur d'inférence dédié et dimensionné, ou choisir une variante plus petite après benchmark.
+Un modèle open-weight ne signifie pas une inférence gratuite : le GPU/CPU, la mémoire, le stockage, l'électricité et l'exploitation ont un coût. Le modèle Ollama Q4 est un téléchargement d'environ 37 Go ; il ne doit pas être exécuté dans le runtime Next.js/Vercel ni sur une petite VM. Le service d'inférence doit être isolé sur un serveur GPU dédié. Il faut prévoir un serveur d'inférence dédié et dimensionné, ou choisir une variante plus petite après benchmark.
 
 ## Sécurité et limites actuelles
 
@@ -67,3 +68,8 @@ Ne pas embarquer n8n Community comme moteur SaaS où les clients configurent lib
 Sources licence n8n :
 - https://support.n8n.io/article/can-i-use-your-license-for-my-use-case
 - https://github.com/n8n-io/n8n-docs/blob/main/docs/n8n-community-license/README.md
+
+
+## Mise à jour du choix de modèle — 29 décembre 2026
+
+La veille du jour a identifié Qwen4-35B-A3B comme le modèle open-weight Qwen le plus récent pertinent pour l'agent métier : licence Apache-2.0, multimodalité texte/image, 1M de contexte natif annoncé, et support d'appels d'outils documenté dans vLLM. La référence Ollama est `qwen4:35b-a3b` (environ 37 Go en Q4_K_M). Le choix est donc celui du modèle de référence à benchmarker, pas une promesse de coût nul ni un déploiement déjà opérationnel. L'inférence nécessite un serveur GPU dédié, une mesure de latence et un test de qualité en français sur des documents PACTORA. Sources : https://huggingface.co/Qwen/Qwen4-35B-A3B ; https://ollama.com/library/qwen4:35b-a3b ; https://docs.vllm.ai/en/stable/features/tool_calling/.
