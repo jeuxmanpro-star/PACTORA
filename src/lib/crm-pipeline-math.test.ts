@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCrmPipelineTotals, sumCrmStageAmountsByCurrency } from "./crm-pipeline-math";
+import { calculateCrmPipelineTotals, isValidCrmAmountMinor, sumCrmStageAmountsByCurrency } from "./crm-pipeline-math";
 
 const deals = [
   { amount_minor: "100000", currency_code: "XOF", probability: 50, stage: "proposal" },
@@ -47,5 +47,18 @@ describe("CRM pipeline currency boundaries", () => {
       { currency: "EUR", amount: 0n },
       { currency: "XOF", amount: 0n },
     ]);
+  });
+});
+
+describe("CRM amount input validation", () => {
+  it("accepts exact integer minor units above Number.MAX_SAFE_INTEGER when PostgreSQL bigint can store them", () => {
+    expect(isValidCrmAmountMinor("9007199254740993123")).toBe(true);
+  });
+
+  it("rejects decimals, negatives, empty input and PostgreSQL bigint overflow", () => {
+    expect(isValidCrmAmountMinor("1.5")).toBe(false);
+    expect(isValidCrmAmountMinor("-1")).toBe(false);
+    expect(isValidCrmAmountMinor("")).toBe(false);
+    expect(isValidCrmAmountMinor("9223372036854775808")).toBe(false);
   });
 });
