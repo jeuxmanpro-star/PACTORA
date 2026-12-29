@@ -2,18 +2,19 @@
 
 ## Positionnement visuel
 
-PACTORA privilégie une base neutre claire ou anthracite et des accents de marque violets et bleus. Les visuels de référence fournis montrent un monogramme orbital violet/bleu sur fond blanc ou nuit. Le dépôt contient actuellement un monogramme SVG dessiné dans `src/app/pactora-mark.tsx` (dégradé `#B45BDB`, `#5539C8`, `#15213F`) ; ce n'est pas un fichier vectoriel officiel validé. Il reste à obtenir un master de marque exploitable et approuvé avant de considérer la reproduction comme définitive.
+PACTORA utilise le monogramme vectoriel officiel conservé dans `public/brand/symbols/pactora-symbol.svg`. Ce fichier est la source de référence du symbole affiché dans l'application. Les déclinaisons favicon, icône PWA et icône iOS doivent conserver sa silhouette et respecter la palette d'interface ci-dessous.
 
 ## Palette d'interface
 
-| Usage | Clair | Sombre |
-|---|---|---|
-| Fond neutre | `#F8F9FC` | `#12141A` |
-| Surface de lecture | `#FFFFFF` | `#1D2029` |
-| Texte principal | `#141827` | `#F4F5FA` |
-| Accent violet | `#5932CE` | `#C0ADFF` |
+| Usage | Valeur |
+|---|---|
+| Graphite / encre | `#111B38` |
+| Violet de marque | `#4722D9` |
+| Bleu de marque | `#174FDC` |
+| Surface claire | `#FFFFFF` |
+| Surface sombre | `#111318` |
 
-Le bleu et le violet servent de repères et d'accents, sans envahir les surfaces métier. Les couleurs sémantiques conservent leur signification. Le cyan vif et les dégradés dominants sont exclus.
+Le violet et le bleu sont des accents de navigation, de focus, d'action et de visualisation. Les surfaces métier restent neutres et lisibles. Le cyan néon, le rouge comme couleur de marque et les fonds violet/bleu dominants sont exclus. Les couleurs sémantiques (succès, avertissement, erreur) restent distinctes des accents de marque.
 
 ## Typographie et densité
 
@@ -36,12 +37,11 @@ Principes :
 
 ## Modes clair et sombre
 
-Le mode clair utilise des blancs neutres. Le mode sombre utilise des surfaces graphite. Les deux thèmes conservent les mêmes contrastes fonctionnels et la même hiérarchie.
+Le mode clair utilise des surfaces blanches et minérales. Le mode sombre utilise des surfaces graphite/anthracite. Les deux thèmes conservent la même hiérarchie, des contrastes fonctionnels équivalents et les accents violet/bleu sans inversion agressive.
 
 ## Architecture de marque
 
-Le monogramme P est un SVG autonome, utilisable dans l'en-tête, l'écran de connexion et comme favicon après déclinaison. Le wordmark reste en texte HTML afin de préserver l'accessibilité et la netteté.
-
+Le monogramme P est un SVG autonome, utilisé par `PactoraMark` dans l'en-tête, les écrans de chargement et l'espace de travail. Les icônes de navigateur et les déclinaisons PWA reprennent la même silhouette. Le wordmark reste en texte HTML afin de préserver l'accessibilité et la netteté.
 
 ## Graphiques et visualisation des données
 
