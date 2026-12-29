@@ -93,7 +93,34 @@ begin
 end;
 $rfq_upload_ticket_security$;
 
+
+do $rfq_portal_rate_limit$
+declare
+ attempt integer;
+ message_limited boolean := false;
+ upload_limited boolean := false;
+begin
+ for attempt in 1..10 loop
+  perform public.send_supplier_rfq_message_by_invitation(repeat('d',64),'Rate-limit integration test message');
+ end loop;
+ begin
+  perform public.send_supplier_rfq_message_by_invitation(repeat('d',64),'Eleventh message must be blocked');
+ exception when sqlstate 'P0001' then message_limited:=true;
+ end;
+ if not message_limited then raise exception 'Supplier portal accepted more than 10 messages per invitation per hour'; end if;
+
+ for attempt in 1..10 loop
+  perform public.create_supplier_rfq_attachment_ticket(repeat('d',64),'rate-limit-'||attempt||'.pdf','application/pdf',1024);
+ end loop;
+ begin
+  perform public.create_supplier_rfq_attachment_ticket(repeat('d',64),'rate-limit-overflow.pdf','application/pdf',1024);
+ exception when sqlstate 'P0001' then upload_limited:=true;
+ end;
+ if not upload_limited then raise exception 'Supplier portal accepted more than 10 attachment tickets per invitation per hour'; end if;
+end;
+$rfq_portal_rate_limit$;
+
 reset role;
 rollback;
 
-\echo "Supplier RFQ one-time upload ticket expiry and replay assertions passed."
+\echo "Supplier RFQ upload-ticket expiry, replay and portal rate-limit assertions passed."
