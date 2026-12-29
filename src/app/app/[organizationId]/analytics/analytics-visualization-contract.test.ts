@@ -24,6 +24,19 @@ describe("organization analytics visualization suite", () => {
     expect(studio).toContain("expenseTrend");
   });
 
+  it("groups expense composition by category instead of free-text descriptions", () => {
+    expect(studio).toContain("category?: string | null");
+    expect(studio).toContain("item.category?.replaceAll");
+    expect(studio).not.toContain("const label = item.description?.trim() || \"Dépenses\"");
+  });
+
+  it("exposes exact chart values to assistive technology and groups period controls", () => {
+    expect(studio).toContain("chartSeriesDescription");
+    expect(studio).toContain("role=\"img\" aria-label={`Histogramme");
+    expect(studio).toContain("Carte thermique des documents et dépenses par mois.");
+    expect(studio).toContain("role=\"group\" aria-label=\"Période\"");
+  });
+
   it("keeps advanced visualizations horizontally safe on narrow screens", () => {
     expect(styles).toContain(".analytics-advanced-grid .pc-heatmap{min-width:460px}");
     expect(styles).toContain("@media(max-width:620px)");
