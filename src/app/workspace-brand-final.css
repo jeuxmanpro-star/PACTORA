@@ -1,0 +1,152 @@
+/* Final workspace identity layer.
+   Imported after the workspace refresh sheets so legacy visual rules cannot
+   reintroduce a competing palette. Keep surfaces neutral; use the mark colors
+   only for navigation, focus, progress and primary actions. */
+.workspace-frame {
+  --workspace-bg: #f6f6f4;
+  --workspace-panel: #ffffff;
+  --workspace-ink: #17191d;
+  --workspace-muted: #686f79;
+  --workspace-line: #e7e8eb;
+  --workspace-accent: #4722d9;
+  --workspace-accent-strong: #174fdc;
+  --workspace-accent-soft: #f0edff;
+  background: var(--workspace-bg);
+  color: var(--workspace-ink);
+}
+.workspace-frame .workspace-sidebar,
+.workspace-frame .workspace-globalbar {
+  border-color: var(--workspace-line);
+  background: rgb(251 251 250 / 94%);
+  box-shadow: 0 5px 22px rgb(23 25 29 / 3%);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+}
+.workspace-frame .workspace-sidebar-context,
+.workspace-frame .workspace-onboarding,
+.workspace-frame .pactora-pulse-card,
+.workspace-frame .workspace-quick-actions {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+}
+.workspace-frame .workspace-nav-link {
+  color: var(--workspace-muted);
+}
+.workspace-frame .workspace-nav-link:hover {
+  border-color: color-mix(in srgb, var(--workspace-accent) 18%, var(--workspace-line));
+  background: color-mix(in srgb, var(--workspace-accent) 5%, var(--workspace-panel));
+  color: var(--workspace-accent-strong);
+}
+.workspace-frame .workspace-nav-link.is-active {
+  border-color: color-mix(in srgb, var(--workspace-accent) 20%, var(--workspace-line));
+  background: var(--workspace-accent-soft);
+  color: var(--workspace-accent);
+  box-shadow: inset 3px 0 0 var(--workspace-accent);
+}
+.workspace-frame .workspace-nav-link.is-active > span,
+.workspace-frame .workspace-quick-icon,
+.workspace-frame .workspace-onboarding-step,
+.workspace-frame .workspace-onboarding-list a,
+.workspace-frame .pulse-links a,
+.workspace-frame .workspace-content .eyebrow {
+  color: var(--workspace-accent);
+}
+.workspace-frame .workspace-quick-icon,
+.workspace-frame .organization-mark,
+.workspace-frame .empty-symbol {
+  background: var(--workspace-accent-soft);
+  color: var(--workspace-accent);
+}
+.workspace-frame .workspace-content .workspace-section,
+.workspace-frame .workspace-content .organization-card,
+.workspace-frame .workspace-content .file-card,
+.workspace-frame .workspace-content .sales-document-card,
+.workspace-frame .workspace-content .contact-card,
+.workspace-frame .workspace-dashboard-summary > :is(a, article) {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+  color: var(--workspace-ink);
+}
+.workspace-frame .workspace-content :is(button, .sales-submit, .auth-form button),
+.workspace-frame .workspace-quick-card:hover {
+  border-color: color-mix(in srgb, var(--workspace-accent) 24%, var(--workspace-line));
+}
+.workspace-frame .workspace-content :is(.sales-submit, .auth-form button),
+.workspace-frame .workspace-content :is(button.primary, .button-primary) {
+  background: linear-gradient(112deg, var(--workspace-accent), var(--workspace-accent-strong));
+  color: #fff;
+}
+.workspace-frame :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--workspace-accent);
+  outline-offset: 3px;
+}
+html[data-theme="dark"] .workspace-frame {
+  --workspace-bg: #17191d;
+  --workspace-panel: #202328;
+  --workspace-ink: #f4f5f7;
+  --workspace-muted: #a8afb9;
+  --workspace-line: #343941;
+  --workspace-accent: #b9a6ff;
+  --workspace-accent-strong: #d6ccff;
+  --workspace-accent-soft: #2b2740;
+  background: var(--workspace-bg);
+  color: var(--workspace-ink);
+}
+html[data-theme="dark"] .workspace-frame .workspace-sidebar,
+html[data-theme="dark"] .workspace-frame .workspace-globalbar {
+  border-color: var(--workspace-line);
+  background: rgb(29 32 37 / 94%);
+}
+html[data-theme="dark"] .workspace-frame .workspace-sidebar-context,
+html[data-theme="dark"] .workspace-frame .workspace-onboarding,
+html[data-theme="dark"] .workspace-frame .pactora-pulse-card,
+html[data-theme="dark"] .workspace-frame .workspace-quick-actions,
+html[data-theme="dark"] .workspace-frame .workspace-content .workspace-section,
+html[data-theme="dark"] .workspace-frame .workspace-content .organization-card,
+html[data-theme="dark"] .workspace-frame .workspace-content .file-card,
+html[data-theme="dark"] .workspace-frame .workspace-content .sales-document-card,
+html[data-theme="dark"] .workspace-frame .workspace-content .contact-card,
+html[data-theme="dark"] .workspace-frame .workspace-dashboard-summary > :is(a, article) {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+  color: var(--workspace-ink);
+}
+html[data-theme="dark"] .workspace-frame .workspace-nav-link:hover,
+html[data-theme="dark"] .workspace-frame .workspace-nav-link.is-active,
+html[data-theme="dark"] .workspace-frame .workspace-quick-icon,
+html[data-theme="dark"] .workspace-frame .organization-mark,
+html[data-theme="dark"] .workspace-frame .empty-symbol {
+  border-color: color-mix(in srgb, var(--workspace-accent) 24%, var(--workspace-line));
+  background: var(--workspace-accent-soft);
+  color: var(--workspace-accent-strong);
+}
+html[data-theme="dark"] .workspace-frame :is(a, button, input, select, textarea, summary):focus-visible {
+  outline-color: var(--workspace-accent);
+}
+@media (max-width: 680px) {
+  .workspace-frame .workspace-globalbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .workspace-frame .workspace-content {
+    min-width: 0;
+  }
+  .workspace-frame .workspace-content :is(.workspace-section, .workspace-quick-actions, .workspace-onboarding) {
+    min-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-frame *,
+  .workspace-frame *::before,
+  .workspace-frame *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (forced-colors: active) {
+  .workspace-frame :is(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
