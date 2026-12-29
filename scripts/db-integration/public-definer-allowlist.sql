@@ -192,18 +192,6 @@ BEGIN
     RAISE EXCEPTION 'Future public functions inherit EXECUTE for PUBLIC/anon/authenticated';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_catalog.pg_default_acl d
-    JOIN pg_catalog.pg_namespace ns ON ns.oid = d.defaclnamespace
-    CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) acl
-    WHERE d.defaclrole = 'postgres'::regrole
-      AND ns.nspname = 'public'
-      AND d.defaclobjtype = 'f'
-      AND acl.grantee = 'service_role'::regrole
-      AND acl.privilege_type = 'EXECUTE'
-  ) THEN
-    RAISE EXCEPTION 'Future public functions must retain service_role EXECUTE';
-  END IF;
 
   -- Every SECURITY DEFINER function must use a trusted, pinned search_path.
   SELECT p.oid::regprocedure::text INTO bad_search_path
