@@ -118,3 +118,32 @@ html[data-theme="dark"] .workspace-loading-topbar {
     background: color-mix(in srgb, var(--workspace-ink) 7%, var(--workspace-panel));
   }
 }
+
+
+/* Keep every loading accent inside the official violet/blue palette.
+   The legacy global skeleton rule used a warm metallic stop; this override is
+   deliberately loaded after globals.css by the root layout. */
+.workspace-loading-progress span {
+  background: linear-gradient(90deg, #4722d9 0%, #174fdc 58%, #8c7af0 100%);
+}
+
+/* The generic motion primitives are shared by the loading UI and module cards.
+   Avoid a bright white shimmer stripe on dark surfaces. */
+html[data-theme="dark"] .pm-skeleton {
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--pm-track) 88%, var(--pm-ink)) 20%,
+    color-mix(in srgb, var(--pm-panel) 84%, var(--pm-accent)) 45%,
+    color-mix(in srgb, var(--pm-track) 88%, var(--pm-ink)) 70%
+  );
+}
+
+@media (forced-colors: active) {
+  .workspace-loading-progress,
+  .workspace-loading-progress span,
+  .pm-skeleton {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+}
