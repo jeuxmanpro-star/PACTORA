@@ -1,15 +1,15 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Fixtures are created by scripts/db-integration/assertions.sql:
 -- owner A owns pactora-test-org; user B is a viewer in A and owner of second-test-org;
 -- user C is not a member of either organization.
-select id as org_a from public.organizations where slug = 'pactora-test-org' \\gset
-select id as org_b from public.organizations where slug = 'second-test-org' \\gset
+select id as org_a from public.organizations where slug = 'pactora-test-org' \gset
+select id as org_b from public.organizations where slug = 'second-test-org' \gset
 
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test","role":"authenticated"}', false);
-select public.create_cash_account(:'org_a', 'Tenant guard A', 'bank', 'XOF', 125000, current_date) as cash_a \\gset
+select public.create_cash_account(:'org_a', 'Tenant guard A', 'bank', 'XOF', 125000, current_date) as cash_a \gset
 select set_config('pactora.test.cash_a', :'cash_a', false);
 
 -- A manager can read the balance of their own account. Opening balances are
@@ -26,7 +26,7 @@ end;
 -- User B is only a viewer in organization A but owns organization B.
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
-select public.create_cash_account(:'org_b', 'Tenant guard B', 'bank', 'XOF', 75000, current_date) as cash_b \\gset
+select public.create_cash_account(:'org_b', 'Tenant guard B', 'bank', 'XOF', 75000, current_date) as cash_b \gset
 select set_config('pactora.test.cash_b', :'cash_b', false);
 
 select 1 / case
