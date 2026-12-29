@@ -530,8 +530,9 @@ Cette évolution ne remplace pas les politiques RLS déjà présentes : elle ren
 
 ## Bloc navigation mobile et clavier — 29 décembre 2026
 
-- Correction du sélecteur de fermeture mobile : le lien de navigation cible désormais le véritable conteneur `details.workspace-nav-group` (l'ancien sélecteur `.workspace-nav-disclosure` ne correspondait à aucun élément du composant).
-- Ajout de la fermeture au clavier avec `Escape` depuis un lien d'un groupe ouvert, avec restitution du focus sur son élément `summary`.
-- Conservation du comportement natif de divulgation HTML (`details/summary`) et des liens Next.js, sans introduire un faux rôle ARIA `menu`.
-- Références de conception : WAI-ARIA Authoring Practices, Disclosure Pattern et exemple de navigation par divulgation ; documentation Next.js sur `Link` et la navigation côté client.
-- Validation automatisée : commit sur `main`, CI GitHub Actions déclenchée ; la réussite des jobs reste à confirmer. Les tests navigateur authentifiés de la navigation privée n'ont pas été exécutés manuellement dans cette session.
+- Vérification du comportement mobile : le menu principal est bien le conteneur `details.workspace-nav-disclosure` qui enveloppe les groupes ; le sélecteur initial était donc correct et a été conservé après revue du DOM réel.
+- Fermeture du menu mobile après sélection d'un lien via ce conteneur réel.
+- Ajout de la fermeture au clavier avec `Escape` : le groupe interne ouvert se ferme d'abord ; si aucun groupe interne n'est ouvert, le panneau de navigation mobile se ferme. Le focus revient au `summary` correspondant.
+- Conservation du comportement natif HTML `details/summary`, sans introduire un faux rôle ARIA `menu`, et maintien des liens Next.js pour la navigation côté client.
+- Références : WAI-ARIA Authoring Practices, Disclosure Pattern et exemple de navigation par divulgation ; documentation Next.js sur `Link` et la navigation App Router.
+- Validation automatisée : les changements précédents sur les surfaces publiques (commit `fa3346d`) ont passé les trois groupes CI. Le correctif navigation est soumis à une nouvelle exécution CI ; aucune réussite n'est déclarée avant la fin de celle-ci.
