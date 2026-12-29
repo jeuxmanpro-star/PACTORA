@@ -22,19 +22,19 @@ describe("production deployment environment gate", () => {
   });
 
   it("blocks production builds that still point at the shared development Supabase project", () => {
-    const env = validProductionEnv();
+    const env: Record<string, string> = validProductionEnv();
     env.NEXT_PUBLIC_SUPABASE_URL = "https://iuwnpzmosyoeixdtlbae.supabase.co";
     expect(validateProductionEnvironment(env).join("\n")).toContain("cannot use the pactora-dev Supabase project");
   });
 
   it("requires the custom HTTPS production origin instead of a Vercel fallback", () => {
-    const env = validProductionEnv();
+    const env: Record<string, string> = validProductionEnv();
     env.NEXT_PUBLIC_APP_URL = "https://pactora-nine.vercel.app";
     expect(validateProductionEnvironment(env).join("\n")).toContain("verified custom production domain");
   });
 
   it("rejects missing operational secrets and malformed encryption keys", () => {
-    const env = validProductionEnv();
+    const env: Record<string, string> = validProductionEnv();
     delete env.SUPABASE_SERVICE_ROLE_KEY;
     env.CRON_SECRET = "short";
     env.WEBHOOK_ENCRYPTION_KEY = "not-a-valid-key";
@@ -45,7 +45,7 @@ describe("production deployment environment gate", () => {
   });
 
   it("rejects attempts to expose privileged Supabase credentials to the browser", () => {
-    const env = validProductionEnv();
+    const env: Record<string, string> = validProductionEnv();
     env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY = "must-not-be-public";
     expect(validateProductionEnvironment(env).join("\n")).toContain("must never use NEXT_PUBLIC_ variables");
   });
