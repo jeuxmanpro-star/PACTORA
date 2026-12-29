@@ -90,6 +90,7 @@ describe("PACTORA advanced chart suite", () => {
     }));
     const ring = renderToStaticMarkup(createElement(PactoraProgressRing, { value: 0.5, size: 8 }));
     expect(waterfall).toContain('viewBox="0 0 1000 120"');
+    expect(waterfall).toContain('y1="88" y2="88"');
     expect(ring).toContain('style="width:40px;height:40px"');
     expect(ring).toContain('viewBox="0 0 40 40"');
   });
