@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "nodejs";
+export const runtime = "edge";
 export const alt =
   "PACTORA — Votre activité en harmonie. Documents, opérations et équipes réunis dans un espace de travail.";
 export const size = { width: 1200, height: 630 };
