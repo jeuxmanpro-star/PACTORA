@@ -58,6 +58,11 @@ begin
   if not has_function_privilege('service_role','public.record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE') then
     raise exception 'The trusted server role cannot execute the signature mutation';
   end if;
+  if not has_function_privilege('service_role','public.record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE')
+    or not has_function_privilege('service_role','public.record_public_signature_location(text,text,numeric,numeric,numeric,timestamptz)'::regprocedure,'EXECUTE')
+    or not has_function_privilege('service_role','public.record_public_signature(text,text,text)'::regprocedure,'EXECUTE') then
+    raise exception 'The trusted server role cannot execute one or more internal signature helpers';
+  end if;
 end;
 $signature_rpc_privileges$;
 
