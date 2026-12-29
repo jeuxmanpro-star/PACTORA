@@ -7,6 +7,11 @@ import "./agenda.css";
 
 export const dynamic = "force-dynamic";
 
+const TASK_LIMIT = 250;
+const INVOICE_LIMIT = 250;
+const CONTRACT_LIMIT = 500;
+const OBLIGATION_LIMIT = 500;
+
 export default async function OrganizationAgendaPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   const context = await getOrganizationContext(organizationId).catch(() => redirect("/auth/sign-in?error=configuration"));
@@ -15,6 +20,8 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
   if (context.organizationError || !context.organization) notFound();
 
   const canViewContracts = ["owner", "admin", "manager"].includes(context.membership.role);
+  // Fetch one sentinel row beyond each display limit. This detects truncation
+  // without asking PostgREST to calculate an expensive exact count.
   const [{ data: tasks, error: tasksError }, { data: invoices, error: invoicesError },
     { data: obligations, error: obligationsError }, { data: contracts, error: contractsError }] = await Promise.all([
     context.supabase.from("organization_tasks")
@@ -22,14 +29,14 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
       .eq("organization_id", organizationId)
       .not("due_at", "is", null)
       .order("due_at", { ascending: true })
-      .limit(251),
+      .limit(TASK_LIMIT + 1),
     context.supabase.from("sales_documents")
       .select("id,document_number,status,due_date,total_minor,currency")
       .eq("organization_id", organizationId)
       .in("status", ["sent", "overdue", "partially_paid"])
       .not("due_date", "is", null)
       .order("due_date", { ascending: true })
-      .limit(250),
+      .limit(INVOICE_LIMIT + 1),
     canViewContracts
       ? context.supabase.from("contract_obligations")
           .select("id,contract_id,title,status,due_date,obligation_type")
@@ -37,14 +44,14 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
           .in("status", ["open", "in_progress"])
           .not("due_date", "is", null)
           .order("due_date", { ascending: true })
-          .limit(500)
+          .limit(OBLIGATION_LIMIT + 1)
       : Promise.resolve({ data: [], error: null, count: null }),
     canViewContracts
       ? context.supabase.from("contracts")
           .select("id,contract_number,status")
           .eq("organization_id", organizationId)
           .eq("status", "active")
-          .limit(500)
+          .limit(CONTRACT_LIMIT + 1)
       : Promise.resolve({ data: [], error: null, count: null }),
   ]);
 
@@ -54,10 +61,15 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
     obligations: obligations?.length ?? 0,
     contracts: contracts?.length ?? 0,
   });
+  // The extra row is only a truncation signal; never expose it as a calendar event.
+  const visibleTasks = (tasks ?? []).slice(0, TASK_LIMIT);
+  const visibleInvoices = (invoices ?? []).slice(0, INVOICE_LIMIT);
+  const visibleObligations = (obligations ?? []).slice(0, OBLIGATION_LIMIT);
+  const visibleContracts = (contracts ?? []).slice(0, CONTRACT_LIMIT);
 
   const timeZone = context.organization.timezone || "UTC";
   const events: AgendaEvent[] = [
-    ...(tasks ?? []).flatMap((task): AgendaEvent[] => {
+    ...visibleTasks.flatMap((task): AgendaEvent[] => {
       if (!task.due_at) return [];
       return [{
         id: "task-" + task.id,
@@ -70,8 +82,8 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
         detail: "Échéance de tâche",
       }];
     }),
-    ...getContractObligationAgendaEvents(organizationId, obligations ?? [], contracts ?? []),
-    ...(invoices ?? []).flatMap((invoice): AgendaEvent[] => {
+    ...getContractObligationAgendaEvents(organizationId, visibleObligations, visibleContracts),
+    ...visibleInvoices.flatMap((invoice): AgendaEvent[] => {
       if (!invoice.due_date) return [];
       return [{
         id: "invoice-" + invoice.id,

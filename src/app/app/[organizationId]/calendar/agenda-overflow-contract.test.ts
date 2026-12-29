@@ -6,12 +6,21 @@ const workspace = readFileSync(new URL("./agenda-workspace.tsx", import.meta.url
 const styles = readFileSync(new URL("./agenda.css", import.meta.url), "utf8");
 
 describe("agenda source completeness contract", () => {
-  it("requests exact counts for every bounded source", () => {
-    expect(page).toContain('.select("id,title,status,priority,due_at,assigned_to", { count: "exact" })');
-    expect(page).toContain('.select("id,document_number,status,due_date,total_minor,currency", { count: "exact" })');
-    expect(page).toContain('.select("id,contract_id,title,status,due_date,obligation_type", { count: "exact" })');
-    expect(page).toContain('.select("id,contract_number,status", { count: "exact" })');
+  it("uses one sentinel row instead of exact-count scans for every bounded source", () => {
+    expect(page).toContain(".limit(TASK_LIMIT + 1)");
+    expect(page).toContain(".limit(INVOICE_LIMIT + 1)");
+    expect(page).toContain(".limit(OBLIGATION_LIMIT + 1)");
+    expect(page).toContain(".limit(CONTRACT_LIMIT + 1)");
+    expect(page).not.toContain('count: "exact"');
     expect(page).toContain("hasAgendaSourceOverflow");
+  });
+
+  it("does not turn sentinel rows into visible calendar events", () => {
+    expect(page).toContain(".slice(0, TASK_LIMIT)");
+    expect(page).toContain(".slice(0, INVOICE_LIMIT)");
+    expect(page).toContain(".slice(0, OBLIGATION_LIMIT)");
+    expect(page).toContain(".slice(0, CONTRACT_LIMIT)");
+    expect(page).toContain("const sourceOverflow = hasAgendaSourceOverflow");
   });
 
   it("passes overflow state into the calendar and explains that the view is incomplete", () => {
