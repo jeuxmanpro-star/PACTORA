@@ -573,3 +573,71 @@ html[data-theme="dark"] .pactora-signal-item.is-positive .pactora-signal-priorit
 @media (prefers-reduced-motion: reduce) {
   .pactora-signal-item > a { transition: none !important; }
 }
+
+
+/* A dedicated Pulse skeleton keeps the dashboard layout stable while deferred
+   financial ledgers are fetched. Motion is decorative and respects user prefs. */
+.pactora-pulse-loading-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+.pactora-pulse-loading-tile {
+  display: grid;
+  min-height: 118px;
+  align-content: center;
+  gap: 11px;
+  padding: 17px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 13px;
+  background: var(--workspace-panel);
+}
+.pactora-pulse-loading-tile :is(i, strong, span),
+.pactora-pulse-loading-footer :is(i, span) {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--workspace-muted) 10%, var(--workspace-panel)) 18%,
+    color-mix(in srgb, var(--workspace-accent) 16%, var(--workspace-panel)) 46%,
+    color-mix(in srgb, var(--workspace-muted) 10%, var(--workspace-panel)) 74%);
+  background-size: 220% 100%;
+  animation: pactora-pulse-shimmer 1.55s ease-in-out infinite;
+}
+.pactora-pulse-loading-tile i { width: 42%; height: 8px; }
+.pactora-pulse-loading-tile strong { width: 72%; height: 23px; }
+.pactora-pulse-loading-tile span { width: 54%; height: 7px; }
+.pactora-pulse-loading-footer {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 17px;
+}
+.pactora-pulse-loading-footer i,
+.pactora-pulse-loading-footer span { height: 8px; }
+@keyframes pactora-pulse-shimmer {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0 0; }
+}
+html[data-theme="dark"] .pactora-pulse-loading-tile {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+}
+@media (max-width: 680px) {
+  .pactora-pulse-loading-grid { grid-template-columns: 1fr; }
+  .pactora-pulse-loading-tile { min-height: 86px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pactora-pulse-loading-tile :is(i, strong, span),
+  .pactora-pulse-loading-footer :is(i, span) {
+    animation: none;
+    background: color-mix(in srgb, var(--workspace-muted) 12%, var(--workspace-panel));
+  }
+}
+@media (forced-colors: active) {
+  .pactora-pulse-loading-tile :is(i, strong, span),
+  .pactora-pulse-loading-footer :is(i, span) {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}

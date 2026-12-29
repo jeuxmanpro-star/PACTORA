@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const dashboard = readFileSync(new URL("./[organizationId]/page.tsx", import.meta.url), "utf8");
-const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css", import.meta.url), "utf8");
+const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css", import.meta.url), "utf8");\nconst dashboardPremiumStyles = readFileSync(new URL("../workspace-dashboard-premium.css", import.meta.url), "utf8");
 const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
 const workspaceLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
 
@@ -122,5 +122,24 @@ describe("workspace context labeling", () => {
     const shell = readFileSync(new URL("./workspace-shell.tsx", import.meta.url), "utf8");
     expect(shell).toContain('{organizationId ? "ORGANISATION ACTIVE" : "ESPACE PERSONNEL"}');
     expect(shell).toContain('{organizationName ?? "Mes espaces"}');
+  });
+});
+
+
+describe("deferred PACTORA Pulse loading experience", () => {
+  it("keeps a labelled, busy dashboard region with a three-metric skeleton", () => {
+    expect(dashboard).toContain('className="workspace-section pactora-pulse-card pactora-pulse-loading"');
+    expect(dashboard).toContain('aria-busy="true"');
+    expect(dashboard).toContain('aria-labelledby="pactora-pulse-loading-title"');
+    expect(dashboard).toContain('className="pactora-pulse-loading-grid"');
+    expect(dashboard).toContain('className="pactora-pulse-loading-tile"');
+    expect(dashboard).toContain("Calcul des indicateurs financiers…");
+  });
+
+  it("respects reduced motion, dark theme and high-contrast settings", () => {
+    expect(dashboardPremiumStyles).toContain("@keyframes pactora-pulse-shimmer");
+    expect(dashboardPremiumStyles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(dashboardPremiumStyles).toContain('html[data-theme="dark"] .pactora-pulse-loading-tile');
+    expect(dashboardPremiumStyles).toContain("@media (forced-colors: active)");
   });
 });

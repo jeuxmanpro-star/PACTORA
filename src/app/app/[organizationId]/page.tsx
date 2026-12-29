@@ -185,7 +185,15 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Documents ↗</Link></div></div>
         {canEditOperations ? <div className="workspace-create"><DeferredSalesDocumentForm organizationId={organizationId} userId={user.id} currencyCode={organization.currency_code} today={today} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
-      {canManageOperations && <Suspense fallback={<section className="workspace-section pactora-pulse-card" aria-busy="true" aria-live="polite"><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2>Santé opérationnelle</h2><p className="team-governance-note">Calcul des indicateurs financiers…</p></section>}>
+      {canManageOperations && <Suspense fallback={<section className="workspace-section pactora-pulse-card pactora-pulse-loading" aria-busy="true" aria-live="polite" aria-labelledby="pactora-pulse-loading-title">
+        <div className="workspace-section-heading">
+          <div><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2 id="pactora-pulse-loading-title">Santé opérationnelle</h2><p className="team-governance-note">Calcul des indicateurs financiers…</p></div>
+        </div>
+        <div className="pactora-pulse-loading-grid" aria-hidden="true">
+          {Array.from({ length: 3 }, (_, index) => <article className="pactora-pulse-loading-tile" key={index}><i /><strong /><span /></article>)}
+        </div>
+        <div className="pactora-pulse-loading-footer" aria-hidden="true"><i /><span /></div>
+      </section>}>
         <WorkspacePulseSection
           supabase={supabase}
           organizationId={organizationId}
