@@ -9,6 +9,12 @@ export default defineConfig({
   // so force the automatic JSX runtime here to transform imported .tsx modules.
   esbuild: {
     jsx: "automatic",
+    tsconfigRaw: {
+      compilerOptions: {
+        jsx: "react-jsx",
+        jsxImportSource: "react",
+      },
+    },
   },
   resolve: {
     alias: {
