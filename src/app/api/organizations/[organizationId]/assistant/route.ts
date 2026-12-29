@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ organizationId: string }> };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_BODY = 80_000;
-type BodyResult = { kind: "ok"; value: unknown } | { kind: "too_large" | "unsupported" | "invalid" };
+type BodyResult = { kind: "ok"; value: unknown } | { kind: "too_large" } | { kind: "unsupported" } | { kind: "invalid" };
 
 function reply(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store", ...headers } });
