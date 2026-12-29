@@ -5,8 +5,8 @@
   --workspace-ink: #17172b;
   --workspace-muted: #6f7187;
   --workspace-line: #e7e8f1;
-  --workspace-accent: #572bf2;
-  --workspace-accent-strong: #4520d2;
+  --workspace-accent: #4722d9;
+  --workspace-accent-strong: #174fdc;
   --workspace-accent-soft: #f0edff;
   background:
     radial-gradient(ellipse at 72% -18%, rgba(111, 82, 245, .10), transparent 42%),
@@ -107,7 +107,7 @@
   color: #4722cf;
   box-shadow: inset 3px 0 0 #6542f5;
 }
-.workspace-nav-link.is-active > span { color: #572bf2; }
+.workspace-nav-link.is-active > span { color: #4722d9; }
 .workspace-nav-group > h2, .workspace-nav-group-toggle { color: #88879d; }
 .workspace-nav-search-field {
   border-color: #e4e3ef;
@@ -137,7 +137,7 @@
 .workspace-quick-icon {
   border-radius: 10px;
   background: #f0edff;
-  color: #572bf2;
+  color: #4722d9;
 }
 .workspace-onboarding, .pactora-pulse-card {
   border-color: #e3e0f2;
@@ -146,8 +146,8 @@
 .workspace-onboarding-track span, .pulse-score-track span {
   background: linear-gradient(90deg, #7958ff, #4d2bd8);
 }
-.workspace-onboarding-step { color: #572bf2; }
-.workspace-onboarding-list a, .pulse-links a { color: #572bf2; }
+.workspace-onboarding-step { color: #4722d9; }
+.workspace-onboarding-list a, .pulse-links a { color: #4722d9; }
 .workspace-onboarding-list a:hover, .pulse-links a:hover { color: #3213ad; }
 .workspace-content .quiet-button {
   border-color: #e2e0ef;
@@ -304,28 +304,28 @@ html[data-theme="dark"] .workspace-secure-label {
   }
 }
 /* Brand alignment: neutral mineral surfaces and the official violet-indigo-blue identity. */
-.workspace-frame { --workspace-bg:#f5f6fc; --workspace-panel:#fff; --workspace-ink:#17172b; --workspace-muted:#6f7187; --workspace-line:#e7e8f1; --workspace-accent:#572bf2; --workspace-accent-strong:#4520d2; --workspace-accent-soft:#f0edff; background:radial-gradient(ellipse at 72% -18%,rgba(87,43,242,.045),transparent 42%),var(--workspace-bg); }
+.workspace-frame { --workspace-bg:#f5f6fc; --workspace-panel:#fff; --workspace-ink:#17172b; --workspace-muted:#6f7187; --workspace-line:#e7e8f1; --workspace-accent:#4722d9; --workspace-accent-strong:#174fdc; --workspace-accent-soft:#f0edff; background:radial-gradient(ellipse at 72% -18%,rgba(87,43,242,.045),transparent 42%),var(--workspace-bg); }
 .workspace-sidebar,.workspace-globalbar { border-color:#e5e5f0; background:rgba(250,250,255,.94); box-shadow:0 5px 22px rgba(31,25,79,.025); }
 .workspace-sidebar-context { border-color:#e5e3f3; background:linear-gradient(135deg,#fff,#f7f5ff); }
-.workspace-signout:hover,.workspace-theme-switch:hover { border-color:rgba(87,43,242,.3); background:#f8f6ff; color:#572bf2; }
+.workspace-signout:hover,.workspace-theme-switch:hover { border-color:rgba(87,43,242,.3); background:#f8f6ff; color:#4722d9; }
 .workspace-content .workspace-intro h1 { color:#17172b; }
-.workspace-content .eyebrow,.workspace-breadcrumb-home { color:#572bf2; }
+.workspace-content .eyebrow,.workspace-breadcrumb-home { color:#4722d9; }
 .workspace-content .workspace-section { border-color:#e6e7f0; background:rgba(255,255,255,.97); box-shadow:0 9px 30px rgba(34,30,82,.035); }
 .workspace-content .workspace-section-heading h2 { color:#20203a; }
 .workspace-content .workspace-create,.workspace-content .workspace-empty { border-color:#e7e5f4; background:#faf9ff; }
 .workspace-content .organization-card:hover,.workspace-content .file-card:hover,.workspace-content .sales-document-card:hover { border-color:#c9bfff; box-shadow:0 12px 28px rgba(72,48,174,.075); }
-.workspace-nav-link:hover { background:#f3f1ff; color:#4520d2; }
+.workspace-nav-link:hover { background:#f3f1ff; color:#174fdc; }
 .workspace-nav-link.is-active { border-color:#e3ddff; background:linear-gradient(100deg,#eeeaff,#f7f5ff); color:#4722cf; box-shadow:inset 3px 0 0 #6542f5; }
-.workspace-nav-link.is-active > span { color:#572bf2; }
+.workspace-nav-link.is-active > span { color:#4722d9; }
 .workspace-nav-search-field:focus-within { border-color:#9a85ff; box-shadow:0 0 0 3px rgba(87,43,242,.09); }
 .workspace-quick-actions { border-color:#e5e2f4; background:linear-gradient(115deg,#fff,rgba(244,241,255,.82)); box-shadow:0 10px 28px rgba(54,38,135,.035); }
 .workspace-quick-card:hover { border-color:#c9bfff; box-shadow:0 10px 22px rgba(72,48,174,.065); }
-.workspace-quick-icon { background:#f0edff; color:#572bf2; }
+.workspace-quick-icon { background:#f0edff; color:#4722d9; }
 .workspace-onboarding,.pactora-pulse-card { border-color:#e5e2f4; background:linear-gradient(135deg,#fff,#f7f5ff); }
-.workspace-onboarding-track span,.pulse-score-track span { background:linear-gradient(90deg,#7d62f5,#315eea); }
-.workspace-onboarding-step,.workspace-onboarding-list a,.pulse-links a { color:#572bf2; }
-.workspace-onboarding-list a:hover,.pulse-links a:hover { color:#4520d2; }
-.workspace-content .quiet-button:hover { border-color:#c9bfff; background:#f8f6ff; color:#4520d2; }
+.workspace-onboarding-track span,.pulse-score-track span { background:linear-gradient(90deg,#7d62f5,#174fdc); }
+.workspace-onboarding-step,.workspace-onboarding-list a,.pulse-links a { color:#4722d9; }
+.workspace-onboarding-list a:hover,.pulse-links a:hover { color:#174fdc; }
+.workspace-content .quiet-button:hover { border-color:#c9bfff; background:#f8f6ff; color:#174fdc; }
 .workspace-content :where(input,select,textarea):focus-visible { border-color:#9a85ff; box-shadow:0 0 0 3px rgba(87,43,242,.10); }
 html[data-theme="dark"] .workspace-frame { --workspace-bg:#171820; --workspace-panel:#202133; --workspace-ink:#f4f3ff; --workspace-muted:#aaa8c2; --workspace-line:#37384d; --workspace-accent:#b9a6ff; --workspace-accent-strong:#d6ccff; --workspace-accent-soft:#2d2845; background:radial-gradient(ellipse at 72% -18%,rgba(87,43,242,.13),transparent 42%),var(--workspace-bg); }
 html[data-theme="dark"] .workspace-sidebar,html[data-theme="dark"] .workspace-globalbar { border-color:#37384d; background:rgba(27,28,43,.96); }
@@ -409,7 +409,7 @@ html[data-theme="dark"] .workspace-content .quiet-button:hover { border-color:#5
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #7428f7, #0550e8);
+  background: linear-gradient(90deg, #4722d9, #174fdc);
 }
 .workspace-dashboard-summary .workspace-summary-card:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--workspace-accent) 62%, white);
