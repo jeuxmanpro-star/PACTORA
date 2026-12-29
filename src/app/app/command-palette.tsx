@@ -136,11 +136,6 @@ export function CommandPalette({
     };
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    activeOptionRef.current?.scrollIntoView({ block: "nearest" });
-  }, [activeIndex, open, visibleCommands.length]);
-
   const onInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -159,6 +154,11 @@ export function CommandPalette({
     return ordered.map((group) => ({ group, items: filtered.filter((item) => item.group === group) })).filter((group) => group.items.length);
   }, [filtered]);
   const visibleCommands = useMemo(() => groups.flatMap(({ items }) => items), [groups]);
+
+  useEffect(() => {
+    if (!open) return;
+    activeOptionRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, open, visibleCommands.length]);
 
   useEffect(() => {
     setActiveIndex((index) => Math.min(index, Math.max(0, visibleCommands.length - 1)));
