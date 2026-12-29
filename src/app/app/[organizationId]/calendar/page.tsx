@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
-import { getAgendaDateKey } from "@/lib/agenda";
+import { getAgendaDateKey, getContractObligationAgendaEvents } from "@/lib/agenda";
 import { AgendaWorkspace, type AgendaEvent } from "./agenda-workspace";
 import "./agenda.css";
 
@@ -49,11 +49,6 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
   ]);
 
   const timeZone = context.organization.timezone || "UTC";
-  const activeContracts = new Map((contracts ?? []).map((contract) => [contract.id, contract.contract_number]));
-  const obligationTypeLabels: Record<string, string> = {
-    deliverable: "Livrable", payment: "Paiement", milestone: "Jalon",
-    compliance: "Conformité", renewal: "Renouvellement", other: "Engagement",
-  };
   const events: AgendaEvent[] = [
     ...(tasks ?? []).flatMap((task): AgendaEvent[] => {
       if (!task.due_at) return [];
@@ -68,19 +63,7 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
         detail: "Échéance de tâche",
       }];
     }),
-    ...(obligations ?? []).flatMap((obligation): AgendaEvent[] => {
-      if (!obligation.due_date || !activeContracts.has(obligation.contract_id)) return [];
-      return [{
-        id: "obligation-" + obligation.id,
-        title: obligation.title,
-        date: obligation.due_date,
-        kind: "obligation",
-        status: obligation.status,
-        priority: "normal",
-        href: "/app/" + organizationId + "/contracts/" + obligation.contract_id,
-        detail: "Contrat " + activeContracts.get(obligation.contract_id) + " · " + (obligationTypeLabels[obligation.obligation_type] ?? "Engagement"),
-      }];
-    }),
+    ...getContractObligationAgendaEvents(organizationId, obligations ?? [], contracts ?? []),
     ...(invoices ?? []).flatMap((invoice): AgendaEvent[] => {
       if (!invoice.due_date) return [];
       return [{
