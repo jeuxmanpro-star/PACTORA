@@ -36,6 +36,10 @@ DECLARE
   actual_signature text;
   optional_signatures text[] := ARRAY['get_public_signature_request(text)'];
   authenticated_only_signatures text[] := ARRAY[
+    'cash_account_available_balance(uuid,date)',
+    'match_cash_reconciliation_line(uuid,uuid,text,uuid)',
+    'publish_marketplace_pact_package_with_offer(uuid,uuid,uuid,text,text,text,text,text,text,text,text,bigint,text,text,bigint)',
+    'publish_marketplace_pact_package_with_pricing(uuid,uuid,uuid,text,text,text,text,text,text,text,text,bigint,text,bigint,text)',
     'create_organization_webhook_endpoint(uuid,text,text,text,text,text[])',
     'disable_organization_webhook_endpoint(uuid,uuid)',
     'list_organization_webhook_deliveries(uuid,uuid,integer)',
@@ -53,6 +57,7 @@ DECLARE
   ];
   service_only_signatures text[] := ARRAY[
     'claim_due_webhook_deliveries(integer)',
+    'consume_supplier_rfq_portal_read_limit(text)',
     'consume_organization_api_rate_limit(text,integer,integer)',
     'consume_public_form_submission_limit(text,text,integer,integer)',
     'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)',
