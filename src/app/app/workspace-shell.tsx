@@ -88,8 +88,10 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
       { label: "Vue d’ensemble", href: base, key: "overview", icon: "overview" as const },
       { label: "Espace personnel", href: "/app/personal", key: "personal", icon: "personal" as const },
       { label: "Finances personnelles", href: "/app/personal-finance", key: "personalFinance", icon: "personalFinance" as const },
-      { label: "Analyses", href: `${base}/analytics`, key: "analytics", icon: "analytics" as const },
-      { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
+      ...(organizationId ? [
+        { label: "Analyses", href: `${base}/analytics`, key: "analytics", icon: "analytics" as const },
+        { label: "Notifications", href: `${base}/notifications`, key: "notifications", icon: "notifications" as const },
+      ] : []),
     ] },
     ...(organizationId ? [
       { label: "Activité", items: [
