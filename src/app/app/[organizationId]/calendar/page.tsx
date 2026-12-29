@@ -92,7 +92,7 @@ export default async function OrganizationAgendaPage({ params }: { params: Promi
         <section className="workspace-intro agenda-intro">
           <p className="eyebrow">ORGANISATION / PLANIFICATION</p>
           <h1>Agenda.</h1>
-          <p>Retrouvez les échéances de vos tâches et de vos factures dans un calendrier commun, selon le fuseau horaire de votre organisation.</p>
+          <p>Retrouvez les échéances de vos tâches, de vos factures et de vos engagements contractuels dans un calendrier commun, selon le fuseau horaire de votre organisation.</p>
         </section>
         {tasksError || invoicesError || obligationsError || contractsError
           ? <section className="workspace-section"><p className="auth-error">Impossible de charger toutes les échéances. L’agenda n’affiche pas de résultat partiel.</p></section>
