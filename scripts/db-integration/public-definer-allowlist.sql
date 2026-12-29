@@ -34,6 +34,7 @@ DECLARE
     'submit_supplier_rfq_quote_revision_by_invitation(text,text,integer,date,text,jsonb)'
   ];
   actual_signature text;
+  v_count integer;
   optional_signatures text[] := ARRAY['get_public_signature_request(text)'];
   authenticated_only_signatures text[] := ARRAY[
     'cash_account_available_balance(uuid,date)',
