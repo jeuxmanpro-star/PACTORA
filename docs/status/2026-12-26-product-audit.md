@@ -918,3 +918,35 @@ Références consultées :
 2. Faire un audit de collision de marque et de disponibilité juridique avant tout achat de domaine.
 3. Concevoir PACTOR-AI en deux couches : modèle local facultatif et outils métier contrôlés côté serveur.
 4. Garder l'indice global de progression à réévaluer sur une grille complète ; un correctif de build et une recherche de marché ne suffisent pas à annoncer 80 %.
+
+
+## Phase qualité produit — analytique accessible et agenda transparent (29 décembre 2026)
+
+### Analytique : correction d'accessibilité
+
+- Les commandes de série « Ventes » et « Charges » exposaient leur état `aria-pressed` à l'envers : l'interface visuelle affichait une série active alors que les technologies d'assistance la recevaient comme inactive.
+- Les états pressés correspondent maintenant aux séries réellement visibles.
+- Un test de contrat vérifie les deux états pour empêcher une régression.
+- Commits : `ebc51658491fc98e7a89ad204f3a81fde70effa0`, `00cf2bf27f4a2564c15cd2d09b74ec088fed284c`.
+
+### Agenda : signalement des résultats incomplets
+
+- Les lectures des tâches, factures, obligations contractuelles et contrats actifs demandent maintenant leur nombre exact, en plus des lignes affichées.
+- Une règle dédiée compare ces nombres aux plafonds de lecture : 250 tâches, 250 factures, 500 obligations et 500 contrats.
+- Si une source dépasse sa limite, l'agenda affiche un avertissement accessible et visible en thèmes clair et sombre. Il ne laisse plus croire que le calendrier représente nécessairement toutes les échéances.
+- Les droits de rôle, filtres d'organisation et plafonds de requête restent inchangés ; aucune donnée supplémentaire n'est exposée aux rôles non autorisés.
+- Tests unitaires de la règle de dépassement et test de contrat de l'avertissement.
+- Commits : `d56ba6a1ea678d2f37abaea8973a34ea59893bfd`, `045394af838c516b719edc2874bfac21b583abb0`, `6f546ef480cc9e3e4231fba15b6d5fe0b5686a33`, `27b3debd866310617e7dcb7bd970a975fbf85d35`, `d60dc3563adb525ff948325130ecc51a87e349de`, `d91a07e4f5c04f9f159cb8790bb54a4ec813ddf6`.
+
+### Validation
+
+- Tous les commits de cette tranche sont directement sur `main`.
+- La CI la plus récente est lancée sur `d91a07e4f5c04f9f159cb8790bb54a4ec813ddf6` (run #7281) ; son résultat complet doit être attendu avant validation.
+- Les runs intermédiaires des commits de la tranche ont été remplacés par le dernier run selon la concurrence GitHub Actions ; ils ne constituent pas des échecs de code.
+- Aucun déploiement Vercel n'a été déclenché par cette tranche.
+
+### Périmètre restant
+
+- Recette navigateur de l'agenda sur mobile et dans plusieurs fuseaux horaires.
+- Tests visuels et d'accessibilité complets de tous les modules, au-delà des contrôles ciblés de cette tranche.
+- Validation de la CI finale et vérification de la production avant de réviser le pourcentage global.
