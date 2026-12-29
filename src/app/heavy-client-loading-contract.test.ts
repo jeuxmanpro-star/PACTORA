@@ -15,7 +15,9 @@ describe("heavy browser capabilities stay lazy-loaded", () => {
     expect(ocr).toContain('await import("tesseract.js")');
     expect(ocr).toContain('await import("pdfjs-dist/legacy/build/pdf.mjs")');
     expect(ocr).toContain('await import("docx")');
-    expect(ocr).not.toMatch(/^import\\s+.*from\\s+["'](?:tesseract\\.js|pdfjs-dist|docx)["']/m);
+    expect(ocr).not.toContain('from "tesseract.js"');
+    expect(ocr).not.toContain('from "pdfjs-dist');
+    expect(ocr).not.toContain('from "docx"');
   });
 
   it("keeps the interactive PDF viewer behind a route-level dynamic boundary", () => {
@@ -27,8 +29,8 @@ describe("heavy browser capabilities stay lazy-loaded", () => {
     expect(imageStudio).toContain('() => import("@ascentsparksoftware/react-image-editor")');
     expect(imageStudio).toContain('await import("@bg0/browser")');
     expect(backgroundRemoval).toContain('await import("@bg0/browser")');
-    expect(imageStudio).not.toMatch(/^import\\s+.*from\\s+["']@bg0\\/browser["']/m);
-    expect(backgroundRemoval).not.toMatch(/^import\\s+.*from\\s+["']@bg0\\/browser["']/m);
+    expect(imageStudio).not.toContain('from "@bg0/browser"');
+    expect(backgroundRemoval).not.toContain('from "@bg0/browser"');
   });
 
   it("keeps PDF template and Word studio editors behind dynamic route loaders", () => {
