@@ -4133,7 +4133,7 @@ html[data-theme="dark"] .workspace-dashboard .workspace-quick-icon {
 }
 
 
-/* Mobile demo dialog: preserve a reachable scroll surface and visible actions on small screens. */
+/* Mobile demo dialog: scroll the dialog itself; keep action buttons in normal flow. */
 @media (max-width: 700px) {
   .demo-modal-backdrop {
     display: flex;
@@ -4147,14 +4147,17 @@ html[data-theme="dark"] .workspace-dashboard .workspace-quick-icon {
     width: min(100%, 480px);
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
     margin: 0 auto;
+    overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-block: 18px;
   }
   .demo-modal-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    padding: 12px 0 max(4px, env(safe-area-inset-bottom));
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 12px;
     border-top: 1px solid #e8ece6;
     background: #fff;
   }
