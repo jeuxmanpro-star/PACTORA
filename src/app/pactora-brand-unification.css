@@ -467,7 +467,7 @@ html[data-theme="dark"] .pactora-home { --home-accent:#b9a6ff; }
   outline:3px solid #4722d9; outline-offset:3px;
 }
 .pactora-home .showcase-chart svg,.pactora-home .showcase-tasks i,
-.pactora-home .home-kicker,.pactora-home .home-denix-mark { color:#4722d9; }
+.pactora-home .home-kicker,.pactora-home .home-denix-mark { color:var(--home-accent); }
 .pactora-home .showcase-tasks i { background:#4722d9; }
 .pactora-home .showcase-orbit { border-color:rgba(87,43,242,.18); }
 .auth-v2,.auth-liquid-v2-card { --auth-accent:#4722d9; --auth-soft:#f0edff; }
