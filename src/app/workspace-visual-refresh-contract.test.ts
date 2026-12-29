@@ -6,6 +6,13 @@ const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", impo
 const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 const motionSystem = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
 const pdfTemplateStudio = readFileSync(new URL("./app/[organizationId]/template-studio/pdf-template-studio.tsx", import.meta.url), "utf8");
+const chatStyles = readFileSync(new URL("./app/[organizationId]/chat/chat.css", import.meta.url), "utf8");
+const accountingStyles = readFileSync(new URL("./app/[organizationId]/accounting/accounting.css", import.meta.url), "utf8");
+const voucherStyles = readFileSync(new URL("./app/[organizationId]/vouchers/voucher-register.module.css", import.meta.url), "utf8");
+const analyticsStyles = readFileSync(new URL("./app/[organizationId]/analytics/analytics.css", import.meta.url), "utf8");
+const personalFinanceStyles = readFileSync(new URL("./app/personal-finance/personal-finance.css", import.meta.url), "utf8");
+const crmStyles = readFileSync(new URL("./app/[organizationId]/crm/crm.css", import.meta.url), "utf8");
+
 
 function luminance(hex: string) {
   const channels = hex.replace("#", "").match(/../g)?.map((channel) => parseInt(channel, 16) / 255);
@@ -63,6 +70,13 @@ describe("PACTORA workspace visual contrast", () => {
     expect(pdfTemplateStudio).toContain('colorPrimary: "#572BF2"');
     expect(pdfTemplateStudio).toContain('colorPrimaryBg: "#F0EDFF"');
     expect(pdfTemplateStudio).not.toMatch(/#C9343A|#FCEBED/i);
+  });
+
+  it("keeps CRM, chat, accounting, analytics, vouchers and personal finance on the official brand accent", () => {
+    const moduleStyles = [chatStyles, accountingStyles, voucherStyles, analyticsStyles, personalFinanceStyles, crmStyles].join("\\n");
+    expect(moduleStyles).toContain("#572bf2");
+    expect(moduleStyles).not.toMatch(/#c9343a|#a92730|#9b8152|#6b7651|rgba\\(201,\\s*52,\\s*58/i);
+    expect(chatStyles).toContain("#f0edff");
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
