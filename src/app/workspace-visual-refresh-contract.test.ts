@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", import.meta.url), "utf8");
+const globalStyles = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 const motionSystem = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
@@ -77,6 +78,15 @@ describe("PACTORA workspace visual contrast", () => {
     expect(moduleStyles).toContain("#572bf2");
     expect(moduleStyles).not.toMatch(/#c9343a|#a92730|#9b8152|#6b7651|rgba\(201,\s*52,\s*58/i);
     expect(chatStyles).toContain("#f0edff");
+  });
+
+  it("keeps the public landing page on the neutral violet-blue brand palette", () => {
+    expect(globalStyles).toContain("--red-dark:#4722d9;");
+    expect(globalStyles).toContain("--soft-red:#f0edff;");
+    expect(globalStyles).toContain("--brand-gold:#0550e8;");
+    expect(globalStyles).toContain(".hero-v2 .eyebrow { color: var(--brand-red);");
+    expect(globalStyles).toContain(".preview-progress span { display: block; width: 67%; height: 100%; border-radius: inherit; background: var(--brand-red); }");
+    expect(globalStyles).not.toMatch(/#9e292f|#faeeee|#b99a61|#c8ad7b/i);
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
