@@ -52,4 +52,16 @@ describe("PACTORA visual identity contract", () => {
     expect(finalContract).not.toMatch(/#a92730|#861e27|#c9343a|#f08a8d/i);
     expect(finalContract).toContain("--pactora-violet:#7428f7");
   });
+
+
+  it("keeps hover and active states on the full official three-color ramp", () => {
+    expect(brand).toContain(".pactora-home .home-primary:hover:not(:disabled)");
+    expect(brand).toContain(".auth-v2 .auth-v2-submit:hover:not(:disabled)");
+    expect(brand).toContain(".auth-liquid-v2-card .auth-v2-submit:hover:not(:disabled)");
+    expect(brand).toContain(".demo-primary-button:hover");
+    expect(brand).toContain("linear-gradient(112deg,#8547ff 0%,#6845ff 54%,#1766f2 100%)");
+    expect(brand).toContain('html[data-theme="dark"] .workspace-frame :is(a,button,input,select,textarea):focus-visible');
+    expect(brand).toContain("outline-color:#b9a6ff");
+  });
+
 });
