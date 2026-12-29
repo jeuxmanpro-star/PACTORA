@@ -10,3 +10,127 @@
 .primary,.secondary,.kindSwitch button,.savedRow button{min-height:44px}
 .frame :where(a,button,input,select,textarea):focus-visible{outline:3px solid rgba(87,43,242,.38);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.frame *, .frame *::before, .frame *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* WCAG AA: secondary labels stay readable on the light paper and workspace. */
+.headerActions,
+.lineTotal,
+.paperBrand > span,
+.paperMeta span,
+.dates,
+.paperTable th,
+.totals div,
+.paperFooter,
+.summary span,
+.sectionTitle > span,
+.empty,
+.footer {
+  color: #596273;
+}
+
+/* The editor follows the app theme; the A4 preview intentionally stays white
+   so the on-screen document matches the exported/printed document. */
+:global(html[data-theme="dark"]) .frame {
+  background: #11161d;
+  color: #edf1f7;
+}
+:global(html[data-theme="dark"]) .header {
+  border-color: #3b4552;
+}
+:global(html[data-theme="dark"]) .headerActions,
+:global(html[data-theme="dark"]) .intro > p:not(.eyebrow) {
+  color: #c4cbd0;
+}
+:global(html[data-theme="dark"]) .brand span,
+:global(html[data-theme="dark"]) .eyebrow {
+  color: #c2b4ff;
+}
+:global(html[data-theme="dark"]) .warning {
+  background: #3a3325;
+  border-color: #6b5630;
+  color: #f0d89b;
+}
+:global(html[data-theme="dark"]) .notice {
+  background: #23372b;
+  border-color: #49634f;
+  color: #d1efd5;
+}
+:global(html[data-theme="dark"]) .editor,
+:global(html[data-theme="dark"]) .preview,
+:global(html[data-theme="dark"]) .history {
+  background: #1a2029;
+  border-color: #3b4552;
+  color: #edf1f7;
+}
+:global(html[data-theme="dark"]) .sectionTitle h2 {
+  color: #f2f4f8;
+}
+:global(html[data-theme="dark"]) .kindSwitch {
+  background: #2d2845;
+}
+:global(html[data-theme="dark"]) .kindSwitch button {
+  color: #d0d7e1;
+}
+:global(html[data-theme="dark"]) .kindSwitch .selected {
+  background: #1a2029;
+  color: #f2f4f8;
+}
+:global(html[data-theme="dark"]) .fields label,
+:global(html[data-theme="dark"]) .line label,
+:global(html[data-theme="dark"]) .notes {
+  color: #d0d7e1;
+}
+:global(html[data-theme="dark"]) .fields input,
+:global(html[data-theme="dark"]) .fields textarea,
+:global(html[data-theme="dark"]) .fields select,
+:global(html[data-theme="dark"]) .line input,
+:global(html[data-theme="dark"]) .notes textarea {
+  background: #121820;
+  border-color: #46515f;
+  color: #f2f4f8;
+}
+:global(html[data-theme="dark"]) .secondary,
+:global(html[data-theme="dark"]) .savedRow button {
+  background: #252d38;
+  border-color: #46515f;
+  color: #e3e9f2;
+}
+:global(html[data-theme="dark"]) .line {
+  border-color: #3b4552;
+}
+:global(html[data-theme="dark"]) .lineTotal {
+  border-color: #46515f;
+  color: #c4cbd0;
+}
+:global(html[data-theme="dark"]) .lineTotal strong,
+:global(html[data-theme="dark"]) .savedRow div strong,
+:global(html[data-theme="dark"]) .savedRow > strong {
+  color: #f2f4f8;
+}
+:global(html[data-theme="dark"]) .previewTop span {
+  color: #b9ccff;
+}
+:global(html[data-theme="dark"]) .summary div {
+  background: #252d38;
+}
+:global(html[data-theme="dark"]) .summary span,
+:global(html[data-theme="dark"]) .savedRow div span,
+:global(html[data-theme="dark"]) .savedRow > span,
+:global(html[data-theme="dark"]) .sectionTitle > span,
+:global(html[data-theme="dark"]) .empty,
+:global(html[data-theme="dark"]) .footer {
+  color: #c4cbd0;
+}
+:global(html[data-theme="dark"]) .summary strong {
+  color: #f2f4f8;
+}
+:global(html[data-theme="dark"]) .savedRow {
+  border-color: #3b4552;
+}
+:global(html[data-theme="dark"]) .status {
+  background: #2d2845;
+  color: #d6ccff;
+}
+:global(html[data-theme="dark"]) .footer {
+  border-color: #3b4552;
+}
