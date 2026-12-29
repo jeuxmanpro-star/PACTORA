@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { ImageResponse } from "next/og";
 import { PactoraIconArtwork } from "../pactora-icon-artwork";
 
@@ -6,9 +7,11 @@ export const dynamic = "force-static";
 
 export function GET() {
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#FBFBFA" }}>
-      <PactoraIconArtwork maskable />
-    </div>,
+    createElement(
+      "div",
+      { style: { width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "#FBFBFA" } },
+      PactoraIconArtwork(true),
+    ),
     { width: 512, height: 512 },
   );
 }
