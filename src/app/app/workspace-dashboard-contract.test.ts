@@ -90,3 +90,14 @@ describe("workspace shell streaming", () => {
     expect(styles).toContain("min-height: 36px");
   });
 });
+
+describe("workspace navigation route scope", () => {
+  it("does not expose organization-only routes from the organization picker", () => {
+    const shell = readFileSync(new URL("./workspace-shell.tsx", import.meta.url), "utf8");
+    const primaryGroup = shell.split('{ label: "Espace", items: [')[1]?.split("] },")[0] ?? "";
+    expect(primaryGroup).toContain("...(organizationId ? [");
+    expect(primaryGroup).toContain('${base}/analytics');
+    expect(primaryGroup).toContain('${base}/notifications');
+    expect(primaryGroup).toContain(": []),");
+  });
+});
