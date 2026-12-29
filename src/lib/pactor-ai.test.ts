@@ -11,8 +11,7 @@ describe("PACTOR-AI provider boundary", () => {
     expect(getPactorAIConfig({
       NODE_ENV: "production",
       PACTOR_AI_API_BASE_URL: "http://inference.example.com/v1",
-      PACTOR_AI_API_KEY: "server-secret",
-      PACTOR_AI_MODEL: "Qwen/Qwen3.6-35B-A3B",
+      PACTOR_AI_MODEL: "Qwen/Qwen3.5-35B-A3B",
     })).toBeNull();
   });
 
@@ -21,10 +20,10 @@ describe("PACTOR-AI provider boundary", () => {
       NODE_ENV: "production",
       PACTOR_AI_API_BASE_URL: "https://inference.example.com/v1",
       PACTOR_AI_API_KEY: "server-secret",
-      PACTOR_AI_MODEL: "Qwen/Qwen3.6-35B-A3B",
+      PACTOR_AI_MODEL: "Qwen/Qwen3.5-35B-A3B",
     })).toEqual({
       baseUrl: "https://inference.example.com/v1",
-      apiKey: "server-secret",
+      apiKey: null,
       model: "Qwen/Qwen3.6-35B-A3B",
     });
   });
@@ -46,6 +45,28 @@ describe("PACTOR-AI provider boundary", () => {
     };
     expect(getPactorAIConfig({ ...common, PACTOR_AI_API_BASE_URL: "https://user:pass@inference.example.com/v1" })).toBeNull();
     expect(getPactorAIConfig({ ...common, PACTOR_AI_API_BASE_URL: "https://inference.example.com/api" })).toBeNull();
+  });
+
+
+  it("accepts a keyless HTTPS self-hosted inference endpoint", () => {
+    expect(getPactorAIConfig({
+      NODE_ENV: "production",
+      PACTOR_AI_API_BASE_URL: "https://llm.internal.example.com/v1",
+      PACTOR_AI_MODEL: "qwen3.5:35b",
+    })).toEqual({
+      baseUrl: "https://llm.internal.example.com/v1",
+      apiKey: null,
+      model: "qwen3.5:35b",
+    });
+  });
+
+  it("uses an API key only when the server operator supplies one", () => {
+    expect(getPactorAIConfig({
+      NODE_ENV: "production",
+      PACTOR_AI_API_BASE_URL: "https://inference.example.com/v1",
+      PACTOR_AI_API_KEY: "server-secret",
+      PACTOR_AI_MODEL: "qwen3.5:35b",
+    })?.apiKey).toBe("server-secret");
   });
 
   it("extracts plain-text and text-part responses from compatible providers", () => {
