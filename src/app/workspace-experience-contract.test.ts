@@ -38,7 +38,7 @@ describe("PACTORA shared workspace experience", () => {
     expect(navigation).toContain('aria-label="Rechercher un module dans la navigation"');
     expect(navigation).toContain('aria-keyshortcuts="/"');
     expect(navigation).toContain('event.key !== "/"');
-    expect(navigation).toContain('event.key === "Escape"');
+    expect(navigation).toContain('event.key !== "Escape"');
     expect(navigation).toContain('role="status"');
     expect(navigation).toContain('aria-current={active === item.key ? "page" : undefined}');
   });

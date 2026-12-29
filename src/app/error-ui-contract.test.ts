@@ -3,16 +3,16 @@ import { describe, expect, it } from "vitest";
 const globalError=readFileSync(new URL("./global-error.tsx",import.meta.url),"utf8");
 const routeError=readFileSync(new URL("./error.tsx",import.meta.url),"utf8");
 const organizationError=readFileSync(new URL("./app/[organizationId]/error.tsx",import.meta.url),"utf8");
-const styles=readFileSync(new URL("./globals.css",import.meta.url),"utf8");
+const brandStyles=readFileSync(new URL("./pactora-brand-unification.css",import.meta.url),"utf8");
 const loading=readFileSync(new URL("./loading.tsx",import.meta.url),"utf8");
 const notFound=readFileSync(new URL("./not-found.tsx",import.meta.url),"utf8");
 const recoveryStyles=readFileSync(new URL("./recovery-ui.css",import.meta.url),"utf8");
 describe("écrans de récupération PACTORA",()=>{
  it("respecte l’identité violet-indigo-bleu officielle",()=>{
-  for(const token of ["#7428f7","#572bf2","#0550e8","PACTORA"]) expect(routeError).toContain(token);
-  expect(styles).toContain("--workspace-accent: var(--pactora-indigo, #572bf2)");
-  expect(styles).toContain("--workspace-accent: #a78bfa");
-  expect(styles).toContain("var(--pactora-gradient");
+  for(const token of ["#4722d9","#174fdc","PACTORA"]) expect(routeError).toContain(token);
+  expect(brandStyles).toContain("--workspace-accent:#4722d9");
+  expect(brandStyles).toContain("--workspace-accent:#b9a6ff");
+  expect(brandStyles).toContain("var(--pactora-gradient");
   expect(organizationError).toContain("workspace-route-error-actions");
  });
  it("fournit des actions de récupération accessibles",()=>{

@@ -24,7 +24,7 @@ describe("PACTORA visual identity contract", () => {
     expect(brand).toContain(".workspace-route-error {");
     expect(brand).toContain(".workspace-loading-frame {");
     expect(brand).toContain(".pactora-global-error-kicker");
-    expect(features).toContain(".features-page { --features-accent:#4722d9; }");
+    expect(features).toContain(".features-page{--features-accent:var(--pactora-indigo,#4722d9);");
     expect(features).toContain("linear-gradient(145deg,#4722d9,#174fdc)");
     expect(features).toContain("--features-accent:#b9a6ff");
   });

@@ -62,7 +62,7 @@ describe("dashboard visual finish and accessibility", () => {
 
 describe("workspace module rail accessibility", () => {
   it("keeps module shortcuts comfortably tappable and keyboard-visible", () => {
-    expect(moduleRailStyles).toContain("min-height: 48px");
+    expect(moduleRailStyles).toContain("min-height: 52px");
     expect(moduleRailStyles).toContain(".item:focus-visible");
     expect(moduleRailStyles).toContain("outline: 3px solid");
     expect(moduleRailStyles).toContain("@media (forced-colors: active)");

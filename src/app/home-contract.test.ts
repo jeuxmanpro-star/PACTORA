@@ -29,7 +29,7 @@ describe("contrats de la page d’accueil", () => {
     expect(featuresPage).toContain("openGraph:");
     expect(featuresStyles).toContain(".features-skip-link:focus");
     expect(featuresStyles).toContain("background:var(--paper,#fbfbfa)");
-    expect(featuresStyles).toContain("--features-accent:#572bf2");
+    expect(featuresStyles).toContain("--features-accent:var(--pactora-indigo,#4722d9)");
     expect(featuresStyles).toContain("focus-visible");
     expect(featuresStyles).toContain("prefers-reduced-motion");
   });
@@ -54,15 +54,15 @@ describe("contrats de la page d’accueil", () => {
   });
 
   it("aligne les accents publics sur la palette officielle violet-indigo-bleu", () => {
-    expect(brand).toContain("--pactora-violet:#7428f7");
-    expect(brand).toContain("--pactora-indigo:#572bf2");
-    expect(brand).toContain("--pactora-blue:#0550e8");
-    expect(brand).toContain("--home-accent:#572bf2;");
-    expect(brand).toContain("--workspace-accent:#572bf2");
+    expect(brand).toContain("--pactora-violet:#4722d9");
+    expect(brand).toContain("--pactora-indigo:#4722d9");
+    expect(brand).toContain("--pactora-blue:#174fdc");
+    expect(brand).toContain("--home-accent:#4722d9;");
+    expect(brand).toContain("--workspace-accent:#4722d9");
     expect(brand).toContain("background:var(--pactora-gradient)");
     expect(styles).toContain("auth-liquid-v2-card .auth-v2-submit");
-    expect(manifest).toContain('theme_color: "#572BF2"');
-    expect(brand).toContain("--demo-accent:#572bf2");
+    expect(manifest).toContain('theme_color: "#4722D9"');
+    expect(brand).toContain("--demo-accent:#4722d9");
   });
 
   it("harmonise aussi le fond et les éléments décoratifs de l’authentification", () => {
@@ -77,7 +77,7 @@ describe("contrats de la page d’accueil", () => {
     expect(page).toContain("showcaseNavigation.map");
     expect(page).toContain('<PactoraMark size={42} animated />');
     expect(authFrame).toContain('<PactoraMark size={42} animated />');
-    expect(motion).toContain("--pm-accent:var(--workspace-accent,var(--pactora-indigo,#572bf2))");
+    expect(motion).toContain("--pm-accent:var(--workspace-accent,var(--pactora-indigo,#4722d9))");
     expect(motion).toContain("prefers-reduced-motion");
   });
 
@@ -96,7 +96,7 @@ describe("contrats de la page d’accueil", () => {
   });
 
   it("utilise un indicateur de focus global dans la palette officielle, y compris en thème sombre", () => {
-    expect(accessibility).toContain("--pactora-focus-ring: #572bf2");
+    expect(accessibility).toContain("--pactora-focus-ring: #4722d9");
     expect(accessibility).toContain("--pactora-focus-ring: #b9a6ff");
     expect(accessibility).toContain("outline: 3px solid var(--pactora-focus-ring)");
     expect(accessibility).not.toContain("var(--red, #c9343a)");
