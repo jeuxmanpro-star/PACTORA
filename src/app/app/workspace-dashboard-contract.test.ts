@@ -101,3 +101,14 @@ describe("workspace navigation route scope", () => {
     expect(primaryGroup).toContain(": []),");
   });
 });
+
+describe("organization route parameter validation", () => {
+  it("rejects non-UUID organization path segments before querying Supabase", () => {
+    const layout = readFileSync(new URL("./[organizationId]/layout.tsx", import.meta.url), "utf8");
+    const validation = layout.indexOf("if (!/^[0-9a-f]{8}-");
+    const databaseLookup = layout.indexOf("getOrganizationContext(organizationId)");
+    expect(validation).toBeGreaterThan(-1);
+    expect(databaseLookup).toBeGreaterThan(validation);
+    expect(layout).toContain("notFound();");
+  });
+});
