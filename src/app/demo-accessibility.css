@@ -253,3 +253,8 @@ html[data-theme="dark"] .demo-modal-backdrop {
 html[data-theme="dark"] .demo-page-heading p:last-child {
   color: #c4cbd0;
 }
+
+
+/* The overview's "Tout voir" action remains legible on both demo surfaces. */
+.demo-panel-heading > button { color: #47664a; }
+html[data-theme="dark"] .demo-panel-heading > button { color: #d6e6d3; }
