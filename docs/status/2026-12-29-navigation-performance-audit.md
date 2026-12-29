@@ -18,7 +18,7 @@ La cause est le shell de l'espace de travail : lorsqu'il est rendu depuis le sé
 
 Dans `src/app/app/workspace-shell.tsx`, les liens Analyses et Notifications sont désormais rendus uniquement lorsqu'une organisation est active. Les liens restent disponibles dans l'espace organisationnel, où les routes existent.
 
-Le test `src/app/app/workspace-dashboard-contract.test.ts` contient maintenant une régression vérifiant que ces destinations sont conditionnées par `organizationId`.
+Le layout `src/app/app/[organizationId]/layout.tsx` rejette aussi les segments qui ne respectent pas le format UUID avant tout appel à Supabase : une URL mal formée ne déclenche donc plus une conversion UUID côté PostgreSQL. Le test `src/app/app/workspace-dashboard-contract.test.ts` vérifie les deux protections : navigation conditionnelle et validation du paramètre avant accès à la base.
 
 Vérification statique de la navigation : **38 destinations organisationnelles déclarées, 0 destination sans page ou route correspondante** dans l'arborescence GitHub de `main`.
 
