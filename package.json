@@ -68,7 +68,8 @@
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.3",
     "vitest": "^4.0.15",
-    "@types/qrcode": "^1.5.5"
+    "@types/qrcode": "^1.5.5",
+    "@vitejs/plugin-react": "^5.0.4"
   },
   "overrides": {
     "next": {

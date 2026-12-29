@@ -68,7 +68,8 @@ describe("contrats de la page d’accueil", () => {
   it("harmonise aussi le fond et les éléments décoratifs de l’authentification", () => {
     expect(styles).toContain("Auth glass scene: keep refraction and depth");
     expect(brand).toContain("rgba(49,94,234,.12)");
-    expect(brand).toContain("linear-gradient(132deg,#111212 0%,#1b1b1c 58%,#242021 100%)");
+    expect(brand).toContain("linear-gradient(132deg,#17191d 0%,#202328 58%,#252a32 100%)");
+    expect(brand).not.toContain("#242021");
     expect(styles).toContain("auth-liquid-v2-emblem-glow");
     expect(brand).toContain("rgba(87,43,242,.2)");
   });
