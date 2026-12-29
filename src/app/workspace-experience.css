@@ -176,3 +176,14 @@ html[data-theme="dark"] .workspace-content :where(thead th) {
     scrollbar-width: auto;
   }
 }
+
+/* Keyboard users can scroll dense finance tables without a pointer. */
+.workspace-content :where(.budget-table-wrap, .expense-table-wrap, .accounting-table-wrap):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 72%, white);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .workspace-content :where(.budget-table-wrap, .expense-table-wrap, .accounting-table-wrap):focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
