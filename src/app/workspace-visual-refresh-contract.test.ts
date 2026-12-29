@@ -5,6 +5,7 @@ const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", impo
 const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 const motionSystem = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
+const pdfTemplateStudio = readFileSync(new URL("./app/[organizationId]/template-studio/pdf-template-studio.tsx", import.meta.url), "utf8");
 
 function luminance(hex: string) {
   const channels = hex.replace("#", "").match(/../g)?.map((channel) => parseInt(channel, 16) / 255);
@@ -55,6 +56,13 @@ describe("PACTORA workspace visual contrast", () => {
     expect(accessibilitySystem).toContain("--pactora-focus-ring: #572bf2;");
     expect(accessibilitySystem).toContain("--pactora-focus-ring: #b9a6ff;");
     expect(motionSystem).toContain("--pm-accent:var(--workspace-accent,var(--pactora-indigo,#572bf2))");
+  });
+
+  it("uses the official PACTORA palette in the PDF template designer and generated table headers", () => {
+    expect(pdfTemplateStudio).toContain('backgroundColor: "#572BF2"');
+    expect(pdfTemplateStudio).toContain('colorPrimary: "#572BF2"');
+    expect(pdfTemplateStudio).toContain('colorPrimaryBg: "#F0EDFF"');
+    expect(pdfTemplateStudio).not.toMatch(/#C9343A|#FCEBED/i);
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
