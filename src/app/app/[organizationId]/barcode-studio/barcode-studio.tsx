@@ -1,7 +1,6 @@
 "use client";
 
 import JsBarcode from "jsbarcode";
-import { BrowserMultiFormatReader } from "@zxing/browser";
 import { useEffect, useRef, useState } from "react";
 import { Code39InputError, renderCode39Svg } from "@/lib/code39";
 
@@ -77,6 +76,9 @@ export function BarcodeStudio() {
   async function scanFile(file: File) {
     setScanBusy(true); setScanResult(""); setError("");
     try {
+      // ZXing is only needed by the image-scanning action. Keep its decoder
+      // and image-processing dependencies out of the initial generator chunk.
+      const { BrowserMultiFormatReader } = await import("@zxing/browser");
       const reader = new BrowserMultiFormatReader();
       const url = URL.createObjectURL(file);
       try {
