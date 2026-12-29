@@ -19,8 +19,23 @@ describe("workspace Pulse contract signal reads", () => {
     expect(contractsQuery).toContain('.eq("organization_id", organizationId)');
   });
 
-  it("does not pass sentinel rows into the signal engine", () => {
+  it("does not pass contract sentinel rows into the signal engine", () => {
     expect(source).toContain("obligations: (obligations ?? []).slice(0, 500)");
     expect(source).toContain("contracts: (contracts ?? []).slice(0, 500)");
+  });
+
+  it("bounds payment, credit and refund reads with one sentinel row", () => {
+    expect(source).toContain("const LEDGER_ROW_LIMIT = 1000");
+    expect(source).toContain(".limit(LEDGER_ROW_LIMIT + 1)");
+    expect(source.match(/\.limit\(LEDGER_ROW_LIMIT \+ 1\)/g)).toHaveLength(3);
+    expect(source).toContain("const ledgerOverflow =");
+    expect(source).toContain("|| ledgerOverflow");
+  });
+
+  it("never calculates the displayed pulse from sentinel ledger rows", () => {
+    expect(source).toContain("payments: (payments ?? []).slice(0, LEDGER_ROW_LIMIT)");
+    expect(source).toContain("credits: (credits ?? []).slice(0, LEDGER_ROW_LIMIT)");
+    expect(source).toContain("refunds: (refunds ?? []).slice(0, LEDGER_ROW_LIMIT)");
+    expect(source).toContain("Aucun score incomplet n’est présenté.");
   });
 });

@@ -19,6 +19,8 @@ type WorkspacePulseSectionProps = {
   sourceError: boolean;
 };
 
+const LEDGER_ROW_LIMIT = 1000;
+
 /**
  * Financial detail reads are deliberately deferred behind the dashboard's
  * Suspense boundary. The rest of the workspace can stream while payment,
@@ -47,12 +49,14 @@ export async function WorkspacePulseSection({
     { data: obligations, error: obligationsError },
     { data: contracts, error: contractsError }] = await Promise.all([
     invoiceIds.length ? supabase.from("sales_payments").select("sales_document_id,amount_minor")
-      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
+      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds)
+      .limit(LEDGER_ROW_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
     invoiceIds.length ? supabase.from("sales_documents").select("credited_invoice_id,total_minor")
       .eq("organization_id", organizationId).eq("document_type", "credit_note").eq("status", "sent")
-      .in("credited_invoice_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
+      .in("credited_invoice_id", invoiceIds).limit(LEDGER_ROW_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
     invoiceIds.length ? supabase.from("sales_refunds").select("sales_document_id,amount_minor")
-      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
+      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds)
+      .limit(LEDGER_ROW_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
     supabase.from("contract_obligations").select("id,contract_id,title,status,due_date,obligation_type")
       .eq("organization_id", organizationId).in("status", ["open", "in_progress"])
       .not("due_date", "is", null).lte("due_date", horizonDate)
@@ -61,8 +65,14 @@ export async function WorkspacePulseSection({
       .eq("organization_id", organizationId).eq("status", "active").limit(501),
   ]);
 
+  // Supabase/PostgREST commonly caps a response at 1,000 rows. Read one
+  // sentinel beyond that cap and suppress the score if any ledger is partial.
+  const ledgerOverflow = (payments?.length ?? 0) > LEDGER_ROW_LIMIT
+    || (credits?.length ?? 0) > LEDGER_ROW_LIMIT
+    || (refunds?.length ?? 0) > LEDGER_ROW_LIMIT;
   const pulseError = sourceError || paymentsError || creditsError || refundsError
-    || truncated ? new Error("Les sources financières sont indisponibles ou dépassent la limite de calcul.") : null;
+    || truncated || ledgerOverflow
+    ? new Error("Les sources financières sont indisponibles ou dépassent la limite de calcul.") : null;
   // Fetch one sentinel row beyond the display cap instead of asking Postgres
   // for an exact count across every matching row on each dashboard request.
   const contractSignalError = Boolean(obligationsError || contractsError)
@@ -73,9 +83,9 @@ export async function WorkspacePulseSection({
     accounts,
     balances,
     invoices,
-    payments: payments ?? [],
-    credits: credits ?? [],
-    refunds: refunds ?? [],
+    payments: (payments ?? []).slice(0, LEDGER_ROW_LIMIT),
+    credits: (credits ?? []).slice(0, LEDGER_ROW_LIMIT),
+    refunds: (refunds ?? []).slice(0, LEDGER_ROW_LIMIT),
     opportunities,
   });
 
@@ -85,7 +95,7 @@ export async function WorkspacePulseSection({
         <div><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2 id="pactora-pulse-score-title">Santé opérationnelle</h2></div>
         {!pulseError && <div className="pulse-score"><strong>{pulse.score === null ? "—" : <>{pulse.score}<small>/100</small></>}</strong><span>{pulse.band}</span></div>}
       </div>
-      {pulseError ? <p className="auth-error">Le Pulse est indisponible : certaines sources financières ne répondent pas. Aucun score incomplet n’est présenté.</p> : <>
+      {pulseError ? <p className="auth-error">Le Pulse est indisponible : certaines sources financières ne répondent pas ou dépassent la limite de couverture. Aucun score incomplet n’est présenté.</p> : <>
         <div className="pulse-signal-grid">
           <article><span>TRÉSORERIE AFFECTÉE</span><strong>{formatMinorAmount(pulse.cash, currency)}</strong><small>{pulse.accountCount} compte(s) actif(s) · {currency}</small></article>
           <article><span>CRÉANCES OUVERTES</span><strong>{formatMinorAmount(pulse.receivables, currency)}</strong><small>{formatMinorAmount(pulse.overdue, currency)} en retard</small></article>
