@@ -177,6 +177,48 @@ BEGIN
     RAISE EXCEPTION 'Client-callable SECURITY DEFINER RPC has no approved pinned search_path: %', bad_search_path;
   END IF;
 
+  -- New functions created by the migration owner must not inherit client EXECUTE grants.
+  -- Existing RPCs keep their explicit grants; future endpoints must opt in deliberately.
+  SELECT count(*) INTO v_count
+  FROM pg_catalog.pg_default_acl d
+  JOIN pg_catalog.pg_namespace ns ON ns.oid = d.defaclnamespace
+  CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole = 'postgres'::regrole
+    AND ns.nspname = 'public'
+    AND d.defaclobjtype = 'f'
+    AND acl.privilege_type = 'EXECUTE'
+    AND acl.grantee IN (0, 'anon'::regrole, 'authenticated'::regrole);
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'Future public functions inherit EXECUTE for PUBLIC/anon/authenticated';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_default_acl d
+    JOIN pg_catalog.pg_namespace ns ON ns.oid = d.defaclnamespace
+    CROSS JOIN LATERAL pg_catalog.aclexplode(d.defaclacl) acl
+    WHERE d.defaclrole = 'postgres'::regrole
+      AND ns.nspname = 'public'
+      AND d.defaclobjtype = 'f'
+      AND acl.grantee = 'service_role'::regrole
+      AND acl.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Future public functions must retain service_role EXECUTE';
+  END IF;
+
+  -- Every SECURITY DEFINER function must use a trusted, pinned search_path.
+  SELECT p.oid::regprocedure::text INTO bad_search_path
+  FROM pg_catalog.pg_proc p
+  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.prosecdef
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_catalog.unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
+      WHERE setting IN ('search_path=', 'search_path=""', 'search_path=pg_catalog, public')
+    )
+  LIMIT 1;
+  IF bad_search_path IS NOT NULL THEN
+    RAISE EXCEPTION 'SECURITY DEFINER function has an unsafe search_path: %', bad_search_path;
+  END IF;
+
   -- The voucher-safe view must preserve caller RLS rather than execute as its owner.
   IF NOT EXISTS (
     SELECT 1
