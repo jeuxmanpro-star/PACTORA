@@ -40,9 +40,9 @@ export function WorkspaceNavigation({
 
   useEffect(() => {
     const focusNavigationSearch = (event: KeyboardEvent) => {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.isComposing) return;
       const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [role=dialog]"))) return;
+      if (target instanceof Element && (target.closest('input, textarea, select, [role="dialog"], [contenteditable="true"]') || (target instanceof HTMLElement && target.isContentEditable))) return;
       event.preventDefault();
       inputRef.current?.focus();
     };
