@@ -149,3 +149,18 @@ begin
   end if;
 end;
 $test$;
+
+-- Completing a generic idempotency response is an internal server callback.
+do $test$
+declare
+  target regprocedure := 'public.api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)'::regprocedure;
+begin
+  if has_function_privilege('anon', target, 'EXECUTE')
+    or has_function_privilege('authenticated', target, 'EXECUTE') then
+    raise exception 'Client roles can forge generic API idempotency responses';
+  end if;
+  if not has_function_privilege('service_role', target, 'EXECUTE') then
+    raise exception 'service_role cannot complete generic API idempotency responses';
+  end if;
+end;
+$test$;
