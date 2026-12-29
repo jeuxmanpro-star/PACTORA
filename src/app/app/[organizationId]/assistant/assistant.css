@@ -101,3 +101,31 @@ html[data-theme="dark"] .pactor-ai-consent { border-color: #414c5a; color: #e3e9
 html[data-theme="dark"] .pactor-ai-data-notice { border-color: #4a426d; color: #ddd5ff; background: #2a2540; }
 html[data-theme="dark"] .pactor-ai-disable { border-color: #69414b; color: #ffc2ca; background: #38252c; }
 @media (max-width: 680px) { .pactor-ai-activation { margin-right: 12px; margin-left: 12px; } .pactor-ai-activation-actions { justify-content: stretch; } .pactor-ai-activate { width: 100%; } .pactor-ai-data-notice { margin-right: 12px; margin-left: 12px; } }
+
+
+/* The model is identified explicitly; provider secrets and endpoint details stay server-side. */
+.pactor-ai-model {
+  display: inline-flex;
+  max-width: min(100%, 360px);
+  align-items: center;
+  padding: 6px 9px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--workspace-border, #e5e7eb);
+  border-radius: 999px;
+  color: var(--workspace-muted, #697386);
+  background: var(--workspace-bg, #f8f9fc);
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 1.45;
+  letter-spacing: .035em;
+}
+html[data-theme="dark"] .pactor-ai-model {
+  border-color: #414957;
+  color: #c7cbd5;
+  background: #202630;
+}
+@media (max-width: 680px) {
+  .pactor-ai-model { max-width: 100%; border-radius: 8px; }
+  .pactor-ai-card-head { flex-wrap: wrap; }
+  .pactor-ai-head-copy { flex-basis: calc(100% - 60px); }
+}
