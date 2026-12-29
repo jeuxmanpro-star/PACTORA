@@ -74,7 +74,7 @@ PACTORA targets Node.js 24.x (see `package.json`). Before the first Vercel produ
 - `CRON_SECRET`: a random secret of at least 32 characters (generate with `openssl rand -hex 32`).
 - `WEBHOOK_ENCRYPTION_KEY`: a base64-encoded 32-byte AES-256 key (generate with `openssl rand -base64 32`).
 
-The Vercel Cron routes authenticate with `CRON_SECRET`; webhook secret encryption and delivery require `WEBHOOK_ENCRYPTION_KEY`. Run `npm run supabase:preflight` after setting the variables. Configure the purchased domain in Vercel, then update the Supabase Auth Site URL and allowed redirect URLs to the same HTTPS origin.
+The Vercel Cron routes authenticate with `CRON_SECRET`; webhook secret encryption and delivery require `WEBHOOK_ENCRYPTION_KEY`. Run `npm run supabase:preflight` after setting the variables. Production builds also run a fail-closed prebuild gate: they require a custom HTTPS app origin, a Supabase project distinct from `pactora-dev`, and the server-only operational secrets. Local and preview builds are not blocked by that production-only gate. Configure the purchased domain in Vercel, then update the Supabase Auth Site URL and allowed redirect URLs to the same HTTPS origin.
 
 Supabase Auth email delivery also requires a configured SMTP provider and verified sender domain (SPF/DKIM; DMARC recommended). PACTORA does not yet have an application-level outbound email provider configured for signature invitations; those flows currently return invitation links for secure manual sharing. No production deployment or domain purchase is performed by this repository's CI.
 

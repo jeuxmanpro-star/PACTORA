@@ -16,7 +16,8 @@
     "test:db": "bash scripts/test-database.sh",
     "test:supabase:local": "bash scripts/test-supabase-local.sh",
     "supabase:preflight": "node scripts/check-supabase-env.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "prebuild": "node scripts/check-production-env.mjs"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",

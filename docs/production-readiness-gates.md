@@ -68,3 +68,19 @@ Référence : https://supabase.com/docs/guides/database/database-linter
 ## 6. Règle de communication produit
 
 Ne pas annoncer comme disponibles les modules encore en développement, les paiements non activés, les garanties de disponibilité non mesurées ou une conformité non validée. Les pages publiques doivent distinguer clairement les fonctionnalités opérationnelles, les fonctions en finalisation et la feuille de route.
+
+
+## 7. Verrou de build production (29 décembre 2026)
+
+Le contrôle précédent a établi que les variables Vercel Production pointaient encore vers le projet de développement `pactora-dev` et que le domaine personnalisé n'était pas configuré. Un déploiement commercial dans cet état risquerait de mélanger les données de test et les données clients.
+
+Le script `scripts/check-production-env.mjs` est maintenant exécuté automatiquement par le cycle `prebuild` de npm. Pour `VERCEL_ENV=production`, il bloque le build si :
+
+- `NEXT_PUBLIC_APP_URL` n'est pas un origin HTTPS propre sur un domaine personnalisé (pas le fallback `*.vercel.app`) ;
+- l'URL Supabase pointe encore vers le projet `pactora-dev` connu ;
+- l'URL et la clé anonyme Supabase, la clé service-role serveur, `CRON_SECRET` ou la clé AES-256 des secrets webhook sont absents ou invalides ;
+- une clé Supabase privilégiée est exposée sous un nom `NEXT_PUBLIC_*`.
+
+Les builds locaux et Vercel Preview ne sont pas bloqués par ce contrôle de production. Les tests unitaires couvrent le cas valide, les environnements non-production, le projet dev, le domaine Vercel de secours et les secrets invalides.
+
+**Conséquence volontaire :** tant qu'un vrai projet Supabase Production et un domaine personnalisé vérifié ne sont pas configurés, Vercel Production doit échouer au build plutôt que publier l'application sur la base de développement. Le verrou ne crée pas ces ressources et ne déploie rien.
