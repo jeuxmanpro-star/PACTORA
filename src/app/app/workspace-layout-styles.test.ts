@@ -34,4 +34,16 @@ describe("workspace global stylesheet entrypoint", () => {
     expect(visual).toBeGreaterThan(shared);
     expect(dashboard).toBeGreaterThan(visual);
   });
+
+  it("provides visible keyboard focus and system reduced-motion fallbacks", () => {
+    const visualPath = resolve(dirname(layoutPath), "../workspace-visual-refresh.css");
+    const visualStyles = readFileSync(visualPath, "utf8");
+
+    expect(visualStyles).toContain(":focus-visible");
+    expect(visualStyles).toContain("@media (forced-colors: active)");
+    expect(visualStyles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(visualStyles).toContain("min-height: 100svh");
+    expect(visualStyles).toContain(".workspace-main-column");
+  });
+
 });
