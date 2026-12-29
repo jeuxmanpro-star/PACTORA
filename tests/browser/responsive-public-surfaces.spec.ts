@@ -31,3 +31,31 @@ test("public experience reflows without page-level horizontal scrolling", async 
     }
   }
 });
+
+test("demo navigation remains reachable inside its own scroll area on narrow phones", async ({ page }) => {
+  for (const width of [320, 375] as const) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto("/demo");
+    const navigation = page.getByRole("navigation", { name: "Navigation de démonstration" });
+    await expect(navigation).toBeVisible();
+
+    const buttons = navigation.getByRole("button");
+    const lastButton = buttons.last();
+    await lastButton.scrollIntoViewIfNeeded();
+    await expect(lastButton).toBeInViewport();
+
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      navigation: document.querySelector<HTMLElement>('[aria-label="Navigation de démonstration"]')?.scrollWidth ?? 0,
+      navigationClient: document.querySelector<HTMLElement>('[aria-label="Navigation de démonstration"]')?.clientWidth ?? 0,
+    }));
+
+    expect(
+      Math.max(dimensions.document, dimensions.body),
+      `demo page should not overflow at ${width}px: ${JSON.stringify(dimensions)}`,
+    ).toBeLessThanOrEqual(dimensions.viewport + 1);
+    expect(dimensions.navigation).toBeGreaterThanOrEqual(dimensions.navigationClient);
+  }
+});
