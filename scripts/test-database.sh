@@ -30,6 +30,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/task-notifications-and-schedul
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/workflow-schedule-batch.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/workflow-webhooks.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-assets.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/storage-policy-catalog.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-template-versions.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/generated-document-archive.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/document-version-restore.sql
