@@ -243,3 +243,22 @@ BEGIN
   END IF;
 END;
 $test$;
+
+-- Verify effective defaults by creating a real function after the revocation.
+-- This catches the global PUBLIC EXECUTE default, which is not represented by
+-- the schema-specific pg_default_acl row alone.
+CREATE FUNCTION public.__pactora_default_acl_probe()
+RETURNS integer
+LANGUAGE sql
+AS $$ SELECT 1 $$;
+
+DO $default_acl_test$
+BEGIN
+  IF has_function_privilege('anon', 'public.__pactora_default_acl_probe()'::regprocedure, 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.__pactora_default_acl_probe()'::regprocedure, 'EXECUTE') THEN
+    RAISE EXCEPTION 'New public functions remain executable by anon or authenticated';
+  END IF;
+END;
+$default_acl_test$;
+
+DROP FUNCTION public.__pactora_default_acl_probe();
