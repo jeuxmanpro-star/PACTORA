@@ -7,9 +7,9 @@ const brandStyles = readFileSync(new URL("./pactora-brand-unification.css", impo
 
 describe("cohérence de la direction artistique PACTORA", () => {
   it("applique la palette violet-bleu à l’éditeur PDF intégré", () => {
-    expect(pdfEditor).toContain('accent: "#572bf2"');
-    expect(pdfEditor).toContain('hover: "rgba(87,43,242,.08)"');
-    expect(pdfEditor).toContain('hover: "rgba(116,40,247,.16)"');
+    expect(pdfEditor).toContain('accent: "#4722d9"');
+    expect(pdfEditor).toContain('hover: "rgba(71,34,217,.08)"');
+    expect(pdfEditor).toContain('hover: "rgba(185,166,255,.16)"');
     expect(pdfEditor).not.toContain("#a9363d");
     expect(pdfEditor).not.toContain("169,54,61");
   });
@@ -25,9 +25,9 @@ describe("cohérence de la direction artistique PACTORA", () => {
 
 describe("palette de marque finale et cascade", () => {
   it("utilise les trois couleurs officielles", () => {
-    expect(brandStyles).toContain("--pactora-violet:#7428f7");
-    expect(brandStyles).toContain("--pactora-indigo:#572bf2");
-    expect(brandStyles).toContain("--pactora-blue:#0550e8");
+    expect(brandStyles).toContain("--pactora-violet:#4722d9");
+    expect(brandStyles).toContain("--pactora-indigo:#4722d9");
+    expect(brandStyles).toContain("--pactora-blue:#174fdc");
     expect(brandStyles).not.toContain("--pactora-violet:#a92730");
     expect(brandStyles).not.toContain("--pactora-blue:#861e27");
   });
