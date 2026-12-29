@@ -1,0 +1,1 @@
+export const PACTOR_AI_CONSENT_VERSION = "2026-12-29-v1";

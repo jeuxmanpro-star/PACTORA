@@ -59,3 +59,21 @@ export function extractPactorAIReply(payload: unknown): string | null {
 
   return null;
 }
+
+
+export type PactorAIHistoryMessage = { role: "user" | "assistant"; content: string };
+export type PactorAIRequestBody = { message: string; history: PactorAIHistoryMessage[]; consentVersion: string };
+export function parsePactorAIRequestBody(value: unknown): PactorAIRequestBody | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (!message || message.length > 2_000) return null;
+  const history = Array.isArray(body.history) ? body.history.slice(-8).flatMap((entry): PactorAIHistoryMessage[] => {
+    if (!entry || typeof entry !== "object") return [];
+    const item = entry as Record<string, unknown>;
+    if ((item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string") return [];
+    const content = item.content.trim().slice(0, 2_000);
+    return content ? [{ role: item.role, content }] : [];
+  }) : [];
+  return { message, history, consentVersion: typeof body.consentVersion === "string" ? body.consentVersion.trim() : "" };
+}
