@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { calendarDateKey, getCalendarMonthDays, taskDueDateKey } from "@/lib/task-calendar";
 
 type Task = {
   id: string; title: string; description: string | null;
@@ -27,7 +28,9 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [commentSavingId, setCommentSavingId] = useState("");
   const [filter, setFilter] = useState<"all" | Task["status"] | "overdue">("all");
-  const [view, setView] = useState<"list" | "board">("list");
+  const [view, setView] = useState<"list" | "board" | "calendar">("list");
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [selectedCalendarDate, setSelectedCalendarDate] = useState(() => calendarDateKey(new Date()));
   const [draggedTaskId, setDraggedTaskId] = useState("");
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
@@ -50,6 +53,18 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
     completed: tasks.filter(t => t.status === "completed").length,
     overdue: tasks.filter(t => t.status !== "completed" && t.status !== "cancelled" && t.due_at && new Date(t.due_at).getTime() < Date.now()).length,
   }), [tasks]);
+  const calendarDays = useMemo(() => getCalendarMonthDays(calendarMonth), [calendarMonth]);
+  const tasksByCalendarDate = useMemo(() => {
+    const grouped = new Map<string, Task[]>();
+    for (const task of filtered) {
+      const key = taskDueDateKey(task.due_at);
+      if (!key) continue;
+      grouped.set(key, [...(grouped.get(key) ?? []), task]);
+    }
+    return grouped;
+  }, [filtered]);
+  const selectedDayTasks = tasksByCalendarDate.get(selectedCalendarDate) ?? [];
+  const undatedTaskCount = filtered.filter(task => !task.due_at).length;
 
   async function request(path: string, method: "POST" | "PATCH", body: Record<string, unknown>) {
     const response = await fetch(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -159,6 +174,7 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
         <div className="flex gap-2" role="group" aria-label="Mode d’affichage">
           <button type="button" className={view === "list" ? "button-primary" : "quiet-button"} aria-pressed={view === "list"} onClick={() => setView("list")}>Liste</button>
           <button type="button" className={view === "board" ? "button-primary" : "quiet-button"} aria-pressed={view === "board"} onClick={() => setView("board")}>Tableau Kanban</button>
+          <button type="button" className={view === "calendar" ? "button-primary" : "quiet-button"} aria-pressed={view === "calendar"} onClick={() => setView("calendar")}>Calendrier</button>
         </div>
         <span className="text-xs text-[var(--muted)]">Les changements de statut sont enregistrés immédiatement.</span>
       </div>
@@ -212,6 +228,36 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
             </div>
           </section>;
         })}
+      </div> : view === "calendar" ? <div className="space-y-4">
+        <section className="rounded-2xl border border-[var(--line)] p-3 sm:p-4" aria-label="Calendrier des échéances">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div><p className="eyebrow">AGENDA DE L’ÉQUIPE</p><h3 className="text-lg font-semibold capitalize">{calendarMonth.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</h3></div>
+            <div className="flex items-center gap-2">
+              <button type="button" className="quiet-button" onClick={() => { const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); setCalendarMonth(next); setSelectedCalendarDate(calendarDateKey(next)); }} aria-label="Mois précédent">←</button>
+              <button type="button" className="quiet-button" onClick={() => { const now = new Date(); setCalendarMonth(new Date(now.getFullYear(), now.getMonth(), 1)); setSelectedCalendarDate(calendarDateKey(now)); }}>Aujourd’hui</button>
+              <button type="button" className="quiet-button" onClick={() => { const next = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); setCalendarMonth(next); setSelectedCalendarDate(calendarDateKey(next)); }} aria-label="Mois suivant">→</button>
+            </div>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[var(--muted)] sm:gap-2">{["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"].map(day => <span key={day} className="py-2">{day}</span>)}</div>
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
+            {calendarDays.map(day => {
+              const key = calendarDateKey(day);
+              const dayTasks = tasksByCalendarDate.get(key) ?? [];
+              const inMonth = day.getMonth() === calendarMonth.getMonth();
+              const selected = key === selectedCalendarDate;
+              return <button key={key} type="button" onClick={() => setSelectedCalendarDate(key)} aria-pressed={selected} aria-label={day.toLocaleDateString("fr-FR", { dateStyle: "full" }) + ", " + dayTasks.length + " tâche(s)"}
+                className={"min-h-20 overflow-hidden rounded-lg border p-1.5 text-left transition-colors sm:min-h-24 sm:p-2 " + (selected ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-[var(--line)] hover:border-[var(--brand)]") + (inMonth ? "" : " opacity-45")}>
+                <span className={"block text-xs font-semibold tabular-nums " + (selected ? "text-[var(--brand)]" : "")}>{day.getDate()}</span>
+                <span className="mt-1 block space-y-1">{dayTasks.slice(0, 2).map(task => <span key={task.id} className={"block truncate rounded px-1 py-0.5 text-[10px] " + (task.status === "completed" ? "bg-emerald-500/10 text-emerald-700" : task.priority === "high" ? "bg-rose-500/10 text-rose-700" : "bg-[var(--surface)] text-[var(--muted)]")}>{task.title}</span>)}{dayTasks.length > 2 ? <span className="block text-[10px] text-[var(--muted)]">+{dayTasks.length - 2} autres</span> : null}</span>
+              </button>;
+            })}
+          </div>
+          <p className="mt-3 text-xs text-[var(--muted)]">{undatedTaskCount} tâche(s) sans échéance ne figurent pas dans le calendrier.</p>
+        </section>
+        <section className="workspace-section space-y-3" aria-live="polite">
+          <div className="workspace-section-heading"><div><p className="eyebrow">PROGRAMME DU JOUR</p><h3>{new Date(selectedCalendarDate + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h3></div><span>{selectedDayTasks.length} tâche(s)</span></div>
+          {selectedDayTasks.length ? selectedDayTasks.map(task => <article key={task.id} className="file-card flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><h4 className="font-semibold">{task.title}</h4><p className="mt-1 text-xs text-[var(--muted)]">{statusLabels[task.status]} · Priorité {priorityLabels[task.priority]} · {memberName(task.assigned_to)}</p>{task.description ? <p className="mt-1 text-sm text-[var(--muted)]">{task.description}</p> : null}</div><span className="rounded-full border border-[var(--line)] px-2 py-1 text-xs">{dueLabel(task.due_at)}</span></article>) : <div className="workspace-empty"><h4>Aucune échéance ce jour-là.</h4><p>Sélectionnez une autre date ou créez une tâche avec une échéance.</p></div>}
+        </section>
       </div> : filtered.length ? <div className="space-y-3">
         {filtered.map(task => {
           const isOverdue = task.status !== "completed" && task.status !== "cancelled" && task.due_at && new Date(task.due_at).getTime() < Date.now();
