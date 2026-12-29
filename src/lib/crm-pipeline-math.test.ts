@@ -10,11 +10,17 @@ const deals = [
 ];
 
 describe("CRM pipeline currency boundaries", () => {
-  it("keeps weighted and won amounts in the organization's primary currency", () => {
-    expect(calculateCrmPipelineTotals(deals, "XOF")).toEqual({
+  it("reports weighted pipeline and won revenue independently for every currency", () => {
+    expect(calculateCrmPipelineTotals(deals)).toEqual({
       activeCount: 2,
-      weighted: 50000n,
-      won: 80000n,
+      weightedByCurrency: [
+        { currency: "EUR", amount: 400000n },
+        { currency: "XOF", amount: 50000n },
+      ],
+      wonByCurrency: [
+        { currency: "EUR", amount: 400000n },
+        { currency: "XOF", amount: 80000n },
+      ],
       wonCount: 2,
     });
   });
@@ -31,5 +37,15 @@ describe("CRM pipeline currency boundaries", () => {
     expect(sumCrmStageAmountsByCurrency([
       { amount_minor: amount, currency_code: "XOF", probability: 100, stage: "proposal" },
     ])).toEqual([{ currency: "XOF", amount: 900719925474099312345n }]);
+  });
+
+  it("does not combine currencies when weighted values are fractional minor units", () => {
+    expect(calculateCrmPipelineTotals([
+      { amount_minor: "1", currency_code: "EUR", probability: 50, stage: "lead" },
+      { amount_minor: "1", currency_code: "XOF", probability: 50, stage: "lead" },
+    ]).weightedByCurrency).toEqual([
+      { currency: "EUR", amount: 0n },
+      { currency: "XOF", amount: 0n },
+    ]);
   });
 });
