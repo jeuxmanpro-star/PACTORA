@@ -13,4 +13,16 @@ describe("CI latest-commit validation contract", () => {
     expect(workflow).not.toContain("queue: max");
     expect(workflow).toContain("Cancel stale in-flight validation so the newest commit gets the runner.");
   });
+
+  it("installs dependencies once and runs every validation suite in the same job", () => {
+    expect(workflow.match(/npm install --legacy-peer-deps/g)).toHaveLength(1);
+    expect(workflow).toContain("npm run test:db");
+    expect(workflow).toContain("npm run typecheck");
+    expect(workflow).toContain("npm run lint");
+    expect(workflow).toContain("npm test");
+    expect(workflow).toContain("npm run build");
+    expect(workflow).toContain("npm run test:supabase:local");
+    expect(workflow).toContain("npm run test:browser");
+    expect(workflow).toContain("cache-dependency-path: package.json");
+  });
 });
