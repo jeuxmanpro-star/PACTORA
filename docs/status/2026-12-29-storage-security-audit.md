@@ -213,3 +213,23 @@ Références de méthode : [Supabase Production Security Checklist](https://supa
 ### Validation
 
 Contrôle catalogue effectué en lecture seule le 29 décembre 2026. Aucun grant, aucune politique et aucune migration distante n'a été modifié pendant cette vérification.
+
+
+## 12. Snapshot Supabase actualisé — 29 décembre 2026, 19:10 UTC
+
+Lecture seule du projet de développement `pactora-dev` (`iuwnpzmosyoeixdtlbae`). Ce relevé remplace les nombres antérieurs de la section 10 ; il ne constitue pas un audit de production.
+
+- **165/165 tables publiques** ont RLS activé.
+- Les 7 buckets Storage sont privés ; aucun bucket n'est public.
+- Les 193 politiques publiques comprennent 81 politiques utilisant `auth.uid()` ; aucune de ces 81 ne l'évalue sans wrapper scalaire `SELECT`.
+- Aucune fonction `SECURITY DEFINER` accessible à `anon` ou `authenticated` n'est dépourvue de `search_path` fixé.
+- Le linter signale 27 fonctions `SECURITY DEFINER` exécutables par `anon` et 158 par `authenticated`. Ces avertissements exigent une revue fonctionnelle ; ils ne justifient pas une révocation en masse.
+- Le contrôle ciblé confirme notamment que les formulaires publics doivent être publiés, que les résultats ne sont exposés que lorsque `publicResults=true`, et que les tickets d'upload fournisseur sont consommables une fois et expirent.
+- Aucun finding critique, aucun avertissement Performance et aucun avertissement Health n'ont été retournés par les contrôles Supabase.
+- Un avertissement Auth demeure : la protection contre les mots de passe compromis est désactivée. Ce réglage doit être activé et testé sur le projet de production avant l'ouverture des inscriptions.
+
+Le test `scripts/db-integration/rls-initplan-performance.sql` couvre déjà les wrappers de `auth.uid()` et `current_setting()` afin d'empêcher leur régression vers une évaluation par ligne. Le test `scripts/db-integration/rls-no-policy-access.sql` protège les tables RLS sans politique contre les grants clients.
+
+Les 27 RPC anonymes sont des points d'entrée intentionnels à jeton, de portail, de formulaire, de signature ou de partage de reçu ; chacune doit conserver ses contrôles de jeton, d'expiration, de portée et de débit. Les 158 RPC authentifiées doivent continuer à vérifier les droits métier et l'appartenance à l'organisation dans leur corps.
+
+Références : [Supabase RLS performance](https://supabase.com/docs/guides/database/postgres/row-level-security) ; [Supabase leaked password protection](https://supabase.com/docs/guides/auth/password-security).

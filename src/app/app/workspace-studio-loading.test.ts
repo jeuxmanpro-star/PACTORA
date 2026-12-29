@@ -51,4 +51,37 @@ describe("lazy loading of heavy workspace studios", () => {
     expect(loading).toContain("<PactoraMark size={22} animated />");
     expect(styles).toContain(".workspace-studio-loading-brand");
   });
+
+  it("loads OCR, PDF parsing, and Word conversion engines only when the user starts those tasks", () => {
+    const pdfOcr = read("app/[organizationId]/pdf-tools/ocr/pdf-ocr-tool.tsx");
+    const imageReader = read("app/[organizationId]/image-text-reader/image-text-reader.tsx");
+
+    expect(pdfOcr).toContain('await import("tesseract.js")');
+    expect(pdfOcr).toContain('await import("pdfjs-dist/legacy/build/pdf.mjs")');
+    expect(pdfOcr).toContain('await import("docx")');
+    expect(imageReader).toContain('await import("tesseract.js")');
+
+    expect(pdfOcr).not.toContain('from "tesseract.js"');
+    expect(pdfOcr).not.toContain('from "pdfjs-dist/legacy/build/pdf.mjs"');
+    expect(pdfOcr).not.toContain('from "docx"');
+  });
+
+  it("keeps the advanced PDF, image, and workflow editors behind client-only chunks", () => {
+    const pdfEditor = read("app/[organizationId]/pdf-tools/editor/pdf-editor-tool.tsx");
+    const imageStudio = read("app/[organizationId]/image-studio/image-studio.tsx");
+    const workflowLoader = read("app/[organizationId]/automations/[workflowId]/workflow-editor-loader.tsx");
+
+    expect(pdfEditor).toContain('dynamic(');
+    expect(pdfEditor).toContain('import("@embedpdf/viewer-react")');
+    expect(pdfEditor).toContain("ssr: false");
+    expect(pdfEditor).not.toContain('from "@embedpdf/viewer-react"');
+
+    expect(imageStudio).toContain('dynamic(');
+    expect(imageStudio).toContain('import("@ascentsparksoftware/react-image-editor")');
+    expect(imageStudio).toContain("ssr: false");
+
+    expect(workflowLoader).toContain('dynamic(');
+    expect(workflowLoader).toContain('import("./workflow-editor-canvas")');
+    expect(workflowLoader).toContain("ssr: false");
+  });
 });

@@ -783,3 +783,25 @@ Validation restante :
 - Vérifier le rendu sur navigateurs et largeurs réelles, notamment mobile étroit et mode sombre.
 - Attendre la CI sur le SHA final, puis corriger toute régression détectée.
 - Cette phase améliore le tableau de bord d'organisation ; elle ne signifie pas que tous les modules sont visuellement finalisés ni que le produit est prêt à publier.
+
+
+## Optimisation du chargement CSS et des éditeurs lourds — 29 décembre 2026
+
+### Diagnostic vérifié
+
+Les cinq feuilles de style propres au workspace étaient importées dans le layout racine, puis quatre d'entre elles étaient aussi déclarées dans le layout `/app`. Leur source représente **54 914 octets non compressés**. L'import racine les rendait nécessaires aux pages publiques et d'authentification, même lorsqu'elles n'utilisaient aucun composant du workspace.
+
+### Correction livrée sur `main`
+
+- Les cinq feuilles `workspace-visual-refresh.css`, `workspace-dashboard-finish.css`, `workspace-experience.css`, `workspace-brand-final.css` et `workspace-dashboard-premium.css` sont chargées uniquement depuis `src/app/app/layout.tsx`.
+- Le layout racine ne les importe plus : les pages publiques et d'authentification ne reçoivent plus ces styles dédiés au tableau de bord.
+- L'ordre de cascade est explicite et couvert par `workspace-design-system-activation.test.ts`.
+- Le contrat de chargement différé couvre désormais OCR Tesseract, extraction PDF, export DOCX, visionneuse PDF, éditeur d'image et éditeur de workflows. Les moteurs restent dans des imports dynamiques au lieu d'entrer dans les imports statiques des pages.
+
+Cette mesure réduit le CSS de route non pertinent et protège les bundles initiaux. Les 54 914 octets représentent la taille source des cinq feuilles, pas une mesure gzip du transfert réseau.
+
+Références techniques : [Next.js — CSS](https://nextjs.org/docs/app/getting-started/css) et [Next.js — Production checklist](https://nextjs.org/docs/app/guides/production-checklist).
+
+### Validation
+
+La CI du SHA précédent `fc8268dcabf6fc881b06e93d7ae556565b1f86d3` a déjà passé audit des dépendances, migrations PostgreSQL, tests de sécurité SQL, TypeScript, lint, tests unitaires et build de production. Les tests Supabase Auth/RLS/Storage et navigateur étaient encore en cours. Le nouveau SHA doit valider cette optimisation et refaire l'ensemble du workflow.
