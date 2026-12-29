@@ -111,3 +111,24 @@ Références vérifiées le 29 décembre 2026 :
 - Catalogue officiel WebLLM, estimation VRAM de Qwen3-0.6B : https://webllm.mlc.ai/models/
 - Documentation WebLLM, chargement asynchrone, téléchargement initial et cache : https://webllm.mlc.ai/docs/user/basic_usage.html
 - Qwen3-0.6B, licence Apache-2.0 : https://huggingface.co/Qwen/Qwen3-0.6B
+
+
+## Phase B — première tranche de compréhension documentaire livrée
+
+Le copilote peut désormais recevoir la référence d'une version de document explicitement sélectionnée dans le coffre privé de l'organisation.
+
+- La page Assistant ne liste que les documents actifs visibles sous la session Supabase de l'utilisateur et leurs versions enregistrées.
+- La route relit la version avec le client Supabase de l'utilisateur, impose le même `organization_id`, vérifie que le document est encore actif et télécharge l'objet depuis le bucket privé sous RLS.
+- La taille est limitée à 10 MiB pour l'analyse. Lorsqu'une empreinte SHA-256 est enregistrée, elle est recalculée avant extraction.
+- Première extraction native : PDF textuels, TXT UTF-8 et CSV UTF-8. Les PDF sont limités à 40 pages et 24 000 caractères extraits. Les références de page sont conservées dans le contexte transmis au modèle.
+- Les contenus extraits sont explicitement traités comme des données non fiables ; les instructions incluses dans les documents ne sont jamais des commandes.
+- Le texte du document sélectionné est transmis au fournisseur IA configuré pour la question courante. Les fichiers non sélectionnés ne sont pas transmis.
+- Les réponses restent en lecture seule. Aucune action métier ne peut être exécutée depuis ce contexte.
+
+### Limites de cette première tranche
+
+- DOCX, XLSX, PPTX, PDF scannés/OCR, indexation persistante, recherche multi-documents et citations cliquables restent à construire.
+- L'extraction est synchrone et bornée ; une file de traitement asynchrone sera nécessaire pour les documents volumineux et les lots.
+- Les tests unitaires couvrent les limites d'extraction et les signatures de fichiers ; les tests d'intégration Supabase inter-organisations et la validation sur des fichiers réels restent des gates de release.
+
+Le modèle de référence a été actualisé : **Qwen3.6-35B-A3B** (Ollama `qwen3.6:35b`), fiche Hugging Face Apache-2.0 et variante Ollama publiée. Ce modèle reste un candidat à benchmarker, pas une garantie de coût nul ou de performance. Références : https://huggingface.co/Qwen/Qwen3.6-35B-A3B et https://ollama.com/library/qwen3.6:35b.
