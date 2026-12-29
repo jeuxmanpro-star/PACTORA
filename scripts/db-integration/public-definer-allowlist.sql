@@ -159,6 +159,20 @@ BEGIN
     RAISE EXCEPTION 'Anonymous SECURITY DEFINER endpoint has an unsafe/unpinned search_path: %', bad_search_path;
   END IF;
 
+  -- Every client-callable SECURITY DEFINER RPC must pin a trusted search_path.
+  -- Empty search_path and pg_catalog-first public are both accepted.
+  SELECT p.oid::regprocedure::text INTO bad_search_path
+  FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.prosecdef
+    AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
+    AND NOT EXISTS (
+      SELECT 1 FROM pg_catalog.unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
+      WHERE setting IN ('search_path=', 'search_path=""', 'search_path=pg_catalog, public')
+    ) LIMIT 1;
+  IF bad_search_path IS NOT NULL THEN
+    RAISE EXCEPTION 'Client-callable SECURITY DEFINER RPC has no approved pinned search_path: %', bad_search_path;
+  END IF;
+
   -- The voucher-safe view must preserve caller RLS rather than execute as its owner.
   IF NOT EXISTS (
     SELECT 1
