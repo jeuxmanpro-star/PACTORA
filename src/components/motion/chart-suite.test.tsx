@@ -76,4 +76,39 @@ describe("PACTORA advanced chart suite", () => {
     expect(spark).toContain("M0,4L50,4L100,4");
     expect(empty).toContain("Aucune donnée à afficher");
   });
+
+  it("renders an explicit empty state instead of a blank chart", () => {
+    const emptyWaterfall = renderToStaticMarkup(createElement(PactoraWaterfallChart, { ariaLabel: "Trésorerie", items: [] }));
+    const emptySparkline = renderToStaticMarkup(createElement(PactoraSparkline, { values: [] }));
+    expect(emptyWaterfall).toContain("Aucune donnée à afficher");
+    expect(emptySparkline).toContain("Aucune donnée à afficher");
+  });
+
+  it("clamps undersized chart geometry and progress-ring dimensions", () => {
+    const waterfall = renderToStaticMarkup(createElement(PactoraWaterfallChart, {
+      ariaLabel: "Flux", height: 12, items: [{ label: "Solde", value: 10 }],
+    }));
+    const ring = renderToStaticMarkup(createElement(PactoraProgressRing, { value: 0.5, size: 8 }));
+    expect(waterfall).toContain('viewBox="0 0 1000 120"');
+    expect(ring).toContain('style="width:40px;height:40px"');
+    expect(ring).toContain('viewBox="0 0 40 40"');
+  });
+
+  it("does not invent a funnel conversion when the previous stage is zero", () => {
+    const html = renderToStaticMarkup(createElement(PactoraFunnelChart, {
+      ariaLabel: "Conversion", stages: [{ label: "Devis", value: 0 }, { label: "Factures", value: 12 }],
+    }));
+    expect(html).toContain("—");
+    expect(html).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("ignores invalid Sankey nodes and non-positive links", () => {
+    const html = renderToStaticMarkup(createElement(PactoraSankey, {
+      ariaLabel: "Flux", nodes: [{ id: "a", label: "Entrée", column: 0 }, { id: "b", label: "Sortie", column: 1 }],
+      links: [{ source: "a", target: "b", value: -10 }],
+    }));
+    expect(html).toContain("Aucune donnée à afficher");
+    expect(html).not.toContain("NaN");
+  });
+
 });
