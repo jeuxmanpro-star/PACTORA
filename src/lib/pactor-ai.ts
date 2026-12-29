@@ -1,6 +1,6 @@
 export type PactorAIConfig = {
   baseUrl: string;
-  apiKey: string;
+  apiKey: string | null;
   model: string;
 };
 
@@ -8,10 +8,10 @@ export type PactorAIEnvironment = Record<string, string | undefined>;
 
 export function getPactorAIConfig(environment: PactorAIEnvironment): PactorAIConfig | null {
   const rawBaseUrl = environment.PACTOR_AI_API_BASE_URL?.trim();
-  const apiKey = environment.PACTOR_AI_API_KEY?.trim();
+  const apiKey = environment.PACTOR_AI_API_KEY?.trim() || null;
   const model = environment.PACTOR_AI_MODEL?.trim();
 
-  if (!rawBaseUrl || !apiKey || !model) return null;
+  if (!rawBaseUrl || !model) return null;
 
   try {
     const url = new URL(rawBaseUrl);
