@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { scoreWorkspaceCommandMatch } from "@/lib/workspace-navigation-search";
 
 type CommandPaletteProps = {
   organizationId: string;
@@ -62,14 +63,15 @@ export function CommandPalette({
   ], [base, canManageFinance, canManageTeam, canViewAudit]);
 
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase("fr");
-    if (!normalized) return commands;
-    return commands.map((item) => {
-      const haystack = [item.label, item.description, ...item.keywords].join(" ").toLocaleLowerCase("fr");
-      const words = normalized.split(/\s+/).filter(Boolean);
-      const score = words.reduce((total, word) => total + (haystack.includes(word) ? (item.label.toLocaleLowerCase("fr").includes(word) ? 4 : 1) : -100), 0);
-      return { item, score };
-    }).filter((entry) => entry.score > -100).sort((a, b) => b.score - a.score).map((entry) => entry.item);
+    if (!query.trim()) return commands;
+    return commands
+      .map((item) => ({
+        item,
+        score: scoreWorkspaceCommandMatch(item.label, item.description, item.keywords, query),
+      }))
+      .filter((entry): entry is { item: CommandItem; score: number } => entry.score !== null)
+      .sort((a, b) => b.score - a.score)
+      .map((entry) => entry.item);
   }, [commands, query]);
 
   const close = useCallback(() => {
@@ -88,13 +90,15 @@ export function CommandPalette({
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setOpen((current) => !current);
-      } else if (event.key === "Escape") {
-        close();
+      } else if (event.key === "Escape" && open) {
+        event.preventDefault();
+        if (query) setQuery("");
+        else close();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [close]);
+  }, [close, open, query]);
 
   useEffect(() => {
     if (!open) {
@@ -190,7 +194,7 @@ export function CommandPalette({
               ))}
               {filtered.length === 0 ? <p className="pactora-command-empty">Aucun résultat. Essayez un autre terme.</p> : null}
             </div>
-            <footer className="pactora-command-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>↵</kbd> ouvrir</span><span><kbd>ESC</kbd> fermer</span></footer>
+            <footer className="pactora-command-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> naviguer</span><span><kbd>↵</kbd> ouvrir</span><span><kbd>ESC</kbd> effacer / fermer</span></footer>
           </section>
         </div>
       ) : null}
