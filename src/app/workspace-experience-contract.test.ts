@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const experience = readFileSync(new URL("./workspace-experience.css", import.meta.url), "utf8");
+const navigation = readFileSync(new URL("./app/workspace-navigation.tsx", import.meta.url), "utf8");
 
 describe("PACTORA shared workspace experience", () => {
   it("keeps data tables readable and scannable across modules", () => {
@@ -32,4 +33,14 @@ describe("PACTORA shared workspace experience", () => {
     expect(experience).toContain("position: sticky");
     expect(experience).toContain("min-width: 640px");
   });
+
+  it("makes module discovery keyboard-accessible and announces live results", () => {
+    expect(navigation).toContain('aria-label="Rechercher un module dans la navigation"');
+    expect(navigation).toContain('aria-keyshortcuts="/"');
+    expect(navigation).toContain('event.key !== "/"');
+    expect(navigation).toContain('event.key === "Escape"');
+    expect(navigation).toContain('role="status"');
+    expect(navigation).toContain('aria-current={active === item.key ? "page" : undefined}');
+  });
+
 });
