@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const dashboard = readFileSync(new URL("./[organizationId]/page.tsx", import.meta.url), "utf8");
 const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css", import.meta.url), "utf8");
+const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
 const rootLayout = readFileSync(new URL("../layout.tsx", import.meta.url), "utf8");
 
 describe("dashboard quick-action navigation", () => {
@@ -55,3 +56,21 @@ describe("dashboard visual finish and accessibility", () => {
     expect(dashboardStyles).toContain("var(--workspace-panel)");
   });
 });
+
+
+describe("workspace module rail accessibility", () => {
+  it("keeps module shortcuts comfortably tappable and keyboard-visible", () => {
+    expect(moduleRailStyles).toContain("min-height: 48px");
+    expect(moduleRailStyles).toContain(".item:focus-visible");
+    expect(moduleRailStyles).toContain("outline: 3px solid");
+    expect(moduleRailStyles).toContain("@media (forced-colors: active)");
+    expect(moduleRailStyles).toContain("outline: 2px solid Highlight");
+  });
+
+  it("respects pointer capabilities and reduced-motion preferences", () => {
+    expect(moduleRailStyles).toContain("@media (hover: hover) and (pointer: fine)");
+    expect(moduleRailStyles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(moduleRailStyles).toContain("transform: none");
+  });
+});
+
