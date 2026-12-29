@@ -691,3 +691,30 @@ Références :
 - Test : `4bfe2eef0c791769947ae3ab794660916ce92f0d`.
 - CI associée : run `52540833094`, en attente au dernier contrôle ; aucune réussite n'est revendiquée.
 - La vérification avec lecteurs d'écran, navigateurs mobiles et IME réels reste nécessaire.
+
+## Activation effective du système visuel du workspace — 29 décembre 2026
+
+### Problème identifié
+
+Quatre feuilles de style déjà présentes dans le dépôt contenaient un système visuel complet (palette violet-indigo-bleu, surfaces, états de navigation, tableaux, formulaires, tableau de bord et adaptations mobiles), mais elles n'étaient pas importées par le layout racine. Leurs tests de contrat vérifiaient les fichiers, sans garantir leur présence dans la cascade réellement servie.
+
+### Correctif livré sur `main`
+
+Le layout racine importe maintenant, dans cet ordre :
+1. `workspace-visual-refresh.css` — base visuelle, navigation et états interactifs.
+2. `workspace-dashboard-finish.css` — hiérarchie et densité du tableau de bord.
+3. `workspace-experience.css` — formulaires, tableaux financiers, comportement mobile et réduction des mouvements.
+4. `workspace-brand-final.css` — couche finale de marque, thèmes clair/sombre, focus et couleurs canoniques.
+
+Un test de contrat `workspace-design-system-activation.test.ts` garantit que ces quatre feuilles restent importées et dans cet ordre. Cette correction active du travail visuel existant au lieu de créer une cinquième feuille concurrente.
+
+### Références de conception
+
+- WCAG 2.2, critère 2.5.8 : taille minimale des cibles interactives (24 × 24 CSS px, avec exceptions) : https://www.w3.org/TR/WCAG22/#target-size-minimum
+- WCAG 2.2, critère 2.4.11 : visibilité du focus : https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum
+
+### Contrôle
+
+- Layout activant les styles : commit `24a4b9b900e0f0f84961f8754e5ba99b4fd8aa0e`.
+- Test d'activation : commit `10e152b7ad76503b802518817b8483c859ed5615`.
+- La compilation, les tests Vitest et le rendu réel en navigateur restent à confirmer par CI ; aucune validation visuelle en production n'est revendiquée.
