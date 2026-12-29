@@ -246,8 +246,8 @@ export function TaskManager({ organizationId, initialTasks, members, canEdit }: 
               const inMonth = day.getMonth() === calendarMonth.getMonth();
               const selected = key === selectedCalendarDate;
               return <button key={key} type="button" onClick={() => setSelectedCalendarDate(key)} aria-pressed={selected} aria-label={day.toLocaleDateString("fr-FR", { dateStyle: "full" }) + ", " + dayTasks.length + " tâche(s)"}
-                className={"min-h-20 overflow-hidden rounded-lg border p-1.5 text-left transition-colors sm:min-h-24 sm:p-2 " + (selected ? "border-[var(--brand)] bg-[var(--brand-soft)]" : "border-[var(--line)] hover:border-[var(--brand)]") + (inMonth ? "" : " opacity-45")}>
-                <span className={"block text-xs font-semibold tabular-nums " + (selected ? "text-[var(--brand)]" : "")}>{day.getDate()}</span>
+                className={"min-h-20 overflow-hidden rounded-lg border p-1.5 text-left transition-colors sm:min-h-24 sm:p-2 " + (selected ? "border-[#7428F7] bg-[#7428F7]/10" : "border-[var(--line)] hover:border-[#7428F7]") + (inMonth ? "" : " opacity-45")}>
+                <span className={"block text-xs font-semibold tabular-nums " + (selected ? "text-[#7428F7]" : "")}>{day.getDate()}</span>
                 <span className="mt-1 block space-y-1">{dayTasks.slice(0, 2).map(task => <span key={task.id} className={"block truncate rounded px-1 py-0.5 text-[10px] " + (task.status === "completed" ? "bg-emerald-500/10 text-emerald-700" : task.priority === "high" ? "bg-rose-500/10 text-rose-700" : "bg-[var(--surface)] text-[var(--muted)]")}>{task.title}</span>)}{dayTasks.length > 2 ? <span className="block text-[10px] text-[var(--muted)]">+{dayTasks.length - 2} autres</span> : null}</span>
               </button>;
             })}
