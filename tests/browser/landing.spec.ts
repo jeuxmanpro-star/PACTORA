@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 test("public landing page exposes useful search metadata and a clear primary journey", async ({ page }) => {
   const pageErrors: string[] = [];
@@ -69,3 +70,25 @@ test("landing page theme control remains keyboard-operable", async ({ page }) =>
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByRole("button", { name: "Activer le mode clair" })).toBeVisible();
 });
+
+for (const mode of ["light", "dark"] as const) {
+  test(`public marketing and demo pages pass WCAG automated checks in ${mode} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
+
+    for (const path of ["/", "/demo", "/demo/atelier-commercial"]) {
+      await page.goto(path);
+      await expect(page.locator("body")).toBeVisible();
+      const results = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      expect(
+        results.violations.map(({ id, impact, nodes }) => ({
+          id,
+          impact,
+          targets: nodes.map(node => node.target),
+        })),
+        `${path} accessibility violations in ${mode} mode`,
+      ).toEqual([]);
+    }
+  });
+}
