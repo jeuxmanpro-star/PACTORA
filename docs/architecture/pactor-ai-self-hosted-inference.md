@@ -13,7 +13,7 @@ Le connecteur actuel utilise l'API compatible OpenAI `/v1/chat/completions`. L'U
 **Qwen4-35B-A3B** (identifiant de service Ollama : `qwen4:35b-a3b`) est le candidat de référence à évaluer pour PACTOR-AI Core :
 
 - modèle open-weight publié sous Apache-2.0 sur Hugging Face ;
-- modèle multimodal (texte/image), 35B paramètres au total et environ 3,8B activés par token, avec embeddings n-gram supplémentaires et contexte natif annoncé de 1 million de tokens ;
+- modèle multimodal (texte/image), 35B paramètres de modèle avec environ 3B activés par token, auxquels s'ajoutent une table d'embeddings n-gram de 20B et un module MTP de 2B ; contexte natif annoncé de 1 million de tokens ;
 - variante Ollama `qwen4:35b-a3b` publiée autour de 37 Go (Q4_K_M) ; prévoir le stockage et la mémoire GPU/RAM correspondants ;
 - Qwen-Agent (Apache-2.0) fournit function calling, MCP et RAG. vLLM documente un parseur d'appels d'outils `qwen4` pour Qwen4 ; PACTORA devra néanmoins garder sa propre liste blanche d'outils, ses contrôles d'accès et ses validations humaines.
 
