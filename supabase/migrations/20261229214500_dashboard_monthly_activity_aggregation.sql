@@ -29,7 +29,7 @@ as $$
       and sd.created_at < (p_to::timestamp at time zone 'UTC')
     group by 1
   )
-  select months.month_start, pg_catalog.coalesce(activity.document_count, 0)
+  select months.month_start, coalesce(activity.document_count, 0)
   from months
   left join activity using (month_start)
   order by months.month_start;
