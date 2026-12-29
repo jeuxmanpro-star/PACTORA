@@ -25,10 +25,6 @@ DECLARE
     'get_public_organization_form_results(text)',
     'list_supplier_rfq_attachments_by_invitation(text)',
     'list_supplier_rfq_messages_by_invitation(text)',
-    'record_public_signature(text,text,text)',
-    'record_public_signature_location(text,text,numeric,numeric,numeric,timestamp with time zone)',
-    'record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
-    'record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
     'resolve_payment_receipt_share(text)',
     'resolve_payment_receipt_share_pdf(text)',
     'resolve_supplier_rfq_invitation(text)',
@@ -59,7 +55,11 @@ DECLARE
     'consume_organization_api_rate_limit(text,integer,integer)',
     'consume_public_form_submission_limit(text,text,integer,integer)',
     'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)',
-    'submit_public_organization_form(text,jsonb)'
+    'submit_public_organization_form(text,jsonb)',
+    'record_public_signature(text,text,text)',
+    'record_public_signature_location(text,text,numeric,numeric,numeric,timestamp with time zone)',
+    'record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
+    'record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamp with time zone)'
   ];
   unexpected_signature text;
   bad_search_path text;
