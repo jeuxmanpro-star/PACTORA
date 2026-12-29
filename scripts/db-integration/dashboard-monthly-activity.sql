@@ -11,7 +11,7 @@ select public.create_sales_document_with_lines(
   '[{"description":"Dashboard aggregate test","quantity":1,"unit_price_minor":100,"tax_rate":0}]'::jsonb
 );
 
--- The owner sees exactly six month buckets and the one document created above.
+-- The owner sees six month buckets whose total matches the source rows visible under RLS.
 select 1 / case when count(*) = 6
   and sum(document_count) = (
     select count(*) from public.sales_documents
