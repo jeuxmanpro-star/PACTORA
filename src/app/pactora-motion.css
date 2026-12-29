@@ -316,3 +316,28 @@
 @keyframes pactora-startup-enter{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes pactora-startup-leave{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){.pactora-startup-splash{display:none!important}.pactora-startup-splash *{animation:none!important}}
+
+/* All non-essential motion in the shared design system respects user preference. */
+@media(prefers-reduced-motion:reduce){
+  .pm-loader i,
+  .pm-skeleton,
+  .pm-chart__path,
+  .pm-bar-track i,
+  .pm-kpi,
+  .pm-status,
+  .pm-toast,
+  .pc-funnel-row>div>i,
+  .pc-progress-value,
+  .pc-sparkline,
+  .pc-timeline li,
+  .pc-svg,
+  .motion-lab-demo-card,
+  .motion-lab-action{
+    animation:none!important;
+    transition:none!important;
+    scroll-behavior:auto!important;
+  }
+  .pm-skeleton{background:var(--pm-track,#e8e9ec)!important;background-size:auto!important}
+  .pm-chart__path{stroke-dasharray:none!important;stroke-dashoffset:0!important}
+  .pm-kpi:hover{transform:none!important;box-shadow:none!important}
+}
