@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import "../workspace-experience.css";
 import "../workspace-visual-refresh.css";
 import "../workspace-dashboard-finish.css";
+import "../workspace-brand-final.css";
 
 export default function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   return children;
