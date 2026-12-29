@@ -93,7 +93,12 @@ export async function POST(request: Request, { params }: RouteContext) {
       .eq("organization_id", organizationId)
       .maybeSingle();
     if (versionError) return reply({ error: "Impossible de vérifier l’accès à cette version documentaire." }, 503);
+
     if (!version) return reply({ error: "Cette version documentaire est introuvable ou inaccessible." }, 404);
+    const expectedStoragePrefix = organizationId + "/" + version.document_id + "/" + version.id + "/";
+    if (!version.storage_path.startsWith(expectedStoragePrefix) || version.storage_path.includes("..")) {
+      return reply({ error: "Le chemin de stockage de cette version est invalide." }, 409);
+    }
 
     const { data: document, error: documentError } = await context.supabase
       .from("documents")
