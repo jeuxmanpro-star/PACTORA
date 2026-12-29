@@ -950,3 +950,26 @@ Références consultées :
 - Recette navigateur de l'agenda sur mobile et dans plusieurs fuseaux horaires.
 - Tests visuels et d'accessibilité complets de tous les modules, au-delà des contrôles ciblés de cette tranche.
 - Validation de la CI finale et vérification de la production avant de réviser le pourcentage global.
+
+
+## Publication Vercel — diagnostic réel des blocages (29 décembre 2026)
+
+### État vérifié
+
+- Projet Vercel `pactora` : `live=false`; le dernier déploiement de production est en état `ERROR`.
+- Le dernier build inspecté s'arrête dans `prebuild` sur `scripts/check-production-env.mjs`. Le message Vercel est explicite : le build est bloqué par le contrôle de configuration de production, avant la compilation Next.js. Ce n'est pas une preuve d'échec du code applicatif.
+- La variable de production `NEXT_PUBLIC_SUPABASE_URL` pointe encore vers le projet de développement `iuwnpzmosyoeixdtlbae`.
+- `NEXT_PUBLIC_APP_URL` pointe encore vers un hôte `vercel.app`, alors que le contrôle exige un domaine HTTPS personnalisé vérifié.
+- Les variables `CRON_SECRET`, `WEBHOOK_ENCRYPTION_KEY` et la clé publique Supabase sont présentes. En revanche, aucune variable serveur `SUPABASE_SECRET_KEY` / `SUPABASE_SERVICE_ROLE_KEY` n'est configurée dans la cible Production.
+- Aucun domaine personnalisé n'est attaché au projet. La protection SSO est activée pour les previews.
+- Aucun contrôle de sécurité n'a été contourné et aucun déploiement forcé n'a été créé.
+
+### Actions nécessaires avant publication
+
+1. Un adulte responsable doit gérer l'achat et le titulaire du domaine ; le nom « Pactora » présente déjà plusieurs homonymes logiciels et sociétés, donc la recherche de disponibilité d'un domaine ne suffit pas à valider la marque.
+2. Créer un projet Supabase distinct pour la production, appliquer et vérifier toutes les migrations, configurer les sauvegardes et les politiques Auth/RLS/Storage.
+3. Ajouter dans Vercel les variables de production requises directement dans l'interface sécurisée, sans les transmettre dans le chat ni les committer dans Git.
+4. Attacher et vérifier le domaine HTTPS, puis mettre à jour `NEXT_PUBLIC_APP_URL` et les URL de redirection/authentification Supabase.
+5. Relancer une validation de production complète et seulement ensuite autoriser le déploiement.
+
+Le contrôle de production reste volontairement actif : le retirer permettrait de publier un SaaS qui utiliserait la base de développement ou des opérations serveur incomplètes.
