@@ -8,7 +8,8 @@ describe("webhook worker response security", () => {
     const helper = route.match(/function privateJson[\s\S]*?\n}\n/);
     expect(helper?.[0]).toContain('"Cache-Control": "no-store"');
     expect(helper?.[0]).toContain('"X-Content-Type-Options": "nosniff"');
-    expect(route).not.toMatch(/return NextResponse\.json/);
+    const handler = route.replace(helper?.[0] ?? "", "");
+    expect(handler).not.toMatch(/NextResponse\.json/);
     expect((route.match(/return privateJson\(/g) ?? []).length).toBeGreaterThanOrEqual(6);
   });
 
