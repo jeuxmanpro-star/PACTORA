@@ -102,7 +102,7 @@ describe("agenda source completeness", () => {
     expect(hasAgendaSourceOverflow({ tasks: 250, invoices: 250, obligations: 500, contracts: 500 })).toBe(false);
   });
 
-  it("flags any source whose exact count exceeds its loaded limit", () => {
+  it("flags a source when the extra sentinel row proves the bounded result was truncated", () => {
     expect(hasAgendaSourceOverflow({ tasks: 251, invoices: 0, obligations: 0, contracts: 0 })).toBe(true);
     expect(hasAgendaSourceOverflow({ tasks: 0, invoices: 251, obligations: 0, contracts: 0 })).toBe(true);
     expect(hasAgendaSourceOverflow({ tasks: 0, invoices: 0, obligations: 501, contracts: 0 })).toBe(true);
