@@ -4161,7 +4161,14 @@ html[data-theme="dark"] .workspace-dashboard .workspace-quick-icon {
     border-top: 1px solid #e8ece6;
     background: #fff;
   }
+  .demo-modal-actions {
+    pointer-events: none;
+  }
   .demo-modal-actions > button {
+    position: relative;
+    z-index: 1;
     min-height: 44px;
+    pointer-events: auto;
+    touch-action: manipulation;
   }
 }
