@@ -42,9 +42,9 @@ describe("PACTORA visual identity contract", () => {
   });
 
   it("keeps keyboard focus indicators on the official brand accent", () => {
-    const focusRules = [...globalStyles, ...glassStyles].join("\\n").match(/[^{}]*(?::focus-visible|:focus)[^{}]*\\{[^{}]*\\}/g) ?? [];
-    expect(focusRules.join("\\n")).not.toMatch(/#c9343a|rgba\\(201,\\s*52,\\s*58/i);
-    expect(focusRules.join("\\n")).not.toMatch(/var\\(--brand-red/);
+    const focusRules = [...globalStyles, ...glassStyles].join("\n").match(/[^{}]*(?::focus-visible|:focus)[^{}]*\{[^{}]*\}/g) ?? [];
+    expect(focusRules.join("\n")).not.toMatch(/#c9343a|rgba\(201,\s*52,\s*58/i);
+    expect(focusRules.join("\n")).not.toMatch(/var\(--brand-red/);
   });
 
   it("does not reintroduce the superseded red palette in the final identity contract", () => {
