@@ -13,6 +13,15 @@ const pulse: WorkspacePulse = {
   band: "À surveiller",
 };
 
+const contractContext = {
+  today: "2026-12-29",
+  obligations: [
+    { id: "later", contract_id: "contract-a", title: "Livraison finale", status: "open", due_date: "2027-01-20", obligation_type: "deliverable" },
+    { id: "late", contract_id: "contract-a", title: "Rapport mensuel", status: "in_progress", due_date: "2026-12-20", obligation_type: "compliance" },
+  ],
+  contracts: [{ id: "contract-a", contract_number: "CTR-2026-001", status: "active" }],
+} as const;
+
 describe("buildWorkspaceSignals", () => {
   it("prioritizes overdue receivables and points to the matching workflow", () => {
     const signals = buildWorkspaceSignals(pulse, "org-123");
@@ -66,14 +75,7 @@ describe("buildWorkspaceSignals", () => {
     const signals = buildWorkspaceSignals(
       { ...pulse, overdue: 0n },
       "org-123",
-      {
-        today: "2026-12-29",
-        obligations: [
-          { id: "later", contract_id: "contract-a", title: "Livraison finale", status: "open", due_date: "2027-01-20", obligation_type: "deliverable" },
-          { id: "late", contract_id: "contract-a", title: "Rapport mensuel", status: "in_progress", due_date: "2026-12-20", obligation_type: "compliance" },
-        ],
-        contracts: [{ id: "contract-a", contract_number: "CTR-2026-001", status: "active" }],
-      },
+      contractContext,
     );
     expect(signals[0]).toMatchObject({
       id: "contract-obligation-late",
@@ -81,6 +83,27 @@ describe("buildWorkspaceSignals", () => {
       priority: 1,
       href: "/app/org-123/contracts/contract-a",
     });
+  });
+
+  it("surfaces multiple due obligations in urgency order instead of hiding all but the first", () => {
+    const signals = buildWorkspaceSignals(
+      { ...pulse, overdue: 0n, receivables: 0n, opportunityCount: 2 },
+      "org-123",
+      {
+        ...contractContext,
+        obligations: [
+          { id: "due-soon", contract_id: "contract-a", title: "Paiement fournisseur", status: "open", due_date: "2027-01-03", obligation_type: "payment" },
+          { id: "late", contract_id: "contract-a", title: "Rapport mensuel", status: "in_progress", due_date: "2026-12-20", obligation_type: "compliance" },
+          { id: "later", contract_id: "contract-a", title: "Livraison finale", status: "open", due_date: "2027-01-20", obligation_type: "deliverable" },
+        ],
+      },
+    );
+    expect(signals.map((signal) => signal.id)).toEqual([
+      "contract-obligation-late",
+      "contract-obligation-due-soon",
+      "contract-obligation-later",
+    ]);
+    expect(signals.map((signal) => signal.priority)).toEqual([1, 2, 3]);
   });
 
   it("ignores obligations belonging to inactive or missing contracts", () => {
@@ -91,9 +114,35 @@ describe("buildWorkspaceSignals", () => {
         today: "2026-12-29",
         obligations: [
           { id: "inactive", contract_id: "contract-closed", title: "Ancien engagement", status: "open", due_date: "2026-12-28", obligation_type: "other" },
+          { id: "missing", contract_id: "unknown", title: "Contrat absent", status: "open", due_date: "2026-12-28", obligation_type: "other" },
         ],
         contracts: [{ id: "contract-closed", contract_number: "CTR-OLD", status: "closed" }],
       },
+    );
+    expect(signals.some((signal) => signal.id.startsWith("contract-obligation-"))).toBe(false);
+  });
+
+  it("ignores completed, malformed and impossible calendar dates", () => {
+    const signals = buildWorkspaceSignals(
+      { ...pulse, overdue: 0n },
+      "org-123",
+      {
+        ...contractContext,
+        obligations: [
+          { id: "done", contract_id: "contract-a", title: "Terminé", status: "completed", due_date: "2026-12-20", obligation_type: "other" },
+          { id: "format", contract_id: "contract-a", title: "Format incorrect", status: "open", due_date: "20-12-2026", obligation_type: "other" },
+          { id: "impossible", contract_id: "contract-a", title: "Date impossible", status: "open", due_date: "2026-02-30", obligation_type: "other" },
+        ],
+      },
+    );
+    expect(signals.some((signal) => signal.id.startsWith("contract-obligation-"))).toBe(false);
+  });
+
+  it("does not calculate contract urgency when the workspace date is invalid", () => {
+    const signals = buildWorkspaceSignals(
+      { ...pulse, overdue: 0n },
+      "org-123",
+      { ...contractContext, today: "2026-02-30" },
     );
     expect(signals.some((signal) => signal.id.startsWith("contract-obligation-"))).toBe(false);
   });

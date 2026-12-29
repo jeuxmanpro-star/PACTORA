@@ -31,6 +31,25 @@ export type WorkspaceSignalContext = {
   contracts: readonly SignalContract[];
 };
 
+const DAY_MS = 86_400_000;
+const OPEN_OBLIGATION_STATUSES = new Set(["open", "in_progress"]);
+const OBLIGATION_TYPE_LABELS: Record<string, string> = {
+  deliverable: "livrable",
+  payment: "paiement",
+  milestone: "jalon",
+  compliance: "conformité",
+  renewal: "renouvellement",
+  other: "engagement",
+};
+
+function parseCalendarDate(value: string | null | undefined): Date | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value
+    ? null
+    : parsed;
+}
+
 /**
  * PACTORA Signal turns verified workspace indicators into a short, explainable
  * action list. It is deterministic: no model, external API, or invented data.
@@ -44,49 +63,44 @@ export function buildWorkspaceSignals(
   const signals: WorkspaceSignal[] = [];
 
   if (contractContext) {
-    const activeContracts = new Map(
-      contractContext.contracts
-        .filter((contract) => contract.status === "active")
-        .map((contract) => [contract.id, contract.contract_number]),
-    );
-    const obligations = contractContext.obligations.flatMap((obligation) => {
-      const contractNumber = activeContracts.get(obligation.contract_id);
-      if (
-        !contractNumber ||
-        !obligation.due_date ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(obligation.due_date) ||
-        !["open", "in_progress"].includes(obligation.status)
-      ) return [];
-      const parsedDate = new Date(`${obligation.due_date}T00:00:00.000Z`);
-      if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== obligation.due_date) return [];
-      return [{ obligation, contractNumber }];
-    }).sort((a, b) => (a.obligation.due_date ?? "").localeCompare(b.obligation.due_date ?? ""));
+    const today = parseCalendarDate(contractContext.today);
+    if (today) {
+      const activeContracts = new Map(
+        contractContext.contracts
+          .filter((contract) => contract.status === "active")
+          .map((contract) => [contract.id, contract.contract_number]),
+      );
 
-    const next = obligations[0];
-    if (next) {
-      const today = new Date(`${contractContext.today}T00:00:00.000Z`);
-      const dueDate = new Date(`${next.obligation.due_date}T00:00:00.000Z`);
-      const daysUntilDue = Math.floor((dueDate.getTime() - today.getTime()) / 86_400_000);
-      if (daysUntilDue <= 30) {
+      const contractSignals = contractContext.obligations.flatMap((obligation) => {
+        const contractNumber = activeContracts.get(obligation.contract_id);
+        const dueDate = parseCalendarDate(obligation.due_date);
+        if (
+          !contractNumber ||
+          !dueDate ||
+          !OPEN_OBLIGATION_STATUSES.has(obligation.status)
+        ) return [];
+
+        const daysUntilDue = Math.round((dueDate.getTime() - today.getTime()) / DAY_MS);
+        if (daysUntilDue > 30) return [];
+
         const overdue = daysUntilDue < 0;
-        const typeLabels: Record<string, string> = {
-          deliverable: "livrable",
-          payment: "paiement",
-          milestone: "jalon",
-          compliance: "conformité",
-          renewal: "renouvellement",
-          other: "engagement",
-        };
-        signals.push({
-          id: `contract-obligation-${next.obligation.id}`,
-          tone: overdue ? "attention" : "opportunity",
-          priority: overdue ? 1 : daysUntilDue <= 7 ? 2 : 3,
-          title: overdue ? "Un engagement contractuel est en retard" : "Un engagement contractuel approche",
-          detail: `${next.obligation.title} · Contrat ${next.contractNumber} · ${typeLabels[next.obligation.obligation_type] ?? "engagement"} · échéance ${next.obligation.due_date}`,
+        return [{
+          id: `contract-obligation-${obligation.id}`,
+          tone: overdue ? "attention" as const : "opportunity" as const,
+          priority: overdue ? 1 as const : daysUntilDue <= 7 ? 2 as const : 3 as const,
+          title: overdue
+            ? "Un engagement contractuel est en retard"
+            : "Un engagement contractuel approche",
+          detail: `${obligation.title} · Contrat ${contractNumber} · ${OBLIGATION_TYPE_LABELS[obligation.obligation_type] ?? "engagement"} · échéance ${obligation.due_date}`,
           action: "Ouvrir le contrat",
-          href: `${base}/contracts/${next.obligation.contract_id}`,
-        });
-      }
+          href: `${base}/contracts/${obligation.contract_id}`,
+          dueDate: obligation.due_date ?? "",
+        }];
+      });
+
+      contractSignals
+        .sort((a, b) => a.priority - b.priority || a.dueDate.localeCompare(b.dueDate))
+        .forEach(({ dueDate: _dueDate, ...signal }) => signals.push(signal));
     }
   }
 
