@@ -10,7 +10,7 @@ Le connecteur actuel utilise l'API compatible OpenAI `/v1/chat/completions`. L'U
 
 ## Modèle de référence proposé
 
-**Qwen3.5-35B-A3B** (identifiant de service Ollama : `qwen3.5:35b`) est le candidat de référence à évaluer pour PACTOR-AI Core :
+**Qwen3.6-35B-A3B** (identifiant de service Ollama : `qwen3.6:35b`) est le candidat de référence à évaluer pour PACTOR-AI Core :
 
 - modèle publié sous Apache-2.0 sur Hugging Face ;
 - modèle multimodal et orienté raisonnement/usage d'outils dans l'écosystème Qwen ;
@@ -18,8 +18,8 @@ Le connecteur actuel utilise l'API compatible OpenAI `/v1/chat/completions`. L'U
 - Qwen-Agent est Apache-2.0 et fournit function calling, MCP, RAG et intégration avec des serveurs compatibles OpenAI.
 
 Liens vérifiés :
-- Modèle : https://huggingface.co/Qwen/Qwen3.5-35B-A3B
-- Ollama : https://ollama.com/library/qwen3.5
+- Modèle : https://huggingface.co/Qwen/Qwen3.6-35B-A3B
+- Ollama : https://ollama.com/library/qwen3.6
 - Qwen-Agent : https://github.com/QwenLM/Qwen-Agent
 
 Ce nom est un candidat technique précis, pas une promesse de performance. Il faut mesurer la latence, la qualité en français/anglais, l'extraction de tableaux et les tool calls sur un jeu d'essai PACTORA avant de le déclarer modèle de production.
@@ -29,7 +29,7 @@ Ce nom est un candidat technique précis, pas une promesse de performance. Il fa
 Exemple de serveur privé Ollama :
 
 ```bash
-ollama pull qwen3.5:35b
+ollama pull qwen3.6:35b
 ollama serve
 ```
 
@@ -38,7 +38,7 @@ Pour PACTORA, exposer uniquement un proxy HTTPS privé/authentifié entre l'appl
 Variables serveur :
 - `PACTOR_AI_API_BASE_URL=https://<endpoint-prive>/v1`
 - `PACTOR_AI_API_KEY=` (facultative)
-- `PACTOR_AI_MODEL=qwen3.5:35b`
+- `PACTOR_AI_MODEL=qwen3.6:35b`
 
 Un modèle open-weight ne signifie pas une inférence gratuite : le GPU/CPU, la mémoire, le stockage, l'électricité et l'exploitation ont un coût. Un modèle 35B quantifié reste trop lourd pour la plupart des hébergements web généralistes. Il faut prévoir un serveur d'inférence dédié et dimensionné, ou choisir une variante plus petite après benchmark.
 
