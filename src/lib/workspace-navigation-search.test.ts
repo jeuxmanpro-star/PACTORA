@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { matchesWorkspaceNavigationQuery, normalizeWorkspaceSearchText } from "./workspace-navigation-search";
+import {
+  matchesWorkspaceNavigationQuery,
+  normalizeWorkspaceSearchText,
+  scoreWorkspaceCommandMatch,
+} from "./workspace-navigation-search";
 
 describe("workspace navigation search", () => {
   it("normalizes accents and case for French terms", () => {
@@ -19,5 +23,23 @@ describe("workspace navigation search", () => {
 
   it("shows every item when the query is empty", () => {
     expect(matchesWorkspaceNavigationQuery("Contrats", "")).toBe(true);
+  });
+});
+
+describe("workspace command palette search", () => {
+  it("matches accented French labels when users omit accents", () => {
+    expect(scoreWorkspaceCommandMatch("Trésorerie", "Encaissements et décaissements", ["banque", "caisse"], "tresorerie")).toBeGreaterThan(0);
+    expect(scoreWorkspaceCommandMatch("Dépenses", "Notes de frais", ["frais", "dépense"], "depenses")).toBeGreaterThan(0);
+  });
+
+  it("requires every query word to match the command", () => {
+    expect(scoreWorkspaceCommandMatch("Clients et fournisseurs", "Carnet de contacts", ["crm"], "clients carnet")).toBeGreaterThan(0);
+    expect(scoreWorkspaceCommandMatch("Contrats", "Consulter les engagements", ["juridique"], "contrats trésorerie")).toBeNull();
+  });
+
+  it("ranks label matches above keyword-only matches", () => {
+    const labelScore = scoreWorkspaceCommandMatch("Trésorerie", "Gérer les flux", [], "tresorerie");
+    const keywordScore = scoreWorkspaceCommandMatch("Finances", "Gérer les flux", ["tresorerie"], "tresorerie");
+    expect(labelScore).toBeGreaterThan(keywordScore ?? -1);
   });
 });
