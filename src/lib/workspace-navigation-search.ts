@@ -1,7 +1,7 @@
 export function normalizeWorkspaceSearchText(value: string): string {
   return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
     .toLocaleLowerCase("fr")
     .trim();
 }
