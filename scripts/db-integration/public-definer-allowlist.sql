@@ -6,7 +6,6 @@ DO $test$
 DECLARE
   allowed_signatures text[] := ARRAY[
     'api_v1_begin_idempotent_request(text,text,text,text,text)',
-    'api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)',
     'api_v1_get_organization_form(text,uuid)',
     'api_v1_get_sales_document(text,uuid)',
     'api_v1_list_business_contacts(text,integer,integer)',
@@ -56,8 +55,8 @@ DECLARE
     'update_pispi_invoice_payment_request(uuid,text,text,text)'
   ];
   service_only_signatures text[] := ARRAY[
-    'claim_due_webhook_deliveries(integer)',
-    'consume_supplier_rfq_portal_read_limit(text)',
+    'api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)',
+    'claim_due_webhook_deliveries(integer)',    'consume_supplier_rfq_portal_read_limit(text)',
     'consume_organization_api_rate_limit(text,integer,integer)',
     'consume_public_form_submission_limit(text,text,integer,integer)',
     'enqueue_organization_webhook_event(uuid,text,jsonb,uuid)',
