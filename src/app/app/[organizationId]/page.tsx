@@ -9,6 +9,7 @@ import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
 import { ActivitySignatureChart } from "./activity-signature-chart";
 import { buildWorkspaceSetupTasks } from "@/lib/workspace-onboarding";
+import { calculateWorkspacePulse } from "@/lib/workspace-pulse";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -105,44 +106,24 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     || pulsePaymentsError || pulseCreditsError || pulseRefundsError
     || (pulseTruncated ? new Error("Le volume dépasse la limite de calcul du tableau de bord.") : null);
   const pulseCurrency = organization.currency_code;
-  const pulseAccountIds = new Set((pulseAccounts ?? []).filter(account => account.currency === pulseCurrency).map(account => account.id));
-  const pulseCash = (pulseBalances ?? []).filter(row => pulseAccountIds.has(row.account_id))
-    .reduce((sum, row) => sum + BigInt(String(row.balance_minor)), 0n);
-  const pulsePaidByInvoice = new Map<string, bigint>();
-  for (const row of pulsePayments ?? []) pulsePaidByInvoice.set(row.sales_document_id,
-    (pulsePaidByInvoice.get(row.sales_document_id) ?? 0n) + BigInt(String(row.amount_minor)));
-  const pulseCreditByInvoice = new Map<string, bigint>();
-  for (const row of pulseCredits ?? []) if (row.credited_invoice_id) pulseCreditByInvoice.set(row.credited_invoice_id,
-    (pulseCreditByInvoice.get(row.credited_invoice_id) ?? 0n) + BigInt(String(row.total_minor)));
-  const pulseRefundByInvoice = new Map<string, bigint>();
-  for (const row of pulseRefunds ?? []) pulseRefundByInvoice.set(row.sales_document_id,
-    (pulseRefundByInvoice.get(row.sales_document_id) ?? 0n) + BigInt(String(row.amount_minor)));
-  const pulseOpenInvoices = (pulseInvoices ?? []).filter(invoice => invoice.currency === pulseCurrency).map(invoice => ({
-    dueDate: invoice.due_date ?? today,
-    outstanding: BigInt(String(invoice.total_minor))
-      - (pulsePaidByInvoice.get(invoice.id) ?? 0n)
-      - (pulseCreditByInvoice.get(invoice.id) ?? 0n)
-      + (pulseRefundByInvoice.get(invoice.id) ?? 0n),
-  })).filter(invoice => invoice.outstanding > 0n);
-  const pulseReceivables = pulseOpenInvoices.reduce((sum, invoice) => sum + invoice.outstanding, 0n);
-  const pulseOverdue = pulseOpenInvoices.filter(invoice => invoice.dueDate < today)
-    .reduce((sum, invoice) => sum + invoice.outstanding, 0n);
-  const pulsePipeline = (pulseOpportunities ?? []).filter(item => item.currency_code === pulseCurrency)
-    .reduce((sum, item) => sum + BigInt(String(item.amount_minor)) * BigInt(item.probability) / 100n, 0n);
-  const pulseCashScore = pulseCash > 0n ? 40 : pulseCash === 0n ? 25 : 0;
-  const pulseReceivableScore = pulseReceivables === 0n ? 35
-    : Math.max(0, 35 - Number(pulseOverdue * 35n / pulseReceivables));
-  const pulsePipelineScore = (pulseOpportunities ?? []).length === 0 ? 10 : pulsePipeline > 0n ? 25 : 15;
-  const pulseScore = pulseAccountIds.size === 0 ? null
-    : Math.max(0, Math.min(100, Math.round(pulseCashScore + pulseReceivableScore + pulsePipelineScore)));
-  const pulseBand = pulseScore === null ? "À configurer" : pulseScore >= 75 ? "Stable" : pulseScore >= 50 ? "À surveiller" : "Vigilance";
+  const pulse = calculateWorkspacePulse({
+    currency: pulseCurrency,
+    today,
+    accounts: pulseAccounts ?? [],
+    balances: pulseBalances ?? [],
+    invoices: pulseInvoices ?? [],
+    payments: pulsePayments ?? [],
+    credits: pulseCredits ?? [],
+    refunds: pulseRefunds ?? [],
+    opportunities: pulseOpportunities ?? [],
+  });
   const setupTasks = buildWorkspaceSetupTasks({
     organizationId,
     canEditOperations,
     canManageOperations,
     contactsCount: contactsCount ?? contacts?.length ?? 0,
     hasDocuments: (documents ?? []).length > 0,
-    hasCashAccount: (pulseAccounts ?? []).length > 0,
+    hasCashAccount: pulse.accountCount > 0,
   });
   const setupCompleted = setupTasks.filter((task) => task.done).length;
   const setupProgress = setupTasks.length ? Math.round(setupCompleted / setupTasks.length * 100) : 100;
@@ -232,15 +213,15 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       {canManageOperations && <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
         <div className="workspace-section-heading">
           <div><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2 id="pactora-pulse-score-title">Santé opérationnelle</h2></div>
-          {!pulseError && <div className="pulse-score"><strong>{pulseScore === null ? "—" : <>{pulseScore}<small>/100</small></>}</strong><span>{pulseBand}</span></div>}
+          {!pulseError && <div className="pulse-score"><strong>{pulse.score === null ? "—" : <>{pulse.score}<small>/100</small></>}</strong><span>{pulse.band}</span></div>}
         </div>
         {pulseError ? <p className="auth-error">Le Pulse est indisponible : certaines sources financières ne répondent pas. Aucun score incomplet n’est présenté.</p> : <>
           <div className="pulse-signal-grid">
-            <article><span>TRÉSORERIE AFFECTÉE</span><strong>{formatMinorAmount(pulseCash, pulseCurrency)}</strong><small>{pulseAccountIds.size} compte(s) actif(s) · {pulseCurrency}</small></article>
-            <article><span>CRÉANCES OUVERTES</span><strong>{formatMinorAmount(pulseReceivables, pulseCurrency)}</strong><small>{formatMinorAmount(pulseOverdue, pulseCurrency)} en retard</small></article>
-            <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulsePipeline, pulseCurrency)}</strong><small>{(pulseOpportunities ?? []).length} opportunité(s) active(s)</small></article>
+            <article><span>TRÉSORERIE AFFECTÉE</span><strong>{formatMinorAmount(pulse.cash, pulseCurrency)}</strong><small>{pulse.accountCount} compte(s) actif(s) · {pulseCurrency}</small></article>
+            <article><span>CRÉANCES OUVERTES</span><strong>{formatMinorAmount(pulse.receivables, pulseCurrency)}</strong><small>{formatMinorAmount(pulse.overdue, pulseCurrency)} en retard</small></article>
+            <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulse.pipeline, pulseCurrency)}</strong><small>{(pulseOpportunities ?? []).length} opportunité(s) active(s)</small></article>
           </div>
-          {pulseScore !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulseScore} sur 100`}><span style={{ width: pulseScore + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
+          {pulse.score !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulse.score} sur 100`}><span style={{ width: pulse.score + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
           <p className="pulse-method-note">Indice bêta indicatif calculé à partir des soldes de trésorerie connus, des créances nettes après paiements/avoirs/remboursements et du pipeline CRM pondéré. Il n’intègre pas encore les dettes fournisseurs, les échéances contractuelles ni les engagements hors trésorerie : ce n’est pas un diagnostic comptable. Devise analysée : {pulseCurrency}.</p>
           <div className="pulse-links"><Link href={`/app/${organizationId}/cash`}>Trésorerie ↗</Link><Link href={`/app/${organizationId}/receivables`}>Créances ↗</Link><Link href={`/app/${organizationId}/crm`}>Pipeline CRM ↗</Link></div>
         </>}
