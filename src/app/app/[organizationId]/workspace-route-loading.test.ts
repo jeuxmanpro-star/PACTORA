@@ -5,7 +5,7 @@ const routes = [
   ["analytics", "Studio analytique", "indicateurs et graphiques"],
   ["accounting", "Comptabilité", "journaux et balances comptables"],
   ["crm", "Gestion de la relation client", "contacts et opportunités"],
-  ["documents", "Documents", "bibliothèque documentaire"],
+  ["documents/pact/import", "Importation .PACT", "aperçu de votre fichier .PACT"],
   ["marketplace", "Marketplace .pact", "catalogue communautaire"],
   ["budgets", "Budgets", "budgets et écarts prévisionnels"],
   ["cash", "Trésorerie", "soldes et mouvements de trésorerie"],
@@ -41,6 +41,14 @@ const routes = [
   ["developer", "Espace développeur", "API et intégrations"],
   ["cash/forecast", "Prévisions de trésorerie", "prévisions de trésorerie"],
   ["cash/reconciliation", "Rapprochement bancaire", "rapprochement bancaire"],
+  ["files", "Documents & fichiers", "coffre documentaire privé"],
+  ["image-text-reader", "Lecture de texte sur image", "reconnaissance locale"],
+  ["pdf-tools/ocr", "Lecture OCR PDF", "reconnaissance des documents"],
+  ["subscription", "Abonnement PACTORA", "abonnement et de facturation"],
+  ["../personal", "Mon coffre personnel", "documents personnels privés"],
+  ["../personal-finance", "Finances personnelles", "journal financier personnel"],
+  ["../personal/reminders", "Rappels personnels", "échéances et rappels"],
+  ["../personal/trash", "Corbeille personnelle", "documents à restaurer"],
 ] as const;
 
 describe("chargements contextuels des modules prioritaires", () => {
