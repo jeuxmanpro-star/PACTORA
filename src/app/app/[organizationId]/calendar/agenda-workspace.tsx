@@ -27,7 +27,7 @@ function formatDay(value: string) {
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(value + "T12:00:00"));
 }
 
-export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEvent[]; timeZone: string; today: string }) {
+export function AgendaWorkspace({ events, timeZone, today, sourceOverflow = false }: { events: AgendaEvent[]; timeZone: string; today: string; sourceOverflow?: boolean }) {
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const [year, month] = today.split("-").map(Number);
     return new Date(year, month - 1, 1);
@@ -92,6 +92,7 @@ export function AgendaWorkspace({ events, timeZone, today }: { events: AgendaEve
         <article><span>EN RETARD</span><strong>{overdueCount}</strong><small>Échéances non clôturées</small></article>
         <article><span>AUJOURD’HUI</span><strong>{byDate.get(today)?.length ?? 0}</strong><small>Événements prévus ce jour</small></article>
       </div>
+      {sourceOverflow && <p className="agenda-source-overflow" role="status">Certaines sources dépassent la limite de chargement de cette vue. Le calendrier signale les éléments chargés, mais consultez les modules Tâches, Créances et Contrats pour vérifier l’ensemble des échéances.</p>}
       <div className="agenda-main">
         <section className="agenda-calendar-card">
           <header className="agenda-calendar-head">
