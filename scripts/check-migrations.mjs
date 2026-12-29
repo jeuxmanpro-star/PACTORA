@@ -2236,6 +2236,33 @@ for (const contract of [
   if (!developerApiSecurityTests.includes(contract)) errors.push(`Developer API security integration tests: missing ${contract}.`);
 }
 
+// The organization dashboard must aggregate its six-month activity in one RLS-preserving query.
+const monthlyActivityMigration = files.find((file) => file.startsWith("20261229214500_dashboard_monthly_activity_aggregation"));
+if (!monthlyActivityMigration) {
+  errors.push("Missing monthly dashboard activity aggregation migration (20261229214500).");
+} else {
+  const source = readFileSync(join(directory, monthlyActivityMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["create or replace function public.get_organization_monthly_document_activity", "monthly activity aggregate RPC"],
+    ["security invoker", "caller RLS preserved"],
+    ["set search_path = pg_catalog, public", "pinned safe search path"],
+    ["sd.organization_id = p_organization_id", "organization scope"],
+    ["sd.created_at >= (p_from::timestamp at time zone 'utc')", "UTC lower date boundary"],
+    ["sd.created_at < (p_to::timestamp at time zone 'utc')", "exclusive UTC upper date boundary"],
+    ["revoke all on function public.get_organization_monthly_document_activity", "public execution revoked"],
+    ["grant execute on function public.get_organization_monthly_document_activity", "authenticated execution granted"]
+  ]) {
+    if (!source.includes(contract)) errors.push(`${monthlyActivityMigration}: missing monthly activity contract: ${label}.`);
+  }
+}
+const organizationDashboard = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "page.tsx"), "utf8");
+if (!organizationDashboard.includes("get_organization_monthly_document_activity")) {
+  errors.push("Organization dashboard must use the single monthly activity aggregate RPC.");
+}
+if (organizationDashboard.includes("Promise.all(Array.from({ length: 6 }")) {
+  errors.push("Organization dashboard must not issue six independent exact-count queries for monthly activity.");
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;
