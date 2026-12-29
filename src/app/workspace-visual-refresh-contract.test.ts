@@ -73,7 +73,7 @@ describe("PACTORA workspace visual contrast", () => {
   });
 
   it("keeps CRM, chat, accounting, analytics, vouchers and personal finance on the official brand accent", () => {
-    const moduleStyles = [chatStyles, accountingStyles, voucherStyles, analyticsStyles, personalFinanceStyles, crmStyles].join("\\n");
+    const moduleStyles = [chatStyles, accountingStyles, voucherStyles, analyticsStyles, personalFinanceStyles, crmStyles].join("\n");
     expect(moduleStyles).toContain("#572bf2");
     expect(moduleStyles).not.toMatch(/#c9343a|#a92730|#9b8152|#6b7651|rgba\\(201,\\s*52,\\s*58/i);
     expect(chatStyles).toContain("#f0edff");
