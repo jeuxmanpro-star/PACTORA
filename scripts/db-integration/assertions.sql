@@ -381,6 +381,26 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}',false);
 
+-- The public browser role cannot bypass the server-side signature evidence pipeline.
+do $test$
+begin
+  begin
+    perform public.record_public_signature_with_optional_location(
+      'locusatomictokenlocusatomictokenlocusatomictoken',
+      'LOCUS Atomic Signer',
+      '',
+      'Je consens explicitement à partager la position de mon terminal pour cette signature.',
+      12.345678,-1.234567,25,now()
+    );
+    raise exception 'Authenticated user unexpectedly invoked the server-only signing RPC';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$test$;
+
+-- Exercise the atomic business rules with the trusted server role, as the server action does.
+reset role;
+set role service_role;
 do $test$
 begin
   begin
