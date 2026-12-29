@@ -31,7 +31,18 @@ Le contrôle du catalogue a identifié exactement **22 RPC Marketplace exécutab
 
 ### Protection des mots de passe compromis
 
-Supabase signale que la protection contre les mots de passe compromis est désactivée. Aucun changement de configuration Auth n'a été effectué : cette option doit être activée dans la configuration Auth du projet après vérification de sa disponibilité et de son impact sur les utilisateurs. Ce réglage n'est pas remplacé par une migration SQL.
+Supabase signale que la protection contre les mots de passe compromis est désactivée. La documentation actuelle précise que cette protection via HaveIBeenPwned est disponible sur les plans Pro et supérieurs ; le réglage se trouve dans Authentication → Sign In / Providers → Email. Le plan Supabase du projet n'a pas été confirmé pendant cet audit. Aucun changement de configuration Auth n'a été effectué : vérifier le plan avant de chercher à activer ce réglage. Sur un plan qui ne l'inclut pas, conserver au minimum une longueur minimale robuste, des exigences de complexité raisonnables, la confirmation d'adresse e-mail et une limitation anti-abus. Ce réglage n'est pas remplacé par une migration SQL.
+
+### Storage privé
+
+Le catalogue de Storage du projet contient **7 buckets PACTORA et les 7 sont privés**. Les deux buckets organisationnels contrôlés séparément ont aussi leurs restrictions attendues :
+
+- `organization-brand-assets` : 8 MiB maximum et liste MIME explicite (PNG, JPEG, WebP, PDF, JSON).
+- `organization-generated-documents` : 20 MiB maximum et PDF uniquement.
+
+Les six politiques d'accès des deux buckets organisationnels sont présentes et liées à `organization_memberships` ; aucune politique Storage anonyme ne cible ces deux buckets. Le contrôle des politiques confirme aussi que les buckets documentaires, financiers, personnels, Marketplace et tampons ont des prédicats de bucket explicites. L'unique exception anonyme observée est l'upload INSERT d'une pièce jointe fournisseur dans `pactora-private-documents`, protégé par le ticket à usage limité `can_upload_supplier_rfq_object`.
+
+Le garde-fou `scripts/db-integration/storage-policy-catalog.sql` a été étendu pour inclure les deux buckets organisationnels, leurs limites MIME/taille et leurs politiques de rôle/tenant. Les assertions équivalentes ont été exécutées en lecture seule sur le projet connecté : 7 buckets privés, 6 politiques organisationnelles tenant-scoped, 0 politique anonyme sur les buckets organisationnels et les deux configurations de bucket conformes. Le script d'intégration complet reste à exécuter dans la CI sur un SHA stable.
 
 ### Performance et santé
 
@@ -57,4 +68,6 @@ Les contrôles Supabase `get_issues` de type performance et health n'ont retourn
 - Supabase Database Linter : https://supabase.com/docs/guides/database/database-linter
 - Supabase Row Level Security : https://supabase.com/docs/guides/database/postgres/row-level-security
 - Supabase production checklist : https://supabase.com/docs/guides/security/production-checklist
-- Supabase password security : https://supabase.com/docs/guides/auth/password-security
+- Supabase password security (plan Pro et supérieur) : https://supabase.com/docs/guides/auth/password-security
+- Supabase Storage access control : https://supabase.com/docs/guides/storage/security/access-control
+- Supabase Storage bucket restrictions : https://supabase.com/docs/guides/storage/buckets/creating-buckets
