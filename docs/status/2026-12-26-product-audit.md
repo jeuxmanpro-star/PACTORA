@@ -469,3 +469,39 @@ Cette évolution complète la palette de commandes et la recherche sans introdui
 - Confirmer que les styles chargés en dernier ne créent pas de régression dans les pages de modules partageant les classes communes.
 
 Aucun déploiement de production n’a été déclenché par ce bloc.
+
+
+## Bloc fiabilité financière — calcul isolé de PACTORA Pulse (29 décembre 2026)
+
+### Réalisation sur `main`
+
+- Extraction du calcul de santé opérationnelle dans `src/lib/workspace-pulse.ts`, au lieu de conserver une logique financière longue directement dans la page serveur.
+- Calculs conservés en `BigInt` sur les unités monétaires mineures : pas de conversion intermédiaire en nombres flottants pour les soldes, créances, paiements, avoirs, remboursements ou pipeline pondéré.
+- Isolement strict par devise de l’organisation pour les comptes, soldes, factures et opportunités.
+- Correction d'une incohérence : une opportunité libellée dans une autre devise ne compte plus comme pipeline disponible et ne peut plus influencer le score de la devise affichée.
+- L'indicateur du nombre d'opportunités affiché correspond maintenant au même périmètre de devise que le montant du pipeline.
+- Le tableau de bord conserve ses contrôles d'erreur et de volume maximal avant d'afficher le calcul ; aucune donnée partielle n'est transformée en score.
+
+### Tests ajoutés
+
+`src/lib/workspace-pulse.test.ts` couvre :
+- séparation des devises et filtrage des comptes ;
+- calcul net après paiements, avoirs et remboursements ;
+- créances échues et non échues ;
+- montants supérieurs à la limite de précision sûre de JavaScript ;
+- factures soldées ou dont le solde est nul/négatif ;
+- absence de récompense artificielle liée à un pipeline uniquement dans une devise étrangère.
+
+### Recherche de référence
+
+- La documentation Supabase rappelle que l'isolation multi-tenant doit être appliquée au niveau de la base via RLS, et que les politiques doivent être testées explicitement : https://supabase.com/docs/guides/database/postgres/row-level-security
+- La documentation Supabase sur la sécurité de production rappelle qu'une table exposée sans RLS ni politiques adaptées peut exposer les données : https://supabase.com/docs/guides/security/production-checklist
+
+Cette évolution ne remplace pas les politiques RLS déjà présentes : elle renforce la fiabilité du calcul d'interface. Elle ne constitue pas un audit comptable ni une validation des soldes réels.
+
+### Validation
+
+- Modifications poussées directement sur `main`.
+- CI du SHA courant : en attente de démarrage/retour au dernier contrôle ; tests non déclarés réussis.
+- Contrôle navigateur avec données réelles, devises multiples et comptes de démonstration : encore requis.
+- Le statut Vercel signale toujours une limite de création/build côté compte ; aucun déploiement de production n'a été déclenché par ce bloc.
