@@ -5,7 +5,7 @@ reset role;
 -- Add dedicated member and viewer identities so later fixtures cannot change their roles.
 insert into auth.users (id, email, raw_user_meta_data)
 values
-  ('40000000-0000-4000-8000-000000000004', 'member@example.test', '{"full_name":"Entitlement Member"}'),
+  ('60000000-0000-4000-8000-000000000006', 'member@example.test', '{"full_name":"Entitlement Member"}'),
   ('50000000-0000-4000-8000-000000000005', 'entitlement-viewer@example.test', '{"full_name":"Entitlement Viewer"}');
 
 set role authenticated;
@@ -28,8 +28,8 @@ from public.create_org_invitation(
 
 reset role;
 set role authenticated;
-select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000004', false);
-select set_config('request.jwt.claims', '{"sub":"40000000-0000-4000-8000-000000000004","email":"member@example.test"}', false);
+select set_config('request.jwt.claim.sub', '60000000-0000-4000-8000-000000000006', false);
+select set_config('request.jwt.claims', '{"sub":"60000000-0000-4000-8000-000000000006","email":"member@example.test"}', false);
 select public.accept_org_invitation('6d6f37931384fca21ffb5747c04f8f42b28195909b983be8e823bf5b82a210ed');
 
 reset role;
@@ -45,7 +45,7 @@ select set_config(
   false
 );
 select set_config('pactora.entitlement.owner', '10000000-0000-4000-8000-000000000001', false);
-select set_config('pactora.entitlement.member', '40000000-0000-4000-8000-000000000004', false);
+select set_config('pactora.entitlement.member', '60000000-0000-4000-8000-000000000006', false);
 select set_config('pactora.entitlement.viewer', '50000000-0000-4000-8000-000000000005', false);
 select set_config('pactora.entitlement.outsider', '30000000-0000-4000-8000-000000000003', false);
 
