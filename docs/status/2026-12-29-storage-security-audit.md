@@ -115,3 +115,28 @@ L'exposition à `anon` de ces 31 fonctions est intentionnelle pour des parcours 
 Le constat prioritaire de ce lot est donc positif : **aucune fonction SECURITY DEFINER contrôlée et exécutable par les rôles API ne manque de search_path fixé, et aucune n'accorde EXECUTE à PUBLIC**. La prochaine étape utile est une revue logique complète des 31 points d'entrée anonymes, avec tests d'abus des jetons, de révocation, d'expiration, de limites et d'accès croisé entre organisations, puis une revue par lots des 162 fonctions authentifiées.
 
 Cette lecture suit la recommandation Supabase : préférer `SECURITY INVOKER`, et pour les fonctions `SECURITY DEFINER` fixer `search_path`, vérifier l'autorisation dans le corps et limiter EXECUTE aux rôles nécessaires : https://supabase.com/docs/guides/database/functions et https://supabase.com/docs/guides/api/securing-your-api.
+
+
+## 8. SIGN — séparation des mutations publiques et du serveur de confiance
+
+### Risque identifié
+
+La page de signature publique utilisait un RPC `SECURITY DEFINER` directement exécutable par `anon` et `authenticated` pour enregistrer une signature manuscrite. Le serveur Next.js téléversait bien le PNG et calculait son SHA-256, mais l'API PostgREST exposait aussi directement la mutation SQL. Un appel direct pouvait donc contourner la validation et l'archivage de l'image effectués par l'action serveur.
+
+Ce n'était pas une preuve de compromission de jeton : le jeton de signature reste un secret porteur. C'était une frontière d'exécution trop large qui permettait de contourner le pipeline de preuve prévu par l'application.
+
+### Correction préparée sur `main`
+
+- `record_public_signature_with_image(...)` n'est désormais exécutable que par `service_role`.
+- Les helpers `record_public_signature`, `record_public_signature_location` et `record_public_signature_with_optional_location` ne sont plus exécutables par `anon` ni `authenticated`.
+- L'action serveur `submitPublicSignatureAction` appelle maintenant le RPC via le client Supabase admin, après validation du jeton, du nom, du consentement, des dimensions et de la taille du PNG, puis son archivage privé et le calcul de son empreinte SHA-256.
+- Les lectures publiques du lien de signature et de l'aperçu du PDF restent séparées et accessibles par leurs RPC dédiés.
+- Le test d'intégration `signature-evidence.sql` vérifie désormais que les rôles API ne peuvent plus appeler les mutations, que `service_role` conserve le droit nécessaire, et que la barrière d'aperçu du PDF continue de bloquer une signature prématurée.
+
+Migration ajoutée : `supabase/migrations/20261229150000_lock_public_signature_mutations_to_server.sql`.
+
+### Validation et limites
+
+La migration est enregistrée dans GitHub mais **n'a pas été appliquée au projet Supabase**. Elle doit passer dans le pipeline CI et être appliquée à l'environnement de développement avant de pouvoir déclarer le parcours opérationnel. Aucun déploiement de production n'a été effectué.
+
+Cette correction suit le modèle de privilèges minimaux recommandé par Supabase : révoquer `EXECUTE` à `PUBLIC`, `anon` et `authenticated`, puis ne l'accorder qu'au rôle qui en a réellement besoin : https://supabase.com/docs/guides/database/functions et https://supabase.com/docs/guides/api/securing-your-api.
