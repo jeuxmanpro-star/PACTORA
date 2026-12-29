@@ -22,6 +22,36 @@ export default async function AssistantPage({ params }: { params: Promise<{ orga
   });
   const settings = Array.isArray(rows) ? rows[0] : rows;
   const aiEnabled = !error && settings?.provider_enabled === true;
+  const { data: documentRows } = await context.supabase
+    .from("documents")
+    .select("id,title")
+    .eq("organization_id", organizationId)
+    .eq("status", "active")
+    .is("archived_at", null)
+    .order("updated_at", { ascending: false })
+    .limit(40);
+  const documentIds = (documentRows ?? []).map((document) => document.id);
+  const { data: versionRows } = documentIds.length ? await context.supabase
+    .from("document_versions")
+    .select("id,document_id,version_number,mime_type,original_filename,created_at")
+    .eq("organization_id", organizationId)
+    .in("document_id", documentIds)
+    .order("version_number", { ascending: false })
+    .limit(100) : { data: [] };
+  const documentTitles = new Map((documentRows ?? []).map((document) => [document.id, document.title]));
+  const seenDocuments = new Set<string>();
+  const assistantDocuments = (versionRows ?? []).flatMap((version) => {
+    if (seenDocuments.has(version.document_id) || !["application/pdf", "text/plain", "text/csv"].includes(version.mime_type)) return [];
+    seenDocuments.add(version.document_id);
+    return [{
+      versionId: version.id,
+      title: documentTitles.get(version.document_id) ?? version.original_filename,
+      filename: version.original_filename,
+      versionNumber: version.version_number,
+      mimeType: version.mime_type,
+    }];
+  });
+
   return (
     <WorkspaceShell organizationId={organizationId} organizationName={context.organization.name} active="assistant"
       canManageTeam={canManageAi} canManageFinance={["owner", "admin", "manager"].includes(context.membership.role)}>
