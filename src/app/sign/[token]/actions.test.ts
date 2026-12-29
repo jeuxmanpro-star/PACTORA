@@ -56,7 +56,7 @@ describe("public drawn-signature action", () => {
     upload.mockResolvedValue({ error: null });
     remove.mockResolvedValue({ error: null });
     storageFrom.mockReturnValue({ upload, remove });
-    createAdminClient.mockReturnValue({ from, storage: { from: storageFrom } });
+    createAdminClient.mockReturnValue({ from, rpc, storage: { from: storageFrom } });
     rpc.mockResolvedValue({ error: null });
     createServerClient.mockResolvedValue({ rpc });
   });
@@ -188,6 +188,8 @@ describe("public drawn-signature action", () => {
     expect(upload).toHaveBeenCalledWith(expectedPath, expect.any(Buffer), {
       contentType: "image/png", upsert: false,
     });
+    expect(createServerClient).not.toHaveBeenCalled();
+    expect(createAdminClient).toHaveBeenCalled();
     expect(rpc).toHaveBeenCalledWith("record_public_signature_with_image", expect.objectContaining({
       provided_token: token,
       provided_name: "Signer Test",
