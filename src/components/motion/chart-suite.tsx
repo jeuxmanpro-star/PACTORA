@@ -60,10 +60,15 @@ export type PactoraSankeyNode={id:string;label:string;column:number};
 export type PactoraSankeyLink={source:string;target:string;value:number};
 export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=300}:{nodes:PactoraSankeyNode[];links:PactoraSankeyLink[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
   const cols=Math.max(1,...nodes.map(x=>x.column+1)),totals=new Map(nodes.map(x=>[x.id,Math.max(0,links.filter(l=>l.source===x.id).reduce((s,l)=>s+l.value,0),links.filter(l=>l.target===x.id).reduce((s,l)=>s+l.value,0))]));
-  const laid=nodes.map(node=>{const group=nodes.filter(x=>x.column===node.column),idx=group.findIndex(x=>x.id===node.id),gap=12,total=group.reduce((s,x)=>s+Math.max(18,totals.get(x.id)||0),0)+gap*Math.max(0,group.length-1);let y=(height-total)/2;for(let i=0;i<idx;i++)y+=Math.max(18,totals.get(group[i]!.id)||0)+gap;return {...node,x:25+node.column*950/Math.max(1,cols-1),y,h:Math.max(18,totals.get(node.id)||0)};});
+  const columnGroups=Array.from({length:cols},(_,column)=>nodes.filter(x=>x.column===column));
+  const largestColumn=Math.max(1,...columnGroups.map(group=>group.reduce((s,x)=>s+(totals.get(x.id)||0),0)));
+  const tallestColumn=Math.max(1,...columnGroups.map(group=>group.length));
+  const scale=Math.min((height-24)/largestColumn,(height-24)/(18*tallestColumn));
+  const nodeHeight=(id:string)=>Math.max(18,(totals.get(id)||0)*scale);
+  const laid=nodes.map(node=>{const group=columnGroups[node.column]||[],idx=group.findIndex(x=>x.id===node.id),gap=12,total=group.reduce((s,x)=>s+nodeHeight(x.id),0)+gap*Math.max(0,group.length-1);let y=(height-total)/2;for(let i=0;i<idx;i++)y+=nodeHeight(group[i]!.id)+gap;return {...node,x:25+node.column*950/Math.max(1,cols-1),y,h:nodeHeight(node.id)};});
   const byId=new Map(laid.map(x=>[x.id,x]));
   return <Frame label={ariaLabel} rows={[["Origine","Destination","Valeur"],...links.map(l=>[byId.get(l.source)?.label||l.source,byId.get(l.target)?.label||l.target,valueFormat(l.value)])]}>
-    <svg viewBox={`0 0 1000 ${height}`} className="pc-svg" role="img" aria-label={ariaLabel}>{links.map((l,i)=>{const a=byId.get(l.source),b=byId.get(l.target);if(!a||!b)return null;return <path key={i} d={`M ${a.x+12} ${a.y+a.h/2} C ${(a.x+b.x)/2} ${a.y+a.h/2}, ${(a.x+b.x)/2} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`} fill="none" stroke={color(i)} strokeWidth={Math.max(2,Math.min(24,l.value))} opacity=".35"><title>{`${a.label} → ${b.label}: ${valueFormat(l.value)}`}</title></path>;})}{laid.map(x=><g key={x.id}><rect x={x.x} y={x.y} width="12" height={x.h} rx="4" fill="#4722D9"/><text x={x.x+18} y={x.y+x.h/2+4} className="pc-label">{x.label}</text></g>)}</svg>
+    <svg viewBox={`0 0 1000 ${height}`} className="pc-svg" role="img" aria-label={ariaLabel}>{links.map((l,i)=>{const a=byId.get(l.source),b=byId.get(l.target);if(!a||!b)return null;return <path key={i} d={`M ${a.x+12} ${a.y+a.h/2} C ${(a.x+b.x)/2} ${a.y+a.h/2}, ${(a.x+b.x)/2} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`} fill="none" stroke={color(i)} strokeWidth={Math.max(2,Math.min(28,l.value*scale))} opacity=".35"><title>{`${a.label} → ${b.label}: ${valueFormat(l.value)}`}</title></path>;})}{laid.map(x=><g key={x.id}><rect x={x.x} y={x.y} width="12" height={x.h} rx="4" fill="#4722D9"/><text x={x.x+18} y={x.y+x.h/2+4} className="pc-label">{x.label}</text></g>)}</svg>
   </Frame>;
 }
 
