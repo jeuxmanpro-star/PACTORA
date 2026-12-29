@@ -4,18 +4,18 @@ import { describe, expect, it } from "vitest";
 const workflow = readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8");
 
 describe("CI latest-commit validation contract", () => {
-  it("supersedes stale in-flight runs when a newer commit is pushed", () => {
+  it("keeps active validation running when a newer commit is pushed", () => {
     expect(workflow).toContain("group: ci-");
-    expect(workflow).toContain("cancel-in-progress: true");
+    expect(workflow).toContain("cancel-in-progress: false");
   });
 
   it("does not queue stale runs ahead of the current main commit", () => {
     expect(workflow).not.toContain("queue: max");
-    expect(workflow).toContain("Cancel stale in-flight validation so the newest commit gets the runner.");
+    expect(workflow).toContain("Keep the active validation running; only obsolete pending runs are replaced.");
   });
 
   it("installs dependencies once and runs every validation suite in the same job", () => {
-    expect(workflow.match(/npm install --legacy-peer-deps/g)).toHaveLength(1);
+    expect(workflow.match(/npm ci --legacy-peer-deps/g)).toHaveLength(1);
     expect(workflow).toContain("npm run test:db");
     expect(workflow).toContain("npm run typecheck");
     expect(workflow).toContain("npm run lint");
@@ -23,6 +23,6 @@ describe("CI latest-commit validation contract", () => {
     expect(workflow).toContain("npm run build");
     expect(workflow).toContain("npm run test:supabase:local");
     expect(workflow).toContain("npm run test:browser");
-    expect(workflow).toContain("cache-dependency-path: package.json");
+    expect(workflow).toContain("cache-dependency-path: package-lock.json");
   });
 });

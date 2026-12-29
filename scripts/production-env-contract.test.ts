@@ -39,14 +39,33 @@ describe("production deployment environment gate", () => {
     env.CRON_SECRET = "short";
     env.WEBHOOK_ENCRYPTION_KEY = "not-a-valid-key";
     const errors = validateProductionEnvironment(env).join("\n");
-    expect(errors).toContain("SUPABASE_SERVICE_ROLE_KEY is required");
+    expect(errors).toContain("SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY is required");
     expect(errors).toContain("CRON_SECRET must contain at least 32 characters");
     expect(errors).toContain("WEBHOOK_ENCRYPTION_KEY must be a canonical base64-encoded 32-byte key");
+  });
+
+  it("accepts the newer Supabase secret key in place of the legacy service-role key", () => {
+    const env: Record<string, string> = validProductionEnv();
+    delete env.SUPABASE_SERVICE_ROLE_KEY;
+    env.SUPABASE_SECRET_KEY = "server-only-secret-key";
+    expect(validateProductionEnvironment(env)).toEqual([]);
+  });
+
+  it("requires PACTOR-AI server variables as a complete HTTPS-only group", () => {
+    const env: Record<string, string> = validProductionEnv();
+    env.PACTOR_AI_API_BASE_URL = "https://inference.example.com/v1";
+    expect(validateProductionEnvironment(env).join("\\n")).toContain("must be configured together");
+    env.PACTOR_AI_API_KEY = "p".repeat(32);
+    env.PACTOR_AI_MODEL = "Qwen/Qwen3.6-35B-A3B";
+    expect(validateProductionEnvironment(env)).toEqual([]);
+    env.PACTOR_AI_API_BASE_URL = "http://inference.example.com/v1";
+    expect(validateProductionEnvironment(env).join("\\n")).toContain("must use HTTPS in production");
   });
 
   it("rejects attempts to expose privileged Supabase credentials to the browser", () => {
     const env: Record<string, string> = validProductionEnv();
     env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY = "must-not-be-public";
+    env.NEXT_PUBLIC_PACTOR_AI_API_KEY = "must-not-be-public";
     expect(validateProductionEnvironment(env).join("\n")).toContain("must never use NEXT_PUBLIC_ variables");
   });
 });

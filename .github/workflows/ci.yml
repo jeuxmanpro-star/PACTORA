@@ -11,8 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # Cancel stale in-flight validation so the newest commit gets the runner.
-  cancel-in-progress: true
+  # Keep the active validation running; only obsolete pending runs are replaced.
+  cancel-in-progress: false
 
 jobs:
   quality:
@@ -41,9 +41,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: package.json
+          cache-dependency-path: package-lock.json
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
+        run: npm ci --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Check database migrations

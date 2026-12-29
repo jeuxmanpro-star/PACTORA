@@ -52,7 +52,9 @@ DECLARE
     'register_marketplace_pact_install(uuid,uuid,uuid,uuid,text,text,bigint,text,text)',
     'register_pact_document_version_atomic(uuid,uuid,uuid,text,text,bigint,text,integer,text,text)',
     'register_pispi_invoice_payment_request(uuid,text,text,bigint,text,text)',
-    'update_pispi_invoice_payment_request(uuid,text,text,text)'
+    'update_pispi_invoice_payment_request(uuid,text,text,text)',
+    'get_organization_ai_settings(uuid,text)',
+    'set_organization_ai_consent(uuid,boolean,text)'
   ];
   service_only_signatures text[] := ARRAY[
     'api_v1_complete_idempotent_request(text,text,text,text,integer,jsonb)',
@@ -63,7 +65,8 @@ DECLARE
     'submit_public_organization_form(text,jsonb)',
     'record_public_signature(text,text,text)',
     'record_public_signature_with_image(text,text,text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
-    'record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamp with time zone)'
+    'record_public_signature_with_optional_location(text,text,text,text,numeric,numeric,numeric,timestamp with time zone)',
+    'consume_organization_ai_request_quota(uuid,uuid)'
   ];
   unexpected_signature text;
   bad_search_path text;

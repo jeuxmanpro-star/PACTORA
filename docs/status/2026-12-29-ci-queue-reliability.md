@@ -16,3 +16,10 @@ La variante GitHub `queue: max` a été évaluée puis retirée : elle aurait co
 `src/app/ci-workflow-contract.test.ts` protège le comportement : le run actif n'est pas annulé, les commits pending obsolètes ne s'accumulent pas et le workflow ne réactive pas `cancel-in-progress: true`.
 
 Référence GitHub : https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
+
+
+## Correctif appliqué — 29 décembre 2026
+
+Le workflow avait retrouvé `cancel-in-progress: true`, ce qui annulait les validations actives à chaque nouveau push. Le contrat et le workflow sont remis en cohérence : `cancel-in-progress: false`. Le run actif termine ; le comportement GitHub standard ne conserve qu'un run pending récent.
+
+L'installation passe également de `npm install` à `npm ci` et la clé de cache dépend maintenant de `package-lock.json`. Cela rend l'installation reproductible et évite de recalculer le cache à partir du seul `package.json`.

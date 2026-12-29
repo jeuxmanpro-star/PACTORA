@@ -9,13 +9,15 @@ export function validateProductionEnvironment(env) {
     "NEXT_PUBLIC_APP_URL",
     "NEXT_PUBLIC_SUPABASE_URL",
     "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-    "SUPABASE_SERVICE_ROLE_KEY",
     "CRON_SECRET",
     "WEBHOOK_ENCRYPTION_KEY",
   ];
 
   for (const name of required) {
     if (!env[name]?.trim()) errors.push(`${name} is required for a production deployment.`);
+  }
+  if (!env.SUPABASE_SECRET_KEY?.trim() && !env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
+    errors.push("SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY is required for server-side Supabase operations.");
   }
 
   if (env.NEXT_PUBLIC_APP_URL?.trim()) {
@@ -48,8 +50,27 @@ export function validateProductionEnvironment(env) {
     }
   }
 
-  if (env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_SECRET_KEY) {
-    errors.push("Supabase service-role and secret keys must never use NEXT_PUBLIC_ variables.");
+  if (env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY || env.NEXT_PUBLIC_SUPABASE_SECRET_KEY || env.NEXT_PUBLIC_PACTOR_AI_API_KEY) {
+    errors.push("Supabase service-role, Supabase secret and PACTOR-AI provider keys must never use NEXT_PUBLIC_ variables.");
+  }
+
+  const aiNames = ["PACTOR_AI_API_BASE_URL", "PACTOR_AI_API_KEY", "PACTOR_AI_MODEL"];
+  const aiConfigured = aiNames.some((name) => Boolean(env[name]?.trim()));
+  if (aiConfigured) {
+    for (const name of aiNames) if (!env[name]?.trim()) errors.push(name + " must be configured together with the other PACTOR-AI server variables.");
+    if (env.PACTOR_AI_API_BASE_URL?.trim()) {
+      try {
+        const aiUrl = new URL(env.PACTOR_AI_API_BASE_URL.trim());
+        if (aiUrl.protocol !== "https:") errors.push("PACTOR_AI_API_BASE_URL must use HTTPS in production.");
+        if (aiUrl.username || aiUrl.password || aiUrl.search || aiUrl.hash || !aiUrl.pathname.replace(/\\/+$/, "").endsWith("/v1")) {
+          errors.push("PACTOR_AI_API_BASE_URL must be a clean OpenAI-compatible /v1 endpoint.");
+        }
+      } catch {
+        errors.push("PACTOR_AI_API_BASE_URL must be a valid absolute HTTPS URL ending in /v1.");
+      }
+    }
+    if (env.PACTOR_AI_API_KEY?.trim() && env.PACTOR_AI_API_KEY.trim().length < 16) errors.push("PACTOR_AI_API_KEY must contain at least 16 characters.");
+    if (env.PACTOR_AI_MODEL?.trim() && env.PACTOR_AI_MODEL.trim().length > 120) errors.push("PACTOR_AI_MODEL must not exceed 120 characters.");
   }
 
   if (env.CRON_SECRET?.trim() && env.CRON_SECRET.trim().length < 32) {
