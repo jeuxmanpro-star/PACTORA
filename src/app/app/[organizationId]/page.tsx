@@ -8,7 +8,6 @@ import { CreateContactForm } from "./create-contact-form";
 import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
 import { ActivitySignatureChart } from "./activity-signature-chart";
-import { fetchAllPages } from "@/lib/paginated-query";
 import { buildWorkspaceSetupTasks } from "@/lib/workspace-onboarding";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
@@ -32,7 +31,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   activityStart.setHours(0, 0, 0, 0);
 
   // Independent dashboard reads share one request wave instead of blocking one another.
-  const [contactsResult, documentContactsResult, monthlyActivityResults, documentsResult, pulseResults] = await Promise.all([
+  const [contactsResult, monthlyActivityResults, documentsResult, pulseResults] = await Promise.all([
     // Keep full contact details only for the small, editable dashboard preview.
     // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
@@ -41,13 +40,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .is("archived_at", null)
       .order("display_name", { ascending: true })
       .limit(12),
-    fetchAllPages((from, to) => supabase.from("business_contacts")
-      .select("id, display_name, kind")
-      .eq("organization_id", organizationId)
-      .is("archived_at", null)
-      .order("display_name", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, to)),
     Promise.all(Array.from({ length: 6 }, async (_, index) => {
       const monthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index, 1);
       const nextMonthStart = new Date(activityStart.getFullYear(), activityStart.getMonth() + index + 1, 1);
@@ -88,7 +80,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   ]);
 
   const { data: contacts, error: contactsError, count: contactsCount } = contactsResult;
-  const { data: documentContacts, error: documentContactsError } = documentContactsResult;
   const { data: documents, error: documentsError } = documentsResult;
   const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
     { data: pulseInvoices, error: pulseInvoicesError }, { data: pulseOpportunities, error: pulseOpportunitiesError }] = pulseResults;
@@ -236,7 +227,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       </section>
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
-        {canEditOperations ? <div className="workspace-create">{documentContactsError ? <p className="auth-error">Impossible de charger les contacts du sélecteur de documents.</p> : <DeferredSalesDocumentForm organizationId={organizationId} userId={user.id} contacts={documentContacts ?? []} currencyCode={organization.currency_code} today={today} />}</div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
+        {canEditOperations ? <div className="workspace-create"><DeferredSalesDocumentForm organizationId={organizationId} userId={user.id} currencyCode={organization.currency_code} today={today} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
       {canManageOperations && <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
         <div className="workspace-section-heading">
