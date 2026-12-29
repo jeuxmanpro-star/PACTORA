@@ -54,6 +54,8 @@ $function$;
 
 revoke all on function public.consume_supplier_rfq_portal_read_limit(text)
   from public, anon, authenticated;
+-- This helper is private to the trusted backend; client roles remain revoked.
+grant execute on function public.consume_supplier_rfq_portal_read_limit(text) to service_role;
 
 create or replace function public.resolve_supplier_rfq_invitation(target_token_hash text)
 returns jsonb
