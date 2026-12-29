@@ -61,7 +61,7 @@ describe("contrats de la page d’accueil", () => {
     expect(brand).toContain("--workspace-accent:#4722d9");
     expect(brand).toContain("background:var(--pactora-gradient)");
     expect(styles).toContain("auth-liquid-v2-card .auth-v2-submit");
-    expect(manifest).toContain('theme_color: "#4722D9"');
+    expect(manifest).toContain('theme_color: "#FBFBFA"');
     expect(brand).toContain("--demo-accent:#4722d9");
   });
 
@@ -91,7 +91,9 @@ describe("contrats de la page d’accueil", () => {
   });
 
   it("génère une image sociale avec les valeurs d’alignement prises en charge par Satori", () => {
-    expect(socialImage).toContain('alignItems: "flex-end"');
+    expect(socialImage).toContain('alignItems: "center"');
+    expect(socialImage).toContain('backgroundColor: "#F7F8FC"');
+    expect(socialImage).toContain('color: "#111B38"');
     expect(socialImage).not.toContain('alignItems: "end"');
   });
 

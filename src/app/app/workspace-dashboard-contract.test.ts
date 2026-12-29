@@ -105,10 +105,13 @@ describe("workspace navigation route scope", () => {
 describe("organization route parameter validation", () => {
   it("rejects non-UUID organization path segments before querying Supabase", () => {
     const layout = readFileSync(new URL("./[organizationId]/layout.tsx", import.meta.url), "utf8");
+    const gate = readFileSync(new URL("./[organizationId]/organization-access-gate.tsx", import.meta.url), "utf8");
     const validation = layout.indexOf("if (!/^[0-9a-f]{8}-");
-    const databaseLookup = layout.indexOf("getOrganizationContext(organizationId)");
+    const accessGate = layout.indexOf("<OrganizationAccessGate");
+    const databaseLookup = gate.indexOf("getOrganizationContext(organizationId)");
     expect(validation).toBeGreaterThan(-1);
-    expect(databaseLookup).toBeGreaterThan(validation);
+    expect(accessGate).toBeGreaterThan(validation);
+    expect(databaseLookup).toBeGreaterThan(-1);
     expect(layout).toContain("notFound();");
   });
 });
