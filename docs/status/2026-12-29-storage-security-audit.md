@@ -1,0 +1,83 @@
+# PACTORA — audit Storage et fonctions privilégiées
+
+Date : 29 décembre 2026  
+Projet contrôlé : `pactora-dev` (`iuwnpzmosyoeixdtlbae`, région `eu-west-1`)  
+Branche applicative observée : `main`, HEAD `8cb23b8a0d967cc0c433fd7e7fb187f4401b9889`.
+
+> Audit en lecture seule. Aucun bucket, privilège, policy, paramètre Auth ou schéma n'a été modifié. Ce contrôle ne vaut pas audit d'intrusion ni validation de production.
+
+## 1. Tables et Storage — état observé
+
+Une requête de catalogue sur le projet de développement a relevé :
+
+- **0 table du schéma `public` sans RLS activé** parmi les tables contrôlées ;
+- **7 buckets Storage, tous privés** ;
+- **23 policies** sur `storage.objects`.
+
+| Bucket | Public | Limite | Types autorisés |
+|---|---:|---:|---|
+| `organization-brand-assets` | non | 8 MiB | PNG, JPEG, WebP, PDF, JSON |
+| `organization-generated-documents` | non | 20 MiB | PDF |
+| `pactora-expense-evidence` | non | 6 MiB | JPEG, PNG, WebP, PDF |
+| `pactora-marketplace-pacts` | non | 50 MiB | format PACTORA, ZIP |
+| `pactora-personal-documents` | non | 50 MiB | PDF, images, DOCX, XLSX, PPTX, texte |
+| `pactora-private-documents` | non | 50 MiB | images, format PACTORA, texte, DOCX, XLSX, PPTX, PDF |
+| `pactora-private-stamps` | non | 5 MiB | PNG, JPEG, WebP |
+
+Le caractère privé est cohérent avec le stockage de documents d'entreprise et de pièces justificatives. Supabase précise que les buckets privés soumettent les téléchargements aux policies RLS, tandis que les URL signées accordent un accès temporaire jusqu'à leur expiration : https://supabase.com/docs/guides/storage/security/access-control et https://supabase.com/docs/guides/storage/buckets/fundamentals.
+
+### Policies observées
+
+Les règles couvrent notamment :
+- lecture des documents d'organisation par les membres actifs ;
+- écriture et suppression de documents par les rôles habilités ;
+- séparation des documents personnels par propriétaire ;
+- lecture de paquets Marketplace publiés selon leur modèle de prix et les droits d'achat ;
+- pièces justificatives liées à une dépense existante ;
+- pièces jointes aux appels d'offres fournisseurs via invitation temporaire ;
+- accès aux tampons privés selon l'appartenance à l'organisation.
+
+**Point d'attention :** la policy d'upload fournisseur autorise le rôle `anon` sur le bucket privé des documents, mais uniquement si `can_upload_supplier_rfq_object(path)` confirme l'existence d'un ticket non consommé et non expiré pour ce chemin exact. Ce mécanisme est cohérent avec un portail fournisseur sans compte ; il doit rester couvert par des tests négatifs (mauvais jeton, chemin altéré, ticket expiré, ticket déjà consommé, objet absent).
+
+## 2. Fonctions SECURITY DEFINER — interprétation des alertes
+
+L'Advisor Supabase remonte 31 fonctions `SECURITY DEFINER` exécutables par `anon` et 162 exécutables par `authenticated`. Ce sont des alertes de surface d'exposition, pas la preuve que chacune divulgue des données. Supabase recommande de préférer `SECURITY INVOKER`, et, lorsqu'un `SECURITY DEFINER` est nécessaire, de fixer un `search_path`, de qualifier les objets et de vérifier les autorisations dans le corps de la fonction : https://supabase.com/docs/guides/database/functions.
+
+### Échantillon de fonctions vérifiées en lecture seule
+
+- `api_v1_begin_idempotent_request` : `search_path = ''`, vérifie le format des empreintes, la clé API non révoquée/non expirée et le scope demandé avant de réserver une opération idempotente.
+- `api_v1_create_business_contact` : `search_path = ''`, vérifie la clé API, le scope `contacts:write`, puis revalide que le propriétaire de la clé conserve un rôle de gestion actif dans l'organisation.
+- `can_upload_supplier_rfq_object` : `search_path = pg_catalog, public`, ne retourne vrai que si un ticket correspondant au chemin existe, n'est pas consommé et n'a pas expiré.
+- `create_supplier_rfq_attachment_ticket` : vérifie l'empreinte du jeton d'invitation, les types MIME autorisés, le nom et une taille maximale de 20 MiB ; crée un chemin aléatoire et un ticket de 15 minutes.
+- `finalize_supplier_rfq_attachment` : revalide l'invitation et le ticket, vérifie la présence de l'objet dans Storage, enregistre la pièce jointe et consomme le ticket.
+
+Cet échantillon ne couvre pas les 193 fonctions signalées. Il ne permet donc pas de déclarer l'ensemble des fonctions sûr. **Ne pas appliquer de REVOKE global** : les RPC d'API à clé secrète et les portails d'invitation ont besoin d'un accès anonyme contrôlé. Il faut examiner les 31 fonctions anon et les fonctions authenticated par familles, avec tests d'accès inter-tenant et cas négatifs, puis restreindre seulement les fonctions qui ne sont pas des points d'entrée voulus.
+
+## 3. Authentification
+
+L'Advisor indique que la protection contre les mots de passe compromis est désactivée. Supabase utilise le service Pwned Passwords de HaveIBeenPwned pour refuser des mots de passe connus comme compromis ; la documentation indique que cette option est disponible sur Pro et au-dessus : https://supabase.com/docs/guides/auth/password-security.
+
+Action : vérifier le plan et activer cette protection dans les paramètres Auth du projet de production (et du projet de développement si disponible). Aucun réglage Auth n'a été changé pendant cet audit.
+
+## 4. Suites de travail prioritaires
+
+1. Écrire/valider des tests de régression Storage : lecture inter-organisation, upload avec chemin falsifié, accès après révocation d'adhésion, accès personnel par un autre utilisateur, URL signée expirée.
+2. Parcourir les 31 RPC anon et les 162 RPC authenticated par lots fonctionnels ; vérifier propriétaire, rôle, scope, jetons, expiration, révocation, limites d'entrée et search_path.
+3. Vérifier les politiques UPDATE/UPSERT là où l'application utilise réellement `upsert` ; Storage exige les privilèges adaptés à l'opération.
+4. Activer la protection des mots de passe compromis après confirmation du plan.
+5. Refaire le même audit sur le futur projet Supabase de production avant toute donnée client.
+
+## 5. Références
+
+- Supabase Storage access control : https://supabase.com/docs/guides/storage/security/access-control
+- Supabase Storage buckets : https://supabase.com/docs/guides/storage/buckets/fundamentals
+- Supabase database functions : https://supabase.com/docs/guides/database/functions
+- Supabase password security : https://supabase.com/docs/guides/auth/password-security
+
+## 6. Limites
+
+- Les constats proviennent du projet de développement uniquement.
+- L'état RLS des tables publiques ne prouve pas à lui seul que chaque policy est correcte.
+- Les policies Storage ont été inventoriées et lues, mais pas testées avec des identités de plusieurs organisations.
+- Les alertes SECURITY DEFINER restent partiellement auditées.
+- Aucune configuration de production n'a été créée ou modifiée.
