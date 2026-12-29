@@ -19,6 +19,13 @@ insert into public.supplier_rfqs (
 ) returning id as rfq_upload_test_rfq
 \gset
 
+insert into public.supplier_rfq_lines (
+  id, organization_id, rfq_id, position, description, quantity
+) values (
+  '10000000-0000-4000-8000-000000000010',
+  :'rfq_upload_test_org', :'rfq_upload_test_rfq', 1, 'Security test item', 1
+);
+
 insert into public.business_contacts (
   organization_id, kind, display_name, email, created_by
 ) values (
@@ -32,6 +39,15 @@ insert into public.supplier_rfq_suppliers (
 ) values (
   :'rfq_upload_test_org', :'rfq_upload_test_rfq',
   :'rfq_upload_test_supplier', 'invited'
+);
+
+insert into public.supplier_rfq_quotes (
+  id, organization_id, rfq_id, supplier_contact_id, currency,
+  subtotal_minor, tax_minor, total_minor, submitted_by
+) values (
+  '10000000-0000-4000-8000-000000000011',
+  :'rfq_upload_test_org', :'rfq_upload_test_rfq', :'rfq_upload_test_supplier',
+  'XOF', 100, 0, 100, '10000000-0000-4000-8000-000000000001'
 );
 
 insert into public.supplier_rfq_invitation_links (
@@ -99,6 +115,7 @@ declare
  attempt integer;
  message_limited boolean := false;
  upload_limited boolean := false;
+ quote_limited boolean := false;
 begin
  for attempt in 1..10 loop
   perform public.send_supplier_rfq_message_by_invitation(repeat('d',64),'Rate-limit integration test message');
@@ -117,6 +134,27 @@ begin
  exception when sqlstate 'P0001' then upload_limited:=true;
  end;
  if not upload_limited then raise exception 'Supplier portal accepted more than 10 attachment tickets per invitation per hour'; end if;
+
+ for attempt in 1..5 loop
+  perform public.submit_supplier_rfq_quote_revision_by_invitation(
+   repeat('d',64),null,null,current_date+1,null,
+   jsonb_build_array(jsonb_build_object(
+    'rfq_line_id','10000000-0000-4000-8000-000000000010',
+    'unit_price_minor',100,'tax_rate',0
+   ))
+  );
+ end loop;
+ begin
+  perform public.submit_supplier_rfq_quote_revision_by_invitation(
+   repeat('d',64),null,null,current_date+1,null,
+   jsonb_build_array(jsonb_build_object(
+    'rfq_line_id','10000000-0000-4000-8000-000000000010',
+    'unit_price_minor',100,'tax_rate',0
+   ))
+  );
+ exception when sqlstate 'P0001' then quote_limited:=true;
+ end;
+ if not quote_limited then raise exception 'Supplier portal accepted more than 5 quote revisions per invitation per 24 hours'; end if;
 end;
 $rfq_portal_rate_limit$;
 
