@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { formatMinorAmount } from "@/lib/money";
-import { buildCashForecastBuckets, ratioPercent } from "@/lib/cash-forecast-math";
+import { PactoraSankey } from "@/components/motion/chart-suite";
+import { buildCashForecastBuckets, buildCashForecastSankey, ratioPercent } from "@/lib/cash-forecast-math";
 
 type Item = {
   id: string;
@@ -51,6 +52,15 @@ export function CashForecast({
       incomingDelayDays: delay,
     }),
     [items, startingBalance, today, horizon, view, inFactor, outFactor, delay],
+  );
+
+  const sankey = useMemo(() => buildCashForecastSankey(startingBalance, buckets), [startingBalance, buckets]);
+  const sankeyLinks = useMemo(
+    () => sankey?.links.map(({ amount, ...link }) => ({
+      ...link,
+      displayValue: formatMinorAmount(amount, currency),
+    })) ?? [],
+    [sankey, currency],
   );
 
   const starting = BigInt(startingBalance);
@@ -140,6 +150,25 @@ export function CashForecast({
           <span><i className="forecast-out" />Sorties</span>
           <span><i className="forecast-balance" />Solde cumulé</span>
         </div>
+      </section>
+
+      <section className="forecast-chart-card forecast-sankey-card">
+        <div className="forecast-heading">
+          <div><p className="eyebrow">CIRCULATION DES FONDS</p><h2>Origine et destination de la trésorerie</h2></div>
+          <span>Diagramme Sankey</span>
+        </div>
+        {sankey ? (
+          <PactoraSankey
+            nodes={sankey.nodes}
+            links={sankeyLinks}
+            ariaLabel="Flux de trésorerie projetés par origine et destination"
+            height={320}
+          />
+        ) : (
+          <p className="forecast-empty-note" role="status">
+            Cette vue n’est pas représentable lorsque le solde initial ou final est négatif, ou lorsqu’aucun flux positif n’est disponible.
+          </p>
+        )}
       </section>
 
       <section className="forecast-scenario">

@@ -88,7 +88,7 @@ export function PactoraTreemap({items,ariaLabel,valueFormat=number,height=280}:{
 }
 
 export type PactoraSankeyNode={id:string;label:string;column:number};
-export type PactoraSankeyLink={source:string;target:string;value:number};
+export type PactoraSankeyLink={source:string;target:string;value:number;displayValue?:string};
 export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=300}:{nodes:PactoraSankeyNode[];links:PactoraSankeyLink[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
   const safeNodes=nodes.filter(node=>Number.isInteger(node.column)&&node.column>=0);
   const nodeIds=new Set(safeNodes.map(node=>node.id));
@@ -103,8 +103,8 @@ export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=3
   const nodeHeight=(id:string)=>Math.max(18,(totals.get(id)||0)*scale);
   const laid=safeNodes.map(node=>{const group=columnGroups[node.column]||[],idx=group.findIndex(x=>x.id===node.id),gap=12,total=group.reduce((s,x)=>s+nodeHeight(x.id),0)+gap*Math.max(0,group.length-1);let y=(chartHeight-total)/2;for(let i=0;i<idx;i++)y+=nodeHeight(group[i]!.id)+gap;return {...node,x:25+node.column*950/Math.max(1,cols-1),y,h:nodeHeight(node.id)};});
   const byId=new Map(laid.map(x=>[x.id,x]));
-  return <Frame label={ariaLabel} rows={[["Origine","Destination","Valeur"],...safeLinks.map(l=>[byId.get(l.source)?.label||l.source,byId.get(l.target)?.label||l.target,valueFormat(l.value)])]}>
-    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{safeLinks.map((l,i)=>{const a=byId.get(l.source),b=byId.get(l.target);if(!a||!b)return null;return <path key={i} d={`M ${a.x+12} ${a.y+a.h/2} C ${(a.x+b.x)/2} ${a.y+a.h/2}, ${(a.x+b.x)/2} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`} fill="none" stroke={color(i)} strokeWidth={Math.max(2,Math.min(28,l.value*scale))} opacity=".35"><title>{`${a.label} → ${b.label}: ${valueFormat(l.value)}`}</title></path>;})}{laid.map(x=><g key={x.id}><rect x={x.x} y={x.y} width="12" height={x.h} rx="4" fill="#4722D9"/><text x={x.x+18} y={x.y+x.h/2+4} className="pc-label">{x.label}</text></g>)}</svg>
+  return <Frame label={ariaLabel} rows={[["Origine","Destination","Valeur"],...safeLinks.map(l=>[byId.get(l.source)?.label||l.source,byId.get(l.target)?.label||l.target,l.displayValue??valueFormat(l.value)])]}>
+    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{safeLinks.map((l,i)=>{const a=byId.get(l.source),b=byId.get(l.target);if(!a||!b)return null;return <path key={i} d={`M ${a.x+12} ${a.y+a.h/2} C ${(a.x+b.x)/2} ${a.y+a.h/2}, ${(a.x+b.x)/2} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`} fill="none" stroke={color(i)} strokeWidth={Math.max(2,Math.min(28,l.value*scale))} opacity=".35"><title>{`${a.label} → ${b.label}: ${l.displayValue??valueFormat(l.value)}`}</title></path>;})}{laid.map(x=><g key={x.id}><rect x={x.x} y={x.y} width="12" height={x.h} rx="4" fill="#4722D9"/><text x={x.x+18} y={x.y+x.h/2+4} className="pc-label">{x.label}</text></g>)}</svg>
   </Frame>;
 }
 

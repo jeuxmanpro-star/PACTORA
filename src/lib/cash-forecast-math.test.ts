@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyForecastFactor,
   buildCashForecastBuckets,
+  buildCashForecastSankey,
   ratioPercent,
 } from "./cash-forecast-math";
 
@@ -84,6 +85,35 @@ describe("cash forecast integer arithmetic", () => {
 
     expect(() => applyForecastFactor("0", 100)).toThrow("Montant ou coefficient de prévision invalide.");
   });
+  it("builds a balanced Sankey with exact minor-unit amounts", () => {
+    const sankey = buildCashForecastSankey("1000", [
+      { inflow: 500n, outflow: 400n, balance: 1100n },
+    ]);
+    expect(sankey?.links.map((link) => link.amount)).toEqual([1000n, 500n, 400n, 1100n]);
+    expect(sankey?.nodes.map((node) => node.id)).toEqual(["opening", "inflows", "available", "outflows", "closing"]);
+    expect(sankey?.links.every((link) => link.value > 0 && link.value <= 1_000_000)).toBe(true);
+  });
+
+  it("does not render a misleading Sankey for negative or unbalanced cash positions", () => {
+    expect(buildCashForecastSankey("-100", [
+      { inflow: 200n, outflow: 50n, balance: 50n },
+    ])).toBeNull();
+    expect(buildCashForecastSankey("1000", [
+      { inflow: 100n, outflow: 50n, balance: 999n },
+    ])).toBeNull();
+    expect(buildCashForecastSankey("0", [
+      { inflow: 0n, outflow: 0n, balance: 0n },
+    ])).toBeNull();
+  });
+
+  it("keeps Sankey drawing ratios bounded for very large balances", () => {
+    const sankey = buildCashForecastSankey("9007199254740993", [
+      { inflow: 1000n, outflow: 500n, balance: 9007199254741493n },
+    ]);
+    expect(sankey).not.toBeNull();
+    expect(sankey?.links.every((link) => Number.isSafeInteger(link.value))).toBe(true);
+  });
+
   it("ignores undated obligations while preserving dated cash flows", () => {
     const buckets = buildCashForecastBuckets({
       items: [

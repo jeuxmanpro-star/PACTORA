@@ -104,3 +104,56 @@ export function buildCashForecastBuckets({
   }
   return buckets;
 }
+
+
+export type CashForecastSankeyNode = { id: string; label: string; column: number };
+export type CashForecastSankeyLink = { source: string; target: string; value: number; amount: bigint };
+export type CashForecastSankeyData = { nodes: CashForecastSankeyNode[]; links: CashForecastSankeyLink[] };
+
+/**
+ * Builds a mathematically balanced cash-flow Sankey without converting monetary
+ * amounts to floating point. The numeric value is only a bounded drawing ratio;
+ * amount retains the exact minor-unit value for display and accessible tables.
+ */
+export function buildCashForecastSankey(
+  startingBalance: string,
+  buckets: Pick<CashForecastBucket, "inflow" | "outflow" | "balance">[],
+): CashForecastSankeyData | null {
+  if (!/^-?\\d{1,19}$/.test(startingBalance)) return null;
+
+  const opening = BigInt(startingBalance);
+  const inflows = buckets.reduce((sum, bucket) => sum + bucket.inflow, 0n);
+  const outflows = buckets.reduce((sum, bucket) => sum + bucket.outflow, 0n);
+  const closing = buckets.at(-1)?.balance ?? opening;
+  const available = opening + inflows;
+
+  // Negative balances cannot be represented honestly as positive Sankey flows.
+  if (opening < 0n || inflows < 0n || outflows < 0n || closing < 0n || available <= 0n) return null;
+  if (available !== outflows + closing) return null;
+
+  const candidates = [
+    { source: "opening", target: "available", amount: opening },
+    { source: "inflows", target: "available", amount: inflows },
+    { source: "available", target: "outflows", amount: outflows },
+    { source: "available", target: "closing", amount: closing },
+  ];
+  const links: CashForecastSankeyLink[] = candidates
+    .filter((link) => link.amount > 0n)
+    .map((link) => ({
+      source: link.source,
+      target: link.target,
+      amount: link.amount,
+      value: Math.max(1, Number((link.amount * 1_000_000n) / available)),
+    }));
+  if (!links.length) return null;
+
+  const allNodes: CashForecastSankeyNode[] = [
+    { id: "opening", label: "Solde initial", column: 0 },
+    { id: "inflows", label: "Encaissements", column: 0 },
+    { id: "available", label: "Trésorerie disponible", column: 1 },
+    { id: "outflows", label: "Décaissements", column: 2 },
+    { id: "closing", label: "Solde projeté", column: 2 },
+  ];
+  const used = new Set(links.flatMap((link) => [link.source, link.target]));
+  return { nodes: allNodes.filter((node) => used.has(node.id)), links };
+}

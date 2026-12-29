@@ -47,6 +47,15 @@ describe("PACTORA advanced chart suite", () => {
     expect(html).not.toMatch(/NaN|Infinity/);
   });
 
+  it("uses exact formatted monetary labels for Sankey links", () => {
+    const html = renderToStaticMarkup(createElement(PactoraSankey, {
+      ariaLabel: "Flux de trésorerie",
+      nodes: [{ id: "a", label: "Entrée", column: 0 }, { id: "b", label: "Sortie", column: 1 }],
+      links: [{ source: "a", target: "b", value: 1000, displayValue: "1 000 XOF" }],
+    }));
+    expect(html).toContain("1 000 XOF");
+  });
+
   it("scales Sankey nodes and preserves flow values", () => {
     const html = renderToStaticMarkup(createElement(PactoraSankey, {
       ariaLabel: "Flux",
