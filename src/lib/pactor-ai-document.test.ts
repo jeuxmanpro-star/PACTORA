@@ -43,6 +43,37 @@ describe("PACTOR-AI document extraction", () => {
     expect(destroy).toHaveBeenCalledOnce();
   });
 
+  it("truncates plain text at the configured character limit", async () => {
+    const result = await extractPactorAIDocumentText(
+      new TextEncoder().encode("A".repeat(30_000)),
+      "text/plain",
+      "notes.txt",
+    );
+    expect(result?.text).toHaveLength(24_000);
+    expect(result?.truncated).toBe(true);
+  });
+
+  it("caps PDF extraction at forty pages and marks the result truncated", async () => {
+    const getPage = vi.fn(async (pageNumber: number) => ({
+      getTextContent: vi.fn(async () => ({ items: [{ str: "Page " + pageNumber }] })),
+      cleanup: vi.fn(),
+    }));
+    getDocument.mockReturnValue({
+      promise: Promise.resolve({ numPages: 42, getPage, destroy }),
+    });
+    const result = await extractPactorAIDocumentText(
+      new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]),
+      "application/pdf",
+      "long.pdf",
+    );
+    expect(result?.pages).toBe(40);
+    expect(result?.truncated).toBe(true);
+    expect(result?.text).toContain("[Page 40]");
+    expect(result?.text).not.toContain("[Page 41]");
+    expect(getPage).toHaveBeenCalledTimes(40);
+    expect(destroy).toHaveBeenCalledOnce();
+  });
+
   it("rejects unsupported formats, invalid PDF signatures and malformed UTF-8", async () => {
     expect(await extractPactorAIDocumentText(new Uint8Array([1]), "application/zip", "archive.zip")).toBeNull();
     expect(await extractPactorAIDocumentText(new Uint8Array([1, 2, 3, 4]), "application/pdf", "fake.pdf")).toBeNull();
