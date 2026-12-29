@@ -140,3 +140,27 @@ Migration ajoutée : `supabase/migrations/20261229150000_lock_public_signature_m
 La migration est enregistrée dans GitHub mais **n'a pas été appliquée au projet Supabase**. Elle doit passer dans le pipeline CI et être appliquée à l'environnement de développement avant de pouvoir déclarer le parcours opérationnel. Aucun déploiement de production n'a été effectué.
 
 Cette correction suit le modèle de privilèges minimaux recommandé par Supabase : révoquer `EXECUTE` à `PUBLIC`, `anon` et `authenticated`, puis ne l'accorder qu'au rôle qui en a réellement besoin : https://supabase.com/docs/guides/database/functions et https://supabase.com/docs/guides/api/securing-your-api.
+
+
+## 9. Portail fournisseur public — limitation des lectures par invitation
+
+### Risque identifié
+
+Les RPC de consultation du portail fournisseur (`resolve_supplier_rfq_invitation`, `list_supplier_rfq_messages_by_invitation`, `list_supplier_rfq_attachments_by_invitation`) acceptaient un jeton valide mais ne partageaient aucun quota de lecture. Les mutations de messages, révisions de devis et tickets de pièces jointes disposaient déjà de quotas en base, mais les lectures répétées pouvaient toujours amplifier les accès et le coût de requêtes par un lien porteur.
+
+### Correction ajoutée sur `main`
+
+- Ajout d'un compteur par invitation, avec fenêtre glissante fixe d'une heure.
+- Quota commun de 120 lectures par heure, partagé entre la résolution du RFQ, la liste des messages et la liste des pièces jointes.
+- Le quota est appliqué à l'intérieur des RPC `SECURITY DEFINER`, pas seulement dans les routes HTTP ; un appel direct PostgREST ne peut donc pas l'ignorer.
+- Le compteur est atomique grâce au verrouillage de la ligne d'invitation (`FOR UPDATE`).
+- Après dépassement, la résolution retourne `null` et les listes retournent un tableau vide ; aucune donnée supplémentaire n'est renvoyée.
+- La fonction utilitaire de quota est privée : aucun droit `EXECUTE` n'est accordé à `PUBLIC`, `anon` ou `authenticated`.
+
+Le test PostgreSQL consomme 120 lectures, vérifie le blocage de la 121e, puis vérifie que les deux RPC de listes ne permettent pas de contourner le quota commun.
+
+Migration : `supabase/migrations/20261229160000_supplier_rfq_portal_read_rate_limit.sql`.
+
+### Validation
+
+Migration et test sont enregistrés dans GitHub. Ils doivent encore passer le workflow CI avant d'être déclarés validés. Aucun SQL n'a été appliqué au projet Supabase distant.
