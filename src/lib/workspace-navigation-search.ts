@@ -14,7 +14,7 @@ export function matchesWorkspaceNavigationQuery(
   if (!query) return true;
   const normalizedQuery = normalizeWorkspaceSearchText(query);
   const searchable = [label, ...aliases].map(normalizeWorkspaceSearchText);
-  const words = normalizedQuery.split(/\\s+/).filter(Boolean);
+  const words = normalizedQuery.split(/\s+/).filter(Boolean);
   return words.every((word) => searchable.some((value) => value.includes(word)));
 }
 
