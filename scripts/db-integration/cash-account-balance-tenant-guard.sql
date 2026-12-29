@@ -97,3 +97,27 @@ select 1 / case
    and has_function_privilege('authenticated', 'public.cash_account_available_balance(uuid,date)', 'EXECUTE')
   then 1 else 0
 end;
+
+
+-- Reconciliation matching is manager-only. A viewer must be rejected before
+-- the function probes whether a statement line exists.
+select set_config('pactora.test.org_a', :'org_a', false);
+set role authenticated;
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
+select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000002","email":"viewer@example.test","role":"authenticated"}', false);
+do $test$
+begin
+  begin
+    perform public.match_cash_reconciliation_line(
+      current_setting('pactora.test.org_a')::uuid,
+      gen_random_uuid(),
+      'sales_payment',
+      gen_random_uuid()
+    );
+    raise exception 'A viewer invoked the manager-only reconciliation matching RPC';
+  exception when insufficient_privilege then
+    null;
+  end;
+end;
+$test$;
+reset role;
