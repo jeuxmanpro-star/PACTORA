@@ -15,7 +15,7 @@
   border: 1px solid var(--workspace-line);
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 94% 0%, color-mix(in srgb, var(--pactora-violet, #7428f7) 9%, transparent), transparent 43%),
+    radial-gradient(ellipse at 94% 0%, color-mix(in srgb, var(--pactora-violet, #4722d9) 9%, transparent), transparent 43%),
     var(--workspace-panel);
   box-shadow: 0 8px 28px rgba(25, 25, 55, .035);
 }
@@ -25,7 +25,7 @@
   right: 0;
   width: 4px;
   height: 100%;
-  background: var(--pactora-gradient, linear-gradient(112deg,#7428f7,#0550e8));
+  background: var(--pactora-gradient, linear-gradient(112deg,#4722d9,#174fdc));
   content: "";
 }
 .workspace-dashboard > .workspace-intro h1 {
@@ -117,7 +117,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--pactora-gradient, linear-gradient(112deg,#7428f7,#0550e8));
+  background: var(--pactora-gradient, linear-gradient(112deg,#4722d9,#174fdc));
 }
 .workspace-dashboard .workspace-onboarding {
   margin: 0 0 22px;
