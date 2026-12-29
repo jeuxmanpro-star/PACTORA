@@ -25,5 +25,12 @@ BEGIN
   IF policy_count <> 2 THEN
     RAISE EXCEPTION 'organization_feedback must expose exactly its own-row SELECT and active-member INSERT policies';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_trigger WHERE tgrelid = feedback_oid AND tgname = 'organization_feedback_rate_limit' AND NOT tgisinternal) THEN
+    RAISE EXCEPTION 'organization_feedback must enforce the submission rate limit';
+  END IF;
+  IF has_function_privilege('anon', 'public.enforce_organization_feedback_rate_limit()', 'EXECUTE')
+    OR has_function_privilege('authenticated', 'public.enforce_organization_feedback_rate_limit()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'feedback rate-limit trigger function must not be directly executable by client roles';
+  END IF;
 END;
 $test$;
