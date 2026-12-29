@@ -15,7 +15,7 @@ import "./pactora-motion.css";
 import "./pactora-accessibility.css";
 import "./pactora-brand-unification.css";
 import "./recovery-ui.css";
-import { PactoraMotionProvider } from "@/components/motion";
+import { PactoraMotionProvider, PactoraSplash } from "@/components/motion";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { getPublicBaseUrl } from "@/lib/site-url";
 
@@ -81,7 +81,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           }}
         />
       </head>
-      <body><ServiceWorkerRegistration /><PactoraMotionProvider>{children}</PactoraMotionProvider></body>
+      <body><ServiceWorkerRegistration /><PactoraMotionProvider>{children}<PactoraSplash /></PactoraMotionProvider></body>
     </html>
   );
 }
