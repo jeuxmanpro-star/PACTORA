@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
 export default function GlobalError({
   error,
@@ -30,7 +31,7 @@ export default function GlobalError({
             </p>
             <div className="pactora-global-error-actions">
               <button type="button" onClick={reset}>Réessayer</button>
-              <a href="/">Retour à l’accueil</a>
+              <Link href="/">Retour à l’accueil</Link>
             </div>
             {error.digest ? <p>Référence technique : {error.digest}</p> : null}
           </section>
