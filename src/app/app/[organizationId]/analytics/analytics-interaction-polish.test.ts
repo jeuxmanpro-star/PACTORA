@@ -2,8 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const styles = readFileSync(new URL("./analytics.css", import.meta.url), "utf8");
+const studio = readFileSync(new URL("./analytics-studio.tsx", import.meta.url), "utf8");
 
 describe("analytics chart interaction polish", () => {
+  it("announces the visible financial series with the correct pressed state", () => {
+    expect(studio).toContain('aria-pressed={series !== "expenses"} onClick={() => setSeries(series === "revenue" ? "both" : "revenue")}');
+    expect(studio).toContain('aria-pressed={series !== "revenue"} onClick={() => setSeries(series === "expenses" ? "both" : "expenses")}');
+  });
   it("uses the official violet and blue accents instead of legacy bronze and sage", () => {
     expect(styles).toContain(".analytics-line-expenses{stroke:#174fdc}");
     expect(styles).toContain(".analytics-area-expenses{fill:#174fdc");
