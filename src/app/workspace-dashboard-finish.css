@@ -67,6 +67,19 @@
   border-color: color-mix(in srgb, var(--workspace-accent) 35%, var(--workspace-line));
   box-shadow: 0 10px 24px rgba(50, 40, 110, .07);
 }
+.workspace-dashboard-summary > a:focus-visible,
+.workspace-dashboard .contact-card:focus-visible,
+.workspace-dashboard .sales-document-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 72%, white);
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  .workspace-dashboard-summary > a:focus-visible,
+  .workspace-dashboard .contact-card:focus-visible,
+  .workspace-dashboard .sales-document-card:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
 .workspace-summary-label {
   color: var(--workspace-muted);
   font-size: 9px;
