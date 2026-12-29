@@ -60,20 +60,53 @@ export function extractPactorAIReply(payload: unknown): string | null {
   return null;
 }
 
-
 export type PactorAIHistoryMessage = { role: "user" | "assistant"; content: string };
 export type PactorAIRequestBody = { message: string; history: PactorAIHistoryMessage[]; consentVersion: string };
+
+const MAX_HISTORY_MESSAGES = 8;
+const MAX_HISTORY_MESSAGE_LENGTH = 2_000;
+const MAX_HISTORY_TOTAL_LENGTH = 6_000;
+
+/**
+ * Browser history is untrusted input, not authenticated assistant memory.
+ * Keep only a bounded, alternating user/assistant transcript and discard
+ * malformed sequences rather than allowing forged system/tool roles or an
+ * oversized prompt to reach the model provider.
+ */
+function parsePactorAIHistory(value: unknown): PactorAIHistoryMessage[] {
+  if (!Array.isArray(value)) return [];
+
+  const candidates = value.slice(-MAX_HISTORY_MESSAGES).flatMap((entry): PactorAIHistoryMessage[] => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+    const item = entry as Record<string, unknown>;
+    if ((item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string") return [];
+    const content = item.content.trim().slice(0, MAX_HISTORY_MESSAGE_LENGTH);
+    return content ? [{ role: item.role, content }] : [];
+  });
+
+  const valid: PactorAIHistoryMessage[] = [];
+  let expectedRole: PactorAIHistoryMessage["role"] = "user";
+  let totalLength = 0;
+
+  for (const item of candidates) {
+    if (item.role !== expectedRole) continue;
+    if (totalLength + item.content.length > MAX_HISTORY_TOTAL_LENGTH) break;
+    valid.push(item);
+    totalLength += item.content.length;
+    expectedRole = expectedRole === "user" ? "assistant" : "user";
+  }
+
+  return valid;
+}
+
 export function parsePactorAIRequestBody(value: unknown): PactorAIRequestBody | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
   const message = typeof body.message === "string" ? body.message.trim() : "";
   if (!message || message.length > 2_000) return null;
-  const history = Array.isArray(body.history) ? body.history.slice(-8).flatMap((entry): PactorAIHistoryMessage[] => {
-    if (!entry || typeof entry !== "object") return [];
-    const item = entry as Record<string, unknown>;
-    if ((item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string") return [];
-    const content = item.content.trim().slice(0, 2_000);
-    return content ? [{ role: item.role, content }] : [];
-  }) : [];
-  return { message, history, consentVersion: typeof body.consentVersion === "string" ? body.consentVersion.trim() : "" };
+  return {
+    message,
+    history: parsePactorAIHistory(body.history),
+    consentVersion: typeof body.consentVersion === "string" ? body.consentVersion.trim() : "",
+  };
 }
