@@ -34,6 +34,11 @@ describe("PACTORA visual identity contract", () => {
     expect(brand).toContain("@media(prefers-reduced-motion:reduce)");
   });
 
+  it("does not reintroduce superseded red or rose identity surfaces anywhere", () => {
+    expect(brand).not.toMatch(/#c9343a|#a92730|#861e27|#fff0ef|#fff4f3|#fff5f4|#fff8f7|#ffc0bd/i);
+    expect(brand).not.toContain("graphite-and-red identity");
+  });
+
   it("does not reintroduce the superseded red palette in the final identity contract", () => {
     const finalContract = brand.slice(brand.lastIndexOf("/* PACTORA canonical identity contract"));
     expect(finalContract).not.toMatch(/#a92730|#861e27|#c9343a|#f08a8d/i);
