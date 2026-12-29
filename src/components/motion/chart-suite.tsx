@@ -36,7 +36,7 @@ export function PactoraHeatmap({rows,columns,values,ariaLabel,valueFormat=number
   const max=Math.max(1,...values.flat().map(n));
   return <Frame label={ariaLabel} rows={[["Catégorie",...columns],...rows.map((r,i)=>[r,...columns.map((_,j)=>valueFormat(values[i]?.[j]??0))])]}>
     <div className="pc-heatmap" role="img" aria-label={ariaLabel} style={{"--pc-columns":columns.length} as CSSProperties}><div className="pc-heatmap-row pc-heatmap-head"><b/>{columns.map(c=><span key={c}>{c}</span>)}</div>
-    {rows.map((r,i)=><div className="pc-heatmap-row" key={r}><b>{r}</b>{columns.map((c,j)=>{const v=n(values[i]?.[j]??0);return <span key={c} title={`${r} · ${c}: ${valueFormat(v)}`} style={{"--pc-i":Math.max(0,Math.min(1,v/max))} as CSSProperties}>{v?valueFormat(v):"—"}</span>;})}</div>)}</div>
+    {rows.map((r,i)=><div className="pc-heatmap-row" key={r}><b>{r}</b>{columns.map((c,j)=>{const v=n(values[i]?.[j]??0);return <span key={c} title={`${r} · ${c}: ${valueFormat(v)}`} style={{backgroundColor:`rgba(71,34,217,${Math.max(0,Math.min(1,v/max))})`,color:v/max>.55?"#fff":"var(--ink,#17191d)"}}>{v?valueFormat(v):"—"}</span>;})}</div>)}</div>
   </Frame>;
 }
 
