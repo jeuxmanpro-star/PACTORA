@@ -19,6 +19,10 @@ from public.get_organization_monthly_document_activity(
   (date_trunc('month', current_date)::date + interval '1 month')::date
 );
 
+-- Arbitrary callers cannot turn this dashboard helper into an unbounded historical scan.
+select 1 / case when count(*) = 0 then 1 else 0 end
+from public.get_organization_monthly_document_activity(:'org_a', date '2000-01-01', date '2026-01-01');
+
 -- An authenticated outsider can execute the invoker RPC but RLS hides tenant rows.
 reset role;
 set role authenticated;
