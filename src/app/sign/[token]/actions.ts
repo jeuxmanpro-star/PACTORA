@@ -17,10 +17,6 @@ export async function submitPublicSignatureAction(
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return { error: "Ce lien de signature est invalide." };
   if (name.length < 1 || name.length > 160) return { error: "Saisissez votre nom (160 caractères maximum)." };
   if (consent.length < 20 || consent.length > 1000) return { error: "Le texte de consentement est requis." };
-  let supabase;
-  try { supabase = await createSupabaseServerClient(); }
-  catch { return { error: "Le service de signature est momentanément indisponible." }; }
-
   const locationConsent = formData.get("locationConsent") === "on";
   const latitudeRaw = String(formData.get("locationLatitude") ?? "");
   const longitudeRaw = String(formData.get("locationLongitude") ?? "");
@@ -121,7 +117,8 @@ export async function submitPublicSignatureAction(
   let signingError: { code?: string } | null = null;
   let signingOutcomeUnknown = false;
   try {
-    const result = await supabase.rpc("record_public_signature_with_image", {
+    // Signing mutations are server-only: the browser never receives an RPC grant.
+    const result = await admin.rpc("record_public_signature_with_image", {
       provided_token: token,
       provided_name: name,
       provided_signature_consent: consent,
