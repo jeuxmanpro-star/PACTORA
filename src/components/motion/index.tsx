@@ -29,3 +29,5 @@ export {
   type PactoraSankeyNode,
   type PactoraSankeyLink,
 } from "./chart-suite";
+
+export { PactoraSplash } from "./splash";
