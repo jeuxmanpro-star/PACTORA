@@ -61,7 +61,7 @@ export function extractPactorAIReply(payload: unknown): string | null {
 }
 
 export type PactorAIHistoryMessage = { role: "user" | "assistant"; content: string };
-export type PactorAIRequestBody = { message: string; history: PactorAIHistoryMessage[]; consentVersion: string };
+export type PactorAIRequestBody = { message: string; history: PactorAIHistoryMessage[]; consentVersion: string; documentVersionId: string | null };
 
 const MAX_HISTORY_MESSAGES = 8;
 const MAX_HISTORY_MESSAGE_LENGTH = 2_000;
@@ -108,5 +108,6 @@ export function parsePactorAIRequestBody(value: unknown): PactorAIRequestBody | 
     message,
     history: parsePactorAIHistory(body.history),
     consentVersion: typeof body.consentVersion === "string" ? body.consentVersion.trim() : "",
+    documentVersionId: typeof body.documentVersionId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.documentVersionId) ? body.documentVersionId : null,
   };
 }
