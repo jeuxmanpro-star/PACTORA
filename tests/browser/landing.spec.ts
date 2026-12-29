@@ -25,6 +25,13 @@ test("public landing page exposes useful search metadata and a clear primary jou
   const socialImageResponse = await page.request.get(socialImage!);
   expect(socialImageResponse.ok()).toBeTruthy();
   expect(socialImageResponse.headers()["content-type"]).toContain("image/png");
+
+  // Keep both generated share-card routes covered: Twitter reuses the same
+  // Satori artwork, but Next.js serves it through a separate metadata route.
+  const twitterImageResponse = await page.request.get("/twitter-image");
+  expect(twitterImageResponse.ok()).toBeTruthy();
+  expect(twitterImageResponse.headers()["content-type"]).toContain("image/png");
+
   await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /PACTORA/);
   await expect(page.getByRole("heading", { name: /Votre activité/ })).toBeVisible();
   const signupLinks = page.getByRole("link", { name: /Créer mon espace/ });
