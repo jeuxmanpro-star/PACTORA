@@ -50,6 +50,8 @@ test("demo navigation remains reachable inside its own scroll area on narrow pho
       body: document.body.scrollWidth,
       navigation: document.querySelector<HTMLElement>('[aria-label="Navigation de démonstration"]')?.scrollWidth ?? 0,
       navigationClient: document.querySelector<HTMLElement>('[aria-label="Navigation de démonstration"]')?.clientWidth ?? 0,
+      navigationOverflow: document.querySelector<HTMLElement>('[aria-label="Navigation de démonstration"]') ? getComputedStyle(document.querySelector<HTMLElement>('[aria-label="Navigation de démonstration"]')!).overflowX : "",
+      lastTargetHeight: document.querySelector<HTMLElement>('[aria-label="Navigation de démonstration"] button:last-child')?.getBoundingClientRect().height ?? 0,
     }));
 
     expect(
@@ -57,5 +59,7 @@ test("demo navigation remains reachable inside its own scroll area on narrow pho
       `demo page should not overflow at ${width}px: ${JSON.stringify(dimensions)}`,
     ).toBeLessThanOrEqual(dimensions.viewport + 1);
     expect(dimensions.navigation).toBeGreaterThanOrEqual(dimensions.navigationClient);
+    expect(dimensions.navigationOverflow).toBe("auto");
+    expect(dimensions.lastTargetHeight).toBeGreaterThanOrEqual(44);
   }
 });
