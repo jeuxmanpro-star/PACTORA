@@ -12,7 +12,7 @@ permissions:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   # Keep an active quality run; let only the newest pending commit replace stale pending runs.
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   quality:
