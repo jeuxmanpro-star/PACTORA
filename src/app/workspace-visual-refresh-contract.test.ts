@@ -18,6 +18,7 @@ const stampStudioStyles = readFileSync(new URL("./app/[organizationId]/stamps/st
 const receivablesStyles = readFileSync(new URL("./app/[organizationId]/receivables/receivables.css", import.meta.url), "utf8");
 const documentPresentationStyles = readFileSync(new URL("./app/[organizationId]/documents/document-presentation-studio.module.css", import.meta.url), "utf8");
 const documentPreviewStyles = readFileSync(new URL("./app/[organizationId]/files/document-file-preview.module.css", import.meta.url), "utf8");
+const pdfEditorTheme = readFileSync(new URL("./app/[organizationId]/pdf-tools/editor/pdf-editor-tool.tsx", import.meta.url), "utf8");
 
 
 function luminance(hex: string) {
@@ -92,6 +93,15 @@ describe("PACTORA workspace visual contrast", () => {
     expect(globalStyles).toContain(".hero-v2 .eyebrow { color: var(--brand-red);");
     expect(globalStyles).toContain(".preview-progress span { display: block; width: 67%; height: 100%; border-radius: inherit; background: var(--brand-red); }");
     expect(globalStyles).not.toMatch(/#9e292f|#faeeee|#b99a61|#c8ad7b/i);
+  });
+
+  it("keeps the PDFium viewer aligned with neutral light and graphite dark themes", () => {
+    expect(pdfEditorTheme).toContain('background: "#f5f6fc"');
+    expect(pdfEditorTheme).toContain('canvas: "#eef0f6"');
+    expect(pdfEditorTheme).toContain('background: "#171820"');
+    expect(pdfEditorTheme).toContain('canvas: "#111218"');
+    expect(pdfEditorTheme).toContain('accent: "#572bf2"');
+    expect(pdfEditorTheme).not.toMatch(/#f3f1eb|#e9e7e0|#171a17|#101310|#272a26|#77796f/i);
   });
 
   it("uses the official blue accent in the Liquid Glass showcase", () => {
