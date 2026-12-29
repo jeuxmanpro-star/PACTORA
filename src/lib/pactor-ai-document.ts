@@ -24,11 +24,11 @@ export async function extractPactorAIDocumentText(
   if (mimeType !== "application/pdf" || !filename.toLowerCase().endsWith(".pdf")) return null;
   if (bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) return null;
 
-  let pdf: Awaited<ReturnType<ReturnType<typeof getDocument>["promise"] extends never ? never : () => Promise<never>>> | null = null;
+  let destroyDocument: (() => Promise<void>) | null = null;
   try {
     const task = getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true, disableFontFace: true });
     const document = await task.promise;
-    pdf = document as never;
+    destroyDocument = () => document.destroy();
     if (document.numPages < 1) return null;
     const pageCount = Math.min(document.numPages, MAX_PDF_PAGES);
     const sections: string[] = [];
@@ -51,8 +51,6 @@ export async function extractPactorAIDocumentText(
   } catch {
     return null;
   } finally {
-    if (pdf && typeof (pdf as { destroy?: unknown }).destroy === "function") {
-      await (pdf as { destroy: () => Promise<void> }).destroy().catch(() => undefined);
-    }
+    await destroyDocument?.().catch(() => undefined);
   }
 }
