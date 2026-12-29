@@ -88,7 +88,7 @@ html[data-theme="dark"] .workspace-frame {
   --workspace-line: #343941;
   --workspace-accent: #b9a6ff;
   --workspace-accent-strong: #d6ccff;
-  --workspace-accent-soft: #2b2740;
+  --workspace-accent-soft: #2b3038;
   background: var(--workspace-bg);
   color: var(--workspace-ink);
 }

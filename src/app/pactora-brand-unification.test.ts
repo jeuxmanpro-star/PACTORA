@@ -29,6 +29,15 @@ describe("PACTORA visual identity contract", () => {
     expect(features).toContain("--features-accent:#b9a6ff");
   });
 
+  it("keeps dark surfaces neutral graphite instead of purple or warm brown", () => {
+    expect(brand).toContain("--pactora-brand-soft: #2b3038");
+    expect(brand).toContain("linear-gradient(132deg,#17191d 0%,#202328 58%,#252a32 100%)");
+    expect(brand).not.toContain("#2d2845");
+    expect(brand).not.toContain("#211d1e");
+    expect(brand).not.toContain("#282122");
+    expect(brand).not.toContain("#242021");
+  });
+
   it("supports keyboard focus, mobile touch targets and reduced motion", () => {
     expect(brand).toContain("@media(max-width:700px)");
     expect(brand).toContain("min-height: 44px");

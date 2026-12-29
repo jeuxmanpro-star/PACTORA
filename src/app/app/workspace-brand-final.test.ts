@@ -22,6 +22,8 @@ describe("final workspace visual identity", () => {
     expect(finish).toContain("--workspace-bg: #f6f6f4");
     expect(finish).toContain("--workspace-bg: #17191d");
     expect(finish).toContain("--workspace-panel: #202328");
+    expect(finish).toContain("--workspace-accent-soft: #2b3038");
+    expect(finish).not.toContain("#2b2740");
   });
 
   it("keeps focus, reduced-motion and forced-colors states available", () => {
