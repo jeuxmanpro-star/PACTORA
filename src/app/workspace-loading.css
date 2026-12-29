@@ -69,22 +69,22 @@
   border-color: var(--workspace-line);
 }
 html[data-theme="dark"] .workspace-loading-frame {
-  --workspace-bg: #111522;
-  --workspace-panel: #191f30;
-  --workspace-ink: #f1f3fa;
-  --workspace-muted: #a4aec3;
-  --workspace-line: #293149;
-  --workspace-accent: #9b8cff;
+  --workspace-bg: #17191d;
+  --workspace-panel: #202328;
+  --workspace-ink: #f4f5f7;
+  --workspace-muted: #a8afb9;
+  --workspace-line: #343941;
+  --workspace-accent: #b9a6ff;
   background: var(--workspace-bg);
   color: var(--workspace-ink);
 }
 html[data-theme="dark"] .workspace-loading-sidebar {
   border-color: var(--workspace-line);
-  background: rgba(17, 21, 34, .9);
+  background: rgba(29, 32, 37, .94);
 }
 html[data-theme="dark"] .workspace-loading-topbar {
   border-color: var(--workspace-line);
-  background: rgba(17, 21, 34, .88);
+  background: rgba(29, 32, 37, .92);
 }
 @keyframes pactora-loading-progress {
   0% { transform: scaleX(.08); opacity: .65; }

@@ -12,10 +12,13 @@ describe("workspace loading experience", () => {
   it("uses the official neutral and violet brand palette in light and dark themes", () => {
     expect(loadingStyles).toContain("--workspace-bg: #f8f9fc");
     expect(loadingStyles).toContain("--workspace-accent: #4722d9");
-    expect(loadingStyles).toContain("--workspace-bg: #111522");
-    expect(loadingStyles).toContain("--workspace-accent: #9b8cff");
+    expect(loadingStyles).toContain("--workspace-bg: #17191d");
+    expect(loadingStyles).toContain("--workspace-accent: #b9a6ff");
     expect(loadingStyles).not.toContain("#758579");
     expect(loadingStyles).not.toContain("#f6f4ef");
+    expect(loadingStyles).not.toContain("#111522");
+    expect(loadingStyles).not.toContain("#191f30");
+    expect(loadingStyles).toContain("--workspace-panel: #202328");
   });
 
   it("provides an animated progress affordance and a reduced-motion fallback", () => {
