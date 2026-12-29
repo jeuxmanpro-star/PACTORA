@@ -4,14 +4,14 @@ import { PACTOR_AI_CONSENT_VERSION } from "./pactor-ai-shared";
 
 describe("PACTOR-AI provider boundary", () => {
   it("does not enable the assistant when server configuration is incomplete", () => {
-    expect(getPactorAIConfig({ NODE_ENV: "production", PACTOR_AI_MODEL: "Qwen/Qwen3.6-35B-A3B" })).toBeNull();
+    expect(getPactorAIConfig({ NODE_ENV: "production", PACTOR_AI_MODEL: "Qwen/Qwen4-35B-A3B" })).toBeNull();
   });
 
   it("requires HTTPS for production model endpoints", () => {
     expect(getPactorAIConfig({
       NODE_ENV: "production",
       PACTOR_AI_API_BASE_URL: "http://inference.example.com/v1",
-      PACTOR_AI_MODEL: "Qwen/Qwen3.6-35B-A3B",
+      PACTOR_AI_MODEL: "Qwen/Qwen4-35B-A3B",
     })).toBeNull();
   });
 
@@ -20,11 +20,11 @@ describe("PACTOR-AI provider boundary", () => {
       NODE_ENV: "production",
       PACTOR_AI_API_BASE_URL: "https://inference.example.com/v1",
       PACTOR_AI_API_KEY: "server-secret",
-      PACTOR_AI_MODEL: "Qwen/Qwen3.6-35B-A3B",
+      PACTOR_AI_MODEL: "Qwen/Qwen4-35B-A3B",
     })).toEqual({
       baseUrl: "https://inference.example.com/v1",
       apiKey: "server-secret",
-      model: "Qwen/Qwen3.6-35B-A3B",
+      model: "Qwen/Qwen4-35B-A3B",
     });
   });
 
@@ -33,7 +33,7 @@ describe("PACTOR-AI provider boundary", () => {
       NODE_ENV: "development",
       PACTOR_AI_API_BASE_URL: "http://127.0.0.1:11434/v1",
       PACTOR_AI_API_KEY: "ollama",
-      PACTOR_AI_MODEL: "qwen3.6:latest",
+      PACTOR_AI_MODEL: "qwen4:35b-a3b",
     })?.baseUrl).toBe("http://127.0.0.1:11434/v1");
   });
 
@@ -52,11 +52,11 @@ describe("PACTOR-AI provider boundary", () => {
     expect(getPactorAIConfig({
       NODE_ENV: "production",
       PACTOR_AI_API_BASE_URL: "https://llm.internal.example.com/v1",
-      PACTOR_AI_MODEL: "qwen3.5:35b",
+      PACTOR_AI_MODEL: "qwen4:35b-a3b",
     })).toEqual({
       baseUrl: "https://llm.internal.example.com/v1",
       apiKey: null,
-      model: "qwen3.5:35b",
+      model: "qwen4:35b-a3b",
     });
   });
 
@@ -65,7 +65,7 @@ describe("PACTOR-AI provider boundary", () => {
       NODE_ENV: "production",
       PACTOR_AI_API_BASE_URL: "https://inference.example.com/v1",
       PACTOR_AI_API_KEY: "server-secret",
-      PACTOR_AI_MODEL: "qwen3.5:35b",
+      PACTOR_AI_MODEL: "qwen4:35b-a3b",
     })?.apiKey).toBe("server-secret");
   });
 
