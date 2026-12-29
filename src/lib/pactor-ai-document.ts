@@ -27,8 +27,8 @@ export async function extractPactorAIDocumentText(
   let destroyDocument: (() => Promise<void>) | null = null;
   try {
     const task = getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: true, disableFontFace: true });
+    destroyDocument = () => task.destroy();
     const document = await task.promise;
-    destroyDocument = () => document.destroy();
     if (document.numPages < 1) return null;
     const pageCount = Math.min(document.numPages, MAX_PDF_PAGES);
     const sections: string[] = [];
