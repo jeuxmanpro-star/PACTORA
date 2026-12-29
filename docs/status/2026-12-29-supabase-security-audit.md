@@ -58,9 +58,9 @@ Les contrôles Supabase `get_issues` de type performance et health n'ont retourn
 
 ## État d'exécution
 
-- Toutes les requêtes décrites ici étaient en lecture seule.
-- Aucune migration n'a été appliquée au projet Supabase connecté.
-- Aucun secret, réglage Auth, bucket ou privilège n'a été modifié.
+- Les requêtes de catalogue et de vérification décrites ici étaient en lecture seule.
+- Deux migrations de pinning ont bien été appliquées au projet de développement `pactora-dev` (`20261229114023_pin_marketplace_rpc_search_paths` et `20261229114140_restore_marketplace_policy_empty_search_path`). Elles n'ont pas été appliquées à un environnement de production.
+- Aucun secret, réglage Auth, bucket ou privilège d'accès n'a été modifié pendant cet audit.
 - La CI du SHA courant doit être confirmée avant de déclarer les tests verts.
 
 ## Références
