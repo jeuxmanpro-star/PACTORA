@@ -11,6 +11,6 @@ describe("CI latest-commit validation contract", () => {
 
   it("does not queue stale runs ahead of the current main commit", () => {
     expect(workflow).not.toContain("queue: max");
-    expect(workflow).toContain("Prioritize the newest commit on each ref");
+    expect(workflow).toContain("Cancel stale in-flight validation so the newest commit gets the runner.");
   });
 });

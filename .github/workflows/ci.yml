@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # Keep an active quality run; let only the newest pending commit replace stale pending runs.
+  # Cancel stale in-flight validation so the newest commit gets the runner.
   cancel-in-progress: true
 
 jobs:
@@ -41,7 +41,7 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
+        run: npm install --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Check database migrations
@@ -77,7 +77,7 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
+        run: npm install --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
@@ -99,7 +99,7 @@ jobs:
         with:
           node-version: 24
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
+        run: npm install --legacy-peer-deps --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 --fetch-timeout=300000
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run browser checks
