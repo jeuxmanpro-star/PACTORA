@@ -44,8 +44,8 @@ export async function WorkspacePulseSection({
   const [{ data: payments, error: paymentsError },
     { data: credits, error: creditsError },
     { data: refunds, error: refundsError },
-    { data: obligations, error: obligationsError, count: obligationsCount },
-    { data: contracts, error: contractsError, count: contractsCount }] = await Promise.all([
+    { data: obligations, error: obligationsError },
+    { data: contracts, error: contractsError }] = await Promise.all([
     invoiceIds.length ? supabase.from("sales_payments").select("sales_document_id,amount_minor")
       .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
     invoiceIds.length ? supabase.from("sales_documents").select("credited_invoice_id,total_minor")
@@ -53,18 +53,19 @@ export async function WorkspacePulseSection({
       .in("credited_invoice_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
     invoiceIds.length ? supabase.from("sales_refunds").select("sales_document_id,amount_minor")
       .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
-    supabase.from("contract_obligations").select("id,contract_id,title,status,due_date,obligation_type", { count: "exact" })
+    supabase.from("contract_obligations").select("id,contract_id,title,status,due_date,obligation_type")
       .eq("organization_id", organizationId).in("status", ["open", "in_progress"])
       .not("due_date", "is", null).lte("due_date", horizonDate)
       .order("due_date", { ascending: true }).limit(501),
-    supabase.from("contracts").select("id,contract_number,status", { count: "exact" })
+    supabase.from("contracts").select("id,contract_number,status")
       .eq("organization_id", organizationId).eq("status", "active").limit(501),
   ]);
 
   const pulseError = sourceError || paymentsError || creditsError || refundsError
     || truncated ? new Error("Les sources financières sont indisponibles ou dépassent la limite de calcul.") : null;
+  // Fetch one sentinel row beyond the display cap instead of asking Postgres
+  // for an exact count across every matching row on each dashboard request.
   const contractSignalError = Boolean(obligationsError || contractsError)
-    || (obligationsCount ?? 0) > 500 || (contractsCount ?? 0) > 500
     || (obligations?.length ?? 0) > 500 || (contracts?.length ?? 0) > 500;
   const pulse = calculateWorkspacePulse({
     currency,
@@ -101,8 +102,8 @@ export async function WorkspacePulseSection({
           <ol className="pactora-signal-list">
             {buildWorkspaceSignals(pulse, organizationId, contractSignalError ? undefined : {
               today,
-              obligations: obligations ?? [],
-              contracts: contracts ?? [],
+              obligations: (obligations ?? []).slice(0, 500),
+              contracts: (contracts ?? []).slice(0, 500),
             }).map((signal) => (
               <li className={`pactora-signal-item is-${signal.tone}`} key={signal.id}>
                 <span className="pactora-signal-priority" aria-hidden="true">{signal.tone === "attention" ? "!" : signal.tone === "positive" ? "✓" : "↗"}</span>
