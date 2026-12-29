@@ -4278,3 +4278,93 @@ html[data-theme="dark"] .workspace-dashboard .workspace-quick-icon {
     box-sizing: border-box;
   }
 }
+
+
+/* PACTORA canonical brand tokens — one palette for landing, workspace and loading states. */
+:root {
+  color-scheme: light;
+  --ink: #111b38;
+  --muted: #667085;
+  --line: #e5e9f2;
+  --paper: #f7f8fc;
+  --red: #4722d9;
+  --red-dark: #3516b5;
+  --soft-red: #f0edff;
+  --sage: #8792a7;
+  --pactora-navy: #111b38;
+  --pactora-indigo: #4722d9;
+  --pactora-blue: #174fdc;
+  --glass-bg: rgba(255,255,255,.76);
+  --glass-border: rgba(255,255,255,.88);
+  --glass-shadow: 0 24px 70px rgba(17,27,56,.10), inset 0 1px 0 rgba(255,255,255,.9);
+}
+body { background: var(--paper); color: var(--ink); }
+
+.workspace-frame,
+.workspace-loading-frame,
+.workspace-route-error {
+  --workspace-bg: #f7f8fc;
+  --workspace-panel: #ffffff;
+  --workspace-ink: #111b38;
+  --workspace-muted: #667085;
+  --workspace-line: #e5e9f2;
+  --workspace-accent: #4722d9;
+}
+.workspace-loading-sidebar { background: rgba(255,255,255,.82); }
+.workspace-loading-topbar { background: rgba(247,248,252,.84); }
+.workspace-loading-frame :is(.workspace-loading-nav-caption,.workspace-loading-nav-item i,.workspace-loading-nav-item span,.workspace-loading-sidebar-footer i,.workspace-loading-sidebar-footer span,.workspace-loading-breadcrumb i,.workspace-loading-breadcrumb span,.workspace-loading-top-actions i,.workspace-loading-kicker,.workspace-loading-title,.workspace-loading-subtitle,.workspace-loading-action-row i,.workspace-loading-card i,.workspace-loading-card span,.workspace-loading-card b,.workspace-loading-section-heading i,.workspace-loading-section-heading span,.workspace-loading-wide-card i,.workspace-loading-wide-card span) {
+  background: linear-gradient(100deg, #edf0f7 20%, #e1e6f1 38%, #edf0f7 56%);
+  background-size: 220% 100%;
+}
+.workspace-nav-link.is-active {
+  border-color: rgba(71,34,217,.14);
+  background: rgba(71,34,217,.075);
+  color: #3516b5;
+}
+.workspace-nav-link.is-active > span { color: #4722d9; }
+.pactora-mark { display: block; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 5px 10px rgba(17,27,56,.12)); }
+.pactora-mark--animated { animation: pactora-mark-arrive .8s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pactora-mark-arrive {
+  from { opacity: 0; transform: translateY(7px) rotate(-7deg) scale(.96); }
+  to { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f4f6ff;
+  --muted: #a7b0c3;
+  --line: #29334b;
+  --paper: #0b1020;
+  --red: #b9a6ff;
+  --red-dark: #d0c4ff;
+  --soft-red: rgba(185,166,255,.13);
+  --sage: #9aa8c1;
+  --glass-bg: rgba(17,27,56,.78);
+  --glass-border: rgba(255,255,255,.12);
+  --glass-shadow: 0 24px 70px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08);
+}
+html[data-theme="dark"] .workspace-frame,
+html[data-theme="dark"] .workspace-loading-frame,
+html[data-theme="dark"] .workspace-route-error {
+  --workspace-bg: #0b1020;
+  --workspace-panel: #111b2d;
+  --workspace-ink: #f4f6ff;
+  --workspace-muted: #a7b0c3;
+  --workspace-line: #29334b;
+  --workspace-accent: #b9a6ff;
+  background: var(--workspace-bg);
+  color: var(--workspace-ink);
+}
+html[data-theme="dark"] .workspace-loading-sidebar { background: rgba(17,27,45,.88); }
+html[data-theme="dark"] .workspace-loading-topbar { background: rgba(11,16,32,.86); }
+html[data-theme="dark"] .workspace-loading-frame :is(.workspace-loading-nav-caption,.workspace-loading-nav-item i,.workspace-loading-nav-item span,.workspace-loading-sidebar-footer i,.workspace-loading-sidebar-footer span,.workspace-loading-breadcrumb i,.workspace-loading-breadcrumb span,.workspace-loading-top-actions i,.workspace-loading-kicker,.workspace-loading-title,.workspace-loading-subtitle,.workspace-loading-action-row i,.workspace-loading-card i,.workspace-loading-card span,.workspace-loading-card b,.workspace-loading-section-heading i,.workspace-loading-section-heading span,.workspace-loading-wide-card i,.workspace-loading-wide-card span) {
+  background: linear-gradient(100deg, #1c2943 20%, #293754 38%, #1c2943 56%);
+  background-size: 220% 100%;
+}
+html[data-theme="dark"] .workspace-nav-link.is-active {
+  border-color: rgba(185,166,255,.2);
+  background: rgba(185,166,255,.12);
+  color: #e0d8ff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pactora-mark--animated { animation: none !important; }
+}
