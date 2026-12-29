@@ -33,6 +33,43 @@ Sources :
 
 À retenir : le suivi des engagements entre personnes est une idée utile, mais cette application est un produit personnel distinct. Ne pas confondre sa promesse « offline » avec notre architecture SaaS multi-organisation.
 
+### Pactora.uk — revue contractuelle pour fondateurs et indépendants
+
+Le produit public revendique une analyse de 12 familles de clauses, un score de risque contextualisé selon le côté du contrat, la taille de l'équipe, le chiffre d'affaires et la capacité de support, une échelle de négociation en trois positions, des formulations alternatives, des emails de négociation et un export Word avec suivi des modifications. Sa documentation décrit aussi les références de pages, l'extraction de PDF scannés et DOCX, le traitement par lots et la détection des risques croisés. Il précise que le résultat est une aide à la décision et non un avis juridique.
+
+Sources :
+- https://www.pactora.uk/
+- https://www.pactora.uk/docs
+- https://www.pactora.uk/what-we-check
+
+À retenir : les citations exactes et la contextualisation du risque valent davantage qu'un score isolé. PACTORA peut reprendre ces principes sous forme d'une revue contractuelle adaptée à ses propres juridictions, sans reprendre leurs textes, leurs agents ou leurs interfaces.
+
+### Pactora.in — analyse contractuelle pour cabinets juridiques
+
+Le site public décrit l'analyse de PDF, DOCX et images, le traitement par lots, des Rulebooks personnalisables, un score de risque, des preuves/citations par clause, des rapports PDF en marque blanche et des permissions par rôle. Il revendique des certifications et garanties de sécurité sur sa page marketing ; ces déclarations n'ont pas été auditées indépendamment et ne doivent pas être présentées comme des faits vérifiés.
+
+Sources :
+- https://pactora.in/
+- https://pactora.in/pricing
+
+À retenir : les politiques de revue configurables par cabinet sont une bonne piste produit. Notre propre isolation des organisations, nos règles d'accès et nos preuves doivent être testées avant toute promesse de sécurité équivalente.
+
+### Pactorasign.com — modèles et signature électronique
+
+Le site public présente des modèles contractuels à champs remplissables, des liens de signature uniques, des signatures tapées ou dessinées et un tableau de suivi des statuts. Il revendique une conformité ESIGN Act et UETA aux États-Unis ; cette portée juridique ne peut pas être transposée automatiquement au Burkina Faso ou à l'espace OAPI.
+
+Source : https://pactorasign.com/
+
+À retenir : fluidifier l'envoi et le suivi des signatures, mais distinguer clairement la preuve technique de signature, l'identité du signataire et la validité juridique selon le pays.
+
+### Pactoratech.com — intelligence contrats et appels d'offres
+
+Le site public se présente comme un prototype d'intelligence contractuelle et de marchés : extraction de clauses, qualification des appels d'offres, suivi d'obligations et d'échéances, cartographie de conformité, copilote conversationnel, recherche documentaire, RAG, vecteurs et workflows agentiques.
+
+Source : https://pactoratech.com/
+
+À retenir : relier les documents aux décisions, aux exigences et aux échéances est une piste forte pour PACTORA Continuity et PACTOR-AI. Les chiffres de performance affichés sur le site sont des affirmations marketing, pas des résultats indépendamment vérifiés.
+
 ### Recherche de pactora.net
 
 La recherche web publique effectuée le 29 décembre 2026 n'a pas permis d'établir un produit exploitable et vérifiable sur pactora.net. Cela ne prouve ni que le domaine est libre, ni qu'il est détenu par nous, ni qu'il est sans risque juridique.
