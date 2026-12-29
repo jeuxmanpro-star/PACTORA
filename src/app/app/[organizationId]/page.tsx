@@ -164,6 +164,26 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         <h1>{organization.name}</h1>
         <p>Gérez les documents et les opérations de cet espace.</p>
       </section>
+      <section className="workspace-dashboard-summary" aria-label="Repères de votre organisation">
+        <Link className="workspace-summary-card" href="#contacts">
+          <span className="workspace-summary-label">CONTACTS ACTIFS</span>
+          <strong>{contactsError ? "—" : contactsCount ?? contacts?.length ?? 0}</strong>
+          <small>{contactsError ? "Données indisponibles" : "Clients et fournisseurs"}</small>
+          <span className="workspace-summary-arrow" aria-hidden="true">↗</span>
+        </Link>
+        <Link className="workspace-summary-card" href="#pactora-pulse-title">
+          <span className="workspace-summary-label">DOCUMENTS · 6 MOIS</span>
+          <strong>{activityError ? "—" : activityTotal}</strong>
+          <small>{activityError ? "Données indisponibles" : "Documents créés sur la période"}</small>
+          <span className="workspace-summary-arrow" aria-hidden="true">↗</span>
+        </Link>
+        <article className="workspace-summary-card workspace-summary-setup">
+          <span className="workspace-summary-label">MISE EN PLACE</span>
+          <strong>{setupTasks.length ? `${setupCompleted}/${setupTasks.length}` : "Prêt"}</strong>
+          <small>{setupTasks.length ? "Étapes de configuration terminées" : "Aucune étape en attente"}</small>
+          <span className="workspace-summary-progress" role="progressbar" aria-label="Progression de configuration" aria-valuemin={0} aria-valuemax={100} aria-valuenow={setupProgress}><i style={{ width: `${setupProgress}%` }} /></span>
+        </article>
+      </section>
       {setupTasks.length > 0 && setupCompleted < setupTasks.length && <section className="workspace-onboarding" aria-labelledby="workspace-onboarding-title">
         <div className="workspace-onboarding-heading">
           <div><p className="eyebrow">VOTRE ESPACE</p><h2 id="workspace-onboarding-title">Les premiers pas avec Pactora</h2><p>Quelques réglages simples pour rendre votre espace opérationnel.</p></div>
