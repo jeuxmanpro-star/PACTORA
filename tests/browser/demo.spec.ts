@@ -8,7 +8,10 @@ test("public demo lets visitors explore core modules and create a local invoice"
   await expect(page.getByText("APERÇU INTERACTIF")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bonjour." })).toBeVisible();
 
-  await page.getByRole("button", { name: /Facturation/ }).click();
+  const demoNavigation = page.getByRole("navigation", { name: "Navigation de démonstration" });
+  const invoicesNavigationButton = demoNavigation.getByRole("button", { name: "Facturation" });
+  await invoicesNavigationButton.scrollIntoViewIfNeeded();
+  await invoicesNavigationButton.click();
   await expect(page.getByRole("heading", { name: "Facturation" })).toBeVisible();
   await page.getByPlaceholder("Rechercher une facture…").fill("Kaya");
   await expect(page.getByText("FAC-2026-018")).toBeVisible();
@@ -36,7 +39,7 @@ test("public demo lets visitors explore core modules and create a local invoice"
   ];
 
   for (const workspaceModule of modules) {
-    const moduleButton = page.getByRole("button", { name: new RegExp(workspaceModule.name) });
+    const moduleButton = demoNavigation.getByRole("button", { name: workspaceModule.name, exact: true });
     await moduleButton.scrollIntoViewIfNeeded();
     await moduleButton.click();
     await expect(page.getByRole("heading", { name: workspaceModule.heading, exact: true })).toBeVisible();
