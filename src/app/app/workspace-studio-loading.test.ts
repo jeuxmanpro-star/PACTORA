@@ -42,9 +42,13 @@ describe("lazy loading of heavy workspace studios", () => {
     expect(loader).toContain("ssr: false");
   });
 
-  it("provides an accessible loading state while a studio bundle is prepared", () => {
+  it("provides an accessible loading state with the animated official mark", () => {
     const loading = read("app/workspace-studio-loading.tsx");
+    const styles = read("workspace-loading.css");
     expect(loading).toContain('aria-busy="true"');
     expect(loading).toContain('role="status"');
+    expect(loading).toContain('import { PactoraMark } from "@/app/pactora-mark"');
+    expect(loading).toContain("<PactoraMark size={22} animated />");
+    expect(styles).toContain(".workspace-studio-loading-brand");
   });
 });

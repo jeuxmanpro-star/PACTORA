@@ -147,3 +147,16 @@ html[data-theme="dark"] .pm-skeleton {
     border: 1px solid CanvasText;
   }
 }
+
+
+/* Shared branded header for every route-level workspace loading boundary. */
+.workspace-studio-loading-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  color: var(--workspace-ink, var(--ink, #111b38));
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+}
