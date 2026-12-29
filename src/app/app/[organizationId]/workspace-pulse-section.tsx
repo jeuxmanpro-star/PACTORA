@@ -1,0 +1,82 @@
+import Link from "next/link";
+import { calculateWorkspacePulse, type PulseAccount, type PulseBalance, type PulseInvoice, type PulseOpportunity } from "@/lib/workspace-pulse";
+import { formatMinorAmount } from "@/lib/money";
+import { getOrganizationContext } from "@/lib/supabase/organization-context";
+
+type SupabaseServerClient = Awaited<ReturnType<typeof getOrganizationContext>>["supabase"];
+
+type WorkspacePulseSectionProps = {
+  supabase: SupabaseServerClient;
+  organizationId: string;
+  currency: string;
+  today: string;
+  accounts: PulseAccount[];
+  balances: PulseBalance[];
+  invoices: PulseInvoice[];
+  opportunities: PulseOpportunity[];
+  truncated: boolean;
+  sourceError: boolean;
+};
+
+/**
+ * Financial detail reads are deliberately deferred behind the dashboard's
+ * Suspense boundary. The rest of the workspace can stream while payment,
+ * credit-note and refund totals are being loaded.
+ */
+export async function WorkspacePulseSection({
+  supabase,
+  organizationId,
+  currency,
+  today,
+  accounts,
+  balances,
+  invoices,
+  opportunities,
+  truncated,
+  sourceError,
+}: WorkspacePulseSectionProps) {
+  const invoiceIds = invoices.map((invoice) => invoice.id);
+  const [{ data: payments, error: paymentsError }, { data: credits, error: creditsError },
+    { data: refunds, error: refundsError }] = await Promise.all([
+    invoiceIds.length ? supabase.from("sales_payments").select("sales_document_id,amount_minor")
+      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
+    invoiceIds.length ? supabase.from("sales_documents").select("credited_invoice_id,total_minor")
+      .eq("organization_id", organizationId).eq("document_type", "credit_note").eq("status", "sent")
+      .in("credited_invoice_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
+    invoiceIds.length ? supabase.from("sales_refunds").select("sales_document_id,amount_minor")
+      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds) : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const pulseError = sourceError || paymentsError || creditsError || refundsError
+    || truncated ? new Error("Les sources financières sont indisponibles ou dépassent la limite de calcul.") : null;
+  const pulse = calculateWorkspacePulse({
+    currency,
+    today,
+    accounts,
+    balances,
+    invoices,
+    payments: payments ?? [],
+    credits: credits ?? [],
+    refunds: refunds ?? [],
+    opportunities,
+  });
+
+  return (
+    <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
+      <div className="workspace-section-heading">
+        <div><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2 id="pactora-pulse-score-title">Santé opérationnelle</h2></div>
+        {!pulseError && <div className="pulse-score"><strong>{pulse.score === null ? "—" : <>{pulse.score}<small>/100</small></>}</strong><span>{pulse.band}</span></div>}
+      </div>
+      {pulseError ? <p className="auth-error">Le Pulse est indisponible : certaines sources financières ne répondent pas. Aucun score incomplet n’est présenté.</p> : <>
+        <div className="pulse-signal-grid">
+          <article><span>TRÉSORERIE AFFECTÉE</span><strong>{formatMinorAmount(pulse.cash, currency)}</strong><small>{pulse.accountCount} compte(s) actif(s) · {currency}</small></article>
+          <article><span>CRÉANCES OUVERTES</span><strong>{formatMinorAmount(pulse.receivables, currency)}</strong><small>{formatMinorAmount(pulse.overdue, currency)} en retard</small></article>
+          <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulse.pipeline, currency)}</strong><small>{pulse.opportunityCount} opportunité(s) active(s)</small></article>
+        </div>
+        {pulse.score !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulse.score} sur 100`}><span style={{ width: pulse.score + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
+        <p className="pulse-method-note">Indice bêta indicatif calculé à partir des soldes de trésorerie connus, des créances nettes après paiements/avoirs/remboursements et du pipeline CRM pondéré. Il n’intègre pas encore les dettes fournisseurs, les échéances contractuelles ni les engagements hors trésorerie : ce n’est pas un diagnostic comptable. Devise analysée : {currency}.</p>
+        <div className="pulse-links"><Link href={`/app/${organizationId}/cash`}>Trésorerie ↗</Link><Link href={`/app/${organizationId}/receivables`}>Créances ↗</Link><Link href={`/app/${organizationId}/crm`}>Pipeline CRM ↗</Link></div>
+      </>}
+    </section>
+  );
+}

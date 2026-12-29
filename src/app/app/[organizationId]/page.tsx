@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { WorkspacePulseSection } from "./workspace-pulse-section";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { notFound, redirect } from "next/navigation";
@@ -9,7 +11,6 @@ import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
 import { ActivitySignatureChart } from "./activity-signature-chart";
 import { buildWorkspaceSetupTasks } from "@/lib/workspace-onboarding";
-import { calculateWorkspacePulse } from "@/lib/workspace-pulse";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -87,43 +88,14 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const activityError = monthlyActivityResults.find((month) => month.error)?.error ?? null;
   const monthlyActivity = monthlyActivityResults.map(({ key, label, count }) => ({ key, label, count }));
   const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
-  const pulseInvoiceIds = (pulseInvoices ?? []).map(invoice => invoice.id);
-  const [{ data: pulsePayments, error: pulsePaymentsError }, { data: pulseCredits, error: pulseCreditsError },
-    { data: pulseRefunds, error: pulseRefundsError }] = await Promise.all([
-    pulseInvoiceIds.length ? supabase.from("sales_payments").select("sales_document_id,amount_minor")
-      .eq("organization_id", organizationId).in("sales_document_id", pulseInvoiceIds) : Promise.resolve({ data: [], error: null }),
-    pulseInvoiceIds.length ? supabase.from("sales_documents").select("credited_invoice_id,total_minor")
-      .eq("organization_id", organizationId).eq("document_type", "credit_note").eq("status", "sent")
-      .in("credited_invoice_id", pulseInvoiceIds) : Promise.resolve({ data: [], error: null }),
-    pulseInvoiceIds.length ? supabase.from("sales_refunds").select("sales_document_id,amount_minor")
-      .eq("organization_id", organizationId).in("sales_document_id", pulseInvoiceIds) : Promise.resolve({ data: [], error: null }),
-  ]);
-  const pulseTruncated = (pulseAccounts?.length ?? 0) > 1000
-    || (pulseBalances?.length ?? 0) > 1000
-    || (pulseInvoices?.length ?? 0) > 2000
-    || (pulseOpportunities?.length ?? 0) > 1000;
-  const pulseError = pulseAccountsError || pulseBalancesError || pulseInvoicesError || pulseOpportunitiesError
-    || pulsePaymentsError || pulseCreditsError || pulseRefundsError
-    || (pulseTruncated ? new Error("Le volume dépasse la limite de calcul du tableau de bord.") : null);
   const pulseCurrency = organization.currency_code;
-  const pulse = calculateWorkspacePulse({
-    currency: pulseCurrency,
-    today,
-    accounts: pulseAccounts ?? [],
-    balances: pulseBalances ?? [],
-    invoices: pulseInvoices ?? [],
-    payments: pulsePayments ?? [],
-    credits: pulseCredits ?? [],
-    refunds: pulseRefunds ?? [],
-    opportunities: pulseOpportunities ?? [],
-  });
   const setupTasks = buildWorkspaceSetupTasks({
     organizationId,
     canEditOperations,
     canManageOperations,
     contactsCount: contactsCount ?? contacts?.length ?? 0,
     hasDocuments: (documents ?? []).length > 0,
-    hasCashAccount: pulse.accountCount > 0,
+    hasCashAccount: (pulseAccounts ?? []).some((account) => account.currency === pulseCurrency),
   });
   const setupCompleted = setupTasks.filter((task) => task.done).length;
   const setupProgress = setupTasks.length ? Math.round(setupCompleted / setupTasks.length * 100) : 100;
@@ -210,22 +182,20 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
         {canEditOperations ? <div className="workspace-create"><DeferredSalesDocumentForm organizationId={organizationId} userId={user.id} currencyCode={organization.currency_code} today={today} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
-      {canManageOperations && <section className="workspace-section pactora-pulse-card" aria-labelledby="pactora-pulse-score-title">
-        <div className="workspace-section-heading">
-          <div><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2 id="pactora-pulse-score-title">Santé opérationnelle</h2></div>
-          {!pulseError && <div className="pulse-score"><strong>{pulse.score === null ? "—" : <>{pulse.score}<small>/100</small></>}</strong><span>{pulse.band}</span></div>}
-        </div>
-        {pulseError ? <p className="auth-error">Le Pulse est indisponible : certaines sources financières ne répondent pas. Aucun score incomplet n’est présenté.</p> : <>
-          <div className="pulse-signal-grid">
-            <article><span>TRÉSORERIE AFFECTÉE</span><strong>{formatMinorAmount(pulse.cash, pulseCurrency)}</strong><small>{pulse.accountCount} compte(s) actif(s) · {pulseCurrency}</small></article>
-            <article><span>CRÉANCES OUVERTES</span><strong>{formatMinorAmount(pulse.receivables, pulseCurrency)}</strong><small>{formatMinorAmount(pulse.overdue, pulseCurrency)} en retard</small></article>
-            <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulse.pipeline, pulseCurrency)}</strong><small>{pulse.opportunityCount} opportunité(s) active(s)</small></article>
-          </div>
-          {pulse.score !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulse.score} sur 100`}><span style={{ width: pulse.score + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
-          <p className="pulse-method-note">Indice bêta indicatif calculé à partir des soldes de trésorerie connus, des créances nettes après paiements/avoirs/remboursements et du pipeline CRM pondéré. Il n’intègre pas encore les dettes fournisseurs, les échéances contractuelles ni les engagements hors trésorerie : ce n’est pas un diagnostic comptable. Devise analysée : {pulseCurrency}.</p>
-          <div className="pulse-links"><Link href={`/app/${organizationId}/cash`}>Trésorerie ↗</Link><Link href={`/app/${organizationId}/receivables`}>Créances ↗</Link><Link href={`/app/${organizationId}/crm`}>Pipeline CRM ↗</Link></div>
-        </>}
-      </section>}
+      {canManageOperations && <Suspense fallback={<section className="workspace-section pactora-pulse-card" aria-busy="true" aria-live="polite"><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2>Santé opérationnelle</h2><p className="team-governance-note">Calcul des indicateurs financiers…</p></section>}>
+        <WorkspacePulseSection
+          supabase={supabase}
+          organizationId={organizationId}
+          currency={pulseCurrency}
+          today={today}
+          accounts={pulseAccounts ?? []}
+          balances={pulseBalances ?? []}
+          invoices={pulseInvoices ?? []}
+          opportunities={pulseOpportunities ?? []}
+          truncated={(pulseAccounts?.length ?? 0) > 1000 || (pulseBalances?.length ?? 0) > 1000 || (pulseInvoices?.length ?? 0) > 2000 || (pulseOpportunities?.length ?? 0) > 1000}
+          sourceError={Boolean(pulseAccountsError || pulseBalancesError || pulseInvoicesError || pulseOpportunitiesError)}
+        />
+      </Suspense>}
       <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
         <div className="workspace-section-heading">
           <div><p className="eyebrow">SIGNATURE D’ACTIVITÉ · 06 MOIS</p><h2 id="pactora-pulse-title">Le rythme de votre activité</h2></div>
