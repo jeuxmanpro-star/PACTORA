@@ -3,6 +3,13 @@
 import { useState } from "react";
 import {
   PactoraBarChart,
+  PactoraWaterfallChart,
+  PactoraFunnelChart,
+  PactoraHeatmap,
+  PactoraTreemap,
+  PactoraSankey,
+  PactoraTimeline,
+  PactoraProgressRing,
   PactoraDonutChart,
   PactoraKpi,
   PactoraLineChart,
@@ -66,6 +73,21 @@ export default function MotionLab() {
           <div className="motion-lab-demo-card"><h3>Chargement</h3><div className="motion-lab-loading"><PactoraLoader label="Chargement" /><PactoraLoader label="Chargement" size="lg" /><span className="motion-lab-loading-label">Préparation de l’espace…</span></div><PactoraSkeleton width="100%" height={11}/><PactoraSkeleton width="72%" height={11}/></div>
           <div className="motion-lab-demo-card"><h3>Confirmation</h3><p>Les retours visuels restent sobres et explicites, sans masquer l’action principale.</p><button className="motion-lab-action" type="button" onClick={() => { setToast(true); window.setTimeout(() => setToast(false), 3200); }}>Tester une notification</button>{toast && <div className="motion-lab-toast"><PactoraToast title="Modifications enregistrées" message="Votre espace est à jour." onClose={() => setToast(false)} /></div>}</div>
         </div>
+      </section>
+
+
+      <section className="motion-lab-section">
+        <div className="motion-lab-section-heading"><div><span>03 / ANALYSE AVANCÉE</span><h2>Plusieurs lectures d’une même activité</h2></div><PactoraStatusBadge status="info">Exemples fictifs</PactoraStatusBadge></div>
+        <p className="motion-lab-data-note">Ces visualisations sont des composants de présentation. Elles ne créent aucune donnée métier et doivent recevoir les valeurs calculées par les modules PACTORA.</p>
+        <div className="motion-lab-advanced-grid">
+          <div className="motion-lab-demo-card"><h3>Passage du devis à l’encaissement</h3><PactoraFunnelChart ariaLabel="Entonnoir commercial de démonstration" stages={[{label:"Devis émis",value:120},{label:"Acceptés",value:86},{label:"Facturés",value:72},{label:"Encaissés",value:59}]}/></div>
+          <div className="motion-lab-demo-card"><h3>Répartition des charges</h3><PactoraTreemap ariaLabel="Treemap des charges de démonstration" items={[{label:"Personnel",value:420},{label:"Achats",value:280},{label:"Transport",value:120},{label:"Services",value:90},{label:"Autres",value:45}]}/></div>
+          <div className="motion-lab-demo-card"><h3>Contribution au résultat</h3><PactoraWaterfallChart ariaLabel="Cascade financière de démonstration" items={[{label:"Ventes",value:950,total:true},{label:"Achats",value:-310},{label:"Charges",value:-225},{label:"Autres",value:-65},{label:"Résultat",value:350,total:true}]}/></div>
+          <div className="motion-lab-demo-card"><h3>Activité par jour et période</h3><PactoraHeatmap ariaLabel="Carte thermique de démonstration" rows={["Lun.","Mar.","Mer.","Jeu.","Ven."]} columns={["S1","S2","S3","S4"]} values={[[3,5,2,8],[4,6,5,7],[2,8,4,9],[6,3,7,5],[8,7,9,6]]}/></div>
+          <div className="motion-lab-demo-card"><h3>Flux de documents</h3><PactoraSankey ariaLabel="Flux documentaire de démonstration" nodes={[{id:"draft",label:"Brouillons",column:0},{id:"sent",label:"Envoyés",column:1},{id:"paid",label:"Réglés",column:2},{id:"late",label:"En retard",column:2}]} links={[{source:"draft",target:"sent",value:80},{source:"sent",target:"paid",value:58},{source:"sent",target:"late",value:22}]}/></div>
+          <div className="motion-lab-demo-card"><h3>Progression des objectifs</h3><div className="motion-lab-progress-row"><PactoraProgressRing value={0.72} label="72 %"/><PactoraProgressRing value={1.08} label="108 %"/><PactoraProgressRing value={0.41} label="41 %" tone="success"/></div></div>
+        </div>
+        <div className="motion-lab-demo-card motion-lab-timeline-card"><h3>Chronologie des opérations</h3><PactoraTimeline ariaLabel="Chronologie fictive" items={[{id:"1",date:"08:15",title:"Devis préparé",description:"Brouillon créé",tone:"brand"},{id:"2",date:"09:40",title:"Devis accepté",description:"Validation client",tone:"success"},{id:"3",date:"11:05",title:"Facture émise",description:"Document envoyé",tone:"brand"},{id:"4",date:"14:20",title:"Paiement attendu",description:"Échéance à suivre",tone:"warning"}]}/></div>
       </section>
 
       <footer className="motion-lab-footer"><span>{reduced ? "Mode de mouvement réduit actif" : "Animations adaptées à votre préférence"}</span><span>Les chiffres affichés sont fictifs.</span></footer>
