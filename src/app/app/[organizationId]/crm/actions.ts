@@ -1,6 +1,7 @@
 "use server";
 import {revalidatePath} from "next/cache";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {isValidCrmAmountMinor} from "@/lib/crm-pipeline-math";
 
 const read=(f:FormData,k:string,max=500)=>String(f.get(k)??"").trim().slice(0,max);
 async function access(orgId:string){
@@ -15,7 +16,7 @@ const stages=["lead","qualified","proposal","negotiation","won","lost"];
 export async function createOpportunity(formData:FormData){
  const org=read(formData,"organizationId",64),contact=read(formData,"contactId",64),title=read(formData,"title",180),currency=read(formData,"currency",3).toUpperCase();
  const amount=read(formData,"amountMinor",24),probability=Number(read(formData,"probability",3)||10),stage=read(formData,"stage",20);
- if(title.length<2||!/^\d+$/.test(amount)||!Number.isSafeInteger(Number(amount))||!/^([A-Z]{3})$/.test(currency)||!Number.isInteger(probability)||probability<0||probability>100||!stages.includes(stage))throw new Error("Vérifiez les informations de l'opportunité.");
+ if(title.length<2||!isValidCrmAmountMinor(amount)||!/^([A-Z]{3})$/.test(currency)||!Number.isInteger(probability)||probability<0||probability>100||!stages.includes(stage))throw new Error("Vérifiez les informations de l'opportunité.");
  const {supabase,user}=await access(org);
  const {data:c}=await supabase.from("business_contacts").select("id").eq("id",contact).eq("organization_id",org).is("archived_at",null).maybeSingle();if(!c)throw new Error("Contact introuvable.");
  const {error}=await supabase.from("crm_opportunities").insert({organization_id:org,contact_id:contact,title,description:read(formData,"description",5000)||null,stage,amount_minor:amount,currency_code:currency,probability,expected_close_date:read(formData,"expectedCloseDate",10)||null,source:read(formData,"source",120)||null,created_by:user.id,owner_id:user.id,closed_at:["won","lost"].includes(stage)?new Date().toISOString():null});
