@@ -84,3 +84,32 @@ Le script `scripts/check-production-env.mjs` est maintenant exécuté automatiqu
 Les builds locaux et Vercel Preview ne sont pas bloqués par ce contrôle de production. Les tests unitaires couvrent le cas valide, les environnements non-production, le projet dev, le domaine Vercel de secours et les secrets invalides.
 
 **Conséquence volontaire :** tant qu'un vrai projet Supabase Production et un domaine personnalisé vérifié ne sont pas configurés, Vercel Production doit échouer au build plutôt que publier l'application sur la base de développement. Le verrou ne crée pas ces ressources et ne déploie rien.
+
+
+## 8. Recherche d'antériorité du nom et décision de domaine (29 décembre 2026)
+
+Une recherche publique du nom exact `Pactora` révèle déjà plusieurs usages commerciaux actifs, y compris dans des secteurs très proches de PACTORA :
+
+- `pactora.app` : logiciel de récupération de revenus et d'analyse des écarts contractuels/prix ; https://www.pactora.app/
+- `pactora.fr` : service SaaS d'analyse des contrats et de détection des clauses à risque ; https://pactora.fr/
+- `pactora.uk` : service d'analyse de contrats par IA ; https://www.pactora.uk/
+- `pactora.ca` : assistant commercial qui automatise les réponses aux prospects ; https://pactora.ca/
+- `pactoratech.com` : plateforme d'intelligence contractuelle et d'appels d'offres ; https://pactoratech.com/
+- Une application mobile utilise également le nom `Pactora` pour le suivi des engagements et de l'argent : https://play.google.com/store/apps/details?id=com.pactora.sooubh
+
+Ces résultats ne prouvent pas à eux seuls une contrefaçon ni l'impossibilité juridique d'utiliser le nom. Ils établissent cependant un risque de confusion commerciale et de référencement : plusieurs usages sont déjà dans le SaaS B2B, les contrats, les opérations et la gestion.
+
+### Décision recommandée
+
+**Ne pas acheter immédiatement `pactora.com`, `pactora.app` ou une variante proche en supposant que l'achat du domaine sécurise la marque.** La disponibilité du domaine et la disponibilité juridique de la marque sont deux vérifications différentes. L'usage de `pactora.app` est déjà publiquement associé à un produit SaaS voisin.
+
+Avant tout achat :
+
+1. faire une recherche de marque exacte, phonétique et similaire dans la WIPO Global Brand Database et dans les registres des marchés ciblés ; https://www.wipo.int/en/web/madrid-system/check-availability
+2. faire examiner les classes pertinentes pour logiciels et SaaS (notamment classes de produits/services applicables) par un conseil en propriété intellectuelle ;
+3. décider de conserver PACTORA uniquement si l'antériorité et le risque de confusion sont jugés acceptables ; sinon, choisir un nom distinctif avant la publication ;
+4. seulement ensuite vérifier en temps réel le domaine exact via un registrar/RDAP, l'acheter et le configurer dans Vercel et Supabase Auth.
+
+La disponibilité RDAP de `pactora.com` et de noms alternatifs n'a pas été établie par cette recherche ; aucun domaine n'est déclaré libre ou réservé. Cette étape ne réalise aucun achat.
+
+Sources de méthode : WIPO recommande de rechercher les marques identiques ou similaires dans les pays et classes concernés ; l'INTA rappelle qu'un enregistrement de domaine ne confère pas à lui seul les droits de marque : https://www.inta.org/resources/for-smes/
