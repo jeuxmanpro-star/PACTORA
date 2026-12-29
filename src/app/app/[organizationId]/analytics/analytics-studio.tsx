@@ -6,6 +6,7 @@ import { formatMinorAmount } from "@/lib/money";
 type Month = { key: string; label: string; revenue: string; expenses: string; documents: number; expenseCount: number };
 type RecordItem = { number: string; date: string; amount: string; status: string; type?: string; description?: string };
 type Props = { months: Month[]; currency: string; documents: RecordItem[]; expenses: RecordItem[] };
+type ChartKind = "area" | "line" | "bar" | "stacked" | "donut" | "heatmap";
 
 function money(value: bigint, currency: string) { return formatMinorAmount(value, currency); }
 function csvCell(value: string | number) { return '"' + String(value).replaceAll('"', '""') + '"'; }
@@ -14,10 +15,33 @@ function chartHeight(value: bigint, max: bigint) {
   const scaled = Number(value * 10_000n / max) / 100;
   return Math.max(2, Math.min(100, scaled)) + "%";
 }
+function ratio(value: bigint, max: bigint) {
+  if (max <= 0n) return 0;
+  return Number(value * 10_000n / max) / 10_000;
+}
+function linePoints(values: bigint[], max: bigint) {
+  return values.map((value, index) => {
+    const x = values.length < 2 ? 480 : 28 + index * 904 / (values.length - 1);
+    const y = 208 - ratio(value, max) * 176;
+    return [x, y] as const;
+  });
+}
+function pointString(points: readonly (readonly [number, number])[]) {
+  return points.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+}
+
+const chartOptions: { value: ChartKind; label: string }[] = [
+  { value: "area", label: "Aires" },
+  { value: "line", label: "Courbes" },
+  { value: "bar", label: "Histogramme" },
+  { value: "stacked", label: "Empilé" },
+  { value: "donut", label: "Anneau" },
+  { value: "heatmap", label: "Activité" },
+];
 
 export function AnalyticsStudio({ months, currency, documents, expenses }: Props) {
   const [period, setPeriod] = useState(12);
-  const [chart, setChart] = useState<"area" | "bar">("area");
+  const [chart, setChart] = useState<ChartKind>("area");
   const [series, setSeries] = useState<"both" | "revenue" | "expenses">("both");
   const visible = useMemo(() => months.slice(-period), [months, period]);
   const totals = visible.reduce((sum, month) => ({
@@ -29,6 +53,17 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
     const expenseTotal = BigInt(month.expenses);
     return revenue > largest ? (revenue > expenseTotal ? revenue : expenseTotal) : (expenseTotal > largest ? expenseTotal : largest);
   }, 1n);
+  const maxStack = visible.reduce((largest, month) => {
+    const combined = BigInt(month.revenue) + BigInt(month.expenses);
+    return combined > largest ? combined : largest;
+  }, 1n);
+  const maxActivity = Math.max(1, ...visible.map(month => month.documents + month.expenseCount));
+  const revenuePoints = linePoints(visible.map(month => BigInt(month.revenue)), max);
+  const expensePoints = linePoints(visible.map(month => BigInt(month.expenses)), max);
+  const donutTotal = (series === "expenses" ? 0n : totals.revenue) + (series === "revenue" ? 0n : totals.expenses);
+  const circumference = 2 * Math.PI * 70;
+  const revenueShare = donutTotal > 0n && series !== "expenses" ? ratio(totals.revenue, donutTotal) : 0;
+  const expenseShare = donutTotal > 0n && series !== "revenue" ? ratio(totals.expenses, donutTotal) : 0;
   const exportCsv = () => {
     const rows = [["Période", "Ventes documentées (unités mineures)", "Charges enregistrées (unités mineures)", "Nombre de documents", "Nombre de dépenses"],
       ...visible.map(month => [month.key, month.revenue, month.expenses, month.documents, month.expenseCount])];
@@ -49,29 +84,64 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
         <div className="analytics-segments" aria-label="Période">
           {[3, 6, 12].map(monthCount => <button key={monthCount} type="button" aria-pressed={period === monthCount} className={period === monthCount ? "is-selected" : ""} onClick={() => setPeriod(monthCount)}>{monthCount} mois</button>)}
         </div>
-        <div className="analytics-segments" aria-label="Type de graphique">
-          <button type="button" aria-pressed={chart === "area"} className={chart === "area" ? "is-selected" : ""} onClick={() => setChart("area")}>Courbes</button>
-          <button type="button" aria-pressed={chart === "bar"} className={chart === "bar" ? "is-selected" : ""} onClick={() => setChart("bar")}>Histogramme</button>
+        <div className="analytics-chart-types" role="group" aria-label="Type de visualisation">
+          {chartOptions.map(option => <button key={option.value} type="button" aria-pressed={chart === option.value} className={chart === option.value ? "is-selected" : ""} onClick={() => setChart(option.value)}>{option.label}</button>)}
         </div>
       </div>
-      <div className="analytics-legend">
-        <button type="button" className={series === "revenue" ? "is-muted" : ""} onClick={() => setSeries(series === "revenue" ? "both" : "revenue")}><i className="legend-revenue"/>Ventes</button>
-        <button type="button" className={series === "expenses" ? "is-muted" : ""} onClick={() => setSeries(series === "expenses" ? "both" : "expenses")}><i className="legend-expenses"/>Charges</button>
-      </div>
-      <div className={"analytics-plot " + (chart === "bar" ? "is-bar" : "is-area")}>
+      {chart !== "heatmap" && <div className="analytics-legend">
+        <button type="button" className={series === "revenue" ? "is-muted" : ""} aria-pressed={series !== "revenue"} onClick={() => setSeries(series === "revenue" ? "both" : "revenue")}><i className="legend-revenue"/>Ventes</button>
+        <button type="button" className={series === "expenses" ? "is-muted" : ""} aria-pressed={series !== "expenses"} onClick={() => setSeries(series === "expenses" ? "both" : "expenses")}><i className="legend-expenses"/>Charges</button>
+      </div>}
+      {(chart === "area" || chart === "line") && <div className={"analytics-line-plot " + (chart === "area" ? "is-area" : "is-line")} role="img" aria-label={chart === "area" ? "Graphique en aires des ventes et charges mensuelles" : "Courbes des ventes et charges mensuelles"}>
+        <div className="analytics-gridlines"><span/><span/><span/><span/></div>
+        <svg viewBox="0 0 960 232" preserveAspectRatio="none" aria-hidden="true">
+          {series !== "expenses" && chart === "area" && <polygon points={"28,208 " + pointString(revenuePoints) + " 932,208"} className="analytics-area-revenue"/>}
+          {series !== "revenue" && chart === "area" && <polygon points={"28,208 " + pointString(expensePoints) + " 932,208"} className="analytics-area-expenses"/>}
+          {series !== "expenses" && <polyline points={pointString(revenuePoints)} className="analytics-line-revenue"/>}
+          {series !== "revenue" && <polyline points={pointString(expensePoints)} className="analytics-line-expenses"/>}
+          {series !== "expenses" && revenuePoints.map(([x,y],i)=><circle key={"r"+i} cx={x} cy={y} r="3.5" className="analytics-point-revenue"><title>{visible[i].label} · ventes : {money(BigInt(visible[i].revenue),currency)}</title></circle>)}
+          {series !== "revenue" && expensePoints.map(([x,y],i)=><circle key={"e"+i} cx={x} cy={y} r="3.5" className="analytics-point-expenses"><title>{visible[i].label} · charges : {money(BigInt(visible[i].expenses),currency)}</title></circle>)}
+        </svg>
+        <div className="analytics-axis-labels">{visible.map(month=><span key={month.key}>{month.label}</span>)}</div>
+      </div>}
+      {(chart === "bar" || chart === "stacked") && <div className={"analytics-plot " + (chart === "bar" ? "is-bar" : "is-stacked")}>
         <div className="analytics-gridlines"><span/><span/><span/><span/></div>
         <div className="analytics-columns">{visible.map(month => {
           const revenue = BigInt(month.revenue);
           const expenseTotal = BigInt(month.expenses);
           return <div className="analytics-month" key={month.key}>
-            <div className="analytics-bars">
-              {series !== "expenses" && <div className="analytics-bar revenue-bar" style={{ height: chartHeight(revenue, max) }} title={"Ventes : " + money(revenue, currency)} />}
-              {series !== "revenue" && <div className="analytics-bar expense-bar" style={{ height: chartHeight(expenseTotal, max) }} title={"Charges : " + money(expenseTotal, currency)} />}
+            <div className={"analytics-bars " + (chart === "stacked" ? "is-stacked" : "")}>
+              {chart === "stacked" ? <>
+                <div className="analytics-stack" style={{height:chartHeight(revenue+expenseTotal,maxStack)}} title={month.label+" · total : "+money(revenue+expenseTotal,currency)}>
+                  {series !== "expenses" && <i className="revenue-bar" style={{height:chartHeight(revenue,revenue+expenseTotal)}}/>}
+                  {series !== "revenue" && <i className="expense-bar" style={{height:chartHeight(expenseTotal,revenue+expenseTotal)}}/>}
+                </div>
+              </> : <>
+                {series !== "expenses" && <div className="analytics-bar revenue-bar" style={{height:chartHeight(revenue,max)}} title={"Ventes : "+money(revenue,currency)}/>}
+                {series !== "revenue" && <div className="analytics-bar expense-bar" style={{height:chartHeight(expenseTotal,max)}} title={"Charges : "+money(expenseTotal,currency)}/>}
+              </>}
             </div><span>{month.label}</span>
           </div>;
         })}</div>
-      </div>
+      </div>}
+      {chart === "donut" && <div className="analytics-donut-layout">
+        <svg viewBox="0 0 180 180" role="img" aria-label={"Répartition de "+money(donutTotal,currency)+" : ventes "+Math.round(revenueShare*100)+" %, charges "+Math.round(expenseShare*100)+" %"}>
+          <circle cx="90" cy="90" r="70" className="analytics-donut-track"/>
+          {revenueShare > 0 && <circle cx="90" cy="90" r="70" className="analytics-donut-revenue" strokeDasharray={(revenueShare*circumference)+" "+circumference}/>}
+          {expenseShare > 0 && <circle cx="90" cy="90" r="70" className="analytics-donut-expenses" strokeDasharray={(expenseShare*circumference)+" "+circumference} strokeDashoffset={-(revenueShare*circumference)}/>}
+          <text x="90" y="84" textAnchor="middle" className="analytics-donut-total">{money(donutTotal,currency)}</text><text x="90" y="103" textAnchor="middle" className="analytics-donut-caption">TOTAL</text>
+        </svg>
+        <div className="analytics-donut-legend">
+          {series !== "expenses" && <div><i className="legend-revenue"/><span>Ventes documentées</span><strong>{money(totals.revenue,currency)}</strong><small>{Math.round(revenueShare*100)} %</small></div>}
+          {series !== "revenue" && <div><i className="legend-expenses"/><span>Charges enregistrées</span><strong>{money(totals.expenses,currency)}</strong><small>{Math.round(expenseShare*100)} %</small></div>}
+          {donutTotal === 0n && <p>Aucune donnée positive sur cette période.</p>}
+        </div>
+      </div>}
+      {chart === "heatmap" && <div className="analytics-heatmap" role="img" aria-label="Carte thermique du nombre de documents et dépenses par mois">
+        {visible.map(month => { const count=month.documents+month.expenseCount; const intensity=count===0?0.06:0.16+(count/maxActivity)*0.84; return <div key={month.key} className="analytics-heat-cell" style={{"--heat":intensity} as React.CSSProperties} title={month.label+" : "+count+" opération(s)"}><strong>{count}</strong><span>{month.label}</span></div>; })}
+      </div>}
       <div className="analytics-chart-footer"><span>Total ventes : <strong>{money(totals.revenue, currency)}</strong></span><span>Total charges : <strong>{money(totals.expenses, currency)}</strong></span></div>
+      <table className="analytics-sr-table"><caption>Données sources du graphique</caption><thead><tr><th>Période</th><th>Ventes</th><th>Charges</th><th>Documents</th><th>Dépenses</th></tr></thead><tbody>{visible.map(month=><tr key={month.key}><th>{month.label}</th><td>{money(BigInt(month.revenue),currency)}</td><td>{money(BigInt(month.expenses),currency)}</td><td>{month.documents}</td><td>{month.expenseCount}</td></tr>)}</tbody></table>
     </section>
     <section className="analytics-insight-grid">
       <article className="analytics-insight-card"><p className="eyebrow">LECTURE DE LA PÉRIODE</p><h3>{totals.revenue >= totals.expenses ? "Les ventes documentées dépassent les charges." : "Les charges enregistrées dépassent les ventes."}</h3><p>{totals.revenue === 0n && totals.expenses === 0n ? "Aucune opération éligible sur cette période. Les graphiques se rempliront à mesure que vos documents et dépenses seront enregistrés." : "Écart documentaire : " + money(totals.revenue - totals.expenses, currency) + ". Cette comparaison ne tient pas lieu de résultat comptable ni de trésorerie disponible."}</p></article>
