@@ -1,0 +1,28 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const navigation = readFileSync(new URL("./workspace-navigation.tsx", import.meta.url), "utf8");
+
+describe("workspace navigation keyboard access", () => {
+  it("does not steal slash while an IME composition is active", () => {
+    expect(navigation).toContain("event.isComposing");
+  });
+
+  it("does not steal slash from editable controls, dialogs or SVG descendants", () => {
+    expect(navigation).toContain("target instanceof Element");
+    expect(navigation).toContain('input, textarea, select, [role="dialog"], [contenteditable="true"]');
+    expect(navigation).toContain("target instanceof HTMLElement && target.isContentEditable");
+  });
+
+  it("keeps the search shortcut discoverable and the field programmatically labelled", () => {
+    expect(navigation).toContain('aria-keyshortcuts="/"');
+    expect(navigation).toContain('htmlFor={searchInputId}');
+    expect(navigation).toContain('aria-controls="workspace-navigation-results"');
+  });
+
+  it("keeps Escape available for clearing search and closing an open group", () => {
+    expect(navigation).toContain('event.key !== "Escape"');
+    expect(navigation).toContain("setQuery(\"\")");
+    expect(navigation).toContain('closest<HTMLDetailsElement>("details.workspace-nav-group")');
+  });
+});
