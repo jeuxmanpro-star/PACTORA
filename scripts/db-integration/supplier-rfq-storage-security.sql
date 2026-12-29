@@ -158,6 +158,33 @@ begin
 end;
 $rfq_portal_rate_limit$;
 
+do $rfq_portal_read_rate_limit$
+declare
+ attempt integer;
+ resolved jsonb;
+ messages jsonb;
+ attachments jsonb;
+begin
+ for attempt in 1..120 loop
+  resolved := public.resolve_supplier_rfq_invitation(repeat('d',64));
+  if resolved is null then
+   raise exception 'Supplier portal read limit blocked a request before 120 reads';
+  end if;
+ end loop;
+
+ resolved := public.resolve_supplier_rfq_invitation(repeat('d',64));
+ if resolved is not null then
+  raise exception 'Supplier portal accepted more than 120 reads per invitation per hour';
+ end if;
+
+ messages := public.list_supplier_rfq_messages_by_invitation(repeat('d',64));
+ attachments := public.list_supplier_rfq_attachments_by_invitation(repeat('d',64));
+ if messages <> '[]'::jsonb or attachments <> '[]'::jsonb then
+  raise exception 'Supplier portal message or attachment reads bypassed the shared read quota';
+ end if;
+end;
+$rfq_portal_read_rate_limit$;
+
 reset role;
 rollback;
 
