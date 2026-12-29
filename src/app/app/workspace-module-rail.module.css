@@ -66,11 +66,23 @@ html[data-theme="dark"] .rail { background: linear-gradient(135deg, var(--worksp
   .item, .active { min-height: 54px; gap: 8px; padding: 8px; }
   .mark { flex-basis: 31px; width: 31px; height: 31px; border-radius: 9px; }
   .mark svg { width: 17px; height: 17px; }
-  .copy strong { font-size: 10px; }
-  .copy small { font-size: 8px; }
+  .copy strong { font-size: 11px; }
+  .copy small { font-size: 9px; }
   .arrow { display: none; }
 }
-@media (max-width: 350px) { .items { grid-template-columns: minmax(0, 1fr); } }
+/* At narrow phone widths, prioritize readable labels over a compressed two-column rail. */
+@media (max-width: 400px) {
+  .items { grid-template-columns: minmax(0, 1fr); }
+  .item, .active { min-height: 58px; gap: 10px; padding: 10px 12px; }
+  .copy strong { font-size: 12px; white-space: normal; }
+  .copy small {
+    overflow: visible;
+    font-size: 10px;
+    line-height: 1.4;
+    text-overflow: clip;
+    white-space: normal;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .item:hover, .active:hover { transform: translateY(-2px); }
 }
