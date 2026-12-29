@@ -32,6 +32,20 @@ test("public landing page exposes useful search metadata and a clear primary jou
   expect(twitterImageResponse.ok()).toBeTruthy();
   expect(twitterImageResponse.headers()["content-type"]).toContain("image/png");
 
+  for (const [iconPath, expectedSize] of [
+    ["/icon-192", 192],
+    ["/icon-512", 512],
+    ["/icon-512-maskable", 512],
+  ] as const) {
+    const iconResponse = await page.request.get(iconPath);
+    expect(iconResponse.ok(), `${iconPath} should be generated successfully`).toBeTruthy();
+    expect(iconResponse.headers()["content-type"]).toContain("image/png");
+    const png = await iconResponse.body();
+    expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(png.readUInt32BE(16)).toBe(expectedSize);
+    expect(png.readUInt32BE(20)).toBe(expectedSize);
+  }
+
   await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", /PACTORA/);
   await expect(page.getByRole("heading", { name: /Votre activité/ })).toBeVisible();
   const signupLinks = page.getByRole("link", { name: /Créer mon espace/ });
