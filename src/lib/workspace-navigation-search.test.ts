@@ -3,6 +3,7 @@ import {
   matchesWorkspaceNavigationQuery,
   normalizeWorkspaceSearchText,
   scoreWorkspaceCommandMatch,
+  WORKSPACE_NAVIGATION_ALIASES,
 } from "./workspace-navigation-search";
 
 describe("workspace navigation search", () => {
@@ -41,5 +42,26 @@ describe("workspace command palette search", () => {
     const labelScore = scoreWorkspaceCommandMatch("Trésorerie", "Gérer les flux", [], "tresorerie");
     const keywordScore = scoreWorkspaceCommandMatch("Finances", "Gérer les flux", ["tresorerie"], "tresorerie");
     expect(labelScore).toBeGreaterThan(keywordScore ?? -1);
+  });
+});
+
+
+describe("workspace module discovery vocabulary", () => {
+  it("finds creative tools through everyday French terms", () => {
+    expect(matchesWorkspaceNavigationQuery("Studio de logos", "identite visuelle", WORKSPACE_NAVIGATION_ALIASES.logoStudio)).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Suppression d’arrière-plan", "detourage", WORKSPACE_NAVIGATION_ALIASES.backgroundRemoval)).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Atelier image", "retouche photo", WORKSPACE_NAVIGATION_ALIASES.imageStudio)).toBe(true);
+  });
+
+  it("finds operational tools through the words teams actually use", () => {
+    expect(matchesWorkspaceNavigationQuery("Tâches", "a faire", WORKSPACE_NAVIGATION_ALIASES.tasks)).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Chat d’équipe", "messagerie", WORKSPACE_NAVIGATION_ALIASES.chat)).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Studio de reçus & bons", "bon de livraison", WORKSPACE_NAVIGATION_ALIASES.slipStudio)).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Atelier de tampons", "cachet entreprise", WORKSPACE_NAVIGATION_ALIASES.stamps)).toBe(true);
+  });
+
+  it("keeps aliases accent-insensitive and scoped to their own module", () => {
+    expect(matchesWorkspaceNavigationQuery("Lecture de texte sur image", "ocr image", WORKSPACE_NAVIGATION_ALIASES.imageText)).toBe(true);
+    expect(matchesWorkspaceNavigationQuery("Comptabilité générale", "detourage", WORKSPACE_NAVIGATION_ALIASES.accounting)).toBe(false);
   });
 });
