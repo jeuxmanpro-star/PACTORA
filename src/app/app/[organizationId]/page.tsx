@@ -154,10 +154,13 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
             <span className="workspace-quick-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
             <strong>Gérer les contacts</strong><small>Clients et fournisseurs de l’organisation</small><span className="workspace-quick-arrow" aria-hidden="true">↗</span>
           </a>
-          <Link href={`/app/${organizationId}/cash`} className="workspace-quick-card">
+          {canManageOperations ? <Link href={`/app/${organizationId}/cash`} className="workspace-quick-card">
             <span className="workspace-quick-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3m7-3v4"/></svg></span>
             <strong>Suivre la trésorerie</strong><small>Encaissements, décaissements et rapprochements</small><span className="workspace-quick-arrow" aria-hidden="true">↗</span>
-          </Link>
+          </Link> : <article className="workspace-quick-card workspace-quick-card-restricted" aria-label="Trésorerie réservée aux responsables">
+            <span className="workspace-quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+            <strong>Trésorerie réservée</strong><small>Accessible aux responsables financiers de l’organisation.</small>
+          </article>}
           <Link href={`/app/${organizationId}/marketplace`} className="workspace-quick-card">
             <span className="workspace-quick-icon"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg></span>
             <strong>Explorer le Marketplace</strong><small>Découvrir et installer des créations .pact</small><span className="workspace-quick-arrow" aria-hidden="true">↗</span>
@@ -179,7 +182,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         {canEditOperations ? <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation des contacts, mais pas leur création ou leur modification.</p>}
       </section>
       <section className="workspace-section" id="operations">
-        <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Coffre privé ↗</Link></div></div>
+        <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Documents ↗</Link></div></div>
         {canEditOperations ? <div className="workspace-create"><DeferredSalesDocumentForm organizationId={organizationId} userId={user.id} currencyCode={organization.currency_code} today={today} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
       </section>
       {canManageOperations && <Suspense fallback={<section className="workspace-section pactora-pulse-card" aria-busy="true" aria-live="polite"><p className="eyebrow">PACTORA PULSE · INDICATEUR BÊTA</p><h2>Santé opérationnelle</h2><p className="team-governance-note">Calcul des indicateurs financiers…</p></section>}>
