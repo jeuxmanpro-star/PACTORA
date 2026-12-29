@@ -871,3 +871,50 @@ Références :
 - Commits : `cb87c5c866995f6e6a0e21b9768470c9c979ae87`, `06624acd27a96b029cd30a14cf7dc597bd2a962f`, `cfc94339348d51430b89ab7bd992ae0ca3ff89f9`, `1892e03c3262e45d53a9b99051fcb2339e66ff5e`.
 - Le workflow CI du SHA final doit être vérifié avant de revendiquer un passage des tests.
 - Les statuts affichés dans l'historique sont ceux retournés par la base ; le traitement opérationnel des retours reste réservé au rôle serveur/administration, et n'est pas fourni par cette page.
+
+## Bloc qualité et positionnement — 29 décembre 2026
+
+### Correctif de production identifié dans la CI
+
+L'analyse des logs CI #6580 a isolé un défaut qui faisait échouer à la fois le build Next.js et les tests navigateur de la page d'accueil : le rendu des images Open Graph / Twitter utilisait une valeur d'alignement non acceptée par le moteur de rendu Satori pendant le pré-rendu des routes `/opengraph-image` et `/twitter-image`.
+
+- Le conteneur des barres illustratives dans `src/app/opengraph-image.tsx` utilise désormais un alignement compatible.
+- Les échecs Playwright sur les métadonnées sociales étaient secondaires : la requête de l'image sociale tombait lorsque le serveur Next.js s'arrêtait après l'erreur de pré-rendu.
+- Les étapes TypeScript, lint, tests unitaires et intégration PostgreSQL/RLS de ce run étaient vertes ; le build de production et le navigateur échouaient à cause de ce défaut de rendu.
+- Correctif poussé directement sur `main` : `1705cf9b69c5aca91fd428a43f8cf7839fb4e293`.
+- CI #7270 est lancée sur ce SHA. Elle doit terminer avant que le correctif soit déclaré validé ; aucune réussite n'est revendiquée à ce stade.
+
+### Recherche de collision de marque « Pactora »
+
+La recherche publique a révélé plusieurs usages actifs du nom Pactora qui ne désignent pas notre application :
+
+- `pactora.fr` présente un service d'analyse de contrats, de détection de clauses à risque, de score de risque et de suivi d'obligations.
+- `pactora.app` présente un produit de récupération de revenus et de détection d'écarts contractuels/prix.
+- `pactora.ca` présente un assistant de réponse aux prospects avec approbation humaine et intégration de canaux de communication.
+- `pactoratech.com` présente un concept d'intelligence contrats/appels d'offres.
+- GitHub retourne aussi plusieurs dépôts distincts nommés Pactora, dont l'organisation `joinpactora`.
+
+Conséquence produit : ces recherches sont un signal sérieux de risque de confusion de nom et de domaine, pas une conclusion juridique sur la disponibilité de la marque. Avant l'achat d'un nouveau domaine ou un lancement commercial, vérifier les marques déposées dans les territoires ciblés, les classes pertinentes, les sociétés et les droits antérieurs, puis faire valider le nom par un adulte responsable et un conseil compétent. Ne pas acheter automatiquement `pactora.fr`, `pactora.app` ou un domaine voisin déjà utilisé.
+
+### Architecture IA : décision de recherche, sans clé API utilisateur
+
+- WebLLM (`mlc-ai/web-llm`, licence Apache-2.0) démontre l'inférence de modèles open source directement dans le navigateur via WebGPU, sans serveur d'inférence ni clé API personnelle. Le moteur documente aussi le streaming et le function calling, mais indique que ce dernier est encore en évolution.
+- Cela rend réaliste un mode local facultatif de PACTOR-AI, avec téléchargement du modèle, indication de compatibilité matérielle et repli gracieux lorsque WebGPU n'est pas disponible. Il ne faut pas promettre des performances uniformes sur les téléphones ou ordinateurs modestes.
+- L'agent métier qui lit les données PACTORA doit rester séparé du moteur de langage : outils serveur strictement filtrés par l'organisation et le rôle, données minimales, journalisation, validation de chaque entrée, et confirmation explicite avant toute écriture, envoi, signature ou opération financière.
+- La documentation Vercel AI SDK décrit les approbations humaines pour les appels d'outils sensibles. C'est le bon principe de sécurité à reprendre ; le modèle ne doit jamais disposer d'un accès direct libre à Supabase.
+- Aucun moteur local n'a été installé dans ce bloc : la décision d'architecture est documentée avant de charger un modèle volumineux dans le bundle de production.
+
+Références consultées :
+- https://github.com/mlc-ai/web-llm
+- https://github.com/vercel/ai/blob/main/content/docs/03-agents/06-tool-approvals.mdx
+- https://www.pactora.fr/
+- https://www.pactora.app/
+- https://pactora.ca/
+- https://pactoratech.com/
+
+### Suite immédiate
+
+1. Vérifier CI #7270 sur le SHA exact et corriger tout échec restant.
+2. Faire un audit de collision de marque et de disponibilité juridique avant tout achat de domaine.
+3. Concevoir PACTOR-AI en deux couches : modèle local facultatif et outils métier contrôlés côté serveur.
+4. Garder l'indice global de progression à réévaluer sur une grille complète ; un correctif de build et une recherche de marché ne suffisent pas à annoncer 80 %.
