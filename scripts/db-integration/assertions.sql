@@ -416,6 +416,9 @@ begin
   end;
 end;
 $test$;
+-- Inspect the private evidence ledger as the database owner; service_role deliberately
+-- has only the privileges needed by the server RPC, not direct ledger read access.
+reset role;
 select 1 / case when not exists (
   select 1 from public.signature_location_evidence e
   join public.signature_participants p on p.id=e.participant_id
@@ -425,6 +428,8 @@ select 1 / case when not exists (
   where envelope_id=:'locus_atomic_envelope_id' and status in ('pending','viewed')
 ) then 1 else 0 end;
 
+-- Exercise the successful mutation through the same trusted role as the server action.
+set role service_role;
 -- A valid signature stores both records together.
 select public.record_public_signature_with_optional_location(
   'locusatomictokenlocusatomictokenlocusatomictoken',
