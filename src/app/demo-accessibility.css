@@ -59,3 +59,197 @@ html[data-theme="dark"] .demo-table-wrap[tabindex]:focus-visible { outline-color
 @media (forced-colors: active) {
   .demo-table-wrap[tabindex]:focus-visible { outline: 2px solid Highlight; }
 }
+
+
+/* The demo has its own surfaces, so it must switch them with the global theme.
+   Keep the same semantic hierarchy while maintaining WCAG AA contrast. */
+html[data-theme="dark"] .demo-frame {
+  background: #11161d;
+  color: #edf1f7;
+}
+html[data-theme="dark"] .demo-sidebar,
+html[data-theme="dark"] .demo-panel,
+html[data-theme="dark"] .demo-modal {
+  background: #1a2029;
+  border-color: #3b4552;
+  color: #edf1f7;
+}
+html[data-theme="dark"] .demo-topbar {
+  background: #171d25;
+  border-color: #3b4552;
+}
+html[data-theme="dark"] .demo-workspace-switch,
+html[data-theme="dark"] .demo-plan {
+  background: #202833;
+  border-color: #414c5a;
+}
+html[data-theme="dark"] .demo-workspace-avatar,
+html[data-theme="dark"] .demo-avatar {
+  background: #303b49;
+  color: #e3e9f2;
+}
+html[data-theme="dark"] .demo-workspace-switch small,
+html[data-theme="dark"] .demo-nav-caption,
+html[data-theme="dark"] .demo-workspace-switch > b,
+html[data-theme="dark"] .demo-plan small,
+html[data-theme="dark"] .demo-back-link {
+  color: #c4cbd0;
+}
+html[data-theme="dark"] .demo-workspace-switch strong,
+html[data-theme="dark"] .demo-plan strong,
+html[data-theme="dark"] .demo-breadcrumb strong,
+html[data-theme="dark"] .demo-page-heading h1,
+html[data-theme="dark"] .demo-stat-grid article > strong,
+html[data-theme="dark"] .demo-panel-heading h2,
+html[data-theme="dark"] .demo-contact-card h2,
+html[data-theme="dark"] .demo-feature-panel h2,
+html[data-theme="dark"] .demo-timeline strong {
+  color: #f2f4f8;
+}
+html[data-theme="dark"] .demo-demo-pill {
+  background: #25372d;
+  border-color: #49634f;
+  color: #c5e8cb;
+}
+html[data-theme="dark"] .demo-nav button {
+  color: #c4cbd0;
+}
+html[data-theme="dark"] .demo-nav button > span {
+  color: #b8c2ce;
+}
+html[data-theme="dark"] .demo-nav button.is-active {
+  background: #2d2845;
+  color: #e2d9ff;
+}
+html[data-theme="dark"] .demo-nav button.is-active > span {
+  color: #d6ccff;
+}
+html[data-theme="dark"] .demo-nav button i {
+  background: #303b49;
+  color: #e3e9f2;
+}
+html[data-theme="dark"] .demo-notice {
+  background: #202833;
+  border-color: #414c5a;
+  color: #d0d7e1;
+}
+html[data-theme="dark"] .demo-notice > span {
+  color: #c8dfc8;
+}
+html[data-theme="dark"] .demo-feedback {
+  background: #23372b;
+  border-color: #49634f;
+  color: #d1efd5;
+}
+html[data-theme="dark"] .demo-eyebrow,
+html[data-theme="dark"] .demo-plan > span {
+  color: #b9d8bd;
+}
+html[data-theme="dark"] .demo-stat-grid article {
+  background: #1a2029;
+  border-color: #3b4552;
+}
+html[data-theme="dark"] .demo-avatar-stack > * {
+  border-color: #1a2029;
+  background: #303b49;
+  color: #edf1f7;
+}
+html[data-theme="dark"] .demo-avatar-stack > *:nth-child(2) {
+  background: #40372d;
+  color: #f0dfc9;
+}
+html[data-theme="dark"] .demo-avatar-stack > *:nth-child(3) {
+  background: #30364a;
+  color: #dce3ff;
+}
+html[data-theme="dark"] .demo-avatar-stack > b {
+  background: #303b49;
+  color: #e3e9f2;
+}
+html[data-theme="dark"] .demo-doc-indicator > * {
+  background: #303b49;
+  color: #e3e9f2;
+}
+html[data-theme="dark"] .demo-doc-indicator > b {
+  color: #e3e9f2;
+}
+html[data-theme="dark"] .demo-mini-bar {
+  background: #303b49;
+}
+html[data-theme="dark"] .demo-table-wrap th {
+  border-color: #3b4552;
+  color: #c4cbd0;
+}
+html[data-theme="dark"] .demo-table-wrap td {
+  border-color: #303b49;
+  color: #d0d7e1;
+}
+html[data-theme="dark"] .demo-table-wrap td:first-child {
+  color: #f2f4f8;
+}
+html[data-theme="dark"] .demo-status.paid {
+  background: #23372b;
+  color: #b9e5c0;
+}
+html[data-theme="dark"] .demo-status.pending {
+  background: #3a3325;
+  color: #f0d89b;
+}
+html[data-theme="dark"] .demo-status.late {
+  background: #402a2a;
+  color: #f3b7b2;
+}
+html[data-theme="dark"] .demo-timeline > div > i {
+  background: #2c3b31;
+  color: #c4e2c6;
+}
+html[data-theme="dark"] .demo-timeline > div > i.sign {
+  background: #342d43;
+  color: #d8c6f0;
+}
+html[data-theme="dark"] .demo-timeline > div > i.file {
+  background: #40372a;
+  color: #ecd8ad;
+}
+html[data-theme="dark"] .demo-live-dot,
+html[data-theme="dark"] .demo-timeline small,
+html[data-theme="dark"] .demo-timeline time,
+html[data-theme="dark"] .demo-footer,
+html[data-theme="dark"] .demo-empty,
+html[data-theme="dark"] .demo-contact-card p,
+html[data-theme="dark"] .demo-contact-card small,
+html[data-theme="dark"] .demo-feature-panel > p:not(.demo-eyebrow),
+html[data-theme="dark"] .demo-feature-tags span {
+  color: #c4cbd0;
+}
+html[data-theme="dark"] .demo-contact-avatar,
+html[data-theme="dark"] .demo-feature-icon {
+  background: #2d3542;
+  color: #d6ccff;
+}
+html[data-theme="dark"] .demo-feature-tags span {
+  border-color: #414c5a;
+  background: #252d38;
+}
+html[data-theme="dark"] .demo-search,
+html[data-theme="dark"] .demo-modal-form input {
+  background: #121820;
+  border-color: #46515f;
+  color: #f2f4f8;
+}
+html[data-theme="dark"] .demo-modal-copy,
+html[data-theme="dark"] .demo-modal-form label {
+  color: #c4cbd0;
+}
+html[data-theme="dark"] .demo-modal-actions > button:first-child,
+html[data-theme="dark"] .demo-modal .demo-panel-heading > button {
+  background: #252d38;
+  border-color: #46515f;
+  color: #e3e9f2;
+}
+html[data-theme="dark"] .demo-modal-backdrop {
+  background: rgba(3, 7, 12, .72);
+}
+html[data-theme="dark"] .demo-page-heading p:last-child {
+  color: #c4cbd0;
+}
