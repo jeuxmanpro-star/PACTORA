@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+const socialImage = readFileSync(new URL("./opengraph-image.tsx", import.meta.url), "utf8");
 
 describe("metadata publique et portée internationale", () => {
   it("présente PACTORA comme une plateforme de gestion pour entreprises et équipes", () => {
@@ -22,5 +23,15 @@ describe("metadata publique et portée internationale", () => {
     expect(layout).toContain("twitter: {");
     expect(layout).toContain('card: "summary_large_image"');
     expect(layout).not.toMatch(/locale:\s*["'][a-z]{2}_[A-Z]{2}["']/);
+  });
+});
+
+
+describe("rendu des aperçus sociaux", () => {
+  it("uses only flex alignment values supported by the Satori image renderer", () => {
+    const supported = new Set(["stretch", "center", "flex-start", "flex-end", "baseline", "normal"]);
+    const values = [...socialImage.matchAll(/alignItems:\\s*["']([^"']+)["']/g)].map((match) => match[1]);
+    expect(values.length).toBeGreaterThan(0);
+    expect(values.every((value) => supported.has(value))).toBe(true);
   });
 });
