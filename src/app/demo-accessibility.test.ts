@@ -24,4 +24,10 @@ describe("accessibilité de la démonstration publique", () => {
     expect(styles).toContain("@media (forced-colors: active)");
     expect(styles).toContain("outline: 2px solid Highlight");
   });
+  it("uses official PACTORA accents for the public demo actions", () => {
+    expect(styles).toContain(".demo-primary-button { background: #4722D9;");
+    expect(styles).toContain(".demo-nav button.is-active { background: #f3f0ff; color: #4722D9; }");
+    expect(styles).toContain('html[data-theme="dark"] .demo-demo-pill { background: #252d38;');
+  });
+
 });

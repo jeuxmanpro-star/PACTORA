@@ -280,3 +280,30 @@ html[data-theme="dark"] .demo-back-link {
 html[data-theme="dark"] .demo-panel-heading > button {
   color: #f0f5f0 !important;
 }
+
+
+/* Public demo brand alignment: violet/blue accents, neutral dark surfaces. */
+.demo-nav button.is-active { background: #f3f0ff; color: #4722D9; }
+.demo-nav button.is-active > span { color: #4722D9; }
+.demo-primary-button { background: #4722D9; border-color: #4722D9; color: #fff; }
+.demo-primary-button:hover { background: #3818B5; }
+.demo-demo-pill { background: #f3f0ff; border-color: #ded7ff; color: #4722D9; }
+.demo-eyebrow, .demo-notice > span, .demo-plan > span { color: #4722D9; }
+.demo-feature-icon, .demo-contact-avatar { background: #f3f0ff; color: #4722D9; }
+.demo-timeline > div > i { background: #f3f0ff; color: #4722D9; }
+.demo-timeline > div > i.file { background: #eef4ff; color: #174FDC; }
+.demo-search:focus, .demo-modal-form input:focus { border-color: #4722D9; box-shadow: 0 0 0 3px rgba(71,34,217,.16); }
+html:not([data-theme="dark"]) .demo-panel-heading > button { color: #4722D9 !important; }
+
+html[data-theme="dark"] .demo-nav button.is-active { background: #252d38; color: #e3d9ff; }
+html[data-theme="dark"] .demo-nav button.is-active > span { color: #d6ccff; }
+html[data-theme="dark"] .demo-primary-button { background: #4722D9; color: #fff; }
+html[data-theme="dark"] .demo-demo-pill { background: #252d38; border-color: #4a5563; color: #d6ccff; }
+html[data-theme="dark"] .demo-eyebrow,
+html[data-theme="dark"] .demo-notice > span,
+html[data-theme="dark"] .demo-plan > span { color: #c2b4ff; }
+html[data-theme="dark"] .demo-feature-icon,
+html[data-theme="dark"] .demo-contact-avatar { background: #252d38; color: #d6ccff; }
+html[data-theme="dark"] .demo-timeline > div > i { background: #252d38; color: #d6ccff; }
+html[data-theme="dark"] .demo-timeline > div > i.file { background: #25334a; color: #c7d9ff; }
+html[data-theme="dark"] .demo-panel-heading > button { color: #d6ccff !important; }

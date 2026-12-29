@@ -4,3 +4,6 @@
 
 .crm-kpi-currencies{display:grid;gap:5px;min-width:0}
 .crm-kpi-currencies strong{font-size:clamp(15px,1.5vw,21px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+.crm-activity-icon{color:var(--workspace-accent,#4722d9)}
+.crm-activity-icon svg{display:block;width:16px;height:16px;stroke:currentColor}
