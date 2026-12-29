@@ -47,3 +47,51 @@ describe("organization agenda dates", () => {
     expect(() => getAgendaKeyboardTarget("not-a-date", "ArrowRight")).toThrow("Invalid date key");
   });
 });
+
+
+describe("contract obligation agenda events", () => {
+  const contracts = [
+    { id: "active-contract", contract_number: "CTR-2026-00001", status: "active" },
+    { id: "draft-contract", contract_number: "CTR-2026-00002", status: "draft" },
+  ];
+  const obligations = [
+    { id: "open", contract_id: "active-contract", title: "Livrer le rapport", status: "open", due_date: "2026-12-31", obligation_type: "deliverable" },
+    { id: "progress", contract_id: "active-contract", title: "Renouveler", status: "in_progress", due_date: "2027-01-05", obligation_type: "renewal" },
+    { id: "fulfilled", contract_id: "active-contract", title: "Déjà terminé", status: "fulfilled", due_date: "2026-12-30", obligation_type: "payment" },
+    { id: "draft", contract_id: "draft-contract", title: "Brouillon", status: "open", due_date: "2026-12-30", obligation_type: "other" },
+    { id: "undated", contract_id: "active-contract", title: "Sans date", status: "open", due_date: null, obligation_type: "other" },
+  ];
+
+  it("includes only dated open obligations from active contracts with a dossier link", async () => {
+    const { getContractObligationAgendaEvents } = await import("./agenda");
+    expect(getContractObligationAgendaEvents("org-1", obligations, contracts)).toEqual([
+      {
+        id: "obligation-open",
+        title: "Livrer le rapport",
+        date: "2026-12-31",
+        kind: "obligation",
+        status: "open",
+        priority: "normal",
+        href: "/app/org-1/contracts/active-contract",
+        detail: "Contrat CTR-2026-00001 · Livrable",
+      },
+      {
+        id: "obligation-progress",
+        title: "Renouveler",
+        date: "2027-01-05",
+        kind: "obligation",
+        status: "in_progress",
+        priority: "normal",
+        href: "/app/org-1/contracts/active-contract",
+        detail: "Contrat CTR-2026-00001 · Renouvellement",
+      },
+    ]);
+  });
+
+  it("rejects malformed due dates", async () => {
+    const { getContractObligationAgendaEvents } = await import("./agenda");
+    expect(getContractObligationAgendaEvents("org-1", [
+      { id: "bad", contract_id: "active-contract", title: "Invalid", status: "open", due_date: "2026-02-30", obligation_type: "other" },
+    ], contracts)).toEqual([]);
+  });
+});
