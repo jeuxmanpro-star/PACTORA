@@ -4,6 +4,12 @@ import { describe, expect, it } from "vitest";
 const palette = readFileSync(new URL("./command-palette.tsx", import.meta.url), "utf8");
 
 describe("PACTORA command palette keyboard experience", () => {
+  it("declares the command list before keyboard handlers read it", () => {
+    expect(palette.indexOf("const visibleCommands = useMemo")).toBeLessThan(
+      palette.indexOf("const onInputKeyDown"),
+    );
+  });
+
   it("keeps the active keyboard option visible while navigating long result lists", () => {
     expect(palette).toContain("const activeOptionRef = useRef<HTMLButtonElement>(null)");
     expect(palette).toContain('activeOptionRef.current?.scrollIntoView({ block: "nearest" })');
