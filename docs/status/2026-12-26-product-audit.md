@@ -601,3 +601,14 @@ Les recommandations de Harvard Digital Accessibility Services et de l'US Web Des
 - Les contrôles CI du nouveau SHA doivent encore être vérifiés avant de déclarer le bloc validé.
 - Aucun résultat de test local, de test navigateur ou de recette Supabase n'est revendiqué pour cette modification.
 - Ce bloc améliore l'accessibilité et l'accès aux chiffres détaillés ; il ne constitue pas une validation comptable des données ni une recette complète du module analytique.
+
+
+## Correction sémantique du champ de recherche de navigation — 29 décembre 2026
+
+- Le bouton « Effacer la recherche » est maintenant un élément frère du champ, et non un descendant de son élément `label`.
+- Le champ dispose d'un identifiant généré avec `useId` et d'un `label` explicitement associé. Le nom accessible ne dépend donc pas du placeholder.
+- Le bouton de remise à zéro conserve son nom accessible et son comportement ; le raccourci clavier `/`, la recherche accent-insensible, les alias et la fermeture par `Escape` sont préservés.
+- Référence normative pratique : MDN déconseille de placer un bouton ou un lien à l'intérieur d'un `label`, car cela rend l'activation du contrôle ambiguë : https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/label
+- Références complémentaires : W3C WAI sur les libellés de formulaires et les noms accessibles : https://www.w3.org/WAI/tutorials/forms/labels/ et https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/
+- Commit : `08c14ac9fb98e1670e584807aca41ee85381d249`.
+- CI déclenchée sur ce SHA : run #6956 en attente au moment de la mise à jour. La correction n'est pas déclarée testée tant que le run n'a pas terminé.
