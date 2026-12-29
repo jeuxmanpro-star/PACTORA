@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { fetchAllPages } from "@/lib/paginated-query";
 
 const lineSchema = z.object({
   description: z.string().trim().min(1).max(500),
@@ -26,6 +27,50 @@ const documentSchema = z.object({
 });
 
 export interface SalesDocumentActionState { error?: string; success?: string; documentId?: string; }
+
+export type DocumentContactOption = { id: string; display_name: string; kind: string };
+
+export async function listDocumentContactsAction(organizationId: string): Promise<
+  { contacts: DocumentContactOption[] } | { error: string }
+> {
+  if (!z.string().uuid().safeParse(organizationId).success) {
+    return { error: "Organisation invalide." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) return { error: "Votre session a expiré. Reconnectez-vous." };
+
+  const { data: membership, error: membershipError } = await supabase
+    .from("organization_memberships")
+    .select("role,status")
+    .eq("organization_id", organizationId)
+    .eq("user_id", authData.user.id)
+    .maybeSingle();
+
+  if (membershipError || membership?.status !== "active") {
+    return { error: "Vous n'avez plus accès à cette organisation." };
+  }
+  if (membership.role === "viewer") {
+    return { error: "Votre rôle ne permet pas de créer des documents." };
+  }
+
+  const result = await fetchAllPages((from, to) => supabase
+    .from("business_contacts")
+    .select("id,display_name,kind")
+    .eq("organization_id", organizationId)
+    .is("archived_at", null)
+    .order("display_name", { ascending: true })
+    .order("id", { ascending: true })
+    .range(from, to));
+
+  if (result.error || !result.data) {
+    return { error: "La liste des contacts n'a pas pu être chargée. Réessayez." };
+  }
+
+  return { contacts: result.data as DocumentContactOption[] };
+}
+
 
 export async function createSalesDocumentAction(_previous: SalesDocumentActionState, formData: FormData): Promise<SalesDocumentActionState> {
   let rawLines: unknown;
