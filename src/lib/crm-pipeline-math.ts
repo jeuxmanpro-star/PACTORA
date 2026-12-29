@@ -51,7 +51,7 @@ export function sumCrmStageAmountsByCurrency(
 const POSTGRES_BIGINT_MAX = 9_223_372_036_854_775_807n;
 
 export function isValidCrmAmountMinor(value: string): boolean {
-  if (!/^\\d+$/.test(value)) return false;
+  if (!/^[0-9]+$/.test(value)) return false;
   try {
     return BigInt(value) <= POSTGRES_BIGINT_MAX;
   } catch {
