@@ -276,7 +276,7 @@
 .pc-heatmap-row{display:grid;grid-template-columns:minmax(76px,1.2fr) repeat(var(--pc-columns,7),minmax(28px,1fr));gap:5px;min-width:350px}
 .pc-heatmap-head{font-size:10px;color:var(--muted,#737982);text-align:center}
 .pc-heatmap-row>b{align-self:center;font-size:11px;color:var(--muted,#737982);font-weight:600}
-.pc-heatmap-row>span{display:grid;min-height:34px;place-items:center;border-radius:5px;background:color-mix(in srgb,#4722D9 calc(var(--pc-i,0)*82%),var(--workspace-panel,#fff));color:color-mix(in srgb,var(--ink,#17191d) calc((1 - var(--pc-i,0))*100%),#fff);font-size:10px;font-variant-numeric:tabular-nums}
+.pc-heatmap-row>span{display:grid;min-height:34px;place-items:center;border-radius:5px;background:var(--workspace-panel,#fff);color:var(--ink,#17191d);font-size:10px;font-variant-numeric:tabular-nums}
 .pc-timeline{list-style:none;margin:0;padding:5px 0 5px 22px;border-left:1px solid var(--line,#e8e9ec);display:grid;gap:20px}
 .pc-timeline li{position:relative;display:grid;gap:4px}
 .pc-timeline li:before{content:"";position:absolute;left:-27px;top:4px;width:9px;height:9px;border-radius:50%;background:#4722D9;box-shadow:0 0 0 4px var(--workspace-panel,#fff),0 0 0 5px var(--line,#e8e9ec)}
