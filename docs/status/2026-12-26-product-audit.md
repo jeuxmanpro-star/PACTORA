@@ -665,3 +665,29 @@ Les recommandations de Harvard Digital Accessibility Services et de l'US Web Des
 ### Effet sur l'estimation produit
 
 Ce correctif améliore un sous-ensemble de l'expérience responsive et de l'accessibilité. Il ne justifie pas à lui seul de relever de façon significative la moyenne produit. La grille des 18 domaines et son estimation globale de 63 % restent inchangées jusqu'à une réévaluation complète, appuyée par des tests et une recette des parcours.
+
+## Correctif clavier de la recherche de modules — 29 décembre 2026
+
+### Livré sur `main`
+
+- Le raccourci `/` n'interrompt plus une composition de texte IME (claviers de langues et méthodes de saisie).
+- Le raccourci ne vole plus le focus depuis un champ de formulaire, une zone éditable ou une boîte de dialogue.
+- Le contrôle du focus utilise désormais `Element` afin de reconnaître aussi les descendants SVG, et pas uniquement les éléments HTML.
+- Un test de contrat protège ces cas, ainsi que le raccourci annoncé, le libellé du champ et les comportements Escape.
+- Aucun paquet ni code client supplémentaire n'a été ajouté au-delà de cette garde ciblée.
+
+### Fondement technique
+
+Le WAI-ARIA Authoring Practices Guide recommande les divulgations natives pour les groupes de navigation, avec activation clavier simple par Entrée/Espace, sans imposer les interactions complexes du rôle ARIA menu. Le code conserve les éléments natifs `details/summary`. La checklist Next.js recommande de limiter les composants client et de préserver les optimisations de navigation et de chargement.
+
+Références :
+- W3C WAI-ARIA APG — Disclosure : https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/
+- W3C WAI-ARIA APG — Disclosure Navigation : https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/
+- Next.js — Production checklist : https://nextjs.org/docs/app/guides/production-checklist
+
+### Contrôle
+
+- Code : `191077ad0d3ae5b69ef497abdc02a5781a5d0b65`.
+- Test : `4bfe2eef0c791769947ae3ab794660916ce92f0d`.
+- CI associée : run `52540833094`, en attente au dernier contrôle ; aucune réussite n'est revendiquée.
+- La vérification avec lecteurs d'écran, navigateurs mobiles et IME réels reste nécessaire.
