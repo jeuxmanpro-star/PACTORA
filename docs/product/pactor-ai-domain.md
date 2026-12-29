@@ -85,7 +85,7 @@ La première tranche reste en lecture seule et **désactivée par défaut**. Ell
 
 ### Hébergement du modèle
 
-Qwen4-35B-A3B est un modèle open-weight, pas un service gratuit. Son poids publié représente environ 72 Go avant optimisations. vLLM expose une API compatible OpenAI, mais la clé API ne protège pas tous les chemins : l'endpoint de production doit rester derrière un reverse proxy authentifié, TLS, filtrage réseau et supervision.
+Qwen4-35B-A3B est un modèle open-weight, pas un service gratuit. La variante Ollama Q4_K_M est publiée autour de 37 Go ; la version BF16 est nettement plus lourde (environ 114 Go). vLLM expose une API compatible OpenAI, mais la clé API ne protège pas tous les chemins : l'endpoint de production doit rester derrière un reverse proxy authentifié, TLS, filtrage réseau et supervision.
 
 Références : [fiche Qwen](https://huggingface.co/Qwen/Qwen4-35B-A3B), [serveur compatible OpenAI vLLM](https://docs.vllm.ai/en/latest/serving/openai_compatible_server/).
 
@@ -131,4 +131,4 @@ Le copilote peut désormais recevoir la référence d'une version de document ex
 - L'extraction est synchrone et bornée ; une file de traitement asynchrone sera nécessaire pour les documents volumineux et les lots.
 - Les tests unitaires couvrent les limites d'extraction et les signatures de fichiers ; les tests d'intégration Supabase inter-organisations et la validation sur des fichiers réels restent des gates de release.
 
-Le modèle de référence a été actualisé : **Qwen4-35B-A3B** (Ollama `qwen3.6:35b`), fiche Hugging Face Apache-2.0 et variante Ollama publiée. Ce modèle reste un candidat à benchmarker, pas une garantie de coût nul ou de performance. Références : https://huggingface.co/Qwen/Qwen4-35B-A3B et https://ollama.com/library/qwen3.6:35b.
+Le modèle de référence a été actualisé : **Qwen4-35B-A3B** (Ollama `qwen4:35b-a3b`), fiche Hugging Face Apache-2.0 et variante Ollama publiée. Ce modèle reste un candidat à benchmarker, pas une garantie de coût nul ou de performance. Références : https://huggingface.co/Qwen/Qwen4-35B-A3B et https://ollama.com/library/qwen4:35b-a3b.
