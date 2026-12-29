@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { calculateWorkspacePulse, type PulseAccount, type PulseBalance, type PulseInvoice, type PulseOpportunity } from "@/lib/workspace-pulse";
+import { buildWorkspaceSignals } from "@/lib/workspace-signals";
 import { formatMinorAmount } from "@/lib/money";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
 
@@ -76,6 +77,22 @@ export async function WorkspacePulseSection({
         {pulse.score !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulse.score} sur 100`}><span style={{ width: pulse.score + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
         <p className="pulse-method-note">Indice bêta indicatif calculé à partir des soldes de trésorerie connus, des créances nettes après paiements/avoirs/remboursements et du pipeline CRM pondéré. Il n’intègre pas encore les dettes fournisseurs, les échéances contractuelles ni les engagements hors trésorerie : ce n’est pas un diagnostic comptable. Devise analysée : {currency}.</p>
         <div className="pulse-links"><Link href={`/app/${organizationId}/cash`}>Trésorerie ↗</Link><Link href={`/app/${organizationId}/receivables`}>Créances ↗</Link><Link href={`/app/${organizationId}/crm`}>Pipeline CRM ↗</Link></div>
+        <section className="pactora-signal" aria-labelledby="pactora-signal-title">
+          <div className="pactora-signal-heading">
+            <div><p className="eyebrow">PACTORA SIGNAL · RADAR OPÉRATIONNEL</p><h3 id="pactora-signal-title">Les prochaines actions utiles</h3></div>
+            <span>Basé sur les données disponibles</span>
+          </div>
+          <ol className="pactora-signal-list">
+            {buildWorkspaceSignals(pulse, organizationId).map((signal) => (
+              <li className={`pactora-signal-item is-${signal.tone}`} key={signal.id}>
+                <span className="pactora-signal-priority" aria-hidden="true">{signal.tone === "attention" ? "!" : signal.tone === "positive" ? "✓" : "↗"}</span>
+                <div><strong>{signal.title}</strong><p>{signal.detail}</p></div>
+                <Link href={signal.href}>{signal.action}<span aria-hidden="true"> ↗</span></Link>
+              </li>
+            ))}
+          </ol>
+          <p className="pactora-signal-footnote">Règles explicables, sans génération automatique ni modification de vos données. Vérifiez chaque signal dans son module source.</p>
+        </section>
       </>}
     </section>
   );
