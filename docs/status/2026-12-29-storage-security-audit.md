@@ -128,10 +128,10 @@ Ce n'était pas une preuve de compromission de jeton : le jeton de signature res
 ### Correction préparée sur `main`
 
 - `record_public_signature_with_image(...)` n'est désormais exécutable que par `service_role`.
-- Les helpers `record_public_signature`, `record_public_signature_location` et `record_public_signature_with_optional_location` ne sont plus exécutables par `anon` ni `authenticated`.
+- Les helpers de mutation de signature (`record_public_signature` et `record_public_signature_with_optional_location`) ne sont plus exécutables par `anon` ni `authenticated`. L'exception fonctionnelle est `record_public_signature_location` : cette RPC LOCUS distincte reste accessible aux rôles API avec un jeton de signature valide et un consentement explicite.
 - L'action serveur `submitPublicSignatureAction` appelle maintenant le RPC via le client Supabase admin, après validation du jeton, du nom, du consentement, des dimensions et de la taille du PNG, puis son archivage privé et le calcul de son empreinte SHA-256.
 - Les lectures publiques du lien de signature et de l'aperçu du PDF restent séparées et accessibles par leurs RPC dédiés.
-- Le test d'intégration `signature-evidence.sql` vérifie désormais que les rôles API ne peuvent plus appeler les mutations, que `service_role` conserve le droit nécessaire, et que la barrière d'aperçu du PDF continue de bloquer une signature prématurée.
+- Le test d'intégration `signature-evidence.sql` vérifie que les rôles API ne peuvent pas appeler les mutations de signature réservées au serveur, que `service_role` conserve le droit nécessaire, que la RPC LOCUS de capture consentie reste accessible, et que la barrière d'aperçu du PDF continue de bloquer une signature prématurée.
 
 Migration ajoutée : `supabase/migrations/20261229150000_lock_public_signature_mutations_to_server.sql`.
 
@@ -164,3 +164,30 @@ Migration : `supabase/migrations/20261229160000_supplier_rfq_portal_read_rate_li
 ### Validation
 
 Migration et test sont enregistrés dans GitHub. Ils doivent encore passer le workflow CI avant d'être déclarés validés. Aucun SQL n'a été appliqué au projet Supabase distant.
+
+
+## 10. Suivi CI et état des contrôles Supabase — 29 décembre 2026
+
+### Séparation SIGN / LOCUS clarifiée
+
+La migration corrective `supabase/migrations/20261229170000_restore_locus_capture_rpc_grants.sql` restaure explicitement `EXECUTE` sur `record_public_signature_location(text,text,numeric,numeric,numeric,timestamp with time zone)` pour `anon`, `authenticated` et `service_role`. Cette fonction reste le point d'entrée LOCUS public, limité par le jeton porteur et le consentement explicite. Elle ne doit pas être confondue avec les RPC qui enregistrent la signature manuscrite et qui restent réservées au serveur.
+
+La migration et les assertions ont été corrigées après un premier échec CI. Un autre échec du même run venait du test qui lisait directement `public.signature_location_evidence` sous `service_role`. Ce rôle n'a volontairement pas de lecture directe du registre privé : le test réinitialise désormais le rôle vers le propriétaire de la base pour inspecter l'état, puis repasse sous `service_role` pour exécuter la mutation valide. Il ne faut pas élargir les droits de lecture du registre pour satisfaire le test.
+
+### Snapshot des contrôles de la plateforme
+
+Lecture seule des contrôles du projet de développement `pactora-dev` (`iuwnpzmosyoeixdtlbae`), le 29 décembre 2026 :
+
+- Aucun finding critique signalé.
+- 31 fonctions `SECURITY DEFINER` exécutables par `anon` et 162 exécutables par `authenticated` sont signalées comme avertissements par le linter Supabase.
+- Ces comptes ne prouvent pas à eux seuls une vulnérabilité : plusieurs RPC sont des API publiques intentionnelles protégées par jeton (API organisationnelle, formulaires publics, signature, portail fournisseur) ou des RPC authentifiées qui doivent vérifier l'adhésion et le rôle dans leur corps. Ne pas révoquer en masse sans analyse fonctionnelle et tests d'accès inter-organisations.
+- La protection contre les mots de passe compromis (Have I Been Pwned) est désactivée sur ce projet de développement.
+- Aucun avertissement de performance ni de santé n'a été renvoyé par les contrôles de la plateforme lors de cette lecture.
+
+La protection contre les mots de passe compromis est un réglage Auth de la plateforme, pas une migration SQL. Supabase indique qu'elle est disponible à partir du plan Pro : https://supabase.com/docs/guides/auth/password-security. Elle doit être activée et vérifiée sur le projet de production avant ouverture des inscriptions, avec confirmation d'e-mail, durée courte des OTP et SMTP personnalisé selon la checklist de production : https://supabase.com/docs/guides/security/production-checklist.
+
+### Validation CI
+
+Le workflow `52539884057` a confirmé le job Supabase Auth/RLS/Storage, mais le job qualité a échoué sur l'assertion de lecture directe du registre privé décrite ci-dessus ; le job navigateur a aussi révélé des contrastes insuffisants sur la démo en mode sombre. Les corrections correspondantes sont sur `main`. Le nouveau workflow associé au HEAD doit terminer avant que la phase soit déclarée verte.
+
+Aucune migration distante n'a été appliquée et aucun projet Supabase de production n'a été créé.
