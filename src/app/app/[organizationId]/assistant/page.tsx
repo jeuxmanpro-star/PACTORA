@@ -15,7 +15,8 @@ export default async function AssistantPage({ params }: { params: Promise<{ orga
   if (context.membershipError || context.membership?.status !== "active") notFound();
   if (context.organizationError || !context.organization) notFound();
   const canManageAi = ["owner", "admin"].includes(context.membership.role);
-  const providerConfigured = Boolean(getPactorAIConfig(process.env));
+  const aiConfig = getPactorAIConfig(process.env);
+  const providerConfigured = Boolean(aiConfig);
   const { data: rows, error } = await context.supabase.rpc("get_organization_ai_settings", {
     p_organization_id: organizationId, p_required_consent_version: PACTOR_AI_CONSENT_VERSION,
   });
@@ -31,7 +32,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ orga
           <p>Comprenez vos données et les outils PACTORA dans un espace conversationnel sécurisé.</p>
         </section>
         <AssistantWorkspace organizationId={organizationId} organizationName={context.organization.name}
-          currency={context.organization.currency_code || "XOF"} canManageAi={canManageAi} aiEnabled={aiEnabled} providerConfigured={providerConfigured} />
+          currency={context.organization.currency_code || "XOF"} canManageAi={canManageAi} aiEnabled={aiEnabled} providerConfigured={providerConfigured} modelName={aiConfig?.model ?? null} />
       </main>
     </WorkspaceShell>
   );
