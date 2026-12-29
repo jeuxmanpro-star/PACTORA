@@ -187,3 +187,28 @@ html[data-theme="dark"] .workspace-content :where(thead th) {
     outline: 2px solid Highlight;
   }
 }
+
+/* Permission-restricted shortcuts remain visible as guidance, never as fake links. */
+.workspace-content .workspace-quick-card-restricted {
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-bg) 58%, var(--workspace-panel));
+  color: var(--workspace-muted);
+  box-shadow: none;
+}
+.workspace-content .workspace-quick-card-restricted .workspace-quick-icon {
+  background: color-mix(in srgb, var(--workspace-muted) 9%, var(--workspace-panel));
+  color: var(--workspace-muted);
+}
+.workspace-content .workspace-quick-card-restricted strong {
+  color: var(--workspace-ink);
+}
+.workspace-content .workspace-quick-card-restricted small {
+  color: var(--workspace-muted);
+}
+.workspace-content .workspace-quick-card-restricted:hover {
+  transform: none;
+  border-color: var(--workspace-line);
+  box-shadow: none;
+}
