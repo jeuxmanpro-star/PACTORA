@@ -58,3 +58,19 @@ Ne pas acheter un domaine uniquement parce qu'il est disponible. Le nom doit êt
 - Le nom Pactora est déjà exploité par plusieurs logiciels B2B dans des secteurs proches (contrats, finance, opérations). L'ancien usage indexé de `pactora.net` était lui-même lié à l'automatisation contractuelle.
 - **Décision : ne pas acheter `pactora.net` maintenant.** Le risque n'est pas seulement le mot identique utilisé ailleurs : ce domaine précis a déjà été indexé pour un produit d'automatisation contractuelle. Avant toute dépense, exiger une vérification RDAP actuelle et une recherche d'antériorité OAPI couvrant les logiciels SaaS, la gestion commerciale/financière et les services contractuels. Si l'antériorité est confirmée, changer de nom plutôt que tenter de contourner le conflit avec une autre extension.
 - Aucun achat, réservation, ajout à Vercel ou changement de marque n'a été effectué.
+
+
+## Complément de recherche web — 29 décembre 2026
+
+Une nouvelle recherche exacte du nom confirme que le conflit est plus large que les premières traces :
+
+- **Pactora.fr** présente activement une plateforme d'analyse de contrats par IA pour entreprises, achats, RH et équipes juridiques : https://pactora.fr/
+- **Pactora.app** présente un logiciel de récupération de revenus, rapprochement de transactions et analyse de contrats/prix pour les équipes finance et opérations : https://www.pactora.app/
+- **Pactoratech.com** utilise le nom Pactora pour une offre d'intelligence contractuelle et d'appels d'offres avec IA, RAG et workflows agentiques : https://pactoratech.com/
+- **Pactora.ca** utilise le nom pour un assistant commercial qui répond aux prospects et organise des réservations : https://pactora.ca/
+- **Pactora.brainer.one** est référencé comme logiciel SaaS de réservation et de gestion de studios de bien-être : https://pactora.brainer.one
+- **Pactora** est aussi le nom d'une application mobile de suivi de promesses, d'emprunts et de transactions personnelles : https://play.google.com/store/apps/details?id=com.pactora.sooubh
+
+Les offres sont différentes, mais elles recouvrent plusieurs classes et marchés proches de PACTORA (gestion d'entreprise, finance, contrats, productivité, opérations, IA et réservation). Cela augmente le risque de confusion de marque, de référencement, de comptes sociaux et de disponibilité de nom.
+
+**Décision actualisée : ne pas acheter pactora.net ni une autre extension proche pour le moment.** Le contrôle de disponibilité du registrar, même positif, ne confère aucun droit sur la marque. L'option la plus sûre est de choisir un nom distinctif avant la sortie commerciale, puis de faire la recherche d'antériorité OAPI et les vérifications de domaines et réseaux sociaux sous ce nom. Une recherche web seule ne remplace pas la décision officielle de l'OAPI ni un avis juridique.
