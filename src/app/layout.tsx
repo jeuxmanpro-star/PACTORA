@@ -21,6 +21,7 @@ import "./workspace-visual-refresh.css";
 import "./workspace-dashboard-finish.css";
 import "./workspace-experience.css";
 import "./workspace-brand-final.css";
+import "./workspace-dashboard-premium.css";
 import { PactoraMotionProvider, PactoraSplash } from "@/components/motion";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { getPublicBaseUrl } from "@/lib/site-url";
