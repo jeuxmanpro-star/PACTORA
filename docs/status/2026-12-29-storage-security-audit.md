@@ -81,3 +81,37 @@ Action : vérifier le plan et activer cette protection dans les paramètres Auth
 - Les policies Storage ont été inventoriées et lues, mais pas testées avec des identités de plusieurs organisations.
 - Les alertes SECURITY DEFINER restent partiellement auditées.
 - Aucune configuration de production n'a été créée ou modifiée.
+
+
+## 7. Inventaire complémentaire des fonctions privilégiées — 13:52 UTC
+
+Une seconde requête de catalogue a examiné les ACL effectives et les paramètres de fonctions, en distinguant les droits accordés à `anon`, `authenticated` et `PUBLIC`.
+
+### Résultats vérifiés
+
+| Contrôle | Résultat |
+|---|---:|
+| Fonctions `SECURITY DEFINER` dans `public` | 303 |
+| Exécutables par `anon` | 31 |
+| Exécutables par `authenticated` | 162 |
+| Fonctions exposées à l'un de ces rôles avec `search_path` fixé | 193 / 193 |
+| Fonctions exposées sans `search_path` fixé | 0 / 193 |
+| Fonctions `SECURITY DEFINER` exécutables par `PUBLIC` | 0 |
+
+Les 31 fonctions `anon` possèdent toutes un `search_path` fixé. Les 162 fonctions accessibles à `authenticated` possèdent également toutes un `search_path` fixé. L'analyse des ACL via `aclexplode` confirme zéro droit EXECUTE accordé au pseudo-rôle PostgreSQL `PUBLIC` pour les fonctions SECURITY DEFINER contrôlées. Les rôles `anon` et `authenticated` ont des attributions explicites.
+
+### Familles des points d'entrée anonymes
+
+- API organisationnelle avec clé API et scopes : 11 RPC `api_v1_*`, plus `authenticate_organization_api_key`.
+- Formulaires publics : lecture du formulaire et résultats agrégés.
+- Signature publique : lecture d'une demande, délégation, enregistrement de signature, preuve de localisation et image.
+- Portail fournisseur par invitation : lecture RFQ, pièces jointes/messages, dépôt et révision d'offre, ticket d'upload, finalisation de pièce jointe.
+- Partage de reçus : consultation et version PDF via jeton de partage.
+
+### Interprétation corrigée
+
+L'exposition à `anon` de ces 31 fonctions est intentionnelle pour des parcours sans compte (API à clé, formulaires, signature, invitations fournisseurs et liens de reçus). Elle ne doit pas être assimilée à un accès anonyme sans contrôle : les fonctions utilisent des clés, empreintes de jetons, invitations ou liens temporaires. L'inventaire des ACL ne prouve cependant pas à lui seul que chaque contrôle métier est exempt de défaut.
+
+Le constat prioritaire de ce lot est donc positif : **aucune fonction SECURITY DEFINER contrôlée et exécutable par les rôles API ne manque de search_path fixé, et aucune n'accorde EXECUTE à PUBLIC**. La prochaine étape utile est une revue logique complète des 31 points d'entrée anonymes, avec tests d'abus des jetons, de révocation, d'expiration, de limites et d'accès croisé entre organisations, puis une revue par lots des 162 fonctions authentifiées.
+
+Cette lecture suit la recommandation Supabase : préférer `SECURITY INVOKER`, et pour les fonctions `SECURITY DEFINER` fixer `search_path`, vérifier l'autorisation dans le corps et limiter EXECUTE aux rôles nécessaires : https://supabase.com/docs/guides/database/functions et https://supabase.com/docs/guides/api/securing-your-api.
