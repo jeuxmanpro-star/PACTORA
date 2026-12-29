@@ -11,7 +11,13 @@ export function PactoraSplash() {
   const [phase,setPhase]=useState<"hidden"|"enter"|"leave">("hidden");
   useEffect(()=>{
     const root=document.documentElement;
-    let explicitReduced=false;\n    try{explicitReduced=window.localStorage.getItem("pactora-motion")==="reduced";}catch{}\n    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches||root.dataset.motion==="reduced"||explicitReduced;
+    let explicitReduced = false;
+    try {
+      explicitReduced = window.localStorage.getItem("pactora-motion") === "reduced";
+    } catch {
+      // Storage may be unavailable in private browsing contexts.
+    }
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches||root.dataset.motion==="reduced"||explicitReduced;
     const nav=window.navigator as Navigator&{connection?:{saveData?:boolean};deviceMemory?:number};
     if(reduced||nav.connection?.saveData||(typeof nav.deviceMemory==="number"&&nav.deviceMemory<=2))return;
     const now=Date.now(),key="pactora-splash-last",session="pactora-splash-session";
