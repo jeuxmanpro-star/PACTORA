@@ -145,6 +145,14 @@ Le nom visible doit rester **PACTOR-AI Core**. Ce n'est pas honnête de dire que
 
 Le modèle Qwen4-35B-A3B est un candidat open-weight à benchmarker, mais son hébergement coûte du GPU. Qwen-Agent est un framework Apache-2.0 qui apporte des idées et composants de parsing/RAG, function calling et MCP ; il faut intégrer seulement les parties utiles, auditer les dépendances et conserver les autorisations côté serveur PACTORA. Une option WebGPU locale peut compléter l'expérience pour des tâches légères, sans être le moteur par défaut ni exiger une clé API personnelle. Aucun modèle open source n'offre une inférence cloud puissante gratuite par magie.
 
+Précision technique vérifiée le 30 décembre 2026 : la fiche officielle décrit Qwen4-35B-A3B comme un MoE multimodal avec environ 35 milliards de paramètres principaux, environ 3,8 milliards activés par token et environ 20,5 milliards de paramètres d'embeddings PLE (environ 56 milliards au total selon le décompte publié), sous Apache-2.0. Le contexte annoncé est de 1 million de tokens ; cette capacité théorique ne signifie pas qu'il faut l'activer par défaut dans PACTORA. Le modèle est compatible avec vLLM et SGLang, mais la recette vLLM publiée exige une version récente dédiée et cible des GPU serveur ; une quantification GGUF Q4_K_M publiée par la communauté occupe environ 32,9 Go, avant de compter la mémoire de travail et le contexte. Conclusion d'architecture : conserver un adaptateur OpenAI-compatible et le nom de modèle configurable, démarrer avec une limite de contexte modérée, mesurer latence/coût/qualité sur des tâches PACTORA, et ne pas promettre un hébergement gratuit. Le modèle n'est pas encore benchmarké sur nos propres documents ni sur nos scénarios d'outils.
+
+Références de vérification du modèle :
+- Fiche modèle officielle et licence : https://huggingface.co/Qwen/Qwen4-35B-A3B
+- Présentation technique Qwen4 (architecture et intégrations) : https://huggingface.co/blog/qwen4
+- Recette de déploiement vLLM : https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B
+- Variante GGUF et tailles quantifiées : https://huggingface.co/ggml-org/Qwen4-35B-A3B-GGUF
+
 Sources techniques :
 - Qwen-Agent (Apache-2.0) : https://github.com/QwenLM/Qwen-Agent
 - Guide RAG et formats documentaires Qwen-Agent : https://github.com/QwenLM/Qwen-Agent/blob/main/qwen-agent-docs/website/content/en/guide/core_moduls/rag.md
