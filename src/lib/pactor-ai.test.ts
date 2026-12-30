@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody } from "./pactor-ai";
-import { getPactorAIRequestFailureMessage, PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "./pactor-ai-shared";
+import { createPactorAIUpstreamSignal, getPactorAIRequestFailureMessage, PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "./pactor-ai-shared";
 
 describe("PACTOR-AI provider boundary", () => {
   it("submits on Enter but preserves multiline and IME composition input", () => {
