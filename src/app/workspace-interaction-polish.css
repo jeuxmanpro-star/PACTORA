@@ -1,0 +1,129 @@
+/* PACTORA interaction finish — consistent controls across every workspace module.
+   Deliberately additive: module layouts and business workflows remain untouched. */
+.workspace-frame .workspace-content :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea
+) {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--workspace-line);
+  border-radius: 10px;
+  background-color: var(--workspace-panel);
+  color: var(--workspace-ink);
+  accent-color: var(--workspace-accent);
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.workspace-frame .workspace-content :where(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select
+) {
+  min-height: 42px;
+}
+
+.workspace-frame .workspace-content textarea {
+  min-height: 104px;
+  padding: 11px 12px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.workspace-frame .workspace-content :where(input, select, textarea)::placeholder {
+  color: var(--workspace-muted);
+  opacity: .78;
+}
+
+.workspace-frame .workspace-content :where(input, select, textarea):focus-visible {
+  border-color: var(--workspace-accent);
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 18%, transparent);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--workspace-accent) 22%, transparent);
+}
+
+.workspace-frame .workspace-content :where(input, select, textarea):disabled {
+  border-color: var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-bg) 72%, var(--workspace-panel));
+  color: var(--workspace-muted);
+  cursor: not-allowed;
+  opacity: .78;
+}
+
+.workspace-frame .workspace-content :where(button, .quiet-button, .sales-submit) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.workspace-frame .workspace-content :where(button, .quiet-button, .sales-submit):disabled,
+.workspace-frame .workspace-content :where(button, .quiet-button, .sales-submit)[aria-disabled="true"] {
+  cursor: not-allowed;
+  box-shadow: none;
+  opacity: .62;
+}
+
+.workspace-frame .workspace-content :where(
+  a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  scroll-margin-block: 12px;
+}
+
+.workspace-frame .workspace-content :where(
+  a, button, summary, [role="button"], [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 72%, white);
+  outline-offset: 3px;
+}
+
+.workspace-frame .workspace-content :where([role="alert"], [role="status"]) {
+  overflow-wrap: anywhere;
+}
+
+.workspace-frame .workspace-content :where(.workspace-empty, .workspace-empty-compact) {
+  border-radius: 14px;
+  line-height: 1.65;
+}
+
+.workspace-frame .workspace-content :where(.workspace-section, .workspace-create, .workspace-empty) {
+  min-width: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .workspace-frame .workspace-content :where(button:not(:disabled), .quiet-button:not(:disabled), .sales-submit:not(:disabled)) {
+    transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease, color .16s ease;
+  }
+  .workspace-frame .workspace-content :where(button:not(:disabled), .quiet-button:not(:disabled), .sales-submit:not(:disabled)):hover {
+    border-color: color-mix(in srgb, var(--workspace-accent) 32%, var(--workspace-line));
+  }
+}
+
+@media (max-width: 680px) {
+  .workspace-frame .workspace-content :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    select,
+    textarea
+  ) {
+    font-size: max(16px, 1em);
+  }
+  .workspace-frame .workspace-content :where(button, .quiet-button, .sales-submit) {
+    min-height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-frame .workspace-content :where(input, select, textarea, button, .quiet-button, .sales-submit) {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-frame .workspace-content :where(
+    a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+  .workspace-frame .workspace-content :where(input, select, textarea) {
+    border: 1px solid CanvasText;
+  }
+}
