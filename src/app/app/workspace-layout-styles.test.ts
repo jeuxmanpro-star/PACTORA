@@ -91,6 +91,9 @@ describe("workspace global stylesheet entrypoint", () => {
     expect(interactionStyles).toContain("color-scheme: dark");
     expect(interactionStyles).toContain('input[type="checkbox"]');
     expect(interactionStyles).toContain('input[type="radio"]');
+    expect(interactionStyles).toContain(':not([type="file"]):not([type="range"]):not([type="color"])');
+    expect(interactionStyles).toContain('input[type="checkbox"]');
+    expect(interactionStyles).toContain('input[type="radio"]');
     expect(interactionStyles).toContain("outline-offset: 2px");
     expect(interactionStyles).toContain("var(--workspace-accent)");
     expect(interactionStyles).toContain(":focus-visible");
