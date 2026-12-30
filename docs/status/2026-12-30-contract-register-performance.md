@@ -16,12 +16,15 @@ Séparer l'écran de repérage des contrats du dossier détaillé, sans supprime
 - Les formulaires et vues détaillées restent dans `contracts/[contractId]/page.tsx`, avec leur pagination indépendante.
 - Les lectures des approbations, documents et versions de documents ont été retirées du registre : elles restent utiles au dossier détaillé, pas à la liste de repérage.
 - Accord Graph ne charge désormais que les 12 contrats visibles dans sa visualisation, avec uniquement les colonnes utilisées par le graphe.
+- Les lectures du graphe sont déplacées dans un composant serveur asynchrone placé derrière une frontière `Suspense` dédiée. Le registre, les compteurs et la file d'échéances ne sont plus bloqués par ces deux lectures secondaires.
+- Le fallback de la carte annonce clairement son chargement ; en cas d'erreur, il explique que le registre et les dossiers restent disponibles.
 - Les compteurs globaux et la file des échéances prioritaires restent fournis par les RPC existantes, qui contrôlent le rôle et le périmètre de l'organisation.
 
 ## Impact technique attendu
 
 - Trois lectures réseau dossier-only supprimées du registre.
 - Les requêtes obligations/preuves sont désormais limitées aux identifiants des 12 contrats représentés par Accord Graph.
+- Les requêtes du graphe sont exécutées indépendamment du rendu du registre et peuvent être diffusées après le contenu principal.
 - Les champs de description, montant, responsable, référence d'URL et horodatage non nécessaires au graphe ne sont plus transférés dans le registre.
 - Le HTML du registre n'instancie plus les formulaires d'obligation, d'approbation et de preuve pour chaque contrat.
 - La taille exacte du gain doit encore être mesurée sur un jeu de données représentatif ; aucun pourcentage de performance n'est revendiqué.
@@ -36,12 +39,16 @@ Séparer l'écran de repérage des contrats du dossier détaillé, sans supprime
 
 - `src/app/app/[organizationId]/contracts/page.tsx`
 - `src/app/app/[organizationId]/contracts/contracts-register-performance.test.ts`
+- `src/app/app/[organizationId]/contracts/workspace-accord-graph-section.tsx`
 
 ## Commits
 
 - `bff33259ca88db5f4a4b67482c4c77682ed462e0` — registre sans formulaires imbriqués
 - `ccf6e99347626fd9e2aeb88a688b5d6fb56efec4` — lectures Accord Graph limitées aux contrats visibles
-- `621072825df02c5a2bf8d8d5b6424689ae333472` — tests de non-régression
+- `621072825df02c5a2bf8d8d5b6424689ae333472` — tests initiaux de non-régression
+- `cd85af19681e2f1504925fbd658a6acd1ac4e577` — extraction de la section asynchrone Accord Graph
+- `456283328ced904ea628d50f72ce93bf695a1453` — streaming de la carte sous Suspense
+- `3f8fbea619502a08853c34f5c8a9f2c8f983798f` — tests du chargement indépendant
 
 ## Validation et limites
 
