@@ -32,6 +32,13 @@ describe("workspace Pulse contract signal reads", () => {
     expect(source).toContain("|| ledgerOverflow");
   });
 
+  it("keeps the invoice sentinel out of ledger fan-out and Pulse calculations", () => {
+    expect(source).toContain("const invoicesTruncated = (invoices?.length ?? 0) > 2000");
+    expect(source).toContain("const invoiceRows = (invoices ?? []).slice(0, 2000)");
+    expect(source).toContain("const invoiceIds = invoiceRows.map((invoice) => invoice.id)");
+    expect(source).toContain("|| invoicesTruncated ||");
+  });
+
   it("never calculates the displayed pulse from sentinel ledger rows", () => {
     expect(source).toContain("payments: (payments ?? []).slice(0, LEDGER_ROW_LIMIT)");
     expect(source).toContain("credits: (credits ?? []).slice(0, LEDGER_ROW_LIMIT)");
