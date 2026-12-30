@@ -79,7 +79,19 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <script
           id="pactora-theme-preference"
           dangerouslySetInnerHTML={{
-            __html: `try { const saved = localStorage.getItem("pactora-theme"); const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : system; } catch { document.documentElement.dataset.theme = "light"; }`,
+            __html: `try {
+              const savedTheme = localStorage.getItem("pactora-theme");
+              const systemTheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+              document.documentElement.dataset.theme =
+                savedTheme === "dark" || savedTheme === "light" ? savedTheme : systemTheme;
+
+              const savedMotion = localStorage.getItem("pactora-motion");
+              document.documentElement.dataset.motion =
+                savedMotion === "full" || savedMotion === "reduced" ? savedMotion : "system";
+            } catch {
+              document.documentElement.dataset.theme = "light";
+              document.documentElement.dataset.motion = "system";
+            }`,
           }}
         />
       </head>
