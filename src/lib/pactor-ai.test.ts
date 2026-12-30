@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody } from "./pactor-ai";
-import { PACTOR_AI_CONSENT_VERSION } from "./pactor-ai-shared";
+import { PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "./pactor-ai-shared";
 
 describe("PACTOR-AI provider boundary", () => {
+  it("submits on Enter but preserves multiline and IME composition input", () => {
+    expect(shouldSubmitPactorAIOnEnter({ key: "Enter", shiftKey: false, isComposing: false })).toBe(true);
+    expect(shouldSubmitPactorAIOnEnter({ key: "Enter", shiftKey: true, isComposing: false })).toBe(false);
+    expect(shouldSubmitPactorAIOnEnter({ key: "Enter", shiftKey: false, isComposing: true })).toBe(false);
+    expect(shouldSubmitPactorAIOnEnter({ key: "Escape", shiftKey: false, isComposing: false })).toBe(false);
+  });
   it("does not enable the assistant when server configuration is incomplete", () => {
     expect(getPactorAIConfig({ NODE_ENV: "production", PACTOR_AI_MODEL: "Qwen/Qwen4-35B-A3B" })).toBeNull();
   });

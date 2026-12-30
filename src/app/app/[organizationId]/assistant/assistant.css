@@ -174,3 +174,9 @@ html[data-theme="dark"] .pactor-ai-document-context select {
 @media (max-width: 680px) {
   .pactor-ai-document-context { margin-right: 12px; margin-left: 12px; }
 }
+
+
+/* Composer keyboard flow and visible focus states. */
+.pactor-ai-composer textarea:focus-visible { outline: 2px solid rgb(71 34 217 / 55%); outline-offset: 3px; border-radius: 5px; }
+.pactor-ai-composer-foot button:focus-visible, .pactor-ai-conversation-tools button:focus-visible, .pactor-ai-activate:focus-visible, .pactor-ai-disable:focus-visible, .pactor-ai-suggestions button:focus-visible { outline: 2px solid #572bf2; outline-offset: 3px; }
+.pactor-ai-conversation-tools button:disabled { cursor: not-allowed; opacity: .5; }

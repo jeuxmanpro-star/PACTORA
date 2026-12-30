@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PACTOR_AI_CONSENT_VERSION } from "@/lib/pactor-ai-shared";
+import { PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "@/lib/pactor-ai-shared";
 
 type Message = { role: "user" | "assistant"; content: string };
 type AssistantDocument = { versionId: string; title: string; filename: string; versionNumber: number; mimeType: string };
@@ -79,7 +79,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
 
   const status = aiEnabled && providerConfigured ? "Activé pour l’organisation" : aiEnabled ? "Moteur indisponible" : "Activation requise";
   return (
-    <section className="pactor-ai-workspace" aria-label="Assistant PACTOR-AI">
+    <section className="pactor-ai-workspace" aria-label="Assistant PACTOR-AI" aria-busy={busy}>
       <header className="pactor-ai-card-head">
         <div className="pactor-ai-avatar" aria-hidden="true"><span>P</span><i /></div>
         <div className="pactor-ai-head-copy"><div className="pactor-ai-title-row">
@@ -106,7 +106,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
           <h2>Bonjour. Que souhaitez-vous comprendre ?</h2><p>Je peux analyser les ventes et les dépenses enregistrées, expliquer les indicateurs et vous guider dans les modules de PACTORA.</p>
           <div className="pactor-ai-suggestions">{suggestions.map((item) => <button type="button" key={item} onClick={() => void send(item)} disabled={busy}>{item}<span aria-hidden="true">↗</span></button>)}</div>
         </div> : <>
-          <div className="pactor-ai-conversation-tools"><span>{messages.length} message{messages.length > 1 ? "s" : ""} dans cette session</span><button type="button" onClick={() => { setMessages([]); setError(""); setCopiedIndex(null); }}>Effacer la conversation</button></div>
+          <div className="pactor-ai-conversation-tools"><span>{messages.length} message{messages.length > 1 ? "s" : ""} dans cette session</span><button type="button" onClick={() => { setMessages([]); setError(""); setCopiedIndex(null); }} disabled={busy}>Effacer la conversation</button></div>
           <div className="pactor-ai-conversation" aria-live="polite">{messages.map((message, index) => <article className={"pactor-ai-message " + (message.role === "user" ? "is-user" : "is-assistant")} key={index}>
             {message.role === "assistant" && <span className="pactor-ai-message-mark" aria-hidden="true">P</span>}
             <div><span className="pactor-ai-message-label">{message.role === "user" ? "VOUS" : "PACTOR-AI"}</span><p>{message.content}</p>
@@ -117,8 +117,8 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
         {error && <div className="pactor-ai-error" role="alert">{error}</div>}
         <form className="pactor-ai-composer" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>
           <label className="sr-only" htmlFor="pactor-ai-prompt">Votre message à PACTOR-AI</label>
-          <textarea id="pactor-ai-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} placeholder="Posez une question sur votre activité ou sur PACTORA…" rows={2} maxLength={2_000} disabled={busy} />
-          <div className="pactor-ai-composer-foot"><span>{draft.length}/2 000 · Une question à la fois</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Analyse…" : "Envoyer"} <span aria-hidden="true">↗</span></button></div>
+          <textarea id="pactor-ai-prompt" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (shouldSubmitPactorAIOnEnter({ key: event.key, shiftKey: event.shiftKey, isComposing: event.nativeEvent.isComposing })) { event.preventDefault(); void send(draft); } }} placeholder="Posez une question sur votre activité ou sur PACTORA…" rows={2} maxLength={2_000} disabled={busy} aria-describedby="pactor-ai-composer-hint" />
+          <div className="pactor-ai-composer-foot"><span id="pactor-ai-composer-hint">{draft.length}/2 000 · Entrée pour envoyer · Maj+Entrée pour un saut de ligne</span><button type="submit" disabled={busy || !draft.trim()}>{busy ? "Analyse…" : "Envoyer"} <span aria-hidden="true">↗</span></button></div>
         </form>
         <p className="pactor-ai-disclaimer">Les réponses sont générées par IA et peuvent contenir des erreurs. Les données présentées sont limitées à cette organisation. Les actions automatiques ne sont pas activées. La lecture documentaire est limitée au fichier explicitement sélectionné et autorisé.</p>
       </>}
