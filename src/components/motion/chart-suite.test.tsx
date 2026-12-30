@@ -148,7 +148,7 @@ describe("PACTORA advanced chart suite", () => {
       ],
     }));
     expect(html).toContain('text-anchor="end"');
-    expect(html).toContain("Encaissements…");
+    expect(html).toContain("Encaissements internatio…");
     expect(html).toContain("<title>" + longLabel + "</title>");
     expect(html).toContain("textLength=");
   });
