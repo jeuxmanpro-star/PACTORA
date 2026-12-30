@@ -1,0 +1,58 @@
+.section {
+  display: grid;
+  gap: 18px;
+  margin: 28px 0 10px;
+  padding: 24px;
+  border: 1px solid var(--workspace-line, #e5e9f2);
+  border-radius: 18px;
+  background: var(--workspace-panel, #fff);
+  box-shadow: 0 12px 34px rgba(17, 27, 56, .045);
+}
+.header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.eyebrow { margin: 0 0 8px; color: var(--workspace-accent, #4722d9); font-size: 9px; font-weight: 800; letter-spacing: .16em; }
+.header h2 { margin: 0; color: var(--workspace-ink, #111b38); font-family: Manrope, sans-serif; font-size: clamp(20px, 2.5vw, 27px); letter-spacing: -.045em; }
+.description { max-width: 650px; margin: 8px 0 0; color: var(--workspace-muted, #667085); font-size: 12px; line-height: 1.65; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--workspace-muted, #667085); font-size: 10px; white-space: nowrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 8px; height: 8px; border-radius: 50%; }
+.contractDot { background: #4722d9; }
+.obligationDot { background: #174fdc; }
+.evidenceDot { background: #8792a7; }
+.metrics { display: flex; flex-wrap: wrap; gap: 9px; }
+.metrics > div { display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 11px; border: 1px solid var(--workspace-line, #e5e9f2); border-radius: 9px; background: color-mix(in srgb, var(--workspace-accent, #4722d9) 4%, var(--workspace-panel, #fff)); }
+.metrics strong { color: var(--workspace-ink, #111b38); font-size: 15px; font-variant-numeric: tabular-nums; }
+.metrics span { color: var(--workspace-muted, #667085); font-size: 10px; }
+.viewport { max-height: 620px; overflow: auto; border: 1px solid var(--workspace-line, #e5e9f2); border-radius: 13px; background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--workspace-muted, #667085) 18%, transparent) 1px, transparent 0) 0 0 / 20px 20px, var(--workspace-bg, #f7f8fc); scrollbar-color: var(--workspace-accent, #4722d9) transparent; }
+.viewport:focus-visible { outline: 3px solid var(--pactora-focus-ring, #4722d9); outline-offset: 3px; }
+.canvas { display: block; width: 100%; min-width: 850px; height: auto; }
+.edges path { fill: none; stroke: color-mix(in srgb, var(--workspace-accent, #4722d9) 28%, var(--workspace-line, #e5e9f2)); stroke-width: 2; stroke-dasharray: 5 5; }
+.nodeLink { cursor: pointer; }
+.nodeLink rect { stroke-width: 1.2; transition: filter .16s ease, stroke-width .16s ease; }
+.contractNode rect { fill: var(--workspace-panel, #fff); stroke: #8c78e8; }
+.obligationNode rect { fill: var(--workspace-panel, #fff); stroke: #6c91e8; }
+.evidenceNode rect { fill: var(--workspace-panel, #fff); stroke: #a7b0c3; }
+.nodeLink:hover rect, .nodeLink:focus rect { stroke-width: 2.5; filter: drop-shadow(0 5px 9px rgba(17, 27, 56, .12)); }
+.nodeLink:focus { outline: none; }
+.nodeLink:focus rect { stroke: var(--workspace-accent, #4722d9); }
+.nodeKind { fill: var(--workspace-accent, #4722d9); font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
+.nodeTitle { fill: var(--workspace-ink, #111b38); font-size: 12px; font-weight: 750; }
+.nodeDetail { fill: var(--workspace-muted, #667085); font-size: 9px; }
+.nodeArrow { fill: var(--workspace-muted, #667085); font-size: 13px; font-weight: 700; }
+.empty { display: grid; gap: 6px; padding: 28px; border: 1px dashed var(--workspace-line, #e5e9f2); border-radius: 12px; color: var(--workspace-muted, #667085); font-size: 12px; }
+.empty strong { color: var(--workspace-ink, #111b38); font-size: 13px; }
+.note { margin: 0; color: var(--workspace-muted, #667085); font-size: 10px; line-height: 1.6; }
+@media (max-width: 760px) {
+  .section { padding: 17px; }
+  .header { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .legend { white-space: normal; }
+  .viewport { max-height: 500px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nodeLink rect { transition: none; }
+}
+@media (forced-colors: active) {
+  .section, .viewport, .metrics > div, .empty { border: 1px solid CanvasText; }
+  .edges path { stroke: CanvasText; }
+  .nodeLink rect { fill: Canvas; stroke: CanvasText; }
+  .nodeKind, .nodeTitle, .nodeDetail, .nodeArrow { fill: CanvasText; }
+}
