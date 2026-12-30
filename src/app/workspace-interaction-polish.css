@@ -127,3 +127,28 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* Native controls follow the selected workspace theme as well as custom fields.
+   This keeps browser-rendered select menus, date pickers and option surfaces from
+   falling back to a light palette inside the dark workspace. */
+.workspace-frame {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] .workspace-frame {
+  color-scheme: dark;
+}
+
+.workspace-frame .workspace-content :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--workspace-accent);
+}
+
+.workspace-frame .workspace-content :where(input[type="checkbox"], input[type="radio"]):focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 2px;
+}
+
+.workspace-frame .workspace-content :where(input[type="checkbox"], input[type="radio"]):disabled {
+  cursor: not-allowed;
+  opacity: .68;
+}
