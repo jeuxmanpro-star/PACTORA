@@ -51,4 +51,17 @@ describe("workspace global stylesheet entrypoint", () => {
     expect(visualStyles).toContain("min-height: 100svh");
     expect(visualStyles).toContain(".workspace-main-column");
   });
+
+
+  it("keeps mobile workspace content clear of device safe areas and contains nav scrolling", () => {
+    const brandPath = resolve(dirname(layoutPath), "../workspace-brand-final.css");
+    const brandStyles = readFileSync(brandPath, "utf8");
+
+    expect(brandStyles).toContain("env(safe-area-inset-top)");
+    expect(brandStyles).toContain("env(safe-area-inset-bottom)");
+    expect(brandStyles).toContain(".workspace-nav-disclosure[open] > .workspace-navigation");
+    expect(brandStyles).toContain("overscroll-behavior-y: contain");
+    expect(brandStyles).toContain("scrollbar-gutter: stable");
+  });
+
 });
