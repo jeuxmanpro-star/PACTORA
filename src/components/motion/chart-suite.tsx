@@ -89,22 +89,60 @@ export function PactoraTreemap({items,ariaLabel,valueFormat=number,height=280}:{
 
 export type PactoraSankeyNode={id:string;label:string;column:number};
 export type PactoraSankeyLink={source:string;target:string;value:number;displayValue?:string};
+const MAX_SANKEY_COLUMNS = 12;
+
 export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=300}:{nodes:PactoraSankeyNode[];links:PactoraSankeyLink[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
-  const safeNodes=nodes.filter(node=>Number.isInteger(node.column)&&node.column>=0);
-  const nodeIds=new Set(safeNodes.map(node=>node.id));
-  const safeLinks=links.filter(link=>nodeIds.has(link.source)&&nodeIds.has(link.target)&&Number.isFinite(link.value)&&link.value>0);
+  // Bound both dimensions before allocating layout arrays; malformed imported data
+  // must never turn a chart into an unbounded memory/CPU workload.
+  const seenIds = new Set<string>();
+  const safeNodes = nodes.filter((node) => {
+    if (!node.id || seenIds.has(node.id) || !Number.isInteger(node.column) || node.column < 0 || node.column >= MAX_SANKEY_COLUMNS) return false;
+    seenIds.add(node.id);
+    return true;
+  });
+  const nodeIds = new Set(safeNodes.map((node) => node.id));
+  const safeLinks = links.filter((link) => nodeIds.has(link.source) && nodeIds.has(link.target) && Number.isFinite(link.value) && link.value > 0);
   if (!safeNodes.length || !safeLinks.length) return <PactoraChartState state="empty" />;
-  const chartHeight=safeHeight(height);
-  const cols=Math.max(1,...safeNodes.map(x=>x.column+1)),totals=new Map(safeNodes.map(x=>[x.id,Math.max(0,safeLinks.filter(l=>l.source===x.id).reduce((s,l)=>s+l.value,0),safeLinks.filter(l=>l.target===x.id).reduce((s,l)=>s+l.value,0))]));
-  const columnGroups=Array.from({length:cols},(_,column)=>safeNodes.filter(x=>x.column===column));
-  const largestColumn=Math.max(1,...columnGroups.map(group=>group.reduce((s,x)=>s+(totals.get(x.id)||0),0)));
-  const tallestColumn=Math.max(1,...columnGroups.map(group=>group.length));
-  const scale=Math.min((chartHeight-24)/largestColumn,(chartHeight-24)/(18*tallestColumn));
-  const nodeHeight=(id:string)=>Math.max(18,(totals.get(id)||0)*scale);
-  const laid=safeNodes.map(node=>{const group=columnGroups[node.column]||[],idx=group.findIndex(x=>x.id===node.id),gap=12,total=group.reduce((s,x)=>s+nodeHeight(x.id),0)+gap*Math.max(0,group.length-1);let y=(chartHeight-total)/2;for(let i=0;i<idx;i++)y+=nodeHeight(group[i]!.id)+gap;return {...node,x:25+node.column*950/Math.max(1,cols-1),y,h:nodeHeight(node.id)};});
-  const byId=new Map(laid.map(x=>[x.id,x]));
-  return <Frame label={ariaLabel} rows={[["Origine","Destination","Valeur"],...safeLinks.map(l=>[byId.get(l.source)?.label||l.source,byId.get(l.target)?.label||l.target,l.displayValue??valueFormat(l.value)])]}>
-    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>{safeLinks.map((l,i)=>{const a=byId.get(l.source),b=byId.get(l.target);if(!a||!b)return null;return <path key={i} d={`M ${a.x+12} ${a.y+a.h/2} C ${(a.x+b.x)/2} ${a.y+a.h/2}, ${(a.x+b.x)/2} ${b.y+b.h/2}, ${b.x} ${b.y+b.h/2}`} fill="none" stroke={color(i)} strokeWidth={Math.max(2,Math.min(28,l.value*scale))} opacity=".35"><title>{`${a.label} → ${b.label}: ${l.displayValue??valueFormat(l.value)}`}</title></path>;})}{laid.map(x=><g key={x.id}><rect x={x.x} y={x.y} width="12" height={x.h} rx="4" fill="#4722D9"/><text x={x.x+18} y={x.y+x.h/2+4} className="pc-label">{x.label}</text></g>)}</svg>
+
+  const chartHeight = safeHeight(height);
+  const cols = Math.max(1, ...safeNodes.map((node) => node.column + 1));
+  const outgoing = new Map<string, number>();
+  const incoming = new Map<string, number>();
+  for (const link of safeLinks) {
+    outgoing.set(link.source, (outgoing.get(link.source) || 0) + link.value);
+    incoming.set(link.target, (incoming.get(link.target) || 0) + link.value);
+  }
+  const totals = new Map(safeNodes.map((node) => [node.id, Math.max(outgoing.get(node.id) || 0, incoming.get(node.id) || 0)]));
+  const columnGroups = Array.from({ length: cols }, () => [] as PactoraSankeyNode[]);
+  for (const node of safeNodes) columnGroups[node.column]!.push(node);
+
+  const largestColumn = Math.max(1, ...columnGroups.map((group) => group.reduce((sum, node) => sum + (totals.get(node.id) || 0), 0)));
+  const tallestColumn = Math.max(1, ...columnGroups.map((group) => group.length));
+  const scale = Math.min((chartHeight - 24) / largestColumn, (chartHeight - 24) / (18 * tallestColumn));
+  const nodeHeight = (id: string) => Math.max(18, (totals.get(id) || 0) * scale);
+  const laid: (PactoraSankeyNode & { x: number; y: number; h: number })[] = [];
+  for (let column = 0; column < columnGroups.length; column += 1) {
+    const group = columnGroups[column]!;
+    const gap = 12;
+    const totalHeight = group.reduce((sum, node) => sum + nodeHeight(node.id), 0) + gap * Math.max(0, group.length - 1);
+    let y = (chartHeight - totalHeight) / 2;
+    for (const node of group) {
+      const h = nodeHeight(node.id);
+      laid.push({ ...node, x: 25 + column * 950 / Math.max(1, cols - 1), y, h });
+      y += h + gap;
+    }
+  }
+  const byId = new Map(laid.map((node) => [node.id, node]));
+  return <Frame label={ariaLabel} rows={[[ "Origine", "Destination", "Valeur" ], ...safeLinks.map((link) => [byId.get(link.source)?.label || link.source, byId.get(link.target)?.label || link.target, link.displayValue ?? valueFormat(link.value)])]}>
+    <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>
+      {safeLinks.map((link, index) => {
+        const source = byId.get(link.source);
+        const target = byId.get(link.target);
+        if (!source || !target) return null;
+        return <path key={index} d={`M ${source.x + 12} ${source.y + source.h / 2} C ${(source.x + target.x) / 2} ${source.y + source.h / 2}, ${(source.x + target.x) / 2} ${target.y + target.h / 2}, ${target.x} ${target.y + target.h / 2}`} fill="none" stroke={color(index)} strokeWidth={Math.max(2, Math.min(28, link.value * scale))} opacity=".35"><title>{`${source.label} → ${target.label}: ${link.displayValue ?? valueFormat(link.value)}`}</title></path>;
+      })}
+      {laid.map((node) => <g key={node.id}><rect x={node.x} y={node.y} width="12" height={node.h} rx="4" fill="#4722D9"/><text x={node.x + 18} y={node.y + node.h / 2 + 4} className="pc-label">{node.label}</text></g>)}
+    </svg>
   </Frame>;
 }
 
