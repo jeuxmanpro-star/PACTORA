@@ -57,7 +57,7 @@ export function buildAccordGraph(
   let includedEvidence = 0;
 
   selectedContracts.forEach((contract, contractIndex) => {
-    const baseY = contractIndex * 220;
+    const baseY = contractIndex * 430;
     const contractNodeId = `contract:${contract.id}`;
     nodes.push({
       id: contractNodeId, kind: "contract",
@@ -92,11 +92,13 @@ export function buildAccordGraph(
       evidenceByParent.set(parent, [...(evidenceByParent.get(parent) ?? []), item]);
     }
 
+    let contractEvidenceIndex = 0;
     for (const [parentId, items] of evidenceByParent) {
-      items.slice(0, MAX_EVIDENCE_PER_PARENT).forEach((item, evidenceIndex) => {
+      items.slice(0, MAX_EVIDENCE_PER_PARENT).forEach((item) => {
         const parent = nodes.find((node) => node.id === parentId)!;
         const nodeId = `evidence:${item.id}`;
-        const y = parent.y + (evidenceIndex === 0 ? -13 : 31);
+        const y = baseY + 40 + contractEvidenceIndex * 36;
+        contractEvidenceIndex += 1;
         nodes.push({
           id: nodeId, kind: "evidence", label: item.label,
           detail: item.document_id ? "Document lié" : "Preuve enregistrée",
