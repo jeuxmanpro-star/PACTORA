@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody } from "@/lib/pactor-ai";
-import { PACTOR_AI_CONSENT_VERSION } from "@/lib/pactor-ai-shared";
+import { PACTOR_AI_CONSENT_VERSION, createPactorAIUpstreamSignal } from "@/lib/pactor-ai-shared";
 import { extractPactorAIDocumentText } from "@/lib/pactor-ai-document";
 
 export const runtime = "nodejs";
@@ -166,7 +166,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       method: "POST",
       headers: { ...(config.apiKey ? { Authorization: "Bearer " + config.apiKey } : {}), "Content-Type": "application/json" },
       body: JSON.stringify({ model: config.model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: formatPactorAIConversationContext(input.history, input.message) }], temperature: 0.2, max_tokens: 900, stream: false }),
-      signal: AbortSignal.timeout(25_000), cache: "no-store",
+      signal: createPactorAIUpstreamSignal(request.signal), cache: "no-store",
     });
     if (!response.ok) return reply({ error: "Le moteur PACTOR-AI ne répond pas correctement. Réessayez plus tard." }, 502);
     const payload: unknown = await response.json().catch(() => null);
@@ -175,5 +175,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     return reply({ answer, model: config.model, currency: context.organization.currency_code || "XOF", rateLimitRemaining: Number(quota.remaining) || 0 }, 200, {
       "X-RateLimit-Remaining": String(Math.max(0, Number(quota.remaining) || 0)),
     });
-  } catch { return reply({ error: "Délai dépassé ou moteur IA indisponible. Réessayez." }, 504); }
+  } catch {
+    if (request.signal.aborted) return reply({ code: "request_cancelled", error: "La requête a été interrompue." }, 499);
+    return reply({ error: "Délai dépassé ou moteur IA indisponible. Réessayez." }, 504);
+  }
 }

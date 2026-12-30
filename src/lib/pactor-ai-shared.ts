@@ -11,3 +11,9 @@ export function getPactorAIRequestFailureMessage(input: { userCancelled: boolean
   if (input.timedOut) return "Le moteur met trop de temps à répondre. Votre message est conservé : vous pouvez réessayer.";
   return input.message || "Impossible de joindre PACTOR-AI. Votre message est conservé : vous pouvez réessayer.";
 }
+
+
+/** Abort upstream inference when the browser disconnects or the server timeout expires. */
+export function createPactorAIUpstreamSignal(clientSignal: AbortSignal, timeoutMs = 25_000): AbortSignal {
+  return AbortSignal.any([clientSignal, AbortSignal.timeout(timeoutMs)]);
+}

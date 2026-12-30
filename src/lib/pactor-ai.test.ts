@@ -157,3 +157,14 @@ describe("PACTOR-AI provider boundary", () => {
   });
 
 });
+
+
+describe("PACTOR-AI upstream cancellation", () => {
+  it("propagates a client cancellation to the inference request", () => {
+    const client = new AbortController();
+    const upstream = createPactorAIUpstreamSignal(client.signal);
+    expect(upstream.aborted).toBe(false);
+    client.abort();
+    expect(upstream.aborted).toBe(true);
+  });
+});
