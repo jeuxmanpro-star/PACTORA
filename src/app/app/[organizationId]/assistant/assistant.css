@@ -180,3 +180,27 @@ html[data-theme="dark"] .pactor-ai-document-context select {
 .pactor-ai-composer textarea:focus-visible { outline: 2px solid rgb(71 34 217 / 55%); outline-offset: 3px; border-radius: 5px; }
 .pactor-ai-composer-foot button:focus-visible, .pactor-ai-conversation-tools button:focus-visible, .pactor-ai-activate:focus-visible, .pactor-ai-disable:focus-visible, .pactor-ai-suggestions button:focus-visible { outline: 2px solid #572bf2; outline-offset: 3px; }
 .pactor-ai-conversation-tools button:disabled { cursor: not-allowed; opacity: .5; }
+
+
+/* Explicit user control for a long-running assistant response. */
+.pactor-ai-thinking { flex-wrap: wrap; }
+.pactor-ai-stop {
+  min-height: 30px;
+  margin-left: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--workspace-border, #e5e7eb);
+  border-radius: 8px;
+  color: var(--workspace-text, #303747);
+  background: var(--workspace-panel, #fff);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pactor-ai-stop:hover { border-color: #b94a58; color: #a12f40; background: #fff7f8; }
+.pactor-ai-stop:focus-visible { outline: 2px solid #572bf2; outline-offset: 3px; }
+html[data-theme="dark"] .pactor-ai-stop { border-color: #495364; color: #edf0f6; background: #252d38; }
+html[data-theme="dark"] .pactor-ai-stop:hover { border-color: #b65b69; color: #ffc2ca; background: #38252c; }
+@media (prefers-reduced-motion: reduce) {
+  .pactor-ai-stop { transition: none; }
+}
