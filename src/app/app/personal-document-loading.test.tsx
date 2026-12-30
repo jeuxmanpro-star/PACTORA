@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import PersonalDocumentLoading from "./[documentId]/loading";
+import PersonalDocumentLoading from "./personal/[documentId]/loading";
 
 describe("personal document detail loading", () => {
   it("announces that the private document and its history are opening", () => {
