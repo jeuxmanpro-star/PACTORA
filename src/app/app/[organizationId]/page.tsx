@@ -33,7 +33,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   activityStart.setHours(0, 0, 0, 0);
 
   // Independent dashboard reads share one request wave instead of blocking one another.
-  const [contactsResult, monthlyActivityResults, documentsResult, pulseResults] = await Promise.all([
+  const [contactsResult, monthlyActivityResults, documentsResult, pulseAccountsResult] = await Promise.all([
     // Keep full contact details only for the small, editable dashboard preview.
     // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
@@ -53,21 +53,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .order("created_at", { ascending: false })
       .limit(10),
     canManageOperations
-      ? Promise.all([
-          supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active").limit(1001),
-          supabase.from("cash_account_balances").select("account_id,balance_minor").eq("organization_id", organizationId).limit(1001),
-          supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
-            .eq("organization_id", organizationId).eq("document_type", "invoice")
-            .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2001),
-          supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
-            .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1001),
-        ])
-      : Promise.resolve([
-          { data: [], error: null },
-          { data: [], error: null },
-          { data: [], error: null },
-          { data: [], error: null },
-        ]),
+      ? supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active").limit(1001)
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   const { data: contactsResultRows, error: contactsError } = contactsResult;
@@ -77,8 +64,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const contactsCountLabel = contactsHaveMore ? "12+" : String(contacts.length);
   const { data: documents, error: documentsError } = documentsResult;
   const { data: monthlyActivityRows, error: activityError } = monthlyActivityResults;
-  const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
-    { data: pulseInvoices, error: pulseInvoicesError }, { data: pulseOpportunities, error: pulseOpportunitiesError }] = pulseResults;
+  const { data: pulseAccounts, error: pulseAccountsError } = pulseAccountsResult;
   type MonthlyActivityRow = { month_start: string; document_count: number | string };
   const monthlyActivity = ((monthlyActivityRows ?? []) as MonthlyActivityRow[]).map((month) => {
     const monthDate = new Date(month.month_start + "T00:00:00.000Z");
@@ -200,12 +186,9 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           organizationId={organizationId}
           currency={pulseCurrency}
           today={today}
-          accounts={pulseAccounts ?? []}
-          balances={pulseBalances ?? []}
-          invoices={pulseInvoices ?? []}
-          opportunities={pulseOpportunities ?? []}
-          truncated={(pulseAccounts?.length ?? 0) > 1000 || (pulseBalances?.length ?? 0) > 1000 || (pulseInvoices?.length ?? 0) > 2000 || (pulseOpportunities?.length ?? 0) > 1000}
-          sourceError={Boolean(pulseAccountsError || pulseBalancesError || pulseInvoicesError || pulseOpportunitiesError)}
+          accountsResult={pulseAccounts ?? []}
+          accountsTruncated={(pulseAccounts?.length ?? 0) > 1000}
+          accountsError={Boolean(pulseAccountsError)}
         />
       </Suspense>}
       <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
