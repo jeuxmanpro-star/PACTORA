@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody } from "@/lib/pactor-ai";
+import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody, readPactorAIProviderPayload } from "@/lib/pactor-ai";
 import { PACTOR_AI_CONSENT_VERSION, createPactorAIUpstreamSignal } from "@/lib/pactor-ai-shared";
 import { extractPactorAIDocumentText } from "@/lib/pactor-ai-document";
 
@@ -168,7 +168,7 @@ export async function POST(request: Request, { params }: RouteContext) {
       signal: createPactorAIUpstreamSignal(request.signal), cache: "no-store",
     });
     if (!response.ok) return reply({ error: "Le moteur PACTOR-AI ne répond pas correctement. Réessayez plus tard." }, 502);
-    const payload: unknown = await response.json().catch(() => null);
+    const payload = await readPactorAIProviderPayload(response);
     const answer = extractPactorAIReply(payload);
     if (!answer) return reply({ error: "Le moteur n'a pas retourné de réponse exploitable." }, 502);
     return reply({ answer, model: config.model, currency: context.organization.currency_code || "XOF", rateLimitRemaining: Number(quota.remaining) || 0 }, 200, {
