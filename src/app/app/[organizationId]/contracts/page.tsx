@@ -1,12 +1,12 @@
 import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
 import Link from "next/link";
 import { getObligationDueState, obligationDueLabel } from "@/lib/contract-dates";
 import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
-import { buildAccordGraph } from "@/lib/accord-graph";
-import { AccordGraphView } from "./accord-graph";
+import { WorkspaceAccordGraphSection } from "./workspace-accord-graph-section";
 import { ContractCreateForm, ContractStatusForm } from "../contract-forms";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +15,6 @@ type ContractRow = {
   contract_type:string; status:string; currency:string; value_minor:number|string|null;
   start_date:string|null; end_date:string|null;
 };
-type ObligationRow = {
-  id:string; contract_id:string; title:string; status:string; due_date:string|null;
-};
-type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; label:string; document_id:string|null };
-
 type PriorityObligationRow = { as_of_date:string; obligation_id:string; contract_id:string; contract_number:string; contract_title:string; obligation_title:string; obligation_type:string; status:string; due_date:string };
 const statusLabels:Record<string,string>={draft:"Brouillon",active:"Actif",completed:"Terminé",terminated:"Résilié",archived:"Archivé"};
 const typeLabels:Record<string,string>={service:"Service",sale:"Vente",purchase:"Achat",employment:"Emploi",partnership:"Partenariat",lease:"Bail",other:"Autre"};
@@ -45,27 +40,9 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
     supabase.rpc("get_contract_priority_obligations",{target_organization_id:organizationId}) as unknown as Promise<{data:PriorityObligationRow[]|null;error:{message:string}|null}>,
   ]);
   const contractRows=contracts??[];
-  // The relationship map renders at most 12 contracts. Load only those records
-  // and only the fields the graph actually displays.
-  const graphContractIds=contractRows.slice(0,12).map(contract=>contract.id);
-  let obligationRows:ObligationRow[]=[];
-  let evidenceRows:EvidenceRow[]=[];
-  let obligationsError:{message:string}|null=null;
-  let evidenceError:{message:string}|null=null;
-  if(graphContractIds.length){
-    const [obligationsResult,evidenceResult]=await Promise.all([
-      supabase.from("contract_obligations").select("id,contract_id,title,status,due_date").eq("organization_id",organizationId).in("contract_id",graphContractIds).order("due_date",{ascending:true}).limit(1000) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
-      supabase.from("contract_evidence").select("id,contract_id,obligation_id,label,document_id").eq("organization_id",organizationId).in("contract_id",graphContractIds).order("created_at",{ascending:false}).limit(1000) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
-    ]);
-    obligationRows=obligationsResult.data??[];
-    evidenceRows=evidenceResult.data??[];
-    obligationsError=obligationsResult.error;
-    evidenceError=evidenceResult.error;
-  }
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=summaryData?.[0]?.as_of_date??[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
   const contractsCount=contractsResultCount??0;
-  const accordGraph = buildAccordGraph(organizationId, contractRows, obligationRows, evidenceRows);
   const summary=summaryData?.[0];
   const activeCount=Number(summary?.active_contracts??0);
   const openCount=Number(summary?.open_obligations??0);
@@ -73,11 +50,9 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
   const overdueCount=Number(summary?.overdue_obligations??0);
   const dueSoonCount=Number(summary?.due_soon_obligations??0);
   const priorityObligations=(priorityData??[]) as PriorityObligationRow[];
-  const loadError=contractsError??obligationsError??evidenceError??summaryError??priorityError;
+  const loadError=contractsError??summaryError??priorityError;
   const scopeWarnings=[
     contractRows.length===CONTRACT_PAGE_SIZE?"Cette page affiche au maximum 50 contrats.":null,
-    obligationRows.length===1000?"La carte relationnelle est limitée aux 1 000 premières obligations des 12 contrats représentés. Les dossiers individuels conservent leur pagination complète.":null,
-    evidenceRows.length===1000?"La carte relationnelle est limitée aux 1 000 preuves les plus récentes des 12 contrats représentés. Les dossiers individuels conservent leur pagination complète.":null,
   ].filter((item):item is string=>Boolean(item));
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
@@ -103,7 +78,13 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
         })}</div>:<div className="workspace-empty contract-deadline-empty"><p>Aucune échéance urgente dans les sept prochains jours. Les obligations ouvertes restent suivies dans le registre.</p></div>}
         <p className="contract-muted">Les rappels sont envoyés dans PACTORA au responsable et au propriétaire du contrat. Les retards persistants sont escaladés aux administrateurs de l’organisation.</p>
       </section>
-      <AccordGraphView graph={accordGraph} />
+      <Suspense fallback={<section className="workspace-section" aria-busy="true" aria-live="polite" aria-label="Chargement de la carte des engagements">
+        <p className="eyebrow">PACTORA ACCORD GRAPH</p>
+        <h2>La carte de vos engagements</h2>
+        <p className="contract-muted" role="status">Préparation des relations entre contrats, obligations et preuves…</p>
+      </section>}>
+        <WorkspaceAccordGraphSection supabase={supabase} organizationId={organizationId} contracts={contractRows} />
+      </Suspense>
       <section className="workspace-section contract-create-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">NOUVEL ENGAGEMENT</p><h2>Créer un contrat</h2></div><span>Numérotation automatique</span></div>
         <ContractCreateForm organizationId={organizationId} currency={organization.currency_code} today={today}/>
