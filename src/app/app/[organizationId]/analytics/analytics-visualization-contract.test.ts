@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const studio = readFileSync(new URL("./analytics-studio.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("./analytics.css", import.meta.url), "utf8");
+const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
 
 describe("organization analytics visualization suite", () => {
   it("renders real monthly activity as a cumulative waterfall", () => {
@@ -24,17 +25,20 @@ describe("organization analytics visualization suite", () => {
     expect(studio).toContain("expenseTrend");
   });
 
-  it("groups expense composition by category instead of free-text descriptions", () => {
-    expect(studio).toContain("category?: string | null");
-    expect(studio).toContain("item.category?.replaceAll");
-    expect(studio).not.toContain("const label = item.description?.trim() || \"Dépenses\"");
+  it("renders server-aggregated operation categories instead of inferring categories from recent descriptions", () => {
+    expect(studio).toContain("operationMix: { label: string; value: number }[]");
+    expect(studio).toContain("PactoraTreemap");
+    expect(studio).toContain("items={operationMix}");
+    expect(page).toContain("buildAnalyticsOperationMix(validDocuments, validExpenses)");
+    expect(studio).not.toContain("item.category?.replaceAll");
+    expect(studio).not.toContain('const label = item.description?.trim() || "Dépenses"');
   });
 
   it("exposes exact chart values to assistive technology and groups period controls", () => {
     expect(studio).toContain("chartSeriesDescription");
-    expect(studio).toContain("aria-label={`${chart === \"bar\" ? \"Histogramme\"");
+    expect(studio).toContain('aria-label={`${chart === "bar" ? "Histogramme"');
     expect(studio).toContain("Carte thermique des documents et dépenses par mois.");
-    expect(studio).toContain("role=\"group\" aria-label=\"Période\"");
+    expect(studio).toContain('role="group" aria-label="Période"');
   });
 
   it("keeps advanced visualizations horizontally safe on narrow screens", () => {
