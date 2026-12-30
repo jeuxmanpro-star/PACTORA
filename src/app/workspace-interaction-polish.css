@@ -1,7 +1,7 @@
 /* PACTORA interaction finish — consistent controls across every workspace module.
    Deliberately additive: module layouts and business workflows remain untouched. */
 .workspace-frame .workspace-content :where(
-  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
   select,
   textarea
 ) {
@@ -16,7 +16,7 @@
 }
 
 .workspace-frame .workspace-content :where(
-  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
   select
 ) {
   min-height: 42px;
@@ -29,19 +29,19 @@
   resize: vertical;
 }
 
-.workspace-frame .workspace-content :where(input, select, textarea)::placeholder {
+.workspace-frame .workspace-content :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea)::placeholder {
   color: var(--workspace-muted);
   opacity: .78;
 }
 
-.workspace-frame .workspace-content :where(input, select, textarea):focus-visible {
+.workspace-frame .workspace-content :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea):focus-visible {
   border-color: var(--workspace-accent);
   outline: 3px solid color-mix(in srgb, var(--workspace-accent) 18%, transparent);
   outline-offset: 1px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--workspace-accent) 22%, transparent);
 }
 
-.workspace-frame .workspace-content :where(input, select, textarea):disabled {
+.workspace-frame .workspace-content :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea):disabled {
   border-color: var(--workspace-line);
   background: color-mix(in srgb, var(--workspace-bg) 72%, var(--workspace-panel));
   color: var(--workspace-muted);
@@ -98,7 +98,7 @@
 
 @media (max-width: 680px) {
   .workspace-frame .workspace-content :where(
-    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
     select,
     textarea
   ) {
@@ -123,7 +123,7 @@
     outline: 2px solid Highlight;
     outline-offset: 3px;
   }
-  .workspace-frame .workspace-content :where(input, select, textarea) {
+  .workspace-frame .workspace-content :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]), select, textarea) {
     border: 1px solid CanvasText;
   }
 }
