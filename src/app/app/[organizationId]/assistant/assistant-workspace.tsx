@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "@/lib/pactor-ai-shared";
+import { getPactorAIRequestFailureMessage, PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "@/lib/pactor-ai-shared";
 
 type Message = { role: "user" | "assistant"; content: string };
 type AssistantDocument = { versionId: string; title: string; filename: string; versionNumber: number; mimeType: string };
@@ -26,6 +26,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
   const requestControllerRef = useRef<AbortController | null>(null);
   const cancelRequestedRef = useRef(false);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, busy]);
+  useEffect(() => () => { requestControllerRef.current?.abort(); }, []);
 
   async function updateConsent(enabled: boolean) {
     if (!canManageAi || consentBusy) return;
@@ -80,7 +81,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
         return index < 0 ? current : current.filter((_, itemIndex) => itemIndex !== index);
       });
       setDraft(message);
-      setError(cancelRequestedRef.current ? "Analyse interrompue. Votre message est conservé : vous pouvez le modifier ou réessayer." : cause instanceof Error && cause.name === "AbortError" ? "Le moteur met trop de temps à répondre. Votre message est conservé : vous pouvez réessayer." : cause instanceof Error ? cause.message : "Impossible de joindre PACTOR-AI. Votre message est conservé : vous pouvez réessayer.");
+      setError(getPactorAIRequestFailureMessage({ userCancelled: cancelRequestedRef.current, timedOut: !cancelRequestedRef.current && cause instanceof Error && cause.name === "AbortError", message: cause instanceof Error ? cause.message : undefined }));
     } finally {
       window.clearTimeout(timeoutId);
       if (requestControllerRef.current === controller) requestControllerRef.current = null;
