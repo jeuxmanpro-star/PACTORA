@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: ["main", "foundation/**"]
+    paths-ignore:
+      - "docs/**"
   pull_request:
     branches: ["main", "foundation/**", "feature/**"]
 
