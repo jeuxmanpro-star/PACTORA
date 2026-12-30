@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { signOutAction } from "@/app/auth/actions";
 import { PactoraMark } from "@/app/pactora-mark";
 import { ThemeSwitch } from "./theme-switch";
+import { WorkspaceMotionSwitch } from "./motion-switch";
 import { NotificationCenter } from "./notification-center";
 import { CommandPalette } from "./command-palette";
 import { WorkspaceNavigation } from "./workspace-navigation";
@@ -190,6 +191,7 @@ export async function WorkspaceShell({ children, organizationId, organizationNam
               </Suspense>
             ) : null}
             <ThemeSwitch />
+            <WorkspaceMotionSwitch />
             <span className="workspace-secure-label"><i /> Espace sécurisé</span>
             <form action={signOutAction}><button className="workspace-signout" type="submit">Déconnexion <span aria-hidden="true">↗</span></button></form>
           </div>

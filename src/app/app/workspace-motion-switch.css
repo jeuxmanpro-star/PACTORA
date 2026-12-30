@@ -1,0 +1,61 @@
+.workspace-motion-switch {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1px solid #e4e4ef;
+  border-radius: 10px;
+  background: #fff;
+  color: #55566d;
+}
+.workspace-motion-switch > span {
+  color: var(--workspace-accent, #4722d9);
+  font-size: 17px;
+  line-height: 1;
+}
+.workspace-motion-switch select {
+  width: 76px;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.workspace-motion-switch:focus-within {
+  outline: 3px solid var(--pactora-focus-ring, #4722d9);
+  outline-offset: 2px;
+}
+html[data-theme="dark"] .workspace-motion-switch {
+  border-color: #39364f;
+  background: #202133;
+  color: #dedaf5;
+}
+html[data-theme="dark"] .workspace-motion-switch select {
+  color: inherit;
+  color-scheme: dark;
+}
+@media (max-width: 680px) {
+  .workspace-motion-switch {
+    min-height: 33px;
+    gap: 3px;
+    padding-inline: 6px;
+  }
+  .workspace-motion-switch select {
+    width: 65px;
+    min-height: 29px;
+    font-size: 9px;
+  }
+}
+@media (forced-colors: active) {
+  .workspace-motion-switch {
+    border: 1px solid ButtonText;
+  }
+  .workspace-motion-switch:focus-within {
+    outline-color: Highlight;
+  }
+}

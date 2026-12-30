@@ -7,6 +7,7 @@ import "../workspace-visual-refresh.css";
 import "../workspace-dashboard-finish.css";
 import "../workspace-brand-final.css";
 import "../workspace-dashboard-premium.css";
+import "./workspace-motion-switch.css";
 
 export default function AppLayout({ children }: Readonly<{ children: ReactNode }>) {
   return children;
