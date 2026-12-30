@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody } from "./pactor-ai";
+import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody, readPactorAIProviderPayload } from "./pactor-ai";
 import { createPactorAIUpstreamSignal, getPactorAIRequestFailureMessage, PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "./pactor-ai-shared";
 
 describe("PACTOR-AI provider boundary", () => {
@@ -80,6 +80,27 @@ describe("PACTOR-AI provider boundary", () => {
     const versionId = "33333333-3333-4333-8333-333333333333";
     expect(parsePactorAIRequestBody({ message: "Résume ce document", documentVersionId: versionId })?.documentVersionId).toBe(versionId);
     expect(parsePactorAIRequestBody({ message: "Résume ce document", documentVersionId: "../other-tenant/file.pdf" })?.documentVersionId).toBeNull();
+  });
+
+  it("accepts bounded JSON provider payloads and rejects non-JSON responses", async () => {
+    const valid = new Response(JSON.stringify({ choices: [{ message: { content: "Bonjour" } }] }), {
+      headers: { "Content-Type": "application/json" },
+    });
+    expect(await readPactorAIProviderPayload(valid)).toEqual({ choices: [{ message: { content: "Bonjour" } }] });
+    expect(await readPactorAIProviderPayload(new Response("not json", {
+      headers: { "Content-Type": "text/plain" },
+    }))).toBeNull();
+  });
+
+  it("rejects oversized provider responses before JSON parsing", async () => {
+    const oversized = new Response(JSON.stringify({ content: "x".repeat(128) }), {
+      headers: { "Content-Type": "application/json" },
+    });
+    expect(await readPactorAIProviderPayload(oversized, 64)).toBeNull();
+    const declaredOversized = new Response("{}", {
+      headers: { "Content-Type": "application/json", "Content-Length": "1024" },
+    });
+    expect(await readPactorAIProviderPayload(declaredOversized, 64)).toBeNull();
   });
 
   it("extracts plain-text and text-part responses from compatible providers", () => {
