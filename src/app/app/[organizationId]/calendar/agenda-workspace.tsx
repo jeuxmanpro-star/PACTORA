@@ -96,7 +96,7 @@ export function AgendaWorkspace({ events, timeZone, today, sourceOverflow = fals
       <div className="agenda-main">
         <section className="agenda-calendar-card">
           <header className="agenda-calendar-head">
-            <div><p className="eyebrow">VUE CALENDRIER</p><h2>{formatMonth(visibleMonth)}</h2><small>Fuseau : {timeZone}</small></div>
+            <div><p className="eyebrow">VUE CALENDRIER</p><h2 aria-live="polite" aria-atomic="true">{formatMonth(visibleMonth)}</h2><small>Fuseau : {timeZone}</small></div>
             <div className="agenda-calendar-controls">
               <button type="button" onClick={() => shiftMonth(-1)} aria-label="Mois précédent">←</button>
               <button type="button" onClick={goToday}>Aujourd’hui</button>
@@ -146,7 +146,7 @@ export function AgendaWorkspace({ events, timeZone, today, sourceOverflow = fals
           <footer className="agenda-legend"><span><i className="is-task" /> Tâches</span><span><i className="is-invoice" /> Factures</span><span><i className="is-obligation" /> Contrats</span></footer>
         </section>
         <aside className="agenda-day-panel">
-          <div className="agenda-day-panel-head"><p className="eyebrow">ÉCHÉANCES DU JOUR</p><h2>{formatDay(selectedDate)}</h2><span>{selectedEvents.length} élément(s)</span></div>
+          <div className="agenda-day-panel-head"><p className="eyebrow">ÉCHÉANCES SÉLECTIONNÉES</p><h2 aria-live="polite" aria-atomic="true">{formatDay(selectedDate)}</h2><span aria-live="polite" aria-atomic="true">{selectedEvents.length} élément{selectedEvents.length > 1 ? "s" : ""}</span></div>
           {selectedEvents.length ? <ul>
             {selectedEvents.map((event) => <li key={event.id} className={"agenda-event is-" + event.kind}>
               <span className="agenda-event-type">{event.kind === "task" ? "TÂCHE" : event.kind === "invoice" ? "FACTURE" : "ENGAGEMENT"}</span>
