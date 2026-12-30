@@ -85,3 +85,7 @@ The sales-document form currently supports encrypted local draft storage, idle a
 ## Project status
 
 See `docs/status/2026-12-30-release-readiness.md` for the latest release-readiness audit, AI architecture, Supabase findings, CI state and remaining launch gates. The historical inventory and progress-estimation baseline is in `docs/status/2026-12-26-product-audit.md`.
+
+## Product strategy and market research
+
+See `docs/product/2026-12-30-market-benchmark-and-signature-features.md` for the competitor benchmark, open-source reuse decisions, five market-level capabilities, six PACTORA signature features and the release roadmap.
