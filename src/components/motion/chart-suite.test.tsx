@@ -142,4 +142,42 @@ describe("PACTORA advanced chart suite", () => {
     expect(html).not.toContain("NaN");
   });
 
+  it("caps Sankey node and link counts before rendering SVG and table rows", () => {
+    const nodes = Array.from({ length: 122 }, (_, index) => ({
+      id: `node-${index}`,
+      label: `Nœud ${index}`,
+      column: index === 0 ? 0 : 1,
+    }));
+    const links = Array.from({ length: 250 }, () => ({
+      source: "node-0",
+      target: "node-1",
+      value: 1,
+    }));
+    const html = renderToStaticMarkup(createElement(PactoraSankey, {
+      ariaLabel: "Flux avec limites",
+      nodes,
+      links,
+    }));
+    expect(html).toContain("Nœud 119");
+    expect(html).not.toContain("Nœud 120");
+    expect(html.match(/<g>/g)?.length).toBe(120);
+    expect(html.match(/<path\b/g)?.length).toBe(240);
+  });
+
+  it("truncates oversized Sankey labels and rejects malformed node identifiers", () => {
+    const oversizedLabel = "L".repeat(140);
+    const html = renderToStaticMarkup(createElement(PactoraSankey, {
+      ariaLabel: "Libellés bornés",
+      nodes: [
+        { id: "a", label: oversizedLabel, column: 0 },
+        { id: "b", label: "Sortie", column: 1 },
+        { id: "x".repeat(129), label: "Identifiant trop long", column: 1 },
+      ],
+      links: [{ source: "a", target: "b", value: 10 }],
+    }));
+    expect(html).toContain("L".repeat(120));
+    expect(html).not.toContain("L".repeat(121));
+    expect(html).not.toContain("Identifiant trop long");
+  });
+
 });
