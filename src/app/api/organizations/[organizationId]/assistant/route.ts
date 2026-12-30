@@ -69,6 +69,21 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (settingsError) return reply({ error: "Impossible de vérifier le consentement de l'organisation." }, 503);
   if (settings?.provider_enabled !== true) return reply({ code: "assistant_disabled", error: "PACTOR-AI n'est pas activé par un administrateur de cette organisation." }, 403);
 
+  // Consume quota before document downloads and workspace aggregation to bound abusive work.
+  let quotaData: unknown = null;
+  try {
+    const admin = createSupabaseAdminClient();
+    const result = await admin.rpc("consume_organization_ai_request_quota", { p_organization_id: organizationId, p_user_id: context.user.id });
+    if (result.error) return reply({ error: "Le contrôle de quota PACTOR-AI est indisponible." }, 503);
+    quotaData = result.data;
+  } catch { return reply({ error: "Le contrôle de quota PACTOR-AI est indisponible." }, 503); }
+  const quota = Array.isArray(quotaData) ? quotaData[0] : quotaData as Record<string, unknown> | null;
+  if (!quota) return reply({ error: "Le contrôle de quota PACTOR-AI est indisponible." }, 503);
+  if (quota.allowed !== true) {
+    const retry = Math.max(1, Number(quota.retry_after_seconds) || 60);
+    return reply({ code: "rate_limited", error: "Limite PACTOR-AI atteinte. Réessayez dans " + retry + " secondes.", retryAfterSeconds: retry }, 429, { "Retry-After": String(retry), "X-RateLimit-Remaining": "0" });
+  }
+
   let documentContext = "";
   if (input.documentVersionId) {
     const { data: version, error: versionError } = await context.supabase
@@ -146,19 +161,7 @@ export async function POST(request: Request, { params }: RouteContext) {
     documentContext ? "Contexte documentaire autorisé :\n\n" + documentContext : "Aucun document n’a été sélectionné.",
   ].join("\n\n");
 
-  let quotaData: unknown = null;
-  try {
-    const admin = createSupabaseAdminClient();
-    const result = await admin.rpc("consume_organization_ai_request_quota", { p_organization_id: organizationId, p_user_id: context.user.id });
-    if (result.error) return reply({ error: "Le contrôle de quota PACTOR-AI est indisponible." }, 503);
-    quotaData = result.data;
-  } catch { return reply({ error: "Le contrôle de quota PACTOR-AI est indisponible." }, 503); }
-  const quota = Array.isArray(quotaData) ? quotaData[0] : quotaData as Record<string, unknown> | null;
-  if (!quota) return reply({ error: "Le contrôle de quota PACTOR-AI est indisponible." }, 503);
-  if (quota.allowed !== true) {
-    const retry = Math.max(1, Number(quota.retry_after_seconds) || 60);
-    return reply({ code: "rate_limited", error: "Limite PACTOR-AI atteinte. Réessayez dans " + retry + " secondes.", retryAfterSeconds: retry }, 429, { "Retry-After": String(retry), "X-RateLimit-Remaining": "0" });
-  }
+
 
   try {
     const response = await fetch(config.baseUrl + "/chat/completions", {
