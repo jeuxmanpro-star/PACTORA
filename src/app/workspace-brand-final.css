@@ -297,3 +297,49 @@ html[data-theme="dark"] .workspace-frame .workspace-nav-group-count {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* Mobile interaction comfort: make primary controls and navigation easy to
+   activate without enlarging inline text links or changing desktop density. */
+@media (max-width: 680px) {
+  .workspace-frame .workspace-nav-link,
+  .workspace-frame .workspace-nav-group-toggle,
+  .workspace-frame .workspace-global-actions :where(button, a),
+  .workspace-frame .workspace-sidebar-help,
+  .workspace-frame .workspace-signout,
+  .workspace-frame .workspace-content :where(
+    button,
+    .quiet-button,
+    .add-line-button,
+    .sales-submit,
+    .quote-reject-button,
+    .remove-line-button
+  ),
+  .workspace-frame .workspace-content :where(.workspace-header-actions > a) {
+    min-height: 44px;
+  }
+
+  .workspace-frame .workspace-content :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    select
+  ) {
+    min-height: 44px;
+  }
+
+  .workspace-frame .workspace-content :where(textarea) {
+    min-height: 104px;
+  }
+
+  .workspace-frame :where(
+    .workspace-nav-link,
+    .workspace-nav-group-toggle,
+    .workspace-global-actions button,
+    .workspace-global-actions a,
+    .workspace-content button,
+    .workspace-content input,
+    .workspace-content select,
+    .workspace-content textarea
+  ) {
+    scroll-margin-block: 12px;
+  }
+}
