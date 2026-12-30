@@ -20,7 +20,10 @@ export function getPactorAIConfig(environment: PactorAIEnvironment): PactorAICon
 
     if (url.protocol !== "https:" && !localDevelopment) return null;
     if (url.username || url.password || url.search || url.hash) return null;
-    if (!url.pathname.replace(/\/+$/, "").endsWith("/v1")) return null;
+    const endpointPath = url.pathname.replace(/\/+$/, "");
+    // DeepSeek documents its OpenAI-compatible base URL without /v1;
+    // Ollama/vLLM commonly expose the same API under /v1.
+    if (endpointPath !== "" && endpointPath !== "/v1") return null;
 
     return {
       baseUrl: url.toString().replace(/\/+$/, ""),

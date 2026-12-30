@@ -34,6 +34,19 @@ describe("PACTOR-AI provider boundary", () => {
     });
   });
 
+  it("accepts the official DeepSeek OpenAI-compatible base URL without a /v1 suffix", () => {
+    expect(getPactorAIConfig({
+      NODE_ENV: "production",
+      PACTOR_AI_API_BASE_URL: "https://api.deepseek.com",
+      PACTOR_AI_API_KEY: "server-secret",
+      PACTOR_AI_MODEL: "deepseek-flash",
+    })).toEqual({
+      baseUrl: "https://api.deepseek.com",
+      apiKey: "server-secret",
+      model: "deepseek-flash",
+    });
+  });
+
   it("allows a local Ollama endpoint only during development", () => {
     expect(getPactorAIConfig({
       NODE_ENV: "development",
