@@ -46,6 +46,23 @@ describe("workspace navigation keyboard access", () => {
     expect(styles).toContain("@media (max-height: 620px) and (min-width: 681px)");
   });
 
+  it("shows pending feedback inside each Next.js link without disabling prefetch", () => {
+    expect(navigation).toContain('import Link, { useLinkStatus } from "next/link"');
+    expect(navigation).toContain("function NavigationPendingIndicator()");
+    expect(navigation).toContain("const { pending } = useLinkStatus()");
+    expect(navigation).toContain('<NavigationPendingIndicator />');
+    expect(navigation).not.toContain('prefetch={false}');
+  });
+
+  it("keeps the pending indicator layout-stable and motion-aware", () => {
+    const styles = readFileSync(new URL("../workspace-visual-refresh.css", import.meta.url), "utf8");
+    expect(styles).toContain(".workspace-nav-pending {");
+    expect(styles).toContain("flex: 0 0 13px;");
+    expect(styles).toContain("110ms forwards");
+    expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(styles).toContain("@media (forced-colors: active)");
+  });
+
   it("shows the number of visible modules in each navigation group", () => {
     expect(navigation).toContain('className="workspace-nav-group-count"');
     expect(navigation).toContain("group.items.length + \" modules\"");
