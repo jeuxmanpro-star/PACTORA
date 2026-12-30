@@ -47,6 +47,13 @@ describe("PACTOR-AI API security and cost guardrails", () => {
     expect(providerFetch).toBeGreaterThan(quotaDenied);
   });
 
+  it("accepts only the exact JSON media type on both assistant endpoints", () => {
+    expect(assistantRoute).toContain('split(";", 1)[0].trim().toLowerCase()');
+    expect(assistantRoute).toContain('if (mediaType !== "application/json") return { kind: "unsupported" }');
+    expect(consentRoute).toContain('split(";", 1)[0].trim().toLowerCase()');
+    expect(consentRoute).toContain('if (mediaType !== "application/json") return null');
+  });
+
   it("keeps provider payload parsing bounded and API responses out of shared caches", () => {
     expect(assistantRoute).toContain("readPactorAIProviderPayload(response)");
     expect(assistantRoute).toContain('"Cache-Control": "private, no-store"');
