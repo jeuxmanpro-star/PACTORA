@@ -4,12 +4,46 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { verifyCinetPayPayment } from "@/lib/marketplace/cinetpay";
 export const runtime="nodejs";
 
+const MAX_WEBHOOK_BODY_BYTES=16_384;
+
 function record(value:unknown):Record<string,unknown>|null{
  return value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:null;
 }
+async function readBoundedBody(request:Request):Promise<string>{
+ const declaredLength=request.headers.get("content-length");
+ if(declaredLength){
+  const parsedLength=Number(declaredLength);
+  if(Number.isFinite(parsedLength)&&parsedLength>MAX_WEBHOOK_BODY_BYTES)throw new Error("PAYLOAD_TOO_LARGE");
+ }
+ const reader=request.body?.getReader();
+ if(!reader)throw new Error("INVALID_PAYLOAD");
+ const chunks:Uint8Array[]=[];
+ let size=0;
+ try{
+  while(true){
+   const part=await reader.read();
+   if(part.done)break;
+   size+=part.value.byteLength;
+   if(size>MAX_WEBHOOK_BODY_BYTES){
+    await reader.cancel().catch(()=>undefined);
+    throw new Error("PAYLOAD_TOO_LARGE");
+   }
+   chunks.push(part.value);
+  }
+ }catch(error){
+  if(error instanceof Error&&error.message==="PAYLOAD_TOO_LARGE")throw error;
+  throw new Error("INVALID_PAYLOAD");
+ }finally{
+  reader.releaseLock();
+ }
+ const bytes=new Uint8Array(size);
+ let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+ catch{throw new Error("INVALID_PAYLOAD");}
+}
 async function payloadOf(request:Request):Promise<{raw:string;payload:Record<string,unknown>}>{
- const raw=await request.text();
- if(raw.length>16_384)throw new Error("PAYLOAD_TOO_LARGE");
+ const raw=await readBoundedBody(request);
  try{const parsed=record(JSON.parse(raw));if(parsed)return {raw,payload:parsed};}catch{}
  const form=new URLSearchParams(raw);const payload:Record<string,unknown>={};
  form.forEach((value,key)=>{payload[key]=value;});
@@ -25,9 +59,12 @@ function tokenMatches(expected:string,received:string):boolean{
 }
 
 export async function POST(request:Request){
- if(Number(request.headers.get("content-length")??0)>16_384)return NextResponse.json({error:"Notification too large."},{status:413});
  let raw:string,payload:Record<string,unknown>;
- try{({raw,payload}=await payloadOf(request));}catch{return NextResponse.json({error:"Invalid notification."},{status:400});}
+ try{({raw,payload}=await payloadOf(request));}
+ catch(error){
+  if(error instanceof Error&&error.message==="PAYLOAD_TOO_LARGE")return NextResponse.json({error:"Notification too large."},{status:413});
+  return NextResponse.json({error:"Invalid notification."},{status:400});
+ }
  const merchantId=String(payload.merchant_transaction_id??payload.merchantTransactionId??"").trim();
  const notificationTransactionId=String(payload.transaction_id??payload.transactionId??"").trim();
  const notifyToken=String(payload.notify_token??payload.notifyToken??"");
