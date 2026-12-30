@@ -1,17 +1,17 @@
 # PACTORA — point de contrôle produit et mise en production
 
-Date : 30 décembre 2026, 06:43 UTC  
+Date : 30 décembre 2026, 13:45 UTC  
 Dépôt : `jeuxmanpro-star/PACTORA`  
 Branche contrôlée : `main`  
-HEAD observé : `a0935a1af96b627eed4e80a2ba21fba76a30762e`
+HEAD observé : `5301db1a0294251b1dc5a3dd8504e22b0fb147bd`
 
 ## État synthétique
 
-- Avancement de travail : **environ 67 % à titre provisoire**, repris du dernier suivi disponible. Ce chiffre n'est pas une nouvelle mesure exhaustive et ne permet pas d'annoncer 80 %.
+- Avancement : **80 % non validé à ce stade**. Le chiffre de 67 % du suivi précédent était provisoire ; aucune matrice pondérée de recette couvrant les parcours métier, la sécurité, l'UX, les intégrations et la mise en production ne justifie encore 80 %.
 - La base de code est étendue et modulaire : Next.js 15, React 19, TypeScript, Supabase/PostgreSQL, RLS et Storage privé.
 - Le workspace dispose déjà d'un système visuel cohérent (violet/indigo/bleu), de thèmes clair/sombre, d'une navigation regroupée et recherchable, d'adaptations mobiles, de focus clavier, de préférences de mouvement réduit et de styles pour les modes de contraste forcé.
 - Le dernier commit ajoute des tests de contrat sur les compteurs de navigation, les groupes ouverts, le thème sombre, le mouvement réduit et les couleurs forcées.
-- **La CI du HEAD courant n'est pas verte à ce point de contrôle** : le run GitHub #7363 est en attente et ne fournit encore aucun job exécuté. Les validations de commits antérieurs ne valent pas validation de ce SHA.
+- **CI du HEAD courant : verte.** Le run GitHub Actions `52754450155` (#7524), déclenché par push sur `5301db1`, est terminé avec `success`. Le job unique a validé installation, audit des dépendances de production, migrations, tests d'intégration PostgreSQL/sécurité, TypeScript, ESLint, tests unitaires, build de production, smoke test Supabase Auth/RLS/Storage sur stack jetable et contrôles navigateur Playwright/Chromium. Cette validation concerne exactement le HEAD indiqué ci-dessus.
 
 ## Périmètre fonctionnel déjà présent
 
@@ -63,10 +63,10 @@ Ne jamais donner au modèle une clé service-role, un accès SQL arbitraire, un 
 - Aucun projet explicitement nommé PACTORA production n'a été identifié dans la liste des projets consultée. Le projet `KRONOSE` est distinct et ne doit pas être pris pour la production PACTORA.
 - Le contrôle Supabase a remonté :
   - 27 fonctions `SECURITY DEFINER` exécutables par `anon` ;
-  - 158 fonctions `SECURITY DEFINER` exécutables par `authenticated` ;
+  - 160 fonctions `SECURITY DEFINER` exécutables par `authenticated` ;
   - protection contre les mots de passe compromis désactivée.
 - Ces alertes exigent une revue fonction par fonction : plusieurs RPC publiques à jeton peuvent être intentionnelles, mais chaque fonction doit avoir un contrôle interne strict, un minimum de privilèges et des tests négatifs. **Ne pas révoquer globalement les droits** : cela pourrait casser les formulaires, signatures et portails publics.
-- Activer la protection des mots de passe compromis dans la configuration Auth du projet de production avant ouverture publique, puis refaire les contrôles.
+- Le contrôle Supabase du 30 décembre à 13:40 UTC classe les vérifications sécurité, performance et santé comme `complete`, sans alerte critique ; les alertes de fonctions SECURITY DEFINER et de protection des mots de passe restent au niveau warning. La protection contre les mots de passe compromis est toujours désactivée sur `pactora-dev` et doit être activée avant l'ouverture publique, puis contrôlée à nouveau.
 
 Documentation Supabase : https://supabase.com/docs/guides/auth/password-security et https://supabase.com/docs/guides/database/database-linter
 
@@ -77,12 +77,12 @@ Documentation Supabase : https://supabase.com/docs/guides/auth/password-security
 - L'authentification Supabase doit avoir la même URL de site et les redirect URLs HTTPS.
 - L'envoi transactionnel de courriels doit être configuré avec un expéditeur vérifié et SPF/DKIM (DMARC recommandé). Les invitations de signature ne disposent pas encore d'un fournisseur d'envoi applicatif configuré.
 - Aucun achat de domaine ni changement DNS n'est effectué dans ce point de contrôle. La disponibilité observée antérieurement de `pactora.net` n'est pas une réservation et doit être revérifiée au moment de l'achat.
-- Le déploiement Vercel du HEAD courant n'est pas confirmé ici.
+- Le déploiement Vercel de production reste bloqué par le garde-fou d'environnement : il manque une configuration de production isolée (Supabase distinct de `pactora-dev`, secrets serveur requis et origine HTTPS personnalisée). La CI verte ne signifie donc pas que l'application est publiée.
 
 ## Prochaines phases de livraison
 
 ### P0 — Fiabilité et sécurité
-- Obtenir une CI complète verte sur un SHA stable.
+- [x] Obtenir une CI complète verte sur un SHA stable (`5301db1`, run `52754450155`).
 - Auditer les RPC SECURITY DEFINER et leurs grants ; tester chaque fonction publique avec rôles anon/authenticated et deux organisations.
 - Activer les contrôles Auth renforcés et traiter les alertes Supabase.
 - Rejouer les migrations et les scénarios PostgreSQL/Supabase sur une base jetable.
