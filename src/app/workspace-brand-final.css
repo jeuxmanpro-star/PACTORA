@@ -224,3 +224,52 @@ html[data-theme="dark"] .workspace-frame :is(a, button, input, select, textarea,
     transform: none;
   }
 }
+
+/* Navigation groups expose their module count without competing with the labels. */
+.workspace-frame .workspace-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.workspace-frame .workspace-nav-group-label {
+  min-width: 0;
+}
+.workspace-frame .workspace-nav-group-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.workspace-frame .workspace-nav-group-count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 5px;
+  place-items: center;
+  border: 1px solid var(--workspace-line);
+  border-radius: 999px;
+  color: var(--workspace-muted);
+  background: var(--workspace-panel);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.workspace-frame .workspace-nav-group-chevron {
+  display: inline-block;
+  transition: transform .16s ease;
+}
+.workspace-frame details.workspace-nav-group[open] .workspace-nav-group-chevron,
+.workspace-frame details.workspace-nav-disclosure[open] .workspace-nav-group-chevron {
+  transform: rotate(180deg);
+}
+html[data-theme="dark"] .workspace-frame .workspace-nav-group-count {
+  border-color: var(--workspace-line);
+  color: var(--workspace-muted);
+  background: var(--workspace-panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-frame .workspace-nav-group-chevron {
+    transition: none;
+  }
+}
