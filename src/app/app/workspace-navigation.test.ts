@@ -26,6 +26,16 @@ describe("workspace navigation keyboard access", () => {
     expect(navigation).toContain('closest<HTMLDetailsElement>("details.workspace-nav-group")');
   });
 
+
+  it("styles navigation counts and disclosure states for dark mode and reduced motion", () => {
+    const styles = readFileSync(new URL("../workspace-visual-refresh.css", import.meta.url), "utf8");
+    expect(styles).toContain(".workspace-nav-group-count");
+    expect(styles).toContain(".workspace-nav-group[open]");
+    expect(styles).toContain('html[data-theme="dark"] .workspace-nav-group-count');
+    expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(styles).toContain("@media (forced-colors: active)");
+  });
+
   it("shows the number of visible modules in each navigation group", () => {
     expect(navigation).toContain('className="workspace-nav-group-count"');
     expect(navigation).toContain("group.items.length + \" modules\"");
