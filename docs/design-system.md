@@ -67,3 +67,9 @@ Les polices DM Sans et Manrope sont distribuées localement via Fontsource (fich
 The authenticated workspace sets the browser `color-scheme` to match the active theme. Native select menus, date/time controls and other browser-rendered form surfaces therefore use the correct light or dark palette. Checkboxes and radio buttons use the workspace accent, expose a visible keyboard focus ring, and retain a disabled state. This is additive to the shared interaction layer; module-specific form layouts and business behavior are unchanged.
 
 Automated stylesheet contract coverage checks both theme declarations and checkbox/radio focus treatment. Real-browser verification across Chromium, Firefox, Safari and mobile system pickers remains part of the release QA; a stylesheet contract test is not a substitute for that visual check.
+
+## Workspace navigation feedback — 2026-12-30
+
+The organization sidebar uses Next.js App Router `useLinkStatus` to provide per-link pending feedback when a route transition is waiting. The indicator reserves its width in every link, appears only after a short delay to avoid flashing on fast transitions, and stops rotating when reduced motion is requested. It does not disable Next.js Link prefetching, so instant prefetched navigation remains instant and may skip the pending state entirely.
+
+The indicator is decorative; a visually hidden polite status announces that navigation is loading. Automated source/style contract tests cover hook placement, retained prefetching, reserved space, reduced-motion behavior and forced-colors styling. Real-browser and assistive-technology verification remain part of release QA.
