@@ -50,13 +50,18 @@ export function AnalyticsStudio({ months, currency, documents, expenses, operati
     revenue: sum.revenue + BigInt(month.revenue),
     expenses: sum.expenses + BigInt(month.expenses),
   }), { revenue: 0n, expenses: 0n });
+  // Recompute each chart's scale from the series currently visible.
+  // Keeping hidden series in the denominator makes filtered charts look artificially empty.
   const max = visible.reduce((largest, month) => {
-    const revenue = BigInt(month.revenue);
-    const expenseTotal = BigInt(month.expenses);
-    return revenue > largest ? (revenue > expenseTotal ? revenue : expenseTotal) : (expenseTotal > largest ? expenseTotal : largest);
+    const revenue = series === "expenses" ? 0n : BigInt(month.revenue);
+    const expenseTotal = series === "revenue" ? 0n : BigInt(month.expenses);
+    const current = revenue > expenseTotal ? revenue : expenseTotal;
+    return current > largest ? current : largest;
   }, 1n);
   const maxStack = visible.reduce((largest, month) => {
-    const combined = BigInt(month.revenue) + BigInt(month.expenses);
+    const revenue = series === "expenses" ? 0n : BigInt(month.revenue);
+    const expenseTotal = series === "revenue" ? 0n : BigInt(month.expenses);
+    const combined = revenue + expenseTotal;
     return combined > largest ? combined : largest;
   }, 1n);
   const maxActivity = Math.max(1, ...visible.map(month => month.documents + month.expenseCount));
@@ -145,9 +150,9 @@ export function AnalyticsStudio({ months, currency, documents, expenses, operati
           return <div className="analytics-month" key={month.key}>
             <div className={"analytics-bars " + (chart === "stacked" ? "is-stacked" : "")}>
               {chart === "stacked" ? <>
-                <div className="analytics-stack" style={{height:chartHeight(revenue+expenseTotal,maxStack)}} title={month.label+" · total : "+money(revenue+expenseTotal,currency)}>
-                  {series !== "expenses" && <i className="revenue-bar" style={{height:chartHeight(revenue,revenue+expenseTotal)}}/>}
-                  {series !== "revenue" && <i className="expense-bar" style={{height:chartHeight(expenseTotal,revenue+expenseTotal)}}/>}
+                <div className="analytics-stack" style={{height:chartHeight((series === "expenses" ? expenseTotal : series === "revenue" ? revenue : revenue+expenseTotal),maxStack)}} title={month.label+" · total affiché : "+money((series === "expenses" ? expenseTotal : series === "revenue" ? revenue : revenue+expenseTotal),currency)}>
+                  {series !== "expenses" && <i className="revenue-bar" style={{height:chartHeight(revenue,series === "revenue" ? revenue : revenue+expenseTotal)}}/>}
+                  {series !== "revenue" && <i className="expense-bar" style={{height:chartHeight(expenseTotal,series === "expenses" ? expenseTotal : revenue+expenseTotal)}}/>}
                 </div>
               </> : <>
                 {series !== "expenses" && <div className="analytics-bar revenue-bar" style={{height:chartHeight(revenue,max)}} title={"Ventes : "+money(revenue,currency)}/>}
