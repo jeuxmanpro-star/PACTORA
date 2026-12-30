@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fbfbfa">
+  <title>PACTORA · Hors connexion</title>
+  <style>
+    :root{color-scheme:light dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fbfbfa;color:#202820}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 5%,#e8eee6 0,transparent 45%),#fbfbfa}
+    main{width:min(100%,520px);padding:36px;border:1px solid #dfe5dc;border-radius:22px;background:rgba(255,255,255,.86);box-shadow:0 24px 80px rgba(28,43,30,.09)}
+    .brand{font-size:13px;letter-spacing:.18em;font-weight:800;color:#405b43}.mark{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:9px;border-radius:10px;background:#405b43;color:#fff;vertical-align:middle}
+    .eyebrow{margin:34px 0 10px;color:#6b806b;font-size:11px;font-weight:750;letter-spacing:.16em;text-transform:uppercase}
+    h1{margin:0;font-size:clamp(28px,6vw,38px);letter-spacing:-.045em;line-height:1.08}p{color:#687368;line-height:1.7;font-size:14px}
+    .note{margin-top:24px;padding:14px 16px;border:1px solid #e5e9e2;border-radius:12px;background:#f6f8f4;font-size:12px}
+    button{margin-top:22px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#405b43;color:white;font:inherit;font-weight:700;cursor:pointer}
+    @media(prefers-color-scheme:dark){:root{background:#111713;color:#eef2ec}body{background:radial-gradient(ellipse at 15% 5%,#26352a 0,transparent 45%),#111713}main{background:rgba(25,34,27,.92);border-color:#354338}.brand{color:#b8d0b8}.eyebrow{color:#9cb69c}p{color:#bdc8bd}.note{background:#1b251d;border-color:#354338}button{background:#b8d0b8;color:#152016}}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand"><span class="mark">P</span> PACTORA</div>
+    <p class="eyebrow">Mode hors connexion</p>
+    <h1>Votre espace attend le retour du réseau.</h1>
+    <p>PACTORA n’a pas pu joindre le serveur. Vérifiez votre connexion puis réessayez. Les pages privées, les documents et les opérations financières ne sont volontairement pas conservés dans le cache hors ligne.</p>
+    <div class="note">Cette page confirme uniquement que l’application peut afficher un écran de secours. Elle ne signifie pas que vos modifications ont été synchronisées.</div>
+    <button type="button" onclick="window.location.reload()">Réessayer</button>
+  </main>
+</body>
+</html>

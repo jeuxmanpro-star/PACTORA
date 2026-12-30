@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
+  "schedules": {
+    "contract-reminders": {
+      "path": "/api/cron/contract-reminders",
+      "schedule": "17 0 * * *",
+      "requestMethod": "GET"
+    },
+    "link-preview-cleanup": {
+      "path": "/api/cron/link-preview-cleanup",
+      "schedule": "31 2 * * *",
+      "requestMethod": "GET"
+    },
+    "webhook-deliveries": {
+      "path": "/api/cron/webhook-deliveries",
+      "schedule": "*/15 * * * *",
+      "requestMethod": "GET"
+    },
+    "personal-document-purge": {
+      "path": "/api/cron/personal-document-purge",
+      "schedule": "43 3 * * *",
+      "requestMethod": "GET"
+    }
+  }
+}

@@ -1,0 +1,55 @@
+# Documents module — authorization test matrix
+
+Run these checks against an isolated Supabase/PostgreSQL environment with the Storage schema and realistic authenticated JWT claims. Do not treat mocked unit tests as proof of RLS behavior.
+
+| Scenario | Expected result |
+| --- | --- |
+| Active member reads a document in own organization | Allow |
+| Active member reads a registered version in own organization | Allow |
+| User from another organization reads by known document UUID | Deny |
+| User from another organization reads by known storage object key | Deny |
+| Suspended member reads document or storage object | Deny |
+| Member uploads beneath an existing document in own organization | Allow |
+| Member uploads beneath a document in another organization | Deny |
+| Member uploads beneath a nonexistent document | Deny |
+| Version row references an object that does not exist | Deny at trusted upload orchestration boundary |
+| Version row points to a different tenant/document path | Deny |
+| Client updates or deletes a version row | Deny |
+| Client deletes or replaces a stored object | Deny |
+| Creator or manager archives a document | Allow |
+| Ordinary member archives another user's document | Deny |
+| Archived document object is downloaded | Deny |
+| Unregistered uploaded object is downloaded | Deny |
+| Anonymous user reads any private document object | Deny |
+
+## Required test setup
+
+- At least two organizations with users A and B and a third suspended membership.
+- Set JWT subject/role claims as Supabase does in production.
+- Exercise SQL table policies and Storage API policies separately.
+- Assert both positive and negative outcomes; a successful insert alone does not prove tenant isolation.
+- Record the database/storage version and migration revision used by the test run.
+
+
+
+
+## Stamp Studio — preuve d'apposition
+
+| Surface | Acteur | Contrôle attendu |
+| --- | --- | --- |
+| Enregistrement d'un cachet | Gestionnaire | Signature binaire conforme au MIME, checksum SHA-256 et stockage privé |
+| Apposition sur PDF | Gestionnaire | Cachet actif du même tenant, PNG réel valide, checksum re-vérifié |
+| Enregistrement de version | Gestionnaire | RPC transactionnel, document verrouillé, source toujours dernière version |
+| Historique d'apposition | Membre actif du tenant | Lecture RLS limitée au document et à l'organisation |
+| Modification/suppression de preuve | Tout acteur, y compris SQL privilégié | Refus par trigger immuable |
+| Apposition concurrente sur même source | Deux gestionnaires | Un seul enregistrement peut consommer la version source ; l'autre doit recharger |
+| Référence de cachet archivé ou autre tenant | Gestionnaire | Refus atomique par RPC et verrouillage des lignes de cachet |
+
+## Stamp application evidence verification
+
+- Only active organization managers can invoke the server-side verification action.
+- The action scopes the evidence record and both immutable PDF versions to the same organization and document.
+- Source and output objects are downloaded from private Storage on the server; no signed download URL or file bytes are returned to the browser.
+- SHA-256 is recomputed from the stored bytes and compared with both the immutable evidence snapshot and the corresponding version records.
+- Placement count, identifiers, digest format, page bounds, normalized geometry and rotation are validated before a positive result is returned.
+- Missing private objects stop the check without changing document state; mismatches are reported as anomalies, never silently repaired.
