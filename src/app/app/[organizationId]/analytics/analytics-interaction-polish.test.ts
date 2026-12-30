@@ -15,6 +15,8 @@ describe("analytics chart interaction polish", () => {
     expect(styles).toContain(".legend-expenses{background:#174fdc}");
     expect(styles).not.toContain("#8c9991");
     expect(styles).not.toContain("#9b8152");
+    expect(studio).toContain('color="#174fdb"');
+    expect(studio).not.toContain('color="#8c9991"');
   });
 
   it("rescales chart domains when a financial series is isolated", () => {
