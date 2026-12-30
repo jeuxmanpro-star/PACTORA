@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { matchesWorkspaceNavigationQuery, normalizeWorkspaceSearchText, WORKSPACE_NAVIGATION_ALIASES } from "@/lib/workspace-navigation-search";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 
 type NavigationItem = {
   label: string;
@@ -11,6 +11,22 @@ type NavigationItem = {
   icon: ReactNode;
 };
 type NavigationGroup = { label: string; items: NavigationItem[] };
+
+function NavigationPendingIndicator() {
+  const { pending } = useLinkStatus();
+
+  return (
+    <>
+      <span
+        className={pending ? "workspace-nav-pending is-pending" : "workspace-nav-pending"}
+        aria-hidden="true"
+      />
+      <span className="sr-only" role="status" aria-live="polite">
+        {pending ? "Chargement de la page…" : ""}
+      </span>
+    </>
+  );
+}
 
 
 
@@ -127,7 +143,7 @@ export function WorkspaceNavigation({
                   }
                 }}
               >
-                <span className="workspace-nav-icon">{item.icon}</span>{item.label}
+                <span className="workspace-nav-icon">{item.icon}</span>{item.label}<NavigationPendingIndicator />
               </Link>
             ))}
           </details>
