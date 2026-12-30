@@ -43,7 +43,10 @@ export async function WorkspacePulseSection({
       .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1001),
   ]);
   const accounts = accountsResult;
-  const invoiceRows = invoices ?? [];
+  // Keep the 2,001st row as a sentinel only. Never fan it out into the
+  // payment/credit/refund IN filters or the Pulse calculation.
+  const invoicesTruncated = (invoices?.length ?? 0) > 2000;
+  const invoiceRows = (invoices ?? []).slice(0, 2000);
   const invoiceIds = invoiceRows.map((invoice) => invoice.id);
   const horizon = new Date(`${today}T00:00:00.000Z`);
   horizon.setUTCDate(horizon.getUTCDate() + 30);
@@ -78,7 +81,7 @@ export async function WorkspacePulseSection({
     || (refunds?.length ?? 0) > LEDGER_ROW_LIMIT;
   const pulseError = accountsError || accountsTruncated || balancesError || invoicesError || opportunitiesError
     || paymentsError || creditsError || refundsError
-    || (balances?.length ?? 0) > 1000 || (invoiceRows.length > 2000) || (opportunities?.length ?? 0) > 1000 || ledgerOverflow
+    || (balances?.length ?? 0) > 1000 || invoicesTruncated || (opportunities?.length ?? 0) > 1000 || ledgerOverflow
     ? new Error("Les sources financières sont indisponibles ou dépassent la limite de calcul.") : null;
   // Fetch one sentinel row beyond the display cap instead of asking Postgres
   // for an exact count across every matching row on each dashboard request.
