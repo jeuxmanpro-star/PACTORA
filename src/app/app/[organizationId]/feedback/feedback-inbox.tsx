@@ -16,7 +16,7 @@ export type FeedbackInboxEntry = {
 const statusOptions: Array<{ value: FeedbackStatus | "all"; label: string }> = [
   { value: "all", label: "Tous les retours" },
   { value: "new", label: "Nouveaux" },
-  { value: "reviewing", label: "En cours" },
+  { value: "reviewing", label: "En cours d’examen" },
   { value: "resolved", label: "Traités" },
   { value: "closed", label: "Clôturés" },
 ];
