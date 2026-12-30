@@ -19,11 +19,18 @@ describe("contract register stays lightweight", () => {
     expect(dossier).toContain(".range(from(ep),to(ep))");
   });
 
-  it("loads graph data only for the contracts visible in the current register page", () => {
-    expect(register).toContain("const graphContractIds=contractRows.slice(0,12).map(contract=>contract.id)");
-    expect(register).toContain('.in("contract_id",graphContractIds)');
-    expect(register).toContain('select("id,contract_id,title,status,due_date")');
-    expect(register).toContain('select("id,contract_id,obligation_id,label,document_id")');
+  it("streams the relationship map separately from the contract register", () => {
+    const graph = readFileSync(new URL("./workspace-accord-graph-section.tsx", import.meta.url), "utf8");
+    expect(register).toContain('import { Suspense } from "react"');
+    expect(register).toContain("<Suspense fallback=");
+    expect(register).toContain("<WorkspaceAccordGraphSection");
+    expect(register).not.toContain('from("contract_obligations")');
+    expect(register).not.toContain('from("contract_evidence")');
+
+    expect(graph).toContain("contracts.slice(0, 12)");
+    expect(graph).toContain('.in("contract_id", graphContractIds)');
+    expect(graph).toContain('select("id,contract_id,title,status,due_date")');
+    expect(graph).toContain('select("id,contract_id,obligation_id,label,document_id")');
   });
 
   it("does not fetch dossier-only approval and document-version data in the register", () => {
