@@ -273,3 +273,27 @@ html[data-theme="dark"] .workspace-frame .workspace-nav-group-count {
     transition: none;
   }
 }
+
+
+/* Mobile safe-area and nested-scroll finish: keep navigation and page actions
+   reachable around notches/home indicators without changing desktop geometry. */
+@media (max-width: 680px) {
+  .workspace-frame .workspace-sidebar {
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+
+  .workspace-frame .workspace-content {
+    padding-bottom: calc(54px + env(safe-area-inset-bottom));
+  }
+
+  .workspace-frame .workspace-nav-disclosure[open] > .workspace-navigation {
+    min-height: 0;
+    max-height: min(44svh, 340px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 12px;
+    scrollbar-gutter: stable;
+    -webkit-overflow-scrolling: touch;
+  }
+}
