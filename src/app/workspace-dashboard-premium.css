@@ -641,3 +641,37 @@ html[data-theme="dark"] .pactora-pulse-loading-tile {
     background: Canvas;
   }
 }
+
+/* Keyboard and touch affordances for dashboard shortcuts. */
+.workspace-dashboard .workspace-quick-card {
+  min-height: 92px;
+  outline-offset: 3px;
+}
+.workspace-dashboard a.workspace-quick-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--workspace-accent) 76%, white);
+  border-color: var(--workspace-accent);
+}
+@media (forced-colors: active) {
+  .workspace-dashboard a.workspace-quick-card:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .workspace-dashboard a.workspace-quick-card {
+    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+  }
+  .workspace-dashboard a.workspace-quick-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--workspace-accent) 36%, var(--workspace-line));
+    box-shadow: 0 9px 22px color-mix(in srgb, var(--workspace-accent) 9%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-dashboard a.workspace-quick-card {
+    transition: none;
+  }
+  .workspace-dashboard a.workspace-quick-card:hover {
+    transform: none;
+  }
+}
+
