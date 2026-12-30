@@ -43,6 +43,8 @@ export async function WorkspacePulseSection({
       .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1001),
   ]);
   const accounts = accountsResult;
+  const balanceRows = balances ?? [];
+  const opportunityRows = opportunities ?? [];
   // Keep the 2,001st row as a sentinel only. Never fan it out into the
   // payment/credit/refund IN filters or the Pulse calculation.
   const invoicesTruncated = (invoices?.length ?? 0) > 2000;
@@ -91,12 +93,12 @@ export async function WorkspacePulseSection({
     currency,
     today,
     accounts,
-    balances,
+    balances: balanceRows,
     invoices: invoiceRows,
     payments: (payments ?? []).slice(0, LEDGER_ROW_LIMIT),
     credits: (credits ?? []).slice(0, LEDGER_ROW_LIMIT),
     refunds: (refunds ?? []).slice(0, LEDGER_ROW_LIMIT),
-    opportunities,
+    opportunities: opportunityRows,
   });
 
   return (
