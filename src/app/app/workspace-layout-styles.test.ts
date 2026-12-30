@@ -17,6 +17,7 @@ describe("workspace global stylesheet entrypoint", () => {
       "../workspace-dashboard-finish.css",
       "../workspace-brand-final.css",
       "../workspace-dashboard-premium.css",
+      "../workspace-interaction-polish.css",
     ]);
 
     for (const stylesheet of imports) {
@@ -33,12 +34,14 @@ describe("workspace global stylesheet entrypoint", () => {
     const dashboard = layoutSource.indexOf("../workspace-dashboard-finish.css");
     const brand = layoutSource.indexOf("../workspace-brand-final.css");
     const premium = layoutSource.indexOf("../workspace-dashboard-premium.css");
+    const interaction = layoutSource.indexOf("../workspace-interaction-polish.css");
 
     expect(shared).toBeGreaterThan(-1);
     expect(visual).toBeGreaterThan(shared);
     expect(dashboard).toBeGreaterThan(visual);
     expect(brand).toBeGreaterThan(dashboard);
     expect(premium).toBeGreaterThan(brand);
+    expect(interaction).toBeGreaterThan(premium);
   });
 
   it("provides visible keyboard focus and system reduced-motion fallbacks", () => {
@@ -77,6 +80,20 @@ describe("workspace global stylesheet entrypoint", () => {
     expect(brandStyles).toContain("input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"hidden\"])");
     expect(brandStyles).toContain("min-height: 104px");
     expect(brandStyles).toContain("scroll-margin-block: 12px");
+  });
+
+  it("standardizes workspace form controls and keyboard feedback without ignoring user preferences", () => {
+    const interactionPath = resolve(dirname(layoutPath), "../workspace-interaction-polish.css");
+    const interactionStyles = readFileSync(interactionPath, "utf8");
+
+    expect(interactionStyles).toContain("var(--workspace-panel)");
+    expect(interactionStyles).toContain("var(--workspace-accent)");
+    expect(interactionStyles).toContain(":focus-visible");
+    expect(interactionStyles).toContain('aria-disabled="true"');
+    expect(interactionStyles).toContain("@media (max-width: 680px)");
+    expect(interactionStyles).toContain("font-size: max(16px, 1em)");
+    expect(interactionStyles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(interactionStyles).toContain("@media (forced-colors: active)");
   });
 
 });
