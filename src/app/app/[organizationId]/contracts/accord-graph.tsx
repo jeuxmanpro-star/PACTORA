@@ -1,5 +1,3 @@
-"use client";
-
 import type { AccordGraph, AccordGraphNode } from "@/lib/accord-graph";
 import styles from "./accord-graph.module.css";
 
