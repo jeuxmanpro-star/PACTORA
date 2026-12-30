@@ -75,7 +75,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const { data: monthlyActivityRows, error: activityError } = monthlyActivityResults;
   const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
     { data: pulseInvoices, error: pulseInvoicesError }, { data: pulseOpportunities, error: pulseOpportunitiesError }] = pulseResults;
-  const monthlyActivity = (monthlyActivityRows ?? []).map((month) => {
+  type MonthlyActivityRow = { month_start: string; document_count: number | string };
+  const monthlyActivity = ((monthlyActivityRows ?? []) as MonthlyActivityRow[]).map((month) => {
     const monthDate = new Date(month.month_start + "T00:00:00.000Z");
     return {
       key: month.month_start,
@@ -83,7 +84,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       count: Number(month.document_count) || 0,
     };
   });
-  const activityTotal = monthlyActivity.reduce((sum, month) => sum + month.count, 0);
+  const activityTotal = monthlyActivity.reduce((sum: number, month: { count: number }) => sum + month.count, 0);
   const pulseCurrency = organization.currency_code;
   const setupTasks = buildWorkspaceSetupTasks({
     organizationId,
