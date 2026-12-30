@@ -4,6 +4,7 @@ import { presentAuditEvent } from "./audit";
 describe("presentAuditEvent", () => {
   it.each([
     ["organization.created", "team", "Espace créé"],
+    ["feedback.status_changed", "team", "Statut d’un retour modifié"],
     ["document.version_uploaded", "documents", "Version documentaire ajoutée"],
     ["document.archived", "documents", "Document archivé"],
     ["contact.created", "commercial", "Contact créé"],
