@@ -356,3 +356,17 @@ html[data-theme="dark"] .pm-toast--error>b { background: rgba(179,38,30,.2); col
 @media (prefers-reduced-motion: reduce) {
   .pm-kpi:hover { transform: none; }
 }
+
+
+/* User-selected reduced motion also applies when the operating system allows motion. */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduced"] .pm-chart__path {
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+}
