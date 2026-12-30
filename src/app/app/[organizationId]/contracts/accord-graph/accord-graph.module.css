@@ -30,8 +30,8 @@
 .error { margin:20px; color:#b4232b; font-size:13px; }
 .notice { margin:14px 2px 0; padding:13px 16px; border:1px solid #e8d8ad; border-radius:12px; background:#fffaf0; color:#72531d; font-size:11px; line-height:1.6; }
 .disclaimer { margin:18px 2px 0; color:var(--workspace-muted,#727887); font-size:10px; line-height:1.6; }
-:global([data-theme="dark"]) .contractNode rect { fill:#282344; stroke:#8274d6; }. 
-:global([data-theme="dark"]) .obligationNode rect { fill:#163b38; stroke:#3e9c90; }. 
+:global([data-theme="dark"]) .contractNode rect { fill:#282344; stroke:#8274d6; }
+:global([data-theme="dark"]) .obligationNode rect { fill:#163b38; stroke:#3e9c90; }
 :global([data-theme="dark"]) .evidenceNode rect { fill:#44321f; stroke:#c28b4a; }
 :global([data-theme="dark"]) .nodeLabel { fill:#f4f2ff; }:global([data-theme="dark"]) .nodeDetail { fill:#c0c4d1; }
 :global([data-theme="dark"]) .notice { border-color:#66522c; background:#342a1a; color:#f1d69e; }
