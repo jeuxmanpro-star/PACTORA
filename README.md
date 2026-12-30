@@ -84,4 +84,4 @@ The sales-document form currently supports encrypted local draft storage, idle a
 
 ## Project status
 
-See `docs/status/2026-12-26-product-audit.md` for the repository inventory, progress-estimation method, CI state and remaining release gates.
+See `docs/status/2026-12-30-release-readiness.md` for the latest release-readiness audit, AI architecture, Supabase findings, CI state and remaining launch gates. The historical inventory and progress-estimation baseline is in `docs/status/2026-12-26-product-audit.md`.
