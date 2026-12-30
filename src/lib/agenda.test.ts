@@ -32,6 +32,17 @@ describe("organization agenda dates", () => {
     expect(getAgendaKeyboardTarget("2027-01-04", "ArrowDown")).toBe("2027-01-11");
   });
 
+  it("moves to the previous and next month with PageUp and PageDown", () => {
+    expect(getAgendaKeyboardTarget("2026-12-31", "PageUp")).toBe("2026-11-30");
+    expect(getAgendaKeyboardTarget("2026-01-31", "PageDown")).toBe("2026-02-28");
+  });
+
+  it("moves one year with Shift+PageUp and Shift+PageDown", () => {
+    expect(getAgendaKeyboardTarget("2026-12-31", "PageUp", true)).toBe("2025-12-31");
+    expect(getAgendaKeyboardTarget("2026-02-28", "PageDown", true)).toBe("2027-02-28");
+    expect(getAgendaKeyboardTarget("2028-02-29", "PageUp", true)).toBe("2027-02-28");
+  });
+
   it("moves to Monday and Sunday of the focused week", () => {
     expect(getAgendaKeyboardTarget("2026-12-30", "Home")).toBe("2026-12-28");
     expect(getAgendaKeyboardTarget("2026-12-30", "End")).toBe("2027-01-03");
