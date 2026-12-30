@@ -112,6 +112,27 @@ describe("PACTORA advanced chart suite", () => {
     expect(html).not.toMatch(/NaN|Infinity/);
   });
 
+  it("bounds Sankey columns and ignores duplicate node identifiers", () => {
+    const html = renderToStaticMarkup(createElement(PactoraSankey, {
+      ariaLabel: "Flux borné",
+      nodes: [
+        { id: "a", label: "Entrée", column: 0 },
+        { id: "a", label: "Doublon", column: 1 },
+        { id: "b", label: "Colonne excessive", column: 1000000000 },
+        { id: "c", label: "Sortie", column: 1 },
+      ],
+      links: [
+        { source: "a", target: "c", value: 10 },
+        { source: "a", target: "b", value: 20 },
+      ],
+    }));
+    expect(html).toContain("Entrée");
+    expect(html).toContain("Sortie");
+    expect(html).not.toContain("Doublon");
+    expect(html).not.toContain("Colonne excessive");
+    expect(html).not.toMatch(/NaN|Infinity/);
+  });
+
   it("ignores invalid Sankey nodes and non-positive links", () => {
     const html = renderToStaticMarkup(createElement(PactoraSankey, {
       ariaLabel: "Flux", nodes: [{ id: "a", label: "Entrée", column: 0 }, { id: "b", label: "Sortie", column: 1 }],
