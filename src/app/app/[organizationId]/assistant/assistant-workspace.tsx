@@ -23,6 +23,8 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
   const [consentBusy, setConsentBusy] = useState(false);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const requestControllerRef = useRef<AbortController | null>(null);
+  const cancelRequestedRef = useRef(false);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [messages, busy]);
 
   async function updateConsent(enabled: boolean) {
@@ -42,17 +44,27 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
     finally { setConsentBusy(false); }
   }
 
+  function stopGeneration() {
+    if (!requestControllerRef.current) return;
+    cancelRequestedRef.current = true;
+    requestControllerRef.current.abort();
+  }
+
   async function send(text: string) {
     const message = text.trim();
     if (!message || busy || !aiEnabled || !providerConfigured || message.length > 2_000) return;
     const history = messages.slice(-8);
     setMessages((current) => [...current, { role: "user", content: message }]);
     setDraft(""); setBusy(true); setError("");
+    const controller = new AbortController();
+    requestControllerRef.current = controller;
+    cancelRequestedRef.current = false;
+    const timeoutId = window.setTimeout(() => controller.abort(), 30_000);
     try {
       const response = await fetch("/api/organizations/" + organizationId + "/assistant", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, history, consentVersion: PACTOR_AI_CONSENT_VERSION, documentVersionId: documentVersionId || null }),
-        cache: "no-store", signal: AbortSignal.timeout(30_000),
+        cache: "no-store", signal: controller.signal,
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -68,8 +80,12 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
         return index < 0 ? current : current.filter((_, itemIndex) => itemIndex !== index);
       });
       setDraft(message);
-      setError(cause instanceof Error && cause.name === "TimeoutError" ? "Le moteur met trop de temps à répondre. Votre message est conservé : vous pouvez réessayer." : cause instanceof Error ? cause.message : "Impossible de joindre PACTOR-AI. Votre message est conservé : vous pouvez réessayer.");
-    } finally { setBusy(false); }
+      setError(cancelRequestedRef.current ? "Analyse interrompue. Votre message est conservé : vous pouvez le modifier ou réessayer." : cause instanceof Error && cause.name === "AbortError" ? "Le moteur met trop de temps à répondre. Votre message est conservé : vous pouvez réessayer." : cause instanceof Error ? cause.message : "Impossible de joindre PACTOR-AI. Votre message est conservé : vous pouvez réessayer.");
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (requestControllerRef.current === controller) requestControllerRef.current = null;
+      setBusy(false);
+    }
   }
 
   async function copyAnswer(content: string, index: number) {
@@ -112,7 +128,7 @@ export function AssistantWorkspace({ organizationId, organizationName, currency,
             <div><span className="pactor-ai-message-label">{message.role === "user" ? "VOUS" : "PACTOR-AI"}</span><p>{message.content}</p>
               {message.role === "assistant" && <button type="button" className="pactor-ai-copy" onClick={() => void copyAnswer(message.content, index)}>{copiedIndex === index ? "Copié" : "Copier la réponse"}</button>}
             </div>
-          </article>)}{busy && <div className="pactor-ai-thinking" role="status"><span /><span /><span /> PACTOR-AI analyse votre demande…</div>}<div ref={endRef} /></div>
+          </article>)}{busy && <div className="pactor-ai-thinking" role="status"><span /><span /><span /> PACTOR-AI analyse votre demande… <button type="button" className="pactor-ai-stop" onClick={stopGeneration}>Arrêter</button></div>}<div ref={endRef} /></div>
         </>}
         {error && <div className="pactor-ai-error" role="alert">{error}</div>}
         <form className="pactor-ai-composer" onSubmit={(event) => { event.preventDefault(); void send(draft); }}>
