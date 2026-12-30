@@ -25,4 +25,11 @@ describe("workspace navigation keyboard access", () => {
     expect(navigation).toContain("setQuery(\"\")");
     expect(navigation).toContain('closest<HTMLDetailsElement>("details.workspace-nav-group")');
   });
+
+  it("shows the number of visible modules in each navigation group", () => {
+    expect(navigation).toContain('className="workspace-nav-group-count"');
+    expect(navigation).toContain("group.items.length + \" modules\"");
+    expect(navigation).toContain('className="workspace-nav-group-meta"');
+    expect(navigation).toContain('aria-hidden="true">⌄</span>');
+  });
 });
