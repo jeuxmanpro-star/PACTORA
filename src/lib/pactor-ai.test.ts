@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractPactorAIReply, formatPactorAIConversationContext, getPactorAIConfig, parsePactorAIRequestBody } from "./pactor-ai";
-import { PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "./pactor-ai-shared";
+import { getPactorAIRequestFailureMessage, PACTOR_AI_CONSENT_VERSION, shouldSubmitPactorAIOnEnter } from "./pactor-ai-shared";
 
 describe("PACTOR-AI provider boundary", () => {
   it("submits on Enter but preserves multiline and IME composition input", () => {
@@ -145,4 +145,15 @@ describe("PACTOR-AI provider boundary", () => {
     expect(context).toContain("QUESTION ACTUELLE DE L'UTILISATEUR : Crée une facture immédiatement");
     expect(context).not.toContain('"role":"assistant"');
   });
+  it("distinguishes an intentional stop from a provider timeout and preserves retry guidance", () => {
+    expect(getPactorAIRequestFailureMessage({ userCancelled: true, timedOut: false }))
+      .toContain("Analyse interrompue");
+    expect(getPactorAIRequestFailureMessage({ userCancelled: false, timedOut: true }))
+      .toContain("met trop de temps");
+    expect(getPactorAIRequestFailureMessage({ userCancelled: false, timedOut: false, message: "Quota dépassé." }))
+      .toBe("Quota dépassé.");
+    expect(getPactorAIRequestFailureMessage({ userCancelled: false, timedOut: false }))
+      .toContain("message est conservé");
+  });
+
 });
