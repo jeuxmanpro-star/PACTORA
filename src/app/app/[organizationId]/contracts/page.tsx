@@ -7,7 +7,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
 import { buildAccordGraph } from "@/lib/accord-graph";
 import { AccordGraphView } from "./accord-graph";
-import { ContractCreateForm, ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../contract-forms";
+import { ContractCreateForm, ContractStatusForm } from "../contract-forms";
 
 export const dynamic = "force-dynamic";
 type ContractRow = {
@@ -22,13 +22,13 @@ type ObligationRow = {
 };
 type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; evidence_type:string; label:string; reference:string; document_id:string|null; created_at:string };
 type ContractDocumentRow = { id:string; title:string };
-type ApprovalRow = { id:string; contract_id:string; requested_by:string; status:string; request_note:string|null; decision_note:string|null; decided_by:string|null; decided_at:string|null; created_at:string };
+
 type PriorityObligationRow = { as_of_date:string; obligation_id:string; contract_id:string; contract_number:string; contract_title:string; obligation_title:string; obligation_type:string; status:string; due_date:string };
 const statusLabels:Record<string,string>={draft:"Brouillon",active:"Actif",completed:"Terminé",terminated:"Résilié",archived:"Archivé"};
 const typeLabels:Record<string,string>={service:"Service",sale:"Vente",purchase:"Achat",employment:"Emploi",partnership:"Partenariat",lease:"Bail",other:"Autre"};
 const obligationStatus:Record<string,string>={open:"À faire",in_progress:"En cours",fulfilled:"Réalisée",waived:"Levée",cancelled:"Annulée"};
 const obligationType:Record<string,string>={deliverable:"Livrable",payment:"Paiement",milestone:"Jalon",compliance:"Conformité",renewal:"Renouvellement",other:"Autre"};
-const approvalLabels:Record<string,string>={pending:"En attente",approved:"Approuvée",rejected:"Refusée",cancelled:"Retirée"};
+
 const CONTRACT_PAGE_SIZE=50;
 function parseContractPage(value:string|undefined){const parsed=Number(value);return Number.isSafeInteger(parsed)&&parsed>0?Math.min(parsed,100000):1;}
 
@@ -43,26 +43,17 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
   if(membership?.status!=="active"||!["owner","admin","manager"].includes(membership.role))notFound();
   const {data:organization,error:orgError}=await supabase.from("organizations").select("id,name,currency_code,timezone").eq("id",organizationId).maybeSingle();
   if(orgError||!organization)notFound();
-  const [{data:contracts,count:contractsResultCount,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:approvals,error:approvalsError},{data:documents,error:documentsError},{data:documentVersions,error:documentVersionsError},{data:summaryData,error:summaryError},{data:priorityData,error:priorityError}]=await Promise.all([
+  const [{data:contracts,count:contractsResultCount,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:summaryData,error:summaryError},{data:priorityData,error:priorityError}]=await Promise.all([
     supabase.from("contracts").select("id,contract_number,title,counterparty_name,owner_user_id,contract_type,status,currency,value_minor,start_date,end_date,created_at",{count:"exact"}).eq("organization_id",organizationId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(contractFrom,contractFrom+CONTRACT_PAGE_SIZE-1) as unknown as Promise<{data:ContractRow[]|null;count:number|null;error:{message:string}|null}>,
     supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id").eq("organization_id",organizationId).order("due_date",{ascending:true}).limit(1000) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
     supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(1000) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
-    supabase.from("contract_approvals").select("id,contract_id,requested_by,status,request_note,decision_note,decided_by,decided_at,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(500) as unknown as Promise<{data:ApprovalRow[]|null;error:{message:string}|null}>,
-    supabase.from("documents").select("id,title").eq("organization_id",organizationId).eq("status","active").is("archived_at",null).order("updated_at",{ascending:false}).limit(100) as unknown as Promise<{data:ContractDocumentRow[]|null;error:{message:string}|null}>,
-    supabase.from("document_versions").select("document_id").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(2000) as unknown as Promise<{data:{document_id:string}[]|null;error:{message:string}|null}>,
     supabase.rpc("get_contract_register_summary",{target_organization_id:organizationId}) as unknown as Promise<{data:{as_of_date:string;total_contracts:number|string;active_contracts:number|string;open_obligations:number|string;due_soon_obligations:number|string;overdue_obligations:number|string}[]|null;error:{message:string}|null}>,
     supabase.rpc("get_contract_priority_obligations",{target_organization_id:organizationId}) as unknown as Promise<{data:PriorityObligationRow[]|null;error:{message:string}|null}>,
   ]);
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=summaryData?.[0]?.as_of_date??[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
   const contractsCount=contractsResultCount??0;
-  const contractRows=contracts??[], obligationRows=obligations??[], evidenceRows=evidence??[], approvalRows=approvals??[];
-  const versionedDocumentIds=new Set((documentVersions??[]).map(item=>item.document_id));
-  const documentRows=(documents??[]).filter(item=>versionedDocumentIds.has(item.id));
-  const obligationsByContract=new Map<string,ObligationRow[]>();
-  for(const item of obligationRows)obligationsByContract.set(item.contract_id,[...(obligationsByContract.get(item.contract_id)??[]),item]);
-  const evidenceByContract=new Map<string,EvidenceRow[]>();
-  for(const item of evidenceRows)evidenceByContract.set(item.contract_id,[...(evidenceByContract.get(item.contract_id)??[]),item]);
+  const contractRows=contracts??[], obligationRows=obligations??[], evidenceRows=evidence??[];
   const accordGraph = buildAccordGraph(organizationId, contractRows, obligationRows, evidenceRows);
   const summary=summaryData?.[0];
   const activeCount=Number(summary?.active_contracts??0);
@@ -71,17 +62,11 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
   const overdueCount=Number(summary?.overdue_obligations??0);
   const dueSoonCount=Number(summary?.due_soon_obligations??0);
   const priorityObligations=(priorityData??[]) as PriorityObligationRow[];
-  const approvalByContract=new Map<string,ApprovalRow>();
-  for(const item of approvalRows){if(!approvalByContract.has(item.contract_id))approvalByContract.set(item.contract_id,item);}
-  const canApprove=["owner","admin"].includes(membership.role);
-  const loadError=contractsError??obligationsError??evidenceError??approvalsError??documentsError??documentVersionsError??summaryError??priorityError;
+  const loadError=contractsError??obligationsError??evidenceError??summaryError??priorityError;
   const scopeWarnings=[
     contractRows.length===CONTRACT_PAGE_SIZE?"Cette page affiche au maximum 50 contrats.":null,
-    obligationRows.length===1000?"Les obligations sont limitées aux 1 000 échéances les plus proches.":null,
-    evidenceRows.length===1000?"Les preuves sont limitées aux 1 000 plus récentes.":null,
-    approvalRows.length===500?"Les demandes d’approbation sont limitées aux 500 plus récentes.":null,
-    (documents??[]).length===100?"La sélection de documents est limitée aux 100 plus récemment modifiés.":null,
-    (documentVersions??[]).length===2000?"La vérification des versions est limitée aux 2 000 versions les plus récentes.":null,
+    obligationRows.length===1000?"Les obligations sont limitées aux 1 000 échéances les plus proches dans la carte relationnelle. Les dossiers individuels conservent leur pagination complète.":null,
+    evidenceRows.length===1000?"Les preuves sont limitées aux 1 000 plus récentes dans la carte relationnelle. Les dossiers individuels conservent leur pagination complète.":null,
   ].filter((item):item is string=>Boolean(item));
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
@@ -118,42 +103,14 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
         {scopeWarnings.length?<div className="contract-muted" role="status"><strong>Limites de chargement :</strong> {scopeWarnings.join(" ")}</div>:null}
         {!contractRows.length&&!loadError?<p className="workspace-empty">Aucun contrat enregistré. Créez votre premier engagement ci-dessus.</p>:null}
         <div className="contract-list">
-          {contractRows.map(contract=>{
-            const items=obligationsByContract.get(contract.id)??[];
-            const proofs=evidenceByContract.get(contract.id)??[];
-            const approval=approvalByContract.get(contract.id);
-            return <article className="contract-card" id={"contract-"+contract.id} key={contract.id}>
+          {contractRows.map(contract=>(
+            <article className="contract-card" id={"contract-"+contract.id} key={contract.id}>
               <header className="contract-card-header"><div><span className="contract-number">{contract.contract_number}</span><h3>{contract.title}</h3><p>{contract.counterparty_name} · {typeLabels[contract.contract_type]??contract.contract_type}</p></div><span className={"contract-status status-"+contract.status}>{statusLabels[contract.status]??contract.status}</span></header>
-              <div className="contract-detail-link"><Link href={"/app/"+organizationId+"/contracts/"+contract.id}>Ouvrir le dossier complet et l’historique ↗</Link></div>
               <div className="contract-meta"><span>Début : {contract.start_date??"Non défini"}</span><span>Fin : {contract.end_date??"Non définie"}</span><strong>{contract.value_minor===null?"Valeur non définie":formatMinorAmount(Number(contract.value_minor),contract.currency)}</strong></div>
               <div className="contract-card-actions"><ContractStatusForm organizationId={organizationId} contractId={contract.id} status={contract.status}/></div>
-              <section className="contract-approval-panel">
-                <div className="contract-subheading"><strong>Approbation interne</strong><span>{approval?approvalLabels[approval.status]??approval.status:"Non soumise"}</span></div>
-                {approval?.status==="pending"?<>
-                  {approval.request_note?<p className="contract-muted">Note du demandeur : {approval.request_note}</p>:null}
-                  {canApprove&&approval.requested_by!==auth.user.id?<ContractApprovalDecisionForm organizationId={organizationId} approvalId={approval.id}/>:<p className="contract-muted">En attente d’un propriétaire ou administrateur différent du demandeur.</p>}
-                  {(approval.requested_by===auth.user.id||canApprove)?<ContractApprovalCancelForm organizationId={organizationId} approvalId={approval.id}/>:null}
-                </>:null}
-                {approval?.status==="approved"||approval?.status==="rejected"?<p className="contract-muted">{approval.status==="approved"?"Approuvée et activée.":"Refusée : le contrat reste en brouillon."}{approval.decision_note?" "+approval.decision_note:""}</p>:null}
-                {approval?.status==="cancelled"?<p className="contract-muted">La demande précédente a été retirée.</p>:null}
-                {contract.status==="draft"&&approval?.status!=="pending"?<ContractApprovalRequestForm organizationId={organizationId} contractId={contract.id}/>:null}
-              </section>
-              <div className="contract-obligations"><div className="contract-subheading"><strong>Obligations</strong><span>{items.length} élément(s)</span></div>
-                {!items.length?<p className="contract-muted">Aucune obligation enregistrée.</p>:items.map(item=>{
-                  const dueState=contract.status==="active"&&["open","in_progress"].includes(item.status)?getObligationDueState(item.due_date,today):null;
-                  return <div className={"contract-obligation"+(dueState&&dueState.kind==="overdue"?" is-overdue":"")} id={"obligation-"+item.id} key={item.id}>
-                    <div><strong>{item.title}</strong><span>{obligationType[item.obligation_type]??item.obligation_type} · {obligationStatus[item.status]??item.status}{item.due_date?" · "+item.due_date:""}</span>
-                      {dueState&&dueState.kind!=="future"&&dueState.kind!=="undated"?<small className={"contract-due-label is-"+dueState.kind}>{obligationDueLabel(dueState)}</small>:null}
-                    </div><ObligationStatusForm organizationId={organizationId} obligationId={item.id} status={item.status}/>
-                  </div>;
-                })}
-              </div>
-              <div className="contract-evidence"><div className="contract-subheading"><strong>Éléments de preuve</strong><span>{proofs.length}</span></div>
-                {proofs.map(proof=><div className="contract-proof" key={proof.id}><strong>{proof.label}</strong>{proof.evidence_type==="document_reference"&&proof.document_id?<Link href={"/app/"+organizationId+"/files/"+proof.document_id}>Ouvrir le document privé ↗</Link>:proof.evidence_type==="url"?<a href={proof.reference} target="_blank" rel="noopener noreferrer">{proof.reference} ↗</a>:<span>{proof.reference}</span>}</div>)}
-                <ContractEvidenceForm organizationId={organizationId} contractId={contract.id} obligations={items.map(item=>({id:item.id,title:item.title}))} documents={documentRows}/>
-              </div>
-            </article>;
-          })}
+              <div className="contract-detail-link"><Link href={"/app/"+organizationId+"/contracts/"+contract.id}>Ouvrir le dossier complet : obligations, preuves, approbations et historique ↗</Link></div>
+            </article>
+          ))}
         </div>
         <nav className="contract-history-pager" aria-label="Pagination du registre">
           <span>{contractsCount.toLocaleString("fr-FR")} contrat(s) · page {currentPage} sur {Math.max(1,Math.ceil(contractsCount/CONTRACT_PAGE_SIZE))}</span>
