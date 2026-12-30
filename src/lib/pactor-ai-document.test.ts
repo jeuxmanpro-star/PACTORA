@@ -15,8 +15,8 @@ describe("PACTOR-AI document extraction", () => {
           getTextContent: vi.fn(async () => ({ items: [{ str: pageNumber === 1 ? "Facture client" : "Total TTC 125 000 XOF" }] })),
           cleanup: vi.fn(),
         })),
-        destroy,
       }),
+      destroy,
     });
   });
 
@@ -59,7 +59,8 @@ describe("PACTOR-AI document extraction", () => {
       cleanup: vi.fn(),
     }));
     getDocument.mockReturnValue({
-      promise: Promise.resolve({ numPages: 42, getPage, destroy }),
+      promise: Promise.resolve({ numPages: 42, getPage }),
+      destroy,
     });
     const result = await extractPactorAIDocumentText(
       new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31]),
