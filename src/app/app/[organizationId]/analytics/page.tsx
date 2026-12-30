@@ -5,6 +5,7 @@ import { formatMinorAmount } from "@/lib/money";
 import { getLastTwelveAnalyticsMonths } from "@/lib/analytics-periods";
 import { fetchAllPages } from "@/lib/paginated-query";
 import { AnalyticsStudio } from "./analytics-studio";
+import { buildAnalyticsOperationMix } from "@/lib/analytics-operation-mix";
 import "./analytics.css";
 
 export const dynamic = "force-dynamic";
@@ -80,6 +81,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
     revenue: month.revenue.toString(),
     expenses: month.expenses.toString(),
   }));
+  const operationMix = buildAnalyticsOperationMix(validDocuments, validExpenses);
   const recentDocs = [...validDocuments].reverse().slice(0, 6).map(document => ({
     number: document.document_number,
     type: document.document_type,
@@ -113,7 +115,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ orga
           <article className="analytics-kpi"><span>ÉCART DOCUMENTAIRE</span><strong>{formatMinorAmount(revenue - costs, currency)}</strong><small>Ventes documentées moins charges sur 12 mois — pas un solde de caisse</small></article>
           <article className="analytics-kpi"><span>TAUX DE CHARGES</span><strong>{expenseRate !== null ? expenseRate.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + "%" : "—"}</strong><small>{revenue > 0n ? "Charges / ventes documentées sur 12 mois" : "Disponible dès les premières ventes"}</small></article>
         </section>
-        <AnalyticsStudio months={chartMonths} currency={currency} documents={recentDocs} expenses={recentExpenses} />
+        <AnalyticsStudio months={chartMonths} currency={currency} documents={recentDocs} expenses={recentExpenses} operationMix={operationMix} />
       </>}
     </main>
   </WorkspaceShell>;
