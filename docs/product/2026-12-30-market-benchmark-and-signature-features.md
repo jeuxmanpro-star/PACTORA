@@ -235,3 +235,51 @@ Une phase n'est « terminée » que si :
 6. le rapport précise ce qui est réellement actif, ce qui est bêta et ce qui reste bloqué.
 
 Le pourcentage global doit être recalculé par domaines pondérés et critères vérifiés. Ne pas afficher 80 % sur la base du nombre de fichiers, de routes ou d'écrans.
+
+
+## 8. Complément de veille — 30 décembre 2026
+
+La recherche exacte du nom a permis d'ouvrir et de comparer des pages produit supplémentaires. Ces produits sont indépendants du présent dépôt.
+
+### Pactora.uk — revue contractuelle et préparation de négociation
+
+Les pages publiques décrivent :
+- analyse orientée par le rôle de la partie (acheteur/fournisseur), le montant du contrat, la taille de l'équipe et la capacité de support ;
+- extraction du montant, de la durée, du plafond de responsabilité, du droit applicable et du type de données ;
+- analyse de 12 familles de clauses, avec texte cité et numéro de page ;
+- échelle de négociation en trois positions, scripts prêts à l'emploi, suggestions de redline et export DOCX avec modifications suivies ;
+- détection de risques croisés entre clauses et contrôle structurel de pièces annexes manquantes ou de définitions incohérentes ;
+- modèles de contrats téléchargeables adaptés à plusieurs juridictions.
+
+Sources : https://www.pactora.uk/ · https://www.pactora.uk/about · https://www.pactora.uk/docs · https://www.pactora.uk/what-we-check · https://www.pactora.uk/templates
+
+**À retenir pour notre produit :** ne pas promettre un score juridique universel. PACTORA peut apporter une revue documentaire explicable et contextualisée, mais les règles juridiques doivent être juridictionnelles, sourcées, datées et soumises à validation humaine. Les preuves de chaque observation doivent pointer vers la version exacte du document et la page source.
+
+### Pactora.ca — boîte de réception commerciale omnicanale
+
+La page publique décrit une boîte de réception unifiée qui surveille plusieurs canaux, prépare automatiquement des réponses commerciales et des estimations, puis laisse l'utilisateur approuver l'envoi depuis WhatsApp. Les canaux mentionnés comprennent email, WhatsApp Business, Telegram et Instagram Direct.
+
+Source : https://pactora.ca/
+
+**À retenir :** la prochaine évolution de PACTORA Communications devrait viser une file d'approbation unifiée et traçable, mais seulement après intégration officielle des fournisseurs, gestion des consentements, révocation des connexions, chiffrement des secrets et journalisation. Aucune réponse IA ne doit partir sans autorisation explicite initiale et politique d'envoi configurable.
+
+### Application mobile Pactora — engagements personnels hors ligne
+
+L'application Android « Pactora: Track Money & Promise » décrit le suivi hors ligne des promesses, objets prêtés/empruntés, sommes prêtées/empruntées, remboursements partiels, rappels, historique par personne, recherche et sauvegarde/restauration.
+
+Source : https://play.google.com/store/apps/details?id=com.pactora.sooubh
+
+**À retenir :** cela recoupe notre espace personnel et nos tâches/engagements. Notre différence doit rester la continuité entre espace personnel et opérations professionnelles, sans mélanger les données ni les autorisations des organisations.
+
+### Synthèse concurrentielle actualisée
+
+| Produit public homonyme | Force visible | Conséquence pour PACTORA |
+|---|---|---|
+| Pactora.fr | Analyse de risques contractuels, réécriture et suivi des obligations | Renforcer l'analyse documentaire traçable, sans se positionner comme cabinet juridique |
+| Pactora.uk | Analyse contextuelle, redlines DOCX, négociation et références de pages | Ajouter citations, versions et contexte de la partie dans le périmètre documentaire |
+| Pactora.app | Détection de fuites de revenus et rapprochement contrat/transactions | Faire de PACTORA Trace une piste vérifiable entre contrats, ventes, factures et paiements |
+| Pactoratech.com | Intelligence d'appels d'offres, RAG et workflows agentiques | Étudier l'extraction de dossiers d'appels d'offres et la qualification contrôlée |
+| Pactora.ca | Inbox omnicanale et réponses commerciales soumises à approbation | Étudier une boîte de réception unifiée avec validation humaine |
+| Pactora Android | Engagements personnels et prêts/emprunts hors ligne | Préserver un espace personnel privé, relié mais séparé des organisations |
+
+Cette veille est une observation de pages publiques, pas une vérification des performances réelles, de la sécurité ou de la qualité des produits. Elle ne doit pas être interprétée comme une invitation à reproduire leur code ou leurs marques.
