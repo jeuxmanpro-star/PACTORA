@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFeedbackStatusChange, parseFeedbackSubmission } from "./feedback";
+import { parseFeedbackStatusChange, parseFeedbackSubmission, readBoundedRequestText } from "./feedback";
 
 describe("organization product feedback validation", () => {
   it("accepts a valid feedback entry and keeps only a local path", () => {
@@ -29,5 +29,50 @@ describe("feedback triage status validation", () => {
     expect(parseFeedbackStatusChange([])).toBeNull();
     expect(parseFeedbackStatusChange("resolved")).toBeNull();
     expect(parseFeedbackStatusChange(null)).toBeNull();
+  });
+});
+
+describe("bounded feedback request bodies", () => {
+  it("rejects a declared oversized body without reading it", async () => {
+    const request = new Request("https://pactora.test/feedback", {
+      method: "POST",
+      headers: { "content-length": "5001" },
+      body: "{}",
+    });
+    expect(await readBoundedRequestText(request, 5000)).toEqual({ kind: "too_large" });
+  });
+
+  it("cancels a chunked body immediately after the byte ceiling is crossed", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(1000));
+        controller.enqueue(new Uint8Array([1]));
+      },
+      cancel() { cancelled = true; },
+    });
+    const request = new Request("https://pactora.test/feedback", {
+      method: "POST",
+      body,
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    expect(await readBoundedRequestText(request, 1000)).toEqual({ kind: "too_large" });
+    expect(cancelled).toBe(true);
+  });
+
+  it("counts UTF-8 bytes and rejects malformed UTF-8", async () => {
+    const valid = new Request("https://pactora.test/feedback", { method: "POST", body: "é" });
+    expect(await readBoundedRequestText(valid, 2)).toEqual({ kind: "ok", text: "é" });
+    const invalid = new Request("https://pactora.test/feedback", {
+      method: "POST",
+      body: new Uint8Array([0xc3, 0x28]),
+    });
+    expect(await readBoundedRequestText(invalid, 8)).toEqual({ kind: "invalid" });
+  });
+
+  it("rejects invalid byte ceilings and empty request bodies", async () => {
+    const request = new Request("https://pactora.test/feedback", { method: "POST", body: "" });
+    expect(await readBoundedRequestText(request, 0)).toEqual({ kind: "invalid" });
+    expect(await readBoundedRequestText(new Request("https://pactora.test/feedback"), 100)).toEqual({ kind: "invalid" });
   });
 });

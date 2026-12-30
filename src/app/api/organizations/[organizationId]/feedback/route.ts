@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
-import { parseFeedbackStatusChange, parseFeedbackSubmission } from "@/lib/feedback";
+import { parseFeedbackStatusChange, parseFeedbackSubmission, readBoundedRequestText } from "@/lib/feedback";
 export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ organizationId: string }> };
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,11 +13,11 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (context.membershipError || context.membership?.status !== "active" || !context.organization) {
     return NextResponse.json({ error: "Accès refusé à cet espace." }, { status: 403 });
   }
-  let raw: string;
-  try { raw = await request.text(); } catch { return NextResponse.json({ error: "Corps de requête illisible." }, { status: 400 }); }
-  if (new TextEncoder().encode(raw).byteLength > 5_000) return NextResponse.json({ error: "Retour trop volumineux." }, { status: 413 });
+  const body = await readBoundedRequestText(request, 5_000);
+  if (body.kind === "too_large") return NextResponse.json({ error: "Retour trop volumineux." }, { status: 413 });
+  if (body.kind === "invalid") return NextResponse.json({ error: "Corps de requête illisible." }, { status: 400 });
   let value: unknown;
-  try { value = JSON.parse(raw); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  try { value = JSON.parse(body.text); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
   const submission = parseFeedbackSubmission(value);
   if (!submission) return NextResponse.json({ error: "Vérifiez le type de retour, la note et le message (10 à 3 000 caractères)." }, { status: 400 });
   const { data, error } = await context.supabase.from("organization_feedback").insert({
@@ -39,11 +39,11 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   if (context.membershipError || context.membership?.status !== "active" || !["owner", "admin"].includes(context.membership.role)) {
     return NextResponse.json({ error: "Réservé aux propriétaires et administrateurs actifs." }, { status: 403 });
   }
-  let raw: string;
-  try { raw = await request.text(); } catch { return NextResponse.json({ error: "Corps de requête illisible." }, { status: 400 }); }
-  if (new TextEncoder().encode(raw).byteLength > 1_000) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  const bodyResult = await readBoundedRequestText(request, 1_000);
+  if (bodyResult.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  if (bodyResult.kind === "invalid") return NextResponse.json({ error: "Corps de requête illisible." }, { status: 400 });
   let value: unknown;
-  try { value = JSON.parse(raw); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  try { value = JSON.parse(bodyResult.text); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
   const body = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
   if (typeof body.feedbackId !== "string" || !uuidPattern.test(body.feedbackId)) {
     return NextResponse.json({ error: "Retour introuvable." }, { status: 400 });
