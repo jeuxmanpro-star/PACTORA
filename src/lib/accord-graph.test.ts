@@ -69,7 +69,35 @@ describe("PACTORA Accord Graph", () => {
     const graph = buildAccordGraph("org-1", contracts, manyObligations, manyEvidence);
     expect(graph.obligationCount).toBe(4);
     expect(graph.omittedObligations).toBe(1);
-    expect(graph.evidenceCount).toBe(2);
-    expect(graph.omittedEvidence).toBe(2);
+    expect(graph.evidenceCount).toBe(3);
+    expect(graph.omittedEvidence).toBe(1);
+  });
+
+  it("keeps nodes in each visual column from overlapping at maximum graph density", () => {
+    const denseContracts = Array.from({ length: 3 }, (_, contractIndex) => ({
+      id: `dense-${contractIndex}`, contract_number: `CTR-${contractIndex}`, title: `Contrat ${contractIndex}`,
+      counterparty_name: "Client", status: "active",
+    }));
+    const denseObligations = denseContracts.flatMap((contract) => Array.from({ length: 4 }, (_, index) => ({
+      id: `${contract.id}-o${index}`, contract_id: contract.id, title: `Obligation ${index}`,
+      status: "open", due_date: null,
+    })));
+    const denseEvidence = denseContracts.flatMap((contract) => [
+      ...Array.from({ length: 2 }, (_, index) => ({
+        id: `${contract.id}-root-e${index}`, contract_id: contract.id, obligation_id: null,
+        label: `Preuve contrat ${index}`, document_id: null,
+      })),
+      ...denseObligations.filter((item) => item.contract_id === contract.id).flatMap((obligation) => Array.from({ length: 2 }, (_, index) => ({
+        id: `${obligation.id}-e${index}`, contract_id: contract.id, obligation_id: obligation.id,
+        label: `Preuve ${index}`, document_id: null,
+      }))),
+    ]);
+    const graph = buildAccordGraph("org-1", denseContracts, denseObligations, denseEvidence);
+    for (const kind of ["contract", "obligation", "evidence"] as const) {
+      const positions = graph.nodes.filter((node) => node.kind === kind).map((node) => node.y).sort((a, b) => a - b);
+      for (let index = 1; index < positions.length; index += 1) {
+        expect(positions[index] - positions[index - 1]).toBeGreaterThanOrEqual(76);
+      }
+    }
   });
 });

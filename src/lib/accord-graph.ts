@@ -43,6 +43,8 @@ export type AccordGraph = {
 const MAX_CONTRACTS = 12;
 const MAX_OBLIGATIONS_PER_CONTRACT = 4;
 const MAX_EVIDENCE_PER_PARENT = 2;
+const CONTRACT_ROW_HEIGHT = 960;
+const NODE_ROW_GAP = 88;
 
 const obligationStatusLabels: Record<string, string> = {
   open: "À faire",
@@ -80,12 +82,12 @@ export function buildAccordGraph(
   }
 
   selectedContracts.forEach((contract, contractIndex) => {
-    const baseY = contractIndex * 430;
+    const baseY = contractIndex * CONTRACT_ROW_HEIGHT;
     const contractNodeId = `contract:${contract.id}`;
     const contractNode: AccordGraphNode = {
       id: contractNodeId, kind: "contract",
       label: contract.title, detail: `${contract.contract_number} · ${contract.counterparty_name}`,
-      href: `/app/${organizationId}/contracts/${contract.id}`, x: 140, y: baseY + 92,
+      href: `/app/${organizationId}/contracts/${contract.id}`, x: 140, y: baseY + 520,
     };
     nodes.push(contractNode);
     nodeById.set(contractNodeId, contractNode);
@@ -96,7 +98,7 @@ export function buildAccordGraph(
 
     contractObligations.forEach((obligation, obligationIndex) => {
       const nodeId = `obligation:${obligation.id}`;
-      const y = baseY + 38 + obligationIndex * 44;
+      const y = baseY + 80 + obligationIndex * 90;
       obligationNodeIds.set(obligation.id, nodeId);
       const obligationNode: AccordGraphNode = {
         id: nodeId, kind: "obligation", label: obligation.title,
@@ -129,7 +131,7 @@ export function buildAccordGraph(
       if (!parent) continue;
       items.slice(0, MAX_EVIDENCE_PER_PARENT).forEach((item) => {
         const nodeId = `evidence:${item.id}`;
-        const y = baseY + 40 + contractEvidenceIndex * 36;
+        const y = baseY + 80 + contractEvidenceIndex * NODE_ROW_GAP;
         contractEvidenceIndex += 1;
         const evidenceNode: AccordGraphNode = {
           id: nodeId, kind: "evidence", label: item.label,
