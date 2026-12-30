@@ -21,7 +21,8 @@ function reply(body: unknown, status = 200, headers: Record<string, string> = {}
   return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store", ...headers } });
 }
 async function readJson(request: Request): Promise<BodyResult> {
-  if (!(request.headers.get("content-type")?.toLowerCase() ?? "").startsWith("application/json")) return { kind: "unsupported" };
+  const mediaType = (request.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
+  if (mediaType !== "application/json") return { kind: "unsupported" };
   const length = request.headers.get("content-length");
   if (length && Number.isFinite(Number(length)) && Number(length) > MAX_BODY) return { kind: "too_large" };
   const reader = request.body?.getReader();
