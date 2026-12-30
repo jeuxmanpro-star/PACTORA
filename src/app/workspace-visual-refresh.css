@@ -671,3 +671,45 @@ html[data-theme="dark"] .workspace-nav-group-count {
     scrollbar-color: auto;
   }
 }
+
+/* Per-link pending feedback: reserve space to avoid layout shift and keep it subtle. */
+.workspace-nav-pending {
+  flex: 0 0 13px;
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+  border: 1.5px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.workspace-nav-pending.is-pending {
+  visibility: visible;
+  animation:
+    workspace-nav-pending-appear .18s ease 110ms forwards,
+    workspace-nav-pending-spin .72s linear 110ms infinite;
+}
+
+@keyframes workspace-nav-pending-appear {
+  to { opacity: .82; }
+}
+
+@keyframes workspace-nav-pending-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-pending.is-pending {
+    opacity: .82;
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-nav-pending {
+    border-color: CanvasText;
+    border-top-color: Highlight;
+  }
+}
