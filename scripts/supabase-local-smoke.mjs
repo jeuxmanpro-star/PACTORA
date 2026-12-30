@@ -95,7 +95,29 @@ assert(outsiderFeedbackInsertError, "A non-member unexpectedly submitted organiz
 
 const { error: feedbackStatusUpdateError } = await owner.from("organization_feedback")
   .update({ status: "resolved" }).eq("id", ownFeedback.id);
-assert(feedbackStatusUpdateError, "A client unexpectedly changed feedback triage status.");
+if (feedbackStatusUpdateError) {
+  throw new Error(`Organization owner could not triage feedback: ${feedbackStatusUpdateError.message}`);
+}
+const { data: triagedFeedback, error: triagedFeedbackReadError } = await owner
+  .from("organization_feedback")
+  .select("status")
+  .eq("id", ownFeedback.id)
+  .single();
+if (triagedFeedbackReadError) throw new Error(`Triaged feedback read failed: ${triagedFeedbackReadError.message}`);
+assert(triagedFeedback.status === "resolved", "Organization owner triage status was not persisted.");
+
+const { error: outsiderStatusUpdateError } = await outsider.from("organization_feedback")
+  .update({ status: "closed" }).eq("id", ownFeedback.id);
+assert(outsiderStatusUpdateError, "An unrelated client unexpectedly changed feedback triage status.");
+
+const { data: feedbackAudit, error: feedbackAuditError } = await schedulerClient
+  .from("audit_logs")
+  .select("action,entity_id")
+  .eq("organization_id", organizationId)
+  .eq("entity_id", ownFeedback.id)
+  .eq("action", "feedback.status_changed");
+if (feedbackAuditError) throw new Error(`Feedback triage audit lookup failed: ${feedbackAuditError.message}`);
+assert(feedbackAudit?.length === 1, "Feedback triage did not create exactly one audit event.");
 
 for (let index = 0; index < 4; index += 1) {
   const { error } = await owner.from("organization_feedback").insert({
