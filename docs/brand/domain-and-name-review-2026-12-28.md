@@ -74,3 +74,27 @@ Une nouvelle recherche exacte du nom confirme que le conflit est plus large que 
 Les offres sont différentes, mais elles recouvrent plusieurs classes et marchés proches de PACTORA (gestion d'entreprise, finance, contrats, productivité, opérations, IA et réservation). Cela augmente le risque de confusion de marque, de référencement, de comptes sociaux et de disponibilité de nom.
 
 **Décision actualisée : ne pas acheter pactora.net ni une autre extension proche pour le moment.** Le contrôle de disponibilité du registrar, même positif, ne confère aucun droit sur la marque. L'option la plus sûre est de choisir un nom distinctif avant la sortie commerciale, puis de faire la recherche d'antériorité OAPI et les vérifications de domaines et réseaux sociaux sous ce nom. Une recherche web seule ne remplace pas la décision officielle de l'OAPI ni un avis juridique.
+
+
+## Vérification technique complémentaire — 30 décembre 2026
+
+Contrôle de disponibilité en lecture seule effectué auprès du registrar intégré à Vercel. Résultats au moment de la consultation :
+
+| Domaine | Résultat |
+|---|---|
+| `pactora.bf` | Indisponible |
+| `pactora.net` | Disponible — 13,50 USD pour 1 an ; renouvellement affiché : 13,50 USD |
+| `pactora.africa` | Indisponible |
+| `getpactora.com` | Indisponible |
+| `pactora.app` | Indisponible |
+| `pactora.io` | Indisponible |
+
+Aucun domaine n'est enregistré dans le compte Vercel de l'équipe au moment de ce contrôle.
+
+**Conclusion opérationnelle :** `pactora.net` est le seul candidat de cette liste que le registrar Vercel propose actuellement à l'enregistrement. Ce n'est toutefois **pas une validation de nom** : l'historique d'usage de ce domaine pour un logiciel d'automatisation contractuelle et les usages commerciaux homonymes décrits plus haut maintiennent un risque élevé de confusion. La disponibilité du registrar peut aussi différer de l'état RDAP du registre.
+
+L'OAPI précise que la recherche d'antériorité payante peut être effectuée à l'identique et en similarité, selon les classes de produits et services. Il faut donc effectuer cette recherche avant l'achat ou le lancement commercial : https://oapi.int/proteger-la-pi/recherche-danteriorite/
+
+- Aucun achat, réservation, transfert, ajout au projet Vercel ou changement de marque n'a été effectué.
+- Prix exprimé en USD, hors éventuelles taxes/frais affichés au paiement ; il peut changer.
+- Résultat de disponibilité observé le 30 décembre 2026, non garanti après cette date.
