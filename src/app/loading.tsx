@@ -7,7 +7,7 @@ export default function Loading() {
         <header className="pactora-loading-header">
           <PactoraMark size={38} animated />
           <strong>PACTORA</strong>
-          <span>Préparation de votre espace…</span>
+          <span role="status" aria-atomic="true">Préparation de votre espace…</span>
         </header>
         <div className="pactora-loading-panel" aria-hidden="true">
           <div className="pm-skeleton pactora-skeleton-kicker" />
