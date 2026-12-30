@@ -108,7 +108,11 @@ export function WorkspaceNavigation({
             open={Boolean(normalizedQuery) || group.items.some((item) => active === item.key)}
           >
             <summary className="workspace-nav-group-toggle">
-              {group.label}<span aria-hidden="true">⌄</span>
+              <span className="workspace-nav-group-label">{group.label}</span>
+              <span className="workspace-nav-group-meta">
+                <span className="workspace-nav-group-count" aria-label={group.items.length + " modules"}>{group.items.length}</span>
+                <span className="workspace-nav-group-chevron" aria-hidden="true">⌄</span>
+              </span>
             </summary>
             {group.items.map((item) => (
               <Link
