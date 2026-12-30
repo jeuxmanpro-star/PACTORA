@@ -10,6 +10,11 @@ const pulse: WorkspacePulse = {
   pipeline: 100000n,
   opportunityCount: 1,
   score: 72,
+  scoreBreakdown: {
+    cash: { score: 40, max: 40 },
+    receivables: { score: 7, max: 35 },
+    pipeline: { score: 25, max: 25 },
+  },
   band: "À surveiller",
 };
 
