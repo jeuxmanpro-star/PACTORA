@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
-import { parseFeedbackSubmission } from "@/lib/feedback";
+import { parseFeedbackStatusChange, parseFeedbackSubmission } from "@/lib/feedback";
 export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ organizationId: string }> };
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,4 +29,37 @@ export async function POST(request: Request, { params }: RouteContext) {
   }
   if (error || !data) return NextResponse.json({ error: "Votre retour n’a pas pu être enregistré. Réessayez." }, { status: 500 });
   return NextResponse.json({ saved: true, feedbackId: data.id, createdAt: data.created_at }, { status: 201, headers: { "Cache-Control": "private, no-store" } });
+}
+
+export async function PATCH(request: Request, { params }: RouteContext) {
+  const { organizationId } = await params;
+  if (!uuidPattern.test(organizationId)) return NextResponse.json({ error: "Espace introuvable." }, { status: 404 });
+  const context = await getOrganizationContext(organizationId).catch(() => null);
+  if (!context || context.authError || !context.user) return NextResponse.json({ error: "Authentification requise." }, { status: 401 });
+  if (context.membershipError || context.membership?.status !== "active" || !["owner", "admin"].includes(context.membership.role)) {
+    return NextResponse.json({ error: "Réservé aux propriétaires et administrateurs actifs." }, { status: 403 });
+  }
+  let raw: string;
+  try { raw = await request.text(); } catch { return NextResponse.json({ error: "Corps de requête illisible." }, { status: 400 }); }
+  if (new TextEncoder().encode(raw).byteLength > 1_000) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  let value: unknown;
+  try { value = JSON.parse(raw); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  const body = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  if (typeof body.feedbackId !== "string" || !uuidPattern.test(body.feedbackId)) {
+    return NextResponse.json({ error: "Retour introuvable." }, { status: 400 });
+  }
+  const status = parseFeedbackStatusChange(value);
+  if (!status) return NextResponse.json({ error: "Statut de traitement invalide." }, { status: 400 });
+  const { data, error } = await context.supabase
+    .from("organization_feedback")
+    .update({ status })
+    .eq("id", body.feedbackId)
+    .eq("organization_id", organizationId)
+    .select("id,status")
+    .maybeSingle();
+  if (error) return NextResponse.json({ error: "Mise à jour impossible. Vérifiez les droits et réessayez." }, { status: 500 });
+  if (!data) return NextResponse.json({ error: "Retour introuvable dans cet espace." }, { status: 404 });
+  return NextResponse.json({ saved: true, feedbackId: data.id, status: data.status }, {
+    status: 200, headers: { "Cache-Control": "private, no-store" },
+  });
 }
