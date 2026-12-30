@@ -106,9 +106,27 @@ const { data: triagedFeedback, error: triagedFeedbackReadError } = await owner
 if (triagedFeedbackReadError) throw new Error(`Triaged feedback read failed: ${triagedFeedbackReadError.message}`);
 assert(triagedFeedback.status === "resolved", "Organization owner triage status was not persisted.");
 
-const { error: outsiderStatusUpdateError } = await outsider.from("organization_feedback")
-  .update({ status: "closed" }).eq("id", ownFeedback.id);
-assert(outsiderStatusUpdateError, "An unrelated client unexpectedly changed feedback triage status.");
+const { data: outsiderStatusUpdateRows, error: outsiderStatusUpdateError } = await outsider
+  .from("organization_feedback")
+  .update({ status: "closed" })
+  .eq("id", ownFeedback.id)
+  .select("id");
+assert(
+  outsiderStatusUpdateError || outsiderStatusUpdateRows?.length === 0,
+  "An unrelated client unexpectedly changed feedback triage status.",
+);
+const { data: feedbackAfterOutsiderAttempt, error: feedbackAfterOutsiderAttemptError } = await owner
+  .from("organization_feedback")
+  .select("status")
+  .eq("id", ownFeedback.id)
+  .single();
+if (feedbackAfterOutsiderAttemptError) {
+  throw new Error(`Feedback status recheck failed: ${feedbackAfterOutsiderAttemptError.message}`);
+}
+assert(
+  feedbackAfterOutsiderAttempt.status === "resolved",
+  "An unrelated client changed feedback triage status despite the authorization boundary.",
+);
 
 const { data: feedbackAudit, error: feedbackAuditError } = await schedulerClient
   .from("audit_logs")
