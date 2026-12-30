@@ -33,6 +33,7 @@ describe("calculateWorkspacePulse", () => {
     expect(result.overdue).toBe(65000n);
     expect(result.pipeline).toBe(100000n);
     expect(result.opportunityCount).toBe(1);
+    expect(result.scoreBreakdown).toEqual({ cash: { score: 40, max: 40 }, receivables: { score: 20, max: 35 }, pipeline: { score: 25, max: 25 } });
   });
 
   it("does not invent a score before a matching cash account exists", () => {
@@ -141,5 +142,6 @@ describe("calculateWorkspacePulse", () => {
     expect(result.cash).toBe(-2500n);
     expect(result.score).toBe(45);
     expect(result.band).toBe("Vigilance");
+    expect(result.scoreBreakdown.cash).toEqual({ score: 0, max: 40 });
   });
 });

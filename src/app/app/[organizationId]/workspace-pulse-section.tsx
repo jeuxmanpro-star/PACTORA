@@ -102,6 +102,18 @@ export async function WorkspacePulseSection({
           <article><span>PIPELINE PONDÉRÉ</span><strong>{formatMinorAmount(pulse.pipeline, currency)}</strong><small>{pulse.opportunityCount} opportunité(s) active(s)</small></article>
         </div>
         {pulse.score !== null ? <div className="pulse-score-track" role="img" aria-label={`Indice opérationnel bêta : ${pulse.score} sur 100`}><span style={{ width: pulse.score + "%" }} /></div> : <p className="pulse-method-note">Créez ou reliez un compte de trésorerie pour initialiser un score. Les indicateurs disponibles restent consultables ci-dessous.</p>}
+        {pulse.score !== null && <div className="pulse-score-breakdown" aria-label="Détail du calcul de l’indice">
+          <div className="pulse-score-breakdown-heading"><strong>Comment le score est calculé</strong><span>100 points maximum</span></div>
+          {([
+            { key: "cash", label: "Trésorerie", detail: "Solde agrégé des comptes actifs", factor: pulse.scoreBreakdown.cash },
+            { key: "receivables", label: "Créances", detail: "Part des créances nettes non échues", factor: pulse.scoreBreakdown.receivables },
+            { key: "pipeline", label: "Pipeline CRM", detail: "Opportunités pondérées par leur probabilité", factor: pulse.scoreBreakdown.pipeline },
+          ] as const).map(({ key, label, detail, factor }) => <div className="pulse-score-factor" key={key}>
+            <div className="pulse-score-factor-copy"><strong>{label}</strong><small>{detail}</small></div>
+            <div className="pulse-score-factor-meter" role="img" aria-label={label + " : " + factor.score + " points sur " + factor.max}><span style={{ width: (factor.score / factor.max * 100) + "%" }} /></div>
+            <b>{factor.score}<small>/{factor.max}</small></b>
+          </div>)}
+        </div>}
         <p className="pulse-method-note">Indice bêta indicatif calculé à partir des soldes de trésorerie connus, des créances nettes après paiements/avoirs/remboursements et du pipeline CRM pondéré. Il n’intègre pas encore les dettes fournisseurs, les échéances contractuelles ni les engagements hors trésorerie : ce n’est pas un diagnostic comptable. Devise analysée : {currency}.</p>
         <div className="pulse-links"><Link href={`/app/${organizationId}/cash`}>Trésorerie ↗</Link><Link href={`/app/${organizationId}/receivables`}>Créances ↗</Link><Link href={`/app/${organizationId}/crm`}>Pipeline CRM ↗</Link></div>
         <section className="pactora-signal" aria-labelledby="pactora-signal-title">

@@ -675,3 +675,22 @@ html[data-theme="dark"] .pactora-pulse-loading-tile {
   }
 }
 
+
+
+/* Pulse score: expose the three deterministic factors instead of leaving the beta index opaque. */
+.pulse-score-breakdown{display:grid;gap:13px;margin:18px 0 4px;padding:16px 18px;border:1px solid var(--workspace-border,#e5e7eb);border-radius:14px;background:var(--workspace-bg,#f8f9fc)}
+.pulse-score-breakdown-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pulse-score-breakdown-heading strong{color:var(--workspace-text,#17172b);font-size:12px;font-weight:750}
+.pulse-score-breakdown-heading>span{color:var(--workspace-muted,#6f7187);font-size:10px}
+.pulse-score-factor{display:grid;grid-template-columns:minmax(130px,1fr) minmax(80px,1.5fr) auto;align-items:center;gap:14px}
+.pulse-score-factor-copy{display:grid;gap:3px}
+.pulse-score-factor-copy strong{color:var(--workspace-text,#17172b);font-size:11px}
+.pulse-score-factor-copy small{color:var(--workspace-muted,#6f7187);font-size:9px;line-height:1.4}
+.pulse-score-factor-meter{height:7px;overflow:hidden;border-radius:99px;background:var(--workspace-border,#e5e7eb)}
+.pulse-score-factor-meter span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#4722d9,#3977e8);transition:width .45s cubic-bezier(.2,0,0,1)}
+.pulse-score-factor>b{min-width:40px;color:var(--workspace-text,#17172b);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.pulse-score-factor>b small{color:var(--workspace-muted,#6f7187);font-size:9px}
+html[data-theme="dark"] .pulse-score-breakdown{border-color:#39364f;background:#202133}
+html[data-theme="dark"] .pulse-score-breakdown-heading strong,html[data-theme="dark"] .pulse-score-factor-copy strong,html[data-theme="dark"] .pulse-score-factor>b{color:#f1efff}
+@media(max-width:560px){.pulse-score-breakdown{padding:14px}.pulse-score-factor{grid-template-columns:minmax(0,1fr) auto;gap:8px}.pulse-score-factor-meter{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.pulse-score-factor-meter span{transition:none}}
