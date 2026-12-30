@@ -46,7 +46,7 @@
 .mark svg { display: block; width: 18px; height: 18px; }
 .active {
   border-color: color-mix(in srgb, var(--workspace-accent, #572bf2) 34%, var(--workspace-line, transparent));
-  background: linear-gradient(110deg, color-mix(in srgb, var(--workspace-accent, #572bf2) 9%, var(--workspace-panel, #fff)), color-mix(in srgb, #0550e8 4%, var(--workspace-panel, #fff)));
+  background: color-mix(in srgb, var(--workspace-accent, #572bf2) 9%, var(--workspace-panel, #fff));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--workspace-accent, #572bf2) 6%, transparent);
 }
 .active .mark { background: color-mix(in srgb, var(--workspace-accent, #572bf2) 14%, var(--workspace-panel, #fff)); }
