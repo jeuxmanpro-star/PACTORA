@@ -32,6 +32,46 @@ export function getPactorAIConfig(environment: PactorAIEnvironment): PactorAICon
   }
 }
 
+/** Read a provider response with a strict byte ceiling before JSON parsing. */
+export async function readPactorAIProviderPayload(response: Response, maxBytes = 256_000): Promise<unknown | null> {
+  if (!response.headers.get("content-type")?.toLowerCase().includes("application/json")) return null;
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength && Number.isFinite(Number(declaredLength)) && Number(declaredLength) > maxBytes) return null;
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(part.value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 export function extractPactorAIReply(payload: unknown): string | null {
   if (!payload || typeof payload !== "object") return null;
   const choices = (payload as { choices?: unknown }).choices;
