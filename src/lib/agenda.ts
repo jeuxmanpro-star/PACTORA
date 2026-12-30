@@ -34,7 +34,7 @@ export function getAgendaDateKey(value: string, timeZone: string): string {
  * Dates are handled in UTC here because this is date-only arithmetic, not an
  * instant in the organization's time zone.
  */
-export function getAgendaKeyboardTarget(dateKey: string, key: string): string | null {
+export function getAgendaKeyboardTarget(dateKey: string, key: string, shiftKey = false): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) throw new Error("Invalid date key");
   const [year, month, day] = dateKey.split("-").map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
@@ -43,6 +43,16 @@ export function getAgendaKeyboardTarget(dateKey: string, key: string): string | 
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
   ) throw new Error("Invalid date key");
+
+  if (key === "PageUp" || key === "PageDown") {
+    const dayOfMonth = date.getUTCDate();
+    const monthDelta = key === "PageUp" ? (shiftKey ? -12 : -1) : (shiftKey ? 12 : 1);
+    date.setUTCDate(1);
+    date.setUTCMonth(date.getUTCMonth() + monthDelta);
+    const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+    date.setUTCDate(Math.min(dayOfMonth, lastDay));
+    return date.toISOString().slice(0, 10);
+  }
 
   const mondayOffset = (date.getUTCDay() + 6) % 7;
   const offsets: Record<string, number> = {
