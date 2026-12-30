@@ -5,6 +5,8 @@ import { WorkspaceShell } from "@/app/app/workspace-shell";
 import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatMinorAmount } from "@/lib/money";
+import { buildAccordGraph } from "@/lib/accord-graph";
+import { AccordGraphView } from "./accord-graph";
 import { ContractCreateForm, ContractStatusForm, ObligationStatusForm, ContractEvidenceForm, ContractApprovalRequestForm, ContractApprovalDecisionForm, ContractApprovalCancelForm } from "../contract-forms";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +63,7 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
   for(const item of obligationRows)obligationsByContract.set(item.contract_id,[...(obligationsByContract.get(item.contract_id)??[]),item]);
   const evidenceByContract=new Map<string,EvidenceRow[]>();
   for(const item of evidenceRows)evidenceByContract.set(item.contract_id,[...(evidenceByContract.get(item.contract_id)??[]),item]);
+  const accordGraph = buildAccordGraph(organizationId, contractRows, obligationRows, evidenceRows);
   const summary=summaryData?.[0];
   const activeCount=Number(summary?.active_contracts??0);
   const openCount=Number(summary?.open_obligations??0);
@@ -104,6 +107,7 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
         })}</div>:<div className="workspace-empty contract-deadline-empty"><p>Aucune échéance urgente dans les sept prochains jours. Les obligations ouvertes restent suivies dans le registre.</p></div>}
         <p className="contract-muted">Les rappels sont envoyés dans PACTORA au responsable et au propriétaire du contrat. Les retards persistants sont escaladés aux administrateurs de l’organisation.</p>
       </section>
+      <AccordGraphView graph={accordGraph} />
       <section className="workspace-section contract-create-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">NOUVEL ENGAGEMENT</p><h2>Créer un contrat</h2></div><span>Numérotation automatique</span></div>
         <ContractCreateForm organizationId={organizationId} currency={organization.currency_code} today={today}/>
