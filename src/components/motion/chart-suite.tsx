@@ -167,6 +167,7 @@ export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=3
     }
   }
   const byId = new Map(laid.map((node) => [node.id, node]));
+  const columnSpacing = 950 / Math.max(1, cols - 1);
   return <Frame label={ariaLabel} rows={[[ "Origine", "Destination", "Valeur" ], ...safeLinks.map((link) => [byId.get(link.source)?.label || link.source, byId.get(link.target)?.label || link.target, link.displayValue ?? valueFormat(link.value)])]}>
     <svg viewBox={`0 0 1000 ${chartHeight}`} className="pc-svg" role="img" aria-label={ariaLabel}>
       {safeLinks.map((link, index) => {
@@ -175,7 +176,30 @@ export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=3
         if (!source || !target) return null;
         return <path key={index} d={`M ${source.x + 12} ${source.y + source.h / 2} C ${(source.x + target.x) / 2} ${source.y + source.h / 2}, ${(source.x + target.x) / 2} ${target.y + target.h / 2}, ${target.x} ${target.y + target.h / 2}`} fill="none" stroke={color(index)} strokeWidth={Math.max(2, Math.min(28, link.value * scale))} opacity=".35"><title>{`${source.label} → ${target.label}: ${link.displayValue ?? valueFormat(link.value)}`}</title></path>;
       })}
-      {laid.map((node) => <g key={node.id}><rect x={node.x} y={node.y} width="12" height={node.h} rx="4" fill="#4722D9"/><text x={node.x + 18} y={node.y + node.h / 2 + 4} className="pc-label">{node.label}</text></g>)}
+      {laid.map((node) => {
+        // Keep labels inside the SVG even for the final column, and shorten
+        // dense multi-column labels without losing the full text in the tooltip.
+        const isRightmost = cols > 1 && node.column === cols - 1;
+        const labelWidth = isRightmost
+          ? Math.min(180, Math.max(32, node.x - 20))
+          : Math.min(180, Math.max(32, columnSpacing - 30));
+        const maxLabelCharacters = Math.max(4, Math.floor(labelWidth / 7));
+        const visibleLabel = node.label.length > maxLabelCharacters
+          ? node.label.slice(0, maxLabelCharacters - 1) + "…"
+          : node.label;
+        return <g key={node.id}>
+          <rect x={node.x} y={node.y} width="12" height={node.h} rx="4" fill="#4722D9"/>
+          <text
+            x={isRightmost ? node.x - 8 : node.x + 18}
+            y={node.y + node.h / 2 + 4}
+            textAnchor={isRightmost ? "end" : "start"}
+            textLength={Math.min(visibleLabel.length * 7, labelWidth)}
+            lengthAdjust="spacingAndGlyphs"
+            className="pc-label"
+          >{visibleLabel}</text>
+          <title>{node.label}</title>
+        </g>;
+      })}
     </svg>
   </Frame>;
 }

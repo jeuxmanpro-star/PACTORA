@@ -133,6 +133,26 @@ describe("PACTORA advanced chart suite", () => {
     expect(html).not.toMatch(/NaN|Infinity/);
   });
 
+  it("keeps Sankey labels within the SVG and preserves full labels for inspection", () => {
+    const longLabel = "Encaissements internationaux et règlements fournisseurs";
+    const html = renderToStaticMarkup(createElement(PactoraSankey, {
+      ariaLabel: "Flux de trésorerie",
+      nodes: [
+        { id: "source", label: "Origine des opérations", column: 0 },
+        { id: "middle", label: "Traitement des paiements", column: 1 },
+        { id: "target", label: longLabel, column: 2 },
+      ],
+      links: [
+        { source: "source", target: "middle", value: 80 },
+        { source: "middle", target: "target", value: 80 },
+      ],
+    }));
+    expect(html).toContain('text-anchor="end"');
+    expect(html).toContain("Encaissements…");
+    expect(html).toContain("<title>" + longLabel + "</title>");
+    expect(html).toContain("textLength=");
+  });
+
   it("ignores invalid Sankey nodes and non-positive links", () => {
     const html = renderToStaticMarkup(createElement(PactoraSankey, {
       ariaLabel: "Flux", nodes: [{ id: "a", label: "Entrée", column: 0 }, { id: "b", label: "Sortie", column: 1 }],
