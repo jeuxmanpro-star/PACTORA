@@ -96,3 +96,61 @@ html[data-theme="dark"] .agenda-source-overflow {
 @media (prefers-reduced-motion: reduce) {
   .agenda-source-overflow { scroll-behavior: auto; }
 }
+
+
+/* Interaction polish: predictable hover, selected-day feedback and reduced motion. */
+.agenda-calendar-card,
+.agenda-day-panel {
+  box-shadow: 0 5px 22px rgb(25 25 55 / 3%);
+}
+.agenda-calendar-controls button,
+.agenda-day,
+.agenda-event a {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+.agenda-calendar-controls button:focus-visible,
+.agenda-event a:focus-visible {
+  outline: 3px solid color-mix(in srgb, #4722d9 72%, white);
+  outline-offset: 3px;
+}
+.agenda-day {
+  border-radius: 7px;
+}
+.agenda-day.is-selected {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #4722d9 22%, transparent);
+}
+.agenda-day-dots {
+  min-height: 7px;
+}
+.agenda-event a {
+  width: fit-content;
+  padding: 5px 0;
+  text-underline-offset: 3px;
+}
+.agenda-event a:hover {
+  color: #174fdc;
+  text-decoration: underline;
+}
+@media (hover: hover) and (pointer: fine) {
+  .agenda-calendar-controls button:hover {
+    background: color-mix(in srgb, #4722d9 7%, var(--workspace-panel, #fff));
+    box-shadow: 0 2px 8px rgb(71 34 217 / 8%);
+  }
+  .agenda-day:not(.is-selected):hover {
+    background: color-mix(in srgb, #4722d9 5%, var(--workspace-panel, #fff));
+  }
+}
+@media (forced-colors: active) {
+  .agenda-calendar-controls button:focus-visible,
+  .agenda-event a:focus-visible,
+  .agenda-day:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda-calendar-controls button,
+  .agenda-day,
+  .agenda-event a {
+    transition: none;
+  }
+}
