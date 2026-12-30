@@ -54,6 +54,15 @@ describe("dashboard visual finish and accessibility", () => {
     expect(dashboardStyles).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
+
+  it("gives dashboard shortcuts visible keyboard focus and motion-safe hover states", () => {
+    expect(dashboardPremiumStyles).toContain("a.workspace-quick-card:focus-visible");
+    expect(dashboardPremiumStyles).toContain("@media (forced-colors: active)");
+    expect(dashboardPremiumStyles).toContain("@media (hover: hover) and (pointer: fine)");
+    expect(dashboardPremiumStyles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(dashboardPremiumStyles).toContain("min-height: 92px");
+  });
+
   it("preserves the dark theme dashboard surfaces", () => {
     expect(dashboardStyles).toContain('html[data-theme="dark"] .workspace-dashboard');
     expect(dashboardStyles).toContain("var(--workspace-panel)");
