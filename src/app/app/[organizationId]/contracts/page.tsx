@@ -113,7 +113,7 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
         <ContractCreateForm organizationId={organizationId} currency={organization.currency_code} today={today}/>
       </section>
       <section className="workspace-section">
-        <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE CONTRACTUEL</p><h2>Contrats enregistrés</h2></div><span>{contractsCount.toLocaleString("fr-FR")} contrat(s) · page {currentPage}</span></div>
+        <div className="workspace-section-heading"><div><p className="eyebrow">REGISTRE CONTRACTUEL</p><h2>Contrats enregistrés</h2></div><div className="contract-register-actions"><Link className="quiet-button" href={"/app/"+organizationId+"/contracts/accord-graph"}>Explorer l’Accord Graph ↗</Link><span>{contractsCount.toLocaleString("fr-FR")} contrat(s) · page {currentPage}</span></div></div>
         {loadError?<p className="auth-error">Le registre contractuel n&apos;a pas pu être chargé intégralement.</p>:null}
         {scopeWarnings.length?<div className="contract-muted" role="status"><strong>Limites de chargement :</strong> {scopeWarnings.join(" ")}</div>:null}
         {!contractRows.length&&!loadError?<p className="workspace-empty">Aucun contrat enregistré. Créez votre premier engagement ci-dessus.</p>:null}
