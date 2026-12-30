@@ -37,11 +37,11 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     // Keep full contact details only for the small, editable dashboard preview.
     // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
-      .select("id, display_name, kind, email, phone, tax_identifier, address, notes", { count: "exact" })
+      .select("id, display_name, kind, email, phone, tax_identifier, address, notes")
       .eq("organization_id", organizationId)
       .is("archived_at", null)
       .order("display_name", { ascending: true })
-      .limit(12),
+      .limit(13),
     supabase.rpc("get_organization_monthly_document_activity", {
       p_organization_id: organizationId,
       p_from: new Date(Date.UTC(activityStart.getFullYear(), activityStart.getMonth(), 1)).toISOString().slice(0, 10),
@@ -70,7 +70,11 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         ]),
   ]);
 
-  const { data: contacts, error: contactsError, count: contactsCount } = contactsResult;
+  const { data: contactsResultRows, error: contactsError } = contactsResult;
+  // A 13th row is a cheap sentinel: the dashboard needs a bounded preview, not a full-table COUNT(*).
+  const contactsHaveMore = (contactsResultRows?.length ?? 0) > 12;
+  const contacts = (contactsResultRows ?? []).slice(0, 12);
+  const contactsCountLabel = contactsHaveMore ? "12+" : String(contacts.length);
   const { data: documents, error: documentsError } = documentsResult;
   const { data: monthlyActivityRows, error: activityError } = monthlyActivityResults;
   const [{ data: pulseAccounts, error: pulseAccountsError }, { data: pulseBalances, error: pulseBalancesError },
@@ -90,7 +94,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     organizationId,
     canEditOperations,
     canManageOperations,
-    contactsCount: contactsCount ?? contacts?.length ?? 0,
+    contactsCount: contacts.length,
     hasDocuments: (documents ?? []).length > 0,
     hasCashAccount: (pulseAccounts ?? []).some((account) => account.currency === pulseCurrency),
   });
@@ -108,7 +112,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       <section className="workspace-dashboard-summary" aria-label="Repères de votre organisation">
         <Link className="workspace-summary-card" href="#contacts">
           <span className="workspace-summary-label">CONTACTS ACTIFS</span>
-          <strong>{contactsError ? "—" : contactsCount ?? contacts?.length ?? 0}</strong>
+          <strong>{contactsError ? "—" : contactsCountLabel}</strong>
           <small>{contactsError ? "Données indisponibles" : "Clients et fournisseurs"}</small>
           <span className="workspace-summary-arrow" aria-hidden="true">↗</span>
         </Link>
@@ -165,7 +169,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         </div>
       </section>
       <section className="workspace-section" id="contacts">
-        <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contactsCount ?? contacts?.length ?? 0} contact(s) actif(s)</span></div>
+        <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contactsError ? "—" : contactsCountLabel} contact(s) actif(s)</span></div>
         {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <>
           {(contacts ?? []).length > 0 ? <div className="contact-list">{(contacts ?? []).map((contact) => (
           <article className="contact-card contact-card-managed" key={contact.id}>
@@ -174,7 +178,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
             {canManageOperations && <ContactManagementForms organizationId={organizationId} contact={contact} />}
           </article>
         ))}</div> : <div className="workspace-empty workspace-empty-compact"><span className="empty-symbol" aria-hidden="true">◎</span><h3>Votre carnet est encore vide.</h3><p>Ajoutez un client ou un fournisseur pour retrouver ses coordonnées et l’utiliser directement dans vos devis et factures.</p></div>}
-          {(contactsCount ?? 0) > (contacts?.length ?? 0) && <p className="team-governance-note">Aperçu des {contacts?.length ?? 0} premiers contacts. Le total complet reste disponible dans les sélecteurs de documents.</p>}
+          {contactsHaveMore && <p className="team-governance-note">Aperçu limité aux 12 premiers contacts. Retrouvez le carnet complet dans les sélecteurs et le module CRM.</p>}
         </>}
         {canEditOperations ? <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation des contacts, mais pas leur création ou leur modification.</p>}
       </section>
