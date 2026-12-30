@@ -6,7 +6,7 @@ import { PactoraChartState, PactoraHeatmap, PactoraProgressRing, PactoraSparklin
 
 type Month = { key: string; label: string; revenue: string; expenses: string; documents: number; expenseCount: number };
 type RecordItem = { number: string; date: string; amount: string; status: string; type?: string; description?: string; category?: string | null };
-type Props = { months: Month[]; currency: string; documents: RecordItem[]; expenses: RecordItem[] };
+type Props = { months: Month[]; currency: string; documents: RecordItem[]; expenses: RecordItem[]; operationMix: { label: string; value: number }[] };
 type ChartKind = "area" | "line" | "bar" | "stacked" | "donut" | "heatmap";
 
 function money(value: bigint, currency: string) { return formatMinorAmount(value, currency); }
@@ -40,7 +40,7 @@ const chartOptions: { value: ChartKind; label: string }[] = [
   { value: "heatmap", label: "Activité" },
 ];
 
-export function AnalyticsStudio({ months, currency, documents, expenses }: Props) {
+export function AnalyticsStudio({ months, currency, documents, expenses, operationMix }: Props) {
   const [period, setPeriod] = useState(12);
   const [chart, setChart] = useState<ChartKind>("area");
   const [series, setSeries] = useState<"both" | "revenue" | "expenses">("both");
@@ -71,18 +71,6 @@ export function AnalyticsStudio({ months, currency, documents, expenses }: Props
   const circumference = 2 * Math.PI * 70;
   const revenueShare = donutTotal > 0n && series !== "expenses" ? ratio(totals.revenue, donutTotal) : 0;
   const expenseShare = donutTotal > 0n && series !== "revenue" ? ratio(totals.expenses, donutTotal) : 0;
-  const operationMix = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of documents) {
-      const label = item.type?.replaceAll("_", " ") || "Documents commerciaux";
-      counts.set(label, (counts.get(label) ?? 0) + 1);
-    }
-    for (const item of expenses) {
-      const label = item.category?.replaceAll("_", " ").trim() || "Dépenses";
-      counts.set(label, (counts.get(label) ?? 0) + 1);
-    }
-    return [...counts.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 12);
-  }, [documents, expenses]);
   const activeMonths = visible.filter(month => month.documents + month.expenseCount > 0).length;
   const sparkValues = (values: bigint[]) => {
     const peak = values.reduce((largest, value) => value > largest ? value : largest, 0n);
