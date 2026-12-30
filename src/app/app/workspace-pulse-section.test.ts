@@ -45,4 +45,13 @@ describe("workspace Pulse contract signal reads", () => {
     expect(source).toContain("refunds: (refunds ?? []).slice(0, LEDGER_ROW_LIMIT)");
     expect(source).toContain("Aucun score incomplet n’est présenté.");
   });
+
+
+  it("normalizes nullable Supabase source rows before calculating Pulse", () => {
+    expect(source).toContain("const balanceRows = balances ?? []");
+    expect(source).toContain("const opportunityRows = opportunities ?? []");
+    expect(source).toContain("balances: balanceRows");
+    expect(source).toContain("opportunities: opportunityRows");
+  });
+
 });
