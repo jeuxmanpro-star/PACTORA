@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFeedbackSubmission } from "./feedback";
+import { parseFeedbackStatusChange, parseFeedbackSubmission } from "./feedback";
 
 describe("organization product feedback validation", () => {
   it("accepts a valid feedback entry and keeps only a local path", () => {
@@ -15,5 +15,19 @@ describe("organization product feedback validation", () => {
   it("does not persist external or protocol-relative page URLs", () => {
     expect(parseFeedbackSubmission({ category: "idea", rating: 5, message: "Une idée suffisamment détaillée.", pagePath: "https://evil.example" })?.pagePath).toBeNull();
     expect(parseFeedbackSubmission({ category: "idea", rating: 5, message: "Une idée suffisamment détaillée.", pagePath: "//evil.example" })?.pagePath).toBeNull();
+  });
+});
+
+describe("feedback triage status validation", () => {
+  it.each(["new", "reviewing", "resolved", "closed"])("accepts the %s status", (status) => {
+    expect(parseFeedbackStatusChange({ status })).toBe(status);
+  });
+  it.each(["pending", "deleted", "NEW", "", null, 4])("rejects an unsupported status: %s", (status) => {
+    expect(parseFeedbackStatusChange({ status })).toBeNull();
+  });
+  it("rejects arrays and primitive request bodies", () => {
+    expect(parseFeedbackStatusChange([])).toBeNull();
+    expect(parseFeedbackStatusChange("resolved")).toBeNull();
+    expect(parseFeedbackStatusChange(null)).toBeNull();
   });
 });
