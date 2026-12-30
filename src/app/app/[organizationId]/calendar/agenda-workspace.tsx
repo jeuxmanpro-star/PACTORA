@@ -63,7 +63,7 @@ export function AgendaWorkspace({ events, timeZone, today, sourceOverflow = fals
   }
 
   function handleDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, day: string) {
-    const nextDate = getAgendaKeyboardTarget(day, event.key);
+    const nextDate = getAgendaKeyboardTarget(day, event.key, event.shiftKey);
     if (!nextDate) return;
     event.preventDefault();
     selectDate(nextDate, true);
