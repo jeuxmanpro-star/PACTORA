@@ -283,3 +283,28 @@ Source : https://play.google.com/store/apps/details?id=com.pactora.sooubh
 | Pactora Android | Engagements personnels et prêts/emprunts hors ligne | Préserver un espace personnel privé, relié mais séparé des organisations |
 
 Cette veille est une observation de pages publiques, pas une vérification des performances réelles, de la sécurité ou de la qualité des produits. Elle ne doit pas être interprétée comme une invitation à reproduire leur code ou leurs marques.
+
+
+## Vérification registrar — 30 décembre 2026, 13:47 UTC
+
+Recherche de disponibilité effectuée en lecture seule auprès du registrar Vercel (aucune réservation ni commande passée) :
+
+| Domaine | Résultat à cet instant | Prix affiché |
+|---|---|---:|
+| `pactora.com` | Indisponible | — |
+| `pactora.net` | Disponible à l'enregistrement | 13,50 USD / an ; renouvellement affiché au même prix |
+| `pactora.bf` | Indisponible | — |
+| `pactora.africa` | Indisponible | — |
+| `pactora.app` | Indisponible | — |
+| `pactora.io` | Indisponible | — |
+
+**Décision recommandée : ne pas acheter `pactora.net` maintenant.** La disponibilité technique est confirmée, mais le risque de confusion est matériel : des services commerciaux distincts exploitent déjà Pactora dans l'analyse contractuelle et la récupération de revenus contractuels. L'OAPI précise que la recherche d'antériorité peut porter sur l'identité ou la similarité, selon les classes de produits/services, et qu'elle est payante. Une disponibilité DNS n'établit donc ni la disponibilité juridique de la marque, ni le droit d'utiliser le nom.
+
+Sources publiques consultées :
+- https://pactora.fr/ — analyse contractuelle
+- https://www.pactora.uk/ — revue de contrats et négociation
+- https://www.pactora.app/ — récupération de revenus contractuels
+- https://pactoratech.com/ — intelligence contrats et appels d'offres
+- https://oapi.int/proteger-la-pi/recherche-danteriorite/ — procédure officielle de recherche d'antériorité
+
+La prochaine décision raisonnable est de commander une recherche OAPI à l'identique **et** en similarité sur les classes pertinentes (notamment logiciels/SaaS et services commerciaux/financiers selon le périmètre réel), puis de demander un avis juridique sur les territoires de lancement. Aucun domaine n'a été acheté ni relié à Vercel.
