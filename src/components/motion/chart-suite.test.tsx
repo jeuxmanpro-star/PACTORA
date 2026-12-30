@@ -146,15 +146,16 @@ describe("PACTORA advanced chart suite", () => {
     const nodes = Array.from({ length: 122 }, (_, index) => ({
       id: `node-${index}`,
       label: `Nœud ${index}`,
-      column: index === 0 ? 0 : 1,
+      column: Math.floor(index / 20),
     }));
     const links = Array.from({ length: 250 }, () => ({
       source: "node-0",
-      target: "node-1",
+      target: "node-20",
       value: 1,
     }));
     const html = renderToStaticMarkup(createElement(PactoraSankey, {
       ariaLabel: "Flux avec limites",
+      height: 720,
       nodes,
       links,
     }));
