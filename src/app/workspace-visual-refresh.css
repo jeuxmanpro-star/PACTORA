@@ -625,3 +625,49 @@ html[data-theme="dark"] .workspace-nav-group-count {
   .workspace-nav-group-toggle:focus-visible { outline: 2px solid Highlight; }
 }
 
+/* Desktop navigation is a bounded scroll region: all modules remain reachable
+   without pushing the organization context or sign-out out of the viewport. */
+@media (min-width: 681px) {
+  .workspace-sidebar {
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow: hidden;
+  }
+  .workspace-nav-disclosure {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .workspace-nav-disclosure[open] > .workspace-navigation {
+    min-height: 0;
+    max-height: min(760px, calc(100svh - 265px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    scroll-padding-block: 12px;
+    padding-right: 4px;
+    scrollbar-color: color-mix(in srgb, var(--workspace-muted) 35%, transparent) transparent;
+    scrollbar-width: thin;
+  }
+  .workspace-nav-disclosure[open] > .workspace-navigation::-webkit-scrollbar {
+    width: 7px;
+  }
+  .workspace-nav-disclosure[open] > .workspace-navigation::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--workspace-muted) 35%, transparent);
+    background-clip: padding-box;
+  }
+}
+@media (max-height: 620px) and (min-width: 681px) {
+  .workspace-sidebar { padding-top: 16px; padding-bottom: 12px; }
+  .workspace-sidebar-label { margin-top: 18px; }
+  .workspace-nav-disclosure[open] > .workspace-navigation {
+    max-height: calc(100svh - 210px);
+  }
+}
+@media (forced-colors: active) and (min-width: 681px) {
+  .workspace-nav-disclosure[open] > .workspace-navigation {
+    scrollbar-color: auto;
+  }
+}
