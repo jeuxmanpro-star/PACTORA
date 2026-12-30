@@ -87,6 +87,11 @@ describe("workspace global stylesheet entrypoint", () => {
     const interactionStyles = readFileSync(interactionPath, "utf8");
 
     expect(interactionStyles).toContain("var(--workspace-panel)");
+    expect(interactionStyles).toContain("color-scheme: light");
+    expect(interactionStyles).toContain("color-scheme: dark");
+    expect(interactionStyles).toContain('input[type="checkbox"]');
+    expect(interactionStyles).toContain('input[type="radio"]');
+    expect(interactionStyles).toContain("outline-offset: 2px");
     expect(interactionStyles).toContain("var(--workspace-accent)");
     expect(interactionStyles).toContain(":focus-visible");
     expect(interactionStyles).toContain('aria-disabled="true"');
