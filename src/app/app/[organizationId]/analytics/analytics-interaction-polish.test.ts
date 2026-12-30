@@ -17,6 +17,15 @@ describe("analytics chart interaction polish", () => {
     expect(styles).not.toContain("#9b8152");
   });
 
+  it("rescales chart domains when a financial series is isolated", () => {
+    expect(studio).toContain('const revenue = series === "expenses" ? 0n : BigInt(month.revenue);');
+    expect(studio).toContain('const expenseTotal = series === "revenue" ? 0n : BigInt(month.expenses);');
+    expect(studio).toContain('const combined = revenue + expenseTotal;');
+    expect(studio).toContain('total affiché :');
+    expect(studio).toContain('chartHeight(revenue,series === "revenue" ? revenue : revenue+expenseTotal)');
+    expect(studio).toContain('chartHeight(expenseTotal,series === "expenses" ? expenseTotal : revenue+expenseTotal)');
+  });
+
   it("provides comfortable touch targets and visible keyboard focus for chart controls", () => {
     expect(styles).toContain(".analytics-chart-types button,");
     expect(styles).toContain(".analytics-data-toggle {");
