@@ -13,15 +13,12 @@ export const dynamic = "force-dynamic";
 type ContractRow = {
   id:string; contract_number:string; title:string; counterparty_name:string;
   contract_type:string; status:string; currency:string; value_minor:number|string|null;
-  start_date:string|null; end_date:string|null; created_at:string;
+  start_date:string|null; end_date:string|null;
 };
 type ObligationRow = {
-  id:string; contract_id:string; title:string; description:string|null;
-  obligation_type:string; status:string; due_date:string|null;
-  amount_minor:number|string|null; currency:string|null; responsible_user_id:string|null;
+  id:string; contract_id:string; title:string; status:string; due_date:string|null;
 };
-type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; evidence_type:string; label:string; reference:string; document_id:string|null; created_at:string };
-type ContractDocumentRow = { id:string; title:string };
+type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; label:string; document_id:string|null };
 
 type PriorityObligationRow = { as_of_date:string; obligation_id:string; contract_id:string; contract_number:string; contract_title:string; obligation_title:string; obligation_type:string; status:string; due_date:string };
 const statusLabels:Record<string,string>={draft:"Brouillon",active:"Actif",completed:"Terminé",terminated:"Résilié",archived:"Archivé"};
@@ -43,17 +40,32 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
   if(membership?.status!=="active"||!["owner","admin","manager"].includes(membership.role))notFound();
   const {data:organization,error:orgError}=await supabase.from("organizations").select("id,name,currency_code,timezone").eq("id",organizationId).maybeSingle();
   if(orgError||!organization)notFound();
-  const [{data:contracts,count:contractsResultCount,error:contractsError},{data:obligations,error:obligationsError},{data:evidence,error:evidenceError},{data:summaryData,error:summaryError},{data:priorityData,error:priorityError}]=await Promise.all([
-    supabase.from("contracts").select("id,contract_number,title,counterparty_name,owner_user_id,contract_type,status,currency,value_minor,start_date,end_date,created_at",{count:"exact"}).eq("organization_id",organizationId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(contractFrom,contractFrom+CONTRACT_PAGE_SIZE-1) as unknown as Promise<{data:ContractRow[]|null;count:number|null;error:{message:string}|null}>,
-    supabase.from("contract_obligations").select("id,contract_id,title,description,obligation_type,status,due_date,amount_minor,currency,responsible_user_id").eq("organization_id",organizationId).order("due_date",{ascending:true}).limit(1000) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
-    supabase.from("contract_evidence").select("id,contract_id,obligation_id,evidence_type,label,reference,document_id,created_at").eq("organization_id",organizationId).order("created_at",{ascending:false}).limit(1000) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
+  const [{data:contracts,count:contractsResultCount,error:contractsError},{data:summaryData,error:summaryError},{data:priorityData,error:priorityError}]=await Promise.all([
+    supabase.from("contracts").select("id,contract_number,title,counterparty_name,contract_type,status,currency,value_minor,start_date,end_date",{count:"exact"}).eq("organization_id",organizationId).order("created_at",{ascending:false}).order("id",{ascending:false}).range(contractFrom,contractFrom+CONTRACT_PAGE_SIZE-1) as unknown as Promise<{data:ContractRow[]|null;count:number|null;error:{message:string}|null}>,
     supabase.rpc("get_contract_register_summary",{target_organization_id:organizationId}) as unknown as Promise<{data:{as_of_date:string;total_contracts:number|string;active_contracts:number|string;open_obligations:number|string;due_soon_obligations:number|string;overdue_obligations:number|string}[]|null;error:{message:string}|null}>,
     supabase.rpc("get_contract_priority_obligations",{target_organization_id:organizationId}) as unknown as Promise<{data:PriorityObligationRow[]|null;error:{message:string}|null}>,
   ]);
+  const contractRows=contracts??[];
+  // The relationship map renders at most 12 contracts. Load only those records
+  // and only the fields the graph actually displays.
+  const graphContractIds=contractRows.slice(0,12).map(contract=>contract.id);
+  let obligationRows:ObligationRow[]=[];
+  let evidenceRows:EvidenceRow[]=[];
+  let obligationsError:{message:string}|null=null;
+  let evidenceError:{message:string}|null=null;
+  if(graphContractIds.length){
+    const [obligationsResult,evidenceResult]=await Promise.all([
+      supabase.from("contract_obligations").select("id,contract_id,title,status,due_date").eq("organization_id",organizationId).in("contract_id",graphContractIds).order("due_date",{ascending:true}).limit(1000) as unknown as Promise<{data:ObligationRow[]|null;error:{message:string}|null}>,
+      supabase.from("contract_evidence").select("id,contract_id,obligation_id,label,document_id").eq("organization_id",organizationId).in("contract_id",graphContractIds).order("created_at",{ascending:false}).limit(1000) as unknown as Promise<{data:EvidenceRow[]|null;error:{message:string}|null}>,
+    ]);
+    obligationRows=obligationsResult.data??[];
+    evidenceRows=evidenceResult.data??[];
+    obligationsError=obligationsResult.error;
+    evidenceError=evidenceResult.error;
+  }
   const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:organization.timezone,year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const today=summaryData?.[0]?.as_of_date??[todayParts.find(p=>p.type==="year")?.value,todayParts.find(p=>p.type==="month")?.value,todayParts.find(p=>p.type==="day")?.value].join("-");
   const contractsCount=contractsResultCount??0;
-  const contractRows=contracts??[], obligationRows=obligations??[], evidenceRows=evidence??[];
   const accordGraph = buildAccordGraph(organizationId, contractRows, obligationRows, evidenceRows);
   const summary=summaryData?.[0];
   const activeCount=Number(summary?.active_contracts??0);
@@ -65,8 +77,8 @@ export default async function ContractsPage({params,searchParams}:{params:Promis
   const loadError=contractsError??obligationsError??evidenceError??summaryError??priorityError;
   const scopeWarnings=[
     contractRows.length===CONTRACT_PAGE_SIZE?"Cette page affiche au maximum 50 contrats.":null,
-    obligationRows.length===1000?"Les obligations sont limitées aux 1 000 échéances les plus proches dans la carte relationnelle. Les dossiers individuels conservent leur pagination complète.":null,
-    evidenceRows.length===1000?"Les preuves sont limitées aux 1 000 plus récentes dans la carte relationnelle. Les dossiers individuels conservent leur pagination complète.":null,
+    obligationRows.length===1000?"La carte relationnelle est limitée aux 1 000 premières obligations des 12 contrats représentés. Les dossiers individuels conservent leur pagination complète.":null,
+    evidenceRows.length===1000?"La carte relationnelle est limitée aux 1 000 preuves les plus récentes des 12 contrats représentés. Les dossiers individuels conservent leur pagination complète.":null,
   ].filter((item):item is string=>Boolean(item));
 
   return <WorkspaceShell organizationId={organizationId} organizationName={organization.name} active="contracts" canViewAudit={["owner","admin"].includes(membership.role)} canManageTeam={["owner","admin"].includes(membership.role)} canManageFinance={["owner","admin","manager"].includes(membership.role)}>
