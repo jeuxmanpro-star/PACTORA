@@ -92,6 +92,19 @@ describe("PACTOR-AI provider boundary", () => {
     }))).toBeNull();
   });
 
+  it("accepts structured JSON media types and rejects invalid byte ceilings", async () => {
+    const structured = new Response(JSON.stringify({ choices: [{ message: { content: "OK" } }] }), {
+      headers: { "Content-Type": "application/problem+json; charset=utf-8" },
+    });
+    expect(await readPactorAIProviderPayload(structured)).not.toBeNull();
+    expect(await readPactorAIProviderPayload(new Response("{}", {
+      headers: { "Content-Type": "application/json" },
+    }), 0)).toBeNull();
+    expect(await readPactorAIProviderPayload(new Response("{}", {
+      headers: { "Content-Type": "application/json" },
+    }), Number.POSITIVE_INFINITY)).toBeNull();
+  });
+
   it("rejects oversized provider responses before JSON parsing", async () => {
     const oversized = new Response(JSON.stringify({ content: "x".repeat(128) }), {
       headers: { "Content-Type": "application/json" },
