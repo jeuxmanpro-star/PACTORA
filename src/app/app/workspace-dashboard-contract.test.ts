@@ -7,6 +7,22 @@ const dashboardPremiumStyles = readFileSync(new URL("../workspace-dashboard-prem
 const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
 const workspaceLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
 
+describe("dashboard contact preview performance", () => {
+  it("uses a bounded sentinel page instead of an exact total count", () => {
+    expect(dashboard).toContain('.select("id, display_name, kind, email, phone, tax_identifier, address, notes")');
+    expect(dashboard).not.toContain('{ count: "exact" }');
+    expect(dashboard).toContain(".limit(13)");
+    expect(dashboard).toContain("const contactsHaveMore = (contactsResultRows?.length ?? 0) > 12");
+    expect(dashboard).toContain('.slice(0, 12)');
+    expect(dashboard).toContain('contactsCountLabel = contactsHaveMore ? "12+"');
+  });
+
+  it("keeps onboarding based on contact existence, not an expensive global count", () => {
+    expect(dashboard).toContain("contactsCount: contacts.length");
+    expect(dashboard).toContain("Aperçu limité aux 12 premiers contacts");
+  });
+});
+
 describe("dashboard quick-action navigation", () => {
   it("uses consistent decorative SVG icons instead of font-dependent glyphs", () => {
     const quickActions = dashboard.split('className="workspace-quick-grid"')[1]?.split("</div>")[0] ?? "";
