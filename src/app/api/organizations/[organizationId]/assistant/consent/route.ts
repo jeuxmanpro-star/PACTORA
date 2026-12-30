@@ -10,7 +10,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function reply(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } }); }
 
 async function readSmallJson(request: Request): Promise<unknown | null> {
-  if (!(request.headers.get("content-type")?.toLowerCase() ?? "").startsWith("application/json")) return null;
+  const mediaType = (request.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
+  if (mediaType !== "application/json") return null;
   const length = request.headers.get("content-length");
   if (length && Number.isFinite(Number(length)) && Number(length) > 2_048) return null;
   const reader = request.body?.getReader();
