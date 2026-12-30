@@ -91,6 +91,19 @@ export function ActivitySignatureChart({ months, total }: { months: ActivityMont
           <div className={styles.months}>
             {months.map((month) => <div key={month.key}><strong>{formatCount(month.count)}</strong><span>{month.label}</span></div>)}
           </div>
+          <details className={styles.dataDisclosure}>
+            <summary>Afficher les données du graphique</summary>
+            <div className={styles.dataTableWrap}>
+              <table className={styles.dataTable}>
+                <caption>Nombre de documents créés par mois</caption>
+                <thead><tr><th scope="col">Mois</th><th scope="col">Documents créés</th></tr></thead>
+                <tbody>
+                  {months.map((month) => <tr key={month.key}><th scope="row">{month.label}</th><td>{formatCount(month.count)}</td></tr>)}
+                </tbody>
+                <tfoot><tr><th scope="row">Total sur la période</th><td>{formatCount(total)}</td></tr></tfoot>
+              </table>
+            </div>
+          </details>
         </>
       )}
       <div className={styles.footnote}><span>DONNÉES DE VOTRE ESPACE</span><span>{formatCount(total)} document(s) · 6 mois</span></div>
