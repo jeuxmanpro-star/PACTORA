@@ -61,3 +61,9 @@ Ces règles ne valent pas preuve de conformité WCAG : une validation visuelle e
 La connexion, l'inscription et l'acceptation d'invitation partagent une enveloppe claire/sombre responsive : éléments de marque et carte de verre CSS sur le côté, texte et champs sur une surface opaque. Le bouton de thème reprend le pilote WebGL déjà utilisé ; l'interface reste utilisable sans cet effet. Les formulaires disposent d'états de chargement, de retour serveur et d'un contrôle accessible pour afficher/masquer le mot de passe. Les erreurs réseau du fournisseur affichent un message générique et récupérable.
 
 Les polices DM Sans et Manrope sont distribuées localement via Fontsource (fichiers et licences OFL dans leurs paquets npm), sans requête Google Fonts du navigateur. Les tests Playwright exercent navigation, thème, affichage du mot de passe, erreur sans configuration et pages publiques, sur Chromium desktop et émulation mobile. Axe est exécuté sur ces trois écrans en clair et sombre. Ces vérifications automatiques ne constituent ni une certification WCAG ni un test de tous les navigateurs, ni une connexion à un Supabase réel.
+
+## Native workspace controls — 2026-12-30
+
+The authenticated workspace sets the browser `color-scheme` to match the active theme. Native select menus, date/time controls and other browser-rendered form surfaces therefore use the correct light or dark palette. Checkboxes and radio buttons use the workspace accent, expose a visible keyboard focus ring, and retain a disabled state. This is additive to the shared interaction layer; module-specific form layouts and business behavior are unchanged.
+
+Automated stylesheet contract coverage checks both theme declarations and checkbox/radio focus treatment. Real-browser verification across Chromium, Firefox, Safari and mobile system pickers remains part of the release QA; a stylesheet contract test is not a substitute for that visual check.
