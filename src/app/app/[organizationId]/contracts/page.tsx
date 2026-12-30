@@ -23,7 +23,6 @@ type EvidenceRow = { id:string; contract_id:string; obligation_id:string|null; l
 type PriorityObligationRow = { as_of_date:string; obligation_id:string; contract_id:string; contract_number:string; contract_title:string; obligation_title:string; obligation_type:string; status:string; due_date:string };
 const statusLabels:Record<string,string>={draft:"Brouillon",active:"Actif",completed:"Terminé",terminated:"Résilié",archived:"Archivé"};
 const typeLabels:Record<string,string>={service:"Service",sale:"Vente",purchase:"Achat",employment:"Emploi",partnership:"Partenariat",lease:"Bail",other:"Autre"};
-const obligationStatus:Record<string,string>={open:"À faire",in_progress:"En cours",fulfilled:"Réalisée",waived:"Levée",cancelled:"Annulée"};
 const obligationType:Record<string,string>={deliverable:"Livrable",payment:"Paiement",milestone:"Jalon",compliance:"Conformité",renewal:"Renouvellement",other:"Autre"};
 
 const CONTRACT_PAGE_SIZE=50;
