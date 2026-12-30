@@ -36,10 +36,11 @@ export function getPactorAIConfig(environment: PactorAIEnvironment): PactorAICon
 export async function readPactorAIProviderPayload(response: Response, maxBytes = 256_000): Promise<unknown | null> {
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) return null;
   const contentType = response.headers.get("content-type")?.trim() ?? "";
-  if (!/^application\/(?:[a-z0-9!#export async function readPactorAIProviderPayload(response: Response, maxBytes = 256_000): Promise<unknown | null> {
-  if (!response.headers.get("content-type")?.toLowerCase().includes("application/json")) return null;^_.+-]+\+)?json(?:\s*;|$)/i.test(contentType)) return null;
+  const jsonMediaType = /^application\/(?:[a-z0-9!#$&^_.+-]+\+)?json(?:\s*;|$)/i;
+  if (!jsonMediaType.test(contentType)) return null;
+
   const declaredLength = response.headers.get("content-length");
-  if (declaredLength && Number.isFinite(Number(declaredLength)) && Number(declaredLength) > maxBytes) return null;
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) return null;
   const reader = response.body?.getReader();
   if (!reader) return null;
 
