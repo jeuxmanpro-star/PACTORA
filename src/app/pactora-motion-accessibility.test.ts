@@ -20,4 +20,16 @@ describe("accessibilité du système de mouvement PACTORA", () => {
     expect(reducedMotion).toContain("background:var(--pm-track,#e8e9ec)!important");
     expect(reducedMotion).toContain("stroke-dashoffset:0!important");
   });
+
+  it("applique le choix de mouvement enregistré au document", () => {
+    const provider = readFileSync(new URL("../components/motion/index.tsx", import.meta.url), "utf8");
+    expect(provider).toContain('document.documentElement.dataset.motion=preference');
+    expect(provider).toContain('[preference]');
+  });
+
+  it("respecte le choix manuel de mouvement réduit, même sans préférence système", () => {
+    expect(motionStyles).toContain('html[data-motion="reduced"] *');
+    expect(motionStyles).toContain("scroll-behavior: auto !important");
+    expect(motionStyles).toContain("stroke-dashoffset: 0 !important");
+  });
 });
