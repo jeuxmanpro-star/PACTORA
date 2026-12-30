@@ -97,6 +97,9 @@ const MAX_SANKEY_TEXT_LENGTH = 120;
 export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=300}:{nodes:PactoraSankeyNode[];links:PactoraSankeyLink[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
   // Bound both dimensions before allocating layout arrays; malformed imported data
   // must never turn a chart into an unbounded memory/CPU workload.
+  const chartHeight = safeHeight(height);
+  const maxNodesPerColumn = Math.max(1, Math.floor((chartHeight - 24 + 12) / 30));
+  const nodeCountsByColumn = new Map<number, number>();
   const seenIds = new Set<string>();
   // Cap input cardinality before filtering/layout so imported or generated data
   // cannot create an unbounded number of SVG elements or accessible table rows.
@@ -111,9 +114,11 @@ export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=3
       seenIds.has(node.id) ||
       !Number.isInteger(node.column) ||
       node.column < 0 ||
-      node.column >= MAX_SANKEY_COLUMNS
+      node.column >= MAX_SANKEY_COLUMNS ||
+      (nodeCountsByColumn.get(node.column) ?? 0) >= maxNodesPerColumn
     ) return false;
     seenIds.add(node.id);
+    nodeCountsByColumn.set(node.column, (nodeCountsByColumn.get(node.column) ?? 0) + 1);
     return true;
   }).map((node) => ({ ...node, label: node.label.slice(0, MAX_SANKEY_TEXT_LENGTH) }));
   const nodeIds = new Set(safeNodes.map((node) => node.id));
@@ -134,7 +139,6 @@ export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=3
   }));
   if (!safeNodes.length || !safeLinks.length) return <PactoraChartState state="empty" />;
 
-  const chartHeight = safeHeight(height);
   const cols = Math.max(1, ...safeNodes.map((node) => node.column + 1));
   const outgoing = new Map<string, number>();
   const incoming = new Map<string, number>();
