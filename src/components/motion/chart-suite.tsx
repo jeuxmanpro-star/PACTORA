@@ -90,18 +90,48 @@ export function PactoraTreemap({items,ariaLabel,valueFormat=number,height=280}:{
 export type PactoraSankeyNode={id:string;label:string;column:number};
 export type PactoraSankeyLink={source:string;target:string;value:number;displayValue?:string};
 const MAX_SANKEY_COLUMNS = 12;
+const MAX_SANKEY_NODES = 120;
+const MAX_SANKEY_LINKS = 240;
+const MAX_SANKEY_TEXT_LENGTH = 120;
 
 export function PactoraSankey({nodes,links,ariaLabel,valueFormat=number,height=300}:{nodes:PactoraSankeyNode[];links:PactoraSankeyLink[];ariaLabel:string;valueFormat?:(v:number)=>string;height?:number}) {
   // Bound both dimensions before allocating layout arrays; malformed imported data
   // must never turn a chart into an unbounded memory/CPU workload.
   const seenIds = new Set<string>();
-  const safeNodes = nodes.filter((node) => {
-    if (!node.id || seenIds.has(node.id) || !Number.isInteger(node.column) || node.column < 0 || node.column >= MAX_SANKEY_COLUMNS) return false;
+  // Cap input cardinality before filtering/layout so imported or generated data
+  // cannot create an unbounded number of SVG elements or accessible table rows.
+  const safeNodes = nodes.slice(0, MAX_SANKEY_NODES).filter((node): node is PactoraSankeyNode => {
+    if (
+      !node ||
+      typeof node.id !== "string" ||
+      !node.id ||
+      node.id.length > MAX_SANKEY_TEXT_LENGTH ||
+      typeof node.label !== "string" ||
+      !node.label ||
+      seenIds.has(node.id) ||
+      !Number.isInteger(node.column) ||
+      node.column < 0 ||
+      node.column >= MAX_SANKEY_COLUMNS
+    ) return false;
     seenIds.add(node.id);
     return true;
-  });
+  }).map((node) => ({ ...node, label: node.label.slice(0, MAX_SANKEY_TEXT_LENGTH) }));
   const nodeIds = new Set(safeNodes.map((node) => node.id));
-  const safeLinks = links.filter((link) => nodeIds.has(link.source) && nodeIds.has(link.target) && Number.isFinite(link.value) && link.value > 0);
+  const safeLinks = links.slice(0, MAX_SANKEY_LINKS).filter((link): link is PactoraSankeyLink =>
+    Boolean(
+      link &&
+      typeof link.source === "string" &&
+      typeof link.target === "string" &&
+      nodeIds.has(link.source) &&
+      nodeIds.has(link.target) &&
+      Number.isFinite(link.value) &&
+      link.value > 0 &&
+      (link.displayValue === undefined || typeof link.displayValue === "string")
+    )
+  ).map((link) => ({
+    ...link,
+    displayValue: link.displayValue?.slice(0, MAX_SANKEY_TEXT_LENGTH),
+  }));
   if (!safeNodes.length || !safeLinks.length) return <PactoraChartState state="empty" />;
 
   const chartHeight = safeHeight(height);
