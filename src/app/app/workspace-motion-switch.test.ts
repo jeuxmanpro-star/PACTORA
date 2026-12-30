@@ -5,6 +5,7 @@ const component = readFileSync(new URL("./motion-switch.tsx", import.meta.url), 
 const shell = readFileSync(new URL("./workspace-shell.tsx", import.meta.url), "utf8");
 const styles = readFileSync(new URL("./workspace-motion-switch.css", import.meta.url), "utf8");
 const layout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+const publicLayout = readFileSync(new URL("../layout.tsx", import.meta.url), "utf8");
 
 describe("workspace motion preference control", () => {
   it("exposes system, reduced and full motion preferences to every workspace user", () => {
@@ -25,6 +26,6 @@ describe("workspace motion preference control", () => {
 
   it("loads the compact control styles only with the authenticated workspace", () => {
     expect(layout).toContain('./workspace-motion-switch.css');
-    expect(layout).not.toContain("workspace-motion-switch.css");
+    expect(publicLayout).not.toContain("workspace-motion-switch.css");
   });
 });
