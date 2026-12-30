@@ -212,3 +212,174 @@ html[data-theme="dark"] .workspace-content :where(thead th) {
   border-color: var(--workspace-line);
   box-shadow: none;
 }
+
+
+/* Contextual route skeletons: match the destination instead of showing a generic blank wait. */
+.workspace-route-loading {
+  --route-skeleton: color-mix(in srgb, var(--workspace-muted, #737982) 12%, var(--workspace-panel, #fff));
+  --route-skeleton-highlight: color-mix(in srgb, var(--workspace-accent, #6848d8) 17%, var(--workspace-panel, #fff));
+  min-height: 100svh;
+  padding: clamp(20px, 4vw, 48px);
+  color: var(--workspace-text, #17191d);
+  background: var(--workspace-bg, #fafafb);
+}
+.workspace-route-loading-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--workspace-text, #17191d);
+  font: 800 12px/1 Manrope, sans-serif;
+  letter-spacing: .12em;
+}
+.workspace-route-loading-brand > span {
+  margin-left: 8px;
+  color: var(--workspace-muted, #737982);
+  font: 700 9px/1 "DM Sans", sans-serif;
+  letter-spacing: .1em;
+}
+.workspace-route-loading-content {
+  width: min(100%, 1180px);
+  margin: clamp(32px, 6vw, 72px) auto 0;
+}
+.workspace-route-loading-heading { margin-bottom: 24px; }
+.workspace-route-loading-heading .eyebrow {
+  margin-bottom: 12px;
+  color: var(--workspace-accent, #6848d8);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+.workspace-route-loading-heading h1 {
+  margin: 0;
+  color: var(--workspace-text, #17191d);
+  font: 750 clamp(30px, 4vw, 44px)/1.08 Manrope, sans-serif;
+  letter-spacing: -.055em;
+}
+.workspace-route-loading-heading h1 span { color: var(--workspace-accent, #6848d8); }
+.workspace-route-loading-heading > p:last-child {
+  margin: 9px 0 0;
+  color: var(--workspace-muted, #737982);
+  font-size: 13px;
+}
+.workspace-route-loading-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-bottom: 15px;
+}
+.workspace-route-loading-toolbar > * {
+  display: block;
+  width: 94px;
+  height: 36px;
+  border: 1px solid var(--workspace-line, #e8e9ec);
+  border-radius: 9px;
+  background: var(--workspace-panel, #fff);
+}
+.workspace-route-loading-toolbar > b { width: 124px; background: var(--route-skeleton-highlight); }
+.workspace-route-loading-panel {
+  min-width: 0;
+  padding: clamp(15px, 2vw, 22px);
+  border: 1px solid var(--workspace-line, #e8e9ec);
+  border-radius: 16px;
+  background: var(--workspace-panel, #fff);
+  box-shadow: 0 8px 26px rgb(20 24 40 / 3%);
+}
+.workspace-route-loading-panel > :is(i, b, span) {
+  display: block;
+  height: 10px;
+  margin: 0 0 13px;
+  border-radius: 999px;
+  background: var(--route-skeleton);
+}
+.workspace-route-loading-panel > i { width: 28%; }
+.workspace-route-loading-panel > b { width: 56%; height: 22px; background: var(--route-skeleton-highlight); }
+.workspace-route-loading-panel > span:nth-of-type(1) { width: 82%; }
+.workspace-route-loading-panel > span:nth-of-type(2) { width: 67%; }
+.workspace-route-loading-panel > span:nth-of-type(3) { width: 74%; }
+.workspace-route-loading-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.workspace-route-loading-panel-head > * {
+  display: block;
+  width: 90px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--route-skeleton);
+}
+.workspace-route-loading-panel-head > b { width: 150px; height: 20px; background: var(--route-skeleton-highlight); }
+.workspace-route-loading-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.workspace-route-loading-calendar i {
+  min-height: clamp(44px, 7vw, 86px);
+  border: 1px solid var(--workspace-line, #e8e9ec);
+  border-radius: 9px;
+  background: linear-gradient(145deg, var(--route-skeleton), color-mix(in srgb, var(--route-skeleton) 35%, transparent));
+}
+.workspace-route-loading-assistant,
+.workspace-route-loading-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.workspace-route-loading-assistant .workspace-route-loading-panel { min-height: 250px; }
+.workspace-route-loading-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+.workspace-route-loading-metrics .workspace-route-loading-panel { min-height: 116px; }
+.workspace-route-loading-list { display: grid; gap: 0; }
+.workspace-route-loading-list > div {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 90px 70px;
+  align-items: center;
+  gap: 13px;
+  min-height: 62px;
+  border-bottom: 1px solid var(--workspace-line, #e8e9ec);
+}
+.workspace-route-loading-list > div:last-child { border-bottom: 0; }
+.workspace-route-loading-list > div > * {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--route-skeleton);
+}
+.workspace-route-loading-list > div > i { width: 26px; height: 26px; border-radius: 9px; background: var(--route-skeleton-highlight); }
+.workspace-route-loading-list > div > span { width: min(100%, 250px); }
+.workspace-route-loading-list > div > b { width: 76px; }
+.workspace-route-loading-list > div > em { width: 58px; }
+.workspace-route-loading-record { margin-top: 14px; min-height: 210px; }
+.workspace-route-loading-status {
+  width: min(100%, 1180px);
+  margin: 18px auto 0;
+  color: var(--workspace-muted, #737982);
+  font-size: 11px;
+}
+@media (max-width: 680px) {
+  .workspace-route-loading { padding: 18px 14px; }
+  .workspace-route-loading-assistant,
+  .workspace-route-loading-metrics { grid-template-columns: 1fr; }
+  .workspace-route-loading-assistant .workspace-route-loading-panel { min-height: 150px; }
+  .workspace-route-loading-calendar { gap: 4px; }
+  .workspace-route-loading-calendar i { min-height: 43px; }
+  .workspace-route-loading-list > div { grid-template-columns: 28px minmax(0, 1fr) 58px; gap: 8px; }
+  .workspace-route-loading-list > div > em { display: none; }
+  .workspace-route-loading-toolbar > * { width: 64px; }
+  .workspace-route-loading-toolbar > b { width: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-route-loading * { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .workspace-route-loading-panel,
+  .workspace-route-loading-toolbar > *,
+  .workspace-route-loading-calendar i { border: 1px solid CanvasText; }
+  .workspace-route-loading-panel > :is(i, b, span),
+  .workspace-route-loading-list > div > * { background: Canvas; border: 1px solid CanvasText; }
+}
