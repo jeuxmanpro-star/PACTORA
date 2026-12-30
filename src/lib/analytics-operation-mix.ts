@@ -4,7 +4,7 @@ type DocumentCategory = { document_type?: string | null };
 type ExpenseCategory = { category?: string | null };
 
 function normalizeCategory(value: string | null | undefined, fallback: string): string {
-  const normalized = value?.replaceAll("_", " ").trim().replace(/\\s+/g, " ");
+  const normalized = value?.replaceAll("_", " ").trim().replace(/\s+/g, " ");
   return normalized || fallback;
 }
 
