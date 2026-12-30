@@ -31,3 +31,23 @@ describe("agenda source completeness contract", () => {
     expect(styles).toContain("html[data-theme=\"dark\"] .agenda-source-overflow");
   });
 });
+
+
+describe("agenda interaction and announcement contract", () => {
+  it("announces month navigation and selected-date changes to assistive technology", () => {
+    expect(workspace).toContain('<h2 aria-live="polite" aria-atomic="true">{formatMonth(visibleMonth)}</h2>');
+    expect(workspace).toContain('<h2 aria-live="polite" aria-atomic="true">{formatDay(selectedDate)}</h2>');
+    expect(workspace).toContain('ÉCHÉANCES SÉLECTIONNÉES');
+    expect(workspace).toContain('selectedEvents.length > 1 ? "s" : ""');
+  });
+
+  it("keeps calendar interactions visible, motion-safe and usable in forced-colors mode", () => {
+    expect(styles).toContain("@media (hover: hover) and (pointer: fine)");
+    expect(styles).toContain(".agenda-day:not(.is-selected):hover");
+    expect(styles).toContain(".agenda-calendar-controls button:focus-visible");
+    expect(styles).toContain("@media (forced-colors: active)");
+    expect(styles).toContain("outline: 2px solid Highlight");
+    expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(styles).toContain("transition: none");
+  });
+});
