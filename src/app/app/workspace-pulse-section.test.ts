@@ -14,7 +14,8 @@ describe("workspace Pulse contract signal reads", () => {
 
   it("keeps the two contract sources scoped to the active organization", () => {
     const obligationsQuery = source.slice(source.indexOf('from("contract_obligations")'), source.indexOf('from("contracts")'));
-    const contractsQuery = source.slice(source.indexOf('from("contracts")'), source.indexOf("]);"));
+    const contractsStart = source.indexOf('from("contracts")');
+    const contractsQuery = source.slice(contractsStart, source.indexOf("]);", contractsStart));
     expect(obligationsQuery).toContain('.eq("organization_id", organizationId)');
     expect(contractsQuery).toContain('.eq("organization_id", organizationId)');
   });
