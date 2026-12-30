@@ -15,6 +15,8 @@ export interface AuditEventPresentation {
  */
 export function presentAuditEvent(action: string, entityType: string): AuditEventPresentation {
   switch (action) {
+    case "feedback.status_changed":
+      return { title: "Statut d’un retour modifié", description: "Le traitement d’un retour utilisateur a été mis à jour.", category: "team", tone: "neutral" };
     case "organization.created":
       return { title: "Espace créé", description: "L’organisation a été initialisée.", category: "team", tone: "positive" };
     case "document.version_restored":
