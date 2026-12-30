@@ -64,4 +64,19 @@ describe("workspace global stylesheet entrypoint", () => {
     expect(brandStyles).toContain("scrollbar-gutter: stable");
   });
 
+
+
+  it("gives mobile workspace controls comfortable touch targets", () => {
+    const brandPath = resolve(dirname(layoutPath), "../workspace-brand-final.css");
+    const brandStyles = readFileSync(brandPath, "utf8");
+
+    expect(brandStyles).toContain("@media (max-width: 680px)");
+    expect(brandStyles).toContain(".workspace-frame .workspace-nav-link");
+    expect(brandStyles).toContain(".workspace-frame .workspace-global-actions");
+    expect(brandStyles).toContain("min-height: 44px");
+    expect(brandStyles).toContain("input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"hidden\"])");
+    expect(brandStyles).toContain("min-height: 104px");
+    expect(brandStyles).toContain("scroll-margin-block: 12px");
+  });
+
 });
