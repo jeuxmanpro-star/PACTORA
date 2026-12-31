@@ -152,3 +152,66 @@ html[data-theme="dark"] .workspace-frame {
   cursor: not-allowed;
   opacity: .68;
 }
+
+
+/* Validation feedback: invalid controls and their messages share one clear,
+   theme-aware treatment without changing the semantics of native form fields. */
+.workspace-frame .workspace-content :where(input, select, textarea)[aria-invalid="true"] {
+  border-color: #b42318;
+  background-color: color-mix(in srgb, #b42318 3%, var(--workspace-panel));
+}
+
+.workspace-frame .workspace-content :where(input, select, textarea)[aria-invalid="true"]:focus-visible {
+  border-color: #b42318;
+  outline-color: color-mix(in srgb, #b42318 24%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, #b42318 32%, transparent);
+}
+
+.workspace-frame .workspace-content :where(.workspace-field-error, .field-error, [data-field-error]) {
+  display: block;
+  margin: 6px 0 0;
+  color: #b42318;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.workspace-frame .workspace-content :where([role="alert"]:not([data-tone="success"])) {
+  border: 1px solid color-mix(in srgb, #b42318 24%, var(--workspace-line));
+  border-radius: 11px;
+  background: color-mix(in srgb, #b42318 6%, var(--workspace-panel));
+  color: color-mix(in srgb, #b42318 82%, var(--workspace-ink));
+  padding: 11px 13px;
+  line-height: 1.55;
+}
+
+html[data-theme="dark"] .workspace-frame .workspace-content :where(input, select, textarea)[aria-invalid="true"] {
+  border-color: #f08a83;
+  background-color: color-mix(in srgb, #f08a83 7%, var(--workspace-panel));
+}
+
+html[data-theme="dark"] .workspace-frame .workspace-content :where(.workspace-field-error, .field-error, [data-field-error]) {
+  color: #ffaaa3;
+}
+
+html[data-theme="dark"] .workspace-frame .workspace-content :where([role="alert"]:not([data-tone="success"])) {
+  border-color: color-mix(in srgb, #f08a83 32%, var(--workspace-line));
+  background: color-mix(in srgb, #f08a83 9%, var(--workspace-panel));
+  color: #ffc1bb;
+}
+
+@media (max-width: 680px) {
+  .workspace-frame .workspace-content :where(form button[type="submit"], form input[type="submit"], .sales-submit) {
+    min-height: 44px;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-frame .workspace-content :where(input, select, textarea)[aria-invalid="true"] {
+    border: 2px solid Mark;
+  }
+  .workspace-frame .workspace-content :where(.workspace-field-error, .field-error, [data-field-error]) {
+    color: Mark;
+  }
+}
