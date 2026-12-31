@@ -63,6 +63,22 @@ describe("production deployment environment gate", () => {
     expect(validateProductionEnvironment(env).join("\\n")).toContain("must use HTTPS in production");
   });
 
+  it("accepts the official DeepSeek root URL used by the project configuration", () => {
+    const env: Record<string, string> = validProductionEnv();
+    env.PACTOR_AI_API_BASE_URL = "https://api.deepseek.com";
+    env.PACTOR_AI_API_KEY = "server-provider-key";
+    env.PACTOR_AI_MODEL = "deepseek-flash";
+    expect(validateProductionEnvironment(env)).toEqual([]);
+  });
+
+  it("still rejects arbitrary provider paths instead of silently accepting them", () => {
+    const env: Record<string, string> = validProductionEnv();
+    env.PACTOR_AI_API_BASE_URL = "https://inference.example.com/api";
+    env.PACTOR_AI_API_KEY = "server-provider-key";
+    env.PACTOR_AI_MODEL = "deepseek-flash";
+    expect(validateProductionEnvironment(env).join("\n")).toContain("provider root URL or an OpenAI-compatible /v1 endpoint");
+  });
+
   it("rejects attempts to expose privileged Supabase credentials to the browser", () => {
     const env: Record<string, string> = validProductionEnv();
     env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY = "must-not-be-public";

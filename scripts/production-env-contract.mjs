@@ -66,8 +66,10 @@ export function validateProductionEnvironment(env) {
       try {
         const aiUrl = new URL(env.PACTOR_AI_API_BASE_URL.trim());
         if (aiUrl.protocol !== "https:") errors.push("PACTOR_AI_API_BASE_URL must use HTTPS in production.");
-        if (aiUrl.username || aiUrl.password || aiUrl.search || aiUrl.hash || !aiUrl.pathname.replace(/\/+$/, "").endsWith("/v1")) {
-          errors.push("PACTOR_AI_API_BASE_URL must be a clean OpenAI-compatible /v1 endpoint.");
+        const endpointPath = aiUrl.pathname.replace(/\/+$/, "");
+        // DeepSeek documents the API-compatible root URL; Ollama/vLLM commonly use /v1.
+        if (aiUrl.username || aiUrl.password || aiUrl.search || aiUrl.hash || (endpointPath !== "" && endpointPath !== "/v1")) {
+          errors.push("PACTOR_AI_API_BASE_URL must be a clean provider root URL or an OpenAI-compatible /v1 endpoint.");
         }
       } catch {
         errors.push("PACTOR_AI_API_BASE_URL must be a valid absolute HTTPS URL ending in /v1.");
