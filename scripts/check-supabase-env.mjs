@@ -1,3 +1,5 @@
+import { hasSupabaseAdminKey } from "./production-env-contract.mjs";
+
 const required = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"];
 const forbidden = [
   "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY",
@@ -54,10 +56,10 @@ if (appUrl) {
   warnings.push("NEXT_PUBLIC_APP_URL is unset; local development defaults may not match the target environment.");
 }
 
-if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  warnings.push("A server-only service-role key is present. Keep it out of client code and never use it to bypass user-scoped RLS checks.");
+if (hasSupabaseAdminKey(process.env)) {
+  warnings.push("A server-only Supabase admin key is present. Keep it out of client code and never use it to bypass user-scoped RLS checks.");
 } else {
-  warnings.push("SUPABASE_SERVICE_ROLE_KEY is unset; server-side admin and scheduled maintenance jobs will not run.");
+  warnings.push("SUPABASE_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY are unset; server-side admin and scheduled maintenance jobs will not run.");
 }
 
 if (!process.env.CRON_SECRET?.trim()) {
