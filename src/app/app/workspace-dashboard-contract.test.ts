@@ -7,6 +7,20 @@ const dashboardPremiumStyles = readFileSync(new URL("../workspace-dashboard-prem
 const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
 const workspaceLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
 
+describe("dashboard commercial labels", () => {
+  it("renders French document type and status labels instead of raw database enums", () => {
+    expect(dashboard).toContain("getSalesDocumentTypeLabel(document.document_type)");
+    expect(dashboard).toContain("getSalesDocumentStatusLabel(document.status)");
+    expect(dashboard).toContain('aria-label={`Statut : ${getSalesDocumentStatusLabel(document.status)}`}');
+  });
+
+  it("keeps status treatments for every commercial lifecycle state", () => {
+    for (const status of ["paid", "overdue", "draft", "sent", "accepted", "partially_paid", "rejected", "void"]) {
+      expect(dashboardPremiumStyles).toContain(`.status-${status}`);
+    }
+  });
+});
+
 describe("dashboard contact preview performance", () => {
   it("uses a bounded sentinel page instead of an exact total count", () => {
     expect(dashboard).toContain('.select("id, display_name, kind, email, phone, tax_identifier, address, notes")');
