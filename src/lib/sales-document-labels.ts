@@ -34,7 +34,7 @@ export function getSalesDocumentStatusLabel(status: string): string {
 
 /** Format a database DATE without allowing the browser timezone to shift its calendar day. */
 export function formatSalesDocumentDate(value: string, locale: string): string {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value || "Date non renseignée";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value || "Date non renseignée";
   const date = new Date(`${value}T12:00:00.000Z`);
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
     return "Date invalide";
@@ -45,7 +45,7 @@ export function formatSalesDocumentDate(value: string, locale: string): string {
       month: "short",
       year: "numeric",
       timeZone: "UTC",
-    }).format(date).replace(/\\.$/, "");
+    }).format(date).replace(/\.$/, "");
   } catch {
     return new Intl.DateTimeFormat("fr", {
       day: "2-digit",
