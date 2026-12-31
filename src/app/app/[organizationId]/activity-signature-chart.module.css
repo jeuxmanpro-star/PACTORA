@@ -1,4 +1,7 @@
 .chart {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   --chart-start: #4722d9;
   --chart-end: #174fdc;
   --chart-ink: #25272b;
@@ -16,9 +19,10 @@
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
 .legend { display: flex; align-items: center; gap: 9px; color: var(--chart-ink); font-size: 12px; font-weight: 700; }
 .legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--chart-start); box-shadow: 0 0 0 4px color-mix(in srgb, var(--chart-start) 12%, transparent); }
-.controls { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.controls { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; min-width: 0; max-width: 100%; }
 .segment { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid #e8e9ec; border-radius: 6px; background: #f7f7f6; }
-.segment button { padding: 7px 9px; border: 0; border-radius: 4px; background: transparent; color: #747b84; font: inherit; font-size: 10px; cursor: pointer; }
+.segment button { min-height: 36px; padding: 7px 9px; border: 0; border-radius: 4px; background: transparent; color: #747b84; font: inherit; font-size: 10px; cursor: pointer; }
+.segment button:focus-visible, .themeSelect select:focus-visible { outline: 2px solid var(--chart-start); outline-offset: 3px; }
 .segment button[aria-pressed="true"] { background: white; color: var(--chart-ink); box-shadow: 0 1px 4px rgba(20,24,31,.1); }
 .themeSelect { display: flex; align-items: center; gap: 7px; color: var(--chart-muted); font-size: 10px; }
 .themeSelect select { max-width: 118px; padding: 7px 8px; border: 1px solid #e8e9ec; border-radius: 5px; background: white; color: var(--chart-ink); font: inherit; font-size: 10px; }
@@ -56,6 +60,16 @@
   .segment button { padding: 7px; }
   .dataDisclosure { margin-left: 0; }
   .footnote { flex-direction: column; gap: 5px; }
+}
+@media (max-width: 480px) {
+  .controls { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .segment { display: grid; width: 100%; box-sizing: border-box; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .segment button { min-width: 0; min-height: 44px; padding: 8px 3px; font-size: clamp(9px, 2.7vw, 10px); white-space: nowrap; }
+  .themeSelect { width: 100%; justify-content: space-between; font-size: 11px; }
+  .themeSelect select { flex: 1; min-width: 0; max-width: none; min-height: 44px; font-size: 12px; }
+  .months { gap: 2px; }
+  .months strong { font-size: 11px; }
+  .months span { overflow-wrap: anywhere; font-size: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bar { transition: opacity .18s ease; }
