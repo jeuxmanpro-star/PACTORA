@@ -1,14 +1,15 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { getSupabaseAdminKey } from "./admin-credentials";
 
 export function isSupabaseAdminConfigured() {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY));
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() && getSupabaseAdminKey(process.env));
 }
 
 export function createSupabaseAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   // Supabase recommends the newer secret key format; retain legacy service_role support during migration.
-  const serviceRoleKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey = getSupabaseAdminKey(process.env);
   if (!url || !serviceRoleKey) {
     throw new Error("Supabase service role is not configured.");
   }
