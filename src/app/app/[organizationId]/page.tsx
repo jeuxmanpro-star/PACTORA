@@ -13,6 +13,39 @@ import { WorkspaceActivitySection } from "./workspace-activity-section";
 import { buildWorkspaceSetupTasks } from "@/lib/workspace-onboarding";
 import { formatSalesDocumentDate, getSalesDocumentStatusLabel, getSalesDocumentTypeLabel } from "@/lib/sales-document-labels";
 
+type SupabaseServerClient = Awaited<ReturnType<typeof getOrganizationContext>>["supabase"];
+
+async function RecentSalesDocumentsSection({
+  supabase,
+  organizationId,
+  locale,
+}: {
+  supabase: SupabaseServerClient;
+  organizationId: string;
+  locale: string;
+}) {
+  const { data: documents, error: documentsError } = await supabase.from("sales_documents")
+    .select("id, document_number, document_type, status, issue_date, total_minor, currency")
+    .eq("organization_id", organizationId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  return (
+    <section className="workspace-section">
+      <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div><span>{documents?.length ?? 0} affiché(s)</span></div>
+      {documentsError ? <p className="auth-error">Impossible de charger les documents. Vérifiez que la migration commerciale est appliquée.</p> : documents && documents.length ? (
+        <div className="sales-document-list">{documents.map((document) => (
+          <Link className="sales-document-card" key={document.id} href={`/app/${organizationId}/documents/${document.id}`}>
+            <div><h3>{document.document_number}</h3><p><span>{getSalesDocumentTypeLabel(document.document_type)}</span><span aria-hidden="true"> · </span><time dateTime={document.issue_date}>{formatSalesDocumentDate(document.issue_date, locale)}</time></p></div>
+            <span className={`document-status status-${document.status}`} aria-label={`Statut : ${getSalesDocumentStatusLabel(document.status)}`}>{getSalesDocumentStatusLabel(document.status)}</span>
+            <strong>{formatMinorAmount(BigInt(String(document.total_minor)), document.currency)}</strong>
+          </Link>
+        ))}</div>
+      ) : <div className="workspace-empty"><h3>Aucun document pour le moment.</h3><p>Créez votre premier devis ou votre première facture avec le formulaire ci-dessus.</p></div>}
+    </section>
+  );
+}
+
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   const context = await getOrganizationContext(organizationId).catch(() => redirect("/auth/sign-in?error=configuration"));
@@ -30,7 +63,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
 
   // Independent dashboard reads share one request wave instead of blocking one another.
-  const [contactsResult, documentsResult, cashAccountSetupResult] = await Promise.all([
+  const [contactsResult, documentSetupResult, cashAccountSetupResult] = await Promise.all([
     // Keep full contact details only for the small, editable dashboard preview.
     // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
@@ -39,11 +72,12 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .is("archived_at", null)
       .order("display_name", { ascending: true })
       .limit(13),
+    // Onboarding needs only to know whether at least one document exists.
+    // The ten-row detail preview is fetched independently behind Suspense below.
     supabase.from("sales_documents")
-      .select("id, document_number, document_type, status, issue_date, total_minor, currency")
+      .select("id")
       .eq("organization_id", organizationId)
-      .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(1),
     canManageOperations
       ? supabase.from("cash_accounts").select("id")
         .eq("organization_id", organizationId)
@@ -58,7 +92,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const contactsHaveMore = (contactsResultRows?.length ?? 0) > 12;
   const contacts = (contactsResultRows ?? []).slice(0, 12);
   const contactsCountLabel = contactsHaveMore ? "12+" : String(contacts.length);
-  const { data: documents, error: documentsError } = documentsResult;
+  const { data: documentSetupRows, error: documentSetupError } = documentSetupResult;
   const { data: cashAccountSetupRows, error: cashAccountSetupError } = cashAccountSetupResult;
   const pulseCurrency = organization.currency_code;
   const setupTasks = buildWorkspaceSetupTasks({
@@ -66,7 +100,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     canEditOperations,
     canManageOperations,
     contactsCount: contacts.length,
-    hasDocuments: (documents ?? []).length > 0,
+    hasDocuments: !documentSetupError && (documentSetupRows?.length ?? 0) > 0,
     hasCashAccount: !cashAccountSetupError && (cashAccountSetupRows?.length ?? 0) > 0,
   });
   const setupCompleted = setupTasks.filter((task) => task.done).length;
@@ -179,18 +213,12 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       </section>}>
         <WorkspaceActivitySection supabase={supabase} organizationId={organizationId} locale={organization.locale} />
       </Suspense>
-      <section className="workspace-section">
-        <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div><span>{documents?.length ?? 0} affiché(s)</span></div>
-        {documentsError ? <p className="auth-error">Impossible de charger les documents. Vérifiez que la migration commerciale est appliquée.</p> : documents && documents.length ? (
-          <div className="sales-document-list">{documents.map((document) => (
-            <Link className="sales-document-card" key={document.id} href={`/app/${organizationId}/documents/${document.id}`}>
-              <div><h3>{document.document_number}</h3><p><span>{getSalesDocumentTypeLabel(document.document_type)}</span><span aria-hidden="true"> · </span><time dateTime={document.issue_date}>{formatSalesDocumentDate(document.issue_date, organization.locale)}</time></p></div>
-              <span className={`document-status status-${document.status}`} aria-label={`Statut : ${getSalesDocumentStatusLabel(document.status)}`}>{getSalesDocumentStatusLabel(document.status)}</span>
-              <strong>{formatMinorAmount(BigInt(String(document.total_minor)), document.currency)}</strong>
-            </Link>
-          ))}</div>
-        ) : <div className="workspace-empty"><h3>Aucun document pour le moment.</h3><p>Créez votre premier devis ou votre première facture avec le formulaire ci-dessus.</p></div>}
-      </section>
+      <Suspense fallback={<section className="workspace-section" aria-busy="true" aria-live="polite" aria-label="Chargement des devis et factures récents">
+        <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div></div>
+        <p className="team-governance-note" role="status">Chargement des documents récents…</p>
+      </section>}>
+        <RecentSalesDocumentsSection supabase={supabase} organizationId={organizationId} locale={organization.locale} />
+      </Suspense>
     </main></WorkspaceShell>
   );
 }
