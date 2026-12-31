@@ -220,8 +220,12 @@ html[data-theme="dark"] .workspace-frame .workspace-content :where([role="alert"
 /* Dense business data tables: preserve native table semantics while making
    wide ledgers usable on touch screens and predictable in both themes. */
 .workspace-frame .workspace-content :where(table) {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
   overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   min-width: 560px;
   border-collapse: separate;
   border-spacing: 0;
@@ -240,9 +244,6 @@ html[data-theme="dark"] .workspace-frame .workspace-content :where([role="alert"
 }
 
 .workspace-frame .workspace-content :where(table thead th) {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   border-bottom: 1px solid var(--workspace-line);
   background: var(--workspace-panel);
   color: var(--workspace-muted);
@@ -325,6 +326,8 @@ html[data-theme="dark"] .workspace-frame .workspace-content :where(table tbody t
 
 @media print {
   .workspace-frame .workspace-content :where(table) {
+    display: table;
+    overflow: visible;
     min-width: 0;
     width: 100%;
     color: #111;
