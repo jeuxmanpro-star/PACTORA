@@ -38,4 +38,19 @@ describe("workspace dashboard financial streaming", () => {
     expect(pulseSection).toContain("const accountsTruncated = (accountRows?.length ?? 0) > 1000");
     expect(pulseSection).toContain("accountsError || accountsTruncated");
   });
+  it("defers recent sales-document details while keeping onboarding to a one-row existence probe", () => {
+    const pageStart = dashboard.indexOf("export default async function OrganizationPage");
+    const parentRoute = dashboard.slice(pageStart);
+    expect(parentRoute).toContain('from("sales_documents")');
+    expect(parentRoute).toContain('.select("id")');
+    expect(parentRoute).toContain(".limit(1)");
+    expect(parentRoute).toContain("hasDocuments: !documentSetupError && (documentSetupRows?.length ?? 0) > 0");
+    expect(parentRoute).not.toContain('select("id, document_number, document_type, status, issue_date, total_minor, currency")');
+    expect(dashboard).toContain("async function RecentSalesDocumentsSection");
+    expect(dashboard).toContain('.order("created_at", { ascending: false })');
+    expect(dashboard).toContain(".limit(10)");
+    expect(dashboard).toContain("<RecentSalesDocumentsSection");
+    expect(dashboard).toContain('aria-label="Chargement des devis et factures récents"');
+  });
+
 });
