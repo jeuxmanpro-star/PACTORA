@@ -383,3 +383,92 @@ html[data-theme="dark"] .workspace-content :where(thead th) {
   .workspace-route-loading-panel > :is(i, b, span),
   .workspace-route-loading-list > div > * { background: Canvas; border: 1px solid CanvasText; }
 }
+
+
+/* Long module menus remain navigable on short laptop screens.
+   Keep the brand and account context fixed; scroll only the module list. */
+@media (min-width: 681px) {
+  .workspace-sidebar {
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .workspace-nav-disclosure {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace-nav-disclosure > .workspace-nav-toggle {
+    flex: 0 0 auto;
+    min-height: 38px;
+  }
+
+  .workspace-nav-search {
+    flex: 0 0 auto;
+  }
+
+  .workspace-navigation {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--workspace-accent) 38%, var(--workspace-line)) transparent;
+    padding: 2px 5px 12px 0;
+  }
+}
+
+.workspace-nav-toggle,
+.workspace-nav-group-toggle {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.workspace-nav-toggle:focus-visible,
+.workspace-nav-group-toggle:focus-visible,
+.workspace-navigation:focus-visible,
+.workspace-nav-link:focus-visible {
+  outline: 3px solid var(--pactora-focus-ring, var(--workspace-accent));
+  outline-offset: 3px;
+}
+
+.workspace-nav-group-toggle {
+  min-height: 38px;
+  scroll-margin-block: 8px;
+}
+
+.workspace-nav-link {
+  scroll-margin-block: 6px;
+}
+
+@media (max-width: 680px) {
+  .workspace-navigation {
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .workspace-nav-link {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-nav-link,
+  .workspace-nav-group-toggle,
+  .workspace-nav-toggle {
+    scroll-behavior: auto;
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .workspace-nav-toggle:focus-visible,
+  .workspace-nav-group-toggle:focus-visible,
+  .workspace-navigation:focus-visible,
+  .workspace-nav-link:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
