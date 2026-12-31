@@ -6,6 +6,7 @@ const dashboardStyles = readFileSync(new URL("../workspace-dashboard-finish.css"
 const dashboardPremiumStyles = readFileSync(new URL("../workspace-dashboard-premium.css", import.meta.url), "utf8");
 const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
 const workspaceLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
+const workspaceInteractionStyles = readFileSync(new URL("../workspace-interaction-polish.css", import.meta.url), "utf8");
 
 describe("dashboard commercial labels", () => {
   it("renders French document type and status labels instead of raw database enums", () => {
@@ -190,5 +191,28 @@ describe("deferred PACTORA Pulse loading experience", () => {
     expect(dashboardPremiumStyles).toContain("@media (prefers-reduced-motion: reduce)");
     expect(dashboardPremiumStyles).toContain('html[data-theme="dark"] .pactora-pulse-loading-tile');
     expect(dashboardPremiumStyles).toContain("@media (forced-colors: active)");
+  });
+});
+
+
+describe("workspace form validation feedback", () => {
+  it("visibly identifies invalid controls and provides readable field messages", () => {
+    expect(workspaceInteractionStyles).toContain('[aria-invalid="true"]');
+    expect(workspaceInteractionStyles).toContain(".workspace-field-error");
+    expect(workspaceInteractionStyles).toContain(".field-error");
+    expect(workspaceInteractionStyles).toContain('[data-field-error]');
+    expect(workspaceInteractionStyles).toContain('[role="alert"]:not([data-tone="success"])');
+  });
+
+  it("keeps validation feedback legible in dark theme and forced-colors mode", () => {
+    expect(workspaceInteractionStyles).toContain('html[data-theme="dark"] .workspace-frame');
+    expect(workspaceInteractionStyles).toContain("@media (forced-colors: active)");
+    expect(workspaceInteractionStyles).toContain("border: 2px solid Mark");
+  });
+
+  it("preserves touch-friendly submit targets on narrow screens", () => {
+    expect(workspaceInteractionStyles).toContain("@media (max-width: 680px)");
+    expect(workspaceInteractionStyles).toContain("form button[type=\"submit\"]");
+    expect(workspaceInteractionStyles).toContain("min-height: 44px");
   });
 });
