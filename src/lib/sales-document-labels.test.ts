@@ -30,8 +30,14 @@ describe("commercial document labels", () => {
 
 describe("commercial document date formatting", () => {
   it("formats database dates in the requested locale without timezone drift", () => {
-    expect(formatSalesDocumentDate("2026-12-31", "fr-FR")).toMatch(/31/);
-    expect(formatSalesDocumentDate("2026-12-31", "en-GB")).toMatch(/31/);
+    const french = formatSalesDocumentDate("2026-12-31", "fr-FR");
+    const english = formatSalesDocumentDate("2026-12-31", "en-GB");
+    expect(french).toMatch(/31/);
+    expect(french).toMatch(/2026/);
+    expect(french).not.toBe("2026-12-31");
+    expect(english).toMatch(/31/);
+    expect(english).toMatch(/2026/);
+    expect(english).not.toBe("2026-12-31");
   });
 
   it("keeps empty, malformed and impossible dates explicit", () => {
