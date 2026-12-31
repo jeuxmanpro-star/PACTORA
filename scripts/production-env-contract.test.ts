@@ -71,6 +71,36 @@ describe("production deployment environment gate", () => {
     expect(validateProductionEnvironment(env)).toEqual([]);
   });
 
+  it("accepts a provider root URL with a trailing slash", () => {
+    const env: Record<string, string> = validProductionEnv();
+    env.PACTOR_AI_API_BASE_URL = "https://api.deepseek.com/";
+    env.PACTOR_AI_API_KEY = "server-provider-key";
+    env.PACTOR_AI_MODEL = "deepseek-flash";
+    expect(validateProductionEnvironment(env)).toEqual([]);
+  });
+
+  it("rejects provider URLs with credentials, query strings or fragments", () => {
+    const env: Record<string, string> = validProductionEnv();
+    env.PACTOR_AI_API_KEY = "server-provider-key";
+    env.PACTOR_AI_MODEL = "deepseek-flash";
+    for (const endpoint of [
+      "https://user:password@api.deepseek.com",
+      "https://api.deepseek.com?debug=true",
+      "https://api.deepseek.com#fragment",
+    ]) {
+      env.PACTOR_AI_API_BASE_URL = endpoint;
+      expect(validateProductionEnvironment(env).join("\n")).toContain("clean provider root URL");
+    }
+  });
+
+  it("reports malformed provider URLs without requiring a /v1 suffix", () => {
+    const env: Record<string, string> = validProductionEnv();
+    env.PACTOR_AI_API_BASE_URL = "not-a-url";
+    env.PACTOR_AI_API_KEY = "server-provider-key";
+    env.PACTOR_AI_MODEL = "deepseek-flash";
+    expect(validateProductionEnvironment(env).join("\n")).toContain("valid absolute HTTPS URL");
+  });
+
   it("still rejects arbitrary provider paths instead of silently accepting them", () => {
     const env: Record<string, string> = validProductionEnv();
     env.PACTOR_AI_API_BASE_URL = "https://inference.example.com/api";

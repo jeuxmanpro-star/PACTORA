@@ -72,7 +72,7 @@ export function validateProductionEnvironment(env) {
           errors.push("PACTOR_AI_API_BASE_URL must be a clean provider root URL or an OpenAI-compatible /v1 endpoint.");
         }
       } catch {
-        errors.push("PACTOR_AI_API_BASE_URL must be a valid absolute HTTPS URL ending in /v1.");
+        errors.push("PACTOR_AI_API_BASE_URL must be a valid absolute HTTPS URL.");
       }
     }
     if (env.PACTOR_AI_API_KEY?.trim() && env.PACTOR_AI_API_KEY.trim().length < 16) errors.push("PACTOR_AI_API_KEY must contain at least 16 characters.");
