@@ -21,6 +21,15 @@ describe("dashboard commercial labels", () => {
   });
 });
 
+describe("dashboard commercial date presentation", () => {
+  it("renders commercial issue dates as localized semantic time elements", () => {
+    expect(dashboard).toContain("<time dateTime={document.issue_date}>");
+    expect(dashboard).toContain("formatSalesDocumentDate(document.issue_date, organization.locale)");
+    expect(dashboard).toContain('import { formatSalesDocumentDate, getSalesDocumentStatusLabel, getSalesDocumentTypeLabel }');
+    expect(dashboardPremiumStyles).toContain(".workspace-dashboard .sales-document-card p time");
+  });
+});
+
 describe("dashboard contact preview performance", () => {
   it("uses a bounded sentinel page instead of an exact total count", () => {
     expect(dashboard).toContain('.select("id, display_name, kind, email, phone, tax_identifier, address, notes")');
