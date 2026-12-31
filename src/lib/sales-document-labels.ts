@@ -52,6 +52,6 @@ export function formatSalesDocumentDate(value: string, locale: string): string {
       month: "short",
       year: "numeric",
       timeZone: "UTC",
-    }).format(date).replace(/\\.$/, "");
+    }).format(date).replace(/\.$/, "");
   }
 }
