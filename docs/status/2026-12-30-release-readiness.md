@@ -109,3 +109,38 @@ Documentation Supabase : https://supabase.com/docs/guides/auth/password-security
 ## Critère de lancement
 
 PACTORA ne sera déclaré prêt à commercialiser qu'après CI verte sur le SHA déployé, recette staging multi-tenant, revue de sécurité, tests de sauvegarde/restauration, vérification des intégrations réelles et validation juridique/fiscale. Une interface visible ou un build réussi seuls ne suffisent pas.
+
+
+---
+
+## Addendum — 31 décembre 2026, 12:50 UTC
+
+Branche contrôlée : `main`  
+HEAD observé : `214f954a2a6ec0036fd59a6a17beae5a886671a2`
+
+### Travaux intégrés depuis le point de contrôle du 30 décembre
+
+Le compare GitHub entre `5301db1` et le HEAD ci-dessus compte 40 commits supplémentaires et 26 fichiers modifiés ou ajoutés. Les changements visibles sur `main` couvrent notamment :
+
+- **UX / navigation** : navigation du workspace adaptée à la hauteur disponible, navigation clavier et recherche de modules plus tolérante aux accents et synonymes ; indicateur de navigation en attente sans désactiver le prefetch.
+- **Tables métier** : défilement horizontal contenu dans les tableaux et comportement amélioré au zoom.
+- **Formulaires** : retours de validation accessibles.
+- **Tableau de bord** : dates et libellés commerciaux localisés, états de documents plus explicites.
+- **Sécurité Supabase** : centralisation de la sélection de la clé admin, priorité à `SUPABASE_SECRET_KEY`, compatibilité temporaire avec `SUPABASE_SERVICE_ROLE_KEY`, rejet des valeurs vides et tests de frontière/préflight.
+- **Retours utilisateurs** : lecture bornée des corps HTTP pour la soumission et le triage, validation des champs et tests associés.
+
+Ces changements améliorent des surfaces réelles de l'application, mais ne remplacent pas une recette visuelle sur navigateurs et appareils réels.
+
+### Correctif du 31 décembre
+
+Commit `214f954a2a6ec0036fd59a6a17beae5a886671a2` : le garde-fou de déploiement acceptait uniquement les URL IA terminant par `/v1`, alors que la configuration DeepSeek documentée dans `.env.example` utilise `https://api.deepseek.com` à la racine et que le client PACTOR-AI accepte déjà cette forme. Le garde-fou accepte maintenant soit la racine fournisseur, soit `/v1`, tout en rejetant les chemins arbitraires. Deux tests couvrent le cas DeepSeek et le rejet d'un chemin incorrect. `.env.example` documente aussi la clé Supabase moderne en priorité.
+
+### CI — état exact au moment de ce pointage
+
+- Run `52967182087` sur un commit antérieur (`950de76`) : installation, audit npm, vérification des migrations, intégration PostgreSQL, TypeScript, ESLint et tests unitaires ont réussi ; build de production encore en cours au relevé. Les tests Supabase local et navigateur n'étaient pas encore exécutés.
+- Run `52967725806` sur le HEAD `214f954a2a6ec0036fd59a6a17beae5a886671a2` : en attente au relevé.
+- Plusieurs runs intermédiaires ont été annulés par les poussées rapprochées sur `main`. Ne pas les compter comme des échecs de tests ni comme des validations réussies.
+
+### Pourcentage et sortie
+
+Le pourcentage global reste **non certifié** : aucun calcul pondéré couvrant la recette métier, les permissions multi-tenant, la sécurité, l'UX, les intégrations et la mise en production n'a encore été exécuté. Le prochain jalon mesurable est une CI complète verte sur un SHA stable, suivie d'une recette staging multi-organisation. Le déploiement public reste bloqué tant qu'un Supabase de production distinct, un domaine HTTPS vérifié et les secrets opérationnels ne sont pas configurés.
