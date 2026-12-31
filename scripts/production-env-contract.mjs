@@ -1,3 +1,7 @@
+export function hasSupabaseAdminKey(env) {
+  return Boolean(env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim());
+}
+
 const DEVELOPMENT_SUPABASE_PROJECT_REF = "iuwnpzmosyoeixdtlbae";
 
 /** Validate deployment-only requirements. Local and preview builds remain usable. */
@@ -16,7 +20,7 @@ export function validateProductionEnvironment(env) {
   for (const name of required) {
     if (!env[name]?.trim()) errors.push(`${name} is required for a production deployment.`);
   }
-  if (!env.SUPABASE_SECRET_KEY?.trim() && !env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
+  if (!hasSupabaseAdminKey(env)) {
     errors.push("SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY is required for server-side Supabase operations.");
   }
 
