@@ -224,7 +224,8 @@ describe("workspace business table experience", () => {
     expect(workspaceInteractionStyles).toContain("table tbody tr:nth-child(even)");
     expect(workspaceInteractionStyles).toContain("table tbody tr:hover");
     expect(workspaceInteractionStyles).toContain("table thead th");
-    expect(workspaceInteractionStyles).toContain("position: sticky");
+    expect(workspaceInteractionStyles).toContain("overflow-x: auto");
+    expect(workspaceInteractionStyles).toContain("scrollbar-width: thin");
   });
 
   it("supports horizontal reading on mobile and keyboard focus", () => {
