@@ -11,7 +11,7 @@ import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
 import { ActivitySignatureChart } from "./activity-signature-chart";
 import { buildWorkspaceSetupTasks } from "@/lib/workspace-onboarding";
-import { getSalesDocumentStatusLabel, getSalesDocumentTypeLabel } from "@/lib/sales-document-labels";
+import { formatSalesDocumentDate, getSalesDocumentStatusLabel, getSalesDocumentTypeLabel } from "@/lib/sales-document-labels";
 
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
@@ -206,7 +206,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         {documentsError ? <p className="auth-error">Impossible de charger les documents. Vérifiez que la migration commerciale est appliquée.</p> : documents && documents.length ? (
           <div className="sales-document-list">{documents.map((document) => (
             <Link className="sales-document-card" key={document.id} href={`/app/${organizationId}/documents/${document.id}`}>
-              <div><h3>{document.document_number}</h3><p>{getSalesDocumentTypeLabel(document.document_type)} · {document.issue_date}</p></div>
+              <div><h3>{document.document_number}</h3><p><span>{getSalesDocumentTypeLabel(document.document_type)}</span><span aria-hidden="true"> · </span><time dateTime={document.issue_date}>{formatSalesDocumentDate(document.issue_date, organization.locale)}</time></p></div>
               <span className={`document-status status-${document.status}`} aria-label={`Statut : ${getSalesDocumentStatusLabel(document.status)}`}>{getSalesDocumentStatusLabel(document.status)}</span>
               <strong>{formatMinorAmount(BigInt(String(document.total_minor)), document.currency)}</strong>
             </Link>
