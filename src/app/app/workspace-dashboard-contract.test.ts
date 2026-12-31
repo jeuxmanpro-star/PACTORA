@@ -7,6 +7,7 @@ const dashboardPremiumStyles = readFileSync(new URL("../workspace-dashboard-prem
 const moduleRailStyles = readFileSync(new URL("./workspace-module-rail.module.css", import.meta.url), "utf8");
 const workspaceLayout = readFileSync(new URL("./layout.tsx", import.meta.url), "utf8");
 const workspaceInteractionStyles = readFileSync(new URL("../workspace-interaction-polish.css", import.meta.url), "utf8");
+const workspaceExperienceStyles = readFileSync(new URL("../workspace-experience.css", import.meta.url), "utf8");
 
 describe("dashboard commercial labels", () => {
   it("renders French document type and status labels instead of raw database enums", () => {
@@ -238,5 +239,30 @@ describe("workspace business table experience", () => {
     expect(workspaceInteractionStyles).toContain("@media print");
     expect(workspaceInteractionStyles).toContain("table-header-group");
     expect(workspaceInteractionStyles).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+});
+
+
+describe("workspace navigation viewport and keyboard access", () => {
+  it("keeps long desktop navigation inside a scrollable sidebar region", () => {
+    expect(workspaceExperienceStyles).toContain("@media (min-width: 681px)");
+    expect(workspaceExperienceStyles).toContain("workspace-nav-disclosure");
+    expect(workspaceExperienceStyles).toContain("overflow-y: auto");
+    expect(workspaceExperienceStyles).toContain("overscroll-behavior-y: contain");
+    expect(workspaceExperienceStyles).toContain("min-height: 0");
+  });
+
+  it("makes the navigation region keyboard-scrollable with visible focus", () => {
+    const navigation = readFileSync(new URL("./workspace-navigation.tsx", import.meta.url), "utf8");
+    expect(navigation).toContain('aria-label="Navigation principale"');
+    expect(navigation).toContain("tabIndex={0}");
+    expect(workspaceExperienceStyles).toContain(".workspace-navigation:focus-visible");
+    expect(workspaceExperienceStyles).toContain("@media (forced-colors: active)");
+  });
+
+  it("preserves compact horizontal navigation on phones and reduced motion", () => {
+    expect(workspaceExperienceStyles).toContain("@media (max-width: 680px)");
+    expect(workspaceExperienceStyles).toContain("overscroll-behavior-x: contain");
+    expect(workspaceExperienceStyles).toContain("@media (prefers-reduced-motion: reduce)");
   });
 });
