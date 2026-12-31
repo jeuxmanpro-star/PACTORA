@@ -215,3 +215,124 @@ html[data-theme="dark"] .workspace-frame .workspace-content :where([role="alert"
     color: Mark;
   }
 }
+
+
+/* Dense business data tables: preserve native table semantics while making
+   wide ledgers usable on touch screens and predictable in both themes. */
+.workspace-frame .workspace-content :where(table) {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--workspace-ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+.workspace-frame .workspace-content :where(table caption) {
+  padding: 0 0 10px;
+  color: var(--workspace-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: start;
+  caption-side: top;
+}
+
+.workspace-frame .workspace-content :where(table thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--workspace-line);
+  background: var(--workspace-panel);
+  color: var(--workspace-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-align: start;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.workspace-frame .workspace-content :where(table th, table td) {
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--workspace-line);
+  vertical-align: middle;
+}
+
+.workspace-frame .workspace-content :where(table tbody th) {
+  color: var(--workspace-ink);
+  font-weight: 650;
+  text-align: start;
+}
+
+.workspace-frame .workspace-content :where(table tbody td) {
+  color: var(--workspace-ink);
+  font-size: 12px;
+}
+
+.workspace-frame .workspace-content :where(table tbody tr) {
+  transition: background-color .14s ease;
+}
+
+.workspace-frame .workspace-content :where(table tbody tr:nth-child(even)) {
+  background: color-mix(in srgb, var(--workspace-bg) 42%, transparent);
+}
+
+.workspace-frame .workspace-content :where(table tbody tr:hover) {
+  background: color-mix(in srgb, var(--workspace-accent) 5%, var(--workspace-panel));
+}
+
+.workspace-frame .workspace-content :where(table a) {
+  color: var(--workspace-accent);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.workspace-frame .workspace-content :where(table button) {
+  min-height: 34px;
+}
+
+.workspace-frame .workspace-content :where(table td:last-child, table th:last-child) {
+  white-space: nowrap;
+}
+
+.workspace-frame .workspace-content :where(table[tabindex="0"]):focus-visible {
+  outline: 3px solid var(--workspace-accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+html[data-theme="dark"] .workspace-frame .workspace-content :where(table tbody tr:nth-child(even)) {
+  background: color-mix(in srgb, white 2.5%, transparent);
+}
+
+@media (max-width: 680px) {
+  .workspace-frame .workspace-content :where(table) {
+    min-width: 520px;
+    font-size: 11px;
+  }
+  .workspace-frame .workspace-content :where(table th, table td) {
+    padding: 10px 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-frame .workspace-content :where(table tbody tr) {
+    transition: none;
+  }
+}
+
+@media print {
+  .workspace-frame .workspace-content :where(table) {
+    min-width: 0;
+    width: 100%;
+    color: #111;
+    break-inside: auto;
+  }
+  .workspace-frame .workspace-content :where(table thead) {
+    display: table-header-group;
+  }
+  .workspace-frame .workspace-content :where(table tr) {
+    break-inside: avoid;
+  }
+}
