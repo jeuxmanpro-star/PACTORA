@@ -216,3 +216,26 @@ describe("workspace form validation feedback", () => {
     expect(workspaceInteractionStyles).toContain("min-height: 44px");
   });
 });
+
+
+describe("workspace business table experience", () => {
+  it("keeps native tables readable with numeric alignment and clear row hierarchy", () => {
+    expect(workspaceInteractionStyles).toContain("font-variant-numeric: tabular-nums");
+    expect(workspaceInteractionStyles).toContain("table tbody tr:nth-child(even)");
+    expect(workspaceInteractionStyles).toContain("table tbody tr:hover");
+    expect(workspaceInteractionStyles).toContain("table thead th");
+    expect(workspaceInteractionStyles).toContain("position: sticky");
+  });
+
+  it("supports horizontal reading on mobile and keyboard focus", () => {
+    expect(workspaceInteractionStyles).toContain("min-width: 520px");
+    expect(workspaceInteractionStyles).toContain('table[tabindex="0"]):focus-visible');
+    expect(workspaceInteractionStyles).toContain("overscroll-behavior-x");
+  });
+
+  it("keeps tables printable and respects reduced-motion preferences", () => {
+    expect(workspaceInteractionStyles).toContain("@media print");
+    expect(workspaceInteractionStyles).toContain("table-header-group");
+    expect(workspaceInteractionStyles).toContain("@media (prefers-reduced-motion: reduce)");
+  });
+});
