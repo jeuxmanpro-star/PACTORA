@@ -282,6 +282,11 @@
   border-radius: 12px;
 }
 
+.workspace-dashboard .sales-document-card p time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .workspace-dashboard .sales-document-card h3 {
   overflow-wrap: anywhere;
   font-size: 12px;
