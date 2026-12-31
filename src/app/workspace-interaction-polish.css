@@ -221,6 +221,7 @@ html[data-theme="dark"] .workspace-frame .workspace-content :where([role="alert"
    wide ledgers usable on touch screens and predictable in both themes. */
 .workspace-frame .workspace-content :where(table) {
   width: 100%;
+  overscroll-behavior-x: contain;
   min-width: 560px;
   border-collapse: separate;
   border-spacing: 0;
