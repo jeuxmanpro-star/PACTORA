@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateProductionEnvironment } from "./production-env-contract.mjs";
+import { hasSupabaseAdminKey, validateProductionEnvironment } from "./production-env-contract.mjs";
 
 const validProductionEnv = () => ({
   VERCEL_ENV: "production",
@@ -67,5 +67,18 @@ describe("production deployment environment gate", () => {
     env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY = "must-not-be-public";
     env.NEXT_PUBLIC_PACTOR_AI_API_KEY = "must-not-be-public";
     expect(validateProductionEnvironment(env).join("\n")).toContain("must never use NEXT_PUBLIC_ variables");
+  });
+});
+
+
+describe("Supabase server-side admin credential detection", () => {
+  it("recognizes the modern secret key and the legacy service-role key", () => {
+    expect(hasSupabaseAdminKey({ SUPABASE_SECRET_KEY: " modern-secret " })).toBe(true);
+    expect(hasSupabaseAdminKey({ SUPABASE_SERVICE_ROLE_KEY: "legacy-service-role" })).toBe(true);
+  });
+
+  it("does not treat missing or whitespace-only admin credentials as configured", () => {
+    expect(hasSupabaseAdminKey({})).toBe(false);
+    expect(hasSupabaseAdminKey({ SUPABASE_SECRET_KEY: "   ", SUPABASE_SERVICE_ROLE_KEY: "" })).toBe(false);
   });
 });
