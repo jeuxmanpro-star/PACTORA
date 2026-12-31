@@ -324,6 +324,27 @@
   color: var(--workspace-muted);
 }
 
+
+.workspace-dashboard .status-sent,
+.workspace-dashboard .status-accepted {
+  border-color: color-mix(in srgb, var(--workspace-accent) 24%, var(--workspace-line));
+  background: color-mix(in srgb, var(--workspace-accent) 7%, var(--workspace-panel));
+  color: var(--workspace-accent);
+}
+
+.workspace-dashboard .status-partially_paid {
+  border-color: #e7d3a6;
+  background: #fff8e8;
+  color: #805b12;
+}
+
+.workspace-dashboard .status-rejected,
+.workspace-dashboard .status-void {
+  border-color: var(--workspace-line);
+  background: var(--workspace-bg);
+  color: var(--workspace-muted);
+}
+
 .workspace-dashboard .pulse-signal-grid {
   gap: 10px;
 }
@@ -372,6 +393,13 @@ html[data-theme="dark"] .workspace-dashboard .status-overdue {
   border-color: #63343a;
   background: #392328;
   color: #ffb0b5;
+}
+
+
+html[data-theme="dark"] .workspace-dashboard .status-partially_paid {
+  border-color: #5d4b2c;
+  background: #332b1c;
+  color: #f2d28a;
 }
 
 @media (max-width: 900px) {
