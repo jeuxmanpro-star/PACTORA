@@ -23,7 +23,19 @@ describe("workspace dashboard financial streaming", () => {
     expect(pulseSection).toContain("Aucun score incomplet n’est présenté.");
   });
 
-  it("preserves the real account setup signal without waiting for receivable details", () => {
-    expect(dashboard).toContain('hasCashAccount: (pulseAccounts ?? []).some((account) => account.currency === pulseCurrency)');
+  it("uses a one-row account existence check for onboarding instead of loading the Pulse account set", () => {
+    expect(dashboard).toContain('from("cash_accounts").select("id")');
+    expect(dashboard).toContain('.eq("currency", organization.currency_code)');
+    expect(dashboard).toContain(".limit(1)");
+    expect(dashboard).toContain("hasCashAccount: !cashAccountSetupError && (cashAccountSetupRows?.length ?? 0) > 0");
+    expect(dashboard).not.toContain('select("id,currency,status")');
+    expect(dashboard).not.toContain("accountsResult={");
+  });
+
+  it("loads active cash accounts inside the streamed Pulse section", () => {
+    expect(pulseSection).toContain('from("cash_accounts").select("id,currency")');
+    expect(pulseSection).toContain('.eq("organization_id", organizationId).eq("status", "active").limit(1001)');
+    expect(pulseSection).toContain("const accountsTruncated = (accountRows?.length ?? 0) > 1000");
+    expect(pulseSection).toContain("accountsError || accountsTruncated");
   });
 });

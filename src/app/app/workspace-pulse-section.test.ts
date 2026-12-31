@@ -48,6 +48,14 @@ describe("workspace Pulse contract signal reads", () => {
   });
 
 
+  it("loads active cash accounts inside the deferred boundary with a sentinel row", () => {
+    expect(source).toContain('from("cash_accounts").select("id,currency")');
+    expect(source).toContain('.eq("organization_id", organizationId).eq("status", "active").limit(1001)');
+    expect(source).toContain("const accountsTruncated = (accountRows?.length ?? 0) > 1000");
+    expect(source).toContain("const accounts = (accountRows ?? []).slice(0, 1000)");
+    expect(source).toContain("accountsError || accountsTruncated");
+  });
+
   it("normalizes nullable Supabase source rows before calculating Pulse", () => {
     expect(source).toContain("const balanceRows = balances ?? []");
     expect(source).toContain("const opportunityRows = opportunities ?? []");

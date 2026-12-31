@@ -30,7 +30,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
 
   // Independent dashboard reads share one request wave instead of blocking one another.
-  const [contactsResult, documentsResult, pulseAccountsResult] = await Promise.all([
+  const [contactsResult, documentsResult, cashAccountSetupResult] = await Promise.all([
     // Keep full contact details only for the small, editable dashboard preview.
     // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
@@ -45,7 +45,11 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .order("created_at", { ascending: false })
       .limit(10),
     canManageOperations
-      ? supabase.from("cash_accounts").select("id,currency,status").eq("organization_id", organizationId).eq("status", "active").limit(1001)
+      ? supabase.from("cash_accounts").select("id")
+        .eq("organization_id", organizationId)
+        .eq("status", "active")
+        .eq("currency", organization.currency_code)
+        .limit(1)
       : Promise.resolve({ data: [], error: null }),
   ]);
 
@@ -55,7 +59,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const contacts = (contactsResultRows ?? []).slice(0, 12);
   const contactsCountLabel = contactsHaveMore ? "12+" : String(contacts.length);
   const { data: documents, error: documentsError } = documentsResult;
-  const { data: pulseAccounts, error: pulseAccountsError } = pulseAccountsResult;
+  const { data: cashAccountSetupRows, error: cashAccountSetupError } = cashAccountSetupResult;
   const pulseCurrency = organization.currency_code;
   const setupTasks = buildWorkspaceSetupTasks({
     organizationId,
@@ -63,7 +67,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     canManageOperations,
     contactsCount: contacts.length,
     hasDocuments: (documents ?? []).length > 0,
-    hasCashAccount: (pulseAccounts ?? []).some((account) => account.currency === pulseCurrency),
+    hasCashAccount: !cashAccountSetupError && (cashAccountSetupRows?.length ?? 0) > 0,
   });
   const setupCompleted = setupTasks.filter((task) => task.done).length;
   const setupProgress = setupTasks.length ? Math.round(setupCompleted / setupTasks.length * 100) : 100;
@@ -167,9 +171,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           organizationId={organizationId}
           currency={pulseCurrency}
           today={today}
-          accountsResult={pulseAccounts ?? []}
-          accountsTruncated={(pulseAccounts?.length ?? 0) > 1000}
-          accountsError={Boolean(pulseAccountsError)}
         />
       </Suspense>}
       <Suspense fallback={<section className="workspace-section pactora-pulse-section" aria-busy="true" aria-live="polite" aria-label="Chargement de l’activité sur six mois">

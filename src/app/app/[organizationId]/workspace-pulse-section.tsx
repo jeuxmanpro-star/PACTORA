@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { calculateWorkspacePulse, type PulseAccount, type PulseBalance, type PulseInvoice, type PulseOpportunity } from "@/lib/workspace-pulse";
+import { calculateWorkspacePulse, type PulseBalance, type PulseInvoice, type PulseOpportunity } from "@/lib/workspace-pulse";
 import { buildWorkspaceSignals } from "@/lib/workspace-signals";
 import { formatMinorAmount } from "@/lib/money";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
@@ -11,9 +11,6 @@ type WorkspacePulseSectionProps = {
   organizationId: string;
   currency: string;
   today: string;
-  accountsResult: PulseAccount[];
-  accountsTruncated: boolean;
-  accountsError: boolean;
 };
 
 const LEDGER_ROW_LIMIT = 1000;
@@ -28,12 +25,12 @@ export async function WorkspacePulseSection({
   organizationId,
   currency,
   today,
-  accountsResult,
-  accountsTruncated,
-  accountsError,
 }: WorkspacePulseSectionProps) {
-  const [{ data: balances, error: balancesError }, { data: invoices, error: invoicesError },
+  const [{ data: accountRows, error: accountsError },
+    { data: balances, error: balancesError }, { data: invoices, error: invoicesError },
     { data: opportunities, error: opportunitiesError }] = await Promise.all([
+    supabase.from("cash_accounts").select("id,currency")
+      .eq("organization_id", organizationId).eq("status", "active").limit(1001),
     supabase.from("cash_account_balances").select("account_id,balance_minor")
       .eq("organization_id", organizationId).limit(1001),
     supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
@@ -42,7 +39,8 @@ export async function WorkspacePulseSection({
     supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
       .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1001),
   ]);
-  const accounts = accountsResult;
+  const accountsTruncated = (accountRows?.length ?? 0) > 1000;
+  const accounts = (accountRows ?? []).slice(0, 1000);
   const balanceRows = balances ?? [];
   const opportunityRows = opportunities ?? [];
   // Keep the 2,001st row as a sentinel only. Never fan it out into the
