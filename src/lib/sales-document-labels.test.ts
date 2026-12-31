@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSalesDocumentStatusLabel, getSalesDocumentTypeLabel } from "./sales-document-labels";
+import { formatSalesDocumentDate, getSalesDocumentStatusLabel, getSalesDocumentTypeLabel } from "./sales-document-labels";
 
 describe("commercial document labels", () => {
   it("translates every persisted sales document type for the workspace dashboard", () => {
@@ -25,5 +25,22 @@ describe("commercial document labels", () => {
   it("keeps an understandable fallback for future or unknown values", () => {
     expect(getSalesDocumentStatusLabel("awaiting_review")).toBe("Awaiting review");
     expect(getSalesDocumentTypeLabel("")).toBe("Non renseigné");
+  });
+});
+
+describe("commercial document date formatting", () => {
+  it("formats database dates in the requested locale without timezone drift", () => {
+    expect(formatSalesDocumentDate("2026-12-31", "fr-FR")).toMatch(/31/);
+    expect(formatSalesDocumentDate("2026-12-31", "en-GB")).toMatch(/31/);
+  });
+
+  it("keeps empty, malformed and impossible dates explicit", () => {
+    expect(formatSalesDocumentDate("", "fr-FR")).toBe("Date non renseignée");
+    expect(formatSalesDocumentDate("31/12/2026", "fr-FR")).toBe("31/12/2026");
+    expect(formatSalesDocumentDate("2026-02-30", "fr-FR")).toBe("Date invalide");
+  });
+
+  it("falls back to French when the organization locale is invalid", () => {
+    expect(formatSalesDocumentDate("2026-12-31", "not_a_locale")).toMatch(/31/);
   });
 });
