@@ -2257,11 +2257,21 @@ if (!monthlyActivityMigration) {
   }
 }
 const organizationDashboard = readFileSync(join(process.cwd(), "src", "app", "app", "[organizationId]", "page.tsx"), "utf8");
-if (!organizationDashboard.includes("get_organization_monthly_document_activity")) {
-  errors.push("Organization dashboard must use the single monthly activity aggregate RPC.");
+const organizationActivitySection = readFileSync(
+  join(process.cwd(), "src", "app", "app", "[organizationId]", "workspace-activity-section.tsx"),
+  "utf8",
+);
+if (!organizationDashboard.includes("<WorkspaceActivitySection")) {
+  errors.push("Organization dashboard must render the monthly activity section.");
+}
+if (!organizationActivitySection.includes('rpc("get_organization_monthly_document_activity"')) {
+  errors.push("Organization activity section must use the single monthly activity aggregate RPC.");
 }
 if (organizationDashboard.includes("Promise.all(Array.from({ length: 6 }")) {
   errors.push("Organization dashboard must not issue six independent exact-count queries for monthly activity.");
+}
+if (organizationActivitySection.includes("Promise.all(Array.from({ length: 6 }")) {
+  errors.push("Organization activity section must not issue six independent exact-count queries for monthly activity.");
 }
 
 if (errors.length) {
