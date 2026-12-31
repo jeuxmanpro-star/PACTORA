@@ -9,7 +9,7 @@ import { DeferredSalesDocumentForm } from "./deferred-sales-document-form";
 import { CreateContactForm } from "./create-contact-form";
 import { ContactManagementForms } from "./contact-management-forms";
 import { formatMinorAmount } from "@/lib/money";
-import { ActivitySignatureChart } from "./activity-signature-chart";
+import { WorkspaceActivitySection } from "./workspace-activity-section";
 import { buildWorkspaceSetupTasks } from "@/lib/workspace-onboarding";
 import { formatSalesDocumentDate, getSalesDocumentStatusLabel, getSalesDocumentTypeLabel } from "@/lib/sales-document-labels";
 
@@ -29,12 +29,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: organization.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const today = `${todayParts.find((part) => part.type === "year")?.value}-${todayParts.find((part) => part.type === "month")?.value}-${todayParts.find((part) => part.type === "day")?.value}`;
 
-  const activityStart = new Date();
-  activityStart.setMonth(activityStart.getMonth() - 5, 1);
-  activityStart.setHours(0, 0, 0, 0);
-
   // Independent dashboard reads share one request wave instead of blocking one another.
-  const [contactsResult, monthlyActivityResults, documentsResult, pulseAccountsResult] = await Promise.all([
+  const [contactsResult, documentsResult, pulseAccountsResult] = await Promise.all([
     // Keep full contact details only for the small, editable dashboard preview.
     // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
@@ -43,11 +39,6 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       .is("archived_at", null)
       .order("display_name", { ascending: true })
       .limit(13),
-    supabase.rpc("get_organization_monthly_document_activity", {
-      p_organization_id: organizationId,
-      p_from: new Date(Date.UTC(activityStart.getFullYear(), activityStart.getMonth(), 1)).toISOString().slice(0, 10),
-      p_to: new Date(Date.UTC(activityStart.getFullYear(), activityStart.getMonth() + 6, 1)).toISOString().slice(0, 10),
-    }),
     supabase.from("sales_documents")
       .select("id, document_number, document_type, status, issue_date, total_minor, currency")
       .eq("organization_id", organizationId)
@@ -64,18 +55,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
   const contacts = (contactsResultRows ?? []).slice(0, 12);
   const contactsCountLabel = contactsHaveMore ? "12+" : String(contacts.length);
   const { data: documents, error: documentsError } = documentsResult;
-  const { data: monthlyActivityRows, error: activityError } = monthlyActivityResults;
   const { data: pulseAccounts, error: pulseAccountsError } = pulseAccountsResult;
-  type MonthlyActivityRow = { month_start: string; document_count: number | string };
-  const monthlyActivity = ((monthlyActivityRows ?? []) as MonthlyActivityRow[]).map((month) => {
-    const monthDate = new Date(month.month_start + "T00:00:00.000Z");
-    return {
-      key: month.month_start,
-      label: monthDate.toLocaleDateString(organization.locale, { month: "short", timeZone: "UTC" }).replace(".", ""),
-      count: Number(month.document_count) || 0,
-    };
-  });
-  const activityTotal = monthlyActivity.reduce((sum: number, month: { count: number }) => sum + month.count, 0);
   const pulseCurrency = organization.currency_code;
   const setupTasks = buildWorkspaceSetupTasks({
     organizationId,
@@ -105,8 +85,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
         </Link>
         <Link className="workspace-summary-card" href="#pactora-pulse-title">
           <span className="workspace-summary-label">DOCUMENTS · 6 MOIS</span>
-          <strong>{activityError ? "—" : activityTotal}</strong>
-          <small>{activityError ? "Données indisponibles" : "Documents créés sur la période"}</small>
+          <strong>6 mois</strong>
+          <small>Consulter la tendance des documents</small>
           <span className="workspace-summary-arrow" aria-hidden="true">↗</span>
         </Link>
         <article className="workspace-summary-card workspace-summary-setup">
@@ -192,15 +172,12 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           accountsError={Boolean(pulseAccountsError)}
         />
       </Suspense>}
-      <section className="workspace-section pactora-pulse-section" aria-labelledby="pactora-pulse-title">
-        <div className="workspace-section-heading">
-          <div><p className="eyebrow">SIGNATURE D’ACTIVITÉ · 06 MOIS</p><h2 id="pactora-pulse-title">Le rythme de votre activité</h2></div>
-          <div className="pulse-total"><strong>{activityTotal}</strong><span>documents sur 6 mois</span></div>
-        </div>
-        {activityError ? <p className="auth-error">Les données d’activité ne sont pas disponibles.</p> : (
-          <ActivitySignatureChart months={monthlyActivity} total={activityTotal} />
-        )}
-      </section>
+      <Suspense fallback={<section className="workspace-section pactora-pulse-section" aria-busy="true" aria-live="polite" aria-label="Chargement de l’activité sur six mois">
+        <div className="workspace-section-heading"><div><p className="eyebrow">SIGNATURE D’ACTIVITÉ · 06 MOIS</p><h2>Le rythme de votre activité</h2></div></div>
+        <div className="pactora-pulse-loading-grid" aria-hidden="true"><article className="pactora-pulse-loading-tile"><i /><strong /><span /></article></div>
+      </section>}>
+        <WorkspaceActivitySection supabase={supabase} organizationId={organizationId} locale={organization.locale} />
+      </Suspense>
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div><span>{documents?.length ?? 0} affiché(s)</span></div>
         {documentsError ? <p className="auth-error">Impossible de charger les documents. Vérifiez que la migration commerciale est appliquée.</p> : documents && documents.length ? (
