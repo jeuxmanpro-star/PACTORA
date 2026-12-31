@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { hasSupabaseAdminKey, validateProductionEnvironment } from "./production-env-contract.mjs";
 
@@ -80,5 +81,42 @@ describe("Supabase server-side admin credential detection", () => {
   it("does not treat missing or whitespace-only admin credentials as configured", () => {
     expect(hasSupabaseAdminKey({})).toBe(false);
     expect(hasSupabaseAdminKey({ SUPABASE_SECRET_KEY: "   ", SUPABASE_SERVICE_ROLE_KEY: "" })).toBe(false);
+  });
+});
+
+
+describe("Supabase preflight integration", () => {
+  const runPreflight = (extraEnv: Record<string, string | undefined>) => {
+    const result = spawnSync(process.execPath, ["scripts/check-supabase-env.mjs"], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        NEXT_PUBLIC_SUPABASE_URL: "https://project.supabase.co",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "public-anon-key",
+        CRON_SECRET: "c".repeat(48),
+        ...extraEnv,
+      },
+    });
+    return { status: result.status, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+  };
+
+  it("reports the modern Supabase secret as configured", () => {
+    const result = runPreflight({ SUPABASE_SECRET_KEY: "modern-secret" });
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("A server-side Supabase admin key is present");
+    expect(result.output).not.toContain("SUPABASE_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY are unset");
+  });
+
+  it("continues to recognize the legacy service-role key", () => {
+    const result = runPreflight({ SUPABASE_SERVICE_ROLE_KEY: "legacy-service-role" });
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("A server-side Supabase admin key is present");
+  });
+
+  it("warns when neither server-side admin key is configured", () => {
+    const result = runPreflight({ SUPABASE_SECRET_KEY: " ", SUPABASE_SERVICE_ROLE_KEY: "" });
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("SUPABASE_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY are unset");
   });
 });
