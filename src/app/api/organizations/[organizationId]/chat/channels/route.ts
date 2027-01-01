@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 type Context={params:Promise<{organizationId:string}>};
 async function access(organizationId:string){
@@ -17,7 +18,10 @@ export async function GET(_request:Request,{params}:Context){
 export async function POST(request:Request,{params}:Context){
  const {organizationId}=await params;const ctx=await access(organizationId);if("response" in ctx)return ctx.response;
  if(!["owner","admin","manager"].includes(ctx.role))return NextResponse.json({error:"Votre rôle ne permet pas de créer un salon."},{status:403});
- let body:Record<string,unknown>;try{body=await request.json();}catch{return NextResponse.json({error:"Corps JSON invalide."},{status:400});}
+  const parsed = await readBoundedJsonObject(request, 8_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+ const body = parsed.value;
  const name=typeof body.name==="string"?body.name.trim():"";const description=typeof body.description==="string"?body.description.trim().slice(0,240):"";
  if(name.length<2||name.length>80)return NextResponse.json({error:"Le nom doit contenir entre 2 et 80 caractères."},{status:400});
  const base=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)||"salon";

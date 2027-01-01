@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 type Context = { params: Promise<{ organizationId: string }> };
@@ -29,10 +30,10 @@ export async function POST(request: Request, { params }: Context) {
   const { organizationId } = await params;
   const ctx = await authorized(organizationId);
   if ("response" in ctx) return ctx.response;
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
-  const input = body as Record<string, unknown>;
+  const parsed = await readBoundedJsonObject(request, 8_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const input = parsed.value;
   const name = typeof input.name === "string" ? input.name.trim() : "";
   const permissions = Array.isArray(input.permissions) ? input.permissions : [];
   if (!name || name.length > 100 || !permissions.length || permissions.some((scope) => typeof scope !== "string" || !scopes.has(scope)))
@@ -58,9 +59,10 @@ export async function DELETE(request: Request, { params }: Context) {
   const { organizationId } = await params;
   const ctx = await authorized(organizationId);
   if ("response" in ctx) return ctx.response;
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  const id = body && typeof body === "object" ? (body as Record<string, unknown>).id : null;
+  const parsed = await readBoundedJsonObject(request, 8_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const id = parsed.value.id;
   if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Identifiant invalide." }, { status: 400 });
   const { data, error } = await ctx.supabase.rpc("revoke_organization_api_key", { p_organization_id: organizationId, p_key_id: id });
   if (error) return NextResponse.json({ error: "Révocation impossible." }, { status: 400 });
