@@ -422,6 +422,11 @@ html[data-theme="dark"] .workspace-content :where(thead th) {
   }
 }
 
+/* Keep keyboard-focused links visible when the long sidebar list scrolls. */
+.workspace-navigation {
+  scroll-padding-block: 14px;
+}
+
 .workspace-nav-toggle,
 .workspace-nav-group-toggle {
   cursor: pointer;
