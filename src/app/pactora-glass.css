@@ -1377,3 +1377,158 @@ html[data-theme="light"] .auth-liquid-v2-proof i { color:#4722d9; }
   stroke-linecap:round;
   stroke-linejoin:round;
 }
+
+/* PACTORA workspace quality layer — consistent controls, readable data and resilient layouts. */
+:where(.workspace-frame) {
+  color: var(--workspace-ink, #191827);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+.workspace-frame :where(button, [role="button"], input, select, textarea) {
+  font: inherit;
+}
+.workspace-frame :where(button, [role="button"], a, summary, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+.workspace-frame :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])) {
+  cursor: pointer;
+}
+.workspace-frame :where(button:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+.workspace-frame :where(input, select, textarea) {
+  min-width: 0;
+  color: var(--workspace-ink, #191827);
+}
+.workspace-frame :where(input, select, textarea)::placeholder {
+  color: var(--workspace-muted, #626175);
+  opacity: .78;
+}
+.workspace-frame :where(button, a, [role="button"], summary) {
+  touch-action: manipulation;
+}
+.workspace-frame :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--pactora-violet, #4722d9);
+  outline-offset: 3px;
+  border-radius: max(3px, var(--workspace-control-radius, 6px));
+}
+.workspace-frame :where(button, [role="button"]) {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.workspace-frame :where(button:not(:disabled), [role="button"]:not([aria-disabled="true"])):active {
+  transform: translateY(1px);
+}
+.workspace-frame :where(button:disabled, input:disabled, select:disabled, textarea:disabled) {
+  opacity: .58;
+}
+.workspace-frame :where(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-frame :where(th) {
+  color: var(--workspace-muted, #626175);
+  font-weight: 650;
+  text-align: left;
+}
+.workspace-frame :where(td, th) {
+  vertical-align: middle;
+}
+.workspace-frame :where(tbody tr) {
+  transition: background-color .14s ease;
+}
+.workspace-frame :where(tbody tr:hover) {
+  background: color-mix(in srgb, var(--workspace-accent, #4722d9) 4%, var(--workspace-panel, #fff));
+}
+.workspace-frame :where(pre, code) {
+  overflow-wrap: anywhere;
+}
+.workspace-frame :where(img, video, canvas, svg) {
+  max-width: 100%;
+}
+.workspace-frame :where(.workspace-panel, .workspace-card, .workspace-section-card) {
+  min-width: 0;
+}
+.workspace-frame :where(.workspace-table-wrap, .table-scroll, [data-table-scroll]) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.workspace-frame :where(.workspace-table-wrap, .table-scroll, [data-table-scroll]) :where(table) {
+  min-width: 640px;
+}
+.workspace-frame :where(.workspace-empty, [data-empty-state]) {
+  overflow-wrap: anywhere;
+}
+.workspace-frame :where(.workspace-sidebar, .workspace-globalbar) {
+  transition: background-color .18s ease, border-color .18s ease;
+}
+.workspace-frame :where(.workspace-nav-link, .workspace-nav-group-toggle) {
+  min-height: 40px;
+}
+.workspace-frame :where(.workspace-icon-button, [data-icon-button]) {
+  min-width: 40px;
+  min-height: 40px;
+}
+.workspace-frame :where(.workspace-form-grid, .workspace-content-grid, .workspace-metrics-grid) > * {
+  min-width: 0;
+}
+.workspace-frame :where(.workspace-content, .workspace-main, main) {
+  min-width: 0;
+}
+.workspace-frame :where(.workspace-page-title, .workspace-card-title, h1, h2, h3) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .workspace-frame :where(.workspace-page, .workspace-content, .workspace-main) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .workspace-frame :where(.workspace-form-grid, .workspace-content-grid, .workspace-metrics-grid) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .workspace-frame :where(.workspace-toolbar, .workspace-page-actions, .workspace-section-heading) {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .workspace-frame :where(.workspace-toolbar > *, .workspace-page-actions > *) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .workspace-frame :where(input, select, textarea) {
+    max-width: 100%;
+  }
+}
+@media (max-width: 420px) {
+  .workspace-frame :where(.workspace-page, .workspace-content, .workspace-main) {
+    padding-inline: 12px;
+  }
+  .workspace-frame :where(.workspace-icon-button, [data-icon-button]) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-frame *,
+  .workspace-frame *::before,
+  .workspace-frame *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+@media (prefers-contrast: more) {
+  .workspace-frame :where(button, input, select, textarea, .workspace-panel, .workspace-card) {
+    border-color: currentColor;
+  }
+}
+@media (forced-colors: active) {
+  .workspace-frame :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .workspace-frame :where(.workspace-nav-link.is-active) {
+    border: 1px solid Highlight;
+  }
+}
