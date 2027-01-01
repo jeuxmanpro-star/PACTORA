@@ -1,9 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 import { hashSupplierRfqToken,isSupplierRfqToken } from "@/lib/supplier-rfq-token";
 export const runtime="nodejs";
 export async function POST(request:Request){
- let body:unknown;try{body=await request.json();}catch{return NextResponse.json({error:"Requête invalide."},{status:400});}
+ const parsed = await readBoundedJsonObject(request, 16384);
+   if (parsed.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+   if (parsed.kind === "invalid") return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+   const body: unknown = parsed.value;
  if(typeof body!=="object"||body===null||!("token" in body)||typeof body.token!=="string"||!isSupplierRfqToken(body.token))return NextResponse.json({error:"Invitation invalide."},{status:404});
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;if(!url||!key)return NextResponse.json({error:"Service indisponible."},{status:503});
  const s=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}),hash=hashSupplierRfqToken(body.token);
