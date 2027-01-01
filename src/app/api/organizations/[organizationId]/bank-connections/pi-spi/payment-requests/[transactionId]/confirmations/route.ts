@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createOrganizationPispiClient } from "@/lib/pispi/server-connection";
 import { PispiError } from "@/lib/pispi/client";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 
 type Context = { params: Promise<{ organizationId: string; transactionId: string }> };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -22,9 +23,13 @@ export async function PUT(request: Request, { params }: Context) {
   const { organizationId, transactionId } = await params;
   const access = await authorize(organizationId);
   if ("response" in access) return access.response;
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  const decision = body && typeof body === "object" ? (body as Record<string, unknown>).decision : undefined;
+  if (!/^[A-Za-z0-9._:-]{1,64}$/.test(transactionId)) {
+    return NextResponse.json({ error: "Référence de demande PI-SPI invalide." }, { status: 422 });
+  }
+  const parsed = await readBoundedJsonObject(request, 2_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Demande trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const decision = parsed.value.decision;
   if (typeof decision !== "boolean") return NextResponse.json({ error: "Une décision explicite est obligatoire." }, { status: 422 });
   let client;
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }

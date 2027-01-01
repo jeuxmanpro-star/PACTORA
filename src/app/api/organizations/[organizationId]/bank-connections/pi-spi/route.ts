@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PispiError, PispiSandboxClient } from "@/lib/pispi/client";
 import { encryptPispiCredentials, validatePispiCredentials } from "@/lib/pispi/vault";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 
 type Context = { params: Promise<{ organizationId: string }> };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -43,17 +44,14 @@ export async function POST(request: Request, { params }: Context) {
   const access = await authorize(organizationId);
   if ("response" in access) return access.response;
 
-  const raw = await request.text();
-  if (raw.length > 80_000) return NextResponse.json({ error: "Les certificats fournis dépassent la taille autorisée." }, { status: 413 });
-  let body: unknown;
-  try { body = JSON.parse(raw); } catch {
-    return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
-  }
+  const parsed = await readBoundedJsonObject(request, 80_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Les certificats fournis dépassent la taille autorisée." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
 
   let credentials;
   let encrypted;
   try {
-    credentials = validatePispiCredentials(body);
+    credentials = validatePispiCredentials(parsed.value);
     encrypted = encryptPispiCredentials(organizationId, credentials);
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

@@ -8,6 +8,10 @@ const routes = [
   { name: "document templates", path: "../../app/api/organizations/[organizationId]/document-templates/route.ts", limit: "280_000" },
   { name: "organization forms", path: "../../app/api/organizations/[organizationId]/forms/route.ts", limit: "256_000" },
   { name: "organization form editor", path: "../../app/api/organizations/[organizationId]/forms/[formId]/route.ts", limit: "256_000" },
+  { name: "PI-SPI alias creation", path: "../../app/api/organizations/[organizationId]/bank-connections/pi-spi/accounts/[accountNumber]/aliases/route.ts", limit: "4_000" },
+  { name: "PI-SPI alias lookup", path: "../../app/api/organizations/[organizationId]/bank-connections/pi-spi/aliases/lookup/route.ts", limit: "4_000" },
+  { name: "PI-SPI payment request confirmation", path: "../../app/api/organizations/[organizationId]/bank-connections/pi-spi/payment-requests/[transactionId]/confirmations/route.ts", limit: "2_000" },
+  { name: "PI-SPI credential connection", path: "../../app/api/organizations/[organizationId]/bank-connections/pi-spi/route.ts", limit: "80_000" },
 ] as const;
 
 describe("organization JSON API request size limits", () => {

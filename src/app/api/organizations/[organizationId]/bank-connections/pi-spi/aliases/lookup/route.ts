@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createOrganizationPispiClient } from "@/lib/pispi/server-connection";
 import { PispiError } from "@/lib/pispi/client";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 
 type Context = { params: Promise<{ organizationId: string }> };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -22,9 +23,10 @@ export async function POST(request: Request, { params }: Context) {
   const { organizationId } = await params;
   const access = await authorize(organizationId);
   if ("response" in access) return access.response;
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  const aliasKey = body && typeof body === "object" ? (body as Record<string, unknown>).aliasKey : undefined;
+  const parsed = await readBoundedJsonObject(request, 4_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Demande trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const aliasKey = parsed.value.aliasKey;
   if (typeof aliasKey !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(aliasKey)) {
     return NextResponse.json({ error: "Alias SHID invalide." }, { status: 422 });
   }
