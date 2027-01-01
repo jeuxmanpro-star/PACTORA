@@ -4,7 +4,8 @@ import { createOrganizationPispiClient } from "@/lib/pispi/server-connection";
 import { PispiError } from "@/lib/pispi/client";
 
 type Context = { params: Promise<{ organizationId: string }> };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{12}$/i;
+// UUID layout: 8-4-4-4-12; the variant nibble belongs to the fourth group.
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const statuses = new Set(["INITIE", "ANNULE", "ENVOYE", "IRREVOCABLE", "REJETE"]);
 
 export async function GET(request: Request, { params }: Context) {
@@ -27,7 +28,7 @@ export async function GET(request: Request, { params }: Context) {
   if (status && !statuses.has(status)) return NextResponse.json({ error: "Statut de paiement PI-SPI invalide." }, { status: 422 });
   if (sentDate !== undefined) {
     const date = new Date(sentDate + "T00:00:00Z");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(sentDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== sentDate) {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sentDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== sentDate) {
       return NextResponse.json({ error: "Date d’envoi PI-SPI invalide." }, { status: 422 });
     }
   }
