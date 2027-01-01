@@ -296,6 +296,8 @@ describe("deferred dashboard contact details", () => {
     expect(parent).toContain('from("business_contacts")');
     expect(parent).toContain('.select("id")');
     expect(parent).toContain(".limit(13)");
+    expect(parent).toContain("const { data: contactsResultRows, error: contactsError } = contactsResult;");
+    expect(parent).toContain('contactsError ? "—" : contactsCountLabel');
     expect(parent).not.toContain('select("id, display_name, kind, email, phone, tax_identifier, address, notes")');
   });
 
