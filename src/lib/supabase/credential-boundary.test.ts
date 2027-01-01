@@ -7,9 +7,12 @@ const browserClient = readFileSync(new URL("./browser.ts", import.meta.url), "ut
 const serverClient = readFileSync(new URL("./server.ts", import.meta.url), "utf8");
 
 describe("Supabase privileged credential boundary", () => {
-  it("marks the admin client as server-only and uses the normalized credential helper", () => {
+  it("marks the admin client as server-only and passes only explicit server credentials", () => {
     expect(adminClient.startsWith('import "server-only";')).toBe(true);
-    expect(adminClient).toContain("getSupabaseAdminKey(process.env)");
+    expect(adminClient).toContain("getSupabaseAdminKey({");
+    expect(adminClient).toContain("SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY");
+    expect(adminClient).toContain("SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY");
+    expect(adminClient).not.toContain("getSupabaseAdminKey(process.env)");
     expect(adminClient).not.toContain("NEXT_PUBLIC_SUPABASE_SECRET_KEY");
     expect(adminClient).not.toContain("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY");
   });
