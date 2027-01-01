@@ -29,7 +29,7 @@ describe("PI-SPI payment list query validation", () => {
     async (sentDate) => {
       const response = await GET(
         new Request("https://pactora.test/api/payments?sentDate=" + encodeURIComponent(sentDate)),
-        { params: Promise.resolve({ organizationId: "11111111-1111-4111-8111-111111111111" }) },
+        { params: Promise.resolve({ organizationId: "550e8400-e29b-41d4-a716-446655440000" }) },
       );
 
       expect(response.status).toBe(422);
