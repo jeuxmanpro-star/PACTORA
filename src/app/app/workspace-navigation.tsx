@@ -16,15 +16,10 @@ function NavigationPendingIndicator() {
   const { pending } = useLinkStatus();
 
   return (
-    <>
-      <span
-        className={pending ? "workspace-nav-pending is-pending" : "workspace-nav-pending"}
-        aria-hidden="true"
-      />
-      <span className="sr-only" role="status" aria-live="polite">
-        {pending ? "Chargement de la page…" : ""}
-      </span>
-    </>
+    <span
+      className={pending ? "workspace-nav-pending is-pending" : "workspace-nav-pending"}
+      aria-hidden="true"
+    />
   );
 }
 
