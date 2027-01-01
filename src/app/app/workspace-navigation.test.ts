@@ -75,10 +75,9 @@ describe("workspace navigation keyboard access", () => {
   });
 
   it("relies on route-level loading feedback for accessible navigation status", () => {
-    const routeLoading = readFileSync(new URL("./[organizationId]/loading.tsx", import.meta.url), "utf8");
+    const routeLoading = readFileSync(new URL("./loading.tsx", import.meta.url), "utf8");
     expect(routeLoading).toContain('aria-busy="true"');
     expect(routeLoading).toContain('role="status"');
-  });
   });
 
   it("keeps the pending indicator layout-stable and motion-aware", () => {
