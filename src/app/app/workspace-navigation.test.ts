@@ -64,6 +64,23 @@ describe("workspace navigation keyboard access", () => {
     expect(navigation).not.toContain("prefetch={false}");
   });
 
+  it("keeps the pending spinner decorative instead of creating one live region per link", () => {
+    const indicator = navigation.slice(
+      navigation.indexOf("function NavigationPendingIndicator()"),
+      navigation.indexOf("export function WorkspaceNavigation"),
+    );
+    expect(indicator).toContain('aria-hidden="true"');
+    expect(indicator).not.toContain('role="status"');
+    expect(indicator).not.toContain("aria-live");
+  });
+
+  it("relies on route-level loading feedback for accessible navigation status", () => {
+    const routeLoading = readFileSync(new URL("./[organizationId]/loading.tsx", import.meta.url), "utf8");
+    expect(routeLoading).toContain('aria-busy="true"');
+    expect(routeLoading).toContain('role="status"');
+  });
+  });
+
   it("keeps the pending indicator layout-stable and motion-aware", () => {
     const styles = readFileSync(new URL("../workspace-visual-refresh.css", import.meta.url), "utf8");
     expect(styles).toContain(".workspace-nav-pending {");
