@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 import { getDocumentTemplate } from "@/lib/document-template-catalog";
 import { validateCustomPdfTemplate } from "@/lib/pdf-template-validation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -73,10 +74,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ orga
   if ("response" in ctx) return ctx.response;
   if (!["owner","admin","manager"].includes(ctx.membership.role))
     return NextResponse.json({ error: "Seuls les gestionnaires peuvent modifier les modèles partagés." }, { status: 403 });
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
-  const input = body as { category?: unknown; templateId?: unknown; templateName?: unknown; customTemplate?: unknown };
+  const parsed = await readBoundedJsonObject(request, 280_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const input = parsed.value as { category?: unknown; templateId?: unknown; templateName?: unknown; customTemplate?: unknown };
   if (typeof input.category !== "string" || !categories.includes(input.category))
     return NextResponse.json({ error: "Catégorie de document invalide." }, { status: 400 });
 
@@ -113,13 +114,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ org
   if (!["owner", "admin", "manager"].includes(ctx.membership.role)) {
     return NextResponse.json({ error: "Seuls les gestionnaires peuvent restaurer un modèle partagé." }, { status: 403 });
   }
-  let body: unknown;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
-  }
-  const input = body as { action?: unknown; category?: unknown; versionId?: unknown };
+  const parsed = await readBoundedJsonObject(request, 280_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const input = parsed.value as { action?: unknown; category?: unknown; versionId?: unknown };
   if (input.action !== "restore" || typeof input.category !== "string" ||
       !categories.includes(input.category) || typeof input.versionId !== "string" ||
       !uuid.test(input.versionId)) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateOrganizationFormSchema } from "@/lib/organization-forms";
 
@@ -30,10 +31,10 @@ export async function POST(request: Request, { params }: Context) {
   const ctx = await access(organizationId);
   if ("response" in ctx) return ctx.response;
   if (ctx.role === "viewer") return NextResponse.json({ error: "Votre rôle ne permet pas de créer un formulaire." }, { status: 403 });
-  let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  if (!body || typeof body !== "object") return NextResponse.json({ error: "Paramètres invalides." }, { status: 400 });
-  const input = body as Record<string, unknown>;
+  const parsed = await readBoundedJsonObject(request, 256_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const input = parsed.value;
   const title = typeof input.title === "string" ? input.title.trim() : "";
   const description = typeof input.description === "string" ? input.description.trim() : "";
   const schema = validateOrganizationFormSchema(input.schema);
