@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createOrganizationPispiClient } from "@/lib/pispi/server-connection";
 import { PispiError } from "@/lib/pispi/client";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 
 type Context = { params: Promise<{ organizationId: string }> };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function authorize(organizationId: string) {
   if (!uuid.test(organizationId)) return { response: NextResponse.json({ error: "Organisation introuvable." }, { status: 404 }) };
   const supabase = await createSupabaseServerClient();
@@ -44,11 +45,11 @@ export async function POST(request: Request, { params }: Context) {
   const { organizationId } = await params;
   const access = await authorize(organizationId);
   if ("response" in access) return access.response;
-  const raw = await request.text();
-  if (raw.length > 8_000) return NextResponse.json({ error: "Demande trop volumineuse." }, { status: 413 });
-  let body: unknown;
-  try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 }); }
-  const input = body && typeof body === "object" ? body as Record<string, unknown> : {};
+
+  const parsed = await readBoundedJsonObject(request, 8_000);
+  if (parsed.kind === "too_large") return NextResponse.json({ error: "Demande trop volumineuse." }, { status: 413 });
+  if (parsed.kind === "invalid") return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+  const input = parsed.value;
   if (typeof input.payerAlias !== "string" || typeof input.payeeAlias !== "string"
     || typeof input.amountXof !== "number" || typeof input.dueDate !== "string"
     || typeof input.reason !== "string" || typeof input.documentNumber !== "string") {
@@ -60,7 +61,7 @@ export async function POST(request: Request, { params }: Context) {
   today.setUTCHours(0, 0, 0, 0);
   if (!Number.isSafeInteger(input.amountXof) || input.amountXof <= 0
     || !aliasPattern.test(input.payerAlias) || !aliasPattern.test(input.payeeAlias)
-    || !/^\\d{4}-\\d{2}-\\d{2}$/.test(input.dueDate)
+    || !/^\d{4}-\d{2}-\d{2}$/.test(input.dueDate)
     || Number.isNaN(due.getTime()) || due.toISOString().slice(0, 10) !== input.dueDate || due <= today
     || !input.reason.trim() || input.reason.trim().length > 250
     || !input.documentNumber.trim() || input.documentNumber.trim().length > 80) {
