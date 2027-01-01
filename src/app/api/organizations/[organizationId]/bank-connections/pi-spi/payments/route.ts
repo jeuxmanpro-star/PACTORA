@@ -25,6 +25,12 @@ export async function GET(request: Request, { params }: Context) {
   const page = url.searchParams.has("page") ? Number(url.searchParams.get("page")) : undefined;
   const size = url.searchParams.has("size") ? Number(url.searchParams.get("size")) : undefined;
   if (status && !statuses.has(status)) return NextResponse.json({ error: "Statut de paiement PI-SPI invalide." }, { status: 422 });
+  if (sentDate !== undefined) {
+    const date = new Date(sentDate + "T00:00:00Z");
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sentDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== sentDate) {
+      return NextResponse.json({ error: "Date d’envoi PI-SPI invalide." }, { status: 422 });
+    }
+  }
   if (page !== undefined && (!Number.isInteger(page) || page < 1 || page > 10_000)) return NextResponse.json({ error: "Numéro de page invalide." }, { status: 422 });
   if (size !== undefined && (!Number.isInteger(size) || size < 1 || size > 100)) return NextResponse.json({ error: "Taille de page invalide." }, { status: 422 });
 
