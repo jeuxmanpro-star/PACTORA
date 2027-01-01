@@ -140,8 +140,10 @@ export type ReceiptAmountSuggestion = { amountMinor: number; taxRate: string };
  * Guessed fallback amounts, implicit currencies and inconsistent tax arithmetic
  * remain visible to the user but never prefill an accounting line.
  */
-export function getReceiptAmountSuggestion(result: ReceiptExtraction): ReceiptAmountSuggestion | null {
-  if (result.ocrConfidence === null || result.ocrConfidence < 65) return null;
+export function getReceiptAmountSuggestion(result: ReceiptExtraction, source: "ocr" | "pdf_text" = "ocr"): ReceiptAmountSuggestion | null {
+  // Native text has no OCR score. Its candidates still require human confirmation
+  // and the same explicit-currency, evidence and arithmetic checks.
+  if (source === "ocr" && (result.ocrConfidence === null || result.ocrConfidence < 65)) return null;
   if (result.currency.confidence < 0.8 || !result.totalMinor || result.totalMinor.confidence < 0.85) return null;
 
   if (result.subtotalMinor) {

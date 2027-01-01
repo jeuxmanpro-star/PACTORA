@@ -150,14 +150,14 @@ describe("Supabase preflight integration", () => {
   it("reports the modern Supabase secret as configured", () => {
     const result = runPreflight({ SUPABASE_SECRET_KEY: "modern-secret" });
     expect(result.status).toBe(0);
-    expect(result.output).toContain("A server-side Supabase admin key is present");
+    expect(result.output).toContain("A server-only Supabase admin key is present");
     expect(result.output).not.toContain("SUPABASE_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY are unset");
   });
 
   it("continues to recognize the legacy service-role key", () => {
     const result = runPreflight({ SUPABASE_SERVICE_ROLE_KEY: "legacy-service-role" });
     expect(result.status).toBe(0);
-    expect(result.output).toContain("A server-side Supabase admin key is present");
+    expect(result.output).toContain("A server-only Supabase admin key is present");
   });
 
   it("warns when neither server-side admin key is configured", () => {
