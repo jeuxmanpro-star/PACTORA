@@ -266,3 +266,24 @@ describe("workspace navigation viewport and keyboard access", () => {
     expect(workspaceExperienceStyles).toContain("@media (prefers-reduced-motion: reduce)");
   });
 });
+
+
+describe("deferred dashboard section loading continuity", () => {
+  it("uses shape-matched skeletons for the streamed activity chart and recent documents", () => {
+    expect(dashboard).toContain("pactora-activity-loading-chart");
+    expect(dashboard).toContain("pactora-activity-loading-months");
+    expect(dashboard).toContain("Array.from({ length: 6 }");
+    expect(dashboard).toContain("sales-document-loading-list");
+    expect(dashboard).toContain("sales-document-loading-row");
+    expect(dashboard).toContain("Array.from({ length: 3 }");
+    expect(dashboard).toContain('aria-busy="true"');
+  });
+
+  it("keeps dashboard skeletons responsive, reduced-motion safe and high-contrast aware", () => {
+    expect(dashboardPremiumStyles).toContain(".pactora-activity-loading-chart");
+    expect(dashboardPremiumStyles).toContain(".sales-document-loading-row");
+    expect(dashboardPremiumStyles).toContain("@media (max-width: 680px)");
+    expect(dashboardPremiumStyles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(dashboardPremiumStyles).toContain("@media (forced-colors: active)");
+  });
+});
