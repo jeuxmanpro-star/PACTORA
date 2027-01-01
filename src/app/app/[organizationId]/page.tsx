@@ -125,7 +125,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       : Promise.resolve({ data: [], error: null }),
   ]);
 
-  const { data: contactsResultRows, error: contactsError } = contactsResult;
+  const { data: contactsResultRows } = contactsResult;
   // A 13th row is a cheap sentinel: the dashboard needs a bounded preview, not a full-table COUNT(*).
   const contactsHaveMore = (contactsResultRows?.length ?? 0) > 12;
   const contacts = (contactsResultRows ?? []).slice(0, 12);
