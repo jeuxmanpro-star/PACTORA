@@ -103,8 +103,8 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
 
   // Independent dashboard reads share one request wave instead of blocking one another.
   const [contactsResult, documentSetupResult, cashAccountSetupResult] = await Promise.all([
-    // Keep full contact details only for the small, editable dashboard preview.
-    // The document composer receives only the fields needed by its contact selector.
+    // Keep only a bounded identifier probe on the critical path.
+    // Full contact details are loaded independently behind Suspense below.
     supabase.from("business_contacts")
       .select("id")
       .eq("organization_id", organizationId)
