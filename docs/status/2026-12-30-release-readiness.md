@@ -144,3 +144,41 @@ Commit `214f954a2a6ec0036fd59a6a17beae5a886671a2` : le garde-fou de déploiement
 ### Pourcentage et sortie
 
 Le pourcentage global reste **non certifié** : aucun calcul pondéré couvrant la recette métier, les permissions multi-tenant, la sécurité, l'UX, les intégrations et la mise en production n'a encore été exécuté. Le prochain jalon mesurable est une CI complète verte sur un SHA stable, suivie d'une recette staging multi-organisation. Le déploiement public reste bloqué tant qu'un Supabase de production distinct, un domaine HTTPS vérifié et les secrets opérationnels ne sont pas configurés.
+
+
+---
+
+## Addendum — 1er janvier 2027, reprise du déploiement
+
+Branche : `main`  
+Commit courant de cette reprise : `5a2546d4cf13447f754d78754b365ec4626ff729` (`fix(a11y): make workspace navigation keyboard scrollable`).
+
+### Correctif de test et accessibilité
+
+Le test de contrat `workspace-dashboard-contract.test.ts` exigeait que la région de navigation principale soit focalisable au clavier (`tabIndex={0}`). Le composant `workspace-navigation.tsx` avait le bon libellé ARIA et les styles de focus, mais pas l'attribut de tabulation. L'attribut a été ajouté au véritable élément `nav`, sans affaiblir ni supprimer le test.
+
+Le run CI précédent sur le commit `27da480` avait signalé 1 test unitaire en échec et 1 194 réussis ; cette correction cible précisément l'assertion de navigation. Aucun nouveau run CI complet sur `5a2546d` n'était disponible au moment de cet addendum : le correctif ne doit donc pas être présenté comme validé par toute la CI.
+
+### Déploiement Vercel observé
+
+Déploiement : `dpl_EYHnHRSEGYFtxUXjBLQVvkE1bxQS`  
+SHA source : `5a2546d`  
+URL : `https://pactora-6a4rncwrg-jeuxmanpro-stars-projects.vercel.app`  
+État final : **ERROR** (`npm run build` exit 1).
+
+La cause n'est pas une erreur de compilation applicative : le script `prebuild` `scripts/check-production-env.mjs` a correctement bloqué le déploiement de production. Les trois prérequis manquants signalés par Vercel sont :
+
+- `SUPABASE_SECRET_KEY` ou `SUPABASE_SERVICE_ROLE_KEY` côté serveur ;
+- `NEXT_PUBLIC_APP_URL` configurée avec un domaine de production personnalisé vérifié, pas le hostname Vercel ;
+- un projet Supabase de production distinct de `pactora-dev`.
+
+**Décision : conserver ce garde-fou.** Ne pas le désactiver, ne pas faire passer `pactora-dev` pour la production et ne pas injecter de secrets inventés. Le déploiement automatique depuis `main` est bien déclenché, mais il ne peut devenir prêt tant que les prérequis d'exploitation ne sont pas configurés.
+
+### Prochain bloc prioritaire
+
+1. Relancer/obtenir une CI complète verte sur le HEAD actuel et corriger toute vraie régression restante.
+2. Préparer le dossier d'environnement de production et les contrôles de configuration, sans stocker de secrets dans Git.
+3. Provisionner un Supabase de production séparé, puis configurer les secrets Vercel et le domaine vérifié avec l'accord du propriétaire.
+4. Après déploiement, exécuter les tests de fumée Auth/RLS/Storage, les parcours métier et la recette multi-tenant.
+
+Ce pointage ne certifie pas 80 % : le pourcentage reste non validé tant qu'une matrice de recette pondérée n'a pas été exécutée.
