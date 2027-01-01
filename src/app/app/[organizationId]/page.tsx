@@ -46,6 +46,45 @@ async function RecentSalesDocumentsSection({
   );
 }
 
+async function RecentContactsSection({
+  supabase,
+  organizationId,
+  canEditOperations,
+}: {
+  supabase: SupabaseServerClient;
+  organizationId: string;
+  canEditOperations: boolean;
+}) {
+  const { data: contactRows, error: contactsError } = await supabase.from("business_contacts")
+    .select("id, display_name, kind, email, phone, tax_identifier, address, notes")
+    .eq("organization_id", organizationId)
+    .is("archived_at", null)
+    .order("display_name", { ascending: true })
+    .limit(13);
+
+  // Keep the dashboard preview bounded; the thirteenth row is only a sentinel.
+  const contactsHaveMore = (contactRows?.length ?? 0) > 12;
+  const contacts = (contactRows ?? []).slice(0, 12);
+  const contactsCountLabel = contactsHaveMore ? "12+" : String(contacts.length);
+
+  return (
+    <section className="workspace-section" id="contacts">
+      <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contactsError ? "—" : contactsCountLabel} contact(s) actif(s)</span></div>
+      {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <>
+        {contacts.length > 0 ? <div className="contact-list">{contacts.map((contact) => (
+          <article className="contact-card contact-card-managed" key={contact.id}>
+            <span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span>
+            <div className="contact-card-summary"><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p><small>{contact.email || contact.phone || "Aucune coordonnée"}</small></div>
+            {canEditOperations && <ContactManagementForms organizationId={organizationId} contact={contact} />}
+          </article>
+        ))}</div> : <div className="workspace-empty workspace-empty-compact"><span className="empty-symbol" aria-hidden="true">◎</span><h3>Votre carnet est encore vide.</h3><p>Ajoutez un client ou un fournisseur pour retrouver ses coordonnées et l’utiliser directement dans vos devis et factures.</p></div>}
+        {contactsHaveMore && <p className="team-governance-note">Aperçu limité aux 12 premiers contacts. Retrouvez le carnet complet dans les sélecteurs et le module CRM.</p>}
+      </>}
+      {canEditOperations ? <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation des contacts, mais pas leur création ou leur modification.</p>}
+    </section>
+  );
+}
+
 export default async function OrganizationPage({ params }: { params: Promise<{ organizationId: string }> }) {
   const { organizationId } = await params;
   const context = await getOrganizationContext(organizationId).catch(() => redirect("/auth/sign-in?error=configuration"));
@@ -67,10 +106,9 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
     // Keep full contact details only for the small, editable dashboard preview.
     // The document composer receives only the fields needed by its contact selector.
     supabase.from("business_contacts")
-      .select("id, display_name, kind, email, phone, tax_identifier, address, notes")
+      .select("id")
       .eq("organization_id", organizationId)
       .is("archived_at", null)
-      .order("display_name", { ascending: true })
       .limit(13),
     // Onboarding needs only to know whether at least one document exists.
     // The ten-row detail preview is fetched independently behind Suspense below.
@@ -173,20 +211,15 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
           </Link>
         </div>
       </section>
-      <section className="workspace-section" id="contacts">
-        <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div><span>{contactsError ? "—" : contactsCountLabel} contact(s) actif(s)</span></div>
-        {contactsError ? <p className="auth-error">Impossible de charger les contacts.</p> : <>
-          {(contacts ?? []).length > 0 ? <div className="contact-list">{(contacts ?? []).map((contact) => (
-          <article className="contact-card contact-card-managed" key={contact.id}>
-            <span className="organization-mark">{contact.display_name.slice(0, 1).toUpperCase()}</span>
-            <div className="contact-card-summary"><h3>{contact.display_name}</h3><p>{contact.kind === "both" ? "Client et fournisseur" : contact.kind === "customer" ? "Client" : "Fournisseur"}</p><small>{contact.email || contact.phone || "Aucune coordonnée"}</small></div>
-            {canManageOperations && <ContactManagementForms organizationId={organizationId} contact={contact} />}
-          </article>
-        ))}</div> : <div className="workspace-empty workspace-empty-compact"><span className="empty-symbol" aria-hidden="true">◎</span><h3>Votre carnet est encore vide.</h3><p>Ajoutez un client ou un fournisseur pour retrouver ses coordonnées et l’utiliser directement dans vos devis et factures.</p></div>}
-          {contactsHaveMore && <p className="team-governance-note">Aperçu limité aux 12 premiers contacts. Retrouvez le carnet complet dans les sélecteurs et le module CRM.</p>}
-        </>}
-        {canEditOperations ? <div className="workspace-create"><p className="eyebrow">NOUVEAU CONTACT</p><CreateContactForm organizationId={organizationId} /></div> : <p className="team-governance-note">Votre rôle autorise la consultation des contacts, mais pas leur création ou leur modification.</p>}
-      </section>
+      <Suspense fallback={<section className="workspace-section" aria-busy="true" aria-live="polite" aria-label="Chargement du carnet de contacts">
+        <div className="workspace-section-heading"><div><p className="eyebrow">CARNET DE CONTACTS</p><h2>Clients et fournisseurs</h2></div></div>
+        <div className="sales-document-loading-list" aria-hidden="true">
+          {Array.from({ length: 3 }, (_, index) => <article className="sales-document-loading-row" key={index}><div className="sales-document-loading-copy"><i /><span /></div><b /><strong /></article>)}
+        </div>
+        <p className="sr-only" role="status">Chargement des contacts…</p>
+      </section>}>
+        <RecentContactsSection supabase={supabase} organizationId={organizationId} canEditOperations={canEditOperations} />
+      </Suspense>
       <section className="workspace-section" id="operations">
         <div className="workspace-section-heading"><div><p className="eyebrow">GESTION COMMERCIALE</p><h2>Créer un document</h2></div><div className="workspace-header-actions"><Link className="quiet-button" href="/app">Tous les espaces</Link><Link className="quiet-button" href={`/app/${organizationId}/files`}>Documents ↗</Link></div></div>
         {canEditOperations ? <div className="workspace-create"><DeferredSalesDocumentForm organizationId={organizationId} userId={user.id} currencyCode={organization.currency_code} today={today} /></div> : <p className="team-governance-note">Votre rôle est en consultation seule. La création de documents est désactivée.</p>}
