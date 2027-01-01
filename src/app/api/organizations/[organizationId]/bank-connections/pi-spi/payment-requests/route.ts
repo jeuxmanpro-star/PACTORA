@@ -6,7 +6,7 @@ import { PispiError } from "@/lib/pispi/client";
 import { readBoundedJsonObject } from "@/lib/http/request-body";
 
 type Context = { params: Promise<{ organizationId: string }> };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[0-9a-f]{3}-[0-9a-f]{12}$/i;
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function authorize(organizationId: string) {
   if (!uuid.test(organizationId)) return { response: NextResponse.json({ error: "Organisation introuvable." }, { status: 404 }) };
   const supabase = await createSupabaseServerClient();
