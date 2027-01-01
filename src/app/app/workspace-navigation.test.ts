@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 const navigation = readFileSync(new URL("./workspace-navigation.tsx", import.meta.url), "utf8");
 
 describe("workspace navigation keyboard access", () => {
+  it("does not add a redundant tab stop to the navigation landmark", () => {
+    expect(navigation).toContain('aria-label="Navigation principale"');
+    expect(navigation).not.toContain("tabIndex={0}");
+  });
+
   it("does not steal slash while an IME composition is active", () => {
     expect(navigation).toContain("event.isComposing");
   });
