@@ -9,6 +9,12 @@ describe("workspace navigation keyboard access", () => {
     expect(navigation).not.toContain("tabIndex={0}");
   });
 
+  it("keeps keyboard-focused sidebar items inside the scroll viewport", () => {
+    const styles = readFileSync(new URL("../workspace-experience.css", import.meta.url), "utf8");
+    expect(styles).toContain(".workspace-navigation {");
+    expect(styles).toContain("scroll-padding-block: 14px;");
+  });
+
   it("does not steal slash while an IME composition is active", () => {
     expect(navigation).toContain("event.isComposing");
   });
