@@ -104,6 +104,7 @@ export function WorkspaceNavigation({
         id="workspace-navigation-results"
         className="workspace-navigation"
         aria-label="Navigation principale"
+        tabIndex={0}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           const target = event.target instanceof HTMLElement ? event.target : null;
