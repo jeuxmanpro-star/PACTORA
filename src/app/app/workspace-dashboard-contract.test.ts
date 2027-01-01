@@ -287,3 +287,36 @@ describe("deferred dashboard section loading continuity", () => {
     expect(dashboardPremiumStyles).toContain("@media (forced-colors: active)");
   });
 });
+
+
+describe("deferred dashboard contact details", () => {
+  it("keeps the initial dashboard request to a bounded contact existence probe", () => {
+    const parentStart = dashboard.indexOf("export default async function OrganizationPage");
+    const parent = dashboard.slice(parentStart);
+    expect(parent).toContain('from("business_contacts")');
+    expect(parent).toContain('.select("id")');
+    expect(parent).toContain(".limit(13)");
+    expect(parent).not.toContain('select("id, display_name, kind, email, phone, tax_identifier, address, notes")');
+  });
+
+  it("streams the detailed, tenant-scoped contact preview behind a matching loading state", () => {
+    const deferred = dashboard.slice(
+      dashboard.indexOf("async function RecentContactsSection"),
+      dashboard.indexOf("export default async function OrganizationPage"),
+    );
+    expect(deferred).toContain('from("business_contacts")');
+    expect(deferred).toContain('select("id, display_name, kind, email, phone, tax_identifier, address, notes")');
+    expect(deferred).toContain('.eq("organization_id", organizationId)');
+    expect(deferred).toContain(".limit(13)");
+    expect(dashboard).toContain("<RecentContactsSection supabase={supabase}");
+    expect(dashboard).toContain('aria-label="Chargement du carnet de contacts"');
+    expect(dashboard).toContain("Chargement des contacts…");
+  });
+
+  it("preserves the 12-contact preview and permission-aware management actions", () => {
+    expect(dashboard).toContain("const contacts = (contactRows ?? []).slice(0, 12)");
+    expect(dashboard).toContain("Aperçu limité aux 12 premiers contacts.");
+    expect(dashboard).toContain("canEditOperations && <ContactManagementForms");
+    expect(dashboard).toContain("<CreateContactForm organizationId={organizationId} />");
+  });
+});
