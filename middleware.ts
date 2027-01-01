@@ -18,8 +18,9 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refresh the auth token before protected Server Components read the session.
-  await supabase.auth.getUser();
+  // Verify the JWT and refresh near-expiry sessions before Server Components read cookies.
+  // getClaims() avoids an unnecessary Auth user-record round trip on asymmetric JWT projects.
+  await supabase.auth.getClaims();
   return response;
 }
 
