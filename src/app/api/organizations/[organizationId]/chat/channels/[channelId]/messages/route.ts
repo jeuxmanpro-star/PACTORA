@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { readBoundedJsonObject } from "@/lib/http/request-body";
 type Context = { params: Promise<{ organizationId: string; channelId: string }> };
 const columns = "id,channel_id,author_id,body,reply_to_id,edited_at,created_at";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -14,14 +15,10 @@ async function access(organizationId: string, channelId: string) {
   return { supabase, user: auth.user, role: membership.role };
 }
 async function parseBody(request: Request) {
-  let raw: string;
-  try { raw = await request.text(); } catch { return { error: "Corps illisible.", status: 400 as const }; }
-  if (new TextEncoder().encode(raw).byteLength > 12_000) return { error: "Message trop volumineux.", status: 413 as const };
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "Paramètres invalides.", status: 400 as const };
-    return { value: value as Record<string, unknown> };
-  } catch { return { error: "Corps JSON invalide.", status: 400 as const }; }
+  const result = await readBoundedJsonObject(request, 12_000);
+  if (result.kind === "too_large") return { error: "Message trop volumineux.", status: 413 as const };
+  if (result.kind === "invalid") return { error: "Corps JSON invalide.", status: 400 as const };
+  return { value: result.value };
 }
 export async function GET(_request: Request, { params }: Context) {
   const { organizationId, channelId } = await params; const ctx = await access(organizationId, channelId);
