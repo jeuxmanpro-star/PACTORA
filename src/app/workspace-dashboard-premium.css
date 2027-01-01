@@ -727,3 +727,120 @@ html[data-theme="dark"] .pulse-score-breakdown{border-color:#39364f;background:#
 html[data-theme="dark"] .pulse-score-breakdown-heading strong,html[data-theme="dark"] .pulse-score-factor-copy strong,html[data-theme="dark"] .pulse-score-factor>b{color:#f1efff}
 @media(max-width:560px){.pulse-score-breakdown{padding:14px}.pulse-score-factor{grid-template-columns:minmax(0,1fr) auto;gap:8px}.pulse-score-factor-meter{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:reduce){.pulse-score-factor-meter span{transition:none}}
+
+
+/* Shape-matched placeholders keep independently streamed dashboard sections
+   visually stable instead of replacing content with a plain loading sentence. */
+.pactora-activity-loading-chart {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: clamp(8px, 2vw, 18px);
+  height: 164px;
+  padding: 16px 18px 8px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 13px;
+  background: var(--workspace-panel);
+}
+.pactora-activity-loading-chart i,
+.pactora-activity-loading-months i,
+.sales-document-loading-row :is(i, span, b, strong) {
+  display: block;
+  border-radius: 999px;
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--workspace-muted) 10%, var(--workspace-panel)) 18%,
+    color-mix(in srgb, var(--workspace-accent) 16%, var(--workspace-panel)) 46%,
+    color-mix(in srgb, var(--workspace-muted) 10%, var(--workspace-panel)) 74%);
+  background-size: 220% 100%;
+  animation: pactora-pulse-shimmer 1.55s ease-in-out infinite;
+}
+.pactora-activity-loading-chart i {
+  min-height: 18px;
+  border-radius: 8px 8px 3px 3px;
+}
+.pactora-activity-loading-chart i:nth-child(1) { height: 34%; }
+.pactora-activity-loading-chart i:nth-child(2) { height: 62%; }
+.pactora-activity-loading-chart i:nth-child(3) { height: 47%; }
+.pactora-activity-loading-chart i:nth-child(4) { height: 82%; }
+.pactora-activity-loading-chart i:nth-child(5) { height: 56%; }
+.pactora-activity-loading-chart i:nth-child(6) { height: 72%; }
+.pactora-activity-loading-months {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 18px);
+  margin-top: 10px;
+  padding: 0 18px;
+}
+.pactora-activity-loading-months i {
+  width: 58%;
+  height: 7px;
+  justify-self: center;
+}
+.sales-document-loading-list {
+  display: grid;
+  gap: 8px;
+}
+.sales-document-loading-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(88px, 120px);
+  align-items: center;
+  gap: 16px;
+  min-height: 68px;
+  padding: 13px 15px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 12px;
+  background: var(--workspace-panel);
+}
+.sales-document-loading-copy {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.sales-document-loading-copy i { width: 34%; height: 10px; }
+.sales-document-loading-copy span { width: 52%; height: 7px; }
+.sales-document-loading-row > b { width: 74px; height: 24px; }
+.sales-document-loading-row > strong {
+  width: 96px;
+  height: 12px;
+  justify-self: end;
+}
+html[data-theme="dark"] .pactora-activity-loading-chart,
+html[data-theme="dark"] .sales-document-loading-row {
+  border-color: var(--workspace-line);
+  background: var(--workspace-panel);
+}
+@media (max-width: 680px) {
+  .pactora-activity-loading-chart { height: 132px; padding: 12px 10px 6px; }
+  .pactora-activity-loading-months { padding: 0 10px; }
+  .sales-document-loading-row {
+    grid-template-columns: minmax(0, 1fr) 72px;
+    gap: 8px 12px;
+    padding: 12px;
+  }
+  .sales-document-loading-row > strong {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: 82px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pactora-activity-loading-chart i,
+  .pactora-activity-loading-months i,
+  .sales-document-loading-row :is(i, span, b, strong) {
+    animation: none;
+    background: color-mix(in srgb, var(--workspace-muted) 12%, var(--workspace-panel));
+  }
+}
+@media (forced-colors: active) {
+  .pactora-activity-loading-chart,
+  .sales-document-loading-row {
+    border: 1px solid CanvasText;
+  }
+  .pactora-activity-loading-chart i,
+  .pactora-activity-loading-months i,
+  .sales-document-loading-row :is(i, span, b, strong) {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+  }
+}
