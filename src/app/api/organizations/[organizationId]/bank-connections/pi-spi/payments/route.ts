@@ -27,7 +27,7 @@ export async function GET(request: Request, { params }: Context) {
   if (status && !statuses.has(status)) return NextResponse.json({ error: "Statut de paiement PI-SPI invalide." }, { status: 422 });
   if (sentDate !== undefined) {
     const date = new Date(sentDate + "T00:00:00Z");
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(sentDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== sentDate) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(sentDate) || Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== sentDate) {
       return NextResponse.json({ error: "Date d’envoi PI-SPI invalide." }, { status: 422 });
     }
   }
