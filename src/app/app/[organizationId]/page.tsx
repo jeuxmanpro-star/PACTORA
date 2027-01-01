@@ -209,13 +209,26 @@ export default async function OrganizationPage({ params }: { params: Promise<{ o
       </Suspense>}
       <Suspense fallback={<section className="workspace-section pactora-pulse-section" aria-busy="true" aria-live="polite" aria-label="Chargement de l’activité sur six mois">
         <div className="workspace-section-heading"><div><p className="eyebrow">SIGNATURE D’ACTIVITÉ · 06 MOIS</p><h2>Le rythme de votre activité</h2></div></div>
-        <div className="pactora-pulse-loading-grid" aria-hidden="true"><article className="pactora-pulse-loading-tile"><i /><strong /><span /></article></div>
+        <div className="pactora-activity-loading-chart" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => <i key={index} />)}
+        </div>
+        <div className="pactora-activity-loading-months" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, index) => <i key={index} />)}
+        </div>
+        <p className="sr-only" role="status">Chargement de l’activité sur six mois…</p>
       </section>}>
         <WorkspaceActivitySection supabase={supabase} organizationId={organizationId} locale={organization.locale} />
       </Suspense>
       <Suspense fallback={<section className="workspace-section" aria-busy="true" aria-live="polite" aria-label="Chargement des devis et factures récents">
         <div className="workspace-section-heading"><div><p className="eyebrow">ACTIVITÉ RÉCENTE</p><h2>Devis et factures</h2></div></div>
-        <p className="team-governance-note" role="status">Chargement des documents récents…</p>
+        <div className="sales-document-loading-list" aria-hidden="true">
+          {Array.from({ length: 3 }, (_, index) => (
+            <article className="sales-document-loading-row" key={index}>
+              <div className="sales-document-loading-copy"><i /><span /></div><b /><strong />
+            </article>
+          ))}
+        </div>
+        <p className="sr-only" role="status">Chargement des documents récents…</p>
       </section>}>
         <RecentSalesDocumentsSection supabase={supabase} organizationId={organizationId} locale={organization.locale} />
       </Suspense>
