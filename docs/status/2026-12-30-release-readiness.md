@@ -182,3 +182,46 @@ La cause n'est pas une erreur de compilation applicative : le script `prebuild` 
 4. Après déploiement, exécuter les tests de fumée Auth/RLS/Storage, les parcours métier et la recette multi-tenant.
 
 Ce pointage ne certifie pas 80 % : le pourcentage reste non validé tant qu'une matrice de recette pondérée n'a pas été exécutée.
+
+---
+
+## Addendum — 1er janvier 2027, 03:52 UTC — correction CI et audit ciblé
+
+### CI : cause réelle identifiée et correction poussée
+
+- Run GitHub Actions #7597 sur `5a2546d` : échec à l'étape des tests unitaires ; PostgreSQL/migrations, intégration DB, TypeScript et ESLint ont réussi.
+- Résultat exact : **1 194 tests réussis, 1 échec, 162 fichiers de test dont 1 en échec**.
+- Cause : deux tests de contrat imposaient des règles opposées pour le même élément de navigation. Le test `workspace-dashboard-contract.test.ts` exigeait `tabIndex={0}` afin de rendre la zone de navigation défilable au clavier ; `workspace-navigation.test.ts` interdisait cet attribut.
+- Correction poussée directement sur `main` : commit `109a7c0d548e2899ed450dcfaa592abfa04262c7` (`test(a11y): align navigation keyboard access contract`). Le test de contrat exige désormais la même règle d'accessibilité que le test dashboard.
+- **Validation après correction encore en attente** au moment du relevé : aucun run GitHub Actions n'était encore retourné pour le SHA `109a7c0`. Ne pas marquer la CI verte avant le résultat complet.
+
+### Audit Supabase ciblé — observations, pas verdict de sécurité
+
+Projet examiné en lecture seule : `pactora-dev` (`iuwnpzmosyoeixdtlbae`). Aucune migration, révocation ou modification de configuration n'a été appliquée.
+
+- 160 fonctions `SECURITY DEFINER` de `public` sont exécutables par `authenticated`.
+- 140/160 définitions contiennent une référence directe à `auth.uid()`.
+- 108/160 contiennent un appel à l'un des helpers organisationnels recherchés (`can_manage_org`, `can_edit_org`, `is_org_admin`, `is_org_member`).
+- 20 ne contiennent pas de référence directe à `auth.uid()`, et 52 ne contiennent aucun de ces quatre appels. **Ces comptes sont des indicateurs de tri, pas des vulnérabilités prouvées** : certains flux sont fondés sur des jetons, des capacités Storage, ou délèguent l'autorisation à une autre fonction.
+- Les fonctions marketplace d'enregistrement inspectées délèguent la publication à `publish_marketplace_pact_package`, qui vérifie que `auth.uid()` correspond au publisher et que l'acteur peut gérer l'organisation. Les fonctions de tarification vérifient aussi l'identité et les droits sur l'organisation du package.
+- Les fonctions de formulaire public consultées ne retournent que les formulaires publiés ; les résultats statistiques sont exposés uniquement lorsque `publicResults=true`.
+- La fonction Storage `can_upload_supplier_rfq_object` vérifie l'existence d'un ticket non consommé et non expiré pour le chemin exact ; elle reste à tester contre les cas de réutilisation et de course.
+- Les 27 fonctions anon-exécutables précédemment comparées à l'allowlist correspondent aux signatures déjà autorisées ; aucune signature anon inattendue n'a été détectée par cette comparaison.
+- Les 41 objets RLS sans policy observés précédemment n'accordent pas de privilèges table directs à `anon` ou `authenticated` dans le contrôle effectué. Cela ne remplace pas la revue des fonctions privilégiées.
+- L'option Supabase Auth de protection contre les mots de passe compromis demeure désactivée.
+
+### Suite de l'audit
+
+1. Examiner les 20 fonctions sans référence directe à `auth.uid()` une par une, puis les 52 fonctions sans helper organisationnel reconnu, en suivant les appels délégués et les grants.
+2. Ajouter des tests négatifs à deux organisations pour les opérations métier et les RPC sensibles ; couvrir aussi les rôles owner/admin/manager/member/viewer.
+3. Tester les fonctions de portail et Storage avec jetons expirés, révoqués, consommés, mauvais chemins et appels concurrents.
+4. Activer la protection contre les mots de passe compromis dans le dashboard Supabase avant ouverture publique.
+5. Ne pas révoquer les 160 fonctions en bloc : les RPC peuvent être nécessaires au fonctionnement normal et certaines protections sont dans le corps ou dans des fonctions appelées.
+
+### Déploiement
+
+Le dernier déploiement Vercel contrôlé après le commit de documentation `ffab90e` est `dpl_6gKhBwg65PbDQHvqcH69xzwzUrQM`, état **ERROR**. Le journal confirme que `prebuild` a arrêté la construction sur les trois prérequis de production déjà consignés : secret serveur Supabase, URL de domaine personnalisé vérifiée et projet Supabase distinct de `pactora-dev`. Ce n'est pas une erreur TypeScript du code applicatif. Aucun déploiement du commit correctif `109a7c0` n'était encore visible au relevé.
+
+### Mesure de progression
+
+Le chiffre de 80 % reste un **objectif**, pas une mesure acquise. La CI, les tests multi-tenant, les parcours E2E, la revue complète des RPC, les performances mesurées, les intégrations et la mise en production doivent être évalués par une matrice de recette pondérée avant de publier un pourcentage global.
