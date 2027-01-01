@@ -26,7 +26,8 @@ describe("dashboard commercial labels", () => {
 describe("dashboard commercial date presentation", () => {
   it("renders commercial issue dates as localized semantic time elements", () => {
     expect(dashboard).toContain("<time dateTime={document.issue_date}>");
-    expect(dashboard).toContain("formatSalesDocumentDate(document.issue_date, organization.locale)");
+    expect(dashboard).toContain("formatSalesDocumentDate(document.issue_date, locale)");
+    expect(dashboard).toContain("locale={organization.locale}");
     expect(dashboard).toContain('import { formatSalesDocumentDate, getSalesDocumentStatusLabel, getSalesDocumentTypeLabel }');
     expect(dashboardPremiumStyles).toContain(".workspace-dashboard .sales-document-card p time");
   });

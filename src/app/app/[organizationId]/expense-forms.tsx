@@ -70,6 +70,11 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   const [ocrProgress, setOcrProgress] = useState<number | null>(null);
   const [ocrResult, setOcrResult] = useState<ReceiptExtraction | null>(null);
   const [ocrBusy, setOcrBusy] = useState(false);
+  const [receiptPdf, setReceiptPdf] = useState<File | null>(null);
+  const [pdfPages, setPdfPages] = useState(0);
+  const [pdfPageNumber, setPdfPageNumber] = useState(1);
+  const [pdfSource, setPdfSource] = useState<"pdf_text" | "ocr" | null>(null);
+  const [pdfApplied, setPdfApplied] = useState(false);
   const [error, setError] = useState("");
   const [state, action, pending] = useActionState(createExpenseAction, {});
   const serialized = useMemo(() => JSON.stringify(lines.map((line) => ({
@@ -79,9 +84,68 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   function update(index: number, patch: Partial<Line>) {
     setLines(current => current.map((line, i) => i === index ? { ...line, ...patch } : line));
   }
+  function applyReceiptSuggestions(parsed: ReceiptExtraction, source: "ocr" | "pdf_text" = "ocr") {
+      const matchingSupplier = suppliers.find((supplier) =>
+        supplier.display_name.trim().toLocaleLowerCase() === parsed.merchant?.value.trim().toLocaleLowerCase()
+      );
+      if (parsed.merchant) {
+        setDescription("Achat auprès de " + parsed.merchant.value);
+        if (matchingSupplier) setSupplierContactId(matchingSupplier.id);
+      }
+      if (parsed.date) setIssueDate(parsed.date.value);
+      const currencyMatches = parsed.currency.value === currency;
+      const amountSuggestion = currencyMatches ? getReceiptAmountSuggestion(parsed, source) : null;
+      if (amountSuggestion) {
+        setLines([{
+          description: parsed.merchant ? "Achat · " + parsed.merchant.value : "Achat selon reçu importé",
+          quantity: "1",
+          unitPrice: formatReceiptAmountInput(amountSuggestion.amountMinor, currency),
+          taxRate: amountSuggestion.taxRate,
+        }]);
+      }
+      const evidence = [
+        pdfSource ? "Page PDF analysée : " + pdfPageNumber : "",
+        parsed.receiptNumber ? "Référence du justificatif : " + parsed.receiptNumber.value : "",
+        parsed.totalMinor ? "Total détecté : " + formatReceiptAmountInput(parsed.totalMinor.value, parsed.currency.value) + " " + parsed.currency.value : "",
+        "Texte du justificatif à vérifier :\n" + parsed.rawText.trim().slice(0, 3000),
+      ].filter(Boolean).join("\n");
+      setNotes((current) => [current.trim(), evidence].filter(Boolean).join("\n\n").slice(0, 5000));
+  }
+
+  async function selectReceiptPdf(file: File) {
+    setReceiptPdf(null); setPdfPages(0); setPdfPageNumber(1); setPdfSource(null); setPdfApplied(false);
+    setOcrResult(null); setOcrProgress(null); setOcrBusy(true);
+    setOcrStatus("Ouverture du PDF…");
+    try {
+      const { getReceiptPdfPageCount } = await import("@/lib/receipt-pdf-import");
+      const count = await getReceiptPdfPageCount(file);
+      setReceiptPdf(file); setPdfPages(count);
+      setOcrStatus(`PDF chargé : ${count} page(s). Choisissez la page du justificatif à analyser. Les autres pages ne seront pas additionnées.`);
+    } catch (cause) {
+      setOcrStatus(cause instanceof Error ? cause.message : "Impossible d’ouvrir ce PDF. Vous pouvez saisir la dépense manuellement.");
+    } finally { setOcrBusy(false); }
+  }
+
+  async function analyzeReceiptPdf() {
+    if (!receiptPdf || ocrBusy) return;
+    setOcrBusy(true); setOcrResult(null); setPdfSource(null); setPdfApplied(false);
+    setOcrStatus(`Analyse de la page ${pdfPageNumber}…`);
+    try {
+      const { readReceiptPdfPage } = await import("@/lib/receipt-pdf-import");
+      const page = await readReceiptPdfPage(receiptPdf, pdfPageNumber, setOcrStatus);
+      setOcrResult(page.text.trim() ? extractReceiptData(page.text.split(/\r?\n/), currency, page.confidence) : null);
+      setPdfSource(page.text.trim() ? page.source : null);
+      setOcrStatus(page.text.trim()
+        ? `Page ${page.pageNumber} analysée ${page.source === "pdf_text" ? "par extraction directe du texte" : "par OCR"}. Vérifiez les suggestions, puis choisissez de les reprendre. Aucun champ n’a été remplacé.`
+        : "Aucun texte détecté sur cette page. Choisissez une autre page ou saisissez les informations manuellement.");
+    } catch (cause) {
+      setOcrStatus(cause instanceof Error ? cause.message : "La lecture du PDF a échoué. Vous pouvez saisir la dépense manuellement.");
+    } finally { setOcrBusy(false); }
+  }
+
   async function scanReceipt(file: File | undefined) {
     if (!file) return;
-    if (file.type === "application/pdf") { setOcrStatus("PDF sélectionné : il sera conservé comme justificatif original. La lecture OCR de cette étape fonctionne sur les photos ; utilisez l’outil OCR PDF pour extraire son texte."); setOcrResult(null); return; }
+    if (file.type === "application/pdf") { await selectReceiptPdf(file); return; }
     if (!file.type.startsWith("image/")) { setOcrStatus("Choisissez un reçu JPG, PNG, WebP ou un PDF."); return; }
     if (file.size > 6 * 1024 * 1024) { setOcrStatus("Justificatif trop volumineux : 6 Mo maximum pour l’archivage sécurisé."); return; }
     setOcrBusy(true);
@@ -106,30 +170,8 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
       const ocrLines = data.text.split(/\r?\n/);
       const parsed = extractReceiptData(ocrLines, currency, data.confidence);
       setOcrResult(parsed);
-      const matchingSupplier = suppliers.find((supplier) =>
-        supplier.display_name.trim().toLocaleLowerCase() === parsed.merchant?.value.trim().toLocaleLowerCase()
-      );
-      if (parsed.merchant) {
-        setDescription("Achat auprès de " + parsed.merchant.value);
-        if (matchingSupplier) setSupplierContactId(matchingSupplier.id);
-      }
-      if (parsed.date) setIssueDate(parsed.date.value);
+      applyReceiptSuggestions(parsed);
       const currencyMatches = parsed.currency.value === currency;
-      const amountSuggestion = currencyMatches ? getReceiptAmountSuggestion(parsed) : null;
-      if (amountSuggestion) {
-        setLines([{
-          description: parsed.merchant ? "Achat · " + parsed.merchant.value : "Achat selon reçu importé",
-          quantity: "1",
-          unitPrice: formatReceiptAmountInput(amountSuggestion.amountMinor, currency),
-          taxRate: amountSuggestion.taxRate,
-        }]);
-      }
-      const evidence = [
-        parsed.receiptNumber ? "Référence OCR : " + parsed.receiptNumber.value : "",
-        parsed.totalMinor ? "Total détecté : " + formatReceiptAmountInput(parsed.totalMinor.value, parsed.currency.value) + " " + parsed.currency.value : "",
-        "Texte OCR à vérifier :\n" + data.text.trim().slice(0, 3000),
-      ].filter(Boolean).join("\n");
-      setNotes((current) => [current.trim(), evidence].filter(Boolean).join("\n\n").slice(0, 5000));
       const detected = [parsed.merchant, parsed.date, parsed.totalMinor].filter(Boolean).length;
       const ocrConfidence = parsed.ocrConfidence ?? 0;
       setOcrStatus(!currencyMatches
@@ -156,16 +198,25 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
   return <form action={action} onSubmit={validate} className="expense-form">
     <input type="hidden" name="organizationId" value={organizationId}/><input type="hidden" name="currency" value={currency}/><input type="hidden" name="lines" value={serialized}/>
     <section className="expense-receipt-import" aria-label="Lecture automatique d'un reçu">
-      <div><small>IMPORT INTELLIGENT</small><h3>Lire un reçu avec l’appareil</h3><p>Choisissez une photo. Le texte est reconnu dans votre navigateur et sert à préremplir les champs ; rien n’est enregistré sans votre validation.</p></div>
+      <div><small>IMPORT INTELLIGENT</small><h3>Lire un reçu avec l’appareil</h3><p>Choisissez une photo ou un PDF. Analysez une seule page à la fois et vérifiez les suggestions ; rien n’est enregistré sans votre validation.</p></div>
       <label>Photo ou PDF du justificatif (facultatif)<input ref={sourceEvidenceInputRef} type="file" name="sourceEvidence" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={ocrBusy||pending} onChange={event=>{
         const file=event.currentTarget.files?.[0];
-        if(!file)return;
+        setReceiptPdf(null);setPdfPages(0);setPdfSource(null);setPdfApplied(false);setOcrResult(null);setOcrProgress(null);
+        if(!file){setReceiptImageForPrep(null);setOcrStatus("");return;}
         if(file.type==="application/pdf"){setReceiptImageForPrep(null);void scanReceipt(file);return;}
         if(!file.type.startsWith("image/")){setReceiptImageForPrep(null);void scanReceipt(file);return;}
         if(file.size>6*1024*1024){setReceiptImageForPrep(null);setOcrStatus("Justificatif trop volumineux : 6 Mo maximum.");return;}
         setReceiptImageForPrep(file);setOcrResult(null);setOcrProgress(null);
         setOcrStatus("Photo chargée. Redressez et améliorez le reçu, puis appliquez le résultat pour lancer la lecture.");
       }}/></label>
+      {receiptPdf && <div className="expense-form-grid">
+        <label>Page du PDF à analyser<select value={pdfPageNumber} disabled={ocrBusy || pending} onChange={event => {
+          setPdfPageNumber(Number(event.target.value));setOcrResult(null);setPdfSource(null);setPdfApplied(false);
+          setOcrStatus("Nouvelle page choisie. Lancez son analyse ; les champs existants ne seront pas remplacés.");
+        }}>{Array.from({ length: pdfPages }, (_, index) => <option key={index + 1} value={index + 1}>Page {index + 1} sur {pdfPages}</option>)}</select></label>
+        <button type="button" className="quiet-button" disabled={ocrBusy || pending} onClick={() => void analyzeReceiptPdf()}>{ocrBusy ? "Analyse…" : "Analyser cette page"}</button>
+        <small>Un PDF de plusieurs reçus ne devient pas une seule dépense. Seule la page choisie est analysée ; le fichier original complet reste joint. PDF protégé : utilisez une copie déverrouillée. 50 pages maximum.</small>
+      </div>}
       {receiptImageForPrep&&<div className="expense-receipt-preprocessor">
         <strong>Préparer la photo avant lecture</strong>
         <p>Corrigez la perspective, recadrez et améliorez le contraste. Le document original reste celui qui sera archivé comme justificatif.</p>
@@ -187,12 +238,20 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
       {ocrResult&&<div className="expense-receipt-results">
         <strong>Suggestions détectées — vérification requise</strong>
         <ul>
-          <li>Confiance OCR : {ocrResult.ocrConfidence === null ? "Indisponible" : Math.round(ocrResult.ocrConfidence) + " %"}</li>
+          <li>{pdfSource === "pdf_text" ? "Source : texte intégré au PDF (aucun score OCR)" : <>Confiance OCR : {ocrResult.ocrConfidence === null ? "Indisponible" : Math.round(ocrResult.ocrConfidence) + " %"}</>}</li>
           <li>Commerçant : {ocrResult.merchant ? <>{ocrResult.merchant.value} · ligne {Math.round(ocrResult.merchant.confidence * 100)} %</> : "Non détecté"}</li>
           <li>Date : {ocrResult.date ? <>{ocrResult.date.value} · ligne {Math.round(ocrResult.date.confidence * 100)} %</> : "Non détectée"}</li>
           <li>Référence : {ocrResult.receiptNumber ? <>{ocrResult.receiptNumber.value} · ligne {Math.round(ocrResult.receiptNumber.confidence * 100)} %</> : "Non détectée"}</li>
           <li>Total : {ocrResult.totalMinor ? <>{formatReceiptAmountInput(ocrResult.totalMinor.value,ocrResult.currency.value)} {ocrResult.currency.value} · ligne {Math.round(ocrResult.totalMinor.confidence * 100)} %</> : "Non détecté"}</li>
         </ul>
+        {pdfSource && <div>
+          <p>Les valeurs détectées restent des propositions. La devise doit correspondre à celle de l’organisation ; les totaux incohérents ou peu fiables ne sont pas repris.</p>
+          <button type="button" className="quiet-button" disabled={pdfApplied || pending} onClick={() => {
+            applyReceiptSuggestions(ocrResult, pdfSource);setPdfApplied(true);
+            const amount = ocrResult.currency.value === currency ? getReceiptAmountSuggestion(ocrResult, pdfSource) : null;
+            setOcrStatus(amount ? "Suggestions reprises. Vérifiez la date, les lignes et les taxes avant d’enregistrer." : "Informations et texte repris. Aucun montant fiable dans la devise de l’organisation : saisissez le montant manuellement.");
+          }}>{pdfApplied ? "Suggestions reprises" : "Utiliser les suggestions de cette page"}</button>
+        </div>}
         {ocrResult.items.length > 0 && <div className="expense-receipt-items">
           <strong>Articles candidats détectés ({ocrResult.items.length})</strong>
           <p>Ces lignes proviennent du texte réel du reçu. Elles restent à confirmer : l’OCR peut confondre une quantité, une référence ou un prix.</p>
@@ -221,7 +280,7 @@ export function ExpenseCreateForm({ organizationId, currency, today, suppliers, 
     </div>)}</div>
     <label className="expense-notes">Notes<textarea name="notes" value={notes} onChange={event=>setNotes(event.target.value)} maxLength={5000} rows={3} placeholder="Référence interne, contexte ou observations…"/></label>
     {error&&<p className="auth-error" role="alert">{error}</p>}{state.error&&<p className="auth-error" role="alert">{state.error}</p>}{state.success&&<p className="auth-success" role="status">{state.success}{state.expenseId&&<> · <Link href={"/app/"+organizationId+"/expenses/"+state.expenseId}>Ouvrir la dépense</Link></>}</p>}
-    <button className="expense-submit" type="submit" disabled={pending}>{pending?"Enregistrement…":"Enregistrer la dépense"}</button>
+    <button className="expense-submit" type="submit" disabled={pending || ocrBusy}>{pending?"Enregistrement…":"Enregistrer la dépense"}</button>
   </form>;
 }
 
