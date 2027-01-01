@@ -28,6 +28,10 @@ export async function GET(_request: Request, { params }: Context) {
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
   try {
+    const accounts = await client.listAccounts();
+    if (!accounts.some(account => account.number === accountNumber)) {
+      return NextResponse.json({ error: "Ce compte n'appartient pas à la connexion PI-SPI de cette organisation." }, { status: 404 });
+    }
     const aliases = await client.listAliases(accountNumber, { page: 1, size: 100 });
     return NextResponse.json({ aliases }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
@@ -49,6 +53,10 @@ export async function POST(request: Request, { params }: Context) {
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
   try {
+    const accounts = await client.listAccounts();
+    if (!accounts.some(account => account.number === accountNumber)) {
+      return NextResponse.json({ error: "Ce compte n'appartient pas à la connexion PI-SPI de cette organisation." }, { status: 404 });
+    }
     const alias = await client.createAlias(accountNumber, type);
     return NextResponse.json({ alias }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (error) {

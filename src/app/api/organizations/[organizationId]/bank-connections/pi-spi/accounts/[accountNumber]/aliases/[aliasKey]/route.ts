@@ -29,6 +29,10 @@ export async function DELETE(_request: Request, { params }: Context) {
   try { client = await createOrganizationPispiClient(access.supabase, organizationId); }
   catch { return NextResponse.json({ error: "Connexion PI-SPI indisponible." }, { status: 503 }); }
   try {
+    const accounts = await client.listAccounts();
+    if (!accounts.some(account => account.number === accountNumber)) {
+      return NextResponse.json({ error: "Ce compte n'appartient pas à la connexion PI-SPI de cette organisation." }, { status: 404 });
+    }
     await client.deleteAlias(accountNumber, aliasKey);
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
