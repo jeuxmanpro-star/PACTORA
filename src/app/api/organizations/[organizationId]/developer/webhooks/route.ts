@@ -41,10 +41,10 @@ export async function POST(request: Request, { params }: Context) {
   const events = Array.isArray(input.events) ? [...new Set(input.events)] : [];
   if (!name || name.length > 100 || !events.length || events.some((event) => typeof event !== "string" || !allowedEvents.has(event)))
     return NextResponse.json({ error: "Nom ou événements invalides." }, { status: 400 });
-  let parsed: URL;
-  try { parsed = new URL(endpoint); } catch { return NextResponse.json({ error: "URL invalide." }, { status: 400 }); }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || (parsed.port && parsed.port !== "443")
-    || !parsed.hostname || parsed.hostname.endsWith(".") || isIP(parsed.hostname) !== 0 || endpoint.length > 2048) {
+  let parsedUrl: URL;
+  try { parsedUrl = new URL(endpoint); } catch { return NextResponse.json({ error: "URL invalide." }, { status: 400 }); }
+  if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password || (parsedUrl.port && parsedUrl.port !== "443")
+    || !parsedUrl.hostname || parsedUrl.hostname.endsWith(".") || isIP(parsedUrl.hostname) !== 0 || endpoint.length > 2048) {
     return NextResponse.json({ error: "La destination doit être une URL HTTPS publique sans identifiants et sur le port standard." }, { status: 400 });
   }
 
@@ -57,7 +57,7 @@ export async function POST(request: Request, { params }: Context) {
   const { data, error } = await ctx.supabase.rpc("create_organization_webhook_endpoint", {
     p_organization_id: organizationId,
     p_name: name,
-    p_endpoint_url: parsed.toString(),
+    p_endpoint_url: parsedUrl.toString(),
     p_secret_hash: secretHash,
     p_secret_ciphertext: encrypted,
     p_subscribed_events: events,
