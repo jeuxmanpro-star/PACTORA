@@ -8,6 +8,7 @@ const { createSupabase, createPispi, membershipQuery } = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: createSupabase }));
 vi.mock("@/lib/pispi/server-connection", () => ({ createOrganizationPispiClient: createPispi }));
+vi.mock("@/lib/pispi/client", () => ({ PispiError: class PispiError extends Error {} }));
 
 import { GET } from "./route";
 
