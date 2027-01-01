@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 const navigation = readFileSync(new URL("./workspace-navigation.tsx", import.meta.url), "utf8");
 
 describe("workspace navigation keyboard access", () => {
-  it("does not add a redundant tab stop to the navigation landmark", () => {
+  it("makes the navigation landmark keyboard-scrollable", () => {
     expect(navigation).toContain('aria-label="Navigation principale"');
-    expect(navigation).not.toContain("tabIndex={0}");
+    expect(navigation).toContain("tabIndex={0}");
   });
 
   it("keeps keyboard-focused sidebar items inside the scroll viewport", () => {
@@ -27,16 +27,15 @@ describe("workspace navigation keyboard access", () => {
 
   it("keeps the search shortcut discoverable and the field programmatically labelled", () => {
     expect(navigation).toContain('aria-keyshortcuts="/"');
-    expect(navigation).toContain('htmlFor={searchInputId}');
+    expect(navigation).toContain("htmlFor={searchInputId}");
     expect(navigation).toContain('aria-controls="workspace-navigation-results"');
   });
 
   it("keeps Escape available for clearing search and closing an open group", () => {
     expect(navigation).toContain('event.key !== "Escape"');
-    expect(navigation).toContain("setQuery(\"\")");
+    expect(navigation).toContain('setQuery("")');
     expect(navigation).toContain('closest<HTMLDetailsElement>("details.workspace-nav-group")');
   });
-
 
   it("styles navigation counts and disclosure states for dark mode and reduced motion", () => {
     const styles = readFileSync(new URL("../workspace-visual-refresh.css", import.meta.url), "utf8");
@@ -61,8 +60,8 @@ describe("workspace navigation keyboard access", () => {
     expect(navigation).toContain('import Link, { useLinkStatus } from "next/link"');
     expect(navigation).toContain("function NavigationPendingIndicator()");
     expect(navigation).toContain("const { pending } = useLinkStatus()");
-    expect(navigation).toContain('<NavigationPendingIndicator />');
-    expect(navigation).not.toContain('prefetch={false}');
+    expect(navigation).toContain("<NavigationPendingIndicator />");
+    expect(navigation).not.toContain("prefetch={false}");
   });
 
   it("keeps the pending indicator layout-stable and motion-aware", () => {
@@ -76,7 +75,7 @@ describe("workspace navigation keyboard access", () => {
 
   it("shows the number of visible modules in each navigation group", () => {
     expect(navigation).toContain('className="workspace-nav-group-count"');
-    expect(navigation).toContain("group.items.length + \" modules\"");
+    expect(navigation).toContain('group.items.length + " modules"');
     expect(navigation).toContain('className="workspace-nav-group-meta"');
     expect(navigation).toContain('aria-hidden="true">⌄</span>');
   });
