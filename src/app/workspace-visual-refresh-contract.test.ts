@@ -5,6 +5,8 @@ const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", impo
 const globalStyles = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 const homeStyles = readFileSync(new URL("./home-institutional.css", import.meta.url), "utf8");
 const glassStyles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
+const workspaceBrandStyles = readFileSync(new URL("./workspace-brand-final.css", import.meta.url), "utf8");
+const workspaceExperienceStyles = readFileSync(new URL("./workspace-experience.css", import.meta.url), "utf8");
 const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 const motionSystem = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
@@ -20,6 +22,72 @@ const receivablesStyles = readFileSync(new URL("./app/[organizationId]/receivabl
 const documentPresentationStyles = readFileSync(new URL("./app/[organizationId]/documents/document-presentation-studio.module.css", import.meta.url), "utf8");
 const documentPreviewStyles = readFileSync(new URL("./app/[organizationId]/files/document-file-preview.module.css", import.meta.url), "utf8");
 const pdfEditorTheme = readFileSync(new URL("./app/[organizationId]/pdf-tools/editor/pdf-editor-tool.tsx", import.meta.url), "utf8");
+
+const normalized = (source: string) => source.replace(/\r\n/g, "\n");
+const navigationStyles = [globalStyles, visualSystem, glassStyles, workspaceBrandStyles, workspaceExperienceStyles];
+
+type CssRule = { selectors: string[]; atRules: string[]; declarations: Array<{ name: string; value: string }> };
+
+function normalizeAtRule(atRule: string) {
+  return atRule.trim().replace(/\s+/g, " ").replace(/\s*\(\s*/g, " (").replace(/\s*:\s*/g, ": ").replace(/\s*\)/g, ")");
+}
+
+function parseCssRules(source: string, atRules: string[] = []): CssRule[] {
+  const css = normalized(source).replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules: CssRule[] = [];
+  let cursor = 0;
+
+  while (cursor < css.length) {
+    const open = css.indexOf("{", cursor);
+    if (open < 0) break;
+    const prelude = css.slice(cursor, open).trim();
+    let depth = 1;
+    let close = open + 1;
+    while (close < css.length && depth > 0) {
+      if (css[close] === "{") depth += 1;
+      else if (css[close] === "}") depth -= 1;
+      close += 1;
+    }
+    if (depth !== 0) break;
+
+    const body = css.slice(open + 1, close - 1);
+    if (prelude.startsWith("@")) {
+      rules.push(...parseCssRules(body, [...atRules, normalizeAtRule(prelude)]));
+    } else {
+      const declarations = body.split(";").flatMap((declaration) => {
+        const separator = declaration.indexOf(":");
+        if (separator < 0) return [];
+        return [{
+          name: declaration.slice(0, separator).trim(),
+          value: declaration.slice(separator + 1).trim(),
+        }];
+      });
+      rules.push({
+        selectors: prelude.split(",").map((selector) => selector.trim()),
+        atRules,
+        declarations,
+      });
+    }
+    cursor = close;
+  }
+
+  return rules;
+}
+
+function cssPropertyValues(
+  selector: string,
+  property: string,
+  options: { atRule?: string; sources?: string[] } = {},
+) {
+  const sources = options.sources ?? navigationStyles;
+  const requiredAtRule = options.atRule ? normalizeAtRule(options.atRule) : null;
+  return sources.flatMap((source) => parseCssRules(source))
+    .filter((rule) => rule.selectors.includes(selector))
+    .filter((rule) => requiredAtRule === null || rule.atRules.includes(requiredAtRule))
+    .flatMap((rule) => rule.declarations)
+    .filter((declaration) => declaration.name === property)
+    .map((declaration) => declaration.value);
+}
 
 
 function luminance(hex: string) {
@@ -111,12 +179,35 @@ describe("PACTORA workspace visual contrast", () => {
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
-    expect(visualSystem).toContain(".workspace-nav-link {\n  min-height: 44px;");
-    expect(visualSystem).toContain(".workspace-nav-group-toggle {\n  min-height: 44px;");
-    expect(visualSystem).toContain(".workspace-nav-search-field {\n  min-height: 44px;");
-    expect(visualSystem).toContain("width: 36px;\n  height: 36px;");
-    expect(visualSystem).toContain("@media (max-width: 680px)");
-    expect(visualSystem).toContain("min-height: 46px;");
+    const mobile = { atRule: "@media (max-width: 680px)" };
+    expect(cssPropertyValues(".workspace-nav-link", "min-height", mobile)).toContain("46px");
+    expect(cssPropertyValues(".workspace-nav-group-toggle", "min-height", mobile)).toContain("46px");
+    expect(cssPropertyValues(".workspace-nav-search-field", "min-height", mobile)).toContain("44px");
+    expect(cssPropertyValues(".workspace-nav-search-field input", "height", mobile)).toContain("40px");
+    expect(cssPropertyValues(".workspace-frame .workspace-nav-search-field > button", "min-block-size")).toContain("44px");
+    expect(cssPropertyValues(".workspace-frame .workspace-nav-search-field > button", "min-inline-size")).toContain("44px");
+
+    const glassMobile = { atRule: "@media (max-width: 600px)", sources: [glassStyles] };
+    expect(cssPropertyValues(".workspace-sidebar", "overflow-y", glassMobile)).toContain("visible");
+    expect(cssPropertyValues(".workspace-globalbar", "min-height", glassMobile)).toContain("58px");
+  });
+
+  it("only counts mobile declarations inside the requested media breakpoint", () => {
+    const selector = ".workspace-test-mobile-control";
+    const breakpoint = "@media (max-width: 680px)";
+
+    expect(cssPropertyValues(selector, "min-height", {
+      atRule: breakpoint,
+      sources: [`${selector} { min-height: 46px; }`],
+    })).toEqual([]);
+    expect(cssPropertyValues(selector, "min-height", {
+      atRule: breakpoint,
+      sources: [`${selector} { min-height: 38px; } ${breakpoint} { ${selector} { min-height: 46px; } }`],
+    })).toEqual(["46px"]);
+    expect(cssPropertyValues(selector, "min-height", {
+      atRule: breakpoint,
+      sources: [`${selector} { min-height: 46px; }`],
+    })).not.toContain("46px");
   });
 
 });

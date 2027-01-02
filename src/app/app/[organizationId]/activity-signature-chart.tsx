@@ -83,7 +83,7 @@ export function ActivitySignatureChart({ months, total }: { months: ActivityMont
                 <g key={point.key}>
                   {kind !== "bar" && <circle cx={point.x} cy={point.y} r="8" className={styles.halo} />}
                   {kind !== "bar" && <circle cx={point.x} cy={point.y} r="3.5" className={styles.point} />}
-                  <title>{point.label} : {point.value}</title>
+                  <title>{`${point.label} : ${point.value}`}</title>
                 </g>
               ))}
             </svg>

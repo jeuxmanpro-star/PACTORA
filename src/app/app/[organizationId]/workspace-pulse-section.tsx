@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { calculateWorkspacePulse, type PulseBalance, type PulseInvoice, type PulseOpportunity } from "@/lib/workspace-pulse";
+import { calculateWorkspacePulse } from "@/lib/workspace-pulse";
 import { buildWorkspaceSignals } from "@/lib/workspace-signals";
 import { formatMinorAmount } from "@/lib/money";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
