@@ -28,16 +28,19 @@ function form(documentId = invoiceId) {
 
 describe("receivables server actions", () => {
  let inserted: ReturnType<typeof vi.fn>;
+ let salesDocumentsCalls: number;
  beforeEach(() => {
   vi.clearAllMocks();
+  salesDocumentsCalls = 0;
   getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   inserted = vi.fn();
   from.mockImplementation((table: string) => {
    if (table === "organization_memberships") return builder({ data: { role: "manager", status: "active" } });
    if (table === "sales_documents") {
-    const q = builder({ data: { id: invoiceId, total_minor: "10000", document_type: "invoice", status: "sent" } });
-    q.insert = inserted;
-    return q;
+    salesDocumentsCalls += 1;
+    return salesDocumentsCalls === 1
+     ? builder({ data: { id: invoiceId, total_minor: "10000", document_type: "invoice", status: "sent" } })
+     : builder({ data: [] });
    }
    if (table === "receivable_followups") {
     const q = builder({ data: { id: followupId } });
@@ -67,7 +70,12 @@ describe("receivables server actions", () => {
   // A 10,000 invoice less 2,000 paid leaves 8,000 due.
   from.mockImplementation((table: string) => {
    if (table === "organization_memberships") return builder({ data: { role: "manager", status: "active" } });
-   if (table === "sales_documents") return builder({ data: { id: invoiceId, total_minor: "10000", document_type: "invoice", status: "sent" } });
+   if (table === "sales_documents") {
+    salesDocumentsCalls += 1;
+    return salesDocumentsCalls === 1
+     ? builder({ data: { id: invoiceId, total_minor: "10000", document_type: "invoice", status: "sent" } })
+     : builder({ data: [] });
+   }
    if (table === "sales_payments") return builder({ data: [{ amount_minor: "2000" }] });
    if (table === "receivable_followups") { const q = builder({ data: null }); q.insert = inserted; return q; }
    return builder({ data: [] });
