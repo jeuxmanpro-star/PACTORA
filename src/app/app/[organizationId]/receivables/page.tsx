@@ -5,7 +5,7 @@ import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {formatMinorAmount} from "@/lib/money";
 import {calculateNetReceivableOutstanding} from "@/lib/commercial";
-import {readAllPages} from "@/lib/paginated-query";
+import {readAllPages,readAllPagesByIds} from "@/lib/paginated-query";
 import {recordPromise,recordDispute,resolveFollowup,recordReminder} from "./actions";
 import "./receivables.css";
 export const dynamic="force-dynamic";
@@ -23,9 +23,9 @@ export default async function ReceivablesPage({params}:{params:Promise<{organiza
  if(invoicesResult.error||invoicesResult.truncated) return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="receivables" canManageFinance><main className="workspace-content receivables-page"><section className="workspace-section" role="alert"><p className="eyebrow">COUVERTURE DES DONNÉES INSUFFISANTE</p><h1>Liste des créances indisponible.</h1><p>PACTORA n’a pas pu charger l’intégralité des factures ouvertes. Les soldes partiels sont masqués. Réduisez le périmètre ou contactez l’administrateur si le problème persiste.</p></section></main></WorkspaceShell>;
  const invoices=invoicesResult.data as Doc[];const ids=invoices.map(d=>d.id);const contactIds=[...new Set(invoices.map(d=>d.contact_id).filter(Boolean) as string[])];
  const [paymentsResult,creditsResult,refundsResult,{data:contacts,error:contactsError},{data:followups,error:followupError}]=await Promise.all([
- ids.length?readAllPages((from,to)=>supabase.from("sales_payments").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",ids).order("id",{ascending:true}).range(from,to)):Promise.resolve({data:[],error:null,truncated:false}),
- ids.length?readAllPages((from,to)=>supabase.from("sales_documents").select("credited_invoice_id,total_minor").eq("organization_id",organizationId).eq("document_type","credit_note").eq("status","sent").in("credited_invoice_id",ids).order("id",{ascending:true}).range(from,to)):Promise.resolve({data:[],error:null,truncated:false}),
- ids.length?readAllPages((from,to)=>supabase.from("sales_refunds").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",ids).order("id",{ascending:true}).range(from,to)):Promise.resolve({data:[],error:null,truncated:false}),
+ readAllPagesByIds(ids,(batch,from,to)=>supabase.from("sales_payments").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",batch).order("id",{ascending:true}).range(from,to),{maxRows:10_000,idBatchSize:100}),
+ readAllPagesByIds(ids,(batch,from,to)=>supabase.from("sales_documents").select("credited_invoice_id,total_minor").eq("organization_id",organizationId).eq("document_type","credit_note").eq("status","sent").in("credited_invoice_id",batch).order("id",{ascending:true}).range(from,to),{maxRows:10_000,idBatchSize:100}),
+ readAllPagesByIds(ids,(batch,from,to)=>supabase.from("sales_refunds").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",batch).order("id",{ascending:true}).range(from,to),{maxRows:10_000,idBatchSize:100}),
  contactIds.length?supabase.from("business_contacts").select("id,display_name,email,phone").eq("organization_id",organizationId).in("id",contactIds):Promise.resolve({data:[],error:null}),
  ids.length?supabase.from("receivable_followups").select("id,sales_document_id,followup_type,promise_date,promise_amount_minor,reason,channel,created_at,resolved_at").eq("organization_id",organizationId).in("sales_document_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
  ]);
