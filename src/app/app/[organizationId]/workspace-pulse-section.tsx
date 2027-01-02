@@ -2,7 +2,7 @@ import Link from "next/link";
 import { calculateWorkspacePulse, type PulseBalance, type PulseInvoice, type PulseOpportunity } from "@/lib/workspace-pulse";
 import { buildWorkspaceSignals } from "@/lib/workspace-signals";
 import { formatMinorAmount } from "@/lib/money";
-import { readAllPages } from "@/lib/paginated-query";
+import { readAllPages, readAllPagesByIds } from "@/lib/paginated-query";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof getOrganizationContext>>["supabase"];
@@ -53,19 +53,19 @@ export async function WorkspacePulseSection({
 
   const [paymentsResult, creditsResult, refundsResult, { data: obligations, error: obligationsError },
     { data: contracts, error: contractsError }] = await Promise.all([
-    invoiceIds.length ? readAllPages((from, to) => supabase.from("sales_payments")
+    readAllPagesByIds(invoiceIds, (batch, from, to) => supabase.from("sales_payments")
       .select("sales_document_id,amount_minor").eq("organization_id", organizationId)
-      .in("sales_document_id", invoiceIds).order("id", { ascending: true }).range(from, to),
-      { maxRows: LEDGER_ROW_LIMIT }) : Promise.resolve({ data: [], error: null, truncated: false }),
-    invoiceIds.length ? readAllPages((from, to) => supabase.from("sales_documents")
+      .in("sales_document_id", batch).order("id", { ascending: true }).range(from, to),
+      { maxRows: LEDGER_ROW_LIMIT, idBatchSize: 100 }),
+    readAllPagesByIds(invoiceIds, (batch, from, to) => supabase.from("sales_documents")
       .select("credited_invoice_id,total_minor").eq("organization_id", organizationId)
       .eq("document_type", "credit_note").eq("status", "sent")
-      .in("credited_invoice_id", invoiceIds).order("id", { ascending: true }).range(from, to),
-      { maxRows: LEDGER_ROW_LIMIT }) : Promise.resolve({ data: [], error: null, truncated: false }),
-    invoiceIds.length ? readAllPages((from, to) => supabase.from("sales_refunds")
+      .in("credited_invoice_id", batch).order("id", { ascending: true }).range(from, to),
+      { maxRows: LEDGER_ROW_LIMIT, idBatchSize: 100 }),
+    readAllPagesByIds(invoiceIds, (batch, from, to) => supabase.from("sales_refunds")
       .select("sales_document_id,amount_minor").eq("organization_id", organizationId)
-      .in("sales_document_id", invoiceIds).order("id", { ascending: true }).range(from, to),
-      { maxRows: LEDGER_ROW_LIMIT }) : Promise.resolve({ data: [], error: null, truncated: false }),
+      .in("sales_document_id", batch).order("id", { ascending: true }).range(from, to),
+      { maxRows: LEDGER_ROW_LIMIT, idBatchSize: 100 }),
     supabase.from("contract_obligations").select("id,contract_id,title,status,due_date,obligation_type")
       .eq("organization_id", organizationId).in("status", ["open", "in_progress"])
       .not("due_date", "is", null).lte("due_date", horizonDate)
