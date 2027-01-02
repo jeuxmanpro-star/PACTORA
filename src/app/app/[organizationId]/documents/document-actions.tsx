@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { formatMinorAmount } from "@/lib/money";
 import { acceptSalesQuoteAction, convertAcceptedQuoteAction, createCreditNoteAction, issueSalesDocumentAction, recordSalesPaymentAction, recordSalesRefundAction, rejectSalesQuoteAction, type DocumentActionState } from "./actions";
 
@@ -21,10 +21,36 @@ export function IssueDocumentForm({ organizationId, documentId }: { organization
 
 export function RecordPaymentForm({ organizationId, documentId, currency, accounts }: { organizationId: string; documentId: string; currency: string; accounts: Array<{id:string;name:string}> }) {
   const [state, action, pending] = useActionState(recordSalesPaymentAction, initialState);
+  const [idempotencyKey, setIdempotencyKey] = useState("");
+  const [keyReady, setKeyReady] = useState(false);
+  const storageKey = `pactora:manual-payment:${organizationId}:${documentId}`;
+
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(storageKey);
+      const key = saved && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved)
+        ? saved
+        : window.crypto.randomUUID();
+      window.sessionStorage.setItem(storageKey, key);
+      setIdempotencyKey(key);
+    } catch {
+      setIdempotencyKey(window.crypto.randomUUID());
+    }
+    setKeyReady(true);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!state.paymentId || !keyReady) return;
+    const nextKey = window.crypto.randomUUID();
+    setIdempotencyKey(nextKey);
+    try { window.sessionStorage.setItem(storageKey, nextKey); } catch { /* The in-memory key still protects this mounted form. */ }
+  }, [state.paymentId, keyReady, storageKey]);
+
   return <form action={action} className="payment-form">
     <input type="hidden" name="organizationId" value={organizationId} />
     <input type="hidden" name="documentId" value={documentId} />
     <input type="hidden" name="currency" value={currency} />
+    <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
     <label>Montant reçu ({currency})<input name="amountMinor" type="number" min="1" step="1" required /></label>
     <label>Compte crédité<select name="accountId" required defaultValue=""><option value="" disabled>Choisir le compte destinataire</option>{accounts.map(account=><option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
     <label>Date du paiement<input name="paymentDate" type="date" defaultValue={today} required /></label>
@@ -33,7 +59,7 @@ export function RecordPaymentForm({ organizationId, documentId, currency, accoun
     {accounts.length===0 && <p className="auth-error" role="alert">Créez d’abord un compte de trésorerie dans le module Trésorerie.</p>}
     {state.error && <p className="auth-error" role="alert">{state.error}</p>}
     {state.success && <p className="auth-success" role="status">{state.success}</p>}
-    <button className="sales-submit" type="submit" disabled={pending || accounts.length===0}>{pending ? "Enregistrement…" : "Enregistrer le paiement"}</button>
+    <button className="sales-submit" type="submit" disabled={pending || accounts.length===0 || !keyReady || !idempotencyKey}>{pending ? "Enregistrement…" : "Enregistrer le paiement"}</button>
   </form>;
 }
 
