@@ -2,6 +2,7 @@ import Link from "next/link";
 import { calculateWorkspacePulse, type PulseBalance, type PulseInvoice, type PulseOpportunity } from "@/lib/workspace-pulse";
 import { buildWorkspaceSignals } from "@/lib/workspace-signals";
 import { formatMinorAmount } from "@/lib/money";
+import { readAllPages } from "@/lib/paginated-query";
 import { getOrganizationContext } from "@/lib/supabase/organization-context";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof getOrganizationContext>>["supabase"];
@@ -13,7 +14,7 @@ type WorkspacePulseSectionProps = {
   today: string;
 };
 
-const LEDGER_ROW_LIMIT = 1000;
+const LEDGER_ROW_LIMIT = 10_000;
 
 /**
  * Financial detail reads are deliberately deferred behind the dashboard's
@@ -26,46 +27,45 @@ export async function WorkspacePulseSection({
   currency,
   today,
 }: WorkspacePulseSectionProps) {
-  const [{ data: accountRows, error: accountsError },
-    { data: balances, error: balancesError }, { data: invoices, error: invoicesError },
-    { data: opportunities, error: opportunitiesError }] = await Promise.all([
-    supabase.from("cash_accounts").select("id,currency")
-      .eq("organization_id", organizationId).eq("status", "active").limit(1001),
-    supabase.from("cash_account_balances").select("account_id,balance_minor")
-      .eq("organization_id", organizationId).limit(1001),
-    supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
+  const [accountResult, balanceResult, invoiceResult, opportunityResult] = await Promise.all([
+    readAllPages((from, to) => supabase.from("cash_accounts").select("id,currency")
+      .eq("organization_id", organizationId).eq("status", "active")
+      .order("id", { ascending: true }).range(from, to), { maxRows: 1_000 }),
+    readAllPages((from, to) => supabase.from("cash_account_balances").select("account_id,balance_minor")
+      .eq("organization_id", organizationId).order("account_id", { ascending: true })
+      .range(from, to), { maxRows: 1_000 }),
+    readAllPages((from, to) => supabase.from("sales_documents").select("id,total_minor,currency,due_date,status")
       .eq("organization_id", organizationId).eq("document_type", "invoice")
-      .in("status", ["sent", "accepted", "partially_paid", "overdue"]).limit(2001),
-    supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
-      .eq("organization_id", organizationId).not("stage", "in", "(won,lost)").limit(1001),
+      .in("status", ["sent", "accepted", "partially_paid", "overdue"])
+      .order("id", { ascending: true }).range(from, to), { maxRows: 2_000 }),
+    readAllPages((from, to) => supabase.from("crm_opportunities").select("id,amount_minor,currency_code,probability,stage")
+      .eq("organization_id", organizationId).not("stage", "in", "(won,lost)")
+      .order("id", { ascending: true }).range(from, to), { maxRows: 1_000 }),
   ]);
-  const accountsTruncated = (accountRows?.length ?? 0) > 1000;
-  const accounts = (accountRows ?? []).slice(0, 1000);
-  const balanceRows = balances ?? [];
-  const opportunityRows = opportunities ?? [];
-  // Keep the 2,001st row as a sentinel only. Never fan it out into the
-  // payment/credit/refund IN filters or the Pulse calculation.
-  const invoicesTruncated = (invoices?.length ?? 0) > 2000;
-  const invoiceRows = (invoices ?? []).slice(0, 2000);
+  const accounts = accountResult.data;
+  const balanceRows = balanceResult.data;
+  const invoiceRows = invoiceResult.data as PulseInvoice[];
+  const opportunityRows = opportunityResult.data as PulseOpportunity[];
   const invoiceIds = invoiceRows.map((invoice) => invoice.id);
   const horizon = new Date(`${today}T00:00:00.000Z`);
   horizon.setUTCDate(horizon.getUTCDate() + 30);
   const horizonDate = horizon.toISOString().slice(0, 10);
 
-  const [{ data: payments, error: paymentsError },
-    { data: credits, error: creditsError },
-    { data: refunds, error: refundsError },
-    { data: obligations, error: obligationsError },
+  const [paymentsResult, creditsResult, refundsResult, { data: obligations, error: obligationsError },
     { data: contracts, error: contractsError }] = await Promise.all([
-    invoiceIds.length ? supabase.from("sales_payments").select("sales_document_id,amount_minor")
-      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds)
-      .limit(LEDGER_ROW_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
-    invoiceIds.length ? supabase.from("sales_documents").select("credited_invoice_id,total_minor")
-      .eq("organization_id", organizationId).eq("document_type", "credit_note").eq("status", "sent")
-      .in("credited_invoice_id", invoiceIds).limit(LEDGER_ROW_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
-    invoiceIds.length ? supabase.from("sales_refunds").select("sales_document_id,amount_minor")
-      .eq("organization_id", organizationId).in("sales_document_id", invoiceIds)
-      .limit(LEDGER_ROW_LIMIT + 1) : Promise.resolve({ data: [], error: null }),
+    invoiceIds.length ? readAllPages((from, to) => supabase.from("sales_payments")
+      .select("sales_document_id,amount_minor").eq("organization_id", organizationId)
+      .in("sales_document_id", invoiceIds).order("id", { ascending: true }).range(from, to),
+      { maxRows: LEDGER_ROW_LIMIT }) : Promise.resolve({ data: [], error: null, truncated: false }),
+    invoiceIds.length ? readAllPages((from, to) => supabase.from("sales_documents")
+      .select("credited_invoice_id,total_minor").eq("organization_id", organizationId)
+      .eq("document_type", "credit_note").eq("status", "sent")
+      .in("credited_invoice_id", invoiceIds).order("id", { ascending: true }).range(from, to),
+      { maxRows: LEDGER_ROW_LIMIT }) : Promise.resolve({ data: [], error: null, truncated: false }),
+    invoiceIds.length ? readAllPages((from, to) => supabase.from("sales_refunds")
+      .select("sales_document_id,amount_minor").eq("organization_id", organizationId)
+      .in("sales_document_id", invoiceIds).order("id", { ascending: true }).range(from, to),
+      { maxRows: LEDGER_ROW_LIMIT }) : Promise.resolve({ data: [], error: null, truncated: false }),
     supabase.from("contract_obligations").select("id,contract_id,title,status,due_date,obligation_type")
       .eq("organization_id", organizationId).in("status", ["open", "in_progress"])
       .not("due_date", "is", null).lte("due_date", horizonDate)
@@ -74,17 +74,18 @@ export async function WorkspacePulseSection({
       .eq("organization_id", organizationId).eq("status", "active").limit(501),
   ]);
 
-  // Supabase/PostgREST commonly caps a response at 1,000 rows. Read one
-  // sentinel beyond that cap and suppress the score if any ledger is partial.
-  const ledgerOverflow = (payments?.length ?? 0) > LEDGER_ROW_LIMIT
-    || (credits?.length ?? 0) > LEDGER_ROW_LIMIT
-    || (refunds?.length ?? 0) > LEDGER_ROW_LIMIT;
-  const pulseError = accountsError || accountsTruncated || balancesError || invoicesError || opportunitiesError
-    || paymentsError || creditsError || refundsError
-    || (balances?.length ?? 0) > 1000 || invoicesTruncated || (opportunities?.length ?? 0) > 1000 || ledgerOverflow
+  const { data: payments, error: paymentsError, truncated: paymentsTruncated } = paymentsResult;
+  const { data: credits, error: creditsError, truncated: creditsTruncated } = creditsResult;
+  const { data: refunds, error: refundsError, truncated: refundsTruncated } = refundsResult;
+  // Explicit ranges prevent PostgREST's default row cap from hiding financial
+  // rows. No score is shown if any source is partial or exceeds its safety cap.
+  const pulseError = accountResult.error || accountResult.truncated
+    || balanceResult.error || balanceResult.truncated
+    || invoiceResult.error || invoiceResult.truncated
+    || opportunityResult.error || opportunityResult.truncated
+    || paymentsError || paymentsTruncated || creditsError || creditsTruncated
+    || refundsError || refundsTruncated
     ? new Error("Les sources financières sont indisponibles ou dépassent la limite de calcul.") : null;
-  // Fetch one sentinel row beyond the display cap instead of asking Postgres
-  // for an exact count across every matching row on each dashboard request.
   const contractSignalError = Boolean(obligationsError || contractsError)
     || (obligations?.length ?? 0) > 500 || (contracts?.length ?? 0) > 500;
   const pulse = calculateWorkspacePulse({
@@ -93,9 +94,9 @@ export async function WorkspacePulseSection({
     accounts,
     balances: balanceRows,
     invoices: invoiceRows,
-    payments: (payments ?? []).slice(0, LEDGER_ROW_LIMIT),
-    credits: (credits ?? []).slice(0, LEDGER_ROW_LIMIT),
-    refunds: (refunds ?? []).slice(0, LEDGER_ROW_LIMIT),
+    payments,
+    credits,
+    refunds,
     opportunities: opportunityRows,
   });
 
