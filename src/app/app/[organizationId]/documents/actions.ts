@@ -1,12 +1,12 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { dispatchOrganizationAutomationEvent } from "@/lib/automations/dispatch-event";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export interface DocumentActionState { error?: string; success?: string; documentId?: string; }
+export interface DocumentActionState { error?: string; success?: string; documentId?: string; paymentId?: string; }
 
 async function dispatchDocumentAutomation(input: { organizationId: string; eventType: string; payload: Record<string, unknown> }) {
   try {
@@ -145,6 +145,7 @@ const paymentSchema = z.object({
   paymentDate: z.iso.date(),
   method: z.enum(["cash", "bank_transfer", "mobile_money", "card", "cheque", "other"]),
   reference: z.string().trim().max(160).optional(),
+  idempotencyKey: z.string().uuid(),
 });
 
 export async function recordSalesPaymentAction(_previous: DocumentActionState, formData: FormData): Promise<DocumentActionState> {
@@ -157,12 +158,43 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
     paymentDate: formData.get("paymentDate"),
     method: formData.get("method"),
     reference: formData.get("reference") || undefined,
+    idempotencyKey: formData.get("idempotencyKey"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Paiement invalide." };
 
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Session expirée. Reconnectez-vous." };
+
+  const requestFingerprint = createHash("sha256").update(JSON.stringify({
+    organizationId: parsed.data.organizationId,
+    documentId: parsed.data.documentId,
+    amountMinor: parsed.data.amountMinor,
+    accountId: parsed.data.accountId,
+    currency: parsed.data.currency,
+    paymentDate: parsed.data.paymentDate,
+    method: parsed.data.method,
+    reference: parsed.data.reference ?? null,
+  })).digest("hex");
+
+  // Fast replay path: a committed payment is returned without creating a new
+  // receipt, ledger entry, or automation event.
+  const findExistingPayment = () => supabase.from("sales_payments")
+    .select("id,request_fingerprint")
+    .eq("organization_id", parsed.data.organizationId)
+    .eq("idempotency_key", parsed.data.idempotencyKey)
+    .maybeSingle();
+
+  const { data: existing } = await findExistingPayment();
+  if (existing) {
+    if (existing.request_fingerprint !== requestFingerprint) {
+      return { error: "Cette clé de paiement a déjà été utilisée avec des données différentes. Recommencez avec une nouvelle opération." };
+    }
+    revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
+    revalidatePath(`/app/${parsed.data.organizationId}`);
+    revalidatePath(`/app/${parsed.data.organizationId}/cash`);
+    return { success: "Ce paiement avait déjà été enregistré. Aucun nouvel encaissement n'a été créé.", paymentId: existing.id };
+  }
 
   const { data: payment, error } = await supabase.from("sales_payments").insert({
     organization_id: parsed.data.organizationId,
@@ -174,9 +206,25 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
     reference: parsed.data.reference ?? null,
     recorded_by: auth.user.id,
     account_id: parsed.data.accountId,
+    idempotency_key: parsed.data.idempotencyKey,
+    request_fingerprint: requestFingerprint,
   }).select("id").maybeSingle();
+
   if (error || !payment) {
+    // A concurrent retry can lose the unique-index race. Re-read after any
+    // insert failure because the winning transaction may just have committed.
+    const { data: replay } = await findExistingPayment();
+    if (replay) {
+      if (replay.request_fingerprint !== requestFingerprint) {
+        return { error: "Cette clé de paiement a déjà été utilisée avec des données différentes. Recommencez avec une nouvelle opération." };
+      }
+      revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
+      revalidatePath(`/app/${parsed.data.organizationId}`);
+      revalidatePath(`/app/${parsed.data.organizationId}/cash`);
+      return { success: "Ce paiement avait déjà été enregistré. Aucun nouvel encaissement n'a été créé.", paymentId: replay.id };
+    }
     if (error?.code === "23514") return { error: "Paiement refusé : vérifiez le solde, le compte actif et la date." };
+    if (error?.code === "23505") return { error: "Cette opération de paiement entre en conflit avec un enregistrement existant." };
     return { error: "Le paiement n'a pas pu être enregistré." };
   }
   await dispatchDocumentAutomation({
@@ -190,7 +238,7 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
   revalidatePath(`/app/${parsed.data.organizationId}/documents/${parsed.data.documentId}`);
   revalidatePath(`/app/${parsed.data.organizationId}`);
   revalidatePath(`/app/${parsed.data.organizationId}/cash`);
-  return { success: "Paiement enregistré. Un reçu numéroté est maintenant disponible dans le journal des paiements." };
+  return { success: "Paiement enregistré. Un reçu numéroté est maintenant disponible dans le journal des paiements.", paymentId: payment.id };
 }
 
 
