@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateSalesTotals, contactSchema, salesDocumentSchema, salesPaymentSchema } from "./commercial";
+import { calculateNetReceivableOutstanding, calculateSalesTotals, contactSchema, salesDocumentSchema, salesPaymentSchema } from "./commercial";
 
 describe("commercial domain validation", () => {
   it("normalizes a valid customer contact", () => {
@@ -39,5 +39,32 @@ describe("exact commercial calculations", () => {
   it("rejects empty documents and unsafe amounts", () => {
     expect(() => calculateSalesTotals([])).toThrow();
     expect(() => calculateSalesTotals([{ description: "Huge", quantityMilli: 1_000_000_000, unitPriceMinor: Number.MAX_SAFE_INTEGER, taxRateBasisPoints: 0 }])).toThrow(RangeError);
+  });
+});
+
+describe("net receivable reconciliation", () => {
+  it("reopens the receivable by the amount of cash refunded", () => {
+    expect(calculateNetReceivableOutstanding({
+      invoiceMinor: 100_000n,
+      creditedMinor: 10_000n,
+      paidMinor: 60_000n,
+      refundedMinor: 15_000n,
+    })).toBe(45_000n);
+  });
+  it("handles partial and multiple refunds without losing integer precision", () => {
+    expect(calculateNetReceivableOutstanding({
+      invoiceMinor: 9_007_199_254_740_000n,
+      creditedMinor: 0n,
+      paidMinor: 9_007_199_254_740_000n,
+      refundedMinor: 1_500n + 2_500n,
+    })).toBe(4_000n);
+  });
+  it("does not silently accept negative ledger components", () => {
+    expect(() => calculateNetReceivableOutstanding({
+      invoiceMinor: 100n,
+      creditedMinor: 0n,
+      paidMinor: -1n,
+      refundedMinor: 0n,
+    })).toThrow(RangeError);
   });
 });
