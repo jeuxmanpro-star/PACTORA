@@ -1,17 +1,17 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Manual payment idempotency: one key maps to one immutable payment + receipt.
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","email":"owner@example.test"}', false);
 
-select id as idem_test_org from public.organizations where slug = 'pactora-test-org' \\gset
+select id as idem_test_org from public.organizations where slug = 'pactora-test-org' \gset
 select set_config('pactora.test.idem_org', :'idem_test_org', false);
 select public.create_sales_document_with_lines(
   :'idem_test_org', null, 'AUTO', 'invoice', 'XOF',
   current_date, current_date + 14, 'Manual payment idempotency fixture',
   '[{"description":"Idempotency test service","quantity":1,"unit_price_minor":20000,"tax_rate":0}]'::jsonb
-) as idem_test_invoice \\gset
+) as idem_test_invoice \gset
 select set_config('pactora.test.idem_invoice', :'idem_test_invoice', false);
 update public.sales_documents set status = 'sent'
 where id = :'idem_test_invoice' and organization_id = :'idem_test_org';
@@ -22,7 +22,7 @@ insert into public.sales_payments (
 ) values (
   :'idem_test_org', :'idem_test_invoice', 5000, 'XOF', current_date,
   'mobile_money', auth.uid(), 'a1111111-1111-4111-8111-111111111111', repeat('a',64)
-) returning id as idem_test_payment \\gset
+) returning id as idem_test_payment \gset
 
 -- Same key + same payload: the unique index makes a retry a no-op.
 insert into public.sales_payments (
