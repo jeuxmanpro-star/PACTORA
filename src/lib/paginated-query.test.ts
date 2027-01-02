@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readAllPages } from "./paginated-query";
+import { readAllPages, readAllPagesByIds } from "./paginated-query";
 
 describe("readAllPages", () => {
   it("reads all ranges when each backend response is capped", async () => {
@@ -35,5 +35,30 @@ describe("readAllPages", () => {
   it("validates pagination bounds", async () => {
     await expect(readAllPages(async () => ({ data: [], error: null }), { pageSize: 0 })).rejects.toThrow("pageSize");
     await expect(readAllPages(async () => ({ data: [], error: null }), { pageSize: 500, maxRows: 100 })).rejects.toThrow("maxRows");
+  });
+});
+
+describe("readAllPagesByIds", () => {
+  it("splits identifier filters into bounded batches and paginates each batch", async () => {
+    const ids = Array.from({ length: 205 }, (_, index) => `id-${index}`);
+    const calls: Array<{ ids: string[]; from: number; to: number }> = [];
+    const result = await readAllPagesByIds(ids, async (batch, from, to) => {
+      calls.push({ ids: batch, from, to });
+      const source = batch.flatMap((id) => [`${id}-a`, `${id}-b`]);
+      return { data: source.slice(from, to + 1), error: null };
+    }, { pageSize: 100, maxRows: 1_000, idBatchSize: 100 });
+    expect(result.error).toBeNull();
+    expect(result.truncated).toBe(false);
+    expect(result.data).toHaveLength(410);
+    expect(calls.map((call) => call.ids.length)).toEqual([100, 100, 5]);
+  });
+
+  it("fails closed when the combined batches exceed the global row cap", async () => {
+    const result = await readAllPagesByIds(["a", "b"], async (ids, from, to) => ({
+      data: Array.from({ length: to - from + 1 }, (_, index) => `${ids[0]}-${from + index}`),
+      error: null,
+    }), { pageSize: 100, maxRows: 100, idBatchSize: 1 });
+    expect(result.data).toEqual([]);
+    expect(result.truncated).toBe(true);
   });
 });
