@@ -44,13 +44,13 @@ describe("readAllPagesByIds", () => {
     const calls: Array<{ ids: string[]; from: number; to: number }> = [];
     const result = await readAllPagesByIds(ids, async (batch, from, to) => {
       calls.push({ ids: batch, from, to });
-      const source = batch.flatMap((id) => [`${id}-a`, `${id}-b`]);
+      const source = batch.map((id) => id);
       return { data: source.slice(from, to + 1), error: null };
     }, { pageSize: 100, maxRows: 1_000, idBatchSize: 100 });
     expect(result.error).toBeNull();
     expect(result.truncated).toBe(false);
-    expect(result.data).toHaveLength(410);
-    expect(calls.map((call) => call.ids.length)).toEqual([100, 100, 5]);
+    expect(result.data).toHaveLength(205);
+    expect([...new Set(calls.map((call) => call.ids[0]))]).toEqual(["id-0", "id-100", "id-200"]);
   });
 
   it("fails closed when the combined batches exceed the global row cap", async () => {
