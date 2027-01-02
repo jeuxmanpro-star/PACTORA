@@ -52,6 +52,14 @@ export type SalesDocumentInput = z.infer<typeof salesDocumentSchema>;
 export type SalesPaymentInput = z.infer<typeof salesPaymentSchema>;
 export type SalesLineInput = z.infer<typeof salesLineInputSchema>;
 
+/** Remaining invoice balance: gross invoice minus issued credits and payments, plus cash refunds. */
+export function calculateNetReceivableOutstanding(input: { invoiceMinor: bigint; paidMinor: bigint; creditedMinor: bigint; refundedMinor: bigint }): bigint {
+  for (const [name, amount] of Object.entries(input)) {
+    if (amount < 0n) throw new RangeError(`${name} must be non-negative`);
+  }
+  return input.invoiceMinor - input.creditedMinor - input.paidMinor + input.refundedMinor;
+}
+
 export interface CalculatedSalesLine extends SalesLineInput {
   subtotalMinor: number;
   taxMinor: number;
