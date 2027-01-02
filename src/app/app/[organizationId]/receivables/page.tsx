@@ -5,6 +5,7 @@ import { WorkspaceModuleRail } from "@/app/app/workspace-module-rail";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {formatMinorAmount} from "@/lib/money";
 import {calculateNetReceivableOutstanding} from "@/lib/commercial";
+import {readAllPages} from "@/lib/paginated-query";
 import {recordPromise,recordDispute,resolveFollowup,recordReminder} from "./actions";
 import "./receivables.css";
 export const dynamic="force-dynamic";
@@ -18,19 +19,22 @@ export default async function ReceivablesPage({params}:{params:Promise<{organiza
  const {data:membership}=await supabase.from("organization_memberships").select("role,status").eq("organization_id",organizationId).eq("user_id",user.id).maybeSingle();
  if(membership?.status!=="active"||!["owner","admin","manager"].includes(membership.role))notFound();
  const {data:org}=await supabase.from("organizations").select("id,name,currency_code,timezone").eq("id",organizationId).maybeSingle();if(!org)notFound();
- const {data:docs,error}=await supabase.from("sales_documents").select("id,document_number,contact_id,issue_date,due_date,total_minor,currency,status").eq("organization_id",organizationId).eq("document_type","invoice").in("status",["sent","accepted","partially_paid","overdue"]).order("due_date",{ascending:true}).limit(2000);
- if(error) return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="receivables" canManageFinance><main className="workspace-content"><p className="auth-error">Les créances ne peuvent pas être chargées.</p></main></WorkspaceShell>;
- const invoices=(docs??[]) as Doc[];const ids=invoices.map(d=>d.id);const contactIds=[...new Set(invoices.map(d=>d.contact_id).filter(Boolean) as string[])];
- const [{data:payments,error:paymentsError},{data:credits,error:creditsError},{data:refunds,error:refundError},{data:contacts,error:contactsError},{data:followups,error:followupError}]=await Promise.all([
- ids.length?supabase.from("sales_payments").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",ids):Promise.resolve({data:[]}),
- ids.length?supabase.from("sales_documents").select("credited_invoice_id,total_minor").eq("organization_id",organizationId).eq("document_type","credit_note").eq("status","sent").in("credited_invoice_id",ids):Promise.resolve({data:[]}),
- ids.length?supabase.from("sales_refunds").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",ids):Promise.resolve({data:[],error:null}),
- contactIds.length?supabase.from("business_contacts").select("id,display_name,email,phone").eq("organization_id",organizationId).in("id",contactIds):Promise.resolve({data:[]}),
+ const invoicesResult=await readAllPages((from,to)=>supabase.from("sales_documents").select("id,document_number,contact_id,issue_date,due_date,total_minor,currency,status").eq("organization_id",organizationId).eq("document_type","invoice").in("status",["sent","accepted","partially_paid","overdue"]).order("due_date",{ascending:true}).range(from,to));
+ if(invoicesResult.error||invoicesResult.truncated) return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="receivables" canManageFinance><main className="workspace-content receivables-page"><section className="workspace-section" role="alert"><p className="eyebrow">COUVERTURE DES DONNÉES INSUFFISANTE</p><h1>Liste des créances indisponible.</h1><p>PACTORA n’a pas pu charger l’intégralité des factures ouvertes. Les soldes partiels sont masqués. Réduisez le périmètre ou contactez l’administrateur si le problème persiste.</p></section></main></WorkspaceShell>;
+ const invoices=invoicesResult.data as Doc[];const ids=invoices.map(d=>d.id);const contactIds=[...new Set(invoices.map(d=>d.contact_id).filter(Boolean) as string[])];
+ const [paymentsResult,creditsResult,refundsResult,{data:contacts,error:contactsError},{data:followups,error:followupError}]=await Promise.all([
+ ids.length?readAllPages((from,to)=>supabase.from("sales_payments").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",ids).range(from,to)):Promise.resolve({data:[],error:null,truncated:false}),
+ ids.length?readAllPages((from,to)=>supabase.from("sales_documents").select("credited_invoice_id,total_minor").eq("organization_id",organizationId).eq("document_type","credit_note").eq("status","sent").in("credited_invoice_id",ids).range(from,to)):Promise.resolve({data:[],error:null,truncated:false}),
+ ids.length?readAllPages((from,to)=>supabase.from("sales_refunds").select("sales_document_id,amount_minor").eq("organization_id",organizationId).in("sales_document_id",ids).range(from,to)):Promise.resolve({data:[],error:null,truncated:false}),
+ contactIds.length?supabase.from("business_contacts").select("id,display_name,email,phone").eq("organization_id",organizationId).in("id",contactIds):Promise.resolve({data:[],error:null}),
  ids.length?supabase.from("receivable_followups").select("id,sales_document_id,followup_type,promise_date,promise_amount_minor,reason,channel,created_at,resolved_at").eq("organization_id",organizationId).in("sales_document_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null})
  ]);
- // Never publish a plausible-looking balance when any component of the net
- // receivable could not be read. A partial result can lead to incorrect collection.
- if(paymentsError||creditsError||refundError) return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="receivables" canManageFinance><main className="workspace-content receivables-page"><section className="workspace-section" role="alert"><p className="eyebrow">DONNÉES FINANCIÈRES INCOMPLÈTES</p><h1>Calcul des créances indisponible.</h1><p>PACTORA n’a pas pu vérifier les paiements, les avoirs ou les remboursements. Les soldes sont masqués pour éviter d’afficher un montant erroné. Réessayez dans quelques instants.</p></section></main></WorkspaceShell>;
+ const {data:payments,error:paymentsError,truncated:paymentsTruncated}=paymentsResult;
+ const {data:credits,error:creditsError,truncated:creditsTruncated}=creditsResult;
+ const {data:refunds,error:refundError,truncated:refundsTruncated}=refundsResult;
+ // Explicit ranges prevent PostgREST's default row cap from hiding ledger rows.
+ // Fail closed if any financial source cannot be read completely.
+ if(paymentsError||creditsError||refundError||paymentsTruncated||creditsTruncated||refundsTruncated) return <WorkspaceShell organizationId={organizationId} organizationName={org.name} active="receivables" canManageFinance><main className="workspace-content receivables-page"><section className="workspace-section" role="alert"><p className="eyebrow">DONNÉES FINANCIÈRES INCOMPLÈTES</p><h1>Calcul des créances indisponible.</h1><p>PACTORA n’a pas pu vérifier l’intégralité des paiements, avoirs ou remboursements. Les soldes sont masqués pour éviter d’afficher un montant erroné. Réessayez ou réduisez le périmètre des factures.</p></section></main></WorkspaceShell>;
  const sum=(rows:AmountRow[],key:string)=>{const m=new Map<string,bigint>();for(const r of rows)m.set(String(r[key]??""),(m.get(String(r[key]??""))??0n)+BigInt(String(r.amount_minor??r.total_minor??0)));return m};
  const paid=sum(payments??[],"sales_document_id"),credited=sum(credits??[],"credited_invoice_id"),refunded=sum(refunds??[],"sales_document_id");
  const contactMap=new Map(((contacts??[]) as Contact[]).map(c=>[c.id,c]));

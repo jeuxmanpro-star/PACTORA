@@ -1,31 +1,39 @@
-import { describe, expect, it, vi } from "vitest";
-import { fetchAllPages } from "./paginated-query";
+import { describe, expect, it } from "vitest";
+import { readAllPages } from "./paginated-query";
 
-describe("fetchAllPages", () => {
-  it("collects every page using inclusive, non-overlapping ranges", async () => {
-    const fetchPage = vi.fn(async (from: number, to: number) => ({
-      data: Array.from({ length: Math.max(0, Math.min(3, 7 - from)) }, (_, index) => from + index).filter(value => value <= to),
-      error: null,
-    }));
-    const result = await fetchAllPages(fetchPage, 3, 4);
-    expect(result).toEqual({ data: [0, 1, 2, 3, 4, 5, 6], error: null });
-    expect(fetchPage.mock.calls).toEqual([[0, 2], [3, 5], [6, 8]]);
+describe("readAllPages", () => {
+  it("reads all ranges when each backend response is capped", async () => {
+    const source = Array.from({ length: 1_237 }, (_, index) => index);
+    const ranges: Array<[number, number]> = [];
+    const result = await readAllPages(async (from, to) => {
+      ranges.push([from, to]);
+      return { data: source.slice(from, to + 1), error: null };
+    }, { pageSize: 500, maxRows: 2_000 });
+    expect(result).toEqual({ data: source, error: null, truncated: false });
+    expect(ranges).toEqual([[0, 499], [500, 999], [1_000, 1_499]]);
   });
-  it("returns an empty collection when the first page is empty", async () => {
-    const result = await fetchAllPages(async () => ({ data: [], error: null }), 10, 2);
-    expect(result).toEqual({ data: [], error: null });
+
+  it("fails closed when the hard row cap is exceeded", async () => {
+    const result = await readAllPages(async (from, to) => ({
+      data: Array.from({ length: to - from + 1 }, (_, index) => from + index), error: null,
+    }), { pageSize: 500, maxRows: 1_000 });
+    expect(result.data).toEqual([]);
+    expect(result.error).toBeNull();
+    expect(result.truncated).toBe(true);
   });
-  it("propagates query errors without exposing partial results", async () => {
+
+  it("does not return partial rows after a query error", async () => {
     const failure = new Error("database unavailable");
-    const result = await fetchAllPages(async () => ({ data: [1], error: failure }), 2, 2);
-    expect(result).toEqual({ data: null, error: failure });
+    const result = await readAllPages(async (from) => ({
+      data: from === 0 ? [1, 2] : null, error: from === 0 ? null : failure,
+    }));
+    expect(result.data).toEqual([]);
+    expect(result.error).toBe(failure);
+    expect(result.truncated).toBe(false);
   });
-  it("fails explicitly when the safety page limit is reached", async () => {
-    const result = await fetchAllPages(async () => ({ data: [1, 2], error: null }), 2, 1);
-    expect(result.data).toBeNull();
-    expect(result.error).toBeInstanceOf(Error);
-  });
-  it("rejects invalid pagination settings", async () => {
-    await expect(fetchAllPages(async () => ({ data: [], error: null }), 0, 1)).rejects.toThrow(RangeError);
+
+  it("validates pagination bounds", async () => {
+    await expect(readAllPages(async () => ({ data: [], error: null }), { pageSize: 0 })).rejects.toThrow("pageSize");
+    await expect(readAllPages(async () => ({ data: [], error: null }), { pageSize: 500, maxRows: 100 })).rejects.toThrow("maxRows");
   });
 });
