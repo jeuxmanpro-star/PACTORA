@@ -5,6 +5,8 @@ const visualSystem = readFileSync(new URL("./workspace-visual-refresh.css", impo
 const globalStyles = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 const homeStyles = readFileSync(new URL("./home-institutional.css", import.meta.url), "utf8");
 const glassStyles = readFileSync(new URL("./pactora-glass.css", import.meta.url), "utf8");
+const workspaceBrandStyles = readFileSync(new URL("./workspace-brand-final.css", import.meta.url), "utf8");
+const workspaceExperienceStyles = readFileSync(new URL("./workspace-experience.css", import.meta.url), "utf8");
 const brandSystem = readFileSync(new URL("./pactora-brand-unification.css", import.meta.url), "utf8");
 const accessibilitySystem = readFileSync(new URL("./pactora-accessibility.css", import.meta.url), "utf8");
 const motionSystem = readFileSync(new URL("./pactora-motion.css", import.meta.url), "utf8");
@@ -22,7 +24,26 @@ const documentPreviewStyles = readFileSync(new URL("./app/[organizationId]/files
 const pdfEditorTheme = readFileSync(new URL("./app/[organizationId]/pdf-tools/editor/pdf-editor-tool.tsx", import.meta.url), "utf8");
 
 const normalized = (source: string) => source.replace(/\r\n/g, "\n");
-const applicationStyles = normalized([visualSystem, glassStyles].join("\n"));
+const navigationStyles = [globalStyles, visualSystem, glassStyles, workspaceBrandStyles, workspaceExperienceStyles];
+
+function cssPropertyValues(selector: string, property: string) {
+  return navigationStyles.flatMap((source) => {
+    const css = normalized(source).replace(/\/\*[\s\S]*?\*\//g, "");
+    return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(",").some((candidate) => candidate.trim() === selector))
+      .flatMap(([, , body]) => body.split(";"))
+      .map((declaration) => declaration.trim())
+      .filter(Boolean)
+      .map((declaration) => {
+        const separator = declaration.indexOf(":");
+        return separator < 0
+          ? null
+          : { name: declaration.slice(0, separator).trim(), value: declaration.slice(separator + 1).trim() };
+      })
+      .filter((declaration): declaration is { name: string; value: string } => declaration?.name === property)
+      .map((declaration) => declaration.value);
+  });
+}
 
 
 function luminance(hex: string) {
@@ -114,12 +135,12 @@ describe("PACTORA workspace visual contrast", () => {
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
-    expect(applicationStyles).toContain(".workspace-nav-link");
-    expect(applicationStyles).toContain("min-height: 44px;");
-    expect(applicationStyles).toContain("min-height: 46px;");
-    expect(applicationStyles).toContain("width: 36px;");
-    expect(applicationStyles).toContain("height: 36px;");
-    expect(applicationStyles).toContain("@media (max-width: 680px)");
+    expect(cssPropertyValues(".workspace-nav-link", "min-height")).toContain("44px");
+    expect(cssPropertyValues(".workspace-nav-group-toggle", "min-height")).toContain("46px");
+    expect(cssPropertyValues(".workspace-nav-search-field", "min-height")).toContain("44px");
+    expect(cssPropertyValues(".workspace-nav-search-field input", "height")).toContain("40px");
+    expect(cssPropertyValues(".workspace-frame .workspace-nav-search-field > button", "min-block-size")).toContain("44px");
+    expect(cssPropertyValues(".workspace-frame .workspace-nav-search-field > button", "min-inline-size")).toContain("44px");
   });
 
 });
