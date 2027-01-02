@@ -61,7 +61,8 @@ describe("receivables server actions", () => {
  });
 
  it("rejects a payment promise above the current net balance", async () => {
-  await expect(recordPromise(form())).rejects.toThrow(/dépasse le solde dû/);
+  const excessive = form(); excessive.set("amountMinor", "11000");
+  await expect(recordPromise(excessive)).rejects.toThrow(/dépasse le solde dû/);
   expect(inserted).not.toHaveBeenCalled();
  });
 
