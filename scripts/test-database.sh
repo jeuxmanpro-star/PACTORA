@@ -23,6 +23,7 @@ psql -v ON_ERROR_STOP=1 -f scripts/db-integration/public-definer-allowlist.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/organization-ai-guardrails.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/developer-api-behavior.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/payment-receipts.sql
+psql -v ON_ERROR_STOP=1 -f scripts/db-integration/sales-payment-idempotency.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/pispi-invoice-reconciliation-security.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/payment-receipt-sharing.sql
 psql -v ON_ERROR_STOP=1 -f scripts/db-integration/platform-billing.sql
