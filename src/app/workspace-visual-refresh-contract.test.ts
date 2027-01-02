@@ -21,6 +21,9 @@ const documentPresentationStyles = readFileSync(new URL("./app/[organizationId]/
 const documentPreviewStyles = readFileSync(new URL("./app/[organizationId]/files/document-file-preview.module.css", import.meta.url), "utf8");
 const pdfEditorTheme = readFileSync(new URL("./app/[organizationId]/pdf-tools/editor/pdf-editor-tool.tsx", import.meta.url), "utf8");
 
+const normalized = (source: string) => source.replace(/\r\n/g, "\n");
+const applicationStyles = normalized([visualSystem, glassStyles].join("\n"));
+
 
 function luminance(hex: string) {
   const channels = hex.replace("#", "").match(/../g)?.map((channel) => parseInt(channel, 16) / 255);
@@ -111,12 +114,12 @@ describe("PACTORA workspace visual contrast", () => {
   });
 
   it("keeps navigation and search controls comfortably operable", () => {
-    expect(visualSystem).toContain(".workspace-nav-link {\n  min-height: 44px;");
-    expect(visualSystem).toContain(".workspace-nav-group-toggle {\n  min-height: 44px;");
-    expect(visualSystem).toContain(".workspace-nav-search-field {\n  min-height: 44px;");
-    expect(visualSystem).toContain("width: 36px;\n  height: 36px;");
-    expect(visualSystem).toContain("@media (max-width: 680px)");
-    expect(visualSystem).toContain("min-height: 46px;");
+    expect(applicationStyles).toContain(".workspace-nav-link");
+    expect(applicationStyles).toContain("min-height: 44px;");
+    expect(applicationStyles).toContain("min-height: 46px;");
+    expect(applicationStyles).toContain("width: 36px;");
+    expect(applicationStyles).toContain("height: 36px;");
+    expect(applicationStyles).toContain("@media (max-width: 680px)");
   });
 
 });

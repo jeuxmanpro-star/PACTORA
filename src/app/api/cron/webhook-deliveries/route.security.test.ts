@@ -2,15 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const route = readFileSync(new URL("./route.ts", import.meta.url), "utf8");
+const normalized = route.replace(/\r\n/g, "\n");
 
 describe("webhook worker response security", () => {
   it("marks every worker response as private and non-cacheable", () => {
-    const helper = route.match(/function privateJson[\s\S]*?\n}\n/);
+    const helper = normalized.match(/function privateJson[\s\S]*?\n}\n/);
     expect(helper?.[0]).toContain('"Cache-Control": "no-store"');
     expect(helper?.[0]).toContain('"X-Content-Type-Options": "nosniff"');
-    const handler = route.replace(helper?.[0] ?? "", "");
+    const handler = normalized.replace(helper?.[0] ?? "", "");
     expect(handler).not.toMatch(/NextResponse\.json/);
-    expect((route.match(/return privateJson\(/g) ?? []).length).toBeGreaterThanOrEqual(6);
+    expect((normalized.match(/return privateJson\(/g) ?? []).length).toBeGreaterThanOrEqual(6);
   });
 
   it("rejects missing admin configuration before constructing the privileged client", () => {
