@@ -1,10 +1,11 @@
 "use server";
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { dispatchOrganizationAutomationEvent } from "@/lib/automations/dispatch-event";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createManualPaymentFingerprint } from "@/lib/payment-idempotency";
 
 export interface DocumentActionState { error?: string; success?: string; documentId?: string; paymentId?: string; }
 
@@ -166,16 +167,7 @@ export async function recordSalesPaymentAction(_previous: DocumentActionState, f
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Session expirée. Reconnectez-vous." };
 
-  const requestFingerprint = createHash("sha256").update(JSON.stringify({
-    organizationId: parsed.data.organizationId,
-    documentId: parsed.data.documentId,
-    amountMinor: parsed.data.amountMinor,
-    accountId: parsed.data.accountId,
-    currency: parsed.data.currency,
-    paymentDate: parsed.data.paymentDate,
-    method: parsed.data.method,
-    reference: parsed.data.reference ?? null,
-  })).digest("hex");
+  const requestFingerprint = createManualPaymentFingerprint(parsed.data);
 
   // Fast replay path: a committed payment is returned without creating a new
   // receipt, ledger entry, or automation event.
