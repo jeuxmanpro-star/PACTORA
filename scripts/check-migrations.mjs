@@ -2274,6 +2274,41 @@ if (organizationActivitySection.includes("Promise.all(Array.from({ length: 6 }")
   errors.push("Organization activity section must not issue six independent exact-count queries for monthly activity.");
 }
 
+
+const salesPaymentIdempotencyMigration = files.find((file) => file.startsWith("20270102000100_sales_payment_idempotency"));
+if (!salesPaymentIdempotencyMigration) {
+  errors.push("Missing sales payment idempotency migration (20270102000100).");
+} else {
+  const source = readFileSync(join(directory, salesPaymentIdempotencyMigration), "utf8").toLowerCase();
+  for (const [contract, label] of [
+    ["add column idempotency_key uuid", "client operation identity"],
+    ["add column request_fingerprint text", "normalized request fingerprint"],
+    ["request_fingerprint ~ '^[a-f0-9]{64}
+  for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
+  process.exitCode = 1;
+} else {
+  process.stdout.write("Validated " + files.length + " migration files and database security contracts.\n");
+}
+", "strict SHA-256 hexadecimal fingerprint validation"],
+    ["create unique index sales_payments_org_idempotency_key_uidx", "organization-scoped unique idempotency key"],
+    ["where idempotency_key is not null", "partial index for opted-in idempotent payments"],
+  ]) {
+    if (!source.includes(contract)) errors.push(`${salesPaymentIdempotencyMigration}: missing payment idempotency contract: ${label}.`);
+  }
+  if ((source.match(/create unique index sales_payments_org_idempotency_key_uidx/g) ?? []).length !== 1) {
+    errors.push(`${salesPaymentIdempotencyMigration}: payment idempotency index must be declared exactly once.`);
+  }
+  if (!/request_fingerprint\s*~\s*'\^\[a-f0-9\]\{64\}\
+  for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
+  process.exitCode = 1;
+} else {
+  process.stdout.write("Validated " + files.length + " migration files and database security contracts.\n");
+}
+/.test(source)) {
+    errors.push(`${salesPaymentIdempotencyMigration}: request fingerprint check must be a complete 64-character lowercase SHA-256 pattern.`);
+  }
+}
+
 if (errors.length) {
   for (const error of errors) process.stderr.write("ERROR: " + error + "\n");
   process.exitCode = 1;
