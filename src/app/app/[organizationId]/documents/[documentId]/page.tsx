@@ -28,9 +28,9 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
     .eq("id", documentId).eq("organization_id", organizationId).maybeSingle();
   if (error || !document) notFound();
 
-  const [{ data: lines }, { data: payments }, { data: organization }, { data: membership }, { data: cashAccounts }] = await Promise.all([
+  const [{ data: lines }, { data: payments, error: paymentsError }, { data: organization }, { data: membership }, { data: cashAccounts }] = await Promise.all([
     supabase.from("sales_document_lines").select("id, position, description, quantity, unit_price_minor, tax_rate, line_subtotal_minor, line_tax_minor, line_total_minor").eq("sales_document_id", documentId).order("position"),
-    supabase.from("sales_payments").select("id, amount_minor, currency, payment_date, method, reference, created_at").eq("sales_document_id", documentId).order("payment_date", { ascending: false }),
+    supabase.from("sales_payments").select("id, amount_minor, currency, payment_date, method, reference, created_at").eq("sales_document_id", documentId).eq("organization_id", organizationId).order("payment_date", { ascending: false }),
     supabase.from("organizations").select("name,legal_name,contact_email,contact_phone,address_line1,address_line2,city,region,postal_code,country_code").eq("id", organizationId).maybeSingle(),
     supabase.from("organization_memberships").select("role, status").eq("organization_id", organizationId).eq("user_id", auth.user.id).maybeSingle(),
     supabase.from("cash_accounts").select("id,name,currency,status").eq("organization_id", organizationId).eq("currency", document.currency).eq("status", "active").order("name"),
@@ -52,7 +52,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
     .eq("organization_id", organizationId)
     .eq("sales_document_id", documentId);
 
-  const [{ data: creditNotes }, { data: refunds }] = document.document_type === "invoice"
+  const [{ data: creditNotes, error: creditNotesError }, { data: refunds, error: refundsError }] = document.document_type === "invoice"
     ? await Promise.all([
         supabase.from("sales_documents").select("id, document_number, status, total_minor, currency").eq("credited_invoice_id", documentId).eq("organization_id", organizationId).neq("status", "void").order("created_at", { ascending: false }),
         canManageOperations
@@ -61,6 +61,7 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
       ])
     : [{ data: [] }, { data: [] }];
 
+  const financialDataReady = canManageOperations && !paymentsError && !creditNotesError && !refundsError;
   const paid = (payments ?? []).reduce((sum, payment) => sum + BigInt(String(payment.amount_minor)), 0n);
   const refunded = (refunds ?? []).reduce((sum, refund) => sum + BigInt(String(refund.amount_minor)), 0n);
   const total = BigInt(String(document.total_minor));
@@ -94,13 +95,14 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
     <nav className="document-detail-breadcrumb" aria-label="Fil d’Ariane"><Link href={`/app/${organizationId}/files`}>← Documents &amp; fichiers</Link><span aria-hidden="true">/</span><span>{document.document_number}</span></nav>
     <section className="workspace-intro"><p className="eyebrow">{organization?.name ?? "ORGANISATION"} / DOCUMENT</p><h1>{document.document_number}</h1><p>{document.document_type.replaceAll("_", " ")} · date {document.issue_date}</p></section>
     <section className="workspace-section document-studio-section">
+      {!financialDataReady && <p className="auth-error" role="alert">{canManageOperations ? "Les données financières n’ont pas pu être vérifiées. Les soldes et les opérations de paiement sont temporairement masqués." : "Le solde net et les ajustements financiers sont réservés aux gestionnaires de l’organisation."}</p>}
       <div className="document-detail-summary">
         <div><span className="eyebrow">STATUT</span><strong className={`document-status status-${document.status}`}>{document.status}</strong></div>
         <div><span className="eyebrow">TOTAL</span><strong>{formatMinorAmount(total, document.currency)}</strong></div>
-        <div><span className="eyebrow">{document.document_type === "invoice" ? "ENCAISSÉ NET" : "DÉJÀ REÇU"}</span><strong>{formatMinorAmount(document.document_type === "invoice" ? netCashReceived : paid, document.currency)}</strong></div>
-        <div><span className="eyebrow">{document.document_type === "invoice" ? "RESTE À RECEVOIR" : "SOLDE"}</span><strong>{formatMinorAmount(displayBalance, document.currency)}</strong></div>
+        <div><span className="eyebrow">{document.document_type === "invoice" ? "ENCAISSÉ NET" : "DÉJÀ REÇU"}</span><strong>{financialDataReady ? formatMinorAmount(document.document_type === "invoice" ? netCashReceived : paid, document.currency) : "—"}</strong></div>
+        <div><span className="eyebrow">{document.document_type === "invoice" ? "RESTE À RECEVOIR" : "SOLDE"}</span><strong>{financialDataReady ? formatMinorAmount(displayBalance, document.currency) : "—"}</strong></div>
       </div>
-      {document.document_type === "invoice" && <div className="document-detail-summary finance-adjustment-summary">
+      {document.document_type === "invoice" && financialDataReady && <div className="document-detail-summary finance-adjustment-summary">
         <div><span className="eyebrow">AVOIRS ÉMIS</span><strong>{formatMinorAmount(issuedCreditTotal, document.currency)}</strong></div>
         <div><span className="eyebrow">AVOIRS RÉSERVÉS</span><strong>{formatMinorAmount(reservedCreditTotal, document.currency)}</strong></div>
         <div><span className="eyebrow">REMBOURSÉ</span><strong>{formatMinorAmount(refunded, document.currency)}</strong></div>
@@ -168,8 +170,8 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
     {document.document_type === "quote" && document.status === "sent" && canManageOperations && <section className="workspace-section quote-conversion-section"><p className="eyebrow">RÉPONSE DU CLIENT</p><h2 className="detail-section-title">Enregistrer la réponse reçue</h2><p className="auth-copy">Enregistrez l&apos;acceptation ou le refus communiqué par le client. Ces actions ne constituent pas une signature électronique.</p><div className="workspace-create quote-response-actions"><AcceptQuoteForm organizationId={organizationId} documentId={documentId} /><RejectQuoteForm organizationId={organizationId} documentId={documentId} /></div></section>}
     {document.document_type === "quote" && document.status === "accepted" && canCreateDocuments && <section className="workspace-section quote-conversion-section"><p className="eyebrow">SUITE COMMERCIALE</p><h2 className="detail-section-title">Créer une facture à partir du devis</h2><p className="auth-copy">Les lignes et les montants seront repris dans une nouvelle facture brouillon. Le devis accepté restera conservé et lié à cette facture.</p><div className="workspace-create"><ConvertQuoteForm organizationId={organizationId} documentId={documentId} /></div></section>}
     {document.document_type === "invoice" && canManageOperations && ["sent", "accepted", "partially_paid", "paid", "overdue"].includes(document.status) && <section className="workspace-section credit-note-section"><p className="eyebrow">AJUSTEMENT COMMERCIAL</p><h2 className="detail-section-title">Avoirs associés</h2><p className="auth-copy">Un avoir émis réduit le montant commercial à recevoir. Un avoir brouillon réserve déjà une partie du plafond disponible.</p>{creditNotes && creditNotes.length > 0 ? <div className="sales-document-list">{creditNotes.map((credit) => <article className="sales-document-card" key={credit.id}><div><h3><Link href={`/app/${organizationId}/documents/${credit.id}`}>{credit.document_number}</Link></h3><p>{credit.status} · {formatMinorAmount(BigInt(String(credit.total_minor)), credit.currency)}</p></div><span>{credit.status === "sent" ? "Émis" : "Réservé"}</span></article>)}</div> : <div className="workspace-empty"><p>Aucun avoir associé à cette facture.</p></div>}<div className="workspace-create"><h3>Créer un avoir</h3><CreateCreditNoteForm organizationId={organizationId} invoiceId={documentId} /></div></section>}
-    {document.document_type === "invoice" && canManageOperations && ["sent", "accepted", "partially_paid", "paid", "overdue"].includes(document.status) && displayBalance > 0n && <section className="workspace-section payment-entry-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} accounts={paymentAccounts} /></div></section>}
-    {document.document_type === "invoice" && canManageOperations && cashRefundable > 0n && <section className="workspace-section refund-entry-section"><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2 className="detail-section-title">Enregistrer un remboursement</h2><div className="workspace-create"><RecordRefundForm organizationId={organizationId} invoiceId={documentId} currency={document.currency} availableMinor={cashRefundable.toString()} creditNotes={refundOptions} accounts={paymentAccounts} /></div></section>}
+    {document.document_type === "invoice" && financialDataReady && canManageOperations && ["sent", "accepted", "partially_paid", "paid", "overdue"].includes(document.status) && displayBalance > 0n && <section className="workspace-section payment-entry-section"><p className="eyebrow">ENCAISSEMENT</p><h2 className="detail-section-title">Enregistrer un paiement</h2><div className="workspace-create"><RecordPaymentForm organizationId={organizationId} documentId={documentId} currency={document.currency} accounts={paymentAccounts} /></div></section>}
+    {document.document_type === "invoice" && financialDataReady && canManageOperations && cashRefundable > 0n && <section className="workspace-section refund-entry-section"><p className="eyebrow">SORTIE DE TRÉSORERIE</p><h2 className="detail-section-title">Enregistrer un remboursement</h2><div className="workspace-create"><RecordRefundForm organizationId={organizationId} invoiceId={documentId} currency={document.currency} availableMinor={cashRefundable.toString()} creditNotes={refundOptions} accounts={paymentAccounts} /></div></section>}
     <section className="workspace-section payment-ledger-section"><p className="eyebrow">JOURNAL DES ENCAISSEMENTS</p><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="detail-section-title">Paiements reçus</h2><Link className="quiet-button" href={`/app/${organizationId}/receipts`}>Registre des reçus ↗</Link></div>{payments && payments.length ? <div className="sales-document-list">{payments.map((payment) => {
       const receipt = (paymentReceipts ?? []).find((item) => item.sales_payment_id === payment.id);
       return <article className="sales-document-card" key={payment.id}>
