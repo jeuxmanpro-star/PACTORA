@@ -57,9 +57,9 @@ export default async function SalesDocumentDetailPage({ params }: { params: Prom
         supabase.from("sales_documents").select("id, document_number, status, total_minor, currency").eq("credited_invoice_id", documentId).eq("organization_id", organizationId).neq("status", "void").order("created_at", { ascending: false }),
         canManageOperations
           ? supabase.from("sales_refunds").select("id, amount_minor, currency, refund_date, method, reference, credit_note_id, notes, created_at").eq("sales_document_id", documentId).order("refund_date", { ascending: false })
-          : Promise.resolve({ data: [] }),
+          : Promise.resolve({ data: [], error: null }),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [], error: null }, { data: [], error: null }];
 
   const financialDataReady = canManageOperations && !paymentsError && !creditNotesError && !refundsError;
   const paid = (payments ?? []).reduce((sum, payment) => sum + BigInt(String(payment.amount_minor)), 0n);
